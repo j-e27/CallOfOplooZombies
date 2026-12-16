@@ -12,13 +12,17 @@ public partial class VillageWalk : MonoBehaviour
     Vector3 start;
     float pitch = 9, yaw = 90, stride;
     bool sunset,hideLabels;
-    GUIStyle text;
     Renderer[] avatar;
     Light[] lamps;
+    NightFinish finish;
+    Aftermath aftermath;
 
     void Awake()
     {
         body = GetComponent<CharacterController>();
+        LoadLook();
+        finish=new NightFinish();
+        aftermath=new Aftermath(GetComponentInChildren<Renderer>().sharedMaterial);
         watchView=new WatchView(this);
         avatar=GetComponentsInChildren<Renderer>();
         lamps=FindObjectsByType<Light>();
@@ -42,6 +46,7 @@ public partial class VillageWalk : MonoBehaviour
         }
         else
         {
+            Switch(Mode.Menu);
             Cursor.lockState = CursorLockMode.None;
 #if UNITY_STANDALONE_WIN && !UNITY_EDITOR
             // Ignore stale Unity window preferences, but respect explicit launch options.
@@ -50,7 +55,7 @@ public partial class VillageWalk : MonoBehaviour
                 SetDisplay(true);
 #endif
         }
-        SetLight(false);
+        if(!enabled) SetLight(false);
     }
 
     static void SetDisplay(bool full)
@@ -180,7 +185,8 @@ public partial class VillageWalk : MonoBehaviour
     {
         var target = RenderTexture.GetTemporary(width,height,24);
         view.targetTexture = target;
-        if(map.Visible) Canvas.ForceUpdateCanvases();
+        if(menuPreview) WatchHud();
+        Canvas.ForceUpdateCanvases();
         view.Render();
         var previous = RenderTexture.active;
         RenderTexture.active = target;
@@ -199,16 +205,20 @@ public partial class VillageWalk : MonoBehaviour
     void SetLight(bool evening)
     {
         sunset = evening;
+        finish.Set(evening);
+        aftermath.Show(evening);
+        RenderSettings.fogStartDistance=evening?7:95;
+        RenderSettings.fogEndDistance=evening?83:320;
         foreach(var lamp in lamps)
-            if(lamp.name=="Porch light") lamp.intensity=evening?.7f:0;
+            if(lamp.name=="Porch light") lamp.intensity=evening?.48f:0;
         sun.transform.rotation = Quaternion.Euler(evening ? 13 : 52, -40, 0);
         sun.color = evening ? new Color(1,.55f,.29f) : new Color(1,.95f,.86f);
         sun.intensity = evening ? 1.3f : 1.62f;
         Shader.SetGlobalFloat("_OplooDusk",evening?1:0);
-        RenderSettings.fogColor = view.backgroundColor = evening ? new Color(.79f,.51f,.4f) : new Color(.8f,.87f,.93f);
-        RenderSettings.ambientSkyColor = evening ? new Color(.43f,.39f,.53f) : new Color(.78f,.82f,.9f);
-        RenderSettings.ambientEquatorColor = evening ? new Color(.37f,.32f,.4f) : new Color(.69f,.72f,.76f);
-        RenderSettings.ambientGroundColor = evening ? new Color(.24f,.2f,.21f) : new Color(.52f,.47f,.44f);
+        RenderSettings.fogColor = view.backgroundColor = evening ? new Color(.57f,.36f,.25f) : new Color(.8f,.87f,.93f);
+        RenderSettings.ambientSkyColor = evening ? new Color(.39f,.45f,.55f) : new Color(.78f,.82f,.9f);
+        RenderSettings.ambientEquatorColor = evening ? new Color(.33f,.36f,.42f) : new Color(.69f,.72f,.76f);
+        RenderSettings.ambientGroundColor = evening ? new Color(.18f,.17f,.17f) : new Color(.52f,.47f,.44f);
     }
 
     void Update()
@@ -236,8 +246,8 @@ public partial class VillageWalk : MonoBehaviour
         if (Cursor.lockState == CursorLockMode.Locked)
         {
             var delta = mouse.delta.ReadValue();
-            yaw += delta.x * .12f;
-            pitch = Mathf.Clamp(pitch - delta.y * .12f, -20, 66);
+            yaw += delta.x * sensitivity*.01f;
+            pitch = Mathf.Clamp(pitch - delta.y * sensitivity*.01f*(invert?-1:1), -20, 66);
         }
         transform.rotation = Quaternion.Euler(0,yaw,0);
         var move = new Vector3(key.dKey.ReadValue()-key.aKey.ReadValue(),0,key.wKey.ReadValue()-key.sKey.ReadValue());
@@ -272,8 +282,18 @@ public partial class VillageWalk : MonoBehaviour
         return (target-transform.position).magnitude;
     }
 
+    bool menuPreview;
     void LateUpdate()
     {
+        if(mode==Mode.Menu && (enabled || menuPreview))
+        {
+            view.transform.position=new Vector3(-1,1.44f,138);
+            view.transform.LookAt(new Vector3(36,5,148));
+            watchView.Title(view.transform);
+            aftermath.Animate(view.transform,Time.time);
+            WatchHud();
+            return;
+        }
         var pivot = transform.position + Vector3.up*1.52f;
         var look = Quaternion.Euler(pitch,yaw,0);
         var offset = mode==Mode.Survive ? Vector3.zero : look*new Vector3(.54f,0,-3.6f);
@@ -281,14 +301,13 @@ public partial class VillageWalk : MonoBehaviour
             offset = offset.normalized * Mathf.Max(.04f,hit.distance-.06f);
         foreach(var part in avatar) part.enabled=offset.sqrMagnitude>.8f;
         view.transform.SetPositionAndRotation(pivot+offset,look);
+        aftermath.Animate(view.transform,Time.time);
         if(map.Visible) map.Locate();
+        if(enabled || menuPreview) WatchHud();
     }
 
-    void OnGUI()
+    string WalkPlace()
     {
-        if(mode!=Mode.Walk){WatchHud();return;}
-        if(map.Visible || hideLabels) return;
-        text ??= new GUIStyle(GUI.skin.label) {fontSize=16, alignment=TextAnchor.MiddleCenter};
         var p=transform.position;
         var nearest=map.zones[0];
         foreach(var zone in map.zones)
@@ -297,10 +316,6 @@ public partial class VillageWalk : MonoBehaviour
         if(p.x>9.25f && p.x<19.2f && p.z> -27.5f && p.z< -14.95f) place="House  /  Living room";
         if(p.x>=19.2f && p.x<27.4f && p.z> -22.25f && p.z< -13.6f) place="House  /  Kitchen";
         if(p.x>=27.4f && p.x<45.5f && p.z> -27.5f && p.z< -13.25f) place="House  /  East garden";
-        GUI.Box(new Rect(14,14,320,40),"");
-        GUI.Label(new Rect(14,14,320,40), $"OPLOO   /   {place}",text);
-        var bar=new Rect(14,Screen.height-52,Mathf.Min(Screen.width-28,820),38);
-        GUI.Box(bar,"");
-        GUI.Label(bar,"WASD  Walk   Shift  Sprint   Mouse  Look   M  Map   H  Labels   T  Light   R  Reset   Tab  Menu   F10  Exit",text);
+        return place;
     }
 }

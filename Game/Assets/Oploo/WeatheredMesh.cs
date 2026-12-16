@@ -1,0 +1,93 @@
+using UnityEngine;
+using System.Collections.Generic;
+
+// A shared, mottled paint and fabric atlas. Each surface samples one padded tile.
+internal sealed class WeatheredMesh
+{
+    internal static Material Finish(Material source,string[] colours,float smooth)
+    {
+        const int size=512;
+        var pixels=new Color32[size*size];
+        var random=new System.Random(77);
+        for(int tile=0;tile<colours.Length;tile++)
+        {
+            ColorUtility.TryParseHtmlString("#"+colours[tile],out Color colour);
+            for(int y=0;y<128;y++)
+            for(int x=0;x<128;x++)
+            {
+                float a=x+tile*137,b=y+37;
+                float patch=Mathf.PerlinNoise(a*.054f,b*.054f);
+                float speck=Mathf.PerlinNoise(a*.22f,b*.22f);
+                float tone=.58f+.53f*patch+.32f*speck+.22f*((float)random.NextDouble()-.5f);
+                var c=colour*tone;
+                if(patch+.34f*speck<.44f) c=Color.Lerp(c,new Color(.19f,.085f,.06f),.65f);
+                c.a=1;
+                pixels[(tile/4*128+y)*size+tile%4*128+x]=c;
+            }
+        }
+        var tex=new Texture2D(size,size,TextureFormat.RGBA32,true){name="Oploo patina"};
+        tex.SetPixels32(pixels);
+        tex.Apply(true,true);
+        var mat=new Material(source){color=Color.white,mainTexture=tex};
+        mat.mainTextureScale=Vector2.one;
+        mat.mainTextureOffset=Vector2.zero;
+        mat.SetFloat("_Smoothness",smooth);
+        return mat;
+    }
+
+    readonly List<Vector3> vertices=new();
+    readonly List<Vector2> uv=new();
+    readonly List<BoneWeight> weights=new();
+    readonly List<int> surface=new(),light=new();
+    public int bone;
+    public Vector3 pivot;
+    public Quaternion rotation=Quaternion.identity;
+
+    // Each row describes height, horizontal radius, depth and forward offset.
+    public void Loft(int tile,Vector3 centre,int sides,params Vector4[] rows)
+    {
+        var tris=tile<0?light:surface;
+        tile=Mathf.Max(tile,0);
+        for(int j=0;j<rows.Length;j++)
+        {
+            Vector4 row=rows[j];
+            for(int k=0;k<sides;k++)
+            {
+                float a=k*2*Mathf.PI/sides;
+                Vector3 p=new(row.y*Mathf.Sin(a),row.x,row.w+row.z*Mathf.Cos(a));
+                vertices.Add(pivot+rotation*(centre+p));
+                weights.Add(new BoneWeight{boneIndex0=bone,weight0=1});
+                uv.Add(new Vector2(tile%4+.05f+.9f*Mathf.Abs(1-2f*k/sides),tile/4+.05f+.9f*j/(rows.Length-1))*.25f);
+                if(j==0) continue;
+                int v=vertices.Count-1, n=k==sides-1?v-k:v+1;
+                tris.Add(v-sides);tris.Add(n-sides);tris.Add(v);
+                tris.Add(v);tris.Add(n-sides);tris.Add(n);
+            }
+        }
+    }
+
+    public void Oval(int tile,Vector3 c,float x,float y,float z,float roll=0,int sides=10)
+    {
+        var saved=rotation;
+        var origin=pivot;
+        pivot+=rotation*c;
+        rotation*=Quaternion.Euler(0,0,roll);
+        Loft(tile,Vector3.zero,sides,new(-y,0,0,0),new(-y*.68f,x*.76f,z*.76f,0),
+            new(0,x,z,0),new(y*.68f,x*.76f,z*.76f,0),new(y,0,0,0));
+        pivot=origin;
+        rotation=saved;
+    }
+
+    public Mesh FinishMesh(string name,Matrix4x4[] bind=null)
+    {
+        var mesh=new Mesh{name=name,subMeshCount=2};
+        mesh.SetVertices(vertices);
+        mesh.SetUVs(0,uv);
+        mesh.SetTriangles(surface,0);
+        mesh.SetTriangles(light,1);
+        if(bind!=null){mesh.bindposes=bind;mesh.boneWeights=weights.ToArray();}
+        mesh.RecalculateNormals();
+        mesh.RecalculateBounds();
+        return mesh;
+    }
+}

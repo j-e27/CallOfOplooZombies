@@ -15,6 +15,11 @@ Each break restores up to 30 health. New arrivals can appear inside
 the living room from round four.
 
 V opens free exploration across all six zones. Online co-op is pending.
+C opens Custom Match. Use left and right to pick the starting round,
+then Enter to begin. Retry keeps your chosen round.
+K opens Controls. Left and right change tabs. On Look use up and down
+to change sensitivity, I to invert vertical look and R to restore defaults.
+Click menu options or use their keyboard shortcuts. Esc goes back.
 Tab returns to the main menu and ends the current run.
 
 WASD        Walk
