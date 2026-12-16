@@ -1,7 +1,7 @@
 # Call of Oploo Zombies
 ## Phase 3 • House at dusk
 
-The solo survival prototype uses House and its east garden. Zombies enter from Grotestraat and the garden gate. Round three adds a garden spawn and round four adds a living room spawn. Waves contain 4, 6, 8, 10 and 12 walkers. A bell pulse clears walkers within 4.8 m through walls, staggers the next 2 m and recharges in 2.8 seconds. Each hit costs 20 health. The five-second breaks restore up to 30. Clearing all 40 ends the run.
+First-person solo survival uses House and its east garden. Zombies enter from Grotestraat and the garden gate. Round three adds a garden spawn and round four adds a living room spawn. Waves grow from four to 60 walkers and continue until defeat. The Arc caster starts with 12 charges. Hits earn points and E buys four extra slots for 750 points up to 24. Each hit taken costs 20 health. Five-second breaks restore up to 30.
 
 Next, playtest timing and visibility at both entrances and measure frame times at 1440p with the HUD and walkers active. The shop, unlocks and co-op below are design goals. The simulation runs locally at 60 ticks per second.
 
@@ -11,7 +11,7 @@ Setup verified on 2026-12-15. Unity 6.7 LTS (6000.7.0f1) is installed with Windo
 
 The windmill case, trim, gallery and side motif follow the [historical restoration notes](https://www.molens.nl/ontdek-molens/alle-molens/de-korenbloem-te-oploo). The church tower, pointed arches, lantern and spire draw on the [Sint Matthias listing](https://www.monumenten.nl/monument/519226). Both are artistic reconstructions. The [watermill](https://molenvrienden.nl/watermolen-oploo/) has a static wheel and a timber-lined channel. Zone 5 ends at the community hall and includes the forecourt and bells. The playable north edge is 200 m north of the Unity origin. The wider survey remains available for context.
 
-Windows • Unity / C# • third person • solo or private co-op for up to six (target)
+Windows • Unity / C# • first-person survival and third-person exploration • solo or private co-op for up to six (target)
 
 The village should be recognizable in daylight before we dress it for the outbreak. Preserve the road bends, sightlines, roof pitches, field edges, water and open spaces. Several months after evacuation, windblown leaves collect against gates, weeds come through paving and the last working streetlights switch on at sunset. Keep the brick colours and familiar silhouettes readable after dark. Start with traditional decaying zombies. Use placeholder survivors until friends choose to provide photos and agree to their likenesses being used.
 
@@ -49,7 +49,7 @@ Address points from [PDOK](https://api.pdok.nl/bzk/locatieserver/search/v3_1/fre
 0. Survey and design — review map overlay, mark gaps and check pilot boundary, minimum PC and frame target.
 1. Foundation — create Unity project after planning. Verify two players can walk in sync and use the third-person camera in narrow spaces.
 2. First walk — build the central streets in daylight. Check ten distributed corners against BGT, investigate offsets above 1 m and record exceptions. Pass local recognition test.
-3. Survival — one zombie type and a rechargeable bell. Complete five rounds, lose and restart without reloading the application.
+3. Survival — one zombie type and a first-person arcade blaster. Reach round six, lose and restart without reloading the application.
 4. Co-op — test a private match with revives, late disconnects and synchronized rounds from two to six players.
 5. Progression — test a meaningful choice between opening another street or upgrading equipment. Keep the last zombie reachable.
 6. Village centre — finish the named landmarks, check the perimeter and test with players spread apart. Repeat recognition at sunset and night.

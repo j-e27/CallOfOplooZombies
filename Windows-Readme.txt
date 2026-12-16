@@ -4,11 +4,12 @@ House at dusk  /  Windows solo prototype
 Extract the entire ZIP into one folder. Open Call of Oploo Zombies.exe
 and keep its data folder, Mono runtime and DLL files alongside it.
 
-Enter starts five rounds in House and its garden. Keep moving between
-the rooms and the patio. Orange dots show zombies in bell range.
-Space sends a pulse through walls up to 4.8 metres away. It needs 2.8
-seconds to recharge. Watch for new arrivals inside from round four.
-Each break restores up to 30 health. Clear all 40 zombies to win.
+Enter starts endless first-person rounds in House and its garden.
+Hold left click to fire the Arc caster. Aim with the mouse. A hit earns
+10 points, with a bonus for clearing a zombie. Watch the ammo counter.
+Reloading takes 1.35 seconds and starts automatically when empty.
+Each break restores up to 30 health. New arrivals can appear inside
+the living room from round four.
 
 V opens free exploration across all six zones. Online co-op is pending.
 Tab returns to the main menu and ends the current run.
@@ -16,11 +17,12 @@ Tab returns to the main menu and ends the current run.
 WASD        Walk
 Left Shift  Sprint
 Mouse       Look around
-Space       Ring the bell in survival
+Left click  Fire in survival
+E           Spend 750 points for 4 more slots, up to 24
 M           Open or close the village map and pause survival
 H           Hide or show labels during free exploration
 T           Switch between daylight and dusk
-R           Retry after victory or defeat, or reset position in free walk
+R           Reload, retry after defeat, or reset position in free walk
 Esc         Pause or resume survival, release the pointer in free walk
 Left click  Return to mouse look
 F10         Exit
