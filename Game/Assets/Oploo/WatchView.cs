@@ -181,7 +181,7 @@ public sealed class WatchView
         previousHurt=0;
     }
 
-    public void Draw(NightWatch state)
+    public void Draw(NightWatch state,float aim=0)
     {
         root.gameObject.SetActive(true);
         var door=new Vector3(9.16f,0,-19.51f);
@@ -199,8 +199,9 @@ public sealed class WatchView
         shots=state.Shots;
         float kick=state.Cooldown/NightWatch.Delay;
         float dip=Mathf.Sin(Mathf.PI*state.Reload/1.35f);
-        blaster.localPosition=new Vector3(.21f,-.205f-.16f*dip,.47f-.04f*kick)*.36f;
-        blaster.localRotation=Quaternion.Euler(-6*kick+26*dip,-10,32*dip);
+        var resting=Vector3.Lerp(new(.21f,-.205f,.47f),new(0,-.116f,.525f),aim);
+        blaster.localPosition=(resting+new Vector3(0,-.16f*dip,-.04f*kick))*.36f;
+        blaster.localRotation=Quaternion.Euler(-6*kick+26*dip,-10*(1-aim),32*dip);
         flash.SetActive(kick>.7f);
         if(state.Hurt>previousHurt) sound.PlayOneShot(impact,.85f);
         previousHurt=state.Hurt;

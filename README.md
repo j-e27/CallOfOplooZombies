@@ -18,6 +18,8 @@ For side-by-side builds set OPLOO_BUILD_DIR to the absolute path of Build/Surviv
 
 Windows starts in borderless fullscreen at desktop resolution. **F11** switches between fullscreen and a resizable window.
 
+Hold **right mouse** for ADS in survival and release to return to the normal view. Under **K → Look**, drag the single sensitivity slider for both horizontal and vertical movement. Inversion only changes vertical direction. The slider saves on release.
+
 **C** opens Custom Match. Choose round 1, 3, 5 or 10 with left and right, then press Enter. Retry keeps that round. Quick start from the main menu always opens round 1. **K** opens Controls, with adjustable mouse sensitivity and inversion under Look. Movement, Survival and Interface list the current bindings. Escape returns to the main menu.
 
 Press **Enter** for first-person survival or **V** for free exploration. **Tab** returns to the menu. Hold left click to fire the Arc caster. Press R to reload and E to spend 750 points on four extra slots. Escape pauses, M opens the map and R restarts after defeat. Rounds continue until you go down.
