@@ -11,6 +11,7 @@ Shader "Oploo/After rain"
             #pragma vertex Vert
             #pragma fragment Frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            float _OplooDusk;
             TEXTURE2D(_Clouds); SAMPLER(sampler_Clouds);
             struct Input { float3 centre:POSITION; float2 corner:TEXCOORD0; float4 data:TEXCOORD1; };
             struct Output { float4 pos:SV_POSITION; float2 uv:TEXCOORD0; float4 data:TEXCOORD1; float3 world:TEXCOORD2; };
@@ -90,7 +91,7 @@ Shader "Oploo/After rain"
                     col=half3(.32,.41,.53);
                     alpha=.27*n*saturate(1-r)*smoothstep(3,10,i.data.w);
                 }
-                return half4(col,alpha*i.data.z);
+                return half4(col,alpha*i.data.z*_OplooDusk);
             }
             ENDHLSL
         }

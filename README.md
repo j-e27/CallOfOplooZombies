@@ -8,7 +8,7 @@ Run `python survey.py` from the repository root to regenerate the map from the s
 
 Survival cuts a 110 m stretch of Grotestraat and shifts the northern district 11 m west to line up the road. Concrete cordons, fencing and warning lamps narrow the routes. Sandbags hold back floodwater at the windmill. The map stitches two survey strips together for survival. Free exploration keeps the original village layout.
 
-The first wave starts immediately at night. Clearing a wave gives five seconds of daylight. All actions remain available. The next tally blinks three times and night returns as the wave begins. Damage interrupts recovery. After four seconds without a hit, regeneration restores a full health bar in 1.5 seconds or less. The full bar holds for a second and fades over 0.75 seconds.
+The first wave starts immediately at night. Daylight fades in over the first 0.65 seconds of each five-second break. All actions remain available. The next tally blinks three times and night returns over the first three seconds of the next wave. Damage interrupts recovery. After four seconds without a hit, regeneration restores a full health bar in 1.5 seconds or less. The full bar holds for a second and fades over 0.75 seconds.
 
 | Machine | Location | Points | Run-long effect |
 |---|---|---:|---|
@@ -44,15 +44,15 @@ Press **Enter** for first-person survival or **V** for free exploration. **Tab**
 
 Approach a station and look at it. Rebind **F** under Settings → Survival → Interact. Purchases last for the current run.
 
-* Tap **F** at the front door or garden gate to fit up to three boards per entrance. Each board earns 10 points and delays incoming zombies for 1.6 seconds.
-* Hold **F** at either entrance for 0.8 seconds to spend 750 points on the Grotestraat loop. Both exits open permanently for this run and barricades are removed. Follow the street south and turn east to reach the rear gate.
+* Tap **B** at the front door or garden gate to fit up to three boards per entrance. Each board earns 10 points and delays incoming zombies for 1.6 seconds.
+* Press **F** once at either entrance to spend 750 points on the Grotestraat loop. Both exits open permanently for this run and barricades are removed. Follow the street south and turn east to reach the rear gate.
 * The red cabinet in the living room costs 400 points and raises current and maximum health to 150.
 * The picnic table crate costs 250 points. Each draw gives double points, half damage or faster reloads for 30 seconds. Wait for the effect to end before buying another.
-* After opening Grotestraat, press **M** to locate the southern checkpoint. Hold **F** at the striped barrier to spend 1,000 points. Follow the amber lamps southwest and enter De Korenbloem through the green frame at ground level.
+* After opening Grotestraat, press **M** to locate the southern checkpoint. Press **F** at the striped barrier to spend 1,000 points. Follow the amber lamps southwest and enter De Korenbloem through the green frame at ground level.
 * Press **F** at the switch inside. Power lights the route, raises the field kit bonus to 200 maximum health and makes future crate bonuses last 60 seconds. Existing field kit owners receive the extra 50 health immediately. Power and unlocks reset on retry.
 
-* Once Grotestraat opens, hold **F** at the northern gate for 1,500 points. Follow the road past the wrecks to Sint Matthias. The tower gallery stairs are on the right as you enter. Zombies can climb them too.
-* Keep left of the altar to reach the rear gate. Hold **F** to open the direct graveyard shortcut for 350 points, or go around the fence to the free north and south openings.
+* Once Grotestraat opens, press **F** at the northern gate for 1,500 points. Follow the road past the wrecks to Sint Matthias. The tower gallery stairs are on the right as you enter. Zombies can climb them too.
+* Keep left of the altar to reach the rear gate. Press **F** to open the direct graveyard shortcut for 350 points, or go around the fence to the free north and south openings.
 * With power on, press **F** at the Sanctuary in the northeast corner of the graveyard. For 300 points it restores full health once when you would otherwise die.
 
 The church interior, gallery, graveyard layout and mill utility room are fictional. De Oude Heerlijkheid and Watermolen remain exploration destinations. The crypt and tunnel are deferred.

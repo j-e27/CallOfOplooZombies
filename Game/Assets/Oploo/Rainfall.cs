@@ -6,10 +6,11 @@ using UnityEngine.Rendering.Universal;
 internal sealed class Rainfall
 {
     readonly List<Light> lamps=new();
+    readonly Volume volume;
     public Rainfall(Transform parent, Camera camera)
     {
         camera.GetUniversalAdditionalCameraData().renderPostProcessing=true;
-        var volume=parent.gameObject.AddComponent<Volume>();
+        volume=parent.gameObject.AddComponent<Volume>();
         volume.isGlobal=true;
         var bloom=volume.profile.Add<Bloom>();
         bloom.intensity.Override(.24f);
@@ -98,11 +99,13 @@ internal sealed class Rainfall
         float t=i/16f;
         return new(27.5f+t*14.5f,3.15f-.74f*Mathf.Sin(t*Mathf.PI),-15.56f-.44f*t);
     }
-    public void Animate(float time)
+    public void Animate(float time,float dusk)
     {
+        volume.weight=dusk;
         for(int i=0;i<3;i++)
-            lamps[i].intensity=5.7f+2.55f*Mathf.PerlinNoise(i+7.82f,time*7)+.8f*Mathf.Sin(21*time+i);
+            lamps[i].intensity=dusk*(5.7f+2.55f*Mathf.PerlinNoise(i+7.82f,time*7)+.8f*Mathf.Sin(21*time+i));
         for(int i=3;i<8;i++)
-            lamps[i].intensity=Mathf.PerlinNoise(i+.74f,time*4)>.73f?.65f:6;
+            lamps[i].intensity=dusk*(Mathf.PerlinNoise(i+.74f,time*4)>.73f?.65f:6);
+        lamps[8].intensity=4*dusk;
     }
 }

@@ -27,7 +27,6 @@ public partial class VillageWalk
 
     void Switch(Mode destination)
     {
-        StopUse();
         map.Show(false);
         watchView.Hide();
         compactVillage.Set(destination==Mode.Survive);
@@ -38,7 +37,7 @@ public partial class VillageWalk
         listening=-1;
         hideLabels=paused=false;
         fireRequested=reloadRequested=meleeRequested=false;
-        accumulated=stride=0;
+        fallSpeed=accumulated=stride=0;
         view.nearClipPlane=.045f;
         pitch=mode==Mode.Survive?3:9;
         yaw=mode==Mode.Survive?-90:90;
@@ -61,7 +60,6 @@ public partial class VillageWalk
         paused=value;
         page=Page.Home;
         targets.Clear();
-        StopUse();
         fireRequested=reloadRequested=meleeRequested=false;
         AimView(false,1);
         if(mode==Mode.Survive) watchView.Draw(watch);
@@ -112,6 +110,7 @@ public partial class VillageWalk
             fireRequested=reloadRequested=meleeRequested=false;
             accumulated-=TickTime;
         }
+        FadeRoundLight(Time.deltaTime);
         AimView(aim && watch.MeleeTime<=0 && watch.Reload<=0 && !watch.Finished,watch.Finished?1:Time.deltaTime);
         watchView.Draw(watch,AimBlend);
         if(watch.Finished) Cursor.lockState=CursorLockMode.None;
@@ -167,8 +166,7 @@ public partial class VillageWalk
                 Caption(x,y+219,590,34,menu?"Oploo quarantine   /   Solo":WalkPlace(),22,Mist);
             else
             {
-                overlay.Kills(x,y+219,watch.Cleared,Mist);
-                Caption(x+129,y+219,400,34,$"/     {watch.Points} points",22,Mist);
+                overlay.Kills(x,y+219,watch.Cleared,watch.Points,Mist);
             }
             float buttons=y+282;
             overlay.Panel(x,buttons,463,61,new Color(.69f,.155f,.062f),true);
@@ -298,6 +296,8 @@ public partial class VillageWalk
             var button=At(pointer);
             custom &= button.item==Item.Settings;
             Activate(button.item);
+            Activate(Item.Tab2);
+            Capture("RepairControls.png",1600,900);
             Activate(Item.Tab1);
             Capture("Bindings.png",1600,900);
             int original=bindings[0];
@@ -447,7 +447,8 @@ public partial class VillageWalk
         Debug.Log($"Loss test {watch.State} ticks={tick}");
         Switch(Mode.Survive);
         ok &= watch.Health==100 && watch.Enemies.Count==0 && watch.Round==1;
-        bool dayChecked=false,nightChecked=false;
+        bool dayChecked=false,nightChecked=false,dawnMid=false,duskMid=false;
+        int dawnTicks=0,duskTicks=0;
         float furthest=0;
         for(tick=0;tick<15000 && !watch.Finished && watch.Round<6;tick++)
         {
@@ -465,16 +466,26 @@ public partial class VillageWalk
             }
             watch.Tick(TickTime,transform.position,aim,aim!=Vector3.zero);
             if(tick%30==0) watchView.Draw(watch);
-            if((!dayChecked && watch.State==NightWatch.Phase.Break) ||
-                (dayChecked && !nightChecked && watch.State==NightWatch.Phase.Wave))
+            FadeRoundLight(TickTime);
+            if(!dayChecked && !sunset) dawnTicks++;
+            if(dayChecked && !nightChecked && sunset) duskTicks++;
+            bool mid=nightProgress>.46f && nightProgress<.54f;
+            if((!dayChecked && !sunset && (nightProgress==0 || mid && !dawnMid)) ||
+               (dayChecked && !nightChecked && sunset && (nightProgress==1 || mid && !duskMid)))
             {
                 float oldYaw=yaw,oldPitch=pitch;
                 yaw=-82;pitch=3;
                 watchView.Draw(watch);
                 LateUpdate();
-                if(menuPreview) ok &= Capture(dayChecked?"NextNight.png":"DayBreak.png",1600,900);
-                if(!dayChecked) dayChecked=!sunset;
-                else nightChecked=sunset;
+                if(menuPreview) ok &= Capture((sunset?(mid?"DuskMid":"NextNight"):(mid?"DawnMid":"DayBreak"))+".png",1600,900);
+                if(mid)
+                {
+                    if(sunset) duskMid=true;
+                    else dawnMid=true;
+                    ok &= aftermath.Dusk>.42f && aftermath.Dusk<.58f;
+                }
+                else if(sunset) nightChecked=true;
+                else dayChecked=true;
                 yaw=oldYaw;pitch=oldPitch;
             }
             if(menuPreview && watch.Round==5 && watch.State==NightWatch.Phase.Wave && watch.Ammo==7 && watch.Hit>0)
@@ -486,7 +497,8 @@ public partial class VillageWalk
             }
         }
         Debug.Log($"Survival test {watch.State} round={watch.Round} cleared={watch.Cleared} health={watch.Health} ticks={tick} furthest={furthest}");
-        Debug.Log($"Round lighting day={dayChecked} night={nightChecked}");
+        Debug.Log($"Round lighting day={dayChecked} night={nightChecked} mid={dawnMid}/{duskMid} ticks={dawnTicks}/{duskTicks}");
+        ok &= dawnMid && duskMid && Mathf.Abs(dawnTicks*TickTime-DawnSeconds)<.02f && Mathf.Abs(duskTicks*TickTime-DuskSeconds)<.02f;
         ok &= furthest>37 && dayChecked && nightChecked;
         ok &= watch.Round==6 && watch.Cleared==40 && watch.Capacity==12 && watch.Points>750;
         if(SystemInfo.graphicsDeviceType!=UnityEngine.Rendering.GraphicsDeviceType.Null)

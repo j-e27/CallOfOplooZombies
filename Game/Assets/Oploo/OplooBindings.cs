@@ -4,14 +4,14 @@ using UnityEngine.InputSystem.Controls;
 
 public partial class VillageWalk
 {
-    enum Bind { Forward, Back, Left, Right, Sprint, Fire, Aim, Reload, Interact, Swap, Melee, Map, Labels, Light }
+    enum Bind { Forward, Back, Left, Right, Sprint, Fire, Aim, Reload, Interact, Swap, Melee, Repair, Map, Labels, Light }
     const int Lmb=-1, Rmb=-2, Middle=-3, Side1=-4, Side2=-5;
     static readonly int[] Defaults={(int)Key.W,(int)Key.S,(int)Key.A,(int)Key.D,(int)Key.LeftShift,
-        Lmb,Rmb,(int)Key.R,(int)Key.F,(int)Key.Q,(int)Key.V,(int)Key.M,(int)Key.H,(int)Key.T};
+        Lmb,Rmb,(int)Key.R,(int)Key.F,(int)Key.Q,(int)Key.V,(int)Key.B,(int)Key.M,(int)Key.H,(int)Key.T};
     static readonly string[] Names={"Forward","Backward","Move left","Move right","Sprint","Fire",
-        "Aim down sights","Reload","Interact","Swap weapon","Melee","Village map","Exploration labels","Change light"};
+        "Aim down sights","Reload","Interact","Swap weapon","Melee","Repair","Village map","Exploration labels","Change light"};
     static readonly string[] MouseNames={"","Left mouse","Right mouse","Middle mouse","Mouse 4","Mouse 5"};
-    static readonly int[] First={0,0,5,11}, Last={0,5,11,14};
+    static readonly int[] First={0,0,5,12}, Last={0,5,12,15};
     readonly int[] bindings=(int[])Defaults.Clone();
     int listening=-1;
     string notice="";
@@ -30,7 +30,7 @@ public partial class VillageWalk
     {
         for(int i=0;i<bindings.Length;i++)
         {
-            if(i==(int)Bind.Interact || i==(int)Bind.Swap || i==(int)Bind.Melee){bindings[i]=0;continue;}
+            if(i==(int)Bind.Interact || i==(int)Bind.Swap || i==(int)Bind.Melee || i==(int)Bind.Repair){bindings[i]=0;continue;}
             int value=PlayerPrefs.GetInt("Oploo.Key."+Names[i],Defaults[i]);
             if(!Allowed(value) || System.Array.IndexOf(bindings,value,0,i)>=0)
             {
@@ -39,34 +39,20 @@ public partial class VillageWalk
             }
             bindings[i]=value;
         }
-        int use=PlayerPrefs.GetInt("Oploo.Key.Interact",(int)Key.F);
-        bindings[(int)Bind.Interact]=0;
-        if(!Allowed(use) || System.Array.IndexOf(bindings,use)>=0)
+        // Keep existing bindings when an added action's default is already taken.
+        foreach(var action in new[]{Bind.Interact,Bind.Swap,Bind.Melee,Bind.Repair})
         {
-            use=(int)Key.F;
-            if(System.Array.IndexOf(bindings,use)>=0)
-                for(int k=(int)Key.A;k<=(int)Key.Z;k++)
-                    if(System.Array.IndexOf(bindings,k)<0){use=k;break;}
+            int i=(int)action;
+            int value=PlayerPrefs.GetInt("Oploo.Key."+Names[i],Defaults[i]);
+            if(!Allowed(value) || System.Array.IndexOf(bindings,value)>=0)
+            {
+                value=Defaults[i];
+                if(System.Array.IndexOf(bindings,value)>=0)
+                    for(int k=(int)Key.A;k<=(int)Key.Z;k++)
+                        if(System.Array.IndexOf(bindings,k)<0){value=k;break;}
+            }
+            bindings[i]=value;
         }
-        bindings[(int)Bind.Interact]=use;
-        int swap=PlayerPrefs.GetInt("Oploo.Key.Swap weapon",(int)Key.Q);
-        if(!Allowed(swap) || System.Array.IndexOf(bindings,swap)>=0)
-        {
-            swap=(int)Key.Q;
-            if(System.Array.IndexOf(bindings,swap)>=0)
-                for(int k=(int)Key.A;k<=(int)Key.Z;k++)
-                    if(System.Array.IndexOf(bindings,k)<0){swap=k;break;}
-        }
-        bindings[(int)Bind.Swap]=swap;
-        int melee=PlayerPrefs.GetInt("Oploo.Key.Melee",(int)Key.V);
-        if(!Allowed(melee) || System.Array.IndexOf(bindings,melee)>=0)
-        {
-            melee=(int)Key.V;
-            if(System.Array.IndexOf(bindings,melee)>=0)
-                for(int k=(int)Key.A;k<=(int)Key.Z;k++)
-                    if(System.Array.IndexOf(bindings,k)<0){melee=k;break;}
-        }
-        bindings[(int)Bind.Melee]=melee;
     }
 
     void SaveBindings()

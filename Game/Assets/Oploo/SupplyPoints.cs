@@ -28,7 +28,6 @@ public sealed partial class NightWatch
     public bool MillOpen {get;private set;}
     public bool Powered {get;private set;}
     public const int StreetCost=750, CabinetCost=400, CrateCost=250;
-    public const float HoldTime=.8f;
     public bool StreetOpen {get;private set;}
     public int MaxHealth {get;private set;}
     public Bonus Effect {get;private set;}
@@ -93,16 +92,17 @@ public sealed partial class NightWatch
         return success;
     }
 
-    public bool Use(Site site,Vector3 player,Vector3 direction,bool held)
+    public bool Use(Site site,Vector3 player,Vector3 direction,bool repair=false)
     {
         if(Finished || site==Site.None || Nearby(player,direction)!=site) return false;
+        if(repair && site!=Site.Porch && site!=Site.Gate) return false;
         if(site>=Site.Oranje) return BuyPerk(site);
         if(site>=Site.HouseWall) return BuyGear(site);
         int cost;
         switch(site)
         {
             case Site.Porch: case Site.Gate:
-                if(!held)
+                if(repair)
                 {
                     int i=(int)site;
                     if(boards[i]>=3 || elapsed<repairAt) return false;
@@ -114,11 +114,9 @@ public sealed partial class NightWatch
                 cost=StreetCost;
                 break;
             case Site.Church:
-                if(!held) return false;
                 cost=ChurchCost;
                 break;
             case Site.Shortcut:
-                if(!held) return false;
                 cost=ShortcutCost;
                 break;
             case Site.Shrine:
@@ -127,7 +125,6 @@ public sealed partial class NightWatch
                 cost=ShrineCost;
                 break;
             case Site.Mill:
-                if(!held) return false;
                 cost=MillCost;
                 break;
             case Site.Power:

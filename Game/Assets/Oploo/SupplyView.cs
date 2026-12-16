@@ -84,23 +84,13 @@ public sealed partial class WatchView
 
 public partial class VillageWalk
 {
-    NightWatch.Site holding=NightWatch.Site.None;
-    float hold;
     Vector3 Facing=>Quaternion.Euler(pitch,yaw,0)*Vector3.forward;
-    void StopUse(){holding=NightWatch.Site.None;hold=0;}
     void Interact()
     {
+        bool open=Control(Bind.Interact).wasPressedThisFrame;
+        if(!open && !Control(Bind.Repair).wasPressedThisFrame) return;
         var site=watch.Nearby(transform.position,Facing);
-        if(holding!=site) StopUse();
-        if(site==NightWatch.Site.None) return;
-        var key=Control(Bind.Interact);
-        bool exit=site==NightWatch.Site.Church || site==NightWatch.Site.Shortcut || site==NightWatch.Site.Mill || site==NightWatch.Site.Gate || site==NightWatch.Site.Porch;
-        if(key.wasPressedThisFrame) holding=site;
-        if(holding!=site) return;
-        hold+=Time.deltaTime;
-        if(exit && key.isPressed && hold<NightWatch.HoldTime) return;
-        if(watch.Use(site,transform.position,Facing,exit && hold>=NightWatch.HoldTime)) watchView.ConfirmPurchase();
-        StopUse();
+        if(watch.Use(site,transform.position,Facing,repair:!open)) watchView.ConfirmPurchase();
     }
     void SupplyHud(float w,float h)
     {
@@ -128,39 +118,39 @@ public partial class VillageWalk
             text=site>=NightWatch.Site.Oranje?watch.PerkPrompt(site,key):
                 site>=NightWatch.Site.HouseWall?watch.GearPrompt(site,key):site switch
             {
-                NightWatch.Site.Church=>$"Hold [{key}]   Sint Matthias    /    {NightWatch.ChurchCost} pts",
-                NightWatch.Site.Shortcut=>$"Hold [{key}]   Churchyard shortcut    /    {NightWatch.ShortcutCost} pts",
+                NightWatch.Site.Church=>$"[{key}]   Open   Sint Matthias    /    {NightWatch.ChurchCost} pts",
+                NightWatch.Site.Shortcut=>$"[{key}]   Open   Churchyard shortcut    /    {NightWatch.ShortcutCost} pts",
                 NightWatch.Site.Shrine=>watch.Ward?"Sanctuary ready":!watch.Powered?"Requires windmill power":$"[{key}]   Sanctuary   /   One rescue   /   {NightWatch.ShrineCost} pts",
-                NightWatch.Site.Mill=>$"Hold [{key}]   De Korenbloem    /    {NightWatch.MillCost} pts",
+                NightWatch.Site.Mill=>$"[{key}]   Open   De Korenbloem    /    {NightWatch.MillCost} pts",
                 NightWatch.Site.Power=>watch.Powered?"Power online":$"[{key}]   Restore village power",
                 NightWatch.Site.Cabinet=>watch.MaxHealth>100?"Field kit equipped":$"[{key}]   Field kit   +{(watch.Powered?100:50)} max HP    /    {NightWatch.CabinetCost} pts",
                 NightWatch.Site.Crate=>watch.BonusLeft>0?"Supply active":$"[{key}]   Random boost   {(watch.Powered?60:30)}s    /    {NightWatch.CrateCost} pts",
-                _=>$"[{key}]   Repair {watch.Boards((int)site)}/3     •     Hold to open Grotestraat    /    {NightWatch.StreetCost} pts"
+                _=>$"[{key}] Open Grotestraat  /  {NightWatch.StreetCost} pts      [{KeyName(Bind.Repair)}] Repair {watch.Boards((int)site)}/3"
             };
         }
         if(text==null) return;
         float x=w*.5f-306,y=h*.69f;
         overlay.Panel(x,y,612,46,Ink,true);
         Caption(x,y,612,46,text,17,Mist,true);
-        if(hold>0) Fill(x,y+46,612*Mathf.Clamp01(hold/NightWatch.HoldTime),3,Gold);
     }
 
     bool VerifySupplies()
     {
-        bool UseAt(NightWatch.Site site,Vector3 position,bool held=false)
+        bool UseAt(NightWatch.Site site,Vector3 position,bool repair=false)
         {
             var dir=(NightWatch.Sites[(int)site]-position-Vector3.up*1.52f).normalized;
-            return watch.Use(site,position,dir,held);
+            return watch.Use(site,position,dir,repair);
         }
         var front=new Vector3(10.85f,.1f,-18.77f);
         var rear=new Vector3(39.4f,.1f,-26);
         var kit=new Vector3(16.85f,.1f,-16.8f);
         var crate=new Vector3(30,.1f,-18);
         int score=watch.Points;
-        bool ok=UseAt(NightWatch.Site.Porch,front) && watch.Boards(0)==1;
+        bool ok=!UseAt(NightWatch.Site.Cabinet,kit,repair:true) && watch.Points==score &&
+            UseAt(NightWatch.Site.Porch,front,repair:true) && watch.Boards(0)==1 && !watch.StreetOpen;
         ok &= UseAt(NightWatch.Site.Cabinet,kit) && watch.Health==150 && !UseAt(NightWatch.Site.Cabinet,kit);
         ok &= UseAt(NightWatch.Site.Crate,crate) && watch.BonusLeft>0 && !UseAt(NightWatch.Site.Crate,crate);
-        ok &= UseAt(NightWatch.Site.Gate,rear,true) && watch.StreetOpen && !UseAt(NightWatch.Site.Porch,front,true);
+        ok &= UseAt(NightWatch.Site.Gate,rear) && watch.StreetOpen && !UseAt(NightWatch.Site.Porch,front);
         ok &= watch.Points==score+10-NightWatch.StreetCost-NightWatch.CabinetCost-NightWatch.CrateCost;
         watchView.Draw(watch);
         body.enabled=false;
@@ -188,7 +178,7 @@ public partial class VillageWalk
         Debug.Log($"Street test {transform.position} health={watch.Health} bonus={watch.Effect} score={watch.Points} passed={ok}");
         Switch(Mode.Survive);
         ok &= !watch.ChurchOpen && !watch.ShortcutOpen && !watch.Ward && !watch.StreetOpen && !watch.MillOpen && !watch.Powered && watch.MaxHealth==100 && watch.BonusLeft==0 &&
-            !UseAt(NightWatch.Site.Porch,front,true) && watch.Points==0;
+            !UseAt(NightWatch.Site.Porch,front) && watch.Points==0;
         if(SystemInfo.graphicsDeviceType!=UnityEngine.Rendering.GraphicsDeviceType.Null)
         {
             menuPreview=true;
@@ -202,7 +192,7 @@ public partial class VillageWalk
                 LateUpdate();
                 Capture(name+".png",1600,900);
             }
-            UseAt(NightWatch.Site.Porch,front);
+            UseAt(NightWatch.Site.Porch,front,repair:true);
             for(int i=0;i<102;i++) watch.Tick(TickTime,start,Vector3.forward,false);
             Preview(front,-90,"StreetLock");
             Preview(kit,0,"FieldKit");
@@ -215,7 +205,7 @@ public partial class VillageWalk
             ok &= watch.VerifyRewards(Preview);
         }
         Switch(Mode.Survive);
-        bool repaired=UseAt(NightWatch.Site.Porch,front);
+        bool repaired=UseAt(NightWatch.Site.Porch,front,repair:true);
         bool delayed=false;
         for(int i=0;i<700 && watch.Boards(0)>0;i++)
         {

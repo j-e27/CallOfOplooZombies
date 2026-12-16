@@ -195,8 +195,8 @@ public partial class VillageWalk
         {
             for(int i=First[tab];i<Last[tab];i++)
             {
-                float row=y+157+(i-First[tab])*(tab==2?47:55);
-                float height=tab==2?46:54;
+                float row=y+157+(i-First[tab])*(tab==2?40:55);
+                float height=tab==2?39:54;
                 if((i-First[tab])%2==0) Fill(x,row,932,height,Ink);
                 bool over=Hot(Item.Binding,x,row,932,height,i);
                 if(listening==i) Fill(x,row,932,height,new Color(.51f,.17f,.035f,.88f));
