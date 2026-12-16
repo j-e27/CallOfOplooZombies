@@ -29,6 +29,7 @@ public static partial class OplooBuild
                 : new Vector2(Mathf.Abs(n.x)>Mathf.Abs(n.z)?v[i].z:v[i].x,v[i].y));
         }
         mesh.uv=uv;
+        mesh.RecalculateTangents();
     }
 
     // Width and height are oriented vectors. Their cross product faces outward.
@@ -287,12 +288,9 @@ public static partial class OplooBuild
                 EditorUtility.SetDirty(mat);
             }
         }
-        Texture("Brickwork","Rose","MillBase","House","Brick","Sand","Clay","Plinth");
-        Texture("Roofing","Tile","Slate","MillRoof","Copper");
-        Texture("Slabs","Footway","Drive");
-        Texture("Paving","Pavers","Parking","Cycle");
-        Texture("Grain","Asphalt","Timber","Deck","Oak");
-        Texture("Lawn","Grass");
+        Texture("Brickwork","Plinth");
+        Texture("Roofing","Copper");
+        FinishSurfaces();
         Texture("Foliage","Leaf","Hedge");
         Debug.Log($"Street detail baked: {count} plant candidates, {details.Count} mesh batches");
     }

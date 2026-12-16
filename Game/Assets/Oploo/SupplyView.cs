@@ -198,6 +198,10 @@ public partial class VillageWalk
             Preview(front,-90,"StreetLock");
             Preview(kit,0,"FieldKit");
             Preview(crate,0,"Supplies");
+            Preview(new(29,.114f,-19),68,"Patio");
+            Preview(new(4,.08f,-18.5f),-111,"Convoy");
+            Preview(new(1,.08f,-26),32,"HouseDusk");
+            Preview(new(24,.08f,-18.5f),-90,"KitchenDusk");
             ok &= watch.VerifyGear(Preview);
         }
         Switch(Mode.Survive);

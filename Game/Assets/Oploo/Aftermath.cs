@@ -10,8 +10,10 @@ internal sealed class Aftermath
     const int Count=440;
     readonly Vector3[] seeds=new Vector3[Count],corners=new Vector3[Count*4];
 
-    public Aftermath(Material source)
+    readonly Rainfall weather;
+    public Aftermath(Material source,Camera camera)
     {
+        weather=new Rainfall(root.transform,camera);
         var random=new System.Random(35);
         float R(float min,float max)=>Mathf.Lerp(min,max,(float)random.NextDouble());
         var vertices=new List<Vector3>();
@@ -71,11 +73,31 @@ internal sealed class Aftermath
             for(int i=0;i<3;i++)
                 Block(new(9.536f,1.1f+.24f*i,z+s*R(.12f,.33f)),new(.047f,.105f,.58f),Quaternion.Euler(R(-32,32),0,0),i);
         }
+        // The patio cable is fixed to the kitchen and the old tree.
+        for(int i=1;i<=16;i++)
+        {
+            var a=Rainfall.Cable(i-1);
+            var b=Rainfall.Cable(i);
+            Block((a+b)*.5f,new((b-a).magnitude,.018f,.018f),Quaternion.FromToRotation(Vector3.right,b-a),4);
+            if(i==16) break;
+            Block(b-Vector3.up*.039f,new(.05f,.08f,.05f),Quaternion.identity,4);
+            Block(b-Vector3.up*.098f,new(.062f,.072f,.062f),Quaternion.identity,10);
+        }
+        for(int i=0;i<48;i++)
+        {
+            float z=R(-37,18);
+            var c=new Vector3(R(-1,4),.051f,z);
+            var rot=Quaternion.Euler(0,R(0,360),0);
+            Block(c,new(.29f,.003f,.38f),rot,8);
+            Block(c+rot*new Vector3(0,.003f,.12f),new(.25f,.002f,.044f),rot,4);
+            for(int j=0;j<4;j++)
+                Block(c+rot*new Vector3(-.06f,.003f,.051f-j*.038f),new(.108f,.002f,.013f),rot,7);
+        }
         var mesh=new Mesh{name="Broken boards and street debris"};
         mesh.SetVertices(vertices);mesh.SetUVs(0,uv);mesh.SetTriangles(triangles,0);mesh.RecalculateNormals();
         root.AddComponent<MeshFilter>().sharedMesh=mesh;
         root.AddComponent<MeshRenderer>().sharedMaterial=WeatheredMesh.Finish(source,
-            new[]{"685040","48382C","856348","624536","372F2B","4D4338","766349","7B7162","AE9F80","8A7B61"},.16f);
+            new[]{"685040","48382C","856348","624536","372F2B","4D4338","766349","7B7162","AE9F80","8A7B61","FFE5A1"},.16f);
         Vector3[] positions={new(10.2f,1.32f,-17.35f),new(6,.9f,-20),new(30,1.36f,-20)};
         for(int i=0;i<pools.Length;i++)
         {
@@ -112,6 +134,7 @@ internal sealed class Aftermath
     public void Animate(Transform view,float time)
     {
         if(!root.activeSelf) return;
+        weather.Animate(time);
         for(int i=0;i<pools.Length;i++)
             pools[i].intensity=(i==0?1.7f:5)*(.76f+.12f*Mathf.Sin(7*time+i)+.09f*Mathf.Sin(18*time+i));
         var right=view.right;

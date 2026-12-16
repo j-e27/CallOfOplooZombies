@@ -41,9 +41,9 @@ internal sealed class NightFinish
     public NightFinish()
     {
         var colours=new Dictionary<string,string>{
-            {"Oak","966745"},{"Grass","756644"},{"Hedge","46422F"},{"Leaf","555138"},
-            {"Frame","b5aa92"},{"Footway","877e70"},{"Pavers","76584A"},{"Rug","713225"},
-            {"Asphalt","393B41"},{"Glass","232735"},{"Render","FFFFFF"}};
+            {"Oak","c4b8af"},{"Grass","a7ba89"},{"Hedge","46422F"},{"Leaf","555138"},
+            {"Frame","b5aa92"},{"Footway","b3c1d0"},{"Pavers","d3b5aa"},{"Rug","713225"},
+            {"Asphalt","91a8c4"},{"Glass","232735"},{"Render","FFFFFF"}};
         foreach(var renderer in Object.FindObjectsByType<MeshRenderer>())
         {
             if(!colours.TryGetValue(renderer.name,out string hex) || !renderer.sharedMaterial) continue;
