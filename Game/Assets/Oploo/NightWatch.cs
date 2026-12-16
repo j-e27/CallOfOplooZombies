@@ -67,6 +67,17 @@ public sealed class NightWatch
         Health=100;
     }
 
+    bool Blocked(Walker mover,Vector3 destination)
+    {
+        foreach(var other in active)
+        {
+            if(other==mover) continue;
+            float sq=(destination-other.position).sqrMagnitude;
+            if(sq<.36f && sq<(mover.position-other.position).sqrMagnitude) return true;
+        }
+        return false;
+    }
+
     public void Tick(float dt,Vector3 player,Vector3 aim,bool fire,bool reload=false)
     {
         if(Finished) return;
@@ -173,7 +184,8 @@ public sealed class NightWatch
             enemy.gait=Mathf.MoveTowards(enemy.gait,0,dt*6);
             if(enemy.stagger>0 || enemy.age<.65f) continue;
             var delta=paths.Aim(enemy.position,player)-enemy.position;
-            if(delta.sqrMagnitude>.0001f) enemy.heading=delta.normalized;
+            if(delta.sqrMagnitude>.0001f && enemy.swing<=0)
+                enemy.heading=Vector3.RotateTowards(enemy.heading,delta.normalized,dt*8,1);
             float distance=Vector3.Distance(enemy.position,player);
             if(enemy.swing>0)
             {
@@ -196,12 +208,21 @@ public sealed class NightWatch
             if(distance>.72f)
             {
                 var step=Vector3.MoveTowards(enemy.position,enemy.position+delta,Mathf.Min(4,1.18f+.36f*Round)*dt);
-                bool crowded=false;
-                foreach(var other in active)
-                    if(other!=enemy && (step-other.position).sqrMagnitude<.39f &&
-                       (step-other.position).sqrMagnitude<(enemy.position-other.position).sqrMagnitude &&
-                       (other.position-player).sqrMagnitude<(enemy.position-player).sqrMagnitude) crowded=true;
-                if(!crowded)
+                // Try a shoulder pass only when another walker blocks the direct path.
+                if(Blocked(enemy,step))
+                {
+                    float turn=enemy.slot%2==0?72:-72;
+                    var motion=step-enemy.position;
+                    for(int side=1;side>=-1;side-=2)
+                    {
+                        var alt=enemy.position+Quaternion.Euler(0,side*turn,0)*motion;
+                        if(Blocked(enemy,alt) || !HousePaths.Clear(enemy.position,alt)) continue;
+                        step=alt;
+                        break;
+                    }
+                    if(Blocked(enemy,step)) continue;
+                }
+                if(step!=enemy.position)
                 {
                     float moved=Vector3.Distance(step,enemy.position);
                     enemy.travel+=moved;

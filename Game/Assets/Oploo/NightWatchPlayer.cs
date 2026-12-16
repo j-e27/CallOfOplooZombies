@@ -307,23 +307,40 @@ public partial class VillageWalk
         Switch(Mode.Survive);
         if(menuPreview && System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-oplooCombatPerf")>=0)
         {
+            watch.Reset(10);
+            for(int i=0;i<395;i++) watch.Tick(TickTime,start,Vector3.forward,false);
             Application.targetFrameRate=-1;
             var target=RenderTexture.GetTemporary(2560,1440,24);
             view.enabled=false;
             view.targetTexture=target;
             var timer=new System.Diagnostics.Stopwatch();
-            int peak=0;
+            int peak=0,renders=0,wallCrossings=0;
+            void CountFrame(UnityEngine.Rendering.ScriptableRenderContext context,Camera rendered)
+            {
+                if(rendered==view && rendered.pixelWidth==2560 && rendered.pixelHeight==1440) renders++;
+            }
+            UnityEngine.Rendering.RenderPipelineManager.endCameraRendering+=CountFrame;
+            var previousPositions=new Vector3[24];
             for(int frame=0;frame<420;frame++)
             {
                 if(frame==60) timer.Restart();
                 watch.Tick(TickTime,start,Vector3.forward,false);
                 peak=Mathf.Max(peak,watch.Enemies.Count);
+                foreach(var walker in watch.Enemies)
+                {
+                    var previous=previousPositions[walker.slot];
+                    if(previous!=Vector3.zero && Physics.Linecast(previous+Vector3.up,walker.position+Vector3.up,1))
+                        wallCrossings++;
+                    previousPositions[walker.slot]=walker.position;
+                }
                 watchView.Draw(watch);
                 LateUpdate();
                 Canvas.ForceUpdateCanvases();
                 view.Render();
                 yield return null;
             }
+            UnityEngine.Rendering.RenderPipelineManager.endCameraRendering-=CountFrame;
+            ok &= peak>=8 && renders==420 && wallCrossings==0;
             var prev=RenderTexture.active;
             RenderTexture.active=target;
             var probe=new Texture2D(1,1);
@@ -334,7 +351,7 @@ public partial class VillageWalk
             view.targetTexture=null;
             view.enabled=true;
             RenderTexture.ReleaseTemporary(target);
-            Debug.Log($"Combat 1440p offscreen {SystemInfo.graphicsDeviceName} peak={peak} fps={360/timer.Elapsed.TotalSeconds:F1}");
+            Debug.Log($"Combat 1440p offscreen {SystemInfo.graphicsDeviceName} peak={peak} renders={renders} wallCrossings={wallCrossings} fps={360/timer.Elapsed.TotalSeconds:F1}");
             Switch(Mode.Survive);
             transform.rotation=Quaternion.identity;
         }
