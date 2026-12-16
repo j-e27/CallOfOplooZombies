@@ -20,15 +20,15 @@ Windows starts in borderless fullscreen at desktop resolution. **F11** switches 
 
 Hold **right mouse** for ADS in survival and release to return to the normal view. Under **K → Look**, drag the single sensitivity slider for both horizontal and vertical movement. Inversion only changes vertical direction. The slider saves on release.
 
-**C** opens Custom Match. Choose round 1, 3, 5 or 10 with left and right, then press Enter. Retry keeps that round. Quick start from the main menu always opens round 1. **K** opens Controls, with adjustable mouse sensitivity and inversion under Look. Movement, Survival and Interface list the current bindings. Escape returns to the main menu.
+**C** opens Custom Match. Choose round 1, 3, 5 or 10 with left and right, then press Enter. Retry keeps that round. Quick start from the main menu always opens round 1. **K** opens Controls, with adjustable mouse sensitivity and inversion under Look. Click an action under Movement, Survival or Interface, then press a key or mouse button to save it. Esc cancels a binding. Open Controls from pause to make changes during a run. Back returns to pause and Resume continues the same round.
 
-Press **Enter** for first-person survival or **V** for free exploration. **Tab** returns to the menu. Hold left click to fire the starting sidearm. Press R to reload and E to spend 750 points on four extra slots. Escape pauses, M opens the map and R restarts after defeat. Rounds continue until you go down.
+Press **Enter** for first-person survival or **V** for free exploration. **Tab** returns to the menu. Each left click triggers one action. R reloads. Points accumulate for future map upgrades. Escape pauses, M opens the map and R restarts after defeat. Rounds continue until you go down.
 
 Run the Windows player with "-batchmode -oplooSurvivalTest -logFile survival.log" for the defeat, reset, moving survival and exploration checks. The scripted player uses the character controller and fixed simulation ticks. This test skips keyboard input and HUD rendering.
 
 ### Free exploration
 
-Walk with WASD, sprint with left Shift and look with the mouse. M opens a north-up village map with your position, heading and straight-line distances to the pins. Press M again to close it. H hides or restores the location and controls for recognition tests. T changes daylight, R returns to House, Escape releases the mouse, left click recaptures it and F10 exits the player.
+Walk with WASD, sprint with left Shift and look with the mouse. M opens a north-up village map with your position, heading and straight-line distances to the pins. Press M again to close it. H hides or restores the location and controls for recognition tests. T changes daylight, R returns to House, Escape opens the pause menu and F10 exits the player.
 
 You start in the living room facing east. Walk through the kitchen to the patio and follow the path right to leave through the hedge. Turn around at spawn to leave through the street door, which swings open automatically. The detached garage beside the garden gate is scenery. The ground floor and garden are fictional and the upper floor is scenery.
 

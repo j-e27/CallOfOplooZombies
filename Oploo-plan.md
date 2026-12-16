@@ -1,7 +1,7 @@
 # Call of Oploo Zombies
 ## Phase 3 • House at dusk
 
-First-person solo survival uses House and its east garden. Zombies enter from Grotestraat and the garden gate. Round three adds a garden spawn and round four adds a living room spawn. Waves grow from four to 60 walkers and continue until defeat. The starting sidearm has 12 charges. Hits earn points and E buys four extra slots for 750 points up to 24. Each hit taken costs 20 health. Five-second breaks restore up to 30.
+First-person solo survival uses House and its east garden. Zombies enter from Grotestraat and the garden gate. Round three adds a garden spawn and round four adds a living room spawn. Waves grow from four to 60 walkers and continue until defeat. The starting sidearm has 12 charges. Hits earn points. Upgrades will be available at locations in the map in a later phase. Each hit taken costs 20 health. Five-second breaks restore up to 30.
 
 Next, playtest timing and visibility at both entrances and measure frame times at 1440p with the HUD and walkers active. The shop, unlocks and co-op below are design goals. The simulation runs locally at 60 ticks per second.
 

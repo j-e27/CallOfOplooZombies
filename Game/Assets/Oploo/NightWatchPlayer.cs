@@ -32,6 +32,8 @@ public partial class VillageWalk
         mode=destination;
         AimView(false,1);
         page=Page.Home;
+        targets.Clear();
+        listening=-1;
         hideLabels=paused=false;
         fireRequested=reloadRequested=false;
         accumulated=stride=0;
@@ -52,36 +54,48 @@ public partial class VillageWalk
         }
     }
 
+    void SetPaused(bool value,bool chart=false)
+    {
+        paused=value;
+        page=Page.Home;
+        targets.Clear();
+        fireRequested=reloadRequested=false;
+        AimView(false,1);
+        if(mode==Mode.Survive) watchView.Draw(watch);
+        map.Show(value && chart);
+        if(chart) map.CloseKey(KeyName(Bind.Map));
+        Cursor.lockState=value?CursorLockMode.None:CursorLockMode.Locked;
+    }
+
     bool HandleMode(Keyboard key)
     {
-        if(mode==Mode.Menu)
+        if(map.Visible)
+        {
+            if(map.CloseClicked(Mouse.current.position.ReadValue(),Mouse.current.leftButton.wasPressedThisFrame) ||
+               key.escapeKey.wasPressedThisFrame || Control(Bind.Map).wasPressedThisFrame)
+            {
+                SetPaused(false);
+                suppressClick=true;
+            }
+            return true;
+        }
+        if(mode==Mode.Menu || paused || (mode==Mode.Survive && watch.Finished))
         {
             MenuInput(key);
             return true;
         }
         if(key.tabKey.wasPressedThisFrame){Switch(Mode.Menu);return true;}
-        if(mode==Mode.Walk) return false;
-        if(watch.Finished)
+        if(key.escapeKey.wasPressedThisFrame || Control(Bind.Map).wasPressedThisFrame)
         {
-            if(key.rKey.wasPressedThisFrame) Switch(Mode.Survive);
+            SetPaused(true,!key.escapeKey.wasPressedThisFrame);
             return true;
         }
-        if(key.escapeKey.wasPressedThisFrame || key.mKey.wasPressedThisFrame)
-        {
-            paused=!paused;
-            AimView(false,1);
-            watchView.Draw(watch);
-            map.Show(paused && key.mKey.wasPressedThisFrame);
-            Cursor.lockState=paused?CursorLockMode.None:CursorLockMode.Locked;
-            return true;
-        }
-        return paused;
+        return false;
     }
 
     bool fireRequested,reloadRequested;
-    void Advance(bool fire,bool reload,bool upgrade,bool aim)
+    void Advance(bool fire,bool reload,bool aim)
     {
-        if(upgrade) watch.Upgrade();
         fireRequested|=fire;
         reloadRequested|=reload;
         accumulated+=Mathf.Min(.15f,Time.deltaTime);
@@ -108,24 +122,25 @@ public partial class VillageWalk
 
     void WatchHud()
     {
+        targets.Clear();
         overlay??=new NightOverlay(view);
-        bool show=!map.Visible && (mode!=Mode.Walk || !hideLabels);
+        bool show=!map.Visible && (paused || mode!=Mode.Walk || !hideLabels);
         overlay.Begin(show);
         if(!show) return;
         float scale=Mathf.Min(view.pixelWidth/1080f,view.pixelHeight/800f);
         overlay.Scale(scale);
         float w=view.pixelWidth/scale,h=view.pixelHeight/scale;
-        if(mode==Mode.Walk)
+        if(mode==Mode.Walk && !paused)
         {
             overlay.Panel(24,22,438,53,Ink,true);
             Caption(44,22,417,53,WalkPlace(),19,Gold);
             overlay.Panel(24,h-70,988,48,Ink,true);
-            Caption(40,h-70,953,48,"WASD  Walk      Shift  Sprint      M  Map      H  Labels      T  Light      R  Reset      Tab  Menu      F11  Fullscreen",16,Mist);
+            Caption(40,h-70,953,48,$"Esc  Pause     {KeyName(Bind.Map)}  Map     {KeyName(Bind.Labels)}  Labels     {KeyName(Bind.Light)}  Light     {KeyName(Bind.Reload)}  Reset     Tab  Menu     F11  Fullscreen",16,Mist);
             overlay.End();
             return;
         }
         overlay.Panel(0,0,w,h,new Color(.028f,.012f,.008f,.82f),false,true);
-        if(mode==Mode.Menu && page!=Page.Home)
+        if(page!=Page.Home)
         {
             DrawPage(w,h);
             overlay.End();
@@ -133,27 +148,24 @@ public partial class VillageWalk
         }
         if(mode==Mode.Menu || paused || watch.Finished)
         {
-            bool menu=mode==Mode.Menu;
+            bool menu=mode==Mode.Menu,walk=mode==Mode.Walk;
             float x=.074f*w,y=h*.5f-246;
             if(!menu) Fill(0,0,w,h,new Color(.025f,.02f,.017f,.6f));
             overlay.Panel(0,0,w*.66f,h,new Color(.028f,.024f,.02f,.93f),true);
             Fill(x,y,45,4,Ember);
             Caption(x+57,y-14,480,32,"OPLOO     /     NORTH BRABANT",16,Gold);
-            Caption(x,y+30,600,74,menu?"CALL OF OPLOO":"HOUSE   /   ROUND "+watch.Round,menu?56:42,Mist);
+            Caption(x,y+30,600,74,menu?"CALL OF OPLOO":walk?"EXPLORE OPLOO":"HOUSE   /   ROUND "+watch.Round,menu?56:42,Mist);
             Caption(x-3,y+87,650,115,menu?"ZOMBIES":paused?"PAUSED":"OVERRUN",91,Ember);
-            Caption(x,y+219,590,34,menu?"House and garden   /   Solo":$"{watch.Cleared} cleared     /     {watch.Points} points",22,Mist);
-            Caption(x,y+264,590,28,"Left click   Fire     Right click   Aim     R   Reload     E   Upgrade",16,Mist);
+            Caption(x,y+219,590,34,menu?"House and garden   /   Solo":walk?WalkPlace():$"{watch.Cleared} cleared     /     {watch.Points} points",22,Mist);
+            Caption(x,y+264,590,28,walk?"Open Controls to edit your movement keys.":$"{KeyName(Bind.Fire)}  Fire    {KeyName(Bind.Aim)}  Aim    {KeyName(Bind.Reload)}  Reload",15,Mist);
             overlay.Panel(x,y+328,463,61,new Color(.69f,.155f,.062f),true);
             Fill(x,y+328,4,61,Gold);
-            Caption(x+23,y+328,421,61,menu?"ENTER     START SURVIVAL":paused?"ESC     RESUME":"R     TRY AGAIN",22,Color.white);
-            Caption(x,y+402,400,40,menu?"V     Explore Oploo":"TAB     Main menu",19,Mist);
-            if(menu)
-            {
-                Caption(x+226,y+402,240,40,"C     Custom match",19,Mist);
-                Caption(x,y+445,174,50,"K    Controls",17,Gold);
-            }
-            Caption(x+180,y+445,162,50,"F11    Fullscreen",16,Gold);
-            Caption(x+351,y+445,100,50,"F10    Quit",16,Gold);
+            Choice(Item.Primary,x,y+328,463,61,menu?"ENTER     START SURVIVAL":paused?"ESC     RESUME":"R     TRY AGAIN",22,Color.white);
+            Choice(Item.Secondary,x,y+402,219,40,menu?"V     Explore Oploo":"TAB     Main menu",19,Mist);
+            if(menu) Choice(Item.Custom,x+226,y+402,240,40,"C     Custom match",19,Mist);
+            Choice(Item.Controls,x,y+445,174,50,"K    Controls",17,Gold);
+            Choice(Item.Fullscreen,x+180,y+445,162,50,"F11    Fullscreen",16,Gold);
+            Choice(Item.Quit,x+351,y+445,100,50,"F10    Quit",16,Gold);
         }
         else
         {
@@ -165,10 +177,9 @@ public partial class VillageWalk
             Caption(30,h-46,76,23,$"HP  {watch.Health}",14,Mist);
             Fill(117,h-37,120,5,new Color(.28f,.22f,.19f));
             Fill(117,h-37,1.2f*watch.Health,5,watch.Health<=40?Ember:Mist);
-            overlay.Panel(w-243,h-137,255,124,new Color(.04f,.012f,.01f,.69f),true);
-            Caption(w-218,h-132,206,31,$"{watch.Points} PTS",21,Gold);
-            Caption(w-218,h-103,210,47,watch.Reload>0?"RELOADING":$"{watch.Ammo:00}  /  {watch.Capacity}",31,Mist);
-            Caption(w-218,h-56,210,28,watch.Capacity==24?"MAX CAPACITY":"E    +4 CAPACITY   750",15,watch.Points>=750?Gold:Mist);
+            overlay.Panel(w-243,h-114,255,91,new Color(.04f,.012f,.01f,.69f),true);
+            Caption(w-218,h-109,206,31,$"{watch.Points} PTS",21,Gold);
+            Caption(w-218,h-80,210,47,watch.Reload>0?"RELOADING":$"{watch.Ammo:00}  /  {watch.Capacity}",31,Mist);
             if(watch.Reload>0) Fill(w-218,h-25,178*(1-watch.Reload/1.35f),4,Gold);
             float x0=w/2,y0=h/2;
             var colour=watch.Hit>0?Ember:Color.white;
@@ -214,6 +225,34 @@ public partial class VillageWalk
         for(int i=0;i<245;i++) watch.Tick(TickTime,start,Vector3.forward,false);
         bool custom=watch.Round==5 && watch.Remaining==12 && watch.Health==100;
         custom &= SliderValue(-10)==2 && SliderValue(TrackWidth/2)==16 && SliderValue(TrackWidth+10)==30;
+        if(menuPreview)
+        {
+            SetPaused(true);
+            LateUpdate();
+            var before=watch.Timer;
+            pointer=new Vector2(view.pixelWidth/Mathf.Min(view.pixelWidth/1080f,view.pixelHeight/800f)*.074f+60,
+                view.pixelHeight/Mathf.Min(view.pixelWidth/1080f,view.pixelHeight/800f)*.5f+220);
+            var button=At(pointer);
+            custom &= button.item==Item.Controls;
+            Activate(button.item);
+            Activate(Item.Tab1);
+            Capture("Bindings.png",1600,900);
+            int original=bindings[0];
+            Activate(Item.Binding,0);
+            custom &= !Assign(bindings[1],false) && !Assign((int)Key.Escape,false);
+            int replacement=System.Array.Find(Defaults,b=>System.Array.IndexOf(bindings,b)<0);
+            if(replacement==0) replacement=(int)Key.P;
+            if(System.Array.IndexOf(bindings,replacement)<0)
+                custom &= Assign(replacement,false) && bindings[0]==replacement;
+            bindings[0]=original;
+            listening=-1;
+            Activate(Item.Back);
+            pointer=new Vector2(192,625);
+            Capture("Pause.png",1600,900);
+            custom &= paused && watch.Timer==before && watch.Round==5;
+            Activate(Item.Primary);
+            custom &= !paused && watch.Round==5;
+        }
         startingRound=1;
         Switch(Mode.Survive);
         transform.rotation=Quaternion.identity;
@@ -268,13 +307,12 @@ public partial class VillageWalk
                 aim=(p-eye).normalized;
                 best=(p-eye).magnitude;
             }
-            if(watch.Capacity==12) watch.Upgrade();
             watch.Tick(TickTime,transform.position,aim,aim!=Vector3.zero);
             if(tick%30==0) watchView.Draw(watch);
         }
         Debug.Log($"Survival test {watch.State} round={watch.Round} cleared={watch.Cleared} health={watch.Health} ticks={tick} furthest={furthest}");
         ok &= furthest>37;
-        ok &= watch.Round==6 && watch.Cleared==40 && watch.Capacity==16;
+        ok &= watch.Round==6 && watch.Cleared==40 && watch.Capacity==12 && watch.Points>750;
         Switch(Mode.Walk);
         ok &= mode==Mode.Walk && (transform.position-start).sqrMagnitude<.01f;
         Debug.Log($"Survival passed={ok}");
