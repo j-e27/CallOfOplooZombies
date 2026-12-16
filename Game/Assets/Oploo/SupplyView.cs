@@ -73,6 +73,7 @@ public sealed partial class WatchView
             for(int j=0;j<3;j++) planks[i*3+j].SetActive(j<state.Boards(i));
         }
         DrawMill(state);
+        DrawChurch(state);
         lamps[0].SetActive(state.MaxHealth==100);
         lamps[1].SetActive(state.BonusLeft<=0);
         lid.localRotation=Quaternion.Euler(state.BonusLeft>0?68:0,0,0);
@@ -92,7 +93,7 @@ public partial class VillageWalk
         if(holding!=site) StopUse();
         if(site==NightWatch.Site.None) return;
         var key=Control(Bind.Interact);
-        bool exit=site==NightWatch.Site.Mill || site==NightWatch.Site.Gate || site==NightWatch.Site.Porch;
+        bool exit=site==NightWatch.Site.Church || site==NightWatch.Site.Shortcut || site==NightWatch.Site.Mill || site==NightWatch.Site.Gate || site==NightWatch.Site.Porch;
         if(key.wasPressedThisFrame) holding=site;
         if(holding!=site) return;
         hold+=Time.deltaTime;
@@ -102,6 +103,7 @@ public partial class VillageWalk
     }
     void SupplyHud(float w,float h)
     {
+        if(watch.Ward) Caption(w*.055f,h-226,300,35,"SANCTUARY",17,Gold);
         if(watch.BonusLeft>0)
             Caption(w*.055f,h-195,350,40,$"{watch.BonusName}   {Mathf.CeilToInt(watch.BonusLeft)}s",19,Gold);
         if(watch.MessageLeft>0)
@@ -116,6 +118,9 @@ public partial class VillageWalk
             var key=KeyName(Bind.Interact);
             text=site switch
             {
+                NightWatch.Site.Church=>$"Hold [{key}]   Sint Matthias    /    {NightWatch.ChurchCost} pts",
+                NightWatch.Site.Shortcut=>$"Hold [{key}]   Churchyard shortcut    /    {NightWatch.ShortcutCost} pts",
+                NightWatch.Site.Shrine=>watch.Ward?"Sanctuary ready":!watch.Powered?"Requires windmill power":$"[{key}]   Sanctuary   /   One rescue   /   {NightWatch.ShrineCost} pts",
                 NightWatch.Site.Mill=>$"Hold [{key}]   De Korenbloem    /    {NightWatch.MillCost} pts",
                 NightWatch.Site.Power=>watch.Powered?"Power online":$"[{key}]   Restore village power",
                 NightWatch.Site.Cabinet=>watch.MaxHealth>100?"Field kit equipped":$"[{key}]   Field kit   +{(watch.Powered?100:50)} max HP    /    {NightWatch.CabinetCost} pts",
@@ -172,7 +177,7 @@ public partial class VillageWalk
         ok &= VerifyMill();
         Debug.Log($"Street test {transform.position} health={watch.Health} bonus={watch.Effect} score={watch.Points} passed={ok}");
         Switch(Mode.Survive);
-        ok &= !watch.StreetOpen && !watch.MillOpen && !watch.Powered && watch.MaxHealth==100 && watch.BonusLeft==0 &&
+        ok &= !watch.ChurchOpen && !watch.ShortcutOpen && !watch.Ward && !watch.StreetOpen && !watch.MillOpen && !watch.Powered && watch.MaxHealth==100 && watch.BonusLeft==0 &&
             !UseAt(NightWatch.Site.Porch,front,true) && watch.Points==0;
         if(SystemInfo.graphicsDeviceType!=UnityEngine.Rendering.GraphicsDeviceType.Null)
         {

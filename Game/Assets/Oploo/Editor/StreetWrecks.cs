@@ -42,6 +42,19 @@ public static partial class OplooBuild
         }
         Car(new(-1.6f,.04f,-22.3f),-12,"SlateTrim",true);
         Car(new(14,.05f,-32.2f),78,"MillRed",false);
+        Car(new(-1,.03f,22),17,"MillGreen",false);
+        Car(new(9,.03f,54),-7,"Sill",true);
+        Car(new(7,.03f,94),14,"SlateTrim",false);
+        Car(new(20,.03f,124),-22,"MillRed",false);
+        for(int i=0;i<5;i++)
+        {
+            var p=new Vector3(6+i*3,0,9+i*26);
+            var tilt=(up+Vector3.right*(i%2==0?.09f:-.27f)).normalized;
+            Beam("Graphite",p,p+tilt*4.6f,Vector3.forward,.095f,.095f);
+            Beam("Graphite",p+tilt*4.6f,p+tilt*4.6f-Vector3.right*1.2f,up,.09f,.09f);
+            Block("Ink",p+tilt*4.6f-Vector3.right*1.24f,new(.62f,.17f,.29f));
+            Block("Amber",p+tilt*4.6f-Vector3.right*1.24f-up*.11f,new(.49f,.07f,.23f));
+        }
         Car(new(-9,.04f,-47),-17,"MillGreen",false);
         for(int i=0;i<32;i++)
         {

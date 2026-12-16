@@ -104,7 +104,7 @@ public static partial class OplooBuild
         var front=new Vector3(-.936f,0,-.352f).normalized;
         var rotation=Quaternion.LookRotation(front).eulerAngles.y;
         var church=new GameObject("Sint Matthias • tower and churchyard").transform;
-        Barrier(church,"Tower",centre+up*10,new(6.67f,20,6.67f),Quaternion.LookRotation(front));
+        ChurchRooms(church);
         Octagon("Copper",centre+up*22.78f,4.59f,3.98f,.7f,rotation);
         Octagon("Copper",centre+up*23.48f,3.98f,1.13f,5.05f,rotation);
         Octagon("SlateTrim",centre+up*28.53f,1.13f,1.13f,1.8f,rotation);
@@ -135,8 +135,14 @@ public static partial class OplooBuild
                     Box("Limestone",low+up*h*.5f+right*(side*w*.5f),right*.13f,up*h,n*.15f);
                 }
             }
-            Bar("MillBase",0,10.15f,6.03f,20.3f,.75f);
-            foreach(float y in new[]{6.5f,12.85f,19.65f,20.25f}) Bar("Sill",0,y,7.2f,.17f,1.31f);
+            if(face%2==0)
+            {
+                float cut=face==0?3.5f:8;
+                Bar("MillBase",0,(20.3f+cut)/2,6.03f,20.3f-cut,.75f);
+                if(face==0) foreach(float side in new[]{-1f,1f}) Bar("MillBase",side*2.22f,1.75f,1.56f,3.5f,.75f);
+            }
+            else Bar("MillBase",0,10.15f,6.03f,20.3f,.75f);
+            foreach(float y in new[]{6.5f,12.85f,19.65f,20.25f}) if(face!=2 || y>8) Bar("Sill",0,y,7.2f,.17f,1.31f);
             Bar("Plinth",0,19.38f,7.05f,.28f,1.14f);
             GothicArch(plane+up*16.36f+n*.47f,n,4.1f,"Plinth",.23f);
             foreach(float side in new[]{-1f,1f})
@@ -171,25 +177,15 @@ public static partial class OplooBuild
                 Beam("Copper",dormer+up*.67f+right*side*.73f,dormer+up*1.47f,n,.18f,1.75f);
             if(face==0)
             {
-                Arch(0,.04f,2.81f,3.51f,"Glass");
-                Bar("MillRed",0,1.77f,2.66f,3.45f,.833f);
-                var eye=plane+n*.5f+up*4.22f;
+                GothicArch(plane+up*3.55f+n*.46f,n,2.81f,"Limestone",.13f,"Glass");
                 foreach(float side in new[]{-1f,1f})
                 {
-                    GothicArch(plane+n*.48f+up*3.55f+right*side*.7f,n,1.34f,"Frame",.098f);
-                    for(int i=1;i<6;i++) Bar("MillRed",side*.238f*i,1.8f,.024f,3.25f,.855f);
+                    Bar("Limestone",side*1.45f,1.75f,.15f,3.5f,.91f);
+                    Bar("MillRed",side*2.04f,1.74f,1.04f,3.46f,1);
+                    foreach(float y in new[]{.7f,2.8f}) Bar("Ink",side*2.04f,y,.84f,.09f,1.04f);
                 }
-                Disc(eye,n,.53f,"Frame");
-                Disc(eye+n*.014f,n,.41f,"Glass");
-                foreach(float side in new[]{-1f,1f})
-                foreach(float height in new[]{.7f,2.83f})
-                {
-                    Bar("Ink",side*.9f,height,.81f,.084f,.88f);
-                    foreach(float y in new[]{-1f,1f})
-                        Beam("Ink",plane+right*.86f*side+up*height+n*.45f,
-                            plane+right*.65f*side+up*(height+y*.2f)+n*.45f,n,.053f,.045f);
-                }
-                Bar("Timber",0,1.74f,.09f,3.48f,.87f);
+                Disc(plane+n*.51f+up*4.22f,n,.46f,"Frame");
+                Disc(plane+n*.53f+up*4.22f,n,.35f,"Glass");
                 Bar("Limestone",0,3.55f,2.87f,.14f,.87f);
             }
         }
@@ -222,6 +218,7 @@ public static partial class OplooBuild
             Block("Ink",slit,new(.16f,1.04f,.05f));
             foreach(float y in new[]{-.55f,.55f}) Block("Limestone",slit+up*y,new(.36f,.11f,.17f));
         }
+        Churchyard(church);
         // Anonymous memorials on the east side of the church.
         for(int row=0;row<5;row++)
         for(int j=0;j<7;j++)

@@ -38,7 +38,7 @@ public sealed class VillageMap : MonoBehaviour
     RectTransform pointer;
     Text[] distances,status;
     Text guidance;
-    RectTransform checkpoint;
+    RectTransform checkpoint,north;
     int[] metres;
     RectTransform current;
     Texture2D tint;
@@ -76,18 +76,20 @@ public sealed class VillageMap : MonoBehaviour
         {
             status[i].text=run==null?"":i switch {
                 0=>"OPEN",
-                1=>run.StreetOpen?"OPEN  /  SOUTH LOOP":"LOCKED  /  750 PTS",
+                1=>run.StreetOpen?(run.ChurchOpen?"OPEN  /  FULL STREET":"OPEN  /  SOUTH LOOP"):"LOCKED  /  750 PTS",
                 2=>run.Powered?"POWER ONLINE":run.MillOpen?"OPEN  /  POWER OFF":"LOCKED  /  1,000 PTS",
+                3=>run.ShortcutOpen?"SHORTCUT OPEN":run.ChurchOpen?"OPEN  /  GRAVEYARD":"LOCKED  /  1,500 PTS",
                 _=>"EXPLORATION ONLY"
             };
-            status[i].color=run!=null && (i==0 || i==1 && run.StreetOpen || i==2 && run.MillOpen)?
+            status[i].color=run!=null && (i==0 || i==1 && run.StreetOpen || i==2 && run.MillOpen || i==3 && run.ChurchOpen)?
                 new Color(.51f,.88f,.76f):muted;
         }
         checkpoint.gameObject.SetActive(run!=null && run.StreetOpen && !run.MillOpen);
+        north.gameObject.SetActive(run!=null && run.StreetOpen && !run.ChurchOpen);
         guidance.text=run==null?"Straight-line distances to the pins":
             !run.StreetOpen?"Open the front door or garden gate":
-            !run.MillOpen?"Amber marker   /   Mill checkpoint":
-            !run.Powered?"Find the switch inside the windmill":"Field kit 200 HP   /   Boosts 60s";
+            !run.MillOpen?"Amber marks unopened gates":
+            !run.Powered?"Find the switch inside the windmill":!run.ChurchOpen?"North gate   /   Sint Matthias":run.Ward?"Sanctuary active":"Churchyard exits   /   North + south";
     }
 
     public void Locate()
@@ -239,9 +241,15 @@ public sealed class VillageMap : MonoBehaviour
         checkpoint.localRotation=Quaternion.Euler(0,0,45);
         var flag=checkpoint.parent;
         checkpoint.anchoredPosition+=new Vector2(26,-30);
-        var marker=Label(flag,"GATE",pin.x+41,pin.y+19,65,24,16,amber,bold:true);
+        var marker=Label(flag,"MILL",pin.x+41,pin.y+19,65,24,16,amber,bold:true);
         marker.transform.SetParent(checkpoint,true);
         Line(checkpoint,Vector2.zero,new Vector2(3,-39),2,amber);
+        gate=NightWatch.Sites[(int)NightWatch.Site.Church];
+        pin=Pixel(gate.x,gate.z);
+        north=Rect(map,"Church gate",pin.x,pin.y,0,0);
+        Card(north,-37,-21,13,13,amber).rectTransform.localRotation=Quaternion.Euler(0,0,45);
+        Line(north,Vector2.zero,new Vector2(-30,-20),2,amber);
+        Label(north,"NORTH",-108,-34,70,26,16,amber,bold:true);
         guidance=Label(panel,"",544,641,390,38,18,muted);
         close=Card(panel,544,692,386,56,new Color(.18f,.15f,.12f));
         shortcut=Label(panel,"M",548,694,171,52,17,amber,TextAnchor.MiddleCenter,true);

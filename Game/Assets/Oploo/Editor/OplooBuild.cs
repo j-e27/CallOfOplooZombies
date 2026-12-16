@@ -86,6 +86,7 @@ public static partial class OplooBuild
                     if(v.y>cap) vertices[k]=new Vector3(v.x,cap,v.z);
                 }
             }
+            if(id==1702100000004500) OpenChurch(vertices,ref split);
             mesh.SetVertices(vertices);
             mesh.subMeshCount=2;
             mesh.SetTriangles(Enumerable.Range(0,split).ToArray(),0);

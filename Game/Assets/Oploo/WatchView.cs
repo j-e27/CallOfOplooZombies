@@ -139,7 +139,22 @@ public sealed partial class WatchView
         Edge(new(6,.13f,-59),new(.12f,.04f,44));
         Edge(new(-29,.13f,-80),new(70,.04f,.12f));
         BuildMill(Paint("403C36"),Paint("D0B06C"),Paint("62FFE3",true),amber);
-        Edge(new(21,.13f,-12.6f),new(50,.04f,.12f));
+        Edge(new(-2.5f,.13f,-12.6f),new(3,.04f,.12f));
+        Edge(new(24.5f,.13f,-12.6f),new(43,.04f,.12f));
+        void Border(float a,float b,float c,float d)
+            =>Edge(new((a+c)/2,.13f,(b+d)/2),new(Mathf.Abs(a-c)+.12f,.04f,Mathf.Abs(d-b)+.12f));
+        Border(-4,-12.6f,-4,117);
+        Border(10,-12.6f,10,40);
+        Border(10,40,20,40);
+        Border(20,40,20,117);
+        Border(-4,117,6,117);
+        Border(6,117,6,140);
+        Border(6,140,12,140);
+        Border(12,140,12,175);
+        Border(12,175,90,175);
+        Border(90,117,90,175);
+        Border(20,117,90,117);
+        BuildChurch(Paint("342C29"),Paint("AD8550"),amber,Paint("74FFE4",true));
         BuildSites(Paint("6C4126"),Paint("203933"),Paint("A52F21"),Paint("EFD8A4",true),amber);
         blaster=new GameObject("Starter").transform;
         blaster.SetParent(player.view.transform,false);
