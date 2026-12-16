@@ -17,3 +17,6 @@ __pycache__/
 .env.*
 *.pfx
 *.keystore
+.vscode/
+Oploo-test.png
+.venv/
