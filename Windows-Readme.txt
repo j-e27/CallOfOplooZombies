@@ -17,10 +17,11 @@ the living room from round four.
 V opens free exploration across all six zones. Online co-op is pending.
 C opens Custom Match. Use left and right to pick the starting round,
 then Enter to begin. Retry keeps your chosen round.
-K opens Controls. Left and right change tabs. Under Look, drag the
+K opens Settings. Left and right change tabs. Under Look, drag the
 sensitivity slider or use Up and Down. One value controls both axes.
-Use I to invert vertical look and R to restore defaults.
-From pause click Controls to adjust settings. Click an action, then
+Press R on the Look tab to reset sensitivity.
+Display switches between fullscreen and windowed mode.
+From pause click Settings. Click an action, then
 press a key or mouse button to save the binding. Esc cancels a change.
 Back returns to pause. Resume continues your current run.
 The list below shows the default controls.

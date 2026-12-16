@@ -157,15 +157,14 @@ public partial class VillageWalk
             Caption(x,y+30,600,74,menu?"CALL OF OPLOO":walk?"EXPLORE OPLOO":"HOUSE   /   ROUND "+watch.Round,menu?56:42,Mist);
             Caption(x-3,y+87,650,115,menu?"ZOMBIES":paused?"PAUSED":"OVERRUN",91,Ember);
             Caption(x,y+219,590,34,menu?"House and garden   /   Solo":walk?WalkPlace():$"{watch.Cleared} cleared     /     {watch.Points} points",22,Mist);
-            Caption(x,y+264,590,28,walk?"Open Controls to edit your movement keys.":$"{KeyName(Bind.Fire)}  Fire    {KeyName(Bind.Aim)}  Aim    {KeyName(Bind.Reload)}  Reload",15,Mist);
-            overlay.Panel(x,y+328,463,61,new Color(.69f,.155f,.062f),true);
-            Fill(x,y+328,4,61,Gold);
-            Choice(Item.Primary,x,y+328,463,61,menu?"ENTER     START SURVIVAL":paused?"ESC     RESUME":"R     TRY AGAIN",22,Color.white);
-            Choice(Item.Secondary,x,y+402,219,40,menu?"V     Explore Oploo":"TAB     Main menu",19,Mist);
-            if(menu) Choice(Item.Custom,x+226,y+402,240,40,"C     Custom match",19,Mist);
-            Choice(Item.Controls,x,y+445,174,50,"K    Controls",17,Gold);
-            Choice(Item.Fullscreen,x+180,y+445,162,50,"F11    Fullscreen",16,Gold);
-            Choice(Item.Quit,x+351,y+445,100,50,"F10    Quit",16,Gold);
+            float buttons=y+282;
+            overlay.Panel(x,buttons,463,61,new Color(.69f,.155f,.062f),true);
+            Fill(x,buttons,4,61,Gold);
+            Choice(Item.Primary,x,buttons,463,61,menu?"ENTER     START SURVIVAL":paused?"ESC     RESUME":"R     TRY AGAIN",22,Color.white);
+            Choice(Item.Secondary,x,buttons+74,219,40,menu?"V     Explore Oploo":"TAB     Main menu",19,Mist);
+            if(menu) Choice(Item.Custom,x+226,buttons+74,240,40,"C     Custom match",19,Mist);
+            Choice(Item.Settings,x,buttons+117,174,50,"K    Settings",17,Gold);
+            Choice(Item.Quit,x+226,buttons+117,100,50,"F10    Quit",16,Gold);
         }
         else
         {
@@ -217,8 +216,11 @@ public partial class VillageWalk
             Capture("Nightfall.png",1600,900);
             page=Page.Custom;
             Capture("Custom.png",1600,900);
-            page=Page.Controls;
-            Capture("Controls.png",1600,900);
+            page=Page.Settings;
+            Capture("Settings.png",1600,900);
+            Activate(Item.Tab4);
+            Capture("Display.png",1600,900);
+            SelectTab(0);
         }
         startingRound=5;
         Switch(Mode.Survive);
@@ -231,9 +233,9 @@ public partial class VillageWalk
             LateUpdate();
             var before=watch.Timer;
             pointer=new Vector2(view.pixelWidth/Mathf.Min(view.pixelWidth/1080f,view.pixelHeight/800f)*.074f+60,
-                view.pixelHeight/Mathf.Min(view.pixelWidth/1080f,view.pixelHeight/800f)*.5f+220);
+                view.pixelHeight/Mathf.Min(view.pixelWidth/1080f,view.pixelHeight/800f)*.5f+174);
             var button=At(pointer);
-            custom &= button.item==Item.Controls;
+            custom &= button.item==Item.Settings;
             Activate(button.item);
             Activate(Item.Tab1);
             Capture("Bindings.png",1600,900);
@@ -247,7 +249,7 @@ public partial class VillageWalk
             bindings[0]=original;
             listening=-1;
             Activate(Item.Back);
-            pointer=new Vector2(192,625);
+            pointer=new Vector2(192,579);
             Capture("Pause.png",1600,900);
             custom &= paused && watch.Timer==before && watch.Round==5;
             Activate(Item.Primary);

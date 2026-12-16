@@ -250,7 +250,7 @@ public partial class VillageWalk : MonoBehaviour
             var delta = mouse.delta.ReadValue();
             var look=delta*(sensitivity*.01f);
             yaw += look.x;
-            pitch = Mathf.Clamp(pitch - look.y*(invert?-1:1), -20, 66);
+            pitch = Mathf.Clamp(pitch - look.y, -20, 66);
         }
         transform.rotation = Quaternion.Euler(0,yaw,0);
         bool Held(Bind action)=>Control(action).isPressed && !(suppressClick && bindings[(int)action]==Lmb);
