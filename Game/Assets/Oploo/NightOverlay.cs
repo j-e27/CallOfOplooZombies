@@ -12,7 +12,7 @@ internal sealed class NightOverlay
     readonly List<Text> labels=new();
     readonly Font font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
     readonly Texture2D shade,grit;
-    readonly Texture2D scratch;
+    readonly Texture2D scratch,stain;
     int cards,lines;
 
     public NightOverlay(Camera camera)
@@ -35,7 +35,9 @@ internal sealed class NightOverlay
             float d=Mathf.Abs(x-10-y*.118f-Mathf.Sin(y*.15f));
             scratch.SetPixel(x,y,new Color(1,1,1,Mathf.Clamp01(width-d+(float)noise.NextDouble()*3)));
         }
+        scratch.wrapMode=TextureWrapMode.Clamp;
         scratch.Apply(false,true);
+        stain=BloodInk();
     }
 
     RectTransform Layer(string name)
@@ -79,16 +81,76 @@ internal sealed class NightOverlay
         for(int i=lines;i<labels.Count;i++) labels[i].enabled=false;
     }
 
+    // A single irregular wash and scattered droplets, shared by both counters.
+    static Texture2D BloodInk()
+    {
+        const int n=256;
+        var pixels=new Color32[n*n];
+        var random=new System.Random(38);
+        float Rand()=>(float)random.NextDouble();
+        for(int i=0;i<165;i++)
+        {
+            bool core=i<30;
+            int cx=(int)(128+(Rand()-.5f)*(core?100:230));
+            int cy=(int)(125+(Rand()-.5f)*(core?42:230)-(cx-128)*.29f);
+            int r=core?12+(int)(Rand()*34):2+(int)(Mathf.Pow(Rand(),5)*11);
+            for(int y=Mathf.Max(0,cy-r);y<Mathf.Min(n,cy+r);y++)
+            for(int x=Mathf.Max(0,cx-r);x<Mathf.Min(n,cx+r);x++)
+            {
+                float d=Mathf.Sqrt((x-cx)*(x-cx)+(y-cy)*(y-cy))/r;
+                float a=Mathf.Clamp01((1-d)*6+Rand()*.36f-.25f)*(.66f+.34f*Rand());
+                int p=y*n+x;
+                if(a*255>pixels[p].a) pixels[p]=new Color(1,1,1,a);
+            }
+        }
+        var tex=new Texture2D(n,n,TextureFormat.RGBA32,true){wrapMode=TextureWrapMode.Clamp};
+        tex.SetPixels32(pixels);
+        tex.Apply(true,true);
+        return tex;
+    }
+
+    void Stamp(Texture texture,float x,float y,float w,float h,float angle,Color tint)
+    {
+        var image=Take(images,art,cards++,x,y,w,h);
+        image.texture=texture;
+        image.uvRect=new Rect(0,0,1,1);
+        image.color=tint;
+        image.rectTransform.localRotation=Quaternion.Euler(0,0,angle);
+    }
+
     public void Tally(float x,float y,int round)
     {
-        int count=1+(round-1)%5;
-        for(int i=0;i<count;i++)
+        var red=new Color(.79f,.045f,.03f);
+        if(round>10){Digits(x,y-7,round.ToString(),82,red);return;}
+        for(int i=0;i<round;i++)
         {
-            var mark=Take(images,art,cards++,x+i*13,y+i%2*4,24,55);
-            mark.texture=scratch;
-            mark.uvRect=new Rect(0,0,1,1);
-            mark.color=new Color(.89f,.103f,.061f);
+            int k=i%5;
+            bool slash=k==4;
+            float left=x+i/5*105+(slash?84:k*21);
+            float top=y+(slash?-4:k%2*6);
+            float angle=slash?-37:k%2==0?6:3;
+            float length=slash?120:88-k;
+            Stamp(scratch,left+1,top+2,21,length,angle,new Color(.06f,0,0,.95f));
+            Stamp(scratch,left,top,19,length,angle,red);
         }
+    }
+
+    public void Splash(float x,float y,float w,float h,float opacity)
+        =>Stamp(stain,x,y,w,h,0,new Color(.39f,.005f,.016f,opacity));
+
+    public void Digits(float x,float y,string value,int size,Color tint)
+    {
+        for(int i=1;i>=0;i--)
+        {
+            Label(x+i,y+2*i,500,size*1.3f,value,size,i==1?new Color(0,0,0,.94f):tint,false);
+            labels[lines-1].rectTransform.localScale=new Vector3(.69f,1,1);
+        }
+    }
+
+    public void Threat(float x,float y,float angle)
+    {
+        for(int i=-1;i<=1;i+=2)
+            Stamp(Texture2D.whiteTexture,x,y,18,3,angle+i*44,new Color(1,.92f,.83f,.83f));
     }
 
     public void Photo(Texture texture,float x,float y,float w,float h)
@@ -113,6 +175,8 @@ internal sealed class NightOverlay
         }
         var item=pool[index];
         item.enabled=true;
+        item.rectTransform.localRotation=Quaternion.identity;
+        item.rectTransform.localScale=Vector3.one;
         item.rectTransform.anchoredPosition=new Vector2(x,-y);
         item.rectTransform.sizeDelta=new Vector2(w,h);
         return item;

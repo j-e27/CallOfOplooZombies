@@ -24,7 +24,9 @@ Hold **right mouse** for ADS in survival and release to return to the normal vie
 
 Press **Enter** for first-person survival or **V** for free exploration. **Tab** returns to the menu. Each left click triggers one action. R reloads. Points accumulate for future map upgrades. Escape pauses, M opens the map and R restarts after defeat. Rounds continue until you go down.
 
-Run the Windows player with "-batchmode -oplooSurvivalTest -logFile survival.log" for the defeat, reset, moving survival and exploration checks. The scripted player uses the character controller and fixed simulation ticks. This test skips keyboard input and HUD rendering.
+Red tally marks track the first ten rounds, then a number takes over. The blue score sits above the current ammo and magazine capacity. The health bar appears after damage.
+
+Run the Windows player with "-batchmode -oplooSurvivalTest -logFile survival.log" for the defeat, reset, moving survival and exploration checks. The scripted player uses the character controller and fixed simulation ticks. With graphics enabled it also captures the HUD at 2560 × 1440 and 1902 × 963 in the working directory.
 
 ### Free exploration
 
