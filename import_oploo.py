@@ -39,7 +39,7 @@ def buildings():
             footprint = v[[i for g in geometry if g['lod']=='0'
                            for face in g['boundaries'] for ring in face for i in ring]]
             x,y,_ = footprint.T
-            if max(x)<188615 or min(x)>188855 or max(y)<402000 or min(y)>402480:
+            if max(x)<188615 or min(x)>188855 or max(y)<402000 or min(y)>402400:
                 continue
             # Temporary level ground until AHN terrain is imported.
             v -= [188735,402200,0]
@@ -63,7 +63,7 @@ def buildings():
 
 if __name__ == '__main__':
     data = sorted(buildings())
-    assert len(data)==228
+    assert len(data)==191
     cache = Path('Build/Oploo.bin')
     cache.parent.mkdir(exist_ok=True)
     with cache.open('wb') as out:

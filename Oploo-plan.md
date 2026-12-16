@@ -3,7 +3,7 @@
 
 Setup verified on 2026-12-15. Unity 6.7 LTS (6000.7.0f1) is installed with Windows x64 Mono player support. Use this editor for the first prototype. Windows IL2CPP support was not detected. The Game project contains the first single-player walk in Assets/Scenes/Oploo.unity. The House ground floor and east garden are playable. Multiplayer and other interiors are pending.
 
-The windmill case, trim, gallery and side motif follow the [historical restoration notes](https://www.molens.nl/ontdek-molens/alle-molens/de-korenbloem-te-oploo). The church tower, pointed arches, lantern and spire draw on the [Sint Matthias listing](https://www.monumenten.nl/monument/519226). Both are artistic reconstructions. The [watermill](https://molenvrienden.nl/watermolen-oploo/) has a static wheel and a timber-lined channel. The café terrace and hall signs are provisional.
+The windmill case, trim, gallery and side motif follow the [historical restoration notes](https://www.molens.nl/ontdek-molens/alle-molens/de-korenbloem-te-oploo). The church tower, pointed arches, lantern and spire draw on the [Sint Matthias listing](https://www.monumenten.nl/monument/519226). Both are artistic reconstructions. The [watermill](https://molenvrienden.nl/watermolen-oploo/) has a static wheel and a timber-lined channel. Zone 5 ends at the community hall and includes the forecourt and bells. The playable north edge is 200 m north of the Unity origin. The wider survey remains available for context.
 
 Windows • Unity / C# • third person • solo or private co-op for up to six (target)
 
@@ -23,9 +23,9 @@ Leave House and follow Grotestraat to Sint Matthias. Walk toward De Korenbloem, 
 
 ## Scope and evidence
 
-The playable area is 240 m east–west by 480 m north–south around Sint Matthias, De Korenbloem and the watermill. Keep the 600 m survey and 2.4 km overview for scenery and reference. Preserve complete buildings at the boundary. Wider village expansion is optional.
+The playable area is 240 m east–west by 400 m north–south around Sint Matthias, De Korenbloem and the watermill. Keep the 600 m survey and 2.4 km overview for scenery and reference. Preserve complete buildings at the boundary. Wider village expansion is optional.
 
-The pilot covers RD New 188615,402000 to 188855,402480. Keep the original Unity origin at 188735,402200. One metre per unit. X east, Z north, Y elevation relative to one shared NAP baseline chosen after checking terrain. Decode each CityJSON page with its own scale and translation before rebasing. Swap vertical and north axes and check triangle winding. Never snap individual roof vertices to terrain.
+The pilot covers RD New 188615,402000 to 188855,402400. Keep the original Unity origin at 188735,402200. One metre per unit. X east, Z north, Y elevation relative to one shared NAP baseline chosen after checking terrain. Decode each CityJSON page with its own scale and translation before rebasing. Swap vertical and north axes and check triangle winding. Never snap individual roof vertices to terrain.
 
 | Evidence | Decision and checks |
 |---|---|
@@ -60,7 +60,7 @@ Use Oploo-map.html to compare the proposed zones against the survey. Regenerate 
 | 2 Grotestraat | 750 | Outdoor connection to the north and south |
 | 3 De Korenbloem | 1,000 | Windmill power switch |
 | 4 Sint Matthias | 1,500 | Church hall, graveyard, bell tower and fictional crypt |
-| 5 De Oude Heerlijkheid | 1,250 | De Oude Heerlijkheid and Ons Moe |
+| 5 De Oude Heerlijkheid | 1,250 | Community hall, bell structure and forecourt |
 | 6 Watermolen | 2,000 | Small bridge, Tôntje d’n Dwerg statue and watermill upgrade station |
 
 Start at House, open Grotestraat and let the team choose its next branch. After both endpoints open, test a fictional tunnel between the church and watermill. Compare return times to the shop with and without the shortcut. The drawn route is schematic. Test that all zones connect at street level before placing barriers. Keep unshaded land as background scenery.
@@ -69,7 +69,15 @@ Start at House, open Grotestraat and let the team choose its next branch. After 
 
 Aim for 100+ rendered FPS at native 2560 × 1440 on a Radeon RX 6900 XT, Ryzen 7 3700X and 32 GB RAM. This allows 10 ms per frame. Windows reported 60 Hz during setup. Measure uncapped with VSync off for the benchmark and record the actual display refresh separately.
 
-In a standalone Windows build, warm up the scene, then record three 90-second runs from House through the garden, along Grotestraat and past the community hall and church. Repeat at the mills during the busiest six-player round at dusk. Report average FPS, 1% lows, CPU and GPU times per route. Target at least 100 FPS average on each run. Profile AI updates, shadow distance and foliage first. Preserve landmark silhouettes when reducing mesh detail. No benchmark has run yet.
+The December 16, 2026 solo daylight baseline followed the controller from House through the garden, along Grotestraat, past the community hall and to the church. Each Windows player run rendered to a 2560 × 1440 target at scale 1 after a five-second warmup. The map and HUD were hidden. The offscreen test excludes presentation and measures total frame throughput.
+
+| 90-second run | Frames verified | Average FPS | 1% low FPS | 99th percentile frame time |
+|---|---:|---:|---:|---:|
+| 1 | 77,821 | 864.7 | 530.0 | 1.73 ms |
+| 2 | 77,521 | 861.3 | 516.1 | 1.75 ms |
+| 3 | 77,677 | 863.1 | 526.8 | 1.73 ms |
+
+Repeat with normal presentation at the mills during the busiest six-player round at dusk. Record separate CPU and GPU times alongside the frame statistics. Target at least 100 FPS average on each run. Profile AI updates, shadow distance and foliage first. Preserve landmark silhouettes when reducing mesh detail.
 
 ## Oploo recognition checklist
 
@@ -77,9 +85,14 @@ Build and review each facade in daylight before adding damage. Compare pavement-
 
 - House — the attached garden immediately east is playable from the start. Check continuous access from the back door and camera clearance along the garden edge.
 - [De Oude Heerlijkheid](https://companyinfo.nl/organisatieprofiel/verhuur-en-exploitatie-van-onroerend-goed-niet-van-woonruimte/stichting-gemeenschapshuis-de-oude-heerlijkheid-oploo-oploo-17132879-171328790000) — match the long community hall roof and entrance at Grotestraat 12. Compare [archive photographs](https://www.oozo.nl/historische-fotos/sint-anthonis/oploo/oploo) with present-day views before detailing the facade.
-- [Koffiehuus Ons Moe](https://www.landvancuijk.nl/vermelding/koffiehuus-ons-moe/) — include the terrace and garden at Grotestraat 10A. The PDOK address falls north of the original crop. Verify the entrance locally before locking the mesh.
 - [Sint Matthias](https://www.monumenten.nl/monument/519226) — preserve the three-stage brick tower, pointed windows, buttresses and transepts. Include the graveyard to the east with fictional inscriptions.
 - [De Korenbloem](https://www.molendatabase.nl/molens/ten-bruggencate-nr-01951) — model the enclosed post mill and sails, checking the silhouette from Grotestraat.
 - [Watermolen](https://www.molens.nl/ontdek-molens/alle-molens/watermolen-te-oploo) — keep the small bridge and [bronze Tôntje d’n Dwerg](https://woneninoploo.nl/) visible on approach. The bridge, statue, garden and graveyard markers follow local feedback and need field confirmation.
 
 Run an unlabelled walkthrough with Oploo residents. Record each missed landmark, correct the model and repeat after dark. Street-level recognition remains unverified until this test.
+
+## Street reference pass
+
+Use the supplied street views as visual references only. The rooflights, projecting bay, white transoms, garden hedge and detached garage define House from the street. Preserve the west entry and southeast garden gate when refining the facade. The house interior is original.
+
+Review the painted windmill sign and green trim from the circular path. Check the clock faces, paired nave windows and stair turret from both sides of Sint Matthias. Check the central dormer, glazed bays and freestanding bell structure at De Oude Heerlijkheid. The placement of architectural details is estimated from the photographs.

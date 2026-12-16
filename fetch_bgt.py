@@ -3,7 +3,7 @@ from pathlib import Path
 out={}
 crs='http://www.opengis.net/def/crs/EPSG/0/28992'
 for layer in 'wegdeel ondersteunendwegdeel begroeidterreindeel waterdeel overbruggingsdeel vegetatieobject_punt paal scheiding_lijn'.split():
- url=f'https://api.pdok.nl/lv/bgt/ogc/v1/collections/{layer}/items?f=json&limit=1000&bbox=188615,402000,188855,402480&bbox-crs={crs}&crs={crs}'
+ url=f'https://api.pdok.nl/lv/bgt/ogc/v1/collections/{layer}/items?f=json&limit=1000&bbox=188615,402000,188855,402400&bbox-crs={crs}&crs={crs}'
  rows=[]
  while url:
   data=json.load(urllib.request.urlopen(url,timeout=30))

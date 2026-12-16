@@ -54,12 +54,12 @@ public static partial class OplooBuild
             => Block(m,new(x,y,z),new(w,h,d));
         void Doorway(float x,float south,float north)
         {
-            const float s=-19.75f,n=-17.25f;
+            float s=x<10?-19.44f:-19.75f,n=x<10?-18.1f:-17.25f;
             Room("Render",x,1.56f,(south+s)/2,.28f,3.12f,s-south);
             Room("Render",x,1.56f,(north+n)/2,.28f,3.12f,north-n);
-            Room("Render",x,2.88f,-18.5f,.28f,.48f,2.5f);
+            Room("Render",x,2.88f,(s+n)*.5f,.28f,.48f,n-s);
             foreach(float z in new[]{s,n}) Trim("Door",x,1.34f,z,.37f,2.68f,.12f);
-            Trim("Door",x,2.65f,-18.5f,.38f,.13f,2.66f);
+            Trim("Door",x,2.65f,(s+n)*.5f,.38f,.13f,n-s+.16f);
         }
         // Two joined rectangles follow the L-shaped footprint, in metres.
         foreach(var room in new[]{new Vector4(14.25f,-21.22f,10,12.56f),new Vector4(23.22f,-17.94f,8.35f,8.7f)})
@@ -79,7 +79,7 @@ public static partial class OplooBuild
         foreach(float x in new[]{11.45f,14.3f,17.1f,21.6f,24.7f})
         {
             float z=x<19?-27.42f:-22.23f;
-            foreach(float side in new[]{-1f,1f})
+            foreach(float side in x<19?new[]{1f}:new[]{-1f,1f})
             {
                 Trim("Frame",x,1.64f,z+.14f*side,2.15f,1.85f,.04f);
                 Trim("Glass",x,1.64f,z+.165f*side,1.99f,1.69f,.04f);
@@ -123,17 +123,28 @@ public static partial class OplooBuild
             Trim("Amber",x,1.75f,-14.29f,.19f,.04f,.05f);
             Trim("Amber",x,.86f,-14.73f,.25f,.04f,.05f);
         }
-        foreach(var pos in new[]{new Vector3(14,2.55f,-20),new Vector3(23,2.55f,-18.5f),new Vector3(8.76f,2.42f,-20.3f),new Vector3(27.9f,2.5f,-16.6f)})
+        foreach(var pos in new[]{new Vector3(14,2.41f,-20),new Vector3(23,2.41f,-18.5f),new Vector3(8.65f,2.32f,-19.95f),new Vector3(27.9f,2.5f,-16.6f)})
         {
-            var lamp=new GameObject("Warm lamp").AddComponent<Light>();
+            bool exterior=pos.x<9 || pos.x>27;
+            var lamp=new GameObject(exterior?"Porch light":"Warm lamp").AddComponent<Light>();
             lamp.transform.SetParent(rooms);
             lamp.transform.position=pos;
             lamp.type=LightType.Point;
             lamp.color=new Color(1,.73f,.46f);
             lamp.range=7;
-            lamp.intensity=4;
-            Trim("Amber",pos.x,pos.y+.17f,pos.z,.35f,.2f,.35f);
-            Trim("Timber",pos.x,pos.y+.37f,pos.z,.05f,.3f,.05f);
+            lamp.intensity=exterior?0:1.55f;
+            if(exterior)
+            {
+                float inward=pos.x<9?1:-1;
+                Trim("Graphite",pos.x+.3f*inward,pos.y+.31f,pos.z,.37f,.09f,.24f);
+                Trim("Ivory",pos.x+.19f*inward,pos.y+.18f,pos.z,.15f,.2f,.17f);
+            }
+            else
+            {
+                Octagon("Bronze",pos+up*.08f,.32f,.145f,.22f);
+                Octagon("Ivory",pos+up*.056f,.3f,.3f,.026f);
+                Trim("Timber",pos.x,pos.y+.45f,pos.z,.041f,.34f,.041f);
+            }
         }
         // Hedge openings lead back to the street along the southern boundary.
         Trim("Grass",36.4f,.079f,-20.35f,18,.02f,14.1f);
@@ -141,10 +152,10 @@ public static partial class OplooBuild
         Trim("Pavers",36,.114f,-18.5f,7,.02f,1.55f);
         Trim("Pavers",39,.115f,-23.5f,1.6f,.02f,9.5f);
         Trim("Grass",23.35f,.06f,-24.91f,8,.03f,5);
-        Yard("Hedge",36.4f,.8f,-13.25f,18,1.6f,.44f);
-        Yard("Hedge",45.5f,.8f,-20.45f,.5f,1.6f,14.8f);
-        Yard("Hedge",29,.68f,-27.53f,19.5f,1.36f,.42f);
-        Yard("Hedge",42.9f,.68f,-27.53f,5.3f,1.36f,.42f);
+        Yard("Hedge",36.4f,.95f,-13.25f,18,1.9f,.44f);
+        Yard("Hedge",45.5f,.8f,-16.52f,.5f,1.6f,6.95f);
+        Yard("Hedge",28.82f,1.08f,-27.53f,19.08f,2.16f,.52f);
+        HouseStreet(rooms,garden);
         Yard("Oak",30,.51f,-16,2.4f,.85f,1);
         foreach(float z in new[]{-15.15f,-16.9f}) Yard("Timber",30,.33f,z,2.3f,.48f,.38f);
         for(int i=0;i<23;i++)
@@ -158,7 +169,7 @@ public static partial class OplooBuild
                 Crown(bloom,.092f,(i+j)%3==0?"Rug":j==1?"Ivory":"Amber");
             }
         }
-        Plant(new Vector3(42,.06f,-23.5f),6.3f,7,garden,true);
+        Plant(new Vector3(42,.06f,-16f),6.3f,7,garden,true);
         for(int i=0;i<3;i++)
         {
             float x=31+i*1.95f;

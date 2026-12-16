@@ -8,7 +8,7 @@ import numpy as np
 import shapely as geo
 from shapely.affinity import translate
 
-clip = geo.box(-120,-200,120,280)
+clip = geo.box(-120,-200,120,200)
 rng = random.Random(3912)
 groups = defaultdict(list)
 plants = []
@@ -69,8 +69,24 @@ for layer, rows in json.loads(Path('Survey/bgt.json').read_text()).items():
                 add('Grass',area,.020)
                 plant(area,finish)
 
+# The aerial covers the full survey. Within the walking area, use a grass
+# underlay so gaps between the mapped surfaces show no aerial roof shadows.
+add('Grass', clip, .008)
+roads=geo.union_all(road_areas)
+
+# Approximate the verge and driveway apron outside House. These sit below
+# the surveyed path and road, following the kerb on the south side.
+def apron(points, finish='Footway'):
+    for piece in pieces(geo.Polygon(points).difference(roads)):
+        add(finish, piece, .038)
+
+apron([(8,-30.4),(9.32,-30.4),(9.32,-28.98),(19.65,-28.98),
+       (19.65,-27.86),(37.4,-27.86),(37.4,-29.3),(20.3,-29.3),
+       (20.3,-30.5),(9.45,-30.5),(9.45,-34),(8,-34)])
+apron([(37.4,-27.28),(45.71,-27.28),(45.71,-32.72),(37.4,-33.5)], 'Drive')
+
 # Infer planting pits from small enclosed gaps between neighbouring road surfaces.
-for gap in pieces(clip.difference(geo.union_all(road_areas))):
+for gap in pieces(clip.difference(roads)):
     if .85 < gap.area < 2.4 and gap.minimum_rotated_rectangle.area < gap.area*1.15:
         pt=gap.centroid
         if gap.contains(pt) and all((pt.x-x)**2+(pt.y-z)**2>5 for x,z,_ in plants):
