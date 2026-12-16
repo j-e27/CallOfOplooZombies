@@ -64,7 +64,7 @@ public sealed class WatchView
         root=new GameObject("Night watch").transform;
         sound=root.gameObject.AddComponent<AudioSource>();
         sound.spatialBlend=0;
-        zap=Tone("Arc",144,.14f);
+        zap=Tone("Starter",144,.14f);
         impact=Tone("Heartbeat",76,.37f);
         var rig=player.transform;
         Shape(rig,"Satchel",new(0,1.16f,-.226f),new(.39f,.46f,.15f),boots);
@@ -85,67 +85,66 @@ public sealed class WatchView
         }
         Edge(new(8.64f,.17f,-18.77f),new(.08f,.04f,1.54f));
         Edge(new(39.47f,.15f,-28.1f),new(2.35f,.04f,.09f));
-        blaster=new GameObject("Arc caster").transform;
+        blaster=new GameObject("Starter").transform;
         blaster.SetParent(player.view.transform,false);
         blaster.localScale=Vector3.one*.36f;
-        DressArc(blaster,source,amber);
-        flash=Shape(blaster,"Spark",new(0,.05f,.35f),Vector3.one*.095f,amber,PrimitiveType.Sphere).gameObject;
+        DressStarter(blaster,source);
+        flash=Shape(blaster,"Spark",new(0,.026f,.24f),Vector3.one*.059f,amber,PrimitiveType.Sphere).gameObject;
         Hide();
     }
 
-    // The handheld prop uses the same patina atlas technique as the walkers.
-    static void DressArc(Transform root,Material source,Material glow)
+    // One decorative first-person mesh. The camera animation is shared across poses.
+    static void DressStarter(Transform root,Material source)
     {
-        var finish=WeatheredMesh.Finish(source,new[]{"343A40","A35938","23232B","936A45",
-            "526362","A68D64","16191D","77402A","486361","7C7A68","3F2524","5E4337",
-            "736553","373232","968867","515052"},.44f);
-        var m=new WeatheredMesh();
+        var finish=WeatheredMesh.Finish(source,new[]{"34363B","25262A","101216","858384",
+            "4F5053","28282B","15181D","695042","AD7658","925D45","BE8869","935E49",
+            "724833","5E3C30","B69C7A","373430"},.35f,.29f);
+        var m=new WeatheredMesh{roundness=.43f};
+        void Form(int tile,Vector3 c,float x,float y,float z)
+        {
+            m.Loft(tile,c,16,new(-y,0,0,0),new(-y,x*.9f,z*.95f,0),new(-y*.8f,x,z,0),
+                new(y*.7f,x,z,0),new(y*.95f,x*.94f,z*.98f,0),new(y,x*.77f,z*.95f,0),new(y,0,0,0));
+        }
         m.rotation=Quaternion.Euler(90,0,0);
-        m.Loft(0,Vector3.zero,16,new(-.196f,0,0,0),new(-.19f,.062f,.061f,0),
-            new(-.155f,.078f,.074f,0),new(-.092f,.077f,.073f,0),new(-.067f,.064f,.061f,0),
-            new(.121f,.066f,.065f,0),new(.18f,.048f,.047f,0),new(.185f,0,0,0));
-        void Band(float z,float r,float w,int tile)
+        Form(1,new(0,.044f,.017f),.034f,.156f,.026f);
+        Form(0,new(0,.03f,-.025f),.035f,.184f,.036f);
+        Form(4,new(0,-.153f,-.024f),.033f,.003f,.032f);
+        Form(2,new(0,-.158f,-.022f),.016f,.002f,.029f);
+        Form(1,new(0,-.169f,-.003f),.012f,.014f,.018f);
+        for(int s=-1;s<=1;s+=2)
         {
-            m.Loft(tile,Vector3.zero,20,new(z-w,.82f*r,.82f*r,0),new(z-w*.7f,r,r,0),
-                new(z+w*.7f,r,r,0),new(z+w,.82f*r,.82f*r,0));
+            Form(1,new(s*.017f,-.119f,-.064f),.011f,.019f,.007f);
+            Form(3,new(s*.033f,.031f,-.048f),.0014f,.164f,.0013f);
+            for(int i=0;i<8;i++)
+                Form(2,new(s*.035f,-.113f+i*.006f,-.021f),.001f,.0016f,.016f);
         }
-        Band(-.155f,.079f,.008f,3);
-        Band(-.087f,.077f,.005f,2);
-        Band(.074f,.075f,.018f,4);
-        Band(.131f,.071f,.007f,5);
-        for(int i=0;i<8;i++) Band(.162f+i*.014f,.059f-i*.002f,.004f,1);
-        m.Loft(-1,Vector3.zero,16,new(.13f,.043f,.043f,0),new(.278f,.035f,.035f,0),new(.294f,0,0,0));
-        Band(.271f,.048f,.012f,2);
+        Form(1,new(0,.195f,-.064f),.004f,.012f,.007f);
+        m.rotation=Quaternion.Euler(-14,0,0);
+        Form(6,new(0,-.11f,-.086f),.033f,.085f,.052f);
+        m.roundness=1;
         m.rotation=Quaternion.identity;
-        for(int i=-1;i<=1;i+=2)
+        m.Oval(2,new(0,.027f,-.162f),.006f,.006f,.003f);
+        for(int s=-1;s<=1;s+=2)
         {
-            m.Oval(4,new(i*.05f,.015f,-.016f),.032f,.053f,.136f);
-            m.Oval(2,new(i*.071f,.035f,-.02f),.012f,.026f,.087f);
-            for(int j=0;j<6;j++)
-                m.Oval(3,new(i*.081f,.036f,-.076f+j*.022f),.006f,.02f,.005f,12*i);
-            m.Oval(2,new(i*.05f,.02f,.211f),.019f,.027f,.128f);
-            m.Oval(3,new(i*.05f,.036f,.203f),.013f,.014f,.098f);
-            m.Oval(5,new(i*.046f,.059f,-.123f),.008f,.007f,.008f);
+            m.pivot=s>0?new(.026f,-.108f,-.147f):new(-.049f,-.124f,-.093f);
+            m.rotation=Quaternion.Euler(53,0,s>0?24:-37);
+            m.Loft(s==1?8:9,Vector3.zero,20,new(-.39f,0,0,0),new(-.38f,.087f,.076f,0),
+                new(-.22f,.073f,.067f,0),new(-.09f,.056f,.048f,0),new(-.04f,.052f,.047f,0),new(0,.05f,.046f,0),new(.035f,0,0,0));
+            m.rotation=Quaternion.Euler(15,0,-s*12);
+            m.Oval(s==1?8:9,new(-s*.012f,.016f,.018f),.056f,.074f,.064f,0,24);
+            m.rotation=Quaternion.identity;
+            if(s>0)
+            {
+                m.Oval(8,new(-.028f,.039f,-.007f),.048f,.041f,.058f,12,24);
+                m.Oval(8,new(-.066f,.047f,.045f),.019f,.022f,.064f,0,16);
+            }
+            else m.Oval(9,new(-.01f,.051f,.029f),.018f,.024f,.068f,0,16);
+            for(int i=0;i<4;i++)
+                m.Oval(i%2==0?8:11,new(-s*.007f,.03f-.023f*i,.064f),.037f,.014f,.044f,0,12);
         }
-        m.Oval(2,new(0,.067f,-.021f),.034f,.019f,.125f);
-        for(int i=0;i<6;i++) m.Oval(-1,new(0,.085f,-.101f+.028f*i),.015f,.003f,.006f);
-        // A patched canvas sleeve and fingerless glove under the copper shell.
-        m.rotation=Quaternion.Euler(39,0,-36);
-        m.pivot=new(-.082f,-.076f,.097f);
-        m.Loft(4,Vector3.zero,14,new(-.36f,.071f,.077f,0),new(-.21f,.068f,.063f,0),
-            new(-.124f,.05f,.046f,0),new(-.094f,.055f,.054f,0),new(-.086f,0,0,0));
-        m.Oval(2,new(0,-.045f,0),.052f,.097f,.047f);
-        m.rotation=Quaternion.identity;
-        m.Oval(6,new(.014f,.004f,0),.05f,.049f,.073f);
-        for(int i=0;i<4;i++)
-        {
-            m.Oval(2,new(.017f,.018f,.053f-i*.026f),.021f,.037f,.014f,-14);
-            m.Oval(3,new(.021f,.047f,.053f-i*.026f),.017f,.024f,.012f,-12);
-        }
-        m.Oval(2,new(.01f,.018f,-.064f),.021f,.05f,.023f,23);
-        root.gameObject.AddComponent<MeshFilter>().sharedMesh=m.FinishMesh("Arc • enamel and copper");
+        root.gameObject.AddComponent<MeshFilter>().sharedMesh=m.FinishMesh("Oploo starter");
         var renderer=root.gameObject.AddComponent<MeshRenderer>();
-        renderer.sharedMaterials=new[]{finish,glow};
+        renderer.sharedMaterials=new[]{finish,finish};
         renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
     }
 
@@ -199,7 +198,7 @@ public sealed class WatchView
         shots=state.Shots;
         float kick=state.Cooldown/NightWatch.Delay;
         float dip=Mathf.Sin(Mathf.PI*state.Reload/1.35f);
-        var resting=Vector3.Lerp(new(.21f,-.205f,.47f),new(0,-.116f,.525f),aim);
+        var resting=Vector3.Lerp(new(.177f,-.151f,.516f),new(0,-.081f,.568f),aim);
         blaster.localPosition=(resting+new Vector3(0,-.16f*dip,-.04f*kick))*.36f;
         blaster.localRotation=Quaternion.Euler(-6*kick+26*dip,-10*(1-aim),32*dip);
         flash.SetActive(kick>.7f);
