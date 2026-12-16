@@ -143,6 +143,7 @@ public partial class VillageWalk
             UseHere(NightWatch.Site.Mill) || !watch.MillOpen) return false;
         watchView.Draw(watch);
         if(!Route(new Vector3(1,0,-43),new Vector3(-5,0,-48),new Vector3(-26,0,-59),Local(-10))) return false;
+        Shot("FloodLine",175,4);
         Shot("MillApproach",-71,-12);
         if(!Route(Local(-5),Local(0),Local(1.45f))) return false;
         Shot("Generator",-71);
@@ -186,23 +187,23 @@ public partial class VillageWalk
                 !UseHere(NightWatch.Site.Church) || UseHere(NightWatch.Site.Church) ||
                 watch.Points!=start-NightWatch.ChurchCost) return false;
             watchView.Draw(watch);
-            bool road=Route(new(1,0,-6),new(2.77f,0,26),new(6,0,50),new(8.05f,0,76),
-                new(13.2f,0,122),new(16,0,138),N(-8));
+            Shot("NorthRoad",5,-5);
+            bool road=Route(new(1,0,-6),new(2,0,4),new(2.2f,0,12),new(5,0,25),new(5,0,28),N(-8));
             if(!road) Place(N(-8)+Vector3.up*.12f);
             Shot("ChurchApproach",69,-28);
             bool nave=Route(N(0),N(6));
             Shot("Nave",69,-6);
-            bool exit=Route(N(27.65f),N(27.65f,2.52f),N(36.8f,2.38f),new(63.45f,0,158.5f));
-            if(!exit) Place(new(63.45f,.12f,158.5f));
+            bool exit=Route(N(27.65f),N(27.65f,2.52f),N(36.8f,2.38f),new(52.45f,0,48.5f));
+            if(!exit) Place(new(52.45f,.12f,48.5f));
             bool gate=UseHere(NightWatch.Site.Shortcut) && !UseHere(NightWatch.Site.Shortcut);
             watchView.Draw(watch);
-            bool yard=Route(new(67,0,158.5f),new(67,0,161),new(83.4f,0,161),new(83.4f,0,166.4f));
+            bool yard=Route(new(56f,0,48.5f),new(56f,0,51f),new(72.4f,0,51f),new(72.4f,0,56.4f));
             Shot("Cemetery",222);
             bool ward=UseHere(NightWatch.Site.Shrine) && watch.Ward && !UseHere(NightWatch.Site.Shrine)
                 && watch.Points==start-NightWatch.ChurchCost-NightWatch.ShortcutCost-NightWatch.ShrineCost;
             Shot("ChurchMap",90,0,true);
-            bool free=Route(new(83.4f,0,161),new(73.55f,0,161),new(73.55f,0,166),new(75.35f,0,166),new(75.35f,0,171),
-                new(75.35f,0,166),new(73.55f,0,166),new(73.55f,0,161),new(82,0,161),new(82,0,144),new(72.5f,0,144),new(72.5f,0,138));
+            bool free=Route(new(72.4f,0,51f),new(62.55f,0,51f),new(62.55f,0,56f),new(64.35f,0,56f),new(64.35f,0,61f),
+                new(64.35f,0,56f),new(62.55f,0,56f),new(62.55f,0,51f),new(71f,0,51f),new(71f,0,34f),new(61.5f,0,34f),new(61.5f,0,28f));
             Place(N(10,-1.79f)+Vector3.up*.12f);
             var loft=NightWatch.ChurchPoint(-.5f,5.46f,-1.79f);
             bool stairs=Route(loft);

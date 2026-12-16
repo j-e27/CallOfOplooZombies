@@ -104,6 +104,14 @@ public partial class VillageWalk
     }
     void SupplyHud(float w,float h)
     {
+        if(watch.Instant>0) Caption(w*.055f,h-264,310,35,$"INSTA-KILL   {Mathf.CeilToInt(watch.Instant)}s",18,Gold);
+        if(watch.Double>0) Caption(w*.055f,h-299,310,35,$"DOUBLE POINTS   {Mathf.CeilToInt(watch.Double)}s",18,Gold);
+        for(int i=0;i<3;i++) if(watch.Has(i))
+        {
+            float left=w*.055f+42*i;
+            Fill(left,h-166,36,31,i==0?Ember:i==1?Gold:new Color(.37f,.95f,.71f));
+            Caption(left,h-166,36,31,new[]{"OO","MM","+"}[i],16,Ink,true);
+        }
         if(watch.Ward) Caption(w*.055f,h-226,300,35,"SANCTUARY",17,Gold);
         if(watch.BonusLeft>0)
             Caption(w*.055f,h-195,350,40,$"{watch.BonusName}   {Mathf.CeilToInt(watch.BonusLeft)}s",19,Gold);
@@ -117,7 +125,8 @@ public partial class VillageWalk
         if(site!=NightWatch.Site.None)
         {
             var key=KeyName(Bind.Interact);
-            text=site>=NightWatch.Site.HouseWall?watch.GearPrompt(site,key):site switch
+            text=site>=NightWatch.Site.Oranje?watch.PerkPrompt(site,key):
+                site>=NightWatch.Site.HouseWall?watch.GearPrompt(site,key):site switch
             {
                 NightWatch.Site.Church=>$"Hold [{key}]   Sint Matthias    /    {NightWatch.ChurchCost} pts",
                 NightWatch.Site.Shortcut=>$"Hold [{key}]   Churchyard shortcut    /    {NightWatch.ShortcutCost} pts",
@@ -203,6 +212,7 @@ public partial class VillageWalk
             Preview(new(1,.08f,-26),32,"HouseDusk");
             Preview(new(24,.08f,-18.5f),-90,"KitchenDusk");
             ok &= watch.VerifyGear(Preview);
+            ok &= watch.VerifyRewards(Preview);
         }
         Switch(Mode.Survive);
         bool repaired=UseAt(NightWatch.Site.Porch,front);

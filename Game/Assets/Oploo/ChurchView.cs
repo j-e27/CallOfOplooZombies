@@ -24,7 +24,7 @@ public sealed partial class WatchView
             return g;
         }
         northGate=Gate(new(1,0,-12.6f),0,4);
-        graveGate=Gate(new(65,0,158.5f),90,3);
+        graveGate=Gate(new(54,0,48.5f),90,3);
         Vector3 p=NightWatch.Sites[(int)NightWatch.Site.Shrine];
         Shape(root,"Sanctuary",p+new Vector3(.35f,-.43f,0),new(.55f,1.61f,.93f),steel);
         Shape(root,"Crown",p+new Vector3(.33f,.43f,0),new(.69f,.17f,1.08f),brass);

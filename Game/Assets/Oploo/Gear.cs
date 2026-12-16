@@ -6,17 +6,18 @@ public sealed partial class NightWatch
     {
         public readonly string Name;
         public readonly int Size,Power,Price;
-        public readonly float Interval;
+        public readonly float Interval,AimScale;
+        public float LookScale(float blend)=>Mathf.Lerp(1,AimScale,blend);
         public readonly bool Repeat;
-        public Gear(string name,int size,int power,float interval,bool repeat,int price)
-        { Name=name;Size=size;Power=power;Interval=interval;Repeat=repeat;Price=price; }
+        public Gear(string name,int size,int power,float interval,bool repeat,int price,float aimScale)
+        { Name=name;Size=size;Power=power;Interval=interval;Repeat=repeat;Price=price;AimScale=aimScale; }
     }
     public static readonly Gear[] Catalogue={
-        new("STARTER",12,1,Delay,false,0),
-        new("SPARK",24,1,.10f,true,500),
-        new("CINDER",8,5,.55f,false,900),
-        new("VESPERS",15,3,.24f,false,1200),
-        new("ECLIPSE",30,3,.13f,true,0)
+        new("OP-12",12,1,Delay,false,0,.78f),
+        new("SPARK S24",24,1,.10f,true,500,.72f),
+        new("CINDER C8",8,5,.55f,false,900,.65f),
+        new("VESPERS V15",15,3,.24f,false,1200,.55f),
+        new("ECLIPSE X30",30,3,.13f,true,0,.62f)
     };
     public Gear Current {get;private set;}
     public Gear Spare {get;private set;}
@@ -24,9 +25,11 @@ public sealed partial class NightWatch
     public Site Box {get;private set;}
     public float OfferTime {get;private set;}
     public const int RollCost=950;
+    public float NameTime {get;private set;}
     int stored,stock;
     void ResetGear()
     {
+        NameTime=0;
         Current=Catalogue[0];
         Spare=Offer=null;
         Box=Site.None;
@@ -35,6 +38,7 @@ public sealed partial class NightWatch
     void Equip(Gear item)
     {
         if(Spare==null){Spare=Current;stored=Ammo;stock=Reserve;}
+        NameTime=2.5f;
         Current=item;
         Ammo=item.Size;
         Reserve=4*Ammo;
@@ -43,6 +47,7 @@ public sealed partial class NightWatch
     public bool Swap()
     {
         if(Spare==null || Finished) return false;
+        NameTime=2.5f;
         (Current,Spare)=(Spare,Current);
         (Ammo,stored)=(stored,Ammo);
         (Reserve,stock)=(stock,Reserve);
@@ -56,7 +61,7 @@ public sealed partial class NightWatch
     {
         if(site>=Site.GardenBox)
         {
-            if(OfferTime<=0) return $"[{key}]   Random box   /   {RollCost} pts";
+            if(OfferTime<=0) return $"[{key}]   Weapon box   /   {RollCost} pts";
             if(site!=Box) return "Collect your other roll first";
             if(OfferTime>10) return "Rolling...";
             string action=Spare==null?"Take":"Replace "+Current.Name+" with";
@@ -74,8 +79,9 @@ public sealed partial class NightWatch
             {
                 if(Box!=site || OfferTime>10) return false;
                 Equip(Offer);
-                OfferTime=0;
-                return Notify(Current.Name+" equipped",true);
+                MessageLeft=0;
+                CloseRoll();
+                return true;
             }
             if(Points<RollCost) return Notify($"Need {RollCost-Points} more points");
             int available=0;
@@ -83,6 +89,7 @@ public sealed partial class NightWatch
             int choice=loot.Next(available);
             for(int i=1;i<Catalogue.Length;i++)
                 if(!Own(Catalogue[i]) && choice--==0){Offer=Catalogue[i];break;}
+            rolls++;
             Box=site;
             OfferTime=11.2f;
             Points-=RollCost;
@@ -93,7 +100,7 @@ public sealed partial class NightWatch
         if(Own(item) && (item==Current?Reserve:stock)>=4*item.Size) return Notify("Reserve full");
         if(Points<cost) return Notify($"Need {cost-Points} more points");
         Points-=cost;
-        if(!Own(item)){Equip(item);return Notify(item.Name+" equipped",true);}
+        if(!Own(item)){Equip(item);MessageLeft=0;return true;}
         if(item==Spare) stock=4*item.Size;
         else
         {
@@ -107,7 +114,7 @@ public sealed partial class NightWatch
     internal bool VerifyGear(System.Action<Vector3,float,string> shot)
     {
         Reset();
-        Vector3 home=new(17,.08f,-22.9f),garden=new(30,.08f,-20.47f),yard=new(83.25f,.08f,153);
+        Vector3 home=new(17,.08f,-22.9f),garden=new(30,.08f,-20.47f),yard=new(72.25f,.08f,43);
         bool UseAt(Site site,Vector3 p)=>Use(site,p,(Sites[(int)site]-p-Vector3.up*1.52f).normalized,false);
         bool ok=!UseAt(Site.HouseWall,home) && !UseAt(Site.GardenBox,garden) && Points==0;
         Points=10000;
@@ -134,6 +141,7 @@ public sealed partial class NightWatch
         bool east=UseAt(Site.ChoirWall,nave);
         MessageLeft=0;
         shot(nave,-20.6f,"ChoirBuy");
+        ActiveBox=Site.GraveBox;
         var before=Current;
         bool box=UseAt(Site.GraveBox,yard);
         TickSites(12);

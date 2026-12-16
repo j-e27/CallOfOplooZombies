@@ -15,6 +15,7 @@ public partial class VillageWalk : MonoBehaviour
     Renderer[] avatar;
     Light[] lamps;
     NightFinish finish;
+    CompactVillage compactVillage;
     Aftermath aftermath;
 
     void Awake()
@@ -24,6 +25,7 @@ public partial class VillageWalk : MonoBehaviour
         LoadLook();
         LoadBindings();
         finish=new NightFinish();
+        compactVillage=new CompactVillage();
         aftermath=new Aftermath(GetComponentInChildren<Renderer>().sharedMaterial,view);
         watchView=new WatchView(this);
         avatar=GetComponentsInChildren<Renderer>();
@@ -235,7 +237,7 @@ public partial class VillageWalk : MonoBehaviour
         if (key.f10Key.wasPressedThisFrame) Application.Quit();
         if(HandleMode(key)) return;
         if (mouse.leftButton.wasPressedThisFrame) Cursor.lockState = CursorLockMode.Locked;
-        if (Control(Bind.Light).wasPressedThisFrame) SetLight(!sunset);
+        if (mode==Mode.Walk && Control(Bind.Light).wasPressedThisFrame) SetLight(!sunset);
         if (Control(Bind.Labels).wasPressedThisFrame) hideLabels=!hideLabels;
         if (mode==Mode.Walk && Control(Bind.Reload).wasPressedThisFrame)
         {
@@ -248,7 +250,8 @@ public partial class VillageWalk : MonoBehaviour
         if (Cursor.lockState == CursorLockMode.Locked)
         {
             var delta = mouse.delta.ReadValue();
-            var look=delta*(sensitivity*.01f);
+            float multiplier=mode==Mode.Survive?watch.Current.LookScale(AimBlend):1;
+            var look=delta*(sensitivity*.01f*multiplier);
             yaw += look.x;
             pitch = Mathf.Clamp(pitch - look.y, -20, 66);
         }
@@ -263,7 +266,7 @@ public partial class VillageWalk : MonoBehaviour
 
     public void Walk(Vector3 input, bool sprint, float dt)
     {
-        var step = transform.TransformDirection(input.normalized) * ((sprint ? 7 : 3.6f)*dt);
+        var step = transform.TransformDirection(input.normalized) * ((sprint ? (mode==Mode.Survive && watch.Has(0)?8.4f:7) : 3.6f)*dt);
         Move(step,input.magnitude,dt);
     }
 
@@ -291,6 +294,11 @@ public partial class VillageWalk : MonoBehaviour
     bool menuPreview;
     void LateUpdate()
     {
+        if(mode==Mode.Survive && watch!=null)
+        {
+            bool night=watch.State!=NightWatch.Phase.Break;
+            if(night!=sunset) SetLight(night);
+        }
         if(mode==Mode.Menu && (enabled || menuPreview))
         {
             view.transform.position=new Vector3(-1,1.44f,138);

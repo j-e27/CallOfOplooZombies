@@ -2,9 +2,9 @@ using UnityEngine;
 
 public sealed partial class NightWatch
 {
-    public enum Site { Porch, Gate, Cabinet, Crate, Mill, Power, Church, Shortcut, Shrine, HouseWall, MillWall, ChoirWall, GardenBox, GraveBox, None }
+    public enum Site { Porch, Gate, Cabinet, Crate, Mill, Power, Church, Shortcut, Shrine, HouseWall, MillWall, ChoirWall, GardenBox, GraveBox, StreetBox, MillBox, Oranje, Mout, Mint, None }
     public enum Bonus { None, DoublePoints, Armour, FastReload }
-    public static readonly Vector3 ChurchOrigin=new(29.9f,0,143.02f);
+    public static readonly Vector3 ChurchOrigin=new(18.9f,0,33.02f);
     public static readonly Vector3 Nave=new Vector3(.936f,0,.352f).normalized;
     public static readonly Vector3 Aisle=Vector3.Cross(Nave,Vector3.up);
     public static Vector3 ChurchPoint(float x,float y,float z)=>ChurchOrigin+x*Nave+y*Vector3.up+z*Aisle;
@@ -15,9 +15,10 @@ public sealed partial class NightWatch
     public static readonly Vector3[] Sites={
         new(9.43f,1.35f,-18.77f),new(39.4f,1.35f,-27.48f),
         new(16.85f,1.52f,-15.24f),new(30,1.28f,-16),new(1,1.25f,-37.15f),MillPoint(0,1.35f,3.2f),
-        new(1,1.3f,-12.85f),new(65,1.25f,158.5f),new(84.9f,1.25f,166.4f),
+        new(1,1.3f,-12.85f),new(54,1.25f,48.5f),new(73.9f,1.25f,56.4f),
         new(18.86f,1.55f,-22.9f),MillPoint(3.43f,1.56f,0),ChurchPoint(6,1.38f,4.78f),
-        new(27.99f,1.18f,-20.47f),new(85.3f,1.18f,153)
+        new(27.99f,1.18f,-20.47f),new(74.3f,1.18f,43),new(6.6f,1.18f,-13.6f),new(-24,1.18f,-49),
+        new(34,1.26f,-14.5f),new(-32,1.26f,-49.5f),new(11,1.26f,61.75f)
     };
     public static readonly Quaternion MillRotation=Quaternion.Euler(0,-71,0);
     public static Vector3 MillPoint(float x,float y,float z)
@@ -57,7 +58,8 @@ public sealed partial class NightWatch
     void TickSites(float dt)
     {
         elapsed+=dt;
-        if(OfferTime>0) OfferTime=Mathf.Max(0,OfferTime-dt);
+        NameTime=Mathf.Max(0,NameTime-dt);
+        if(OfferTime>0 && (OfferTime-=dt)<=0) CloseRoll();
         MessageLeft=Mathf.Max(0,MessageLeft-dt);
         BonusLeft=Mathf.Max(0,BonusLeft-dt);
         if(BonusLeft==0) Effect=Bonus.None;
@@ -74,6 +76,8 @@ public sealed partial class NightWatch
             if(i==(int)Site.Shortcut && (!ChurchOpen || ShortcutOpen)) continue;
             if(i==(int)Site.Shrine && !ChurchOpen) continue;
             if(i==(int)Site.MillWall && !MillOpen || (i==(int)Site.ChoirWall || i==(int)Site.GraveBox) && !ChurchOpen) continue;
+            if(i>=(int)Site.GardenBox && i<=(int)Site.MillBox && i!=(int)ActiveBox) continue;
+            if(i==(int)Site.Mout && !MillOpen || i==(int)Site.Mint && !ChurchOpen) continue;
             var d=Sites[i]-eye;
             if(d.sqrMagnitude>6.76f || Vector3.Dot(direction,d.normalized)<.48f) continue;
             if(!Physics.Linecast(eye,Sites[i],1)) return (Site)i;
@@ -91,6 +95,7 @@ public sealed partial class NightWatch
     public bool Use(Site site,Vector3 player,Vector3 direction,bool held)
     {
         if(Finished || site==Site.None || Nearby(player,direction)!=site) return false;
+        if(site>=Site.Oranje) return BuyPerk(site);
         if(site>=Site.HouseWall) return BuyGear(site);
         int cost;
         switch(site)
@@ -172,6 +177,7 @@ public sealed partial class NightWatch
         }
         boards[0]=boards[1]=0;
         StreetOpen=true;
+        if(rolls>=moveAfter && OfferTime<=0) CloseRoll();
         return Notify("Grotestraat   /   Both exits open",true);
     }
 
@@ -204,6 +210,6 @@ public sealed partial class NightWatch
 
     void BeginReload()
     {
-        Reload=ReloadDuration=Effect==Bonus.FastReload?ReloadTime*.5f:ReloadTime;
+        Reload=ReloadDuration=Effect==Bonus.FastReload || Has(1)?ReloadTime*.5f:ReloadTime;
     }
 }

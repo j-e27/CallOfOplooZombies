@@ -5,7 +5,7 @@ using UnityEngine;
 // rendering live outside this class so the same tick can later run on a host.
 public sealed partial class NightWatch
 {
-    public enum Phase { Ready, Wave, Break, Lost }
+    public enum Phase { Wave, Break, Lost }
     public sealed class Walker
     {
         public int slot,hp;
@@ -24,6 +24,8 @@ public sealed partial class NightWatch
     public int Points {get;private set;}
     public int Capacity => Current.Size;
     public float Reload {get;private set;}
+    public float MeleeTime {get;private set;}
+    public string KillLabel {get;private set;}
     public float Hit {get;private set;}
     public int Shots {get;private set;}
     public const float Delay=.16f;
@@ -47,13 +49,12 @@ public sealed partial class NightWatch
     };
 
     static readonly Vector3[] StreetEntries={new(3,.08f,-33),new(32,.08f,-35),new(-2,.08f,-16),new(5,.08f,-26)};
-    static readonly Vector3[] MillEntries={new(1,.08f,-43),new(-28,.08f,-56),new(-42,.08f,-72),
-        new(-54,.08f,-59),new(-41,.08f,-44),new(-17,.08f,-64)};
+    static readonly Vector3[] MillEntries={new(1,.08f,-43),new(-28,.08f,-56),new(-42,.08f,-66),
+        new(-52,.08f,-59),new(-41,.08f,-50),new(-17,.08f,-64)};
 
-    static readonly Vector3[] ChurchEntries={new(25,.08f,135),new(21,.08f,153),new(42,.08f,126),
-        new(60,.08f,137),new(72,.08f,148),new(77,.08f,154),new(70,.08f,161),new(81,.08f,160)};
-    static readonly Vector3[] RoadEntries={new(1,.08f,1),new(4,.08f,25),new(6,.08f,48),
-        new(9,.08f,72),new(12,.08f,95),new(14,.08f,115),new(16,.08f,134)};
+    static readonly Vector3[] ChurchEntries={new(14,.08f,29),new(10,.08f,43),new(31,.08f,29),
+        new(49,.08f,29),new(61,.08f,38),new(66,.08f,44),new(59,.08f,51),new(70,.08f,50)};
+    static readonly Vector3[] RoadEntries={new(1,.08f,-9),new(3,.08f,7),new(4,.08f,20),new(5,.08f,28)};
     public NightWatch(HousePaths paths)
     {
         this.paths=paths;
@@ -62,19 +63,26 @@ public sealed partial class NightWatch
     public void Reset(int firstRound=1)
     {
         ResetGear();
+        ResetRewards();
         ResetSites();
         active.Clear();
         fallen.Clear();
         Reserve=4*Capacity;
         Resupply=AwardTime=Award=0;
-        State=Phase.Ready;
-        Timer=4;
         Round=firstRound;
-        serial=Cleared=pending=0;
+        serial=Cleared=0;
+        StartWave();
         Ammo=Capacity;
         Points=Shots=0;
-        Hit=Reload=Cooldown=Hurt=0;
+        MeleeTime=Hit=Reload=Cooldown=Hurt=0;
         Health=100;
+    }
+
+    void StartWave()
+    {
+        State=Phase.Wave;
+        Timer=spawnTime=0;
+        pending=Mathf.Min(60,2+2*Round);
     }
 
     bool Blocked(Walker mover,Vector3 destination)
@@ -88,11 +96,57 @@ public sealed partial class NightWatch
         return false;
     }
 
-    public void Tick(float dt,Vector3 player,Vector3 aim,bool fire,bool reload=false)
+    void ResolveHit(Walker target,bool critical,bool melee)
+    {
+        Hit=.12f;
+        int damage=melee?2:Current.Power*(critical?2:1);
+        target.hp-=Instant>0?target.hp:damage;
+        target.stagger=.19f;
+        target.critical=critical;
+        target.swing=0;
+        Award=10;
+        AwardTime=.6f;
+        KillLabel="";
+        if(target.hp<=0)
+        {
+            active.Remove(target);
+            Cleared++;
+            Drop(target.position);
+            Award=melee?130:critical?110:80;
+            KillLabel=melee?"MELEE":critical?"HEADSHOT":"";
+            fallen.Add(target);
+        }
+        if(Double>0 || Effect==Bonus.DoublePoints) Award*=2;
+        Points+=Award;
+    }
+
+    internal bool VerifyBonuses(Vector3 player)
+    {
+        player.y=.08f;
+        bool Check(bool melee,bool head,bool doubled,int expected,float distance=1)
+        {
+            Reset();
+            spawnTime=2;
+            if(doubled) Double=2;
+            active.Add(new Walker{position=player+Vector3.forward*distance,hp=head||melee?2:1,age=1});
+            Tick(.02f,player,head||melee?Vector3.forward:new Vector3(0,-.45f,1).normalized,true,false,melee);
+            if(melee) Tick(.02f,player,Vector3.forward,true,false,true);
+            return Points==expected && Cleared==(expected>0?1:0) && Ammo==Capacity-(melee?0:1);
+        }
+        bool ok=Check(false,false,false,80) && Check(false,true,false,110) && Check(true,false,false,130)
+            && Check(true,false,true,260) && Check(false,true,true,220) && Check(true,false,false,0,3);
+        Reset();
+        Debug.Log($"Melee, headshot and bonus payouts={ok}");
+        return ok;
+    }
+
+    public void Tick(float dt,Vector3 player,Vector3 aim,bool fire,bool reload=false,bool melee=false)
     {
         if(Finished) return;
+        MeleeTime=Mathf.Max(0,MeleeTime-dt);
         TickSites(dt);
-        if(player.y<.3f || !(MillOpen && player.z< -40 || ChurchOpen && player.z>125)) player.y=.08f;
+        TickRewards(dt,player);
+        if(player.y<.3f || !(MillOpen && player.z< -40 || ChurchOpen && player.z>20)) player.y=.08f;
         Hurt=Mathf.Max(0,Hurt-dt);
         Cooldown=Mathf.Max(0,Cooldown-dt);
         Hit=Mathf.Max(0,Hit-dt);
@@ -118,22 +172,18 @@ public sealed partial class NightWatch
                 Reserve-=transfer;
             }
         }
-        if(State!=Phase.Wave)
+        if(State==Phase.Break && (Timer-=dt)<=0)
         {
-            Timer-=dt;
-            if(Timer>0) return;
-            if(State==Phase.Break) Round++;
-            State=Phase.Wave;
-            pending=Mathf.Min(60,2+2*Round);
-            spawnTime=0;
+            Round++;
+            StartWave();
         }
         paths.Track(player);
         spawnTime-=dt;
-        if(pending>0 && spawnTime<=0)
+        if(State==Phase.Wave && pending>0 && spawnTime<=0)
         {
             int entrances=Round<3?2:Round<4?3:4;
             var entries=Entries;
-            if(ChurchOpen && player.z> -12.6f) entries=player.z>116?ChurchEntries:RoadEntries;
+            if(ChurchOpen && player.z> -12.6f) entries=player.z>26?ChurchEntries:RoadEntries;
             else if(MillOpen && player.z< -37.4f) entries=MillEntries;
             else if(StreetOpen && (player.x<8.6f || player.z< -28)) entries=StreetEntries;
             if(entries!=Entries) entrances=entries.Length;
@@ -149,7 +199,24 @@ public sealed partial class NightWatch
                 break;
             }
         }
-        if(fire && Ammo>0 && Cooldown<=0 && Reload<=0)
+        if(melee && MeleeTime<=0)
+        {
+            MeleeTime=.52f;
+            Walker nearest=null;
+            float best=1.85f;
+            var from=player+Vector3.up*1.25f;
+            foreach(var e in active)
+            {
+                var delta=e.position+Vector3.up*1.25f-from;
+                float distance=delta.magnitude;
+                if(e.age<.5f || distance>=best || Vector3.Dot(delta,aim)<.65f*distance ||
+                    Physics.Linecast(from,from+delta,1,QueryTriggerInteraction.Ignore)) continue;
+                nearest=e;
+                best=distance;
+            }
+            if(nearest!=null) ResolveHit(nearest,false,true);
+        }
+        if(MeleeTime<=0 && fire && Ammo>0 && Cooldown<=0 && Reload<=0)
         {
             Shots++;
             Cooldown=Current.Interval;
@@ -175,25 +242,7 @@ public sealed partial class NightWatch
                 target=e;
                 critical=p.y>1.4f;
             }
-            if(target!=null)
-            {
-                Hit=.12f;
-                target.hp-=Current.Power*(critical?2:1);
-                target.stagger=.19f;
-                target.critical=critical;
-                target.swing=0;
-                Award=10;
-                AwardTime=.6f;
-                if(target.hp<=0)
-                {
-                    active.Remove(target);
-                    Cleared++;
-                    Award+=critical?100:70;
-                    fallen.Add(target);
-                }
-                if(Effect==Bonus.DoublePoints) Award*=2;
-                Points+=Award;
-            }
+            if(target!=null) ResolveHit(target,critical,false);
         }
         foreach(var enemy in active)
         {
@@ -214,8 +263,7 @@ public sealed partial class NightWatch
                 if(before>.45f && enemy.swing<=.45f && distance<1.32f && Hurt<=0 &&
                    !Physics.Linecast(enemy.position+Vector3.up,player+Vector3.up,1))
                 {
-                    Health=Mathf.Max(0,Health-(Effect==Bonus.Armour?10:20));
-                    Hurt=1.1f;
+                    Damage(Effect==Bonus.Armour?10:20);
                     if(Health==0 && Ward)
                     {
                         Ward=false;
@@ -259,12 +307,11 @@ public sealed partial class NightWatch
                 }
             }
         }
-        if(Remaining>0) return;
+        if(State!=Phase.Wave || Remaining>0) return;
         if(Spare!=null){stored=Spare.Size;stock=4*stored;}
         Ammo=Capacity;
         Reserve=4*Capacity;
         Resupply=Reload=0;
-        Health=Mathf.Min(MaxHealth,Health+30);
         State=Phase.Break;
         Timer=5;
     }

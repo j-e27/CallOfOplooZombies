@@ -2,11 +2,11 @@ using UnityEngine;
 
 public sealed partial class WatchView
 {
-    readonly Transform[] lids=new Transform[2],reveals=new Transform[2];
+    readonly Transform[] lids=new Transform[4],reveals=new Transform[4];
     readonly GameObject[] skins=new GameObject[5];
     readonly AudioClip[] voices=new AudioClip[5];
-    readonly GameObject[,] previews=new GameObject[2,5];
-    readonly int[] displayed=new int[2];
+    readonly GameObject[,] previews=new GameObject[4,5];
+    readonly int[] displayed=new int[4];
     int gearIndex;
     static Transform Group(Transform parent,string name,Vector3 position)
     {
@@ -81,10 +81,10 @@ public sealed partial class WatchView
             Shape(board,"Profile",new(-.18f,-.116f,0),new(.089f,.24f,.04f),tint).localRotation=Quaternion.Euler(0,0,-18);
             for(int j=0;j<=i;j++) Shape(board,"Pip",new(.15f+.09f*j,-.18f,0),new(.05f,.05f,.04f),tint);
         }
-        for(int i=0;i<2;i++)
+        for(int i=0;i<4;i++)
         {
             var chest=Group(root,"Random box",NightWatch.Sites[(int)NightWatch.Site.GardenBox+i]-Vector3.up*.24f);
-            chest.rotation=Quaternion.Euler(0,i==0?-90:90,0);
+            chest.rotation=Quaternion.Euler(0,i==0?-90:i==1?90:0,0);
             Shape(chest,"Oak",new(0,-.478f,0),new(1.54f,.85f,.68f),wood);
             var block=chest.gameObject.AddComponent<BoxCollider>();
             block.center=new(0,-.45f,0);block.size=new(1.54f,.9f,.68f);
@@ -120,8 +120,12 @@ public sealed partial class WatchView
             gearIndex=selected;
             if(selected!=0) skins[selected].SetActive(true);
         }
-        for(int i=0;i<2;i++)
+        for(int i=0;i<4;i++)
         {
+            var chest=lids[i].parent.gameObject;
+            bool live=(int)state.ActiveBox==(int)NightWatch.Site.GardenBox+i;
+            chest.SetActive(live);
+            if(!live) continue;
             float left=(int)state.Box==(int)NightWatch.Site.GardenBox+i?state.OfferTime:0;
             float open=left<=0?0:Mathf.Clamp01((11.2f-left)*3);
             lids[i].localRotation=Quaternion.Euler(81*open,0,0);
