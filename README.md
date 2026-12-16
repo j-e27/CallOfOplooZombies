@@ -18,9 +18,9 @@ For side-by-side builds set OPLOO_BUILD_DIR to the absolute path of Build/Surviv
 
 Windows starts in borderless fullscreen at desktop resolution. **F11** switches between fullscreen and a resizable window.
 
-Hold **right mouse** for ADS in survival and release to return to the normal view. Under **K → Look**, drag the single sensitivity slider for both horizontal and vertical movement. Inversion only changes vertical direction. The slider saves on release.
+Hold **right mouse** for ADS in survival and release to return to the normal view. Under **K → Look**, drag the single sensitivity slider for both horizontal and vertical movement. The slider saves on release.
 
-**C** opens Custom Match. Choose round 1, 3, 5 or 10 with left and right, then press Enter. Retry keeps that round. Quick start from the main menu always opens round 1. **K** opens Controls, with adjustable mouse sensitivity and inversion under Look. Click an action under Movement, Survival or Interface, then press a key or mouse button to save it. Esc cancels a binding. Open Controls from pause to make changes during a run. Back returns to pause and Resume continues the same round.
+**C** opens Custom Match. Choose round 1, 3, 5 or 10 with left and right, then press Enter. Retry keeps that round. Quick start from the main menu always opens round 1. **K** opens Settings. Look adjusts sensitivity and Display switches window mode. Click an action under Movement, Survival or Interface, then press a key or mouse button to save it. Esc cancels a binding. Open Settings from pause to make changes during a run. Back returns to pause and Resume continues the same round.
 
 Press **Enter** for first-person survival or **V** for free exploration. **Tab** returns to the menu. Each left click triggers one action. R reloads. Points accumulate for future map upgrades. Escape pauses, M opens the map and R restarts after defeat. Rounds continue until you go down.
 

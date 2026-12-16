@@ -3,34 +3,30 @@ using UnityEngine.InputSystem;
 
 public partial class VillageWalk
 {
-    enum Page { Home, Custom, Controls }
+    enum Page { Home, Custom, Settings }
     Page page;
     int tab, roundChoice, startingRound=1;
     int sensitivity=PlayerPrefsDefault;
     const int PlayerPrefsDefault=12;
-    bool invert;
     bool draggingLook;
     const float TrackStart=353,TrackWidth=412;
     static int SliderValue(float offset)=>Mathf.RoundToInt(Mathf.Lerp(2,30,offset/TrackWidth));
     static readonly int[] Starts={1,3,5,10};
-    static readonly string[] Tabs={"LOOK","MOVEMENT","SURVIVAL","INTERFACE"};
+    static readonly string[] Tabs={"LOOK","MOVEMENT","SURVIVAL","INTERFACE","DISPLAY"};
 
     void LoadLook()
     {
         sensitivity=Mathf.Clamp(PlayerPrefs.GetInt("Oploo.Look",PlayerPrefsDefault),2,30);
-        invert=PlayerPrefs.GetInt("Oploo.Invert",0)==1;
     }
-    void ChangeLook(int change,bool flip=false,bool reset=false)
+    void ChangeLook(int change,bool reset=false)
     {
         sensitivity=reset?PlayerPrefsDefault:Mathf.Clamp(sensitivity+change,2,30);
-        invert=!reset && (invert^flip);
         PlayerPrefs.SetInt("Oploo.Look",sensitivity);
-        PlayerPrefs.SetInt("Oploo.Invert",invert?1:0);
         if(!draggingLook) PlayerPrefs.Save();
     }
 
-    enum Item { None, Primary, Secondary, Custom, Controls, Fullscreen, Quit, Back, Previous, Next, Start,
-        Slider, Invert, Reset, Tab0, Tab1, Tab2, Tab3, Binding }
+    enum Item { None, Primary, Secondary, Custom, Settings, Fullscreen, Quit, Back, Previous, Next, Start,
+        Slider, Reset, Tab0, Tab1, Tab2, Tab3, Tab4, Binding }
     readonly System.Collections.Generic.List<(Rect bounds,Item item,int index)> targets=new();
     Vector2 pointer;
     bool Hot(Item item,float x,float y,float width,float height,int index=-1)
@@ -70,19 +66,18 @@ public partial class VillageWalk
                 break;
             case Item.Secondary: Switch(mode==Mode.Menu?Mode.Walk:Mode.Menu);break;
             case Item.Custom: page=Page.Custom;break;
-            case Item.Controls: page=Page.Controls;SelectTab(0);break;
+            case Item.Settings: page=Page.Settings;SelectTab(0);break;
             case Item.Fullscreen: SetDisplay(!Screen.fullScreen);break;
             case Item.Quit: Application.Quit();break;
             case Item.Back: page=Page.Home;notice="";break;
             case Item.Previous: roundChoice=(roundChoice+Starts.Length-1)%Starts.Length;break;
             case Item.Next: roundChoice=(roundChoice+1)%Starts.Length;break;
             case Item.Start: startingRound=Starts[roundChoice];Switch(Mode.Survive);break;
-            case Item.Tab0: case Item.Tab1: case Item.Tab2: case Item.Tab3:
+            case Item.Tab0: case Item.Tab1: case Item.Tab2: case Item.Tab3: case Item.Tab4:
                 SelectTab((int)item-(int)Item.Tab0);break;
-            case Item.Invert: ChangeLook(0,true);break;
             case Item.Reset:
                 if(tab==0) ChangeLook(0,reset:true);
-                else {Defaults.CopyTo(bindings,0);SaveBindings();notice="Default bindings restored";}
+                else if(tab!=4) {Defaults.CopyTo(bindings,0);SaveBindings();notice="Default bindings restored";}
                 break;
             case Item.Binding: listening=index;notice="";break;
         }
@@ -118,7 +113,7 @@ public partial class VillageWalk
         }
         if(page==Page.Home)
         {
-            if(key.kKey.wasPressedThisFrame) Activate(Item.Controls);
+            if(key.kKey.wasPressedThisFrame) Activate(Item.Settings);
             else if(mode==Mode.Menu && enter || paused && key.escapeKey.wasPressedThisFrame ||
                     mode==Mode.Survive && watch.Finished && key.rKey.wasPressedThisFrame) Activate(Item.Primary);
             else if(mode==Mode.Menu?key.vKey.wasPressedThisFrame:key.tabKey.wasPressedThisFrame) Activate(Item.Secondary);
@@ -138,8 +133,7 @@ public partial class VillageWalk
         if(key.rKey.wasPressedThisFrame) Activate(Item.Reset);
         else if(tab==0)
         {
-            if(key.iKey.wasPressedThisFrame) Activate(Item.Invert);
-            else if(key.upArrowKey.wasPressedThisFrame) ChangeLook(1);
+            if(key.upArrowKey.wasPressedThisFrame) ChangeLook(1);
             else if(key.downArrowKey.wasPressedThisFrame) ChangeLook(-1);
         }
     }
@@ -148,7 +142,7 @@ public partial class VillageWalk
     {
         float x=w*.5f-466,y=h*.5f-300;
         Fill(0,0,w,h,new Color(.017f,.021f,.024f,.91f));
-        Caption(x,y,900,59,page==Page.Custom?"CUSTOM MATCH":"CONTROLS",46,Mist);
+        Caption(x,y,900,59,page==Page.Custom?"CUSTOM MATCH":"SETTINGS",46,Mist);
         Caption(x+669,y+10,265,36,"OPLOO    /    LOCAL",17,Gold);
         Fill(x,y+74,932,1,new Color(.4f,.35f,.3f));
         Choice(Item.Back,x,y+545,210,55,"ESC    Back",19,Gold);
@@ -173,9 +167,9 @@ public partial class VillageWalk
         }
         for(int i=0;i<Tabs.Length;i++)
         {
-            float a=x+233*i;
-            if(tab==i) Fill(a,y+149,231,3,Gold);
-            Choice((Item)((int)Item.Tab0+i),a,y+92,233,57,Tabs[i],19,tab==i?Gold:Mist,true);
+            float width=932f/Tabs.Length, a=x+width*i;
+            if(tab==i) Fill(a,y+149,width-2,3,Gold);
+            Choice((Item)((int)Item.Tab0+i),a,y+92,width,57,Tabs[i],19,tab==i?Gold:Mist,true);
         }
         if(tab==0)
         {
@@ -186,12 +180,16 @@ public partial class VillageWalk
             Fill(x+TrackStart,y+205,filled,6,Gold);
             Fill(x+TrackStart+filled-7,y+193,14,30,draggingLook?Color.white:Gold);
             Caption(x+791,y+176,106,64,sensitivity.ToString(),25,Color.white,true);
-            Hot(Item.Invert,x+10,y+246,900,60);
-            Caption(x+26,y+246,400,60,"Invert vertical look",23,Mist);
-            Caption(x+534,y+246,368,60,invert?"ON":"OFF",21,Gold,true);
-            Caption(x+26,y+331,880,45,"Drag the slider or use Up / Down to adjust both axes.",18,Mist);
-            Caption(x+26,y+378,880,40,"I    Invert vertical look",17,Gold);
+            Caption(x+26,y+246,880,45,"Drag the slider or use Up / Down to adjust both axes.",18,Mist);
             Choice(Item.Reset,x+674,y+545,259,55,"R    Reset look",19,Gold,true);
+        }
+        else if(tab==4)
+        {
+            Fill(x,y+176,932,64,Ink);
+            bool over=Hot(Item.Fullscreen,x,y+176,932,64);
+            Caption(x+24,y+176,420,64,"Window mode",23,over?Color.white:Mist);
+            Caption(x+534,y+176,368,64,Screen.fullScreen?"Borderless fullscreen":"Windowed",20,Gold,true);
+            Caption(x+24,y+246,880,45,"Click the row or press F11 to switch modes.",18,Mist);
         }
         else
         {
@@ -204,7 +202,7 @@ public partial class VillageWalk
                 Caption(x+24,row,460,54,Names[i],21,over?Color.white:Mist);
                 Caption(x+534,row,368,54,listening==i?"Press a key or mouse button":KeyName((Bind)i),20,Gold,true);
             }
-            if(tab==3) Caption(x+24,y+350,900,44,"Fixed   /   Esc  Pause     Tab  Menu     F11  Fullscreen     F10  Quit",17,Mist);
+            if(tab==3) Caption(x+24,y+350,900,44,"Fixed   /   Esc  Pause     Tab  Menu     F10  Quit",17,Mist);
             if(tab==2) Caption(x+24,y+391,900,44,"Fixed   /   R  Retry after defeat",17,Mist);
             string hint=listening>=0?"Esc cancels binding": "Click an action to change its key or mouse button.";
             Caption(x+24,y+451,895,38,hint,18,Mist);
