@@ -40,8 +40,25 @@ public partial class VillageWalk : MonoBehaviour
             enabled=false;
             StartCoroutine(VerifySurvival());
         }
-        else Cursor.lockState = CursorLockMode.None;
+        else
+        {
+            Cursor.lockState = CursorLockMode.None;
+#if UNITY_STANDALONE_WIN && !UNITY_EDITOR
+            // Ignore stale Unity window preferences, but respect explicit launch options.
+            if(!Application.isBatchMode && !System.Array.Exists(System.Environment.GetCommandLineArgs(),
+                arg=>arg.StartsWith("-screen-",System.StringComparison.OrdinalIgnoreCase)))
+                SetDisplay(true);
+#endif
+        }
         SetLight(false);
+    }
+
+    static void SetDisplay(bool full)
+    {
+        var desktop=Screen.currentResolution;
+        int width=full?desktop.width:desktop.width*3/4;
+        int height=full?desktop.height:desktop.height*3/4;
+        Screen.SetResolution(width,height,full?FullScreenMode.FullScreenWindow:FullScreenMode.Windowed);
     }
 
     System.Collections.IEnumerator SmokeTest()
@@ -198,8 +215,10 @@ public partial class VillageWalk : MonoBehaviour
     {
         var key = Keyboard.current;
         var mouse = Mouse.current;
-        if (key == null || mouse == null) return;
+        if (key == null) return;
+        if (key.f11Key.wasPressedThisFrame) SetDisplay(!Screen.fullScreen);
         if (key.f10Key.wasPressedThisFrame) Application.Quit();
+        if (mouse == null) return;
         if(HandleMode(key)) return;
         if (key.escapeKey.wasPressedThisFrame) Cursor.lockState = CursorLockMode.None;
         if (mouse.leftButton.wasPressedThisFrame) Cursor.lockState = CursorLockMode.Locked;

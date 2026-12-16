@@ -12,6 +12,8 @@ Run `python package_windows.py` after the build to create Build/Call of Oploo Zo
 
 For side-by-side builds set OPLOO_BUILD_DIR to the absolute path of Build/Survival/Windows before building and run `python package_windows.py --survival`. The updated player and ZIP then live under Build/Survival.
 
+Windows starts in borderless fullscreen at desktop resolution. **F11** switches between fullscreen and a resizable window.
+
 Press **Enter** for first-person survival or **V** for free exploration. **Tab** returns to the menu. Hold left click to fire the Arc caster. Press R to reload and E to spend 750 points on four extra slots. Escape pauses, M opens the map and R restarts after defeat. Rounds continue until you go down.
 
 Run the Windows player with "-batchmode -oplooSurvivalTest -logFile survival.log" for the defeat, reset, moving survival and exploration checks. The scripted player uses the character controller and fixed simulation ticks. This test skips keyboard input and HUD rendering.
