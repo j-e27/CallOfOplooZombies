@@ -6,15 +6,16 @@ internal sealed class Hollow
     internal sealed class Wardrobe
     {
         public readonly Material[][] sets=new Material[3][];
-        public Mesh mesh;
+        public readonly Mesh[] meshes=new Mesh[3];
+        public readonly TextAsset head=Resources.Load<TextAsset>("HollowHead");
         public Wardrobe(Material source,Material eyes)
         {
-            string[] coats={"793E32","40515A","746849"};
+            string[] coats={"B25426","82403D","425968"};
             for(int i=0;i<3;i++)
             {
                 var atlas=WeatheredMesh.Finish(source,new[]{
                     "B6A88A","766050","392927","190F10","D0BB90",coats[i],"302C2D","36383A",
-                    "5A5146","282121","9E865C","61332C","847E6C","493E39","D1BA85","938771"},.13f);
+                    "5A5146","282121","9E865C","61332C","847E6C","493E39","D1BA85","BCB294"},.13f,1,i);
                 sets[i]=new[]{atlas,eyes};
             }
         }
@@ -25,16 +26,17 @@ internal sealed class Hollow
     readonly Transform[] thigh=new Transform[2],shin=new Transform[2],arm=new Transform[2],fore=new Transform[2];
     readonly SkinnedMeshRenderer skin;
     readonly Wardrobe clothes;
-    int slot=-1;
+    int slot=-1,lastStep;
+    public bool Stepped {get;private set;}
 
-    public Hollow(Transform parent,Wardrobe wardrobe)
+    public Hollow(Transform parent,Wardrobe wardrobe,int style=0)
     {
         clothes=wardrobe;
         body=new GameObject("Hollow").transform;
         body.SetParent(parent,false);
         var bones=new List<Transform>();
         var bind=new List<Matrix4x4>();
-        var m=wardrobe.mesh==null?new WeatheredMesh():null;
+        var m=wardrobe.meshes[style]==null?new WeatheredMesh():null;
         Transform Joint(Transform root,string label,Vector3 pos)
         {
             Transform joint=new GameObject(label).transform;
@@ -54,45 +56,42 @@ internal sealed class Hollow
         m?.Loft(5,Vector3.zero,20,new(-.14f,0,0,0),new(-.13f,.209f,.152f,0),
             new(-.07f,.21f,.15f,0),new(.09f,.159f,.12f,0),new(.25f,.19f,.14f,0),
             new(.38f,.226f,.148f,0),new(.48f,.205f,.121f,0),new(.535f,.094f,.095f,0),new(.54f,0,0,0));
-        m?.Oval(1,new(0,.54f,.04f),.078f,.16f,.083f);
+        m?.Oval(1,new(0,.534f,.047f),.064f,.122f,.064f);
+        m?.Oval(6,new(0,.514f,.018f),.104f,.047f,.101f);
         m?.Oval(6,new(0,.238f,.13f),.048f,.255f,.019f);
         for(int i=0;i<5;i++)
             m?.Oval(10,new(.013f,.04f+i*.078f,.15f),.009f,.009f,.006f);
         for(int i=-1;i<=1;i+=2)
         {
-            m?.Oval(8,new(i*.069f,.394f,.124f),.042f,.153f,.024f,-i*23);
+            m?.Oval(8,new(i*.069f,.442f,.113f),.035f,.09f,.016f,-i*23);
             m?.Oval(5,new(i*.122f,.283f,.112f),.062f,.068f,.026f,-6);
             m?.Oval(6,new(i*.122f,.32f,.133f),.061f,.01f,.009f,-6);
             m?.Oval(5,new(i*.122f,-.11f,.083f),.059f,.073f+i*.03f,.025f,i*28);
         }
 
         head=Joint(spine,"Skull",new(0,.694f,.091f));
-        m?.Loft(0,Vector3.zero,20,new(-.105f,.052f,.05f,.015f),new(-.055f,.079f,.082f,.014f),
-            new(-.026f,.095f,.097f,.007f),new(.015f,.088f,.094f,.003f),
-            new(.065f,.099f,.114f,0),new(.105f,.087f,.093f,-.008f),
-            new(.133f,.057f,.069f,-.016f),new(.146f,0,0,-.018f));
-        m?.Oval(13,new(0,.077f,-.056f),.099f,.07f,.072f);
-        m?.Oval(1,new(0,-.015f,.102f),.017f,.046f,.024f);
-        m?.Oval(3,new(0,-.046f,.121f),.015f,.01f,.008f);
-        m?.Oval(3,new(0,-.084f,.089f),.05f,.041f,.018f);
-        for(int i=-1;i<=1;i+=2)
+        m?.Head(wardrobe.head,style);
+        for(int s=-1;s<=1;s+=2)
         {
-            m?.Oval(1,new(i*.096f,-.012f,-.009f),.018f,.035f,.022f,i*9);
-            m?.Oval(1,new(i*.061f,-.045f,.069f),.032f,.037f,.024f,i*17);
-            m?.Oval(12,new(i*.055f,-.024f,.085f),.037f,.016f,.016f,i*20);
-            m?.Oval(2,new(i*.041f,.009f,.09f),.038f,.027f,.017f,i*11);
-            m?.Oval(3,new(i*.04f,.008f,.104f),.026f,.013f,.008f,i*12);
-            m?.Oval(-1,new(i*.04f,.008f,.111f),.015f,.006f,.005f,i*12);
-            m?.Oval(12,new(i*.04f,.033f,.095f),.044f,.012f,.012f,i*12);
-            m?.Oval(11,new(i*.042f,-.074f,.091f),.013f,.023f,.009f,i*24);
+            float eye=s*(.038f-style*.0016f);
+            m?.Oval(3,new(eye,0,.088f),.018f,.012f,.011f);
+            m?.Oval(-1,new(eye,.001f,.097f),.011f,.005f,.004f,s*6);
         }
-        for(int i=-3;i<=3;i++)
-            if(i!=2) m?.Oval(4,new(i*.01f,-.063f,.105f-i*i*.0008f),.005f,.009f,.005f);
-        jaw=Joint(head,"Jaw",new(0,-.052f,.005f));
-        m?.Oval(1,new(0,-.057f,.057f),.061f,.035f,.053f);
-        m?.Oval(11,new(0,-.039f,.089f),.044f,.012f,.014f);
-        for(int i=-2;i<=2;i++) m?.Oval(4,new(i*.011f,-.028f,.093f),.005f,.008f,.005f);
-
+        if(style==0)
+        {
+            m?.Oval(9,new(0,.094f,.002f),.104f,.076f,.124f);
+            m?.Oval(6,new(0,.06f,0),.104f,.025f,.123f);
+            m?.Oval(9,new(0,.05f,.097f),.094f,.008f,.088f);
+        }
+        if(style==2)
+        {
+            m?.Oval(7,new(0,.088f,-.004f),.096f,.078f,.114f);
+            m?.Oval(6,new(0,.052f,-.003f),.1f,.027f,.119f);
+        }
+        m?.Oval(3,new(0,-.078f,.087f),.031f,.013f,.009f);
+        for(int j=-3;j<=3;j++)
+            if(j!=style-1) m?.Oval(4,new(j*.007f,-.072f,.104f-j*j*.0007f),.0035f,.005f,.003f);
+        jaw=Joint(head,"Jaw",new(0,-.045f,.03f));
         for(int i=0;i<2;i++)
         {
             int s=i*2-1;
@@ -114,7 +113,9 @@ internal sealed class Hollow
             fore[i]=Joint(arm[i],"Elbow",new(0,-.308f,0));
             m?.Oval(1,new(0,-.106f,0),.054f,.185f,.061f);
             m?.Oval(0,new(0,-.211f,.008f),.038f,.108f,.041f);
-            float cuff=i==0?-.184f:-.067f;
+            float cuff=style==1?-.033f:i==0?-.184f:-.067f;
+            for(int j=0;j<4;j++)
+                m?.Oval(5,new((j-1.5f)*.03f,cuff,.065f-.01f*Mathf.Abs(j-1)),.013f,.024f+.012f*((j+i)%3),.007f,j*5-6);
             m?.Loft(5,Vector3.zero,12,new(cuff,0,0,0),new(cuff,.071f,.074f,0),
                 new(cuff+.03f,.076f,.08f,0),new(0,.071f,.076f,0),new(.046f,0,0,0));
             m?.Oval(1,new(0,-.316f,0),.049f,.077f,.028f);
@@ -127,9 +128,14 @@ internal sealed class Hollow
                 m?.Oval(1,new(x*1.14f,-.35f-length*1.72f,.022f),.009f,.023f,.015f,0,7);
             }
         }
-        if(m!=null) wardrobe.mesh=m.FinishMesh("Hollow",bind.ToArray());
+        if(m!=null) wardrobe.meshes[style]=m.FinishMesh("Hollow",bind.ToArray());
         skin=body.gameObject.AddComponent<SkinnedMeshRenderer>();
-        skin.sharedMesh=wardrobe.mesh;
+        skin.sharedMesh=wardrobe.meshes[style];
+        if(style==0 && wardrobe.meshes[1]==null)
+        {
+            // Bake the other two outfits once with identical bone order.
+            for(int k=1;k<3;k++) Object.Destroy(new Hollow(parent,wardrobe,k).body.gameObject);
+        }
         skin.rootBone=body;
         skin.bones=bones.ToArray();
         skin.localBounds=new Bounds(Vector3.up*.92f,new Vector3(2,2.2f,2.6f));
@@ -138,13 +144,19 @@ internal sealed class Hollow
     public void Pose(NightWatch.Walker e,int round,float distance)
     {
         body.gameObject.SetActive(true);
+        int step=Mathf.FloorToInt(e.travel*(3.45f+e.slot%3*.16f)/Mathf.PI);
+        Stepped=slot==e.slot && step>lastStep;
+        lastStep=step;
         if(slot!=e.slot)
         {
             slot=e.slot;
+            skin.sharedMesh=clothes.meshes[slot%3];
             skin.sharedMaterials=clothes.sets[slot%3];
             body.localScale=new Vector3(.94f+.06f*(slot%4),.98f+.017f*(slot%3),1);
         }
+        float run=Mathf.InverseLerp(2,7,round)*e.gait;
         float t=e.travel*(3.45f+slot%3*.16f)+slot*2.7f;
+        float stumble=Mathf.Pow(Mathf.Max(0,Mathf.Sin(t*.34f+slot)),12)*e.gait;
         float sway=Mathf.Sin(t)*e.gait,limp=Mathf.Sin(e.age*3+slot);
         float reach=1-Mathf.SmoothStep(0,1,(distance-1.05f)/1.6f);
         float flinch=Mathf.Clamp01(e.stagger/.19f);
@@ -156,19 +168,19 @@ internal sealed class Hollow
         int side=slot%2==0?1:-1;
         body.position=e.position+Vector3.up*(.028f*Mathf.Abs(sway)-rise*1.8f+.17f*down-.57f*sink);
         body.rotation=Quaternion.LookRotation(e.heading)*Quaternion.Euler(-96*down,0,side*14*down);
-        spine.localRotation=Quaternion.Euler(12+4*limp+reach*6-flinch*29-13*wind+18*strike,
+        spine.localRotation=Quaternion.Euler(12+8*run+12*stumble+4*limp+reach*6-flinch*29-13*wind+18*strike,
             -sway*10+side*(wind*24-strike*28),4*sway+3*limp+side*flinch*14);
-        head.localRotation=Quaternion.Euler(-10+limp*5-(e.critical?42:15)*flinch,8*sway,5+9*limp);
-        jaw.localRotation=Quaternion.Euler(-3+6*Mathf.Sin(6*e.age)+reach*18+strike*14,0,0);
+        head.localRotation=Quaternion.Euler(-15-6*run+limp*5-(e.critical?42:15)*flinch,8*sway,5+9*limp);
+        jaw.localRotation=Quaternion.Euler(6+3*Mathf.Sin(6*e.age)+reach*8+strike*7,0,0);
         for(int i=0;i<2;i++)
         {
             int s=i*2-1;
             float lift=Mathf.Max(0,s*Mathf.Cos(t))*e.gait;
-            thigh[i].localRotation=Quaternion.Euler(-s*sway*25-10*lift,0,s*3);
-            shin[i].localRotation=Quaternion.Euler(4+lift*39,0,0);
+            thigh[i].localRotation=Quaternion.Euler(-s*sway*(25+16*run)-(10+12*run)*lift,0,s*3);
+            shin[i].localRotation=Quaternion.Euler(4+lift*(39+24*run),0,0);
             float drag=i==slot%2?34:0;
             float swipe=s==side?52*wind-42*strike:18*strike;
-            arm[i].localRotation=Quaternion.Euler(-68+(s*sway*17+drag)*(1-reach)-reach*26+swipe+down*60,-s*strike*23,s*(12+limp*6+28*down));
+            arm[i].localRotation=Quaternion.Euler(-68+(s*sway*(17+22*run)+drag+22*run)*(1-reach)-reach*26+swipe+down*60,-s*strike*23,s*(12+limp*6+28*down));
             fore[i].localRotation=Quaternion.Euler(-23+8*s*limp-27*wind+18*strike,-s*13,0);
         }
     }

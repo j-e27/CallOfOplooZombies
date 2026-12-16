@@ -76,6 +76,14 @@ Run the smoke test without -nographics and with `-WorkingDirectory "$pwd\Build"`
 
 Open [Oploo-preview.html](Oploo-preview.html) to compare the resulting in-game views. Select **Hide names** to check recognition without hints. The captures stay in the local Build folder.
 
+## Infected villagers
+
+The head geometry in `Game/Assets/Oploo/Resources/HollowHead.bytes` is extracted from the [MakeHuman hm08 base mesh](https://github.com/makehumancommunity/makehuman/blob/master/makehuman/data/3dobjs/base.obj), released under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) by Data Collection AB, Joel Palmius and Jonas Hauquier (2020). The game adds facial deformation, jaw weights, skin textures, outfits and animations. No MakeHuman software is linked or distributed.
+
+To regenerate from the repository root, run `python extract_hollow_head.py path/to/base.obj`. The source OBJ has SHA-256 `8E761E6624B8F54536409135D1636DA63B32486A90D4897F84E121D144F6FB4C`. The checked-in binary uses little-endian data, starting with a 32-bit vertex count, followed by float XYZ triples and 16-bit triangle indices.
+
+The combat performance sample starts on round ten. Footsteps follow distance travelled, and the nearest active villager emits positional groans. Listen for changes in direction while turning between the two doors in House.
+
 ## Standalone rendering benchmark
 
 The optional benchmark takes the player through House and the garden, along Grotestraat and past the community hall to the church. It uses an uncapped 2560 × 1440 offscreen camera in the Windows player. It excludes screen presentation, HUD, multiplayer and enemies. The normal player is capped at 144 FPS.

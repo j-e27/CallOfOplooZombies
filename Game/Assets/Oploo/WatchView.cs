@@ -13,7 +13,23 @@ public sealed class WatchView
     readonly GameObject flash;
     int shots;
     readonly AudioSource sound;
-    readonly AudioClip zap,impact,hit,finish,click,groan;
+    readonly AudioClip zap,impact,hit,finish,click,groan,scuff;
+    readonly AudioSource[] nearby=new AudioSource[12];
+    int channel;
+
+    void PlayNearby(AudioClip clip,Vector3 position,float volume,float pitch)
+    {
+        for(int i=0;i<nearby.Length;i++)
+        {
+            channel=(channel+1)%nearby.Length;
+            var emitter=nearby[channel];
+            if(emitter.isPlaying) continue;
+            emitter.transform.position=position;
+            emitter.pitch=pitch;
+            emitter.PlayOneShot(clip,volume);
+            return;
+        }
+    }
     int cleared;
     float lastReload,voiceTimer;
     Vector3 lastPosition;
@@ -80,6 +96,19 @@ public sealed class WatchView
         finish=Tone("Hollow fades",91,.48f,.78f);
         click=Tone("Latch",1230,.067f,.66f);
         groan=Tone("Near breath",113,1.15f,1.1f);
+        scuff=Tone("Gravel step",78,.19f,1.35f);
+        for(int i=0;i<nearby.Length;i++)
+        {
+            var emitter=new GameObject("Village sound").AddComponent<AudioSource>();
+            emitter.transform.SetParent(root,false);
+            emitter.playOnAwake=false;
+            emitter.spatialBlend=1;
+            emitter.dopplerLevel=0;
+            emitter.rolloffMode=AudioRolloffMode.Linear;
+            emitter.minDistance=1.6f;
+            emitter.maxDistance=13;
+            nearby[i]=emitter;
+        }
         impact=Tone("Heartbeat",76,.37f);
         var rig=player.transform;
         Shape(rig,"Satchel",new(0,1.16f,-.226f),new(.39f,.46f,.15f),boots);
@@ -201,11 +230,17 @@ public sealed class WatchView
         root.gameObject.SetActive(true);
         var door=new Vector3(9.16f,0,-19.51f);
         DoorVisitor=Vector3.zero;
+        NightWatch.Walker closest=null;
+        float closestSq=121;
         for(int i=0;i<state.Enemies.Count;i++)
         {
             if(cast.Count==i) cast.Add(new Hollow(root,wardrobe));
             var e=state.Enemies[i];
-            cast[i].Pose(e,state.Round,Vector3.Distance(actor.position,e.position));
+            float sq=(actor.position-e.position).sqrMagnitude;
+            cast[i].Pose(e,state.Round,Mathf.Sqrt(sq));
+            if(sq<closestSq && e.age>.65f){closestSq=sq;closest=e;}
+            if(cast[i].Stepped && sq<100)
+                PlayNearby(scuff,e.position,.23f,.84f+.055f*(e.slot%6));
             if((e.position-door).sqrMagnitude<8) DoorVisitor=e.position;
         }
         int used=state.Enemies.Count;
@@ -228,15 +263,10 @@ public sealed class WatchView
         lastReload=state.Reload;
         cleared=state.Cleared;
         voiceTimer-=Time.deltaTime;
-        if(voiceTimer<=0)
+        if(voiceTimer<=0 && closest!=null)
         {
-            for(int i=0;i<state.Enemies.Count;i++)
-            {
-                if((state.Enemies[i].position-actor.position).sqrMagnitude>36) continue;
-                sound.PlayOneShot(groan,.36f);
-                voiceTimer=2.2f+.31f*(state.Enemies[i].slot%5);
-                break;
-            }
+            PlayNearby(groan,closest.position+Vector3.up*1.48f,.64f,.72f+.087f*(closest.slot%6));
+            voiceTimer=1.65f+.22f*(closest.slot%5);
         }
         shots=state.Shots;
         float kick=state.Cooldown/NightWatch.Delay;

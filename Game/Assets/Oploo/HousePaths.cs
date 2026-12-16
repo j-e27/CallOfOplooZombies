@@ -82,7 +82,7 @@ public sealed class HousePaths
         return Centre(goal);
     }
 
-    static bool Clear(Vector3 a,Vector3 b)
+    public static bool Clear(Vector3 a,Vector3 b)
     {
         var d=b-a;
         return d.sqrMagnitude<.001f || !Physics.CapsuleCast(a+Vector3.up*.39f,a+Vector3.up*1.39f,.3f,d.normalized,d.magnitude,1);
