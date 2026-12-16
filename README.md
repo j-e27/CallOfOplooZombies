@@ -24,7 +24,11 @@ Hold **right mouse** for ADS in survival and release to return to the normal vie
 
 Press **Enter** for first-person survival or **V** for free exploration. **Tab** returns to the menu. Each left click triggers one action. R reloads. Points accumulate for future map upgrades. Escape pauses, M opens the map and R restarts after defeat. Rounds continue until you go down.
 
-Red tally marks track the first ten rounds, then a number takes over. The blue score sits above the current ammo and magazine capacity. The health bar appears after damage.
+Red tally marks track the first ten rounds, then a number takes over. The blue score sits above the loaded and reserve counts. Each wave starts at 12/48. Partial reloads spend only the amount transferred. Emptying both counts starts a five-second emergency supply timer followed by a single reload. The health bar appears after damage.
+
+Zombies pause briefly before a swipe. Moving out of reach or interrupting the wind-up prevents damage. A defeated zombie immediately stops blocking others and its fall animation lasts two seconds.
+
+Add `-oplooCombatPerf` to the survival test to sample 360 offscreen 1440p frames after 60 warm-up frames. This stationary House check includes the HUD, enemies and one simulation tick per frame. It excludes screen presentation and is a short rendering check only.
 
 Run the Windows player with "-batchmode -oplooSurvivalTest -logFile survival.log" for the defeat, reset, moving survival and exploration checks. The scripted player uses the character controller and fixed simulation ticks. With graphics enabled it also captures the HUD at 2560 × 1440 and 1902 × 963 in the working directory.
 

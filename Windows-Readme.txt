@@ -10,7 +10,10 @@ window, then drag its edges or maximize it. F11 restores fullscreen.
 Enter starts endless first-person rounds in House and its garden.
 Click once per shot. Holding will not repeat. Aim with the mouse. A hit earns
 10 points, with a bonus for clearing a zombie. Watch the ammo counter.
-Reloading takes 1.35 seconds and starts automatically when empty.
+Each round starts with 12 loaded and 48 in reserve. Reloading takes
+1.35 seconds and starts automatically when empty. If both counts
+reach zero, a five-second countdown grants one emergency refill.
+Move out of reach when a zombie draws back for a swipe.
 Each break restores up to 30 health. New arrivals can appear inside
 the living room from round four.
 

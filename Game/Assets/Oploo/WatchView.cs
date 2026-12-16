@@ -13,7 +13,11 @@ public sealed class WatchView
     readonly GameObject flash;
     int shots;
     readonly AudioSource sound;
-    readonly AudioClip zap,impact;
+    readonly AudioClip zap,impact,hit,finish,click,groan;
+    int cleared;
+    float lastReload,voiceTimer;
+    Vector3 lastPosition;
+    float movement,phase;
     float previousHurt;
     public Vector3 DoorVisitor { get; private set; }
 
@@ -31,14 +35,21 @@ public sealed class WatchView
         return item.transform;
     }
 
-    static AudioClip Tone(string name,float frequency,float length)
+    static AudioClip Tone(string name,float frequency,float length,float grit=0)
     {
         int n=(int)(44100*length);
         var data=new float[n];
+        var rng=new System.Random(n);
+        float rumble=0;
         for(int i=0;i<n;i++)
         {
             float t=i/44100f, phase=t*frequency*2*Mathf.PI;
-            data[i]=Mathf.Min(1,t*120)*Mathf.Exp(-6*t/length)*(.42f*Mathf.Sin(phase)+.22f*Mathf.Sin(phase*2.02f)+.12f*Mathf.Sin(phase*2.73f));
+            float noise=(float)rng.NextDouble()*2-1;
+            rumble=Mathf.Lerp(rumble,noise,.08f);
+            phase*=1-.24f*t/length;
+            float body=.4f*Mathf.Sin(phase)+.2f*Mathf.Sin(phase*2.02f)+.12f*Mathf.Sin(phase*2.73f);
+            float attack=Mathf.Min(1,t*(length>.5f?10:500));
+            data[i]=attack*Mathf.Exp(-5*t/length)*Mathf.Clamp(body+grit*(rumble*2+noise*Mathf.Exp(-90*t)),-1,1);
         }
         var clip=AudioClip.Create(name,n,1,44100,false);
         clip.SetData(data,0);
@@ -64,7 +75,11 @@ public sealed class WatchView
         root=new GameObject("Night watch").transform;
         sound=root.gameObject.AddComponent<AudioSource>();
         sound.spatialBlend=0;
-        zap=Tone("Starter",144,.14f);
+        zap=Tone("Starter",134,.26f,.94f);
+        hit=Tone("Contact",203,.11f,.62f);
+        finish=Tone("Hollow fades",91,.48f,.78f);
+        click=Tone("Latch",1230,.067f,.66f);
+        groan=Tone("Near breath",113,1.15f,1.1f);
         impact=Tone("Heartbeat",76,.37f);
         var rig=player.transform;
         Shape(rig,"Satchel",new(0,1.16f,-.226f),new(.39f,.46f,.15f),boots);
@@ -175,9 +190,10 @@ public sealed class WatchView
         if(portrait!=null) portrait.body.gameObject.SetActive(false);
         root.gameObject.SetActive(false);
         blaster.gameObject.SetActive(false);
-        shots=0;
+        shots=cleared=0;
+        previousHurt=lastReload=voiceTimer=movement=phase=0;
+        lastPosition=actor.position;
         foreach(var f in cast) f.body.gameObject.SetActive(false);
-        previousHurt=0;
     }
 
     public void Draw(NightWatch state,float aim=0)
@@ -192,15 +208,48 @@ public sealed class WatchView
             cast[i].Pose(e,state.Round,Vector3.Distance(actor.position,e.position));
             if((e.position-door).sqrMagnitude<8) DoorVisitor=e.position;
         }
-        for(int i=state.Enemies.Count;i<cast.Count;i++) cast[i].body.gameObject.SetActive(false);
+        int used=state.Enemies.Count;
+        for(int i=0;i<state.Fallen.Count;i++)
+        {
+            var fallen=state.Fallen[i];
+            if(used==cast.Count) cast.Add(new Hollow(root,wardrobe));
+            cast[used++].Pose(fallen,state.Round,Vector3.Distance(actor.position,fallen.position));
+        }
+        for(int i=used;i<cast.Count;i++) cast[i].body.gameObject.SetActive(false);
         blaster.gameObject.SetActive(true);
-        if(state.Shots!=shots) sound.PlayOneShot(zap,.66f);
+        if(state.Shots>shots)
+        {
+            sound.PlayOneShot(zap,.56f);
+            if(state.Cleared>cleared) sound.PlayOneShot(finish,.52f);
+            else if(state.Hit>0) sound.PlayOneShot(hit,.48f);
+        }
+        if(state.Reload>lastReload || (lastReload>.34f && state.Reload<=.34f))
+            sound.PlayOneShot(click,.38f);
+        lastReload=state.Reload;
+        cleared=state.Cleared;
+        voiceTimer-=Time.deltaTime;
+        if(voiceTimer<=0)
+        {
+            for(int i=0;i<state.Enemies.Count;i++)
+            {
+                if((state.Enemies[i].position-actor.position).sqrMagnitude>36) continue;
+                sound.PlayOneShot(groan,.36f);
+                voiceTimer=2.2f+.31f*(state.Enemies[i].slot%5);
+                break;
+            }
+        }
         shots=state.Shots;
         float kick=state.Cooldown/NightWatch.Delay;
-        float dip=Mathf.Sin(Mathf.PI*state.Reload/1.35f);
+        float dip=Mathf.Sin(Mathf.PI*state.Reload/NightWatch.ReloadTime);
+        float distance=Vector3.Distance(lastPosition,actor.position);
+        lastPosition=actor.position;
+        phase+=distance*3.4f;
+        movement=Mathf.MoveTowards(movement,distance>.001f?1:0,Time.deltaTime*8);
+        float bob=movement*(1-aim);
+        var sway=new Vector3(.012f*Mathf.Sin(phase),.009f*Mathf.Sin(2*phase),0)*bob;
         var resting=Vector3.Lerp(new(.177f,-.151f,.516f),new(0,-.081f,.568f),aim);
-        blaster.localPosition=(resting+new Vector3(0,-.16f*dip,-.04f*kick))*.36f;
-        blaster.localRotation=Quaternion.Euler(-6*kick+26*dip,-10*(1-aim),32*dip);
+        blaster.localPosition=(resting+sway+new Vector3(-.06f*dip,-.16f*dip,-.055f*kick*kick))*.36f;
+        blaster.localRotation=Quaternion.Euler(-8*kick*kick+26*dip,-10*(1-aim),32*dip);
         flash.SetActive(kick>.7f);
         if(state.Hurt>previousHurt) sound.PlayOneShot(impact,.85f);
         previousHurt=state.Hurt;

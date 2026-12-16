@@ -10,9 +10,17 @@ public sealed class NightWatch
     {
         public int slot,hp;
         public Vector3 position,heading;
-        public float age,stagger;
+        public float age,stagger,travel,gait,swing,fall;
+        public bool critical;
     }
     public int Ammo {get;private set;}
+    public int Reserve {get;private set;}
+    public const float ReloadTime=1.35f;
+    public float Resupply {get;private set;}
+    public int Award {get;private set;}
+    public float AwardTime {get;private set;}
+    public IReadOnlyList<Walker> Fallen=>fallen;
+    readonly List<Walker> fallen=new();
     public int Points {get;private set;}
     public int Capacity => 12;
     public float Reload {get;private set;}
@@ -46,6 +54,9 @@ public sealed class NightWatch
     public void Reset(int firstRound=1)
     {
         active.Clear();
+        fallen.Clear();
+        Reserve=4*Capacity;
+        Resupply=AwardTime=Award=0;
         State=Phase.Ready;
         Timer=4;
         Round=firstRound;
@@ -63,11 +74,27 @@ public sealed class NightWatch
         Hurt=Mathf.Max(0,Hurt-dt);
         Cooldown=Mathf.Max(0,Cooldown-dt);
         Hit=Mathf.Max(0,Hit-dt);
-        if(reload && Ammo<Capacity && Reload<=0) Reload=1.35f;
+        AwardTime=Mathf.Max(0,AwardTime-dt);
+        for(int i=fallen.Count-1;i>=0;i--)
+        {
+            fallen[i].fall+=dt;
+            if(fallen[i].fall>=2) fallen.RemoveAt(i);
+        }
+        if(Resupply>0)
+        {
+            Resupply=Mathf.Max(0,Resupply-dt);
+            if(Resupply==0){Reserve=Capacity;Reload=ReloadTime;}
+        }
+        if(reload && Ammo<Capacity && Reserve>0 && Reload<=0) Reload=ReloadTime;
         if(Reload>0)
         {
             Reload=Mathf.Max(0,Reload-dt);
-            if(Reload==0) Ammo=Capacity;
+            if(Reload==0)
+            {
+                int transfer=Mathf.Min(Capacity-Ammo,Reserve);
+                Ammo+=transfer;
+                Reserve-=transfer;
+            }
         }
         if(State!=Phase.Wave)
         {
@@ -98,7 +125,11 @@ public sealed class NightWatch
         {
             Shots++;
             Cooldown=Delay;
-            if(--Ammo==0) Reload=1.35f;
+            if(--Ammo==0)
+            {
+                if(Reserve>0) Reload=ReloadTime;
+                else Resupply=5;
+            }
             Vector3 eye=player+Vector3.up*1.52f;
             float best=Physics.Raycast(eye,aim,out var wall,55,1)?wall.distance:55;
             Walker target=null;
@@ -120,24 +151,48 @@ public sealed class NightWatch
             {
                 Hit=.12f;
                 target.hp-=critical?2:1;
-                target.stagger=.12f;
-                Points+=10;
+                target.stagger=.19f;
+                target.critical=critical;
+                target.swing=0;
+                Award=10;
+                AwardTime=.6f;
                 if(target.hp<=0)
                 {
                     active.Remove(target);
                     Cleared++;
-                    Points+=critical?100:70;
+                    Award+=critical?100:70;
+                    fallen.Add(target);
                 }
+                Points+=Award;
             }
         }
         foreach(var enemy in active)
         {
             enemy.age+=dt;
             enemy.stagger-=dt;
+            enemy.gait=Mathf.MoveTowards(enemy.gait,0,dt*6);
             if(enemy.stagger>0 || enemy.age<.65f) continue;
             var delta=paths.Aim(enemy.position,player)-enemy.position;
             if(delta.sqrMagnitude>.0001f) enemy.heading=delta.normalized;
             float distance=Vector3.Distance(enemy.position,player);
+            if(enemy.swing>0)
+            {
+                float before=enemy.swing;
+                enemy.swing=Mathf.Max(0,before-dt);
+                if(before>.45f && enemy.swing<=.45f && distance<1.32f && Hurt<=0 &&
+                   !Physics.Linecast(enemy.position+Vector3.up,player+Vector3.up,1))
+                {
+                    Health=Mathf.Max(0,Health-20);
+                    Hurt=1.1f;
+                    if(Health==0){State=Phase.Lost;return;}
+                }
+                continue;
+            }
+            if(distance<1.17f && !Physics.Linecast(enemy.position+Vector3.up,player+Vector3.up,1))
+            {
+                enemy.swing=.84f;
+                continue;
+            }
             if(distance>.72f)
             {
                 var step=Vector3.MoveTowards(enemy.position,enemy.position+delta,Mathf.Min(4,1.18f+.36f*Round)*dt);
@@ -146,18 +201,19 @@ public sealed class NightWatch
                     if(other!=enemy && (step-other.position).sqrMagnitude<.39f &&
                        (step-other.position).sqrMagnitude<(enemy.position-other.position).sqrMagnitude &&
                        (other.position-player).sqrMagnitude<(enemy.position-player).sqrMagnitude) crowded=true;
-                if(!crowded) enemy.position=step;
-            }
-            if(distance<1.17f && Hurt<=0 && !Physics.Linecast(enemy.position+Vector3.up,player+Vector3.up,1))
-            {
-                Health=Mathf.Max(0,Health-20);
-                Hurt=1.1f;
-                if(Health==0){State=Phase.Lost;return;}
+                if(!crowded)
+                {
+                    float moved=Vector3.Distance(step,enemy.position);
+                    enemy.travel+=moved;
+                    enemy.gait=Mathf.Min(1,enemy.gait+Mathf.Min(dt*14,moved*12));
+                    enemy.position=step;
+                }
             }
         }
         if(Remaining>0) return;
         Ammo=Capacity;
-        Reload=0;
+        Reserve=4*Capacity;
+        Resupply=Reload=0;
         Health=Mathf.Min(100,Health+30);
         State=Phase.Break;
         Timer=5;
