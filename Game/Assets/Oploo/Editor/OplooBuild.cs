@@ -34,12 +34,12 @@ public static partial class OplooBuild
         var root = new GameObject("Oploo • 3DBAG").transform;
         var walls = new[]{Paint("Brick","995848"),Paint("Sand","c29b79"),Paint("Clay","a46c53")};
         var tiles = new[]{Paint("Slate","464550"),Paint("Tile","8b4937")};
-        var house = Paint("House","eb984c");
+        var house = Paint("House","9d6957");
         const string asset = Folder+"Buildings.asset";
         var existing = AssetDatabase.LoadAllAssetsAtPath(asset).OfType<Mesh>().ToDictionary(m=>m.name);
         using var r = new BinaryReader(File.OpenRead("../Build/Oploo.bin"));
         int count=r.ReadInt32();
-        if(count!=228) throw new InvalidDataException("Unexpected building count");
+        if(count!=191) throw new InvalidDataException("Unexpected building count");
         for(int i=0;i<count;i++)
         {
             long id=r.ReadInt64();
@@ -47,9 +47,10 @@ public static partial class OplooBuild
             if(!existing.TryGetValue(name,out var mesh))
             {
                 mesh=new Mesh{name=name};
-                if(i==0 && existing.Count==0) AssetDatabase.CreateAsset(mesh,asset);
+                if(i==0 && !AssetDatabase.LoadMainAssetAtPath(asset)) AssetDatabase.CreateAsset(mesh,asset);
                 else AssetDatabase.AddObjectToAsset(mesh,asset);
             }
+            existing.Remove(name);
             mesh.Clear();
             var vertices = new System.Collections.Generic.List<Vector3>();
             int split=0;
@@ -62,14 +63,27 @@ public static partial class OplooBuild
             }
             bool isHouse=id==1702100000003480;
             bool mill=id==1702100000003679;
-            if(isHouse) OpenGroundFloor(vertices,ref split);
-            if(id==1702100000004500)
+            if(isHouse)
             {
-                // Replace the coarse reconstructed tower tip with the octagonal spire.
+                OpenGroundFloor(vertices,ref split);
                 for(int k=0;k<vertices.Count;k++)
                 {
                     var v=vertices[k];
-                    if(v.y>20.2f) vertices[k]=new Vector3(v.x,20.2f,v.z);
+                    // This bay only rises through the first storey. Its scan
+                    // pulled two roof vertices down into the western pitch.
+                    if(v.x<9.21f) vertices[k]=new Vector3(9.27f,v.y>5?6.13f:v.y,v.z);
+                }
+            }
+            if(id==1702100000004500)
+            {
+                // Cut the scanned spire off inside the replacement tower. The
+                // adjacent porch has spurious high points from the same scan.
+                for(int k=0;k<vertices.Count;k++)
+                {
+                    var v=vertices[k];
+                    float side=(v.z-143.02f)*.936f-(v.x-29.9f)*.352f;
+                    float cap=side>2.42f && v.x<31.6f?6.7f:v.x<33.2f?11.2f:20.2f;
+                    if(v.y>cap) vertices[k]=new Vector3(v.x,cap,v.z);
                 }
             }
             mesh.SetVertices(vertices);
@@ -77,6 +91,7 @@ public static partial class OplooBuild
             mesh.SetTriangles(Enumerable.Range(0,split).ToArray(),0);
             mesh.SetTriangles(Enumerable.Range(split,vertices.Count-split).ToArray(),1);
             mesh.RecalculateNormals();
+            PhysicsEditorMeshExtensions.SetPreBakeCollisionMesh(mesh,false,true);
             if(!isHouse && Mathf.Abs(mesh.bounds.min.y)>.001f) throw new InvalidDataException(name);
             ProjectUV(mesh);
             if(!isHouse && !mill) Facade(id, vertices, split);
@@ -84,7 +99,7 @@ public static partial class OplooBuild
             var go=new GameObject(isHouse?"House":name);
             go.transform.SetParent(root);
             go.AddComponent<MeshFilter>().sharedMesh=mesh;
-            go.AddComponent<MeshRenderer>().sharedMaterials=new[]{isHouse?house:walls[id%3],tiles[id%2]};
+            go.AddComponent<MeshRenderer>().sharedMaterials=new[]{isHouse?house:walls[id%3],tiles[isHouse?0:id%2]};
             go.AddComponent<MeshCollider>().sharedMesh=mesh;
             if(mill)
             {
@@ -96,6 +111,10 @@ public static partial class OplooBuild
                 baseCollider.radius=4;
             }
         }
+        // Discard cached survey submeshes that fell outside the revised boundary.
+        foreach(var old in existing.Values)
+            if(old.name.StartsWith("BAG ") && AssetDatabase.IsSubAsset(old))
+                AssetDatabase.RemoveObjectFromAsset(old);
     }
 
     static void Player(Light sun)
@@ -107,13 +126,20 @@ public static partial class OplooBuild
         body.height=1.84f;
         body.center=Vector3.up*.92f;
         body.radius=.32f;
+        body.slopeLimit=48;
         var walk=player.AddComponent<VillageWalk>();
         walk.sun=sun;
         var camera=new GameObject("Main Camera"){tag="MainCamera"};
         walk.view=camera.AddComponent<Camera>();
         walk.view.nearClipPlane=.04f;
         walk.view.farClipPlane=500;
-        walk.view.clearFlags=CameraClearFlags.SolidColor;
+        walk.view.clearFlags=CameraClearFlags.Skybox;
+        var plan=AssetDatabase.LoadAssetAtPath<TextAsset>(Folder+"ZonePlan.json");
+        walk.map=player.AddComponent<VillageMap>();
+        walk.map.view=walk.view;
+        walk.map.aerial=AssetDatabase.LoadAssetAtPath<Texture2D>(Folder+"Ground.jpg");
+        walk.map.zones=JsonUtility.FromJson<VillageMap.Plan>(plan.text).zones;
+        if(walk.map.zones.Length!=6) throw new InvalidDataException("Unexpected zone count");
         camera.AddComponent<AudioListener>();
         camera.transform.SetPositionAndRotation(new Vector3(10.8f,2.12f,-18.5f), Quaternion.Euler(9,90,0));
         var coat=Paint("Coat","238380");
@@ -148,8 +174,8 @@ public static partial class OplooBuild
         var scene=EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
         var floor=GameObject.CreatePrimitive(PrimitiveType.Cube);
         floor.name="PDOK aerial • temporary ground";
-        floor.transform.position=new Vector3(0,-.5f,40);
-        floor.transform.localScale=new Vector3(240,1,480);
+        floor.transform.position=new Vector3(0,-.5f,0);
+        floor.transform.localScale=new Vector3(240,1,400);
         floor.GetComponent<Renderer>().enabled=false;
         var ground=GameObject.CreatePrimitive(PrimitiveType.Quad);
         Object.DestroyImmediate(ground.GetComponent<Collider>());
@@ -161,17 +187,31 @@ public static partial class OplooBuild
         foreach(int sign in new[]{-1,1})
         {
             var side=new GameObject("Edge").AddComponent<BoxCollider>();
-            side.size=new Vector3(1,6,482);
-            side.transform.position=new Vector3(sign*120,0,40);
+            side.size=new Vector3(1,6,402);
+            side.transform.position=new Vector3(sign*120,0,0);
             var end=new GameObject("Edge").AddComponent<BoxCollider>();
             end.size=new Vector3(242,6,1);
-            end.transform.position=new Vector3(0,0,40+sign*240);
+            end.transform.position=new Vector3(0,0,sign*200);
         }
         var light=new GameObject("Sun").AddComponent<Light>();
         light.type=LightType.Directional;
         light.shadows=LightShadows.Soft;
         light.transform.rotation=Quaternion.Euler(52,-40,0);
-        RenderSettings.ambientMode=AmbientMode.Flat;
+        var sky=AssetDatabase.LoadAssetAtPath<Material>(Folder+"OplooSky.mat");
+        if(!sky)
+        {
+            sky=new Material(Shader.Find("Oploo/Village sky"));
+            AssetDatabase.CreateAsset(sky,Folder+"OplooSky.mat");
+        }
+        sky.SetTexture("_Clouds",AssetDatabase.LoadAssetAtPath<Texture2D>(Folder+"Clouds.png"));
+        EditorUtility.SetDirty(sky);
+        RenderSettings.skybox=sky;
+        RenderSettings.sun=light;
+        RenderSettings.ambientMode=AmbientMode.Trilight;
+        RenderSettings.ambientSkyColor=new Color(.78f,.82f,.9f);
+        RenderSettings.ambientEquatorColor=new Color(.69f,.72f,.76f);
+        RenderSettings.ambientGroundColor=new Color(.52f,.47f,.44f);
+        RenderSettings.fogColor=new Color(.8f,.87f,.93f);
         RenderSettings.fog=true;
         RenderSettings.fogMode=FogMode.Linear;
         RenderSettings.fogStartDistance=95;

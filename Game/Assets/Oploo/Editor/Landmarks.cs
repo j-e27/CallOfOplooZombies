@@ -3,17 +3,20 @@ using UnityEngine;
 public static partial class OplooBuild
 {
     // Frustums for the enclosed post mill and church lantern.
-    static void Octagon(string mat,Vector3 centre,float lower,float upper,float height)
+    static void Octagon(string mat,Vector3 centre,float lower,float upper,float height,float rotation=0)
     {
         var list=Batch(mat);
         for(int i=0;i<8;i++)
         {
-            var a=Quaternion.AngleAxis(i*45+22.5f,up)*Vector3.right;
-            var b=Quaternion.AngleAxis(i*45+67.5f,up)*Vector3.right;
+            var a=Quaternion.AngleAxis(rotation+i*45+22.5f,up)*Vector3.right;
+            var b=Quaternion.AngleAxis(rotation+i*45+67.5f,up)*Vector3.right;
             var l=centre+lower*a; var r=centre+lower*b;
             var p=centre+upper*a+up*height; var q=centre+upper*b+up*height;
             list.Add(l); list.Add(r); list.Add(p);
             if(upper>0){list.Add(p);list.Add(r);list.Add(q);}
+            // Close the soffit of flared roofs as seen from street level.
+            if(lower>0){list.Add(centre);list.Add(r);list.Add(l);}
+            if(upper>0){list.Add(centre+up*height);list.Add(p);list.Add(q);}
         }
     }
 
@@ -22,40 +25,50 @@ public static partial class OplooBuild
         Vector3 c=new(-42.35f,0,-58.1f);
         void Part(string mat,float x,float y,float z,float w,float h,float d)
             =>Block(mat,c+new Vector3(x,y,z),new Vector3(w,h,d));
-        Octagon("MillBase",c,4.35f,4.32f,2.52f);
-        Octagon("SlateTrim",c+up*2.52f,4.57f,1.3f,2.65f);
+        Octagon("Ink",c,4.35f,4.35f,.48f);
+        Octagon("Ivory",c+up*.48f,4.35f,4.32f,2.04f);
+        Octagon("MillRoof",c+up*2.52f,4.57f,1.3f,2.65f);
+        for(int i=0;i<8;i++)
+        {
+            var axis=Quaternion.AngleAxis(i*45+22.5f,up)*Vector3.right;
+            Beam("Timber",c+axis*4.57f+up*2.53f,c+axis*1.3f+up*5.19f,Vector3.Cross(up,axis),.105f,.11f);
+        }
         Part("MillGreen",4.05f,1.08f,0,.13f,2.16f,1.5f);
         Part("Ivory",4.09f,2.25f,0,.16f,.18f,1.78f);
         Part("Ivory",4.13f,1.05f,0,.12f,2.1f,.07f);
-        Part("Timber",0,5.25f,0,1.6f,1.4f,1.6f);
+        Part("Timber",0,5.25f,0,2.15f,1.4f,2.15f);
+        Part("Timber",0,5.66f,0,6.45f,.34f,4.8f);
         Part("Ivory",0,9.9f,0,6.45f,8.35f,5.02f);
-        for(int i=0;i<31;i++)
-            Part("Board",0,6+i*.26f,0,6.49f,.022f,5.05f);
-        for(int i=0;i<16;i++)
+        for(int i=0;i<29;i++)
+            Part("Board",-2.94f+i*.21f,9.9f,0,.018f,7.77f,5.048f);
+        // A timber hood with straight lower flanks and a narrow, rounded ridge.
+        var hood=new Vector2[]{new(-2.87f,13.98f),new(-2,15.92f),new(-1.35f,16.42f),
+            new(1.35f,16.42f),new(2,15.92f),new(2.87f,13.98f)};
+        for(int i=1;i<hood.Length;i++)
         {
-            float t=(i+.5f)/16;
-            Part("SlateTrim",0,14+i*.125f,0,6.88f,.16f,5.62f*Mathf.Sqrt(1-t*t));
+            Vector3 Edge(Vector2 pt)=>c+up*pt.y+Vector3.forward*pt.x;
+            var a=Edge(hood[i-1]);var b=Edge(hood[i]);
+            Beam("SlateTrim",a,b,Vector3.right,.18f,6.94f);
+            foreach(float sign in new[]{-1f,1f})
+            {
+                var axis=Vector3.right*sign;
+                var cap=Batch("Graphite");
+                cap.Add(c+axis*3.25f+up*13.9f);
+                cap.Add((sign>0?a:b)+axis*3.25f);
+                cap.Add((sign>0?b:a)+axis*3.25f);
+            }
         }
         foreach(float side in new[]{-1f,1f})
         {
-            Part("MillGreen",0,5.91f,side*2.56f,6.6f,.37f,.16f);
-            Part("MillGreen",0,13.88f,side*2.56f,6.7f,.24f,.16f);
+            Part("MillGreen",0,5.91f,side*2.56f,6.6f,.43f,.16f);
+            Part("MillGreen",0,13.88f,side*2.56f,6.7f,.36f,.16f);
             foreach(float end in new[]{-1f,1f})
-                Part("MillGreen",end*3.2f,9.9f,side*2.52f,.18f,8.3f,.18f);
-            for(int i=0;i<2;i++)
             {
-                Part("MillGreen",-1.82f,7.36f+i*4.42f,side*2.55f,.81f,1.12f,.09f);
-                Part("Glass",-1.82f,7.36f+i*4.42f,side*2.61f,.63f,.91f,.06f);
+                Part("MillGreen",end*3.12f,9.9f,side*2.52f,.36f,8.3f,.18f);
+                foreach(float high in new[]{6.15f,13.68f})
+                    Part("MillGreen",end*2.88f,high,side*2.54f,.29f,.33f,.11f);
             }
-            // Painted six-point motif on both sides.
-            for(int i=0;i<6;i++)
-            {
-                var radial=Quaternion.AngleAxis(i*60,Vector3.forward)*up;
-                var edge=Vector3.Cross(Vector3.forward*side,radial);
-                var centre=c+new Vector3(.35f,9.9f,2.57f*side);
-                var list=Batch(i%2==0?"MillRed":"MillGreen");
-                list.Add(centre-edge*.51f);list.Add(centre+radial*1.72f);list.Add(centre+edge*.51f);
-            }
+            MillPanel(c,side);
         }
         Part("MillGreen",3.24f,6.03f,0,.13f,.64f,5.1f);
         Part("MillGreen",3.25f,9.95f,0,.14f,8.17f,.22f);
@@ -64,72 +77,48 @@ public static partial class OplooBuild
         for(int i=0;i<24;i++)
         {
             float z=-2.59f+i*.225f;
-            if(Mathf.Abs(z)>.84f) Part("MillRed",-4.94f,6.4f,z,.09f,1.19f,.08f);
+            if(Mathf.Abs(z)>.84f) Part("Ivory",-4.94f,6.4f,z,.07f,1.19f,.07f);
             Part("MillGreen",-4.98f-i*.24f,5.81f-i*.247f,0,.32f,.11f,1.72f);
         }
         foreach(float side in new[]{-1f,1f})
         {
-            Part("MillGreen",-4.94f,6.94f,1.76f*side,.14f,.14f,1.85f);
-            var beam=new Vector3(5.85f,5.97f,0);
-            Box("MillGreen",c+new Vector3(-7.88f,3.8f,side*.88f),beam,
-                Vector3.Cross(Vector3.forward,beam.normalized)*.14f,Vector3.forward*.14f);
-        }
-    }
-
-    // Approximate frontage on the road-facing edge of each surveyed footprint.
-    static void Venue(string name,Vector3 c,Vector3 n,bool cafe)
-    {
-        var right=Vector3.Cross(up,n);
-        var width=cafe?4.7f:7.7f;
-        var root=new GameObject(name).transform;
-        var sign=c+up*2.99f+n*.36f;
-        Box("MillGreen",sign,right*width,up*.86f,n*.21f);
-        var label=new GameObject(name+" sign").AddComponent<TextMesh>();
-        label.transform.SetParent(root);
-        label.transform.SetPositionAndRotation(sign+n*.13f,Quaternion.LookRotation(-n,up));
-        label.font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-        label.GetComponent<MeshRenderer>().sharedMaterial=label.font.material;
-        label.anchor=TextAnchor.MiddleCenter;
-        label.fontSize=72;
-        label.characterSize=cafe?.096f:.082f;
-        label.text=name;
-        Box("Door",c+up*1.24f+n*.26f,right*2.5f,up*2.48f,n*.27f);
-        for(int i=-1;i<=1;i+=2)
-        {
-            Box("Glass",c+up*1.42f+n*.41f+right*(.6f*i),right*1.02f,up*1.6f,n*.05f);
-            Box("Frame",c+up*1.24f+n*.45f+right*(.14f*i),right*.04f,up*.52f,n*.07f);
-        }
-        Box("Timber",c+up*2.5f+n*1.05f,right*width,up*.14f,n*2);
-        for(int i=0;i<16;i++)
-            Box(i%2==0?"Frame":cafe?"MillRed":"MillGreen",c+up*2.43f+n*2.04f+right*(width*((i+.5f)/16-.5f)),right*(width/16),up*.23f,n*.08f);
-        if(!cafe)
-        {
-            Box("Footway",c+n*2.7f,right*7.9f,up*.1f,n*5.4f);
-            return;
-        }
-        Box("Grass",c+n*5f,right*11,up*.07f,n*10);
-        Box("Pavers",c+n*8.15f,right*1.7f,up*.12f,n*3.68f);
-        foreach(int side in new[]{-1,1})
-            for(int j=0;j<10;j++)
-                Crown(c+right*(side*4.24f)+n*(.5f+j*.62f)+up*.48f,.57f,j%2==0?"Leaf":"Hedge");
-        Box("Footway",c+n*3.2f,right*8,up*.15f,n*6.4f);
-        foreach(int i in new[]{-1,1})
-        {
-            var p=c+n*3.25f+right*(i*2.38f);
-            Solid(root,"Oak",p+up*.87f,new(1.48f,.13f,1.46f));
-            Block("Timber",p+up*.42f,new(.2f,.84f,.2f));
-            Block("Timber",p+up*1.8f,new(.08f,1.8f,.08f));
-            Octagon("MillRed",p+up*2.48f,1.56f,.07f,.47f);
-            Octagon("MillRed",p+up*2.34f,1.56f,1.56f,.14f);
-            foreach(float side in new[]{-1f,1f})
-                Solid(root,"Door",p+n*side*1.06f+up*.31f,new(.58f,.52f,.58f));
+            Part("Ivory",-4.94f,6.94f,1.76f*side,.14f,.14f,1.85f);
+            Part("Ivory",-4.11f,6.94f,2.58f*side,1.78f,.11f,.11f);
+            Part("Ivory",-4.92f,6.39f,2.58f*side,.11f,1.1f,.11f);
+            var stair=c+Vector3.forward*side*.88f;
+            var foot=stair-Vector3.right*10.62f;
+            var top=stair-Vector3.right*4.94f+up*5.82f;
+            foreach(float h in new[]{0f,1.02f})
+                Beam("MillGreen",foot+up*h,top+up*h,Vector3.forward,.15f,.14f);
+            for(int j=0;j<=4;j++)
+            {
+                var p=Vector3.Lerp(foot,top,j*.25f);
+                Beam("MillGreen",p,p+up*1.04f,Vector3.forward,.09f,.09f);
+            }
+            Beam("Timber",stair-Vector3.right*1.32f+up*5.51f,foot+up*2.21f,Vector3.forward,.24f,.24f);
+            Beam("Timber",stair-Vector3.right*3.4f+up*5.56f,foot+up*2.21f,Vector3.forward,.18f,.18f);
         }
     }
 
     static void ChurchDetail()
     {
         var centre=new Vector3(29.9f,0,143.02f);
-        var front=new Vector3(-.936f,0,-.352f);
+        var front=new Vector3(-.936f,0,-.352f).normalized;
+        var rotation=Quaternion.LookRotation(front).eulerAngles.y;
+        var church=new GameObject("Sint Matthias • tower and churchyard").transform;
+        Barrier(church,"Tower",centre+up*10,new(6.67f,20,6.67f),Quaternion.LookRotation(front));
+        Octagon("Copper",centre+up*22.78f,4.59f,3.98f,.7f,rotation);
+        Octagon("Copper",centre+up*23.48f,3.98f,1.13f,5.05f,rotation);
+        Octagon("SlateTrim",centre+up*28.53f,1.13f,1.13f,1.8f,rotation);
+        Octagon("Copper",centre+up*30.31f,1.56f,.2f,2.52f,rotation);
+        Octagon("Gold",centre+up*32.79f,.24f,.2f,.37f);
+        for(int i=0;i<8;i++)
+        {
+            var radial=Quaternion.AngleAxis(45*i+22.5f,up)*front;
+            Block("Copper",centre+up*29.43f+radial*1.14f,new(.16f,1.86f,.16f));
+            Beam("SlateTrim",centre+up*23.48f+radial*4,centre+up*28.55f+radial*1.14f,
+                Vector3.Cross(up,radial),.085f,.085f);
+        }
         for(int face=0;face<4;face++)
         {
             Vector3 n=Quaternion.AngleAxis(90*face,up)*front;
@@ -141,43 +130,106 @@ public static partial class OplooBuild
             {
                 var low=plane+right*x+up*baseY+n*.4f;
                 Panel(mat,low+up*h*.5f,right*w,up*h);
-                var tri=Batch(mat);
-                tri.Add(low+up*h-right*w*.5f);tri.Add(low+up*h+right*w*.5f);tri.Add(low+up*(h+w*.76f));
+                GothicArch(low+up*h,n,w,"Limestone",.105f,mat);
+                GothicArch(low+up*h+n*.032f,n,w+.28f,"Plinth",.16f);
                 foreach(float side in new[]{-1f,1f})
                 {
-                    Vector3 beam=right*(w*.5f*side)+up*(w*.76f);
-                    Box("Limestone",low+up*(h+w*.76f)-beam/2,beam,Vector3.Cross(n,beam.normalized)*.1f,n*.15f);
                     Box("Limestone",low+up*h*.5f+right*(side*w*.5f),right*.13f,up*h,n*.15f);
                 }
             }
             Bar("MillBase",0,10.15f,6.03f,20.3f,.75f);
-            foreach(float y in new[]{6.5f,12.85f,19.65f,20.25f}) Bar("Limestone",0,y,6.9f,.22f,1.03f);
+            foreach(float y in new[]{6.5f,12.85f,19.65f,20.25f}) Bar("Sill",0,y,7.2f,.17f,1.31f);
+            Bar("Plinth",0,19.38f,7.05f,.28f,1.14f);
+            GothicArch(plane+up*16.36f+n*.47f,n,4.1f,"Plinth",.23f);
             foreach(float side in new[]{-1f,1f})
             {
                 Bar("MillBase",side*2.91f,10.35f,.7f,20.7f,1.15f);
                 Arch(side*.92f,7.15f,1.17f,3.52f,"Plinth");
                 Arch(side*.91f,13.72f,1.12f,3.4f,"SlateTrim");
-                for(int k=0;k<8;k++) Bar("Timber",side*.91f,13.95f+k*.39f,.99f,.09f,.89f);
+                for(int k=0;k<6;k++) Bar("Ink",side*.91f,14.12f+k*.54f,1.02f,.15f,1.03f);
             }
             for(int k=-4;k<=4;k++) Bar("Limestone",k*.56f,19.95f,.17f,.58f,1.02f);
-            Octagon("Copper",plane+right*2.96f+up*20.55f,.53f,0,2.56f);
+            var pinnacle=plane+right*3.13f+up*20.45f;
+            Octagon("MillBase",pinnacle,.39f,.36f,1.18f);
+            Octagon("Sill",pinnacle+up*1.16f,.46f,0,.92f);
+            var dial=plane+up*21.61f+n*.19f;
+            Box("MillBase",centre+up*21.49f+n*2.88f,right*6.14f,up*2.64f,n*.35f);
+            Disc(dial,n,1.1f,"Gold");
+            Disc(dial+n*.02f,n,1.03f,"Ink");
+            for(int i=0;i<12;i++)
+            {
+                var radial=Quaternion.AngleAxis(30*i,n)*up;
+                Beam("Gold",dial+n*.05f+radial*.77f,dial+n*.05f+radial*.99f,n,.067f,.025f);
+            }
+            Beam("Gold",dial+n*.07f,dial+n*.07f+up*.91f,n,.056f,.032f);
+            Beam("Gold",dial+n*.08f,dial+n*.08f+right*.49f+up*.31f,n,.08f,.032f);
+            Disc(dial+n*.107f,n,.096f,"Gold");
+            // Four small dormers punctuate the lower slope of the spire.
+            var dormer=centre+up*24.16f+n*3.54f;
+            Box("SlateTrim",dormer,right*1.07f,up*1.35f,n*1.14f);
+            for(int j=-1;j<=1;j++)
+                Panel("Pane",dormer+right*j*.28f+n*.58f,right*.22f,up*.75f);
+            foreach(float side in new[]{-1f,1f})
+                Beam("Copper",dormer+up*.67f+right*side*.73f,dormer+up*1.47f,n,.18f,1.75f);
             if(face==0)
             {
-                Arch(0,.04f,2.81f,3.51f,"Door");
+                Arch(0,.04f,2.81f,3.51f,"Glass");
+                Bar("MillRed",0,1.77f,2.66f,3.45f,.833f);
+                var eye=plane+n*.5f+up*4.22f;
+                foreach(float side in new[]{-1f,1f})
+                {
+                    GothicArch(plane+n*.48f+up*3.55f+right*side*.7f,n,1.34f,"Frame",.098f);
+                    for(int i=1;i<6;i++) Bar("MillRed",side*.238f*i,1.8f,.024f,3.25f,.855f);
+                }
+                Disc(eye,n,.53f,"Frame");
+                Disc(eye+n*.014f,n,.41f,"Glass");
+                foreach(float side in new[]{-1f,1f})
+                foreach(float height in new[]{.7f,2.83f})
+                {
+                    Bar("Ink",side*.9f,height,.81f,.084f,.88f);
+                    foreach(float y in new[]{-1f,1f})
+                        Beam("Ink",plane+right*.86f*side+up*height+n*.45f,
+                            plane+right*.65f*side+up*(height+y*.2f)+n*.45f,n,.053f,.045f);
+                }
                 Bar("Timber",0,1.74f,.09f,3.48f,.87f);
                 Bar("Limestone",0,3.55f,2.87f,.14f,.87f);
             }
         }
-        Octagon("Copper",centre+up*20.32f,4.38f,1.13f,5.9f);
-        Octagon("SlateTrim",centre+up*26.22f,1.13f,1.13f,1.8f);
-        for(int i=0;i<8;i++)
-            Block("Copper",centre+up*27.12f+Quaternion.AngleAxis(45*i,up)*Vector3.right*1.14f,new(.16f,1.86f,.16f));
-        Octagon("Copper",centre+up*28,1.56f,0,4.8f);
+        var turret=centre+new Vector3(2.42f,0,-3.36f);
+        Barrier(church,"Stair tower",turret+up*6.37f,new(2.1f,12.76f,2.1f),Quaternion.LookRotation(front));
+        Octagon("MillBase",turret,1.26f,1.26f,12.76f);
+        Octagon("Limestone",turret+up*12.7f,1.4f,1.4f,.19f);
+        Octagon("Copper",turret+up*12.89f,1.46f,0,2.33f);
+        var porch=new Vector3(30.58f,0,148.38f);
+        Barrier(church,"Chapel",porch+up*3.35f,new(4.06f,6.7f,4.06f),Quaternion.LookRotation(front));
+        Octagon("MillBase",porch,2.46f,2.46f,6.69f,rotation);
+        Octagon("Sill",porch+up*6.66f,2.58f,2.58f,.18f,rotation);
+        Octagon("Copper",porch+up*6.84f,2.6f,.06f,2.7f,rotation);
+        var roundel=porch+front*2.29f+up*3.1f;
+        Disc(roundel,front,.57f,"Limestone");
+        Disc(roundel+front*.016f,front,.435f,"Glass");
+        for(int i=-1;i<=1;i++)
+            Panel("Ink",roundel+front*.023f+up*i*.17f,Vector3.Cross(up,front)*.74f,up*.036f);
+        var doorNormal=Vector3.Cross(up,front);
+        var jamb=new Vector3(31.67f,.06f,150.55f);
+        var along=Vector3.Cross(up,doorNormal);
+        Panel("Timber",jamb+up*1.12f,along*1.32f,up*2.24f);
+        GothicArch(jamb+up*2.24f,doorNormal,1.35f,"Plinth",.16f,"Glass");
+        foreach(float side in new[]{-1f,1f})
+            Box("Plinth",jamb+along*side*.685f+up*1.12f,along*.14f,up*2.24f,doorNormal*.16f);
+        Box("Ink",jamb+up*1.12f+doorNormal*.03f,along*.065f,up*2.24f,doorNormal*.04f);
+        foreach(float height in new[]{3.5f,8.48f})
+        {
+            var slit=turret+Vector3.back*1.185f+up*height;
+            Block("Ink",slit,new(.16f,1.04f,.05f));
+            foreach(float y in new[]{-.55f,.55f}) Block("Limestone",slit+up*y,new(.36f,.11f,.17f));
+        }
         // Anonymous memorials on the east side of the church.
         for(int row=0;row<5;row++)
         for(int j=0;j<7;j++)
         {
             var q=new Vector3(69+row*2.62f,0,147+j*1.7f-row*.15f);
+            Barrier(church,"Memorial",q+up*.57f+Vector3.right*.8f,new(.19f,1.16f,.76f),Quaternion.identity);
             Block("Limestone",q+up*.13f,new(1.86f,.25f,.82f));
             Block("Sill",q+up*.62f+Vector3.right*.8f,new(.19f,1.1f,.76f));
         }

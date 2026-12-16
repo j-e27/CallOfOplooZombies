@@ -24,7 +24,8 @@ public static partial class OplooBuild
         for(int i=0;i<v.Length;i++)
         {
             var n=normals[i];
-            uv[i]=.5f*(Mathf.Abs(n.y)>.45f ? new Vector2(v[i].x,v[i].z)
+            uv[i]=.5f*(Mathf.Abs(n.y)>.45f ? (Mathf.Abs(n.x)>Mathf.Abs(n.z)
+                ? new Vector2(v[i].z,v[i].x) : new Vector2(v[i].x,v[i].z))
                 : new Vector2(Mathf.Abs(n.x)>Mathf.Abs(n.z)?v[i].z:v[i].x,v[i].y));
         }
         mesh.uv=uv;
@@ -62,17 +63,33 @@ public static partial class OplooBuild
                 var b=v[i+(j+1)%3];
                 float length=Vector3.Distance(a,b);
                 if(a.y>.01f || b.y>.01f || length<2.6f || !done.Add((a+b)*.5f)) continue;
-                float high=0;
+                float high=0,eave=float.MaxValue;
                 for(int k=0;k<end;k++)
                     if(Mathf.Abs(Vector3.Dot(v[k]-a,normal))<.025f &&
                        Mathf.Abs(Vector3.Dot(v[k]-(a+b)*.5f,axis))<length*.5f+.01f)
+                    {
                         high=Mathf.Max(high,v[k].y);
+                        if(v[k].y>.1f) eave=Mathf.Min(eave,v[k].y);
+                    }
                 if(high<2.5f) continue;
                 var origin=(a+b)*.5f;
                 Panel("Plinth",origin+normal*.012f+up*.17f,axis*length,up*.34f);
-                if(mill || (church && origin.x<34 && origin.z<148)) continue;
+                if(mill || (id==1702100000004396 && normal.x>.86f && origin.x> -3)) continue;
+                if(church)
+                {
+                    if(eave>6 && eave<float.MaxValue && (origin.x>34 || origin.z>148))
+                        Tracery(origin,normal,length,eave);
+                    else if(eave>2.42f && eave<4.2f)
+                    {
+                        var c=origin+up*1.72f+normal*.065f;
+                        Panel("Sill",c,axis*.96f,up*1.05f);
+                        Panel("Glass",c+normal*.018f,axis*.8f,up*.92f);
+                        Panel("Limestone",c+normal*.035f,axis*.046f,up*.92f);
+                    }
+                    continue;
+                }
                 int bays=Mathf.Max(1,Mathf.FloorToInt(length/2.5f));
-                int floors=church?1:Mathf.Clamp(Mathf.FloorToInt((high+.1f)/2.95f),1,2);
+                int floors=Mathf.Clamp(Mathf.FloorToInt((high+.1f)/2.95f),1,2);
                 for(int row=0;row<floors;row++)
                 for(int bay=0;bay<bays;bay++)
                 {
@@ -83,7 +100,7 @@ public static partial class OplooBuild
                     if(id==1702100000003912 && Vector3.Distance(bayCentre,new Vector3(33.02f,0,-135.97f))<3.6f)
                         continue;
                     var basePoint=bayCentre+up*(row*2.88f);
-                    float height=door?2.23f:church && high>6?3.5f:1.55f;
+                    float height=door?2.23f:1.55f;
                     float width=door?1.04f:1.34f;
                     var c=basePoint+up*(height/2+(door?.025f:.79f));
                     Panel("Frame",c+normal*.035f,axis*width,up*height);
@@ -103,7 +120,8 @@ public static partial class OplooBuild
         {
             float angle=i*Mathf.PI/4+j*.27f;
             float lat=j*Mathf.PI/4;
-            return centre+radius*new Vector3(Mathf.Cos(angle)*Mathf.Cos(lat),Mathf.Sin(lat)*1.13f,Mathf.Sin(angle)*Mathf.Cos(lat));
+            float variation=radius<.34f || Mathf.Abs(j)==2?1:1+.16f*Mathf.Sin(3*angle+centre.x+j*3f);
+            return centre+radius*variation*new Vector3(Mathf.Cos(angle)*Mathf.Cos(lat),Mathf.Sin(lat)*1.13f,Mathf.Sin(angle)*Mathf.Cos(lat));
         }
         for(int i=0;i<8;i++)
         for(int j=-2;j<2;j++)
@@ -119,18 +137,22 @@ public static partial class OplooBuild
         if(!garden && p.x>8 && p.x<46 && p.z>-28 && p.z< -13) return;
         if(h<2){Crown(p+up*h*.46f,h*.65f,seed%2==0?"Leaf":"Hedge");return;}
         // Keep the mill green and sweep of the sails clear.
-        if(Vector3.Distance(p,new Vector3(-42,0,-58))<13f) return;
+        if(Vector3.Distance(p,new Vector3(-42,0,-58))<17f || (p.x>0 && p.x<11 && p.z>154 && p.z<171)) return;
+        if(h<6.3f) h=6.3f;
         var trunk = new GameObject("Trunk").AddComponent<CapsuleCollider>();
         trunk.transform.SetParent(plantRoot);
         trunk.transform.position=p+up*h*.3f;
         trunk.height=h*.6f;
         trunk.radius=.16f;
-        Box("Timber",p+up*h*.32f,Vector3.right*.29f,up*h*.64f,Vector3.forward*.29f);
-        Crown(p+up*h*.72f,h*.31f,seed%3==0?"Leaf":"Hedge");
-        for(int j=0;j<4;j++)
+        Octagon("Timber",p,.174f,.097f,h*.7f);
+        Crown(p+up*h*.84f,h*.233f,seed%3==0?"Leaf":"Hedge");
+        for(int j=0;j<6;j++)
         {
-            float a=seed+j*1.57f;
-            Crown(p+h*new Vector3(.21f*Mathf.Cos(a),.58f+.045f*j,.21f*Mathf.Sin(a)),h*.19f,j%2==0?"Leaf":"Hedge");
+            float a=seed+j*2.4f;
+            var radial=new Vector3(Mathf.Cos(a),0,Mathf.Sin(a));
+            var tip=p+h*(radial*(.198f-.012f*j)+up*(.568f+.048f*j));
+            Beam("Timber",p+up*h*(.345f+.036f*j),tip,Vector3.Cross(up,radial),.11f,.11f);
+            Crown(tip,h*(.154f+.018f*(j%3)),j%3==1?"Leaf":"Hedge");
         }
     }
 
@@ -164,11 +186,10 @@ public static partial class OplooBuild
         int count=r.ReadInt32();
         for(int i=0;i<count;i++) Plant(new Vector3(r.ReadSingle(),0,r.ReadSingle()),r.ReadSingle(),i,plantRoot);
         HouseAndGarden();
-        PostMill();
-        Sails();
+        MillGreen();
         ChurchDetail();
-        Venue("De Oude Heerlijkheid",new(.94f,0,162.88f),new(.982f,0,-.19f),false);
-        Venue("Ons Moe",new(28.3f,0,244.78f),new(-.212f,0,-.977f),true);
+        Hall();
+
         // Church spire anchored to the surveyed high roof, with a metal cross.
         var tip=new Vector3(29.9f,32.75f,143.02f);
         Box("Door",tip+up*.76f,Vector3.right*.13f,up*1.9f,Vector3.forward*.13f);
@@ -176,6 +197,8 @@ public static partial class OplooBuild
         // Wooden wheel on the stream-facing side of the watermill.
         var wheel=new Vector3(33.02f,1.98f,-135.97f);
         var axle=new Vector3(.72f,0,.694f).normalized;
+        var watermill=new GameObject("Watermolen • wheel and rail").transform;
+        Barrier(watermill,"Wheel",wheel,new(3.55f,3.55f,1.06f),Quaternion.LookRotation(axle));
         Box("Timber",wheel+axle*.45f,up*.28f,Vector3.Cross(axle,up)*.28f,axle*2.7f);
         for(int i=0;i<24;i++)
         {
@@ -199,15 +222,16 @@ public static partial class OplooBuild
                 Block("Timber",c+along*j,new(.31f,.8f,.31f));
         }
         var rail=new Vector3(31.3f,.21f,-137.3f);
+        Barrier(watermill,"Handrail",rail+up*.44f,new(4.85f,1.2f,.15f),Quaternion.LookRotation(along));
         Box("Timber",rail+up*.97f,axle*4.85f,up*.12f,along*.14f);
         for(int j=-2;j<=2;j++) Block("Timber",rail+axle*(1.15f*j)+up*.5f,new(.13f,1.05f,.13f));
         var palette=new Dictionary<string,string>{
-            {"Ivory","eee9d9"},{"Board","aba68d"},{"MillBase","944e38"},{"MillGreen","13473b"},
-            {"MillRed","9b3429"},{"SlateTrim","303237"},{"Copper","427367"},{"Limestone","d4c4a4"},
+            {"Slate","464550"},{"Brass","d4bb7d"},{"Bronze","906747"},{"Rose","ac745f"},{"Graphite","363335"},{"Pane","526271"},{"Linen","928c7e"},{"Ink","1e2025"},{"Gold","e8c67d"},{"Ivory","eee9d9"},{"Board","d6d3bd"},{"MillBase","815344"},{"MillGreen","225539"},{"MillRoof","4a4941"},
+            {"MillRed","9b3429"},{"SlateTrim","303237"},{"Copper","40434c"},{"Limestone","d4c4a4"},
             {"Amber","ffbd55"},{"Rug","ad4937"},{"Couch","245360"},{"Fabric","46828a"},
             {"Render","f4e3bf"},{"Oak","bd8451"},
             {"Frame","f6edd6"},{"Glass","385667"},{"Door","214544"},{"Plinth","634b45"},{"Sill","b69c81"},
-            {"Leaf","809348"},{"Hedge","526e3d"},{"Timber","684736"},{"Pavers","a07b69"},{"Footway","beb8a9"},
+            {"Leaf","879e4a"},{"Hedge","647f3c"},{"Timber","684736"},{"Pavers","a07b69"},{"Footway","aea79b"},
             {"Parking","827978"},{"Cycle","b45243"},{"Asphalt","63666c"},{"Kerb","ded7c3"},{"Drive","afa495"},
             {"Deck","966944"},{"Soil","594738"},{"Grass","849755"},{"Water","457575"}
         };
@@ -246,11 +270,13 @@ public static partial class OplooBuild
                 EditorUtility.SetDirty(mat);
             }
         }
-        Texture("Brickwork","MillBase","House","Brick","Sand","Clay","Plinth");
-        Texture("Roofing","Tile","Slate");
+        Texture("Brickwork","Rose","MillBase","House","Brick","Sand","Clay","Plinth");
+        Texture("Roofing","Tile","Slate","MillRoof","Copper");
         Texture("Slabs","Footway","Drive");
         Texture("Paving","Pavers","Parking","Cycle");
-        Texture("Grain","Asphalt","Grass","Leaf","Hedge","Timber");
+        Texture("Grain","Asphalt","Timber");
+        Texture("Lawn","Grass");
+        Texture("Foliage","Leaf","Hedge");
         Debug.Log($"Street detail baked: {count} plant candidates, {details.Count} mesh batches");
     }
 }

@@ -6,6 +6,7 @@ public class VillageWalk : MonoBehaviour
 {
     public Camera view;
     public Light sun;
+    public VillageMap map;
     public Transform[] limbs;
     CharacterController body;
     Vector3 start;
@@ -13,13 +14,13 @@ public class VillageWalk : MonoBehaviour
     bool sunset;
     GUIStyle text;
     Renderer[] avatar;
-    readonly string[] places = {"House", "De Korenbloem", "Watermolen", "Sint Matthias", "De Oude Heerlijkheid", "Ons Moe"};
-    readonly Vector3[] points = {new(22,0,-20), new(-42,0,-58), new(40,0,-138), new(46,0,150), new(-21,0,169), new(31,0,256)};
+    Light[] lamps;
 
     void Awake()
     {
         body = GetComponent<CharacterController>();
         avatar=GetComponentsInChildren<Renderer>();
+        lamps=FindObjectsByType<Light>();
         start = transform.position;
         QualitySettings.vSyncCount = 0;
         Application.targetFrameRate = 144;
@@ -28,6 +29,11 @@ public class VillageWalk : MonoBehaviour
             enabled = false;
             StartCoroutine(SmokeTest());
         }
+        else if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-oplooBenchmark") >= 0)
+        {
+            enabled = false;
+            StartCoroutine(VillageBenchmark.Run(this,body));
+        }
         else Cursor.lockState = CursorLockMode.Locked;
         SetLight(false);
     }
@@ -35,7 +41,20 @@ public class VillageWalk : MonoBehaviour
     System.Collections.IEnumerator SmokeTest()
     {
         yield return null;
-        bool passed = FindObjectsByType<MeshCollider>().Length == 228;
+        bool passed = FindObjectsByType<MeshCollider>().Length == 191;
+        passed &= map.zones.Length==6 && map.zones[4].name=="De Oude Heerlijkheid";
+        passed &= map.zones[0].Distance(start)<.1f && map.zones[4].Distance(new Vector3(1,0,163))<.1f;
+        passed &= System.Array.TrueForAll(map.zones[4].outline,p=>p.y>=20 && p.y<=173);
+        foreach(var zone in map.zones)
+            passed &= map.At(new Vector3(zone.east,0,zone.north))==zone;
+        passed &= map.At(new Vector3(5.85f,0,159.54f))==map.zones[4];
+        passed &= map.At(new Vector3(0,0,-20))==map.zones[1];
+        var door=FindAnyObjectByType<PorchDoor>();
+        door.Swing(door.transform.position,.5f);
+        passed &= Quaternion.Angle(door.transform.localRotation,Quaternion.identity)>95;
+        door.Swing(start,.5f);
+        passed &= Quaternion.Angle(door.transform.localRotation,Quaternion.identity)<1;
+        passed &= Physics.CheckSphere(new Vector3(0,1,200),.2f,1);
         bool graphics = SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null;
         void Steps(Vector3 direction,int frames,bool sprint=false)
         {
@@ -59,6 +78,30 @@ public class VillageWalk : MonoBehaviour
         Debug.Log($"Street distance={walked} garden={outside} exit={gate} hedge={wall}");
         Steps(Vector3.left,270,true);
         passed &= Mathf.Abs(transform.position.x-start.x)<1;
+        var returned=transform.position;
+        void Relocate(Vector3 pos,Quaternion rotation)
+        {
+            body.enabled=false;
+            transform.SetPositionAndRotation(pos,rotation);
+            body.enabled=true;
+        }
+        var mill=new Vector3(-42.35f,0,-58.1f);
+        var stairs=Quaternion.Euler(0,-71,0);
+        Relocate(mill+stairs*new Vector3(-12.2f,.12f,0),stairs);
+        Steps(Vector3.right,275);
+        var gallery=Quaternion.Inverse(stairs)*(transform.position-mill);
+        passed &= gallery.y>5.85f && gallery.y<6.12f && gallery.x< -3.4f && gallery.x> -4.85f;
+        if(graphics)
+        {
+            view.transform.position=transform.position+Vector3.up*1.6f;
+            view.transform.LookAt(mill+stairs*new Vector3(-17,0,0));
+            passed &= Capture("Gallery.png");
+        }
+        Steps(Vector3.left,200);
+        var bottom=Quaternion.Inverse(stairs)*(transform.position-mill);
+        passed &= bottom.y<.2f && bottom.x< -11;
+        Debug.Log($"OPLOO gallery={gallery} stair return={bottom}");
+        Relocate(returned,Quaternion.identity);
         if(graphics)
         {
             void Shot(string filename,Vector3 position,Vector3 target)
@@ -70,31 +113,48 @@ public class VillageWalk : MonoBehaviour
             transform.rotation=Quaternion.Euler(0,yaw,0);
             LateUpdate();
             passed &= Capture("Oploo-test.png");
-            Shot("Hall",new(12,2,160),new(1,2.4f,163));
-            Shot("Cafe",new(22,3,230),new(28,2.6f,245));
+            map.Show(true);
+            yield return null;
+            passed &= map.Visible && Capture("Village-map.png",1600,900);
+            map.Show(false);
+            passed &= !map.Visible;
+            Shot("Hall",new(16,2.1f,160),new(1,4.1f,163));
+            Shot("House",new(-3,2.45f,-21.2f),new(9,4.2f,-21.2f));
+            Shot("Side",new(7,2,-37),new(20,3,-26));
+            Shot("Garage",new(50,2,-36),new(41,2,-25));
+            Shot("ChurchSide",new(21,2.2f,159),new(35,10,148));
+            Shot("ChurchSouth",new(17,2.4f,128),new(36,10,143));
             Shot("Kitchen",new(20,1.9f,-20),new(25,1.5f,-16));
             Shot("Lounge",new(17,2.1f,-19),new(13,1.2f,-23));
             Shot("Garden",new(28,2.3f,-18.5f),new(39,1,-20));
-            Shot("Windmill",new(-16,4,-66),new(-42,10,-58));
+            Shot("Windmill",new(-13,2,-58),new(-42,10.4f,-58));
+            Shot("Sails",new(-32,2,-34),new(-42,10,-58));
             Shot("Watermill",new(24,3,-143),new(34,3,-135));
             Shot("Church",new(-1,4,138),new(36,14,145));
         }
         SetLight(true);
+        if(graphics)
+        {
+            view.transform.position = new Vector3(-3,2.45f,-21.2f);
+            view.transform.LookAt(new Vector3(9,4.2f,-21.2f));
+            passed &= Capture("Dusk.png");
+        }
         LateUpdate();
         yield return null;
         Debug.Log($"OPLOO smoke passed={passed} walk={walked} wall={wall} sunset={sunset}");
         Application.Quit(passed?0:1);
     }
 
-    bool Capture(string filename)
+    bool Capture(string filename,int width=960,int height=540)
     {
-        var target = RenderTexture.GetTemporary(960,540,24);
+        var target = RenderTexture.GetTemporary(width,height,24);
         view.targetTexture = target;
+        if(map.Visible) Canvas.ForceUpdateCanvases();
         view.Render();
         var previous = RenderTexture.active;
         RenderTexture.active = target;
-        var frame = new Texture2D(960,540,TextureFormat.RGB24,false);
-        frame.ReadPixels(new Rect(0,0,960,540),0,0);
+        var frame = new Texture2D(width,height,TextureFormat.RGB24,false);
+        frame.ReadPixels(new Rect(0,0,width,height),0,0);
         frame.Apply();
         bool visible = System.Array.Exists(frame.GetPixels32(),pixel=>pixel.r>80);
         RenderTexture.active = previous;
@@ -108,11 +168,16 @@ public class VillageWalk : MonoBehaviour
     void SetLight(bool evening)
     {
         sunset = evening;
+        foreach(var lamp in lamps)
+            if(lamp.name=="Porch light") lamp.intensity=evening?.7f:0;
         sun.transform.rotation = Quaternion.Euler(evening ? 13 : 52, -40, 0);
         sun.color = evening ? new Color(1,.55f,.29f) : new Color(1,.95f,.86f);
-        sun.intensity = evening ? 1.3f : 1.8f;
-        RenderSettings.fogColor = view.backgroundColor = evening ? new Color(.73f,.47f,.4f) : new Color(.66f,.81f,.91f);
-        RenderSettings.ambientLight = evening ? new Color(.31f,.29f,.38f) : new Color(.72f,.75f,.8f);
+        sun.intensity = evening ? 1.3f : 1.62f;
+        Shader.SetGlobalFloat("_OplooDusk",evening?1:0);
+        RenderSettings.fogColor = view.backgroundColor = evening ? new Color(.79f,.51f,.4f) : new Color(.8f,.87f,.93f);
+        RenderSettings.ambientSkyColor = evening ? new Color(.43f,.39f,.53f) : new Color(.78f,.82f,.9f);
+        RenderSettings.ambientEquatorColor = evening ? new Color(.37f,.32f,.4f) : new Color(.69f,.72f,.76f);
+        RenderSettings.ambientGroundColor = evening ? new Color(.24f,.2f,.21f) : new Color(.52f,.47f,.44f);
     }
 
     void Update()
@@ -124,6 +189,7 @@ public class VillageWalk : MonoBehaviour
         if (mouse.leftButton.wasPressedThisFrame) Cursor.lockState = CursorLockMode.Locked;
         if (key.f10Key.wasPressedThisFrame) Application.Quit();
         if (key.tKey.wasPressedThisFrame) SetLight(!sunset);
+        if (key.mKey.wasPressedThisFrame) map.Show(!map.Visible);
         if (key.rKey.wasPressedThisFrame)
         {
             body.enabled = false;
@@ -146,10 +212,28 @@ public class VillageWalk : MonoBehaviour
     public void Walk(Vector3 input, bool sprint, float dt)
     {
         var step = transform.TransformDirection(input.normalized) * ((sprint ? 7 : 3.6f)*dt);
-        body.Move(step + Vector3.down * (2*dt));
+        Move(step,input.magnitude,dt);
+    }
+
+    void Move(Vector3 step,float motion,float dt)
+    {
+        float drop=Mathf.Max(2*dt,step.magnitude*1.1f);
+        body.Move(step + Vector3.down * drop);
         stride += step.magnitude * 2.4f;
         for(int i=0;i<limbs.Length;i++)
-            limbs[i].localRotation = Quaternion.Euler((i==0 || i==3 ? 1 : -1)*Mathf.Sin(stride)*input.magnitude*29,0,0);
+            limbs[i].localRotation = Quaternion.Euler((i==0 || i==3 ? 1 : -1)*Mathf.Sin(stride)*motion*29,0,0);
+    }
+
+    public float FollowRoute(Vector3 target,float heading,float tilt,float dt)
+    {
+        target.y=transform.position.y;
+        yaw=heading;
+        pitch=tilt;
+        transform.rotation=Quaternion.Euler(0,yaw,0);
+        var step=Vector3.ClampMagnitude(target-transform.position,dt*7);
+        Move(step,Mathf.Clamp01(step.magnitude/(.001f+3.6f*dt)),dt);
+        LateUpdate();
+        return (target-transform.position).magnitude;
     }
 
     void LateUpdate()
@@ -161,22 +245,24 @@ public class VillageWalk : MonoBehaviour
             offset = offset.normalized * Mathf.Max(.04f,hit.distance-.06f);
         foreach(var part in avatar) part.enabled=offset.sqrMagnitude>.8f;
         view.transform.SetPositionAndRotation(pivot+offset,look);
+        if(map.Visible) map.Locate();
     }
 
     void OnGUI()
     {
+        if(map.Visible) return;
         text ??= new GUIStyle(GUI.skin.label) {fontSize=16, alignment=TextAnchor.MiddleCenter};
-        int nearest=0;
-        for(int i=1;i<points.Length;i++)
-            if((transform.position-points[i]).sqrMagnitude < (transform.position-points[nearest]).sqrMagnitude) nearest=i;
         var p=transform.position;
-        string place=$"{places[nearest]}   ·   {Vector3.Distance(p,points[nearest]):0} m";
+        var nearest=map.zones[0];
+        foreach(var zone in map.zones)
+            if(zone.Distance(p)<nearest.Distance(p)) nearest=zone;
+        string place=map.At(p)?.name ?? $"{nearest.name}   ·   {nearest.Distance(p):0} m";
         if(p.x>9.25f && p.x<19.2f && p.z> -27.5f && p.z< -14.95f) place="House  /  Living room";
         if(p.x>=19.2f && p.x<27.4f && p.z> -22.25f && p.z< -13.6f) place="House  /  Kitchen";
         if(p.x>=27.4f && p.x<45.5f && p.z> -27.5f && p.z< -13.25f) place="House  /  East garden";
         GUI.Box(new Rect(14,14,320,40),"");
         GUI.Label(new Rect(14,14,320,40), $"OPLOO   /   {place}",text);
-        GUI.Box(new Rect(14,Screen.height-52,680,38),"");
-        GUI.Label(new Rect(14,Screen.height-52,680,38),"WASD  Walk    Shift  Sprint    Mouse  Look    T  Light    R  Reset    Esc  Cursor    F10  Exit",text);
+        GUI.Box(new Rect(14,Screen.height-52,740,38),"");
+        GUI.Label(new Rect(14,Screen.height-52,740,38),"WASD  Walk    Shift  Sprint    Mouse  Look    M  Map    T  Light    R  Reset    Esc  Cursor    F10  Exit",text);
     }
 }
