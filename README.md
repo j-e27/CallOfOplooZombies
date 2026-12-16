@@ -6,7 +6,7 @@ Run `python survey.py` from the repository root to regenerate the map from the s
 
 ## Phase 2 - Street detail prototype
 
-Open the Game folder with Unity 6000.7.0f1. Open Assets/Scenes/Oploo.unity and press Play. For Windows use Build/Village/Oploo.exe after building. Keep the executable alongside its data folder. The source repository excludes local builds.
+Open the Game folder with Unity 6000.7.0f1. Open Assets/Scenes/Oploo.unity and press Play. For Windows use Build/Windows/Call of Oploo Zombies.exe after building. Keep the executable alongside its data folder. The source repository excludes local builds.
 
 Walk with WASD, sprint with left Shift and look with the mouse. T changes daylight, R returns to House, Escape releases the mouse, left click recaptures it and F10 exits the player.
 
@@ -31,7 +31,7 @@ Save any work before regenerating. The Oploo menu command Rebuild survey scene r
 $unity = 'C:\Program Files\Unity\Hub\Editor\6000.7.0f1\Editor\Unity.exe'
 Start-Process $unity -Wait -WindowStyle Hidden -ArgumentList "-batchmode -nographics -quit -projectPath $pwd\Game -executeMethod OplooBuild.Generate -logFile $pwd\scene.log"
 Start-Process $unity -Wait -WindowStyle Hidden -ArgumentList "-batchmode -nographics -quit -projectPath $pwd\Game -executeMethod OplooBuild.Build -logFile $pwd\windows.log"
-Start-Process .\Build\Village\Oploo.exe -Wait -WindowStyle Hidden -ArgumentList "-batchmode -nographics -oplooTest -logFile $pwd\walk.log"
+Start-Process ".\Build\Windows\Call of Oploo Zombies.exe" -Wait -WindowStyle Hidden -ArgumentList "-batchmode -nographics -oplooTest -logFile $pwd\walk.log"
 ```
 
 Check walk.log for OPLOO smoke passed=True. The smoke test checks building collider count, movement and the House wall. It runs the sunset switch but does not benchmark frame time.
