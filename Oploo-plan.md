@@ -1,7 +1,7 @@
 # Call of Oploo Zombies
 ## Phase 0 • Art and world plan
 
-Setup verified on 2026-12-15. Unity 6.7 LTS (6000.7.0f1) is installed with Windows x64 Mono player support. Use this editor for the first prototype. Windows IL2CPP support was not detected. Project creation is pending.
+Setup verified on 2026-12-15. Unity 6.7 LTS (6000.7.0f1) is installed with Windows x64 Mono player support. Use this editor for the first prototype. Windows IL2CPP support was not detected. The Game project contains the first single-player walk in Assets/Scenes/Oploo.unity. Multiplayer and interiors are pending.
 
 Windows • Unity / C# • third person • solo or private co-op for up to six (target)
 

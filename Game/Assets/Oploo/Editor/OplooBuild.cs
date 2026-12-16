@@ -1,0 +1,174 @@
+using System;
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEditor.Build.Reporting;
+using UnityEngine;
+using UnityEngine.Rendering;
+using Object = UnityEngine.Object;
+
+public static class OplooBuild
+{
+    const string ScenePath = "Assets/Scenes/Oploo.unity";
+    const string Folder = "Assets/Oploo/";
+    static Material Paint(string name, string color)
+    {
+        string path = Folder + name + ".mat";
+        var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (!m)
+        {
+            m = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            AssetDatabase.CreateAsset(m,path);
+        }
+        ColorUtility.TryParseHtmlString("#"+color,out var tint);
+        m.color=tint;
+        m.SetFloat("_Smoothness",.08f);
+        EditorUtility.SetDirty(m);
+        return m;
+    }
+
+    static void Buildings()
+    {
+        var root = new GameObject("Oploo • 3DBAG").transform;
+        var walls = new[]{Paint("Brick","995848"),Paint("Sand","c29b79"),Paint("Clay","a46c53")};
+        var tiles = new[]{Paint("Slate","464550"),Paint("Tile","8b4937")};
+        var house = Paint("House","eb984c");
+        const string asset = Folder+"Buildings.asset";
+        var existing = AssetDatabase.LoadAllAssetsAtPath(asset).OfType<Mesh>().ToDictionary(m=>m.name);
+        using var r = new BinaryReader(File.OpenRead("../Build/Oploo.bin"));
+        int count=r.ReadInt32();
+        if(count!=228) throw new InvalidDataException("Unexpected building count");
+        for(int i=0;i<count;i++)
+        {
+            long id=r.ReadInt64();
+            string name="BAG "+id;
+            if(!existing.TryGetValue(name,out var mesh))
+            {
+                mesh=new Mesh{name=name};
+                if(i==0 && existing.Count==0) AssetDatabase.CreateAsset(mesh,asset);
+                else AssetDatabase.AddObjectToAsset(mesh,asset);
+            }
+            mesh.Clear();
+            var vertices = new System.Collections.Generic.List<Vector3>();
+            int split=0;
+            for(int j=0;j<2;j++)
+            {
+                int n=r.ReadInt32();
+                if(n<=0 || n%3!=0) throw new InvalidDataException(name);
+                for(int k=0;k<n;k++) vertices.Add(new Vector3(r.ReadSingle(),r.ReadSingle(),r.ReadSingle()));
+                if(j==0) split=n;
+            }
+            mesh.SetVertices(vertices);
+            mesh.subMeshCount=2;
+            mesh.SetTriangles(Enumerable.Range(0,split).ToArray(),0);
+            mesh.SetTriangles(Enumerable.Range(split,vertices.Count-split).ToArray(),1);
+            mesh.RecalculateNormals();
+            if(Mathf.Abs(mesh.bounds.min.y)>.001f) throw new InvalidDataException(name);
+            EditorUtility.SetDirty(mesh);
+            bool isHouse=id==1702100000003480;
+            var go=new GameObject(isHouse?"House":name);
+            go.transform.SetParent(root);
+            go.AddComponent<MeshFilter>().sharedMesh=mesh;
+            go.AddComponent<MeshRenderer>().sharedMaterials=new[]{isHouse?house:walls[id%3],tiles[id%2]};
+            go.AddComponent<MeshCollider>().sharedMesh=mesh;
+        }
+    }
+
+    static void Player(Light sun)
+    {
+        var player=new GameObject("Walker");
+        player.layer=2;
+        player.transform.position=new Vector3(3,.03f,-20);
+        var body=player.AddComponent<CharacterController>();
+        body.height=1.84f;
+        body.center=Vector3.up*.92f;
+        body.radius=.32f;
+        var walk=player.AddComponent<VillageWalk>();
+        walk.sun=sun;
+        var camera=new GameObject("Main Camera"){tag="MainCamera"};
+        walk.view=camera.AddComponent<Camera>();
+        walk.view.nearClipPlane=.04f;
+        walk.view.farClipPlane=500;
+        walk.view.clearFlags=CameraClearFlags.SolidColor;
+        camera.AddComponent<AudioListener>();
+        camera.transform.SetPositionAndRotation(new Vector3(-1,2.4f,-20), Quaternion.Euler(12,90,0));
+        var coat=Paint("Coat","238380");
+        var dark=Paint("Charcoal","252b34");
+        void Part(Transform parent,string name,Vector3 position,Vector3 scale,Material material)
+        {
+            var part=GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            Object.DestroyImmediate(part.GetComponent<Collider>());
+            part.name=name;
+            part.transform.SetParent(parent,false);
+            part.transform.localPosition=position;
+            part.transform.localScale=scale;
+            part.GetComponent<Renderer>().sharedMaterial=material;
+        }
+        Part(player.transform,"Jacket",Vector3.up*1.14f,new Vector3(.49f,.41f,.34f),coat);
+        Part(player.transform,"Hood",Vector3.up*1.62f,new Vector3(.34f,.19f,.34f),dark);
+        walk.limbs=new Transform[4];
+        for(int i=0;i<4;i++)
+        {
+            bool leg=i<2;
+            var joint=new GameObject(leg?"Hip":"Shoulder").transform;
+            joint.SetParent(player.transform,false);
+            joint.localPosition=new Vector3((i%2==0?1:-1)*(leg?.125f:.3f),leg?.85f:1.36f,0);
+            walk.limbs[i]=joint;
+            Part(joint,leg?"Leg":"Arm",Vector3.down*(leg?.37f:.25f),leg?new Vector3(.205f,.47f,.22f):new Vector3(.16f,.34f,.17f),leg?dark:coat);
+        }
+    }
+
+    [MenuItem("Oploo/Rebuild survey scene")]
+    public static void Generate()
+    {
+        var scene=EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
+        var floor=GameObject.CreatePrimitive(PrimitiveType.Cube);
+        floor.name="PDOK aerial • temporary ground";
+        floor.transform.position=new Vector3(0,-.5f,40);
+        floor.transform.localScale=new Vector3(240,1,480);
+        floor.GetComponent<Renderer>().enabled=false;
+        var ground=GameObject.CreatePrimitive(PrimitiveType.Quad);
+        Object.DestroyImmediate(ground.GetComponent<Collider>());
+        ground.transform.SetPositionAndRotation(new Vector3(15,0,0),Quaternion.Euler(90,0,0));
+        ground.transform.localScale=new Vector3(600,600,1);
+        var map=Paint("Survey","ffffff");
+        map.mainTexture=AssetDatabase.LoadAssetAtPath<Texture2D>(Folder+"Ground.jpg");
+        ground.GetComponent<Renderer>().sharedMaterial=map;
+        foreach(int sign in new[]{-1,1})
+        {
+            var side=new GameObject("Edge").AddComponent<BoxCollider>();
+            side.size=new Vector3(1,6,482);
+            side.transform.position=new Vector3(sign*120,0,40);
+            var end=new GameObject("Edge").AddComponent<BoxCollider>();
+            end.size=new Vector3(242,6,1);
+            end.transform.position=new Vector3(0,0,40+sign*240);
+        }
+        var light=new GameObject("Sun").AddComponent<Light>();
+        light.type=LightType.Directional;
+        light.shadows=LightShadows.Soft;
+        light.transform.rotation=Quaternion.Euler(52,-40,0);
+        RenderSettings.ambientMode=AmbientMode.Flat;
+        RenderSettings.fog=true;
+        RenderSettings.fogMode=FogMode.Linear;
+        RenderSettings.fogStartDistance=95;
+        RenderSettings.fogEndDistance=320;
+        Buildings();
+        Player(light);
+        Physics.SyncTransforms();
+        if(Physics.CheckSphere(new Vector3(3,1,-20),.4f,1)) throw new Exception("Spawn obstructed");
+        PlayerSettings.productName="Call of Oploo Zombies";
+        PlayerSettings.defaultScreenWidth=2560;
+        PlayerSettings.defaultScreenHeight=1440;
+        if(!EditorSceneManager.SaveScene(scene,ScenePath)) throw new Exception("Save failed");
+        EditorBuildSettings.scenes=new[]{new EditorBuildSettingsScene(ScenePath,true)};
+        AssetDatabase.SaveAssets();
+        Debug.Log("OPLOO survey saved");
+    }
+
+    public static void Build()
+    {
+        var report=BuildPipeline.BuildPlayer(new[]{ScenePath},"../Build/Windows/Oploo.exe",BuildTarget.StandaloneWindows64,BuildOptions.None);
+        if(report.summary.result!=BuildResult.Succeeded) throw new Exception("Build failed");
+    }
+}
