@@ -3,7 +3,7 @@ using UnityEngine;
 
 // The local authority owns timing, spawns, movement and damage. Inputs and
 // rendering live outside this class so the same tick can later run on a host.
-public sealed class NightWatch
+public sealed partial class NightWatch
 {
     public enum Phase { Ready, Wave, Break, Lost }
     public sealed class Walker
@@ -53,6 +53,7 @@ public sealed class NightWatch
     }
     public void Reset(int firstRound=1)
     {
+        ResetSites();
         active.Clear();
         fallen.Clear();
         Reserve=4*Capacity;
@@ -81,6 +82,7 @@ public sealed class NightWatch
     public void Tick(float dt,Vector3 player,Vector3 aim,bool fire,bool reload=false)
     {
         if(Finished) return;
+        TickSites(dt);
         player.y=.08f;
         Hurt=Mathf.Max(0,Hurt-dt);
         Cooldown=Mathf.Max(0,Cooldown-dt);
@@ -94,9 +96,9 @@ public sealed class NightWatch
         if(Resupply>0)
         {
             Resupply=Mathf.Max(0,Resupply-dt);
-            if(Resupply==0){Reserve=Capacity;Reload=ReloadTime;}
+            if(Resupply==0){Reserve=Capacity;BeginReload();}
         }
-        if(reload && Ammo<Capacity && Reserve>0 && Reload<=0) Reload=ReloadTime;
+        if(reload && Ammo<Capacity && Reserve>0 && Reload<=0) BeginReload();
         if(Reload>0)
         {
             Reload=Mathf.Max(0,Reload-dt);
@@ -138,7 +140,7 @@ public sealed class NightWatch
             Cooldown=Delay;
             if(--Ammo==0)
             {
-                if(Reserve>0) Reload=ReloadTime;
+                if(Reserve>0) BeginReload();
                 else Resupply=5;
             }
             Vector3 eye=player+Vector3.up*1.52f;
@@ -174,6 +176,7 @@ public sealed class NightWatch
                     Award+=critical?100:70;
                     fallen.Add(target);
                 }
+                if(Effect==Bonus.DoublePoints) Award*=2;
                 Points+=Award;
             }
         }
@@ -186,6 +189,7 @@ public sealed class NightWatch
             var delta=paths.Aim(enemy.position,player)-enemy.position;
             if(delta.sqrMagnitude>.0001f && enemy.swing<=0)
                 enemy.heading=Vector3.RotateTowards(enemy.heading,delta.normalized,dt*8,1);
+            if(AtBoards(enemy,dt)) continue;
             float distance=Vector3.Distance(enemy.position,player);
             if(enemy.swing>0)
             {
@@ -194,7 +198,7 @@ public sealed class NightWatch
                 if(before>.45f && enemy.swing<=.45f && distance<1.32f && Hurt<=0 &&
                    !Physics.Linecast(enemy.position+Vector3.up,player+Vector3.up,1))
                 {
-                    Health=Mathf.Max(0,Health-20);
+                    Health=Mathf.Max(0,Health-(Effect==Bonus.Armour?10:20));
                     Hurt=1.1f;
                     if(Health==0){State=Phase.Lost;return;}
                 }
@@ -235,7 +239,7 @@ public sealed class NightWatch
         Ammo=Capacity;
         Reserve=4*Capacity;
         Resupply=Reload=0;
-        Health=Mathf.Min(100,Health+30);
+        Health=Mathf.Min(MaxHealth,Health+30);
         State=Phase.Break;
         Timer=5;
     }

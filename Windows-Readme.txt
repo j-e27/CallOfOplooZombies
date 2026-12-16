@@ -17,6 +17,14 @@ Move out of reach when a zombie draws back for a swipe.
 Each break restores up to 30 health. New arrivals can appear inside
 the living room from round four.
 
+Face a nearby station and use F (Settings > Survival > Interact).
+Tap F at the front door or garden gate to repair one board for +10.
+Hold F at either exit to open both ends of the street loop for 750.
+Opening the street removes the barricades for the rest of the run.
+The red wall cabinet raises health to 150 for 400 points.
+The garden picnic crate gives a random 30-second bonus for 250.
+Retrying resets the street, health upgrade, score and bonuses.
+
 V opens free exploration across all six zones. Online co-op is pending.
 C opens Custom Match. Use left and right to pick the starting round,
 then Enter to begin. Retry keeps your chosen round.
@@ -40,6 +48,7 @@ M           Open or close the village map and pause survival
 H           Hide or show labels during free exploration
 T           Switch between daylight and dusk
 R           Reload, retry after defeat, or reset position in free walk
+F           Interact with a nearby station
 Esc         Pause or resume in either mode
 
 F10         Exit

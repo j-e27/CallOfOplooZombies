@@ -2,7 +2,7 @@ using UnityEngine;
 using System.Collections.Generic;
 
 // Shared materials and a reusable cast. No navigation or health rules here.
-public sealed class WatchView
+public sealed partial class WatchView
 {
     readonly Transform root;
     readonly Material boots,trim;
@@ -120,15 +120,21 @@ public sealed class WatchView
             Shape(player.limbs[i+2],"Glove",new(0,-.54f,0),new(.168f,.187f,.18f),boots);
         }
         // Thin boundary lines leave the village visible beyond the two entrances.
-        void Edge(Vector3 pos,Vector3 size)
+        GameObject Edge(Vector3 pos,Vector3 size)
         {
             var edge=Shape(root,"Ward",pos,size,amber);
             edge.gameObject.layer=3;
             var wall=edge.gameObject.AddComponent<BoxCollider>();
             wall.size=new(1,120,1);
+            return edge.gameObject;
         }
-        Edge(new(8.64f,.17f,-18.77f),new(.08f,.04f,1.54f));
-        Edge(new(39.47f,.15f,-28.1f),new(2.35f,.04f,.09f));
+        exits[0]=Edge(new(8.64f,.17f,-18.77f),new(.08f,.04f,1.54f));
+        exits[1]=Edge(new(39.47f,.15f,-28.1f),new(2.35f,.04f,.09f));
+        Edge(new(-4,.13f,-25),new(.12f,.04f,25));
+        Edge(new(46,.13f,-25),new(.12f,.04f,25));
+        Edge(new(21,.13f,-37.4f),new(50,.04f,.12f));
+        Edge(new(21,.13f,-12.6f),new(50,.04f,.12f));
+        BuildSites(Paint("6C4126"),Paint("203933"),Paint("A52F21"),Paint("EFD8A4",true),amber);
         blaster=new GameObject("Starter").transform;
         blaster.SetParent(player.view.transform,false);
         blaster.localScale=Vector3.one*.36f;
@@ -228,6 +234,7 @@ public sealed class WatchView
     public void Draw(NightWatch state,float aim=0)
     {
         root.gameObject.SetActive(true);
+        DrawSites(state);
         var door=new Vector3(9.16f,0,-19.51f);
         DoorVisitor=Vector3.zero;
         NightWatch.Walker closest=null;
@@ -270,7 +277,7 @@ public sealed class WatchView
         }
         shots=state.Shots;
         float kick=state.Cooldown/NightWatch.Delay;
-        float dip=Mathf.Sin(Mathf.PI*state.Reload/NightWatch.ReloadTime);
+        float dip=Mathf.Sin(Mathf.PI*state.Reload/state.ReloadDuration);
         float distance=Vector3.Distance(lastPosition,actor.position);
         lastPosition=actor.position;
         phase+=distance*3.4f;
