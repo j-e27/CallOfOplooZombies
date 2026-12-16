@@ -70,7 +70,7 @@ public static partial class OplooBuild
                 if(high<2.5f) continue;
                 var origin=(a+b)*.5f;
                 Panel("Plinth",origin+normal*.012f+up*.17f,axis*length,up*.34f);
-                if(mill) continue;
+                if(mill || (church && origin.x<34 && origin.z<148)) continue;
                 int bays=Mathf.Max(1,Mathf.FloorToInt(length/2.5f));
                 int floors=church?1:Mathf.Clamp(Mathf.FloorToInt((high+.1f)/2.95f),1,2);
                 for(int row=0;row<floors;row++)
@@ -114,8 +114,9 @@ public static partial class OplooBuild
         }
     }
 
-    static void Plant(Vector3 p,float h,int seed,Transform plantRoot)
+    static void Plant(Vector3 p,float h,int seed,Transform plantRoot,bool garden=false)
     {
+        if(!garden && p.x>8 && p.x<46 && p.z>-28 && p.z< -13) return;
         if(h<2){Crown(p+up*h*.46f,h*.65f,seed%2==0?"Leaf":"Hedge");return;}
         // Keep the mill green and sweep of the sails clear.
         if(Vector3.Distance(p,new Vector3(-42,0,-58))<13f) return;
@@ -162,9 +163,14 @@ public static partial class OplooBuild
         var plantRoot=new GameObject("Planting • approximate").transform;
         int count=r.ReadInt32();
         for(int i=0;i<count;i++) Plant(new Vector3(r.ReadSingle(),0,r.ReadSingle()),r.ReadSingle(),i,plantRoot);
+        HouseAndGarden();
+        PostMill();
         Sails();
+        ChurchDetail();
+        Venue("De Oude Heerlijkheid",new(.94f,0,162.88f),new(.982f,0,-.19f),false);
+        Venue("Ons Moe",new(28.3f,0,244.78f),new(-.212f,0,-.977f),true);
         // Church spire anchored to the surveyed high roof, with a metal cross.
-        var tip=new Vector3(30.71f,31.12f,140.9f);
+        var tip=new Vector3(29.9f,32.75f,143.02f);
         Box("Door",tip+up*.76f,Vector3.right*.13f,up*1.9f,Vector3.forward*.13f);
         Box("Door",tip+up*1.16f,Vector3.right*.14f,up*.13f,Vector3.forward*1.08f);
         // Wooden wheel on the stream-facing side of the watermill.
@@ -183,13 +189,29 @@ public static partial class OplooBuild
                 if(i%3==0) Box("Timber",c+r1*.87f,r1*1.75f,t1*.115f,axle*.1f);
             }
         }
+        var along=Vector3.Cross(axle,up);
+        // Millrace retaining beams and footbridge handrail.
+        for(int i=0;i<2;i++)
+        {
+            var c=wheel-up*1.88f+axle*(i==0?-1.07f:.85f);
+            Box("Timber",c,along*5.7f,up*.43f,-axle*.25f);
+            for(int j=-2;j<=2;j++)
+                Block("Timber",c+along*j,new(.31f,.8f,.31f));
+        }
+        var rail=new Vector3(31.3f,.21f,-137.3f);
+        Box("Timber",rail+up*.97f,axle*4.85f,up*.12f,along*.14f);
+        for(int j=-2;j<=2;j++) Block("Timber",rail+axle*(1.15f*j)+up*.5f,new(.13f,1.05f,.13f));
         var palette=new Dictionary<string,string>{
+            {"Ivory","eee9d9"},{"Board","aba68d"},{"MillBase","944e38"},{"MillGreen","13473b"},
+            {"MillRed","9b3429"},{"SlateTrim","303237"},{"Copper","427367"},{"Limestone","d4c4a4"},
+            {"Amber","ffbd55"},{"Rug","ad4937"},{"Couch","245360"},{"Fabric","46828a"},
+            {"Render","f4e3bf"},{"Oak","bd8451"},
             {"Frame","f6edd6"},{"Glass","385667"},{"Door","214544"},{"Plinth","634b45"},{"Sill","b69c81"},
             {"Leaf","809348"},{"Hedge","526e3d"},{"Timber","684736"},{"Pavers","a07b69"},{"Footway","beb8a9"},
             {"Parking","827978"},{"Cycle","b45243"},{"Asphalt","63666c"},{"Kerb","ded7c3"},{"Drive","afa495"},
             {"Deck","966944"},{"Soil","594738"},{"Grass","849755"},{"Water","457575"}
         };
-        var root=new GameObject("Village â€¢ street detail").transform;
+        var root=new GameObject("Village street detail").transform;
         foreach(var pair in details)
         {
             string key=pair.Key;
@@ -224,7 +246,7 @@ public static partial class OplooBuild
                 EditorUtility.SetDirty(mat);
             }
         }
-        Texture("Brickwork","House","Brick","Sand","Clay","Plinth");
+        Texture("Brickwork","MillBase","House","Brick","Sand","Clay","Plinth");
         Texture("Roofing","Tile","Slate");
         Texture("Slabs","Footway","Drive");
         Texture("Paving","Pavers","Parking","Cycle");
