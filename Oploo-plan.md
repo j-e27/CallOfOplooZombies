@@ -69,13 +69,13 @@ Start at House, open Grotestraat and let the team choose its next branch. After 
 
 Aim for 100+ rendered FPS at native 2560 × 1440 on a Radeon RX 6900 XT, Ryzen 7 3700X and 32 GB RAM. This allows 10 ms per frame. Windows reported 60 Hz during setup. Measure uncapped with VSync off for the benchmark and record the actual display refresh separately.
 
-The December 16, 2026 solo daylight baseline followed the controller from House through the garden, along Grotestraat, past the community hall and to the church. Each Windows player run rendered to a 2560 × 1440 target at scale 1 after a five-second warmup. The map and HUD were hidden. The offscreen test excludes presentation and measures total frame throughput.
+The December 16, 2026 solo daylight baseline used a clean extraction of the Windows ZIP. The controller walked from House through the garden, along Grotestraat, past the community hall and to the church. Each run rendered to a 2560 × 1440 target at scale 1 after a five-second warmup. The map and HUD were hidden. The offscreen test excludes presentation and measures total frame throughput. The normal player caps rendering at 144 FPS.
 
 | 90-second run | Frames verified | Average FPS | 1% low FPS | 99th percentile frame time |
 |---|---:|---:|---:|---:|
-| 1 | 77,821 | 864.7 | 530.0 | 1.73 ms |
-| 2 | 77,521 | 861.3 | 516.1 | 1.75 ms |
-| 3 | 77,677 | 863.1 | 526.8 | 1.73 ms |
+| 1 | 77,096 | 856.6 | 453.3 | 1.91 ms |
+| 2 | 77,041 | 856.0 | 448.8 | 1.92 ms |
+| 3 | 76,637 | 851.5 | 449.9 | 1.94 ms |
 
 Repeat with normal presentation at the mills during the busiest six-player round at dusk. Record separate CPU and GPU times alongside the frame statistics. Target at least 100 FPS average on each run. Profile AI updates, shadow distance and foliage first. Preserve landmark silhouettes when reducing mesh detail.
 

@@ -8,7 +8,9 @@ Run `python survey.py` from the repository root to regenerate the map from the s
 
 Open the Game folder with Unity 6000.7.0f1. Open Assets/Scenes/Oploo.unity and press Play. For Windows use Build/Windows/Call of Oploo Zombies.exe after building. Keep the executable alongside its data folder. The source repository excludes local builds.
 
-Walk with WASD, sprint with left Shift and look with the mouse. M opens a north-up village map with your position, heading and straight-line distances to the pins. Press M again to close it. T changes daylight, R returns to House, Escape releases the mouse, left click recaptures it and F10 exits the player.
+Run `python package_windows.py` after the build to create Build/Call of Oploo Zombies.zip with the Windows runtime, data and player notes. Extract the entire archive before starting the game.
+
+Walk with WASD, sprint with left Shift and look with the mouse. M opens a north-up village map with your position, heading and straight-line distances to the pins. Press M again to close it. H hides or restores the location and controls for recognition tests. T changes daylight, R returns to House, Escape releases the mouse, left click recaptures it and F10 exits the player.
 
 You start in the living room facing east. Walk through the kitchen to the patio and follow the path right to leave through the hedge. Turn around at spawn to leave through the street door, which swings open automatically. The detached garage beside the garden gate is scenery. The ground floor and garden are fictional and the upper floor is scenery.
 
@@ -47,6 +49,8 @@ Aerial imagery from PDOK, 2026. Projected building outlines derived from [Â© 3
 Survey/bgt.json holds the wider survey in RD New coordinates. The [BGT](https://api.pdok.nl/kadaster/bgt/ogc/v1?f=html) is released under CC0. The optional fetch_bgt.py script replaces the snapshot with the latest data for the current crop. Skip that step to reproduce the checked-in version. streets.py clips geometry to the pilot and seeds plants deterministically. materials.py produces original repeating material patterns and cloud noise.
 
 Run the smoke test without -nographics and with `-WorkingDirectory "$pwd\Build"` on Start-Process to save images of the map, House, its garden, both mills, the church and the hall in Build.
+
+Open [Oploo-preview.html](Oploo-preview.html) to compare the resulting in-game views. Select **Hide names** to check recognition without hints. The captures stay in the local Build folder.
 
 ## Standalone rendering benchmark
 

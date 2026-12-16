@@ -11,7 +11,7 @@ public class VillageWalk : MonoBehaviour
     CharacterController body;
     Vector3 start;
     float pitch = 9, yaw = 90, stride;
-    bool sunset;
+    bool sunset,hideLabels;
     GUIStyle text;
     Renderer[] avatar;
     Light[] lamps;
@@ -93,15 +93,22 @@ public class VillageWalk : MonoBehaviour
         passed &= gallery.y>5.85f && gallery.y<6.12f && gallery.x< -3.4f && gallery.x> -4.85f;
         if(graphics)
         {
-            view.transform.position=transform.position+Vector3.up*1.6f;
-            view.transform.LookAt(mill+stairs*new Vector3(-17,0,0));
+            // Look down the stairs with normal camera occlusion. The mill
+            // case brings the camera in close enough to hide the avatar.
+            yaw=-161;
+            pitch=26;
+            LateUpdate();
+            passed &= !avatar[0].enabled;
             passed &= Capture("Gallery.png");
+            yaw=90;
+            pitch=9;
         }
         Steps(Vector3.left,200);
         var bottom=Quaternion.Inverse(stairs)*(transform.position-mill);
         passed &= bottom.y<.2f && bottom.x< -11;
         Debug.Log($"OPLOO gallery={gallery} stair return={bottom}");
         Relocate(returned,Quaternion.identity);
+        Move(Vector3.zero,0,1f/60);
         if(graphics)
         {
             void Shot(string filename,Vector3 position,Vector3 target)
@@ -125,6 +132,7 @@ public class VillageWalk : MonoBehaviour
             Shot("ChurchSide",new(21,2.2f,159),new(35,10,148));
             Shot("ChurchSouth",new(17,2.4f,128),new(36,10,143));
             Shot("Kitchen",new(20,1.9f,-20),new(25,1.5f,-16));
+            Shot("Patio",new(34.1f,1.76f,-18.45f),new(27,1.62f,-18.36f));
             Shot("Lounge",new(17,2.1f,-19),new(13,1.2f,-23));
             Shot("Garden",new(28,2.3f,-18.5f),new(39,1,-20));
             Shot("Windmill",new(-13,2,-58),new(-42,10.4f,-58));
@@ -190,6 +198,7 @@ public class VillageWalk : MonoBehaviour
         if (key.f10Key.wasPressedThisFrame) Application.Quit();
         if (key.tKey.wasPressedThisFrame) SetLight(!sunset);
         if (key.mKey.wasPressedThisFrame) map.Show(!map.Visible);
+        if (key.hKey.wasPressedThisFrame) hideLabels=!hideLabels;
         if (key.rKey.wasPressedThisFrame)
         {
             body.enabled = false;
@@ -250,7 +259,7 @@ public class VillageWalk : MonoBehaviour
 
     void OnGUI()
     {
-        if(map.Visible) return;
+        if(map.Visible || hideLabels) return;
         text ??= new GUIStyle(GUI.skin.label) {fontSize=16, alignment=TextAnchor.MiddleCenter};
         var p=transform.position;
         var nearest=map.zones[0];
@@ -262,7 +271,8 @@ public class VillageWalk : MonoBehaviour
         if(p.x>=27.4f && p.x<45.5f && p.z> -27.5f && p.z< -13.25f) place="House  /  East garden";
         GUI.Box(new Rect(14,14,320,40),"");
         GUI.Label(new Rect(14,14,320,40), $"OPLOO   /   {place}",text);
-        GUI.Box(new Rect(14,Screen.height-52,740,38),"");
-        GUI.Label(new Rect(14,Screen.height-52,740,38),"WASD  Walk    Shift  Sprint    Mouse  Look    M  Map    T  Light    R  Reset    Esc  Cursor    F10  Exit",text);
+        var bar=new Rect(14,Screen.height-52,Mathf.Min(Screen.width-28,820),38);
+        GUI.Box(bar,"");
+        GUI.Label(bar,"WASD  Walk    Shift  Sprint    Mouse  Look    M  Map    H  Labels    T  Light    R  Reset    Esc  Cursor    F10  Exit",text);
     }
 }

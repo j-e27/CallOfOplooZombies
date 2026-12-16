@@ -229,7 +229,7 @@ public static partial class OplooBuild
             {"Slate","464550"},{"Brass","d4bb7d"},{"Bronze","906747"},{"Rose","ac745f"},{"Graphite","363335"},{"Pane","526271"},{"Linen","928c7e"},{"Ink","1e2025"},{"Gold","e8c67d"},{"Ivory","eee9d9"},{"Board","d6d3bd"},{"MillBase","815344"},{"MillGreen","225539"},{"MillRoof","4a4941"},
             {"MillRed","9b3429"},{"SlateTrim","303237"},{"Copper","40434c"},{"Limestone","d4c4a4"},
             {"Amber","ffbd55"},{"Rug","ad4937"},{"Couch","245360"},{"Fabric","46828a"},
-            {"Render","f4e3bf"},{"Oak","bd8451"},
+            {"Render","f4e3bf"},{"Oak","bd8451"},{"WindowGlass","86aec1"},
             {"Frame","f6edd6"},{"Glass","385667"},{"Door","214544"},{"Plinth","634b45"},{"Sill","b69c81"},
             {"Leaf","879e4a"},{"Hedge","647f3c"},{"Timber","684736"},{"Pavers","a07b69"},{"Footway","aea79b"},
             {"Parking","827978"},{"Cycle","b45243"},{"Asphalt","63666c"},{"Kerb","ded7c3"},{"Drive","afa495"},
@@ -258,7 +258,23 @@ public static partial class OplooBuild
             go.AddComponent<MeshFilter>().sharedMesh=mesh;
             var material=Paint(key,palette[key]);
             if(key=="Glass" || key=="Water") material.SetFloat("_Smoothness",.68f);
-            go.AddComponent<MeshRenderer>().sharedMaterial=material;
+            var renderer=go.AddComponent<MeshRenderer>();
+            if(key=="WindowGlass")
+            {
+                var colour=material.color;
+                colour.a=.19f;
+                material.color=colour;
+                material.SetFloat("_Surface",1);
+                material.SetFloat("_ZWrite",0);
+                material.SetFloat("_Smoothness",.82f);
+                material.SetFloat("_SrcBlend",(float)BlendMode.SrcAlpha);
+                material.SetFloat("_DstBlend",(float)BlendMode.OneMinusSrcAlpha);
+                material.SetOverrideTag("RenderType","Transparent");
+                material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+                material.renderQueue=(int)RenderQueue.Transparent;
+                renderer.shadowCastingMode=ShadowCastingMode.Off;
+            }
+            renderer.sharedMaterial=material;
         }
         void Texture(string pattern,params string[] names)
         {
@@ -274,7 +290,7 @@ public static partial class OplooBuild
         Texture("Roofing","Tile","Slate","MillRoof","Copper");
         Texture("Slabs","Footway","Drive");
         Texture("Paving","Pavers","Parking","Cycle");
-        Texture("Grain","Asphalt","Timber");
+        Texture("Grain","Asphalt","Timber","Deck","Oak");
         Texture("Lawn","Grass");
         Texture("Foliage","Leaf","Hedge");
         Debug.Log($"Street detail baked: {count} plant candidates, {details.Count} mesh batches");
