@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Oploo • Playable zones</title>
+<style>
+*{box-sizing:border-box}body{background:#0b1417;color:#edf5ee;font:15px/1.45 system-ui;margin:0}main{max-width:980px;margin:20px auto;padding:0 16px;display:grid;grid-template-columns:1fr 1fr;gap:26px}
+svg{width:100%;border-radius:14px;display:block}text{font:700 16px system-ui}circle{fill:#fff6bc;stroke:#182328;stroke-width:3}
+header{color:#97dec9;font:bold 12px system-ui;letter-spacing:2px}h1{font-size:32px;margin:6px 0}p,small,footer{color:#b4c6c7}p{margin:5px 0 15px}small{display:block;font-size:13px}
+label{cursor:pointer}input{accent-color:var(--c,#98e4c9);width:16px;height:16px;vertical-align:middle}
+.row{display:grid;align-items:center;grid-template-columns:auto 1fr auto;gap:10px;padding:10px 4px;border-top:1px solid #29383c}
+.row:hover{background:#16252a}strong{color:var(--c)}b{font-size:13px;font-variant-numeric:tabular-nums}
+nav{display:flex;flex-wrap:wrap;gap:7px 14px;padding:12px 0;font-size:14px}
+a{color:#97dec9}footer{font-size:12px} .off{display:none}
+@media(max-width:740px){main{grid-template-columns:1fr;max-width:510px}section{display:contents}header,h1,.subtitle{order:-1}main{gap:6px}}
+</style>
+<main>
+<svg viewBox="330 40 480 960" role="img" aria-label="Proposed Oploo game zones over north-up aerial photography">
+<image href="Oploo-2026.jpg" width="1200" height="1200"/>
+<g class="buildings" fill="none" stroke="#92ffec" stroke-opacity=".72" stroke-width="1">
+@@buildings
+</g>
+<g fill-opacity=".26" stroke-width="2.5" stroke-linejoin="round">@@zones</g>
+<g class="tunnel" fill="none" stroke-linecap="round">
+<path d="M672 303 Q783 600 650 876" stroke="#081417" stroke-opacity=".65" stroke-width="6"/>
+<path d="M672 303 Q783 600 650 876" stroke="white" stroke-width="3" stroke-dasharray="6 10"/>
+</g>
+<g class="interiors" fill="#ffffda" fill-opacity=".53" stroke="#ffffea" stroke-width="2" fill-rule="evenodd">
+@@interiors
+<g fill="#ff8542" fill-opacity=".94">@@house</g></g>
+<g class="landmarks">
+<circle cx="629" cy="311" r="7"/><circle cx="486" cy="720" r="7"/><circle cx="649" cy="874" r="7"/>
+</g>
+@@labels
+<g class="z1" fill="#ffb24c" fill-opacity=".52" stroke="#ffe297" stroke-dasharray="3 2">
+<path d="M625 626 L662 626 662 655 609 655 609 645 625 645Z"/>
+</g>
+<g class="landmarks" fill="#fffbea" stroke="#0a141c" stroke-width="4" paint-order="stroke">
+<path d="M617 102H575 M480 260H432 M747 294V353 M648 640H680 M590 791H633 M628 864H594" stroke="#fffbea" stroke-width="2"/>
+<text x="570" y="108" text-anchor="end">Ons Moe</text>
+<text x="348" y="252">De Oude</text><text x="348" y="272">Heerlijkheid</text>
+<text x="705" y="370">Graveyard</text>
+<text x="684" y="646">Garden</text>
+<text x="638" y="796">Small bridge</text>
+<text x="590" y="870" text-anchor="end">Tôntje d’n Dwerg</text>
+<circle cx="747" cy="294" r="5"/><circle cx="590" cy="791" r="5"/><circle cx="628" cy="864" r="5"/>
+</g>
+<g fill="white" stroke="#081417" stroke-width="4" paint-order="stroke"><text x="350" y="129">↑ N</text><text x="350" y="957">50 m</text></g>
+<path d="M350 970h100" stroke="white" stroke-width="5"/>
+</svg>
+<section><header>CALL OF OPLOO ZOMBIES</header>
+<h1>Village centre</h1><p class="subtitle">240 × 480 m · Six proposed zones · Draft unlock prices</p>
+@@controls
+<nav>
+<label><input type="checkbox" checked data-layer="buildings"> Building outlines</label>
+<label><input type="checkbox" checked data-layer="landmarks"> Landmark labels</label>
+<label><input type="checkbox" checked data-layer="interiors"> Planned interiors</label>
+<label><input type="checkbox" checked data-layer="tunnel"> Fictional tunnel</label>
+</nav>
+<p>Orange marks House and its playable east garden. White footprints show other proposed interiors. The dashed line is an optional underground link between the church and watermill. Untinted areas are scenery.</p>
+<footer><a href="Oploo-village-2026.jpg">Wider village ↗</a> · PDOK 2026 aerial · Projected outlines from <a href="https://docs.3dbag.nl/en/copyright/">© 3DBAG by tudelft3d and 3DGI</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></footer>
+</section></main>
+<script>
+for(const box of document.querySelectorAll('[data-layer]')){
+ const sync=()=>document.querySelectorAll('.'+box.dataset.layer).forEach(item=>item.classList.toggle('off',!box.checked))
+ box.addEventListener('change',sync)
+ sync()
+}
+</script></html>
