@@ -1,5 +1,5 @@
 # Call of Oploo Zombies
-## Phase 0 • Art and world plan
+## Phase 2 • Street detail prototype
 
 Setup verified on 2026-12-15. Unity 6.7 LTS (6000.7.0f1) is installed with Windows x64 Mono player support. Use this editor for the first prototype. Windows IL2CPP support was not detected. The Game project contains the first single-player walk in Assets/Scenes/Oploo.unity. Multiplayer and interiors are pending.
 
@@ -29,7 +29,7 @@ The pilot covers RD New 188615,402000 to 188855,402480. Keep the original Unity 
 |---|---|
 | [PDOK 2026 RGB aerial](https://service.pdok.nl/hwh/luchtfotorgb/wms/v1_0?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=2026_orthoHR&STYLES=&CRS=EPSG:28992&BBOX=188450,401900,189050,402500&WIDTH=1200&HEIGHT=1200&FORMAT=image/jpeg) and [overview](https://service.pdok.nl/hwh/luchtfotorgb/wms/v1_0?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=2026_orthoHR&STYLES=&CRS=EPSG:28992&BBOX=187550,401000,189950,403400&WIDTH=2400&HEIGHT=2400&FORMAT=image/jpeg) | Saved north-up at 0.5 and 1 m per output pixel. Request finer crops for markings and garden edges. Check shadows and roof displacement before moving a footprint. |
 | [3DBAG](https://api.3dbag.nl/collections/pand/items?bbox=188450,401900,189050,402500&limit=50) | Use ground outlines and LoD 2.2 roofs. Check against current BAG for demolition and new construction. [© 3DBAG by tudelft3d and 3DGI](https://docs.3dbag.nl/en/copyright/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Overlay projects outlines to image coordinates. Carry credit into game. |
-| [PDOK BGT](https://www.pdok.nl/introductie/-/article/basisregistratie-grootschalige-topografie-bgt-) | Next import road surfaces, verges, footpaths, waterways and bridges. Check pavement edges at all named landmarks. |
+| [PDOK BGT](https://www.pdok.nl/introductie/-/article/basisregistratie-grootschalige-topografie-bgt-) | Imported current road surfaces, verges, footpaths, waterways and bridge sections. Check pavement edges at all named landmarks. |
 | [AHN](https://www.pdok.nl/ogc-webservices/-/article/actueel-hoogtebestand-nederland-ahn) | Use bare terrain for ground and surface heights for tree canopy checks. Inspect water gaps and bridge decks by hand. |
 | [Sentinel-2 catalogue](https://earth-search.aws.element84.com/v1/search?collections=sentinel-2-l2a&bbox=5.86,51.60,5.89,51.62&datetime=2025-06-01T00:00:00Z/2025-08-31T23:59:59Z&limit=10) | Summer scenes identified including S2C_31UFT_20250829_0_L2A. Screen cloud masks before using field colours or canopy extent. Imagery not inspected. Too coarse for individual homes. |
 | [Local photo history](https://parochiemmvdk.net/wp-content/uploads/2022/12/komplo_nummer_jubileum_2022_lr.pdf#page=22) | Check tower profile, brickwork and mill details against recent ground photos. Use as reference only. Keep private interiors fictional. |
