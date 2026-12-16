@@ -12,7 +12,7 @@ internal sealed class NightOverlay
     readonly List<Text> labels=new();
     readonly Font font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
     readonly Texture2D shade,grit;
-    readonly Texture2D scratch,stain;
+    readonly Texture2D scratch,stain,skull;
     int cards,lines;
 
     public NightOverlay(Camera camera)
@@ -38,6 +38,18 @@ internal sealed class NightOverlay
         scratch.wrapMode=TextureWrapMode.Clamp;
         scratch.Apply(false,true);
         stain=BloodInk();
+        skull=new Texture2D(96,96,TextureFormat.RGBA32,true){wrapMode=TextureWrapMode.Clamp};
+        for(int y=0;y<96;y++)
+        for(int x=0;x<96;x++)
+        {
+            float u=Mathf.Abs(x-47.5f),v=y-53;
+            bool bone=u*u+v*v<40*40 || u<31 && y>24 && y<50 || u<21 && y>5 && y<33;
+            bool socket=(u-17)*(u-17)+(v+5-u*.27f)*(v+5-u*.27f)<119;
+            bool nose=y>24 && y<39 && u<(39-y)*.47f;
+            bool teeth=y<16 && (u<1.6f || Mathf.Abs(u-10)<1.6f);
+            skull.SetPixel(x,y,bone && !socket && !nose && !teeth?Color.white:Color.clear);
+        }
+        skull.Apply(true,true);
     }
 
     RectTransform Layer(string name)
@@ -116,6 +128,12 @@ internal sealed class NightOverlay
         image.uvRect=new Rect(0,0,1,1);
         image.color=tint;
         image.rectTransform.localRotation=Quaternion.Euler(0,0,angle);
+    }
+
+    public void Kills(float x,float y,int count,Color tint)
+    {
+        Stamp(skull,x,y+2,29,29,0,tint);
+        Digits(x+37,y-1,count.ToString(),27,tint);
     }
 
     public void Tally(float x,float y,int round)

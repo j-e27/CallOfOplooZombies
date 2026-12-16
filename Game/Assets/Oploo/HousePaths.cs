@@ -3,7 +3,7 @@ using UnityEngine;
 // A breadth-first field shared by every walker. Only rebuild when the target changes cells.
 public sealed class HousePaths
 {
-    const int Width=392, Height=647, Count=Width*Height;
+    const int Width=370, Height=376, Count=Width*Height;
     const float Step=.4f;
     static readonly Vector3 Origin=new(-65,.08f,-81);
     readonly bool[] open=new bool[Count];
@@ -31,13 +31,13 @@ public sealed class HousePaths
         if(Mathf.Abs(p.z+12.6f)<.4f) return p.x>-.65f && p.x<2.65f;
         if(p.z> -12.6f)
         {
-            if(p.z<40) return p.x> -3.6f && p.x<9.6f;
-            if(p.z<117) return p.x> -3.6f && p.x<19.6f;
-            return p.z<174.6f && p.x>(p.z<140?6.4f:12.4f) && p.x<89.6f;
+            if(p.z<14) return p.x> -2.6f && p.x<6.6f;
+            if(p.z<26) return p.x> -2.6f && p.x<9.6f;
+            return p.z<62.6f && p.x>2.4f && p.x<76.6f;
         }
         if(Mathf.Abs(p.z+37.4f)<.4f) return p.x>-.65f && p.x<2.65f;
-        return Beyond(p)?p.x> -63.6f && p.x<5.6f && p.z> -79.6f:
-            p.x> -3.6f && p.x<45.6f && p.z< -13;
+        return Beyond(p)?p.x>(p.z< -48? -53.6f:-9.6f) && p.x<3.6f && p.z> -72.6f:
+            p.x> -2.6f && p.x<41.6f && p.z< -13;
     }
 
     public HousePaths()
@@ -48,15 +48,16 @@ public sealed class HousePaths
             if(i%Width==0 || i%Width==Width-1) continue;
             var p=Centre(i);
             if(!InBounds(p)) continue;
-            // The view is hidden when this grid is baked, so reserve the two chest footprints.
+            // The view is hidden when this grid is baked, so reserve the station footprints.
             bool chest=false;
-            for(int j=(int)NightWatch.Site.GardenBox;j<=(int)NightWatch.Site.GraveBox;j++)
+            for(int j=(int)NightWatch.Site.GardenBox;j<(int)NightWatch.Site.None;j++)
             {
                 var delta=p-NightWatch.Sites[j];
-                if(Mathf.Abs(delta.x)<.65f && Mathf.Abs(delta.z)<1.08f) chest=true;
+                bool side=j<=(int)NightWatch.Site.GraveBox;
+                if(Mathf.Abs(delta.x)<(side?.65f:1.08f) && Mathf.Abs(delta.z)<(side?1.08f:.68f)) chest=true;
             }
             if(chest) continue;
-            region[i]=(byte)(Beyond(p)?1:p.z< -12.6f?0:Mathf.Abs(p.x-65)<.46f && Mathf.Abs(p.z-158.5f)<1.65f?3:2);
+            region[i]=(byte)(Beyond(p)?1:p.z< -12.6f?0:Mathf.Abs(p.x-54)<.46f && Mathf.Abs(p.z-48.5f)<1.65f?3:2);
             open[i]=!Physics.CheckCapsule(p+Vector3.up*.39f,p+Vector3.up*1.39f,.31f,1);
         }
     }
@@ -87,7 +88,7 @@ public sealed class HousePaths
     static readonly Vector3 Landing=NightWatch.MillPoint(-4.15f,5.91f,0);
     public void Track(Vector3 p)
     {
-        if(p.y>.3f) p=p.z>100?ChurchFoot:Foot;
+        if(p.y>.3f) p=p.z>15?ChurchFoot:Foot;
         int goal=Closest(p);
         if(goal<0 || goal==target) return;
         target=goal;
@@ -116,14 +117,14 @@ public sealed class HousePaths
     static readonly Vector3 ChurchLanding=NightWatch.ChurchPoint(.36f,5.46f,-1.79f);
     public Vector3 Aim(Vector3 from,Vector3 player)
     {
-        bool church=from.y>.09f?from.z>100:player.z>100;
+        bool church=from.y>.09f?from.z>15:player.z>15;
         var foot=church?ChurchFoot:Foot;
         var top=church?ChurchTop:Top;
         var landing=church?ChurchLanding:Landing;
         float high=top.y-.06f;
         if(from.y>.09f || (player.y>.3f && (from-foot).sqrMagnitude<.045f))
         {
-            if(player.y<=.3f || church!=(player.z>100))
+            if(player.y<=.3f || church!=(player.z>15))
             {
                 if(from.y>high && (from-top).sqrMagnitude>.02f) return top;
                 return foot;
@@ -155,7 +156,7 @@ public sealed class HousePaths
     {
         var d=b-a;
         if(!InBounds(b)) return false;
-        if(!shortcut && (a.x<65)!=(b.x<65) && Mathf.Abs(a.z+d.z*(65-a.x)/d.x-158.5f)<1.65f) return false;
+        if(!shortcut && (a.x<54)!=(b.x<54) && Mathf.Abs(a.z+d.z*(54-a.x)/d.x-48.5f)<1.65f) return false;
         if((a.z< -12.6f)!=(b.z< -12.6f))
         {
             float x=a.x+d.x*(-12.6f-a.z)/d.z;

@@ -9,7 +9,7 @@ public sealed partial class WatchView
     readonly Hollow.Wardrobe wardrobe;
     readonly Transform actor;
     readonly List<Hollow> cast=new();
-    readonly Transform blaster;
+    readonly Transform blaster,slash;
     readonly GameObject flash;
     int shots;
     readonly AudioSource sound;
@@ -130,36 +130,24 @@ public sealed partial class WatchView
         }
         exits[0]=Edge(new(8.64f,.17f,-18.77f),new(.08f,.04f,1.54f));
         exits[1]=Edge(new(39.47f,.15f,-28.1f),new(2.35f,.04f,.09f));
-        Edge(new(-4,.13f,-25),new(.12f,.04f,25));
-        Edge(new(46,.13f,-25),new(.12f,.04f,25));
-        Edge(new(-2.5f,.13f,-37.4f),new(3,.04f,.12f));
-        Edge(new(24.5f,.13f,-37.4f),new(43,.04f,.12f));
-        Edge(new(-34,.13f,-37.4f),new(60,.04f,.12f));
-        Edge(new(-64,.13f,-59),new(.12f,.04f,44));
-        Edge(new(6,.13f,-59),new(.12f,.04f,44));
-        Edge(new(-29,.13f,-80),new(70,.04f,.12f));
         BuildMill(Paint("403C36"),Paint("D0B06C"),Paint("62FFE3",true),amber);
-        Edge(new(-2.5f,.13f,-12.6f),new(3,.04f,.12f));
-        Edge(new(24.5f,.13f,-12.6f),new(43,.04f,.12f));
-        void Border(float a,float b,float c,float d)
-            =>Edge(new((a+c)/2,.13f,(b+d)/2),new(Mathf.Abs(a-c)+.12f,.04f,Mathf.Abs(d-b)+.12f));
-        Border(-4,-12.6f,-4,117);
-        Border(10,-12.6f,10,40);
-        Border(10,40,20,40);
-        Border(20,40,20,117);
-        Border(-4,117,6,117);
-        Border(6,117,6,140);
-        Border(6,140,12,140);
-        Border(12,140,12,175);
-        Border(12,175,90,175);
-        Border(90,117,90,175);
-        Border(20,117,90,117);
+        Cordons(Paint("827D72"),Paint("333942"),Paint("FF6620",true),Paint("928465"),Paint("345566"));
         BuildChurch(Paint("342C29"),Paint("AD8550"),amber,Paint("74FFE4",true));
         BuildSites(Paint("6C4126"),Paint("203933"),Paint("A52F21"),Paint("EFD8A4",true),amber);
+        BuildRewards(Paint("19242A"),Paint("CBFFE1",true),new[]{Paint("EF5621"),Paint("D19D41"),Paint("20806B")});
         blaster=new GameObject("Starter").transform;
         blaster.SetParent(player.view.transform,false);
         blaster.localScale=Vector3.one*.36f;
         DressStarter(blaster,source);
+        slash=new GameObject("Melee").transform;
+        slash.SetParent(player.view.transform,false);
+        slash.gameObject.SetActive(false);
+        var steel=Paint("B7C7CA");
+        Shape(slash,"Sleeve",new(0,-.055f,-.062f),new(.067f,.082f,.19f),boots,PrimitiveType.Sphere);
+        Shape(slash,"Glove",Vector3.zero,new(.069f,.079f,.081f),boots,PrimitiveType.Sphere);
+        Shape(slash,"Trim",new(0,.039f,0),new(.016f,.008f,.061f),trim);
+        Shape(slash,"Blade",new(0,.095f,.004f),new(.006f,.111f,.032f),steel);
+        Shape(slash,"Tip",new(0,.151f,.011f),new(.006f,.052f,.018f),steel).localRotation=Quaternion.Euler(18,0,0);
         BuildGear(Paint("22242B"),Paint("855133"),Paint("CDA866"),new[]{amber,Paint("44D9FF",true),Paint("FF5620",true),Paint("FFE070",true),Paint("C181FF",true)});
         flash=Shape(blaster,"Spark",new(0,.026f,.24f),Vector3.one*.059f,amber,PrimitiveType.Sphere).gameObject;
         Hide();
@@ -247,6 +235,7 @@ public sealed partial class WatchView
         if(portrait!=null) portrait.body.gameObject.SetActive(false);
         root.gameObject.SetActive(false);
         blaster.gameObject.SetActive(false);
+        slash.gameObject.SetActive(false);
         shots=cleared=0;
         previousHurt=lastReload=voiceTimer=movement=phase=0;
         lastPosition=actor.position;
@@ -256,7 +245,14 @@ public sealed partial class WatchView
     public void Draw(NightWatch state,float aim=0)
     {
         root.gameObject.SetActive(true);
+        for(int i=0;i<signals.Count;i++)
+        {
+            var lamp=signals[i];
+            lamp.enabled=(lamp.transform.position-actor.position).sqrMagnitude<225;
+            if(lamp.enabled) lamp.intensity=Mathf.Sin(Time.time*5+i)>.54f?6:.35f;
+        }
         DrawSites(state);
+        DrawRewards(state);
         var door=new Vector3(9.16f,0,-19.51f);
         DoorVisitor=Vector3.zero;
         NightWatch.Walker closest=null;
@@ -307,6 +303,16 @@ public sealed partial class WatchView
         float bob=movement*(1-aim);
         var sway=new Vector3(.012f*Mathf.Sin(phase),.009f*Mathf.Sin(2*phase),0)*bob;
         var resting=Vector3.Lerp(new(.177f,-.151f,.516f),new(0,-.081f,.568f),aim);
+        slash.gameObject.SetActive(state.MeleeTime>0);
+        if(state.MeleeTime>0)
+        {
+            float t=1-state.MeleeTime/.52f;
+            float sweep=Mathf.SmoothStep(0,1,Mathf.Min(1,t*1.65f));
+            float rise=Mathf.Sin(Mathf.PI*Mathf.Pow(t,.65f));
+            slash.localPosition=new(.21f-.35f*sweep,-.32f+.224f*rise,.18f+.13f*rise);
+            slash.localRotation=Quaternion.Euler(48,58,18+72*sweep);
+            resting.y-=.53f*rise;
+        }
         blaster.localPosition=(resting+sway+new Vector3(-.06f*dip,-.16f*dip,-.055f*kick*kick))*.36f;
         blaster.localRotation=Quaternion.Euler(-8*kick*kick+26*dip,-10*(1-aim),32*dip);
         flash.SetActive(kick>.7f);

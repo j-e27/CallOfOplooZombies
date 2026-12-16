@@ -195,12 +195,13 @@ public partial class VillageWalk
         {
             for(int i=First[tab];i<Last[tab];i++)
             {
-                float row=y+166+(i-First[tab])*55;
-                if((i-First[tab])%2==0) Fill(x,row,932,54,Ink);
-                bool over=Hot(Item.Binding,x,row,932,54,i);
-                if(listening==i) Fill(x,row,932,54,new Color(.51f,.17f,.035f,.88f));
-                Caption(x+24,row,460,54,Names[i],21,over?Color.white:Mist);
-                Caption(x+534,row,368,54,listening==i?"Press a key or mouse button":KeyName((Bind)i),20,Gold,true);
+                float row=y+157+(i-First[tab])*(tab==2?47:55);
+                float height=tab==2?46:54;
+                if((i-First[tab])%2==0) Fill(x,row,932,height,Ink);
+                bool over=Hot(Item.Binding,x,row,932,height,i);
+                if(listening==i) Fill(x,row,932,height,new Color(.51f,.17f,.035f,.88f));
+                Caption(x+24,row,460,height,Names[i],21,over?Color.white:Mist);
+                Caption(x+534,row,368,height,listening==i?"Press a key or mouse button":KeyName((Bind)i),20,Gold,true);
             }
             if(tab==3) Caption(x+24,y+350,900,44,"Fixed   /   Esc  Pause     Tab  Menu     F10  Quit",17,Mist);
             if(tab==2) Caption(x+24,y+439,900,29,"Mouse wheel   Swap weapon       R   Retry after defeat",17,Mist);

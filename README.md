@@ -4,7 +4,19 @@ Open [Oploo-map.html](Oploo-map.html) locally to explore the six proposed zones.
 
 Run `python survey.py` from the repository root to regenerate the map from the saved 3DBAG survey pages and survey-template.html. This also exports the same boundaries to Game/Assets/Oploo/ZonePlan.json for the scene generator. No network access or packages required. The aerial images must stay next to the generated HTML.
 
-## Phase 4 - Grotestraat, De Korenbloem and Sint Matthias
+## Oploo quarantine
+
+Survival cuts a 110 m stretch of Grotestraat and shifts the northern district 11 m west to line up the road. Concrete cordons, fencing and warning lamps narrow the routes. Sandbags hold back floodwater at the windmill. The map stitches two survey strips together for survival. Free exploration keeps the original village layout.
+
+The first wave starts immediately at night. Clearing a wave gives five seconds of daylight. All actions remain available. The next tally blinks three times and night returns as the wave begins. Damage interrupts recovery. After four seconds without a hit, regeneration restores a full health bar in 1.5 seconds or less. The full bar holds for a second and fades over 0.75 seconds.
+
+| Machine | Location | Points | Run-long effect |
+|---|---|---:|---|
+| Oploo Oranje | Garden | 500 | 20% faster sprint |
+| Molen Mout | Windmill approach | 750 | Half reload time |
+| Matthias Mint | Church forecourt | 1,100 | Recovery begins after two seconds |
+
+Walk over a glowing zombie drop within 18 seconds to collect it. Insta-Kill lasts 25 seconds and Double Points lasts 30 seconds. Nuke clears active zombies and grants 400 points. Max Ammo refills both slots.
 
 The title screen shows a live walker outside Sint Matthias. Survival uses a shared articulated mesh, three weathered coat finishes and a custom dark-metal starter model based on the provided reference. Dusk adds mist, worn limewash and subdued street colours. Use T in exploration to compare the two lighting treatments.
 
@@ -18,7 +30,9 @@ For side-by-side builds set OPLOO_BUILD_DIR to the absolute path of Build/Surviv
 
 Windows starts in borderless fullscreen at desktop resolution. **F11** switches between fullscreen and a resizable window.
 
-Hold **right mouse** for ADS in survival and release to return to the normal view. Under **K → Look**, drag the single sensitivity slider for both horizontal and vertical movement. The slider saves on release.
+During survival, tap **V** for melee. Rebind it under **Settings → Survival**. A swing hits one nearby zombie and has a 0.52 second cooldown. Regular kills earn 80 points, headshots deal double damage and earn 110 on a kill, and melee kills earn 130. Double Points doubles each payout. Nonlethal hits earn 10.
+
+Hold **right mouse** for ADS in survival and release to return to the normal view. Under **K → Look**, drag the single sensitivity slider for both horizontal and vertical movement. The slider saves on release. The zoom blends both axes to the selected weapon's ADS percentage. Weapon names appear for 2.5 seconds on switch, including the fade. The skull in the pause menu shows kills this run.
 
 **C** opens Custom Match. Choose round 1, 3, 5 or 10 with left and right, then press Enter. Retry keeps that round. Quick start from the main menu always opens round 1. **K** opens Settings. Look adjusts sensitivity and Display switches window mode. Click an action under Movement, Survival or Interface, then press a key or mouse button to save it. Esc cancels a binding. Open Settings from pause to make changes during a run. Back returns to pause and Resume continues the same round.
 
@@ -45,14 +59,15 @@ The church interior, gallery, graveyard layout and mill utility room are fiction
 
 Press **F** at a glowing silhouette. The first purchase fills your second slot. Further purchases replace the selected weapon. Press **Q** or scroll to swap. Rebind Q under Settings → Survival. Revisiting a wall for an owned weapon refills its reserve for half price, even when stowed.
 
-| Weapon | Location | Points | Action |
-|---|---|---:|---|
-| Spark | House living room, kitchen partition | 500 | Rapid, hold |
-| Cinder | De Korenbloem, above the workbench | 900 | Heavy, tap |
-| Vespers | Sint Matthias, left wall past the tower | 1,200 | Medium, tap |
-| Eclipse | Random boxes only | — | Rapid, hold |
+| Weapon | Location | Points | Action | ADS |
+|---|---|---:|---|---:|
+| OP-12 | Equipped at spawn | Free | Tap | 78% |
+| Spark S24 | House living room, kitchen partition | 500 | Rapid, hold | 72% |
+| Cinder C8 | De Korenbloem, above the workbench | 900 | Heavy, tap | 65% |
+| Vespers V15 | Sint Matthias, left wall past the tower | 1,200 | Medium, tap | 55% |
+| Eclipse X30 | Random box only | — | Rapid, hold | 62% |
 
-Look for purple seams and twin question marks outside the kitchen and along the east graveyard fence. Press **F** to spend 950 points on a random weapon you don't carry. Press **F** again within ten seconds of the reveal to take it. Passing on a roll costs the same. Both boxes share one offer. The picnic table still sells temporary bonuses.
+Follow the blue beam or the **?** on the map. The weapon box starts in the garden and moves after 3–5 rolls when another location is unlocked. Possible stops include Grotestraat, the graveyard and De Korenbloem. Press **F** to spend 950 points on a random weapon you don't carry. Press **F** again within ten seconds of the reveal to take it. Passing costs the same. The picnic table still sells temporary bonuses.
 
 Red tally marks track the first ten rounds, then a number takes over. The blue score sits above the loaded and reserve counts. Both weapons refill each wave. Partial reloads spend only the amount transferred. Emptying both counts starts a five-second emergency supply timer followed by a single reload. The health bar appears after damage.
 

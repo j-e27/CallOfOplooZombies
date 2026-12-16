@@ -38,7 +38,11 @@ public sealed class VillageMap : MonoBehaviour
     RectTransform pointer;
     Text[] distances,status;
     Text guidance;
-    RectTransform checkpoint,north;
+    RectTransform checkpoint,north,plan,boxPin;
+    Text boxCaption;
+    bool compact;
+    static Vector2 LocalPin(float x,float z)=>new(207+3.32f*x,348-3.32f*z);
+    static readonly Vector2[] Centres={new(14,-18.5f),new(2,1),new(-42.35f,-58.1f),new(18.9f,33.02f)};
     int[] metres;
     RectTransform current;
     Texture2D tint;
@@ -71,6 +75,15 @@ public sealed class VillageMap : MonoBehaviour
         if(!overlay && visible) Build();
         if(overlay) overlay.SetActive(visible);
         if(!visible) return;
+        compact=run!=null;
+        plan.gameObject.SetActive(compact);
+        if(compact)
+        {
+            var box=NightWatch.Sites[(int)run.ActiveBox];
+            var pin=LocalPin(box.x,box.z);
+            boxPin.anchoredPosition=new(pin.x,-pin.y);
+            boxCaption.text="WEAPON BOX   /   "+run.BoxName.ToUpperInvariant();
+        }
         Locate();
         for(int i=0;i<zones.Length;i++)
         {
@@ -88,22 +101,23 @@ public sealed class VillageMap : MonoBehaviour
         north.gameObject.SetActive(run!=null && run.StreetOpen && !run.ChurchOpen);
         guidance.text=run==null?"Straight-line distances to the pins":
             !run.StreetOpen?"Open the front door or garden gate":
-            !run.MillOpen?"Amber marks unopened gates":
+            !run.MillOpen?"South gate   /   De Korenbloem":
             !run.Powered?"Find the switch inside the windmill":!run.ChurchOpen?"North gate   /   Sint Matthias":run.Ward?"Sanctuary active":"Churchyard exits   /   North + south";
     }
 
     public void Locate()
     {
         var pos=transform.position;
-        var px=Pixel(pos.x,pos.z);
+        var px=compact?LocalPin(pos.x,pos.z):Pixel(pos.x,pos.z);
         pointer.anchoredPosition=new Vector2(px.x,-px.y);
         pointer.localRotation=Quaternion.Euler(0,0,-transform.eulerAngles.y);
-        int index=Array.IndexOf(zones,At(pos));
+        int index=compact?(pos.z>26?3:pos.z< -37.4f?2:pos.z< -12.6f && pos.x>8 && pos.z> -28?0:1):Array.IndexOf(zones,At(pos));
         current.gameObject.SetActive(index>=0);
         if(index>=0) current.anchoredPosition=new Vector2(535,-218-index*70);
         for(int i=0;i<zones.Length;i++)
         {
-            int m=Mathf.RoundToInt(zones[i].Distance(pos));
+            if(compact && i>=4){distances[i].text="";metres[i]=-1;continue;}
+            int m=Mathf.RoundToInt(compact?Vector2.Distance(Centres[i],new(pos.x,pos.z)):zones[i].Distance(pos));
             if(m==metres[i]) continue;
             metres[i]=m;
             distances[i].text=m+" m";
@@ -256,6 +270,46 @@ public sealed class VillageMap : MonoBehaviour
         Label(panel,"Close map",722,694,205,52,21,Color.white,bold:true);
         Label(panel,"PDOK 2026 aerial and street survey",544,774,400,24,16,muted);
         Label(panel,"© 3DBAG by tudelft3d and 3DGI  /  CC BY 4.0",544,800,410,24,16,muted);
+        plan=Card(map,0,0,480,800,new Color(.047f,.076f,.09f)).rectTransform;
+        Label(plan,"QUARANTINE   /   NORTH UP",22,12,440,48,21,amber,bold:true);
+        // Two unscaled survey strips meet at the shortened street.
+        void Strip(float top,float bottom,float dx,float dz)
+        {
+            var layer=Card(plan,0,LocalPin(0,top).y,480,(top-bottom)*3.32f,new Color(.66f,.69f,.72f));
+            layer.texture=aerial;
+            layer.uvRect=new Rect((285-207/3.32f+dx)/600,(300+bottom+dz)/600,480/3.32f/600,(top-bottom)/600);
+        }
+        Strip(81,-3,11,110);Strip(-3,-93,0,0);
+        void Sector(float x,float z,float w,float h,int zone)
+        {
+            var a=LocalPin(x,z);
+            ColorUtility.TryParseHtmlString(zones[zone].colour,out var colour);
+            colour.a=.39f;
+            Card(plan,a.x,a.y,w*3.32f,h*3.32f,colour);
+        }
+        Sector(-3,-12.6f,45,24.8f,1);
+        Sector(9,-13,33,15,0);
+        Sector(-3,26,10,38.6f,1);Sector(7,26,3,12,1);
+        Sector(-54,-48,58,25,2);Sector(-10,-37.4f,14,10.6f,2);
+        Sector(2,63,75,37,3);
+        for(int i=0;i<4;i++)
+        {
+            var p=LocalPin(Centres[i].x,Centres[i].y);
+            ColorUtility.TryParseHtmlString(zones[i].colour,out var colour);
+            Card(plan,p.x-14,p.y-14,28,28,colour);
+            Label(plan,(i+1).ToString(),p.x-14,p.y-14,28,28,18,ink,TextAnchor.MiddleCenter,true);
+        }
+        for(int i=(int)NightWatch.Site.Oranje;i< (int)NightWatch.Site.None;i++)
+        {
+            var p=LocalPin(NightWatch.Sites[i].x,NightWatch.Sites[i].z);
+            Label(plan,"+",p.x-13,p.y-16,26,32,28,new Color(.58f,1,.72f),TextAnchor.MiddleCenter,true);
+        }
+        boxPin=Rect(plan,"Weapon box",0,0,0,0);
+        Card(boxPin,-11,-11,22,22,new Color(.27f,.61f,1));
+        Label(boxPin,"?",-11,-11,22,22,17,Color.white,TextAnchor.MiddleCenter,true);
+        boxCaption=Label(plan,"",22,674,445,38,19,new Color(.47f,.79f,1),bold:true);
+        Label(plan,"+   PERK MACHINE",22,718,400,34,17,new Color(.58f,1,.72f),bold:true);
+        Label(plan,"Tinted areas mark the survival perimeter.",22,752,448,32,16,muted);
         pointer=Rect(map,"Your position",0,0,0,0);
         foreach(float side in new[]{-1f,1f})
             Line(pointer,new Vector2(0,-12),new Vector2(side*10,10),11,ink);

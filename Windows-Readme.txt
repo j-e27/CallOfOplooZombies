@@ -1,5 +1,5 @@
 CALL OF OPLOO ZOMBIES
-House to Sint Matthias  /  Windows solo prototype
+Oploo quarantine  /  Windows solo prototype
 
 Extract the entire ZIP into one folder. Open Call of Oploo Zombies.exe
 and keep its data folder, Mono runtime and DLL files alongside it.
@@ -8,14 +8,31 @@ The game starts in borderless fullscreen. Press F11 to use a resizable
 window, then drag its edges or maximize it. F11 restores fullscreen.
 
 Enter starts endless first-person rounds in House and its garden.
-Tap for the starter, Cinder and Vespers. Hold for Spark or Eclipse. A hit earns
+Tap for OP-12, Cinder and Vespers. Hold for Spark or Eclipse. A hit earns
 10 points, with a bonus for clearing a zombie. Watch the ammo counter.
 Both slots refill each round. The starter gets 12/48. Reloading takes
 1.35 seconds and starts automatically when empty. If both counts
 reach zero, a five-second countdown grants one emergency refill.
 Move out of reach when a zombie draws back for a swipe.
-Each break restores up to 30 health. New arrivals can appear inside
+Rounds start immediately at night. The five-second daylight break
+keeps every action available. The round tally blinks three times.
+The skull on the pause screen counts kills this run.
+After four seconds without damage, health refills in up to 1.5 seconds.
+The health bar fades after recovery. New arrivals can appear inside
 the living room from round four.
+
+Grotestraat is 110 metres shorter in survival. Follow warning lights
+and fencing toward the church or the sandbags at the flooded mill.
+Free exploration retains the original distances.
+
+Use F to buy perks for the rest of the run.
+Oploo Oranje    Garden          500    Sprint 20% faster
+Molen Mout      Mill approach   750    Halve reload time
+Matthias Mint   Church        1,100    Start healing after two seconds
+
+Collect glowing drops within 18 seconds. Insta-Kill lasts 25 seconds,
+Double Points lasts 30 seconds, Max Ammo refills both slots and Nuke
+clears active zombies for 400 points.
 
 Face a nearby station and use F (Settings > Survival > Interact).
 Tap F at the front door or garden gate to repair one board for +10.
@@ -27,8 +44,9 @@ Press F at a glowing wall silhouette for Spark in House (500), Cinder
 in the mill (900) or Vespers in the church (1,200). A repeat purchase
 refills that weapon's reserve for half price, even when stowed.
 Press Q or scroll to swap. Once both slots are full, a new weapon replaces
-the selected one. Look for boxes marked ?? outside the kitchen and
-at the east graveyard fence. Press F to roll for 950 points, then F
+the selected one. Follow the blue sky beam or the ? on the map.
+The weapon box starts in the garden and moves after 3 to 5 rolls
+when another area is open. Press F to roll for 950 points, then F
 again within ten seconds of the reveal to claim it. No refunds.
 Boxes exclude weapons you carry and can also award Eclipse.
 After opening the street, press M to find the southern checkpoint.
@@ -50,6 +68,8 @@ C opens Custom Match. Use left and right to pick the starting round,
 then Enter to begin. Retry keeps your chosen round.
 K opens Settings. Left and right change tabs. Under Look, drag the
 sensitivity slider or use Up and Down. One value controls both axes.
+ADS smoothly reduces both axes to a percentage of that value.
+OP-12 78%, Spark S24 72%, Cinder C8 65%, Vespers V15 55%, Eclipse X30 62%.
 Press R on the Look tab to reset sensitivity.
 Display switches between fullscreen and windowed mode.
 From pause click Settings. Click an action, then
@@ -62,11 +82,14 @@ WASD        Walk
 Left Shift  Sprint
 Mouse       Look around
 Left click  Fire in survival
+V           Melee in survival. Rebind under Settings > Survival.
+            Kills pay 80 points, headshots 110 and melee 130.
+            Headshots deal double damage. Double Points doubles payouts.
 Right click Hold to aim down sights in survival, release to return
 
 M           Open or close the village map and pause survival
 H           Hide or show labels during free exploration
-T           Switch between daylight and dusk
+T           Switch between daylight and dusk in exploration
 R           Reload, retry after defeat, or reset position in free walk
 F           Interact with a nearby station
 Esc         Pause or resume in either mode
