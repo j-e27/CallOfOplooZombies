@@ -129,21 +129,22 @@ internal sealed class Aftermath
         ash.normals=System.Array.ConvertAll(corners,_=>Vector3.up);
     }
 
+    public float Dusk {get;set;}=1;
     public void Show(bool visible)=>root.SetActive(visible);
 
     public void Animate(Transform view,float time)
     {
         if(!root.activeSelf) return;
-        weather.Animate(time);
+        weather.Animate(time,Dusk);
         for(int i=0;i<pools.Length;i++)
-            pools[i].intensity=(i==0?1.7f:5)*(.76f+.12f*Mathf.Sin(7*time+i)+.09f*Mathf.Sin(18*time+i));
+            pools[i].intensity=Dusk*(i==0?1.7f:5)*(.76f+.12f*Mathf.Sin(7*time+i)+.09f*Mathf.Sin(18*time+i));
         var right=view.right;
         var up=view.up;
         for(int i=0;i<Count;i++)
         {
             var seed=seeds[i];
             float phase=Mathf.Repeat(seed.y+time*(.055f+.026f*seed.x),1);
-            float size=(.006f+.004f*seed.z)*Mathf.Sin(phase*Mathf.PI);
+            float size=Dusk*(.006f+.004f*seed.z)*Mathf.Sin(phase*Mathf.PI);
             var centre=view.position;
             float region=i<120?4:12;
             centre.x+=Mathf.Repeat(seed.x*region-centre.x+time*.32f+region,2*region)-region;

@@ -130,10 +130,10 @@ internal sealed class NightOverlay
         image.rectTransform.localRotation=Quaternion.Euler(0,0,angle);
     }
 
-    public void Kills(float x,float y,int count,Color tint)
+    public void Kills(float x,float y,int count,int points,Color tint)
     {
         Stamp(skull,x,y+2,29,29,0,tint);
-        Digits(x+37,y-1,count.ToString(),27,tint);
+        Label(x+37,y,510,34,$"{count}     /     {points} points",22,tint,false);
     }
 
     public void Tally(float x,float y,int round)

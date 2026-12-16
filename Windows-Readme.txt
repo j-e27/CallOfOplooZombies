@@ -16,8 +16,10 @@ reach zero, a five-second countdown grants one emergency refill.
 Move out of reach when a zombie draws back for a swipe.
 From round 2, watch the striped garden barrier and open kitchen window.
 Runners join the walkers in round 3 and become more common each round.
-Rounds start immediately at night. The five-second daylight break
-keeps every action available. The round tally blinks three times.
+The first round starts at night. Daylight fades in over 0.65 seconds
+at the start of each five-second break. All actions remain available.
+The tally blinks three times. Night returns over the first three
+seconds of the next round.
 The skull on the pause screen counts kills this run.
 After four seconds without damage, health refills in up to 1.5 seconds.
 The health bar fades after recovery. New arrivals can appear inside
@@ -37,8 +39,8 @@ Double Points lasts 30 seconds, Max Ammo refills both slots and Nuke
 clears active zombies for 400 points.
 
 Face a nearby station and use F (Settings > Survival > Interact).
-Tap F at the front door or garden gate to repair one board for +10.
-Hold F at either exit to open both ends of the street loop for 750.
+Tap B at the front door or garden gate to repair one board for +10.
+Press F at either exit to open both ends of the street loop for 750.
 Opening the street removes the barricades for the rest of the run.
 The red wall cabinet raises health to 150 for 400 points.
 The garden picnic crate gives a random 30-second bonus for 250.
@@ -52,14 +54,14 @@ when another area is open. Press F to roll for 950 points, then F
 again within ten seconds of the reveal to claim it. No refunds.
 Boxes exclude weapons you carry and can also award Eclipse.
 After opening the street, press M to find the southern checkpoint.
-Hold F at the striped gate to unlock De Korenbloem for 1,000 points.
+Press F at the striped gate to unlock De Korenbloem for 1,000 points.
 Follow the amber lamps and enter the green doorway at ground level.
 Press F inside to restore power. The field kit now grants 200 maximum
 health and new crate bonuses last 60 seconds.
-The north gate on Grotestraat costs 1,500 points. Hold F to open it.
+The north gate on Grotestraat costs 1,500 points. Press F to open it.
 Follow the road to Sint Matthias. Zombies can follow you up the
 gallery stairs. Pass left of the altar to reach the rear gate.
-Hold F for the 350-point shortcut into the graveyard, or walk around
+Press F for the 350-point shortcut into the graveyard, or walk around
 to either free opening in the north and south fences.
 With power on, press F at the northeast shrine to buy Sanctuary
 for 300 points. It restores full health once after a lethal hit.
@@ -84,6 +86,8 @@ WASD        Walk
 Left Shift  Sprint
 Mouse       Look around
 Left click  Fire in survival
+F           Interact or unlock a door immediately
+B           Repair one board
 V           Melee in survival. Rebind under Settings > Survival.
             Kills pay 80 points, headshots 110 and melee 130.
             Headshots deal double damage. Double Points doubles payouts.

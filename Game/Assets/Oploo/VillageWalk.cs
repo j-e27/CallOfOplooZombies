@@ -29,7 +29,7 @@ public partial class VillageWalk : MonoBehaviour
         aftermath=new Aftermath(GetComponentInChildren<Renderer>().sharedMaterial,view);
         watchView=new WatchView(this);
         avatar=GetComponentsInChildren<Renderer>();
-        lamps=FindObjectsByType<Light>();
+        lamps=System.Array.FindAll(FindObjectsByType<Light>(),lamp=>lamp.name=="Porch light");
         start = transform.position;
         QualitySettings.vSyncCount = 0;
         Application.targetFrameRate = 144;
@@ -114,8 +114,21 @@ public partial class VillageWalk : MonoBehaviour
         void Relocate(Vector3 pos,Quaternion rotation)
         {
             body.enabled=false;
+            fallSpeed=0;
             transform.SetPositionAndRotation(pos,rotation);
             body.enabled=true;
+        }
+        foreach(int hz in new[]{30,60,144})
+        {
+            Relocate(new Vector3(36,5.08f,-18.5f),Quaternion.identity);
+            float dt=1f/hz;
+            for(int i=0;i<hz/2;i++) Walk(Vector3.zero,false,dt);
+            float halfway=transform.position.y;
+            int ticks=hz/2;
+            while(!body.isGrounded && ticks<hz*2){Walk(Vector3.zero,false,dt);ticks++;}
+            Debug.Log($"Drop {hz}Hz y(0.5s)={halfway:F2} landed={ticks*dt:F3}s y={transform.position.y:F2}");
+            passed &= Mathf.Abs(halfway-3.205f)<.09f && ticks*dt>.78f && ticks*dt<.88f &&
+                body.isGrounded && fallSpeed==0 && Mathf.Abs(transform.position.y)<.2f;
         }
         var mill=new Vector3(-42.35f,0,-58.1f);
         var stairs=Quaternion.Euler(0,-71,0);
@@ -206,23 +219,43 @@ public partial class VillageWalk : MonoBehaviour
         return visible;
     }
 
+    const float DawnSeconds=.65f, DuskSeconds=3f;
+    float nightProgress;
+
+    // Mode switches and the exploration toggle still set the light immediately.
     void SetLight(bool evening)
     {
-        sunset = evening;
+        sunset=evening;
         finish.Set(evening);
         aftermath.Show(evening);
-        RenderSettings.fogStartDistance=evening?4:95;
-        RenderSettings.fogEndDistance=evening?94:320;
-        foreach(var lamp in lamps)
-            if(lamp.name=="Porch light") lamp.intensity=evening?2.45f:0;
-        sun.transform.rotation = Quaternion.Euler(evening ? 8 : 52, -40, 0);
-        sun.color = evening ? new Color(1,.55f,.29f) : new Color(1,.95f,.86f);
-        sun.intensity = evening ? 1.05f : 1.62f;
-        Shader.SetGlobalFloat("_OplooDusk",evening?1:0);
-        RenderSettings.fogColor = view.backgroundColor = evening ? new Color(.245f,.307f,.394f) : new Color(.8f,.87f,.93f);
-        RenderSettings.ambientSkyColor = evening ? new Color(.43f,.52f,.67f) : new Color(.78f,.82f,.9f);
-        RenderSettings.ambientEquatorColor = evening ? new Color(.37f,.41f,.51f) : new Color(.69f,.72f,.76f);
-        RenderSettings.ambientGroundColor = evening ? new Color(.18f,.17f,.17f) : new Color(.52f,.47f,.44f);
+        nightProgress=evening?1:0;
+        ApplyLight(nightProgress);
+    }
+
+    void FadeRoundLight(float dt)
+    {
+        if(paused || watch.Finished) return;
+        sunset=watch.State!=NightWatch.Phase.Break;
+        float next=Mathf.MoveTowards(nightProgress,sunset?1:0,dt/(sunset?DuskSeconds:DawnSeconds));
+        if(next==nightProgress) return;
+        nightProgress=next;
+        ApplyLight(Mathf.SmoothStep(0,1,next));
+    }
+
+    void ApplyLight(float dusk)
+    {
+        aftermath.Dusk=dusk;
+        RenderSettings.fogStartDistance=Mathf.Lerp(95,4,dusk);
+        RenderSettings.fogEndDistance=Mathf.Lerp(320,94,dusk);
+        foreach(var lamp in lamps) lamp.intensity=2.45f*dusk;
+        sun.transform.rotation=Quaternion.Euler(Mathf.Lerp(52,8,dusk),-40,0);
+        sun.color=Color.Lerp(new(1,.95f,.86f),new(1,.55f,.29f),dusk);
+        sun.intensity=Mathf.Lerp(1.62f,1.05f,dusk);
+        Shader.SetGlobalFloat("_OplooDusk",dusk);
+        RenderSettings.fogColor=view.backgroundColor=Color.Lerp(new(.8f,.87f,.93f),new(.245f,.307f,.394f),dusk);
+        RenderSettings.ambientSkyColor=Color.Lerp(new(.78f,.82f,.9f),new(.43f,.52f,.67f),dusk);
+        RenderSettings.ambientEquatorColor=Color.Lerp(new(.69f,.72f,.76f),new(.37f,.41f,.51f),dusk);
+        RenderSettings.ambientGroundColor=Color.Lerp(new(.52f,.47f,.44f),new(.18f,.17f,.17f),dusk);
     }
 
     void Update()
@@ -270,10 +303,24 @@ public partial class VillageWalk : MonoBehaviour
         Move(step,input.magnitude,dt);
     }
 
+    // Metres per second. Ground adhesion is separate from free fall.
+    const float Gravity=15f, TerminalSpeed=45f;
+    float fallSpeed;
+
     void Move(Vector3 step,float motion,float dt)
     {
-        float drop=Mathf.Max(2*dt,step.magnitude*1.1f);
-        body.Move(step + Vector3.down * drop);
+        float next=Mathf.Min(TerminalSpeed,fallSpeed+Gravity*dt);
+        float drop=(fallSpeed+next)*.5f*dt;
+        if(body.isGrounded)
+        {
+            // Follow downward ramps without carrying sprint speed over a ledge.
+            drop=Mathf.Max(drop,2*dt);
+            float snap=Mathf.Min(body.stepOffset,step.magnitude*1.1f);
+            if(snap>drop && Physics.Raycast(transform.position+step+Vector3.up*.1f,Vector3.down,snap+.15f,1,QueryTriggerInteraction.Ignore))
+                drop=snap;
+        }
+        var flags=body.Move(step+Vector3.down*drop);
+        fallSpeed=(flags & CollisionFlags.Below)!=0?0:next;
         stride += step.magnitude * 2.4f;
         for(int i=0;i<limbs.Length;i++)
             limbs[i].localRotation = Quaternion.Euler((i==0 || i==3 ? 1 : -1)*Mathf.Sin(stride)*motion*29,0,0);
@@ -294,11 +341,6 @@ public partial class VillageWalk : MonoBehaviour
     bool menuPreview;
     void LateUpdate()
     {
-        if(mode==Mode.Survive && watch!=null)
-        {
-            bool night=watch.State!=NightWatch.Phase.Break;
-            if(night!=sunset) SetLight(night);
-        }
         if(mode==Mode.Menu && (enabled || menuPreview))
         {
             view.transform.position=new Vector3(-1,1.44f,138);

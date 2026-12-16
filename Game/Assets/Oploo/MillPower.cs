@@ -130,7 +130,7 @@ public partial class VillageWalk
         bool UseHere(NightWatch.Site site)
         {
             var dir=(NightWatch.Sites[(int)site]-transform.position-Vector3.up*1.52f).normalized;
-            return watch.Use(site,transform.position,dir,true);
+            return watch.Use(site,transform.position,dir);
         }
         Vector3 Local(float z)=>NightWatch.MillPoint(0,0,z);
         int score=watch.Points;
