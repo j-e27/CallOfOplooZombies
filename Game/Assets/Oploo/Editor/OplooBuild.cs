@@ -179,7 +179,7 @@ public static partial class OplooBuild
 
     public static void Build()
     {
-        var report=BuildPipeline.BuildPlayer(new[]{ScenePath},"../Build/Village/Oploo.exe",BuildTarget.StandaloneWindows64,BuildOptions.None);
+        var report=BuildPipeline.BuildPlayer(new[]{ScenePath},"../Build/Windows/Call of Oploo Zombies.exe",BuildTarget.StandaloneWindows64,BuildOptions.None);
         if(report.summary.result!=BuildResult.Succeeded) throw new Exception("Build failed");
     }
 }
