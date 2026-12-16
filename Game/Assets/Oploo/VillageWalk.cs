@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 
 [RequireComponent(typeof(CharacterController))]
-public class VillageWalk : MonoBehaviour
+public partial class VillageWalk : MonoBehaviour
 {
     public Camera view;
     public Light sun;
@@ -19,6 +19,7 @@ public class VillageWalk : MonoBehaviour
     void Awake()
     {
         body = GetComponent<CharacterController>();
+        watchView=new WatchView(this);
         avatar=GetComponentsInChildren<Renderer>();
         lamps=FindObjectsByType<Light>();
         start = transform.position;
@@ -34,7 +35,12 @@ public class VillageWalk : MonoBehaviour
             enabled = false;
             StartCoroutine(VillageBenchmark.Run(this,body));
         }
-        else Cursor.lockState = CursorLockMode.Locked;
+        else if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-oplooSurvivalTest") >= 0)
+        {
+            enabled=false;
+            StartCoroutine(VerifySurvival());
+        }
+        else Cursor.lockState = CursorLockMode.None;
         SetLight(false);
     }
 
@@ -193,13 +199,14 @@ public class VillageWalk : MonoBehaviour
         var key = Keyboard.current;
         var mouse = Mouse.current;
         if (key == null || mouse == null) return;
+        if (key.f10Key.wasPressedThisFrame) Application.Quit();
+        if(HandleMode(key)) return;
         if (key.escapeKey.wasPressedThisFrame) Cursor.lockState = CursorLockMode.None;
         if (mouse.leftButton.wasPressedThisFrame) Cursor.lockState = CursorLockMode.Locked;
-        if (key.f10Key.wasPressedThisFrame) Application.Quit();
         if (key.tKey.wasPressedThisFrame) SetLight(!sunset);
         if (key.mKey.wasPressedThisFrame) map.Show(!map.Visible);
         if (key.hKey.wasPressedThisFrame) hideLabels=!hideLabels;
-        if (key.rKey.wasPressedThisFrame)
+        if (mode==Mode.Walk && key.rKey.wasPressedThisFrame)
         {
             body.enabled = false;
             transform.position = start;
@@ -216,6 +223,7 @@ public class VillageWalk : MonoBehaviour
         transform.rotation = Quaternion.Euler(0,yaw,0);
         var move = new Vector3(key.dKey.ReadValue()-key.aKey.ReadValue(),0,key.wKey.ReadValue()-key.sKey.ReadValue());
         Walk(move, key.leftShiftKey.isPressed, Time.deltaTime);
+        if(mode==Mode.Survive) Advance(key.spaceKey.wasPressedThisFrame);
     }
 
     public void Walk(Vector3 input, bool sprint, float dt)
@@ -245,13 +253,19 @@ public class VillageWalk : MonoBehaviour
         return (target-transform.position).magnitude;
     }
 
+    float cameraDistance;
     void LateUpdate()
     {
         var pivot = transform.position + Vector3.up*1.52f;
         var look = Quaternion.Euler(pitch,yaw,0);
-        var offset = look * new Vector3(.54f,0,-3.6f);
+        var offset = look * (mode==Mode.Survive?new Vector3(.88f,.16f,-3.22f):new Vector3(.54f,0,-3.6f));
         if (Physics.SphereCast(pivot,.18f,offset.normalized,out var hit,offset.magnitude,1))
             offset = offset.normalized * Mathf.Max(.04f,hit.distance-.06f);
+        if(mode==Mode.Survive)
+        {
+            cameraDistance=cameraDistance<=0?offset.magnitude:Mathf.Min(offset.magnitude,cameraDistance+Time.deltaTime*6);
+            offset=offset.normalized*cameraDistance;
+        }
         foreach(var part in avatar) part.enabled=offset.sqrMagnitude>.8f;
         view.transform.SetPositionAndRotation(pivot+offset,look);
         if(map.Visible) map.Locate();
@@ -259,6 +273,7 @@ public class VillageWalk : MonoBehaviour
 
     void OnGUI()
     {
+        if(mode!=Mode.Walk){WatchHud();return;}
         if(map.Visible || hideLabels) return;
         text ??= new GUIStyle(GUI.skin.label) {fontSize=16, alignment=TextAnchor.MiddleCenter};
         var p=transform.position;
@@ -273,6 +288,6 @@ public class VillageWalk : MonoBehaviour
         GUI.Label(new Rect(14,14,320,40), $"OPLOO   /   {place}",text);
         var bar=new Rect(14,Screen.height-52,Mathf.Min(Screen.width-28,820),38);
         GUI.Box(bar,"");
-        GUI.Label(bar,"WASD  Walk    Shift  Sprint    Mouse  Look    M  Map    H  Labels    T  Light    R  Reset    Esc  Cursor    F10  Exit",text);
+        GUI.Label(bar,"WASD  Walk   Shift  Sprint   Mouse  Look   M  Map   H  Labels   T  Light   R  Reset   Tab  Menu   F10  Exit",text);
     }
 }

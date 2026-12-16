@@ -1,4 +1,10 @@
 # Call of Oploo Zombies
+## Phase 3 • House at dusk
+
+The solo survival prototype uses House and its east garden. Zombies enter from Grotestraat and the garden gate. Round three adds a garden spawn and round four adds a living room spawn. Waves contain 4, 6, 8, 10 and 12 walkers. A bell pulse clears walkers within 4.8 m through walls, staggers the next 2 m and recharges in 2.8 seconds. Each hit costs 20 health. The five-second breaks restore up to 30. Clearing all 40 ends the run.
+
+Next, playtest timing and visibility at both entrances and measure frame times at 1440p with the HUD and walkers active. The shop, unlocks and co-op below are design goals. The simulation runs locally at 60 ticks per second.
+
 ## Phase 2 • Street detail prototype
 
 Setup verified on 2026-12-15. Unity 6.7 LTS (6000.7.0f1) is installed with Windows x64 Mono player support. Use this editor for the first prototype. Windows IL2CPP support was not detected. The Game project contains the first single-player walk in Assets/Scenes/Oploo.unity. The House ground floor and east garden are playable. Multiplayer and other interiors are pending.
@@ -43,7 +49,7 @@ Address points from [PDOK](https://api.pdok.nl/bzk/locatieserver/search/v3_1/fre
 0. Survey and design — review map overlay, mark gaps and check pilot boundary, minimum PC and frame target.
 1. Foundation — create Unity project after planning. Verify two players can walk in sync and use the third-person camera in narrow spaces.
 2. First walk — build the central streets in daylight. Check ten distributed corners against BGT, investigate offsets above 1 m and record exceptions. Pass local recognition test.
-3. Survival — one zombie type and identical starting kits. Complete three rounds, lose and restart without reloading the application.
+3. Survival — one zombie type and a rechargeable bell. Complete five rounds, lose and restart without reloading the application.
 4. Co-op — test a private match with revives, late disconnects and synchronized rounds from two to six players.
 5. Progression — test a meaningful choice between opening another street or upgrading equipment. Keep the last zombie reachable.
 6. Village centre — finish the named landmarks, check the perimeter and test with players spread apart. Repeat recognition at sunset and night.
