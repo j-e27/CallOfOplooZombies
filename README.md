@@ -41,7 +41,20 @@ Approach a station and look at it. Rebind **F** under Settings → Survival → 
 
 The church interior, gallery, graveyard layout and mill utility room are fictional. De Oude Heerlijkheid and Watermolen remain exploration destinations. The crypt and tunnel are deferred.
 
-Red tally marks track the first ten rounds, then a number takes over. The blue score sits above the loaded and reserve counts. Each wave starts at 12/48. Partial reloads spend only the amount transferred. Emptying both counts starts a five-second emergency supply timer followed by a single reload. The health bar appears after damage.
+### Wall buys and random boxes
+
+Press **F** at a glowing silhouette. The first purchase fills your second slot. Further purchases replace the selected weapon. Press **Q** or scroll to swap. Rebind Q under Settings → Survival. Revisiting a wall for an owned weapon refills its reserve for half price, even when stowed.
+
+| Weapon | Location | Points | Action |
+|---|---|---:|---|
+| Spark | House living room, kitchen partition | 500 | Rapid, hold |
+| Cinder | De Korenbloem, above the workbench | 900 | Heavy, tap |
+| Vespers | Sint Matthias, left wall past the tower | 1,200 | Medium, tap |
+| Eclipse | Random boxes only | — | Rapid, hold |
+
+Look for purple seams and twin question marks outside the kitchen and along the east graveyard fence. Press **F** to spend 950 points on a random weapon you don't carry. Press **F** again within ten seconds of the reveal to take it. Passing on a roll costs the same. Both boxes share one offer. The picnic table still sells temporary bonuses.
+
+Red tally marks track the first ten rounds, then a number takes over. The blue score sits above the loaded and reserve counts. Both weapons refill each wave. Partial reloads spend only the amount transferred. Emptying both counts starts a five-second emergency supply timer followed by a single reload. The health bar appears after damage.
 
 Zombies pause briefly before a swipe. Moving out of reach or interrupting the wind-up prevents damage. A defeated zombie immediately stops blocking others and its fall animation lasts two seconds.
 

@@ -98,8 +98,10 @@ public partial class VillageWalk
     bool fireRequested,reloadRequested;
     void Advance(bool fire,bool reload,bool aim)
     {
+        if((Control(Bind.Swap).wasPressedThisFrame || Mouse.current!=null && Mouse.current.scroll.ReadValue().y!=0) && watch.Swap())
+            fireRequested=reloadRequested=false;
         Interact();
-        fireRequested|=fire;
+        fireRequested|=fire || watch.Current.Repeat && Control(Bind.Fire).isPressed;
         reloadRequested|=reload;
         accumulated+=Mathf.Min(.15f,Time.deltaTime);
         while(accumulated>=TickTime)
@@ -188,6 +190,7 @@ public partial class VillageWalk
                 Fill(right-58,h-85,108,3,Ink);
                 Fill(right-58,h-85,108*(1-watch.Reload/watch.ReloadDuration),3,Mist);
             }
+            Caption(right-92,h-61,200,28,watch.Current.Name,16,Mist,true);
             SupplyHud(w,h);
             if(watch.Health<watch.MaxHealth)
             {

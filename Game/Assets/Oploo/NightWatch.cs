@@ -22,7 +22,7 @@ public sealed partial class NightWatch
     public IReadOnlyList<Walker> Fallen=>fallen;
     readonly List<Walker> fallen=new();
     public int Points {get;private set;}
-    public int Capacity => 12;
+    public int Capacity => Current.Size;
     public float Reload {get;private set;}
     public float Hit {get;private set;}
     public int Shots {get;private set;}
@@ -61,6 +61,7 @@ public sealed partial class NightWatch
     }
     public void Reset(int firstRound=1)
     {
+        ResetGear();
         ResetSites();
         active.Clear();
         fallen.Clear();
@@ -151,7 +152,7 @@ public sealed partial class NightWatch
         if(fire && Ammo>0 && Cooldown<=0 && Reload<=0)
         {
             Shots++;
-            Cooldown=Delay;
+            Cooldown=Current.Interval;
             if(--Ammo==0)
             {
                 if(Reserve>0) BeginReload();
@@ -177,7 +178,7 @@ public sealed partial class NightWatch
             if(target!=null)
             {
                 Hit=.12f;
-                target.hp-=critical?2:1;
+                target.hp-=Current.Power*(critical?2:1);
                 target.stagger=.19f;
                 target.critical=critical;
                 target.swing=0;
@@ -259,6 +260,7 @@ public sealed partial class NightWatch
             }
         }
         if(Remaining>0) return;
+        if(Spare!=null){stored=Spare.Size;stock=4*stored;}
         Ammo=Capacity;
         Reserve=4*Capacity;
         Resupply=Reload=0;

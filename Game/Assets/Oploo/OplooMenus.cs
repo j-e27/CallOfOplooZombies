@@ -203,10 +203,10 @@ public partial class VillageWalk
                 Caption(x+534,row,368,54,listening==i?"Press a key or mouse button":KeyName((Bind)i),20,Gold,true);
             }
             if(tab==3) Caption(x+24,y+350,900,44,"Fixed   /   Esc  Pause     Tab  Menu     F10  Quit",17,Mist);
-            if(tab==2) Caption(x+24,y+391,900,44,"Fixed   /   R  Retry after defeat",17,Mist);
+            if(tab==2) Caption(x+24,y+439,900,29,"Mouse wheel   Swap weapon       R   Retry after defeat",17,Mist);
             string hint=listening>=0?"Esc cancels binding": "Click an action to change its key or mouse button.";
-            Caption(x+24,y+451,895,38,hint,18,Mist);
-            Caption(x+24,y+488,895,38,notice,17,Gold);
+            Caption(x+24,y+468,895,32,hint,18,Mist);
+            Caption(x+24,y+501,895,32,notice,17,Gold);
             Choice(Item.Reset,x+644,y+545,288,55,"R    Reset all bindings",18,Gold,true);
         }
         Caption(x+235,y+545,420,55,"Left / right    Change tab",17,Mist,true);
