@@ -51,12 +51,12 @@ public sealed class NightWatch
         this.paths=paths;
         Reset();
     }
-    public void Reset()
+    public void Reset(int firstRound=1)
     {
         active.Clear();
         State=Phase.Ready;
         Timer=4;
-        Round=1;
+        Round=firstRound;
         serial=Cleared=pending=0;
         Ammo=Capacity=12;
         Points=Shots=0;

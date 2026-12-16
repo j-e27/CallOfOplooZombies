@@ -41,9 +41,9 @@ public sealed class VillageMap : MonoBehaviour
     RectTransform current;
     Texture2D tint;
     Font font;
-    readonly Color ink=new(.037f,.075f,.091f,1);
-    readonly Color mint=new(.56f,.92f,.82f,1);
-    readonly Color muted=new(.69f,.78f,.8f,1);
+    readonly Color ink=new(.065f,.058f,.052f,1);
+    readonly Color amber=new(1,.68f,.32f,1);
+    readonly Color muted=new(.83f,.77f,.68f,1);
     static Vector2 Pixel(float east,float north) => new(240+2*east,400-2*north);
     public bool Visible => overlay && overlay.activeSelf;
 
@@ -159,7 +159,7 @@ public sealed class VillageMap : MonoBehaviour
         var panel=Card(overlay.transform,0,0,964,856,ink).rectTransform;
         panel.pivot=panel.anchorMin=panel.anchorMax=new Vector2(.5f,.5f);
         panel.anchoredPosition=Vector2.zero;
-        var photo=Card(panel,28,28,480,800,new Color(.83f,.88f,.92f,1));
+        var photo=Card(panel,28,28,480,800,new Color(.92f,.81f,.67f,1));
         photo.texture=aerial;
         photo.uvRect=new Rect(330f/1200,200f/1200,480f/1200,800f/1200);
         var map=photo.rectTransform;
@@ -167,10 +167,10 @@ public sealed class VillageMap : MonoBehaviour
         var zoneLayer=Card(map,0,0,480,800,Color.white);
         distances=new Text[zones.Length];
         metres=new int[zones.Length];
-        current=Card(panel,535,218,404,70,new Color(.1f,.21f,.226f,1)).rectTransform;
-        Label(panel,"CALL OF OPLOO ZOMBIES",544,42,390,32,17,mint,bold:true);
-        Label(panel,"Village centre",542,81,390,60,44,Color.white,bold:true);
-        Label(panel,"240 × 400 m     /     North up",544,146,390,34,21,muted);
+        current=Card(panel,535,218,404,70,new Color(.29f,.119f,.079f,1)).rectTransform;
+        Label(panel,"CALL OF OPLOO ZOMBIES",544,42,390,32,17,amber,bold:true);
+        Label(panel,"OPLOO",542,81,390,60,44,Color.white,bold:true);
+        Label(panel,"Village centre     /     North up",544,146,390,34,21,muted);
         for(int i=0;i<zones.Length;i++)
         {
             var zone=zones[i];
@@ -188,7 +188,7 @@ public sealed class VillageMap : MonoBehaviour
             Card(map,badge.x-14,badge.y-14,28,28,colour);
             Label(map,(i+1).ToString(),badge.x-14,badge.y-14,28,28,19,ink,TextAnchor.MiddleCenter,true);
             float y=218+70*i;
-            Card(panel,544,y,386,1,new Color(.21f,.31f,.34f));
+            Card(panel,544,y,386,1,new Color(.32f,.25f,.19f));
             Card(panel,544,y+19,32,32,colour);
             Label(panel,(i+1).ToString(),544,y+19,32,32,20,ink,TextAnchor.MiddleCenter,true);
             Label(panel,zone.name,590,y+8,262,54,22,colour,bold:true);
@@ -202,7 +202,7 @@ public sealed class VillageMap : MonoBehaviour
         Label(map,"50 m",25,740,100,28,19,Color.white);
         Card(map,25,773,100,4,Color.white);
         Label(panel,"Straight-line distances to the pins",544,641,390,38,18,muted);
-        Card(panel,545,704,38,34,mint);
+        Card(panel,545,704,38,34,amber);
         Label(panel,"M",545,704,38,34,22,ink,TextAnchor.MiddleCenter,true);
         Label(panel,"Close map",598,700,310,40,22,Color.white,bold:true);
         Label(panel,"PDOK 2026 aerial and street survey",544,774,400,24,16,muted);

@@ -23,6 +23,7 @@ public partial class VillageWalk
         map.Show(false);
         watchView.Hide();
         mode=destination;
+        page=Page.Home;
         hideLabels=paused=false;
         fireRequested=reloadRequested=false;
         accumulated=stride=0;
@@ -33,12 +34,12 @@ public partial class VillageWalk
         transform.SetPositionAndRotation(start,Quaternion.Euler(0,yaw,0));
         body.enabled=true;
         foreach(var joint in limbs) joint.localRotation=Quaternion.identity;
-        SetLight(mode==Mode.Survive);
+        SetLight(mode!=Mode.Walk);
         Cursor.lockState=mode==Mode.Menu?CursorLockMode.None:CursorLockMode.Locked;
         if(mode==Mode.Survive)
         {
             watch??=new NightWatch(new HousePaths());
-            watch.Reset();
+            watch.Reset(startingRound);
             watchView.Draw(watch);
         }
     }
@@ -47,9 +48,7 @@ public partial class VillageWalk
     {
         if(mode==Mode.Menu)
         {
-            if(!key.leftAltKey.isPressed && !key.rightAltKey.isPressed &&
-               (key.enterKey.wasPressedThisFrame || key.numpadEnterKey.wasPressedThisFrame)) Switch(Mode.Survive);
-            else if(key.vKey.wasPressedThisFrame) Switch(Mode.Walk);
+            MenuInput(key);
             return true;
         }
         if(key.tabKey.wasPressedThisFrame){Switch(Mode.Menu);return true;}
@@ -86,68 +85,80 @@ public partial class VillageWalk
         if(watch.Finished) Cursor.lockState=CursorLockMode.None;
     }
 
-    static readonly Color Ink=new(.035f,.06f,.075f,.92f);
-    static readonly Color Aqua=new(.37f,.96f,.82f);
-    static readonly Color Ember=new(1,.49f,.31f);
-    static readonly Color Mist=new(.81f,.86f,.86f);
-    GUIStyle type;
-    static void Fill(float x,float y,float width,float height,Color colour)
-    {
-        GUI.color=colour;
-        GUI.DrawTexture(new Rect(x,y,width,height),Texture2D.whiteTexture);
-        GUI.color=Color.white;
-    }
+    static readonly Color Ink=new(.046f,.039f,.034f,.88f);
+    static readonly Color Gold=new(1,.69f,.32f);
+    static readonly Color Ember=new(.96f,.245f,.114f);
+    static readonly Color Mist=new(.91f,.86f,.76f);
+    NightOverlay overlay;
+    void Fill(float x,float y,float width,float height,Color colour)
+        =>overlay.Panel(x,y,width,height,colour);
     void Caption(float x,float y,float w,float h,string label,int size,Color colour,bool centre=false)
-    {
-        type??=new GUIStyle(GUI.skin.label);
-        type.wordWrap=false;
-        type.padding=new RectOffset();
-        type.fontSize=size;
-        type.fontStyle=FontStyle.Bold;
-        type.alignment=centre?TextAnchor.MiddleCenter:TextAnchor.MiddleLeft;
-        type.normal.textColor=colour;
-        GUI.Label(new Rect(x,y,w,h),label,type);
-    }
+        =>overlay.Label(x,y,w,h,label,size,colour,centre);
 
     void WatchHud()
     {
-        if(map.Visible || Event.current.type!=EventType.Repaint) return;
-        var old=GUI.matrix;
-        float scale=Mathf.Min(Screen.width/1080f,Screen.height/800f);
-        float w=Screen.width/scale,h=Screen.height/scale;
-        GUI.matrix=Matrix4x4.Scale(new Vector3(scale,scale,1));
+        overlay??=new NightOverlay(view);
+        bool show=!map.Visible && (mode!=Mode.Walk || !hideLabels);
+        overlay.Begin(show);
+        if(!show) return;
+        float scale=Mathf.Min(view.pixelWidth/1080f,view.pixelHeight/800f);
+        overlay.Scale(scale);
+        float w=view.pixelWidth/scale,h=view.pixelHeight/scale;
+        if(mode==Mode.Walk)
+        {
+            overlay.Panel(24,22,438,53,Ink,true);
+            Caption(44,22,417,53,WalkPlace(),19,Gold);
+            overlay.Panel(24,h-70,988,48,Ink,true);
+            Caption(40,h-70,953,48,"WASD  Walk      Shift  Sprint      M  Map      H  Labels      T  Light      R  Reset      Tab  Menu      F11  Fullscreen",16,Mist);
+            overlay.End();
+            return;
+        }
+        overlay.Panel(0,0,w,h,new Color(.028f,.012f,.008f,.82f),false,true);
+        if(mode==Mode.Menu && page!=Page.Home)
+        {
+            DrawPage(w,h);
+            overlay.End();
+            return;
+        }
         if(mode==Mode.Menu || paused || watch.Finished)
         {
             bool menu=mode==Mode.Menu;
-            float x=w*.5f-338,y=h*.5f-192;
-            Fill(0,0,w,h,new Color(0,.02f,.04f,.47f));
-            Fill(x,y,676,384,Ink);
-            Fill(x,y,676,5,Aqua);
-            Caption(x+40,y+31,600,28,"OPLOO     /     NORTH BRABANT                                   SOLO",18,Aqua);
-            Caption(x+38,y+74,610,68,menu?"Call of Oploo Zombies":paused?"Paused":"Overrun",48,Color.white);
-            Caption(x+40,y+149,600,34,menu?"Survive as many rounds as you can.":$"Round {watch.Round}     /     {watch.Cleared} zombies cleared",23,Mist);
-            Caption(x+40,y+187,615,32,"Left click to fire    /    R to reload    /    E to upgrade",20,Mist);
-            Fill(x+40,y+248,595,57,Aqua);
-            Caption(x+55,y+248,560,57,menu?"ENTER     Start survival":paused?"ESC     Resume":"R     Play again",24,Ink);
-            Caption(x+40,y+322,260,32,menu?"V    Explore the village":"TAB    Main menu",18,Color.white);
-            Caption(x+303,y+322,210,32,"F11    Fullscreen",18,Color.white);
-            Caption(x+524,y+322,126,32,"F10    Quit",18,Color.white);
+            float x=.074f*w,y=h*.5f-246;
+            if(!menu) Fill(0,0,w,h,new Color(.025f,.02f,.017f,.6f));
+            overlay.Panel(0,0,w*.66f,h,new Color(.028f,.024f,.02f,.93f),true);
+            Fill(x,y,45,4,Ember);
+            Caption(x+57,y-14,480,32,"OPLOO     /     NORTH BRABANT",16,Gold);
+            Caption(x,y+30,600,74,menu?"CALL OF OPLOO":"HOUSE   /   ROUND "+watch.Round,menu?56:42,Mist);
+            Caption(x-3,y+87,650,115,menu?"ZOMBIES":paused?"PAUSED":"OVERRUN",91,Ember);
+            Caption(x,y+219,590,34,menu?"House and garden   /   Solo":$"{watch.Cleared} cleared     /     {watch.Points} points",22,Mist);
+            Caption(x,y+264,590,28,"Left click   Fire       R   Reload       E   Upgrade",17,Mist);
+            overlay.Panel(x,y+328,463,61,new Color(.69f,.155f,.062f),true);
+            Fill(x,y+328,4,61,Gold);
+            Caption(x+23,y+328,421,61,menu?"ENTER     START SURVIVAL":paused?"ESC     RESUME":"R     TRY AGAIN",22,Color.white);
+            Caption(x,y+402,400,40,menu?"V     Explore Oploo":"TAB     Main menu",19,Mist);
+            if(menu)
+            {
+                Caption(x+226,y+402,240,40,"C     Custom match",19,Mist);
+                Caption(x,y+445,174,50,"K    Controls",17,Gold);
+            }
+            Caption(x+180,y+445,162,50,"F11    Fullscreen",16,Gold);
+            Caption(x+351,y+445,100,50,"F10    Quit",16,Gold);
         }
         else
         {
-            if(watch.Hurt>.75f) Fill(0,0,w,h,new Color(.84f,.07f,.03f,(watch.Hurt-.75f)*.65f));
-            Fill(24,24,264,94,Ink);
-            Fill(24,24,4,94,Ember);
-            Caption(44,30,146,34,$"ROUND  {watch.Round}",21,Ember);
-            Caption(188,30,96,34,watch.State==NightWatch.Phase.Wave?$"{watch.Remaining} LEFT":"READY",16,Mist);
-            Caption(44,64,125,32,$"HP  {watch.Health}",18,Color.white);
-            Caption(153,64,130,32,$"{watch.Points} PTS",17,Aqua);
-            Fill(44,99,220,5,Color.gray);
-            Fill(44,99,2.2f*watch.Health,5,watch.Health<=40?Ember:Aqua);
-            Fill(w-274,h-116,250,92,Ink);
-            Caption(w-254,h-110,216,42,watch.Reload>0?"RELOADING":$"ARC   {watch.Ammo} / {watch.Capacity}",24,Color.white);
-            Caption(w-254,h-68,232,34,watch.Capacity==24?"MAX CAPACITY":"E    +4 CAPACITY   750",16,watch.Points>=750?Aqua:Mist);
-            if(watch.Reload>0) Fill(w-274,h-28,250*(1-watch.Reload/1.35f),4,Aqua);
+            if(watch.Hurt>.68f) overlay.Panel(0,0,w,h,new Color(.81f,.046f,.017f,(watch.Hurt-.68f)*2.1f),false,true);
+            overlay.Panel(18,h-106,310,88,new Color(.026f,.012f,.008f,.57f),true);
+            overlay.Tally(30,h-99,watch.Round);
+            Caption(117,h-102,158,35,$"ROUND  {watch.Round:00}",20,Mist);
+            Caption(117,h-71,117,25,watch.State==NightWatch.Phase.Wave?$"{watch.Remaining} LEFT":"READY",15,Gold);
+            Caption(30,h-46,76,23,$"HP  {watch.Health}",14,Mist);
+            Fill(117,h-37,120,5,new Color(.28f,.22f,.19f));
+            Fill(117,h-37,1.2f*watch.Health,5,watch.Health<=40?Ember:Mist);
+            overlay.Panel(w-243,h-137,255,124,new Color(.04f,.012f,.01f,.69f),true);
+            Caption(w-218,h-132,206,31,$"{watch.Points} PTS",21,Gold);
+            Caption(w-218,h-103,210,47,watch.Reload>0?"RELOADING":$"{watch.Ammo:00}  /  {watch.Capacity}",31,Mist);
+            Caption(w-218,h-56,210,28,watch.Capacity==24?"ARC   /   MAX":"E    +4 CAPACITY   750",15,watch.Points>=750?Gold:Mist);
+            if(watch.Reload>0) Fill(w-218,h-25,178*(1-watch.Reload/1.35f),4,Gold);
             float x0=w/2,y0=h/2;
             var colour=watch.Hit>0?Ember:Color.white;
             float gap=watch.Hit>0?10:5;
@@ -159,7 +170,7 @@ public partial class VillageWalk
             if(watch.State!=NightWatch.Phase.Wave)
             {
                 Fill(w/2-170,36,340,56,Ink);
-                Caption(w/2-170,36,340,56,(watch.State==NightWatch.Phase.Ready?"Get ready":"Next round")+"   /   "+Mathf.CeilToInt(watch.Timer),22,Aqua,true);
+                Caption(w/2-170,36,340,56,(watch.State==NightWatch.Phase.Ready?"Get ready":"Next round")+"   /   "+Mathf.CeilToInt(watch.Timer),22,Gold,true);
             }
             foreach(var e in watch.Enemies)
             {
@@ -169,12 +180,29 @@ public partial class VillageWalk
                 Fill(x0+dir.x*100-4,y0+dir.y*85-4,8,8,Ember);
             }
         }
-        GUI.matrix=old;
+        overlay.End();
     }
 
     IEnumerator VerifySurvival()
     {
         yield return null;
+        if(SystemInfo.graphicsDeviceType!=UnityEngine.Rendering.GraphicsDeviceType.Null)
+        {
+            menuPreview=true;
+            Switch(Mode.Menu);
+            LateUpdate();
+            yield return null;
+            Capture("Nightfall.png",1600,900);
+            page=Page.Custom;
+            Capture("Custom.png",1600,900);
+            page=Page.Controls;
+            Capture("Controls.png",1600,900);
+        }
+        startingRound=5;
+        Switch(Mode.Survive);
+        for(int i=0;i<245;i++) watch.Tick(TickTime,start,Vector3.forward,false);
+        bool custom=watch.Round==5 && watch.Remaining==12 && watch.Health==100;
+        startingRound=1;
         Switch(Mode.Survive);
         transform.rotation=Quaternion.identity;
         for(int i=0;i<150;i++) Walk(Vector3.left,false,TickTime);
@@ -184,7 +212,7 @@ public partial class VillageWalk
         for(int i=0;i<400 && transform.position.x<39.47f;i++) Walk(Vector3.right,true,TickTime);
         for(int i=0;i<210;i++) Walk(Vector3.back,false,TickTime);
         var gate=transform.position;
-        bool ok=street.x>8.6f && street.x<9.3f && gate.z> -28.1f && gate.z< -27;
+        bool ok=custom && street.x>8.6f && street.x<9.3f && gate.z> -28.1f && gate.z< -27;
         Debug.Log($"Survival boundaries street={street} gate={gate} passed={ok}");
         Switch(Mode.Survive);
         int tick=0;
@@ -196,7 +224,11 @@ public partial class VillageWalk
                 watchView.Draw(watch);
                 FindAnyObjectByType<PorchDoor>().Swing(DoorApproach(),.5f);
                 LateUpdate();
-                if(SystemInfo.graphicsDeviceType!=UnityEngine.Rendering.GraphicsDeviceType.Null) Capture("Watch.png");
+                if(SystemInfo.graphicsDeviceType!=UnityEngine.Rendering.GraphicsDeviceType.Null)
+                {
+                    Capture("Watch.png",1600,900);
+                    Capture("Wide.png",1902,963);
+                }
             }
         }
         ok &= watch.State==NightWatch.Phase.Lost;

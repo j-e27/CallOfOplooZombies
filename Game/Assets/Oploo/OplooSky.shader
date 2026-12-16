@@ -44,7 +44,7 @@ Shader "Oploo/Village sky"
                 float2 uv = ray.xz * float2(.086,.155) / (height + .032);
                 half clouds = SAMPLE_TEXTURE2D(_Clouds,sampler_Clouds,uv).r;
                 half cover = smoothstep(.16,.66,clouds) * smoothstep(.02,.23,height);
-                half3 cloudColour = lerp(half3(.86,.91,.98),half3(.55,.245,.173),_OplooDusk);
+                half3 cloudColour = lerp(half3(.86,.91,.98),half3(.205,.143,.132),_OplooDusk);
                 sky = lerp(sky,cloudColour,.72*cover);
                 float3 sun = normalize(lerp(float3(.396,.788,-.472),float3(.626,.225,-.747),_OplooDusk));
                 half facing = saturate(dot(ray,sun));
