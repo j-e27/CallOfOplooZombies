@@ -8,7 +8,7 @@ The game starts in borderless fullscreen. Press F11 to use a resizable
 window, then drag its edges or maximize it. F11 restores fullscreen.
 
 Enter starts endless first-person rounds in House and its garden.
-Hold left click to fire the Arc caster. Aim with the mouse. A hit earns
+Hold left click to fire the starting sidearm. Aim with the mouse. A hit earns
 10 points, with a bonus for clearing a zombie. Watch the ammo counter.
 Reloading takes 1.35 seconds and starts automatically when empty.
 Each break restores up to 30 health. New arrivals can appear inside

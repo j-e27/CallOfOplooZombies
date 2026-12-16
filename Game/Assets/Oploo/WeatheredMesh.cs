@@ -4,7 +4,7 @@ using System.Collections.Generic;
 // A shared, mottled paint and fabric atlas. Each surface samples one padded tile.
 internal sealed class WeatheredMesh
 {
-    internal static Material Finish(Material source,string[] colours,float smooth)
+    internal static Material Finish(Material source,string[] colours,float smooth,float wear=1)
     {
         const int size=512;
         var pixels=new Color32[size*size];
@@ -21,6 +21,7 @@ internal sealed class WeatheredMesh
                 float tone=.58f+.53f*patch+.32f*speck+.22f*((float)random.NextDouble()-.5f);
                 var c=colour*tone;
                 if(patch+.34f*speck<.44f) c=Color.Lerp(c,new Color(.19f,.085f,.06f),.65f);
+                c=Color.Lerp(colour,c,wear);
                 c.a=1;
                 pixels[(tile/4*128+y)*size+tile%4*128+x]=c;
             }
@@ -42,6 +43,7 @@ internal sealed class WeatheredMesh
     public int bone;
     public Vector3 pivot;
     public Quaternion rotation=Quaternion.identity;
+    public float roundness=1;
 
     // Each row describes height, horizontal radius, depth and forward offset.
     public void Loft(int tile,Vector3 centre,int sides,params Vector4[] rows)
@@ -54,7 +56,8 @@ internal sealed class WeatheredMesh
             for(int k=0;k<sides;k++)
             {
                 float a=k*2*Mathf.PI/sides;
-                Vector3 p=new(row.y*Mathf.Sin(a),row.x,row.w+row.z*Mathf.Cos(a));
+                float Bend(float v)=>roundness==1?v:Mathf.Sign(v)*Mathf.Pow(Mathf.Abs(v),roundness);
+                Vector3 p=new(row.y*Bend(Mathf.Sin(a)),row.x,row.w+row.z*Bend(Mathf.Cos(a)));
                 vertices.Add(pivot+rotation*(centre+p));
                 weights.Add(new BoneWeight{boneIndex0=bone,weight0=1});
                 uv.Add(new Vector2(tile%4+.05f+.9f*Mathf.Abs(1-2f*k/sides),tile/4+.05f+.9f*j/(rows.Length-1))*.25f);

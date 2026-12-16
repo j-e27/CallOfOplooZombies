@@ -6,7 +6,7 @@ Run `python survey.py` from the repository root to regenerate the map from the s
 
 ## Phase 3 - House at dusk
 
-The title screen shows a live walker outside Sint Matthias. Survival uses a shared articulated mesh, three weathered coat finishes and an original copper and enamel Arc caster. Dusk adds mist, worn limewash and subdued street colours. Use T in exploration to compare the two lighting treatments.
+The title screen shows a live walker outside Sint Matthias. Survival uses a shared articulated mesh, three weathered coat finishes and a custom dark-metal starter model based on the provided reference. Dusk adds mist, worn limewash and subdued street colours. Use T in exploration to compare the two lighting treatments.
 
 The survival test writes Nightfall.png, Watch.png and Wide.png to the working directory when run with graphics enabled. These include the in-game overlay at 1600 × 900 and 1902 × 963. Check the right edge of the ammo panel and the spacing between the round and remaining count after UI changes.
 
@@ -22,7 +22,7 @@ Hold **right mouse** for ADS in survival and release to return to the normal vie
 
 **C** opens Custom Match. Choose round 1, 3, 5 or 10 with left and right, then press Enter. Retry keeps that round. Quick start from the main menu always opens round 1. **K** opens Controls, with adjustable mouse sensitivity and inversion under Look. Movement, Survival and Interface list the current bindings. Escape returns to the main menu.
 
-Press **Enter** for first-person survival or **V** for free exploration. **Tab** returns to the menu. Hold left click to fire the Arc caster. Press R to reload and E to spend 750 points on four extra slots. Escape pauses, M opens the map and R restarts after defeat. Rounds continue until you go down.
+Press **Enter** for first-person survival or **V** for free exploration. **Tab** returns to the menu. Hold left click to fire the starting sidearm. Press R to reload and E to spend 750 points on four extra slots. Escape pauses, M opens the map and R restarts after defeat. Rounds continue until you go down.
 
 Run the Windows player with "-batchmode -oplooSurvivalTest -logFile survival.log" for the defeat, reset, moving survival and exploration checks. The scripted player uses the character controller and fixed simulation ticks. This test skips keyboard input and HUD rendering.
 

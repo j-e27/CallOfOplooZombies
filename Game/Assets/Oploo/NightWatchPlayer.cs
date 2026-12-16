@@ -168,7 +168,7 @@ public partial class VillageWalk
             overlay.Panel(w-243,h-137,255,124,new Color(.04f,.012f,.01f,.69f),true);
             Caption(w-218,h-132,206,31,$"{watch.Points} PTS",21,Gold);
             Caption(w-218,h-103,210,47,watch.Reload>0?"RELOADING":$"{watch.Ammo:00}  /  {watch.Capacity}",31,Mist);
-            Caption(w-218,h-56,210,28,watch.Capacity==24?"ARC   /   MAX":"E    +4 CAPACITY   750",15,watch.Points>=750?Gold:Mist);
+            Caption(w-218,h-56,210,28,watch.Capacity==24?"MAX CAPACITY":"E    +4 CAPACITY   750",15,watch.Points>=750?Gold:Mist);
             if(watch.Reload>0) Fill(w-218,h-25,178*(1-watch.Reload/1.35f),4,Gold);
             float x0=w/2,y0=h/2;
             var colour=watch.Hit>0?Ember:Color.white;

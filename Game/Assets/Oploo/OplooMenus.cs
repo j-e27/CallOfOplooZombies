@@ -126,7 +126,7 @@ public partial class VillageWalk
             overlay.Photo(map.aerial,x+488,y+112,438,250);
             Caption(x+498,y+367,403,48,"HOUSE    /    GROTESTRAAT",19,Mist);
             Caption(x+488,y+430,450,30,"PDOK 2026    /    North up",15,Gold);
-            Caption(x,y+481,880,37,"Start with full health and the standard Arc caster. Retry keeps your chosen round.",18,Mist);
+            Caption(x,y+481,880,37,"Start with full health and the starting sidearm. Retry keeps your chosen round.",18,Mist);
             return;
         }
         for(int i=0;i<Tabs.Length;i++)
