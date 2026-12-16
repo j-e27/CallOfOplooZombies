@@ -7,10 +7,12 @@ public sealed class WatchView
     readonly Transform root;
     readonly Material skin,cloth,boots,fire,trim;
     readonly List<Figure> cast=new();
-    readonly LineRenderer circle;
+    readonly Transform blaster;
+    readonly GameObject flash;
+    int shots;
     readonly AudioSource sound;
-    readonly AudioClip bell,impact;
-    float previousCooldown,previousHurt;
+    readonly AudioClip zap,impact;
+    float previousHurt;
     public Vector3 DoorVisitor { get; private set; }
 
     static Transform Shape(Transform parent,string name,Vector3 position,Vector3 size,Material mat,PrimitiveType type=PrimitiveType.Cube)
@@ -115,7 +117,7 @@ public sealed class WatchView
         root=new GameObject("Night watch").transform;
         sound=root.gameObject.AddComponent<AudioSource>();
         sound.spatialBlend=0;
-        bell=Tone("Bronze bell",392,1.65f);
+        zap=Tone("Arc",144,.14f);
         impact=Tone("Heartbeat",76,.37f);
         var rig=player.transform;
         Shape(rig,"Satchel",new(0,1.16f,-.226f),new(.39f,.46f,.15f),boots);
@@ -136,24 +138,29 @@ public sealed class WatchView
         }
         Edge(new(8.64f,.17f,-18.77f),new(.08f,.04f,1.54f));
         Edge(new(39.47f,.15f,-28.1f),new(2.35f,.04f,.09f));
-        circle=new GameObject("Resonance").AddComponent<LineRenderer>();
-        circle.transform.SetParent(root,false);
-        circle.useWorldSpace=false;
-        circle.loop=true;
-        circle.widthMultiplier=.08f;
-        circle.positionCount=80;
-        circle.sharedMaterial=aqua;
-        for(int i=0;i<80;i++)
-            circle.SetPosition(i,Quaternion.Euler(0,4.5f*i,0)*Vector3.forward);
+        blaster=new GameObject("Arc caster").transform;
+        blaster.SetParent(player.view.transform,false);
+        blaster.localScale=Vector3.one*.36f;
+        Shape(blaster,"Casing",Vector3.zero,new(.135f,.14f,.39f),boots);
+        Shape(blaster,"Heat shield",new(0,.034f,.12f),new(.153f,.092f,.16f),cloth);
+        Shape(blaster,"Core",new(0,.076f,-.044f),new(.052f,.015f,.22f),aqua);
+        for(int i=-1;i<=1;i+=2)
+        {
+            Shape(blaster,"Prong",new(i*.048f,.03f,.25f),new(.037f,.052f,.18f),boots);
+            Shape(blaster,"Conduit",new(i*.048f,.059f,.25f),new(.02f,.009f,.16f),aqua);
+            Shape(blaster,"Trim",new(i*.064f,.015f,-.09f),new(.018f,.086f,.15f),trim);
+        }
+        flash=Shape(blaster,"Spark",new(0,.05f,.35f),Vector3.one*.095f,aqua,PrimitiveType.Sphere).gameObject;
         Hide();
     }
 
     public void Hide()
     {
         root.gameObject.SetActive(false);
-        circle.enabled=false;
+        blaster.gameObject.SetActive(false);
+        shots=0;
         foreach(var f in cast) f.body.gameObject.SetActive(false);
-        previousCooldown=previousHurt=0;
+        previousHurt=0;
     }
 
     public void Draw(NightWatch state)
@@ -169,16 +176,15 @@ public sealed class WatchView
             if((e.position-door).sqrMagnitude<8) DoorVisitor=e.position;
         }
         for(int i=state.Enemies.Count;i<cast.Count;i++) cast[i].body.gameObject.SetActive(false);
-        if(state.Cooldown>previousCooldown) sound.PlayOneShot(bell,.66f);
+        blaster.gameObject.SetActive(true);
+        if(state.Shots!=shots) sound.PlayOneShot(zap,.66f);
+        shots=state.Shots;
+        float kick=state.Cooldown/NightWatch.Delay;
+        float dip=Mathf.Sin(Mathf.PI*state.Reload/1.35f);
+        blaster.localPosition=new Vector3(.21f,-.205f-.16f*dip,.47f-.04f*kick)*.36f;
+        blaster.localRotation=Quaternion.Euler(-6*kick+26*dip,-10,32*dip);
+        flash.SetActive(kick>.7f);
         if(state.Hurt>previousHurt) sound.PlayOneShot(impact,.85f);
-        previousCooldown=state.Cooldown;
         previousHurt=state.Hurt;
-        float age=NightWatch.Recharge-state.Cooldown;
-        circle.enabled=age<.44f;
-        if(circle.enabled)
-        {
-            circle.transform.position=state.PulseCentre+Vector3.up*(.42f+.5f*age);
-            circle.transform.localScale=Vector3.one*NightWatch.Radius*Mathf.Sqrt(age/.44f);
-        }
     }
 }

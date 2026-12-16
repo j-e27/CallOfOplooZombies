@@ -5,15 +5,28 @@ using UnityEngine;
 // rendering live outside this class so the same tick can later run on a host.
 public sealed class NightWatch
 {
-    public enum Phase { Ready, Wave, Break, Lost, Won }
+    public enum Phase { Ready, Wave, Break, Lost }
     public sealed class Walker
     {
-        public int slot;
+        public int slot,hp;
         public Vector3 position,heading;
         public float age,stagger;
     }
-    public const float Radius=4.8f, Recharge=2.8f;
-    public const int LastRound=5;
+    public int Ammo {get;private set;}
+    public int Points {get;private set;}
+    public int Capacity {get;private set;}
+    public float Reload {get;private set;}
+    public float Hit {get;private set;}
+    public int Shots {get;private set;}
+    public const float Delay=.16f;
+    public void Upgrade()
+    {
+        if(Points<750 || Capacity>=24 || Finished) return;
+        Points-=750;
+        Capacity+=4;
+        Ammo=Capacity;
+        Reload=0;
+    }
     public Phase State { get; private set; }
     public int Health { get; private set; }
     public int Round { get; private set; }
@@ -21,9 +34,8 @@ public sealed class NightWatch
     public float Timer { get; private set; }
     public float Cooldown { get; private set; }
     public float Hurt { get; private set; }
-    public Vector3 PulseCentre { get; private set; }
     public int Remaining => pending+active.Count;
-    public bool Finished => State==Phase.Lost || State==Phase.Won;
+    public bool Finished => State==Phase.Lost;
     public IReadOnlyList<Walker> Enemies=>active;
     readonly List<Walker> active=new();
     readonly HousePaths paths;
@@ -46,23 +58,32 @@ public sealed class NightWatch
         Timer=4;
         Round=1;
         serial=Cleared=pending=0;
-        Cooldown=Hurt=0;
+        Ammo=Capacity=12;
+        Points=Shots=0;
+        Hit=Reload=Cooldown=Hurt=0;
         Health=100;
     }
 
-    public void Tick(float dt,Vector3 player,bool ring)
+    public void Tick(float dt,Vector3 player,Vector3 aim,bool fire,bool reload=false)
     {
         if(Finished) return;
         player.y=.08f;
         Hurt=Mathf.Max(0,Hurt-dt);
         Cooldown=Mathf.Max(0,Cooldown-dt);
+        Hit=Mathf.Max(0,Hit-dt);
+        if(reload && Ammo<Capacity && Reload<=0) Reload=1.35f;
+        if(Reload>0)
+        {
+            Reload=Mathf.Max(0,Reload-dt);
+            if(Reload==0) Ammo=Capacity;
+        }
         if(State!=Phase.Wave)
         {
             Timer-=dt;
             if(Timer>0) return;
             if(State==Phase.Break) Round++;
             State=Phase.Wave;
-            pending=2+2*Round;
+            pending=Mathf.Min(60,2+2*Round);
             spawnTime=0;
         }
         paths.Track(player);
@@ -75,22 +96,46 @@ public sealed class NightWatch
             {
                 var spawn=Entries[(index+i)%entrances];
                 if((spawn-player).sqrMagnitude<25 || !paths.Connected(spawn)) continue;
-                active.Add(new Walker{position=spawn,slot=serial++,heading=(player-spawn).normalized});
+                active.Add(new Walker{position=spawn,hp=2+Mathf.Min(5,(Round-1)/3),slot=serial++,heading=(player-spawn).normalized});
                 pending--;
-                spawnTime=2.15f-.24f*Round;
+                spawnTime=Mathf.Max(.72f,2.15f-.24f*Round);
                 break;
             }
         }
-        if(ring && Cooldown<=0)
+        if(fire && Ammo>0 && Cooldown<=0 && Reload<=0)
         {
-            PulseCentre=player;
-            Cooldown=Recharge;
-            for(int i=active.Count-1;i>=0;i--)
+            Shots++;
+            Cooldown=Delay;
+            if(--Ammo==0) Reload=1.35f;
+            Vector3 eye=player+Vector3.up*1.52f;
+            float best=Physics.Raycast(eye,aim,out var wall,55,1)?wall.distance:55;
+            Walker target=null;
+            bool critical=false;
+            foreach(var e in active)
             {
-                var enemy=active[i];
-                float distance=Vector3.Distance(player,enemy.position);
-                if(distance<=Radius){active.RemoveAt(i);Cleared++;}
-                else if(distance<Radius+2) enemy.stagger=.75f;
+                if(e.age<.5f) continue;
+                var offset=e.position-eye;
+                float along=Vector3.Dot(new Vector3(offset.x,0,offset.z),new Vector3(aim.x,0,aim.z))/
+                    Mathf.Max(.001f,1-aim.y*aim.y);
+                if(along<=0 || along>=best) continue;
+                Vector3 p=aim*along-offset;
+                if(p.y<.03f || p.y>1.86f || p.x*p.x+p.z*p.z>.115f) continue;
+                best=along;
+                target=e;
+                critical=p.y>1.4f;
+            }
+            if(target!=null)
+            {
+                Hit=.12f;
+                target.hp-=critical?2:1;
+                target.stagger=.12f;
+                Points+=10;
+                if(target.hp<=0)
+                {
+                    active.Remove(target);
+                    Cleared++;
+                    Points+=critical?100:70;
+                }
             }
         }
         foreach(var enemy in active)
@@ -103,7 +148,7 @@ public sealed class NightWatch
             float distance=Vector3.Distance(enemy.position,player);
             if(distance>.72f)
             {
-                var step=Vector3.MoveTowards(enemy.position,enemy.position+delta,(1.18f+.36f*Round)*dt);
+                var step=Vector3.MoveTowards(enemy.position,enemy.position+delta,Mathf.Min(4,1.18f+.36f*Round)*dt);
                 bool crowded=false;
                 foreach(var other in active)
                     if(other!=enemy && (step-other.position).sqrMagnitude<.39f &&
@@ -119,7 +164,8 @@ public sealed class NightWatch
             }
         }
         if(Remaining>0) return;
-        if(Round==LastRound){State=Phase.Won;return;}
+        Ammo=Capacity;
+        Reload=0;
         Health=Mathf.Min(100,Health+30);
         State=Phase.Break;
         Timer=5;

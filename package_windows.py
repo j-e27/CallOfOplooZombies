@@ -1,11 +1,15 @@
 """Package only the built Windows player, its runtime and player notes."""
 from pathlib import Path
+from argparse import ArgumentParser
 from zipfile import ZipFile, ZIP_DEFLATED
 
 
-def package():
+def package(survival=False):
     root = Path(__file__).resolve().parent
-    player = root / 'Build' / 'Windows'
+    output = root / 'Build'
+    if survival:
+        output /= 'Survival'
+    player = output / 'Windows'
     name = 'Call of Oploo Zombies'
     runtime = ['D3D12', 'MonoBleedingEdge', name + '_Data']
     required = [name + '.exe', 'UnityPlayer.dll', 'UnityCrashHandler64.exe']
@@ -31,4 +35,6 @@ def package():
 
 
 if __name__ == '__main__':
-    package()
+    parser = ArgumentParser()
+    parser.add_argument('--survival', action='store_true', help='Package Build/Survival/Windows')
+    package(parser.parse_args().survival)

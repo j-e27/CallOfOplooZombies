@@ -24,10 +24,10 @@ public partial class VillageWalk
         watchView.Hide();
         mode=destination;
         hideLabels=paused=false;
-        ringRequested=false;
+        fireRequested=reloadRequested=false;
         accumulated=stride=0;
-        cameraDistance=0;
-        pitch=mode==Mode.Survive?13:9;
+        view.nearClipPlane=.045f;
+        pitch=mode==Mode.Survive?3:9;
         yaw=mode==Mode.Survive?-90:90;
         body.enabled=false;
         transform.SetPositionAndRotation(start,Quaternion.Euler(0,yaw,0));
@@ -68,15 +68,17 @@ public partial class VillageWalk
         return paused;
     }
 
-    bool ringRequested;
-    void Advance(bool ring)
+    bool fireRequested,reloadRequested;
+    void Advance(bool fire,bool reload,bool upgrade)
     {
-        ringRequested|=ring;
+        if(upgrade) watch.Upgrade();
+        fireRequested|=fire;
+        reloadRequested|=reload;
         accumulated+=Mathf.Min(.15f,Time.deltaTime);
         while(accumulated>=TickTime)
         {
-            watch.Tick(TickTime,transform.position,ringRequested);
-            ringRequested=false;
+            watch.Tick(TickTime,transform.position,Quaternion.Euler(pitch,yaw,0)*Vector3.forward,fireRequested,reloadRequested);
+            fireRequested=reloadRequested=false;
             accumulated-=TickTime;
         }
         watchView.Draw(watch);
@@ -97,6 +99,8 @@ public partial class VillageWalk
     void Caption(float x,float y,float w,float h,string label,int size,Color colour,bool centre=false)
     {
         type??=new GUIStyle(GUI.skin.label);
+        type.wordWrap=false;
+        type.padding=new RectOffset();
         type.fontSize=size;
         type.fontStyle=FontStyle.Bold;
         type.alignment=centre?TextAnchor.MiddleCenter:TextAnchor.MiddleLeft;
@@ -114,15 +118,14 @@ public partial class VillageWalk
         if(mode==Mode.Menu || paused || watch.Finished)
         {
             bool menu=mode==Mode.Menu;
-            bool won=!menu && watch.State==NightWatch.Phase.Won;
             float x=w*.5f-338,y=h*.5f-192;
             Fill(0,0,w,h,new Color(0,.02f,.04f,.47f));
             Fill(x,y,676,384,Ink);
             Fill(x,y,676,5,Aqua);
             Caption(x+40,y+31,600,28,"OPLOO     /     NORTH BRABANT                                   SOLO",18,Aqua);
-            Caption(x+38,y+74,610,68,menu?"Call of Oploo Zombies":paused?"Paused":won?"Dawn breaks":"Overrun",48,Color.white);
-            Caption(x+40,y+149,600,34,menu?"Hold House and the garden for five rounds.":$"Round {watch.Round} of 5     /     {watch.Cleared} zombies cleared",23,Mist);
-            Caption(x+40,y+187,615,32,"Space rings the bell. Its pulse clears nearby zombies.",20,Mist);
+            Caption(x+38,y+74,610,68,menu?"Call of Oploo Zombies":paused?"Paused":"Overrun",48,Color.white);
+            Caption(x+40,y+149,600,34,menu?"Survive as many rounds as you can.":$"Round {watch.Round}     /     {watch.Cleared} zombies cleared",23,Mist);
+            Caption(x+40,y+187,615,32,"Left click to fire    /    R to reload    /    E to upgrade",20,Mist);
             Fill(x+40,y+248,595,57,Aqua);
             Caption(x+55,y+248,560,57,menu?"ENTER     Start survival":paused?"ESC     Resume":"R     Play again",24,Ink);
             Caption(x+40,y+322,600,32,menu?"V     Explore the village                         F10     Quit":"TAB     Main menu                                    F10     Quit",19,Color.white);
@@ -130,36 +133,37 @@ public partial class VillageWalk
         else
         {
             if(watch.Hurt>.75f) Fill(0,0,w,h,new Color(.84f,.07f,.03f,(watch.Hurt-.75f)*.65f));
-            Fill(22,22,313,125,Ink);
-            Caption(40,31,280,34,$"ROUND  {watch.Round} / 5",25,Aqua);
-            Caption(40,71,272,25,$"HEALTH   {watch.Health}       /       LEFT   {watch.Remaining}",17,Color.white);
-            Fill(42,110,270,10,Color.gray);
-            Fill(42,110,2.7f*watch.Health,10,watch.Health<=40?Ember:Aqua);
-            float charge=1-watch.Cooldown/NightWatch.Recharge;
-            Fill(w/2-182,h-115,364,68,Ink);
-            Caption(w/2-180,h-110,360,38,watch.Cooldown<=0?"SPACE   /   RING BELL":$"RECHARGING   {watch.Cooldown:0.0}s",20,Color.white,true);
-            Fill(w/2-154,h-66,308,6,Color.gray);
-            Fill(w/2-154,h-66,308*charge,6,Aqua);
-            Caption(0,h-40,w,33,"WASD   Move      Shift   Sprint      Mouse   Look      Esc   Pause      M   Map      Tab   Menu",16,Color.white,true);
+            Fill(24,24,264,94,Ink);
+            Fill(24,24,4,94,Ember);
+            Caption(44,30,146,34,$"ROUND  {watch.Round}",21,Ember);
+            Caption(188,30,96,34,watch.State==NightWatch.Phase.Wave?$"{watch.Remaining} LEFT":"READY",16,Mist);
+            Caption(44,64,125,32,$"HP  {watch.Health}",18,Color.white);
+            Caption(153,64,130,32,$"{watch.Points} PTS",17,Aqua);
+            Fill(44,99,220,5,Color.gray);
+            Fill(44,99,2.2f*watch.Health,5,watch.Health<=40?Ember:Aqua);
+            Fill(w-274,h-116,250,92,Ink);
+            Caption(w-254,h-110,216,42,watch.Reload>0?"RELOADING":$"ARC   {watch.Ammo} / {watch.Capacity}",24,Color.white);
+            Caption(w-254,h-68,232,34,watch.Capacity==24?"MAX CAPACITY":"E    +4 CAPACITY   750",16,watch.Points>=750?Aqua:Mist);
+            if(watch.Reload>0) Fill(w-274,h-28,250*(1-watch.Reload/1.35f),4,Aqua);
+            float x0=w/2,y0=h/2;
+            var colour=watch.Hit>0?Ember:Color.white;
+            float gap=watch.Hit>0?10:5;
+            for(int i=-1;i<=1;i+=2)
+            {
+                Fill(x0+i*(gap+4)-4,y0-1,8,2,colour);
+                Fill(x0-1,y0+i*(gap+4)-4,2,8,colour);
+            }
             if(watch.State!=NightWatch.Phase.Wave)
             {
-                Fill(w/2-235,65,470,69,Ink);
-                Caption(w/2-235,65,470,69,(watch.State==NightWatch.Phase.Ready?"Get ready":"Next round")+"   /   "+Mathf.CeilToInt(watch.Timer),25,Aqua,true);
+                Fill(w/2-170,36,340,56,Ink);
+                Caption(w/2-170,36,340,56,(watch.State==NightWatch.Phase.Ready?"Get ready":"Next round")+"   /   "+Mathf.CeilToInt(watch.Timer),22,Aqua,true);
             }
-            int near=0;
             foreach(var e in watch.Enemies)
             {
                 Vector3 local=transform.InverseTransformPoint(e.position);
-                float d=local.magnitude;
-                if(d>10) continue;
-                if(d<=NightWatch.Radius) near++;
+                if(local.magnitude>5 || local.z>Mathf.Abs(local.x)) continue;
                 var dir=new Vector2(local.x,-local.z).normalized;
-                Fill(w/2+dir.x*100-5,h/2+dir.y*85-5,10,10,d<=NightWatch.Radius?Ember:Mist);
-            }
-            if(near>0)
-            {
-                Fill(w/2-113,h-156,226,34,Ink);
-                Caption(w/2-113,h-156,226,34,$"{near} IN RANGE",18,Ember,true);
+                Fill(x0+dir.x*100-4,y0+dir.y*85-4,8,8,Ember);
             }
         }
         GUI.matrix=old;
@@ -183,7 +187,7 @@ public partial class VillageWalk
         int tick=0;
         for(;tick<6000 && !watch.Finished;tick++)
         {
-            watch.Tick(TickTime,start,false);
+            watch.Tick(TickTime,start,Vector3.forward,false);
             if(tick==525)
             {
                 watchView.Draw(watch);
@@ -197,25 +201,27 @@ public partial class VillageWalk
         Switch(Mode.Survive);
         ok &= watch.Health==100 && watch.Enemies.Count==0 && watch.Round==1;
         float furthest=0;
-        for(tick=0;tick<15000 && !watch.Finished;tick++)
+        for(tick=0;tick<15000 && !watch.Finished && watch.Round<6;tick++)
         {
-            float x=transform.position.x;
-            float nearest=float.MaxValue, threat=0;
+            if(transform.position.x<37) Walk(Vector3.back,true,TickTime);
+            furthest=Mathf.Max(furthest,transform.position.x);
+            var eye=transform.position+Vector3.up*1.52f;
+            Vector3 aim=Vector3.zero;
+            float best=55;
             foreach(var e in watch.Enemies)
             {
-                float d=Vector3.Distance(e.position,transform.position);
-                if(d<nearest){nearest=d;threat=e.position.x;}
+                Vector3 p=e.position+Vector3.up*1.55f;
+                if(e.age<.65f || (p-eye).magnitude>=best || Physics.Linecast(eye,p,1)) continue;
+                aim=(p-eye).normalized;
+                best=(p-eye).magnitude;
             }
-            bool dodge=nearest<4 && watch.Cooldown>0;
-            float goal=furthest<37?38:dodge?(threat<x?40:11):31;
-            if(Mathf.Abs(goal-x)>.12f) Walk(goal>x?Vector3.back:Vector3.forward,dodge || furthest<37,TickTime);
-            furthest=Mathf.Max(furthest,transform.position.x);
-            watch.Tick(TickTime,transform.position,nearest<2.1f);
+            if(watch.Capacity==12) watch.Upgrade();
+            watch.Tick(TickTime,transform.position,aim,aim!=Vector3.zero);
             if(tick%30==0) watchView.Draw(watch);
         }
         Debug.Log($"Survival test {watch.State} round={watch.Round} cleared={watch.Cleared} health={watch.Health} ticks={tick} furthest={furthest}");
         ok &= furthest>37;
-        ok &= watch.State==NightWatch.Phase.Won && watch.Cleared==40;
+        ok &= watch.Round==6 && watch.Cleared==40 && watch.Capacity==16;
         Switch(Mode.Walk);
         ok &= mode==Mode.Walk && (transform.position-start).sqrMagnitude<.01f;
         Debug.Log($"Survival passed={ok}");

@@ -223,7 +223,7 @@ public partial class VillageWalk : MonoBehaviour
         transform.rotation = Quaternion.Euler(0,yaw,0);
         var move = new Vector3(key.dKey.ReadValue()-key.aKey.ReadValue(),0,key.wKey.ReadValue()-key.sKey.ReadValue());
         Walk(move, key.leftShiftKey.isPressed, Time.deltaTime);
-        if(mode==Mode.Survive) Advance(key.spaceKey.wasPressedThisFrame);
+        if(mode==Mode.Survive) Advance(mouse.leftButton.isPressed,key.rKey.wasPressedThisFrame,key.eKey.wasPressedThisFrame);
     }
 
     public void Walk(Vector3 input, bool sprint, float dt)
@@ -253,19 +253,13 @@ public partial class VillageWalk : MonoBehaviour
         return (target-transform.position).magnitude;
     }
 
-    float cameraDistance;
     void LateUpdate()
     {
         var pivot = transform.position + Vector3.up*1.52f;
         var look = Quaternion.Euler(pitch,yaw,0);
-        var offset = look * (mode==Mode.Survive?new Vector3(.88f,.16f,-3.22f):new Vector3(.54f,0,-3.6f));
-        if (Physics.SphereCast(pivot,.18f,offset.normalized,out var hit,offset.magnitude,1))
+        var offset = mode==Mode.Survive ? Vector3.zero : look*new Vector3(.54f,0,-3.6f);
+        if (mode!=Mode.Survive && Physics.SphereCast(pivot,.18f,offset.normalized,out var hit,offset.magnitude,1))
             offset = offset.normalized * Mathf.Max(.04f,hit.distance-.06f);
-        if(mode==Mode.Survive)
-        {
-            cameraDistance=cameraDistance<=0?offset.magnitude:Mathf.Min(offset.magnitude,cameraDistance+Time.deltaTime*6);
-            offset=offset.normalized*cameraDistance;
-        }
         foreach(var part in avatar) part.enabled=offset.sqrMagnitude>.8f;
         view.transform.SetPositionAndRotation(pivot+offset,look);
         if(map.Visible) map.Locate();

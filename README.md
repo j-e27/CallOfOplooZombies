@@ -10,7 +10,9 @@ Open the Game folder with Unity 6000.7.0f1. Open Assets/Scenes/Oploo.unity and p
 
 Run `python package_windows.py` after the build to create Build/Call of Oploo Zombies.zip with the Windows runtime, data and player notes. Extract the entire archive before starting the game.
 
-Press **Enter** for solo survival or **V** for free exploration. **Tab** ends the run and returns to the menu. In survival, wait for the dots to turn orange, then press **Space** to clear nearby zombies. Sprint away while the bell recharges. Escape pauses, M pauses with the map open and R restarts after victory or defeat.
+For side-by-side builds set OPLOO_BUILD_DIR to the absolute path of Build/Survival/Windows before building and run `python package_windows.py --survival`. The updated player and ZIP then live under Build/Survival.
+
+Press **Enter** for first-person survival or **V** for free exploration. **Tab** returns to the menu. Hold left click to fire the Arc caster. Press R to reload and E to spend 750 points on four extra slots. Escape pauses, M opens the map and R restarts after defeat. Rounds continue until you go down.
 
 Run the Windows player with "-batchmode -oplooSurvivalTest -logFile survival.log" for the defeat, reset, moving survival and exploration checks. The scripted player uses the character controller and fixed simulation ticks. This test skips keyboard input and HUD rendering.
 
