@@ -76,6 +76,14 @@ public static partial class OplooBuild
         // Hipped roof, deep white fascia and paired flush rooflights.
         Block("Frame",new(9.04f,6.13f,-21.2f),new(.85f,.18f,13.18f));
         Block("Frame",new(14.12f,6.13f,-27.66f),new(10.87f,.18f,.41f));
+        // White bargeboards follow the measured garden gable.
+        var peak=new Vector3(27.5f,5.55f,-17.92f);
+        foreach(float z in new[]{-22.38f,-13.49f})
+        {
+            Beam("Frame",peak,new(27.5f,3.38f,z),east,.135f,.21f);
+            Block("Graphite",new(23.37f,3.39f,z),new(8.42f,.105f,.147f));
+            Block("Sill",new(27.57f,1.74f,z),new(.095f,3.36f,.095f));
+        }
         foreach(float z in new[]{-19.02f,-23.45f})
         {
             var slope=new Vector3(1,.707f,0).normalized;

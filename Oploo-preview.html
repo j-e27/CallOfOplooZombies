@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Call of Oploo Zombies · Village walk</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;background:#0a1215;color:#f5faf8;font:15px/1.5 system-ui,sans-serif}
+body{margin:0}
+main{max-width:1260px;margin:auto;padding:28px 28px 42px}
+header,.title,.controls,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{border-bottom:1px solid #25373c;padding-bottom:18px;margin-bottom:24px}
+.brand{font-size:12px;color:#99e4cc;font-weight:760;letter-spacing:.18em}
+h1,h2,p,figure{margin:0}
+h1{font-size:clamp(28px,3vw,42px);line-height:1.21;letter-spacing:-.04em}
+h2{font-size:19px;letter-spacing:-.02em}
+button,a{color:inherit;font:inherit;cursor:pointer}
+button{background:transparent;border:1px solid #36484e;border-radius:6px;padding:7px 12px}
+button:hover,a:hover{color:white;background:#203438}
+button:focus-visible,a:focus-visible{outline:2px solid #9decd4;outline-offset:3px}
+a{color:#99e4cc;text-underline-offset:4px}
+.intro{color:#aec0c4;margin:8px 0 24px}
+#gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 22px}
+figure{min-width:0}
+.photo{background:#142227;display:block;padding:0;width:100%;border-radius:8px;overflow:hidden;border:0}
+img{display:block;width:100%;aspect-ratio:16/9;object-fit:contain}
+.title{margin-top:11px;gap:8px}
+.controls{justify-content:flex-start;gap:4px}
+.controls button{font-size:13px;border:0;color:#a6bbc1;padding:5px 8px}
+.controls button[aria-pressed=true]{color:#102a25;background:#a2e8d2;font-weight:650}
+.blind .title h2,.blind .intro,.blind .controls{display:none}
+footer{color:#a6babb;font-size:13px;margin-top:30px;border-top:1px solid #28383f;padding-top:16px}
+dialog{max-width:min(96vw,1280px);padding:10px;border:1px solid #3a4b50;background:#0f1d21;border-radius:10px}
+dialog::backdrop{background:#000d}
+dialog img{max-height:80vh;width:min(90vw,1220px)}
+dialog .title{padding:0 6px 6px}
+#missing{padding:1em;background:#1f3033;margin:1em 0}
+@media(max-width:850px){#gallery{grid-template-columns:1fr}main{padding:18px 16px}.brand{font-size:11px}.title{margin-top:9px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<span class="brand">CALL OF OPLOO ZOMBIES</span>
+<a href="Oploo-map.html">Open the zone map ↗</a>
+</header>
+<div class="title"><h1>Village walk</h1><button id="recognition" aria-pressed="false">Hide names</button></div>
+<p class="intro">Views from the Windows player. Choose a different angle below each scene or open a picture to enlarge it.</p>
+<p id="missing" hidden>Run the Windows graphics test to save the views in Build. <a href="README.md">See the project instructions</a>.</p>
+<section id="gallery" aria-label="Game views"></section>
+<footer><span>Single-player preview · Interiors and landscaping are imagined.</span>
+<span>PDOK 2026 · Adapted from © 3DBAG by tudelft3d and 3DGI · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></span></footer>
+</main>
+<dialog aria-label="Enlarged game view">
+<img id="large" alt="">
+<div class="title"><strong id="caption"></strong><button id="close">Close</button></div>
+</dialog>
+<script>
+const scenes=[
+  ["House", {Front:"House",Side:"Side",Garage:"Garage",Dusk:"Dusk"}],
+  ["De Korenbloem", {Green:"Windmill",Sails:"Sails",Gallery:"Gallery"}],
+  ["Sint Matthias", {Tower:"Church",North:"ChurchSide",South:"ChurchSouth"}],
+  ["De Oude Heerlijkheid", {Forecourt:"Hall"}],
+  ["House and garden", {Patio:"Patio",Garden:"Garden",Lounge:"Lounge",Kitchen:"Kitchen"}],
+  ["Watermolen", {Wheel:"Watermill"}]
+]
+const get=id=>document.getElementById(id)
+const dialog=document.querySelector("dialog")
+function element(parent,tag,cls="",content=""){
+  const node=document.createElement(tag)
+  node.className=cls
+  node.textContent=content
+  parent.appendChild(node)
+  return node
+}
+for(const [title,views] of scenes){
+  const figure=element(get("gallery"),"figure")
+  const photo=element(figure,"button","photo")
+  const image=element(photo,"img")
+  const titlebar=element(figure,"figcaption","title")
+  element(titlebar,"h2","",title)
+  const choices=element(titlebar,"div","controls")
+  let description
+  image.onerror=()=>{get("missing").hidden=false}
+  photo.onclick=()=>{
+    get("large").src=image.src
+    get("large").alt=image.alt
+    get("caption").textContent=document.body.classList.contains("blind")?"":description
+    dialog.showModal()
+  }
+  for(const [angle,file] of Object.entries(views)){
+    const option=element(choices,"button","",angle)
+    option.onclick=()=>{
+      description=title+" · "+angle
+      image.alt=description
+      image.src="Build/"+file+".png"
+      for(const sibling of choices.children) sibling.setAttribute("aria-pressed",String(sibling===option))
+    }
+  }
+  choices.firstElementChild.click()
+  if(choices.childElementCount===1) choices.remove()
+}
+get("recognition").onclick=event=>{
+  const blind=document.body.classList.toggle("blind")
+  event.currentTarget.setAttribute("aria-pressed",String(blind))
+  event.currentTarget.textContent=blind?"Show names":"Hide names"
+}
+get("close").onclick=()=>dialog.close()
+dialog.onclick=e=>{if(e.target===dialog)dialog.close()}
+</script>
+</body>
+</html>
