@@ -14,19 +14,11 @@ public sealed class NightWatch
     }
     public int Ammo {get;private set;}
     public int Points {get;private set;}
-    public int Capacity {get;private set;}
+    public int Capacity => 12;
     public float Reload {get;private set;}
     public float Hit {get;private set;}
     public int Shots {get;private set;}
     public const float Delay=.16f;
-    public void Upgrade()
-    {
-        if(Points<750 || Capacity>=24 || Finished) return;
-        Points-=750;
-        Capacity+=4;
-        Ammo=Capacity;
-        Reload=0;
-    }
     public Phase State { get; private set; }
     public int Health { get; private set; }
     public int Round { get; private set; }
@@ -58,7 +50,7 @@ public sealed class NightWatch
         Timer=4;
         Round=firstRound;
         serial=Cleared=pending=0;
-        Ammo=Capacity=12;
+        Ammo=Capacity;
         Points=Shots=0;
         Hit=Reload=Cooldown=Hurt=0;
         Health=100;

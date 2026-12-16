@@ -22,6 +22,7 @@ public partial class VillageWalk : MonoBehaviour
         body = GetComponent<CharacterController>();
         normalFov=view.fieldOfView;
         LoadLook();
+        LoadBindings();
         finish=new NightFinish();
         aftermath=new Aftermath(GetComponentInChildren<Renderer>().sharedMaterial);
         watchView=new WatchView(this);
@@ -227,16 +228,16 @@ public partial class VillageWalk : MonoBehaviour
         var key = Keyboard.current;
         var mouse = Mouse.current;
         if (key == null) return;
+        if (mouse==null) return;
+        if(!mouse.leftButton.isPressed) suppressClick=false;
+        if(listening>=0){Listen(key);return;}
         if (key.f11Key.wasPressedThisFrame) SetDisplay(!Screen.fullScreen);
         if (key.f10Key.wasPressedThisFrame) Application.Quit();
-        if (mouse == null) return;
         if(HandleMode(key)) return;
-        if (key.escapeKey.wasPressedThisFrame) Cursor.lockState = CursorLockMode.None;
         if (mouse.leftButton.wasPressedThisFrame) Cursor.lockState = CursorLockMode.Locked;
-        if (key.tKey.wasPressedThisFrame) SetLight(!sunset);
-        if (key.mKey.wasPressedThisFrame) map.Show(!map.Visible);
-        if (key.hKey.wasPressedThisFrame) hideLabels=!hideLabels;
-        if (mode==Mode.Walk && key.rKey.wasPressedThisFrame)
+        if (Control(Bind.Light).wasPressedThisFrame) SetLight(!sunset);
+        if (Control(Bind.Labels).wasPressedThisFrame) hideLabels=!hideLabels;
+        if (mode==Mode.Walk && Control(Bind.Reload).wasPressedThisFrame)
         {
             body.enabled = false;
             transform.position = start;
@@ -252,10 +253,12 @@ public partial class VillageWalk : MonoBehaviour
             pitch = Mathf.Clamp(pitch - look.y*(invert?-1:1), -20, 66);
         }
         transform.rotation = Quaternion.Euler(0,yaw,0);
-        var move = new Vector3(key.dKey.ReadValue()-key.aKey.ReadValue(),0,key.wKey.ReadValue()-key.sKey.ReadValue());
-        Walk(move, key.leftShiftKey.isPressed, Time.deltaTime);
-        if(mode==Mode.Survive) Advance(mouse.leftButton.isPressed,key.rKey.wasPressedThisFrame,key.eKey.wasPressedThisFrame,
-            mouse.rightButton.isPressed && Application.isFocused);
+        bool Held(Bind action)=>Control(action).isPressed && !(suppressClick && bindings[(int)action]==Lmb);
+        float Axis(Bind plus,Bind minus)=>(Held(plus)?1:0)-(Held(minus)?1:0);
+        var move=new Vector3(Axis(Bind.Right,Bind.Left),0,Axis(Bind.Forward,Bind.Back));
+        Walk(move,Held(Bind.Sprint),Time.deltaTime);
+        if(mode==Mode.Survive) Advance(Control(Bind.Fire).wasPressedThisFrame,Control(Bind.Reload).wasPressedThisFrame,
+            Held(Bind.Aim) && Application.isFocused);
     }
 
     public void Walk(Vector3 input, bool sprint, float dt)

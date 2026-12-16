@@ -8,7 +8,7 @@ The game starts in borderless fullscreen. Press F11 to use a resizable
 window, then drag its edges or maximize it. F11 restores fullscreen.
 
 Enter starts endless first-person rounds in House and its garden.
-Hold left click to fire the starting sidearm. Aim with the mouse. A hit earns
+Click once per shot. Holding will not repeat. Aim with the mouse. A hit earns
 10 points, with a bonus for clearing a zombie. Watch the ammo counter.
 Reloading takes 1.35 seconds and starts automatically when empty.
 Each break restores up to 30 health. New arrivals can appear inside
@@ -20,7 +20,10 @@ then Enter to begin. Retry keeps your chosen round.
 K opens Controls. Left and right change tabs. Under Look, drag the
 sensitivity slider or use Up and Down. One value controls both axes.
 Use I to invert vertical look and R to restore defaults.
-Click menu options or use their keyboard shortcuts. Esc goes back.
+From pause click Controls to adjust settings. Click an action, then
+press a key or mouse button to save the binding. Esc cancels a change.
+Back returns to pause. Resume continues your current run.
+The list below shows the default controls.
 Tab returns to the main menu and ends the current run.
 
 WASD        Walk
@@ -28,13 +31,13 @@ Left Shift  Sprint
 Mouse       Look around
 Left click  Fire in survival
 Right click Hold to aim down sights in survival, release to return
-E           Spend 750 points for 4 more slots, up to 24
+
 M           Open or close the village map and pause survival
 H           Hide or show labels during free exploration
 T           Switch between daylight and dusk
 R           Reload, retry after defeat, or reset position in free walk
-Esc         Pause or resume survival, release the pointer in free walk
-Left click  Return to mouse look
+Esc         Pause or resume in either mode
+
 F10         Exit
 
 In free exploration you start inside House. Walk ahead to the patio.

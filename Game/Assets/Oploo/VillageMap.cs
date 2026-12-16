@@ -54,6 +54,16 @@ public sealed class VillageMap : MonoBehaviour
         return null;
     }
 
+    RawImage close;
+    Text shortcut;
+    public void CloseKey(string key)=>shortcut.text=key;
+    public bool CloseClicked(Vector2 pos,bool pressed)
+    {
+        bool over=RectTransformUtility.RectangleContainsScreenPoint(close.rectTransform,pos,view);
+        close.color=over?new Color(.65f,.24f,.06f):new Color(.18f,.15f,.12f);
+        return over && pressed;
+    }
+
     public void Show(bool visible)
     {
         if(!overlay && visible) Build();
@@ -202,9 +212,9 @@ public sealed class VillageMap : MonoBehaviour
         Label(map,"50 m",25,740,100,28,19,Color.white);
         Card(map,25,773,100,4,Color.white);
         Label(panel,"Straight-line distances to the pins",544,641,390,38,18,muted);
-        Card(panel,545,704,38,34,amber);
-        Label(panel,"M",545,704,38,34,22,ink,TextAnchor.MiddleCenter,true);
-        Label(panel,"Close map",598,700,310,40,22,Color.white,bold:true);
+        close=Card(panel,544,692,386,56,new Color(.18f,.15f,.12f));
+        shortcut=Label(panel,"M",548,694,171,52,17,amber,TextAnchor.MiddleCenter,true);
+        Label(panel,"Close map",722,694,205,52,21,Color.white,bold:true);
         Label(panel,"PDOK 2026 aerial and street survey",544,774,400,24,16,muted);
         Label(panel,"© 3DBAG by tudelft3d and 3DGI  /  CC BY 4.0",544,800,410,24,16,muted);
         pointer=Rect(map,"Your position",0,0,0,0);
