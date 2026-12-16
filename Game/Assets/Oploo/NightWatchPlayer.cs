@@ -47,7 +47,8 @@ public partial class VillageWalk
     {
         if(mode==Mode.Menu)
         {
-            if(key.enterKey.wasPressedThisFrame || key.numpadEnterKey.wasPressedThisFrame) Switch(Mode.Survive);
+            if(!key.leftAltKey.isPressed && !key.rightAltKey.isPressed &&
+               (key.enterKey.wasPressedThisFrame || key.numpadEnterKey.wasPressedThisFrame)) Switch(Mode.Survive);
             else if(key.vKey.wasPressedThisFrame) Switch(Mode.Walk);
             return true;
         }
@@ -128,7 +129,9 @@ public partial class VillageWalk
             Caption(x+40,y+187,615,32,"Left click to fire    /    R to reload    /    E to upgrade",20,Mist);
             Fill(x+40,y+248,595,57,Aqua);
             Caption(x+55,y+248,560,57,menu?"ENTER     Start survival":paused?"ESC     Resume":"R     Play again",24,Ink);
-            Caption(x+40,y+322,600,32,menu?"V     Explore the village                         F10     Quit":"TAB     Main menu                                    F10     Quit",19,Color.white);
+            Caption(x+40,y+322,260,32,menu?"V    Explore the village":"TAB    Main menu",18,Color.white);
+            Caption(x+303,y+322,210,32,"F11    Fullscreen",18,Color.white);
+            Caption(x+524,y+322,126,32,"F10    Quit",18,Color.white);
         }
         else
         {
