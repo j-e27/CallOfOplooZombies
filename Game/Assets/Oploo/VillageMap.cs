@@ -36,7 +36,9 @@ public sealed class VillageMap : MonoBehaviour
     public Camera view;
     GameObject overlay;
     RectTransform pointer;
-    Text[] distances;
+    Text[] distances,status;
+    Text guidance;
+    RectTransform checkpoint;
     int[] metres;
     RectTransform current;
     Texture2D tint;
@@ -64,11 +66,28 @@ public sealed class VillageMap : MonoBehaviour
         return over && pressed;
     }
 
-    public void Show(bool visible)
+    public void Show(bool visible,NightWatch run=null)
     {
         if(!overlay && visible) Build();
         if(overlay) overlay.SetActive(visible);
-        if(visible) Locate();
+        if(!visible) return;
+        Locate();
+        for(int i=0;i<zones.Length;i++)
+        {
+            status[i].text=run==null?"":i switch {
+                0=>"OPEN",
+                1=>run.StreetOpen?"OPEN  /  SOUTH LOOP":"LOCKED  /  750 PTS",
+                2=>run.Powered?"POWER ONLINE":run.MillOpen?"OPEN  /  POWER OFF":"LOCKED  /  1,000 PTS",
+                _=>"EXPLORATION ONLY"
+            };
+            status[i].color=run!=null && (i==0 || i==1 && run.StreetOpen || i==2 && run.MillOpen)?
+                new Color(.51f,.88f,.76f):muted;
+        }
+        checkpoint.gameObject.SetActive(run!=null && run.StreetOpen && !run.MillOpen);
+        guidance.text=run==null?"Straight-line distances to the pins":
+            !run.StreetOpen?"Open the front door or garden gate":
+            !run.MillOpen?"Amber marker   /   Mill checkpoint":
+            !run.Powered?"Find the switch inside the windmill":"Field kit 200 HP   /   Boosts 60s";
     }
 
     public void Locate()
@@ -175,6 +194,7 @@ public sealed class VillageMap : MonoBehaviour
         var map=photo.rectTransform;
         var pixels=new Color32[480*800];
         var zoneLayer=Card(map,0,0,480,800,Color.white);
+        status=new Text[zones.Length];
         distances=new Text[zones.Length];
         metres=new int[zones.Length];
         current=Card(panel,535,218,404,70,new Color(.29f,.119f,.079f,1)).rectTransform;
@@ -201,7 +221,8 @@ public sealed class VillageMap : MonoBehaviour
             Card(panel,544,y,386,1,new Color(.32f,.25f,.19f));
             Card(panel,544,y+19,32,32,colour);
             Label(panel,(i+1).ToString(),544,y+19,32,32,20,ink,TextAnchor.MiddleCenter,true);
-            Label(panel,zone.name,590,y+8,262,54,22,colour,bold:true);
+            Label(panel,zone.name,590,y+4,262,36,22,colour,bold:true);
+            status[i]=Label(panel,"",590,y+38,320,25,15,muted,bold:true);
             distances[i]=Label(panel,"0 m",840,y+8,90,54,19,Color.white,TextAnchor.MiddleRight);
         }
         tint=new Texture2D(480,800,TextureFormat.RGBA32,false);
@@ -211,7 +232,17 @@ public sealed class VillageMap : MonoBehaviour
         Card(map,13,738,127,49,ink);
         Label(map,"50 m",25,740,100,28,19,Color.white);
         Card(map,25,773,100,4,Color.white);
-        Label(panel,"Straight-line distances to the pins",544,641,390,38,18,muted);
+        var gate=NightWatch.Sites[(int)NightWatch.Site.Mill];
+        var pin=Pixel(gate.x,gate.z);
+        checkpoint=Card(map,pin.x,pin.y,15,15,amber).rectTransform;
+        checkpoint.pivot=new Vector2(.5f,.5f);
+        checkpoint.localRotation=Quaternion.Euler(0,0,45);
+        var flag=checkpoint.parent;
+        checkpoint.anchoredPosition+=new Vector2(26,-30);
+        var marker=Label(flag,"GATE",pin.x+41,pin.y+19,65,24,16,amber,bold:true);
+        marker.transform.SetParent(checkpoint,true);
+        Line(checkpoint,Vector2.zero,new Vector2(3,-39),2,amber);
+        guidance=Label(panel,"",544,641,390,38,18,muted);
         close=Card(panel,544,692,386,56,new Color(.18f,.15f,.12f));
         shortcut=Label(panel,"M",548,694,171,52,17,amber,TextAnchor.MiddleCenter,true);
         Label(panel,"Close map",722,694,205,52,21,Color.white,bold:true);

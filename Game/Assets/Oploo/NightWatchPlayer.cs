@@ -64,7 +64,7 @@ public partial class VillageWalk
         fireRequested=reloadRequested=false;
         AimView(false,1);
         if(mode==Mode.Survive) watchView.Draw(watch);
-        map.Show(value && chart);
+        map.Show(value && chart,mode==Mode.Survive?watch:null);
         if(chart) map.CloseKey(KeyName(Bind.Map));
         Cursor.lockState=value?CursorLockMode.None:CursorLockMode.Locked;
     }

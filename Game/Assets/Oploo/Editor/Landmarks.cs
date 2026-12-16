@@ -25,8 +25,6 @@ public static partial class OplooBuild
         Vector3 c=new(-42.35f,0,-58.1f);
         void Part(string mat,float x,float y,float z,float w,float h,float d)
             =>Block(mat,c+new Vector3(x,y,z),new Vector3(w,h,d));
-        Octagon("Ink",c,4.35f,4.35f,.48f);
-        Octagon("Ivory",c+up*.48f,4.35f,4.32f,2.04f);
         Octagon("MillRoof",c+up*2.52f,4.57f,1.3f,2.65f);
         for(int i=0;i<8;i++)
         {

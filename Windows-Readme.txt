@@ -1,5 +1,5 @@
 CALL OF OPLOO ZOMBIES
-House at dusk  /  Windows solo prototype
+House to De Korenbloem  /  Windows solo prototype
 
 Extract the entire ZIP into one folder. Open Call of Oploo Zombies.exe
 and keep its data folder, Mono runtime and DLL files alongside it.
@@ -23,6 +23,11 @@ Hold F at either exit to open both ends of the street loop for 750.
 Opening the street removes the barricades for the rest of the run.
 The red wall cabinet raises health to 150 for 400 points.
 The garden picnic crate gives a random 30-second bonus for 250.
+After opening the street, press M to find the southern checkpoint.
+Hold F at the striped gate to unlock De Korenbloem for 1,000 points.
+Follow the amber lamps and enter the green doorway at ground level.
+Press F inside to restore power. The field kit now grants 200 maximum
+health and new crate bonuses last 60 seconds.
 Retrying resets the street, health upgrade, score and bonuses.
 
 V opens free exploration across all six zones. Online co-op is pending.

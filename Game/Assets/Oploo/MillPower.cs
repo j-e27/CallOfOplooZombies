@@ -1,0 +1,173 @@
+using UnityEngine;
+
+public sealed partial class WatchView
+{
+    GameObject roadblock,live,offline;
+    Transform lever;
+    void BuildMill(Material iron,Material brass,Material mint,Material amber)
+    {
+        roadblock=new GameObject("De Korenbloem • toll").gameObject;
+        roadblock.transform.SetParent(root,false);
+        var barrier=roadblock.AddComponent<BoxCollider>();
+        barrier.center=new Vector3(1,1.4f,-37.4f);
+        barrier.size=new Vector3(4,2.8f,.17f);
+        roadblock.layer=3;
+        live=new GameObject("Mill power").gameObject;
+        live.transform.SetParent(root,false);
+        offline=new GameObject("Mill outage").gameObject;
+        offline.transform.SetParent(root,false);
+        void Part(Transform parent,Vector3 centre,Vector3 size,Material paint,float angle=0)
+        {
+            var t=Shape(parent,"Hardware",centre,size,paint);
+            t.localRotation=Quaternion.Euler(0,0,angle);
+        }
+        foreach(float side in new[]{-1f,1f})
+        {
+            var post=new Vector3(1+side*2.15f,1,-37.4f);
+            Part(root,post,new(.31f,2,.34f),iron);
+            Part(root,post+Vector3.up,new(.32f,.22f,.36f),amber);
+            Part(roadblock.transform,new(1+side*1.6f,.63f,-37.4f),new(.19f,1.26f,.26f),iron);
+            Part(roadblock.transform,new(1,.94f+side*.27f,-37.4f),new(4,.25f,.2f),iron);
+            for(int i=0;i<9;i++)
+                Part(roadblock.transform,new(-.72f+i*.43f,.94f+side*.27f,-37.29f),new(.16f,.24f,.025f),amber,-32);
+        }
+        var sign=new GameObject("Mill directions").transform;
+        sign.SetParent(root,false);
+        sign.position=new(3.43f,1.62f,-37.18f);
+        sign.rotation=Quaternion.Euler(0,180,0);
+        Part(sign,new(0,0,.06f),new(2.42f,.52f,.09f),iron);
+        var label=sign.gameObject.AddComponent<TextMesh>();
+        label.anchor=TextAnchor.MiddleCenter;
+        label.fontSize=64;
+        label.characterSize=.031f;
+        label.color=new Color(1,.81f,.46f);
+        label.text="DE KORENBLOEM   >";
+        var panel=new GameObject("Mill generator").transform;
+        panel.SetParent(root,false);
+        panel.SetPositionAndRotation(NightWatch.Sites[(int)NightWatch.Site.Power],NightWatch.MillRotation);
+        var casing=panel.gameObject.AddComponent<BoxCollider>();
+        casing.center=new Vector3(0,-.44f,.38f);
+        casing.size=new Vector3(1.48f,1.78f,.48f);
+        panel.gameObject.layer=3;
+        Part(panel,new(0,-.44f,.38f),new(1.48f,1.78f,.48f),iron);
+        Part(panel,new(0,-.02f,.114f),new(1.3f,.81f,.08f),brass);
+        Part(panel,new(0,0,.05f),new(.38f,.76f,.07f),iron);
+        for(int i=0;i<6;i++) Part(panel,new(0,-.64f-.085f*i,.116f),new(1.18f,.042f,.08f),brass);
+        lever=new GameObject("Switch").transform;
+        lever.SetParent(panel,false);
+        Part(lever,new(0,.15f,-.12f),new(.065f,.33f,.08f),brass);
+        Part(lever,new(0,.29f,-.12f),new(.33f,.11f,.11f),iron);
+        foreach(float side in new[]{-1f,1f})
+        {
+            Vector3 p=panel.TransformPoint(new Vector3(.43f*side,.02f,.04f));
+            Shape(live.transform,"Online",p,Vector3.one*.21f,mint,PrimitiveType.Sphere);
+            Shape(offline.transform,"Offline",p,Vector3.one*.21f,amber,PrimitiveType.Sphere);
+        }
+        void LightAt(Transform parent,Vector3 pos,Color tint,float range,float strength)
+        {
+            var lamp=new GameObject("Mill lamp").AddComponent<Light>();
+            lamp.transform.SetParent(parent,false);
+            lamp.transform.position=pos;
+            lamp.range=range;
+            lamp.color=tint;
+            lamp.intensity=strength;
+        }
+        LightAt(root,NightWatch.MillPoint(0,2.1f,1),new Color(1,.53f,.21f),6,2);
+        LightAt(live.transform,NightWatch.MillPoint(0,2,-1),new Color(.47f,.93f,1),7,4);
+        for(int i=0;i<5;i++)
+        {
+            var p=new Vector3(-3-i*7,0,-44-i*4);
+            Part(root,p+Vector3.up*1.1f,new(.12f,2.2f,.12f),iron);
+            Part(root,p+Vector3.up*2.2f,new(.3f,.22f,.3f),amber);
+            LightAt(live.transform,p+Vector3.up*2.1f,new Color(1,.7f,.36f),8,3);
+        }
+    }
+
+    void DrawMill(NightWatch state)
+    {
+        roadblock.SetActive(!state.MillOpen);
+        live.SetActive(state.Powered);
+        offline.SetActive(!state.Powered);
+        lever.localRotation=Quaternion.Euler(state.Powered?0:-112,0,0);
+    }
+}
+
+public partial class VillageWalk
+{
+    bool VerifyMill()
+    {
+        bool graphics=SystemInfo.graphicsDeviceType!=UnityEngine.Rendering.GraphicsDeviceType.Null;
+        menuPreview=graphics;
+        void Shot(string name,float heading,float tilt=5,bool chart=false)
+        {
+            if(!graphics) return;
+            yaw=heading;pitch=tilt;
+            transform.rotation=Quaternion.Euler(0,yaw,0);
+            watchView.Draw(watch);
+            if(chart) SetPaused(true,true);
+            LateUpdate();
+            Capture(name+".png",1600,900);
+            if(chart) SetPaused(false);
+            transform.rotation=Quaternion.identity;
+        }
+        bool Route(params Vector3[] points)
+        {
+            foreach(var p in points)
+            {
+                for(int i=0;i<460;i++)
+                {
+                    var d=p-transform.position;
+                    d.y=0;
+                    if(d.magnitude<.11f) break;
+                    Walk(d,true,TickTime);
+                }
+                if(Vector3.Distance(transform.position,p)<.42f) continue;
+                Debug.Log($"Mill blocked {transform.position} heading for {p}");
+                return false;
+            }
+            return true;
+        }
+        bool UseHere(NightWatch.Site site)
+        {
+            var dir=(NightWatch.Sites[(int)site]-transform.position-Vector3.up*1.52f).normalized;
+            return watch.Use(site,transform.position,dir,true);
+        }
+        Vector3 Local(float z)=>NightWatch.MillPoint(0,0,z);
+        int score=watch.Points;
+        if(!Route(new Vector3(39.4f,0,-35),new Vector3(1,0,-35))) return false;
+        Shot("Checkpoint",180);
+        Shot("CheckpointMap",180,0,true);
+        for(int i=0;i<38;i++) Walk(Vector3.back,true,TickTime);
+        if(transform.position.z< -37.4f || !Route(new Vector3(1,0,-35.6f))) return false;
+        if(!UseHere(NightWatch.Site.Mill) || watch.Points!=score-NightWatch.MillCost ||
+            UseHere(NightWatch.Site.Mill) || !watch.MillOpen) return false;
+        watchView.Draw(watch);
+        if(!Route(new Vector3(1,0,-43),new Vector3(-5,0,-48),new Vector3(-26,0,-59),Local(-10))) return false;
+        Shot("MillApproach",-71,-12);
+        if(!Route(Local(-5),Local(0),Local(1.45f))) return false;
+        Shot("Generator",-71);
+        if(!UseHere(NightWatch.Site.Power) || !watch.Powered || watch.MaxHealth!=200 ||
+            UseHere(NightWatch.Site.Power)) return false;
+        Shot("Online",-71);
+        Shot("PowerMap",-71,0,true);
+        bool entered=false;
+        for(int i=0;i<2200 && !watch.Finished && !entered;i++)
+        {
+            watch.Tick(TickTime,transform.position,Vector3.forward,false);
+            foreach(var e in watch.Enemies)
+                if(Vector3.Distance(e.position,Local(0))<3.6f){entered=true;break;}
+        }
+        Debug.Log($"Mill pursuit entered={entered} population={watch.Enemies.Count} location={transform.position}");
+        Shot("MillPursuit",109);
+        bool climbed=false;
+        var upstairs=NightWatch.MillPoint(-4.05f,5.98f,0);
+        for(int i=0;i<1900 && !watch.Finished && !climbed;i++)
+        {
+            watch.Tick(TickTime,upstairs,Vector3.forward,false);
+            foreach(var e in watch.Enemies)
+                if(e.position.y>5.6f){climbed=true;break;}
+        }
+        Debug.Log($"Mill gallery pursuit climbed={climbed} health={watch.Health}");
+        return entered && climbed;
+    }
+}

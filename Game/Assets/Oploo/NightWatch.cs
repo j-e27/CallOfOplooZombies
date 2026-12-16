@@ -46,6 +46,10 @@ public sealed partial class NightWatch
         new(43.6f,.08f,-17), new(12,.08f,-16.2f)
     };
 
+    static readonly Vector3[] StreetEntries={new(3,.08f,-33),new(32,.08f,-35),new(-2,.08f,-16),new(5,.08f,-26)};
+    static readonly Vector3[] MillEntries={new(1,.08f,-43),new(-28,.08f,-56),new(-42,.08f,-72),
+        new(-54,.08f,-59),new(-41,.08f,-44),new(-17,.08f,-64)};
+
     public NightWatch(HousePaths paths)
     {
         this.paths=paths;
@@ -83,7 +87,7 @@ public sealed partial class NightWatch
     {
         if(Finished) return;
         TickSites(dt);
-        player.y=.08f;
+        if(!MillOpen || player.y<.3f) player.y=.08f;
         Hurt=Mathf.Max(0,Hurt-dt);
         Cooldown=Mathf.Max(0,Cooldown-dt);
         Hit=Mathf.Max(0,Hit-dt);
@@ -123,12 +127,16 @@ public sealed partial class NightWatch
         if(pending>0 && spawnTime<=0)
         {
             int entrances=Round<3?2:Round<4?3:4;
+            var entries=Entries;
+            if(MillOpen && player.z< -37.4f) entries=MillEntries;
+            else if(StreetOpen && (player.x<8.6f || player.z< -28)) entries=StreetEntries;
+            if(entries!=Entries) entrances=entries.Length;
             int index=serial%entrances;
             for(int i=0;i<entrances;i++)
             {
-                var spawn=Entries[(index+i)%entrances];
-                if((spawn-player).sqrMagnitude<25 || !paths.Connected(spawn)) continue;
-                active.Add(new Walker{position=spawn,hp=2+Mathf.Min(5,(Round-1)/3),slot=serial++,heading=(player-spawn).normalized});
+                var spawn=entries[(index+i)%entrances];
+                if((spawn-player).sqrMagnitude<(entries==Entries?25:81) || Physics.CheckCapsule(spawn+Vector3.up*.39f,spawn+Vector3.up*1.39f,.31f,1) || !paths.Connected(spawn)) continue;
+                active.Add(new Walker{position=spawn,hp=2+Mathf.Min(5,(Round-1)/3),slot=serial++,heading=Vector3.ProjectOnPlane(player-spawn,Vector3.up).normalized});
                 pending--;
                 spawnTime=Mathf.Max(.72f,2.15f-.24f*Round);
                 break;
@@ -187,8 +195,9 @@ public sealed partial class NightWatch
             enemy.gait=Mathf.MoveTowards(enemy.gait,0,dt*6);
             if(enemy.stagger>0 || enemy.age<.65f) continue;
             var delta=paths.Aim(enemy.position,player)-enemy.position;
-            if(delta.sqrMagnitude>.0001f && enemy.swing<=0)
-                enemy.heading=Vector3.RotateTowards(enemy.heading,delta.normalized,dt*8,1);
+            var horizontal=new Vector3(delta.x,0,delta.z);
+            if(horizontal.sqrMagnitude>.0001f && enemy.swing<=0)
+                enemy.heading=Vector3.RotateTowards(enemy.heading,horizontal.normalized,dt*8,1);
             if(AtBoards(enemy,dt)) continue;
             float distance=Vector3.Distance(enemy.position,player);
             if(enemy.swing>0)
@@ -215,6 +224,7 @@ public sealed partial class NightWatch
                 // Try a shoulder pass only when another walker blocks the direct path.
                 if(Blocked(enemy,step))
                 {
+                    if(step.y>.09f) continue;
                     float turn=enemy.slot%2==0?72:-72;
                     var motion=step-enemy.position;
                     for(int side=1;side>=-1;side-=2)
