@@ -122,7 +122,7 @@ public partial class VillageWalk
                     Walk(d,true,TickTime);
                 }
                 if(Vector3.Distance(transform.position,p)<.42f) continue;
-                Debug.Log($"Mill blocked {transform.position} heading for {p}");
+                Debug.Log($"Route blocked {transform.position} heading for {p}");
                 return false;
             }
             return true;
@@ -168,6 +168,55 @@ public partial class VillageWalk
                 if(e.position.y>5.6f){climbed=true;break;}
         }
         Debug.Log($"Mill gallery pursuit climbed={climbed} health={watch.Health}");
-        return entered && climbed;
+        return entered && climbed && VerifyNorth();
+
+        bool VerifyNorth()
+        {
+            void Place(Vector3 p)
+            {
+                body.enabled=false;
+                transform.SetPositionAndRotation(p,Quaternion.identity);
+                body.enabled=true;
+            }
+            Vector3 N(float x,float z=0)=>NightWatch.ChurchPoint(x,0,z);
+            Place(new(1,.12f,-15));
+            for(int i=0;i<38;i++) Walk(Vector3.forward,true,TickTime);
+            int start=watch.Points;
+            if(transform.position.z> -12.6f || !Route(new Vector3(1,0,-14.5f)) ||
+                !UseHere(NightWatch.Site.Church) || UseHere(NightWatch.Site.Church) ||
+                watch.Points!=start-NightWatch.ChurchCost) return false;
+            watchView.Draw(watch);
+            bool road=Route(new(1,0,-6),new(2.77f,0,26),new(6,0,50),new(8.05f,0,76),
+                new(13.2f,0,122),new(16,0,138),N(-8));
+            if(!road) Place(N(-8)+Vector3.up*.12f);
+            Shot("ChurchApproach",69,-28);
+            bool nave=Route(N(0),N(6));
+            Shot("Nave",69,-6);
+            bool exit=Route(N(27.65f),N(27.65f,2.52f),N(36.8f,2.38f),new(63.45f,0,158.5f));
+            if(!exit) Place(new(63.45f,.12f,158.5f));
+            bool gate=UseHere(NightWatch.Site.Shortcut) && !UseHere(NightWatch.Site.Shortcut);
+            watchView.Draw(watch);
+            bool yard=Route(new(67,0,158.5f),new(67,0,161),new(83.4f,0,161),new(83.4f,0,166.4f));
+            Shot("Cemetery",222);
+            bool ward=UseHere(NightWatch.Site.Shrine) && watch.Ward && !UseHere(NightWatch.Site.Shrine)
+                && watch.Points==start-NightWatch.ChurchCost-NightWatch.ShortcutCost-NightWatch.ShrineCost;
+            Shot("ChurchMap",90,0,true);
+            bool free=Route(new(83.4f,0,161),new(73.55f,0,161),new(73.55f,0,166),new(75.35f,0,166),new(75.35f,0,171),
+                new(75.35f,0,166),new(73.55f,0,166),new(73.55f,0,161),new(82,0,161),new(82,0,144),new(72.5f,0,144),new(72.5f,0,138));
+            Place(N(10,-1.79f)+Vector3.up*.12f);
+            var loft=NightWatch.ChurchPoint(-.5f,5.46f,-1.79f);
+            bool stairs=Route(loft);
+            Shot("Loft",69,18);
+            var walker=watch.Enemies[0];
+            walker.position=N(13)+Vector3.up*.08f;
+            for(int i=0;i<1600 && !watch.Finished && walker.position.y<5.2f;i++)
+                watch.Tick(TickTime,loft,Vector3.forward,false);
+            Debug.Log($"North road={road} nave={nave} exit={exit} gate={gate} yard={yard} ward={ward} free={free} stairs={stairs} pursuit={walker.position}");
+            bool followed=walker.position.y>=5.2f;
+            for(int i=0;i<3200 && !watch.Finished && watch.Ward;i++)
+                watch.Tick(TickTime,loft,Vector3.forward,false);
+            Debug.Log($"Sanctuary consumed={!watch.Ward} restored={watch.Health}");
+            return !watch.Ward && watch.Health==watch.MaxHealth && road && nave && exit && gate && yard && ward && free && stairs && followed;
+        }
     }
 }

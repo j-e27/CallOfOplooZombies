@@ -1,5 +1,5 @@
 CALL OF OPLOO ZOMBIES
-House to De Korenbloem  /  Windows solo prototype
+House to Sint Matthias  /  Windows solo prototype
 
 Extract the entire ZIP into one folder. Open Call of Oploo Zombies.exe
 and keep its data folder, Mono runtime and DLL files alongside it.
@@ -28,7 +28,14 @@ Hold F at the striped gate to unlock De Korenbloem for 1,000 points.
 Follow the amber lamps and enter the green doorway at ground level.
 Press F inside to restore power. The field kit now grants 200 maximum
 health and new crate bonuses last 60 seconds.
-Retrying resets the street, health upgrade, score and bonuses.
+The north gate on Grotestraat costs 1,500 points. Hold F to open it.
+Follow the road to Sint Matthias. Zombies can follow you up the
+gallery stairs. Pass left of the altar to reach the rear gate.
+Hold F for the 350-point shortcut into the graveyard, or walk around
+to either free opening in the north and south fences.
+With power on, press F at the northeast shrine to buy Sanctuary
+for 300 points. It restores full health once after a lethal hit.
+Retrying resets all gates, power, upgrades, score and bonuses.
 
 V opens free exploration across all six zones. Online co-op is pending.
 C opens Custom Match. Use left and right to pick the starting round,
@@ -61,14 +68,14 @@ F10         Exit
 In free exploration you start inside House. Walk ahead to the patio.
 Turn right and follow the garden path to the gate beside the garage.
 The front door on the other side of House opens as you approach it.
-In survival, glowing lines mark the two entrances you must stay inside.
+In survival, the two exits stay locked until you open Grotestraat.
 
 Walk north along Grotestraat to find the bells outside De Oude
 Heerlijkheid, opposite Sint Matthias. To the southwest, climb the
 external stairs at De Korenbloem. Follow the water south to Watermolen.
 
-The House interior and garden layout are fictional. Other interiors
-are closed. The level ground, trees and facades are approximations.
+The playable interiors, garden and graveyard layouts are fictional.
+The level ground, trees and facades are approximations.
 The water and kerbs are currently visual details.
 
 Survey credits

@@ -50,6 +50,10 @@ public sealed partial class NightWatch
     static readonly Vector3[] MillEntries={new(1,.08f,-43),new(-28,.08f,-56),new(-42,.08f,-72),
         new(-54,.08f,-59),new(-41,.08f,-44),new(-17,.08f,-64)};
 
+    static readonly Vector3[] ChurchEntries={new(25,.08f,135),new(21,.08f,153),new(42,.08f,126),
+        new(60,.08f,137),new(72,.08f,148),new(77,.08f,154),new(70,.08f,161),new(81,.08f,160)};
+    static readonly Vector3[] RoadEntries={new(1,.08f,1),new(4,.08f,25),new(6,.08f,48),
+        new(9,.08f,72),new(12,.08f,95),new(14,.08f,115),new(16,.08f,134)};
     public NightWatch(HousePaths paths)
     {
         this.paths=paths;
@@ -87,7 +91,7 @@ public sealed partial class NightWatch
     {
         if(Finished) return;
         TickSites(dt);
-        if(!MillOpen || player.y<.3f) player.y=.08f;
+        if(player.y<.3f || !(MillOpen && player.z< -40 || ChurchOpen && player.z>125)) player.y=.08f;
         Hurt=Mathf.Max(0,Hurt-dt);
         Cooldown=Mathf.Max(0,Cooldown-dt);
         Hit=Mathf.Max(0,Hit-dt);
@@ -128,13 +132,15 @@ public sealed partial class NightWatch
         {
             int entrances=Round<3?2:Round<4?3:4;
             var entries=Entries;
-            if(MillOpen && player.z< -37.4f) entries=MillEntries;
+            if(ChurchOpen && player.z> -12.6f) entries=player.z>116?ChurchEntries:RoadEntries;
+            else if(MillOpen && player.z< -37.4f) entries=MillEntries;
             else if(StreetOpen && (player.x<8.6f || player.z< -28)) entries=StreetEntries;
             if(entries!=Entries) entrances=entries.Length;
             int index=serial%entrances;
             for(int i=0;i<entrances;i++)
             {
                 var spawn=entries[(index+i)%entrances];
+                if(entries==RoadEntries && Mathf.Abs(spawn.z-player.z)>44) continue;
                 if((spawn-player).sqrMagnitude<(entries==Entries?25:81) || Physics.CheckCapsule(spawn+Vector3.up*.39f,spawn+Vector3.up*1.39f,.31f,1) || !paths.Connected(spawn)) continue;
                 active.Add(new Walker{position=spawn,hp=2+Mathf.Min(5,(Round-1)/3),slot=serial++,heading=Vector3.ProjectOnPlane(player-spawn,Vector3.up).normalized});
                 pending--;
@@ -209,6 +215,13 @@ public sealed partial class NightWatch
                 {
                     Health=Mathf.Max(0,Health-(Effect==Bonus.Armour?10:20));
                     Hurt=1.1f;
+                    if(Health==0 && Ward)
+                    {
+                        Ward=false;
+                        Health=MaxHealth;
+                        Hurt=3;
+                        Notify("Sanctuary   /   Health restored");
+                    }
                     if(Health==0){State=Phase.Lost;return;}
                 }
                 continue;
@@ -230,7 +243,7 @@ public sealed partial class NightWatch
                     for(int side=1;side>=-1;side-=2)
                     {
                         var alt=enemy.position+Quaternion.Euler(0,side*turn,0)*motion;
-                        if(Blocked(enemy,alt) || !HousePaths.Clear(enemy.position,alt)) continue;
+                        if(Blocked(enemy,alt) || !paths.CanPass(enemy.position,alt)) continue;
                         step=alt;
                         break;
                     }

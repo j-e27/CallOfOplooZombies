@@ -4,7 +4,7 @@ Open [Oploo-map.html](Oploo-map.html) locally to explore the six proposed zones.
 
 Run `python survey.py` from the repository root to regenerate the map from the saved 3DBAG survey pages and survey-template.html. This also exports the same boundaries to Game/Assets/Oploo/ZonePlan.json for the scene generator. No network access or packages required. The aerial images must stay next to the generated HTML.
 
-## Phase 4 - Grotestraat and De Korenbloem
+## Phase 4 - Grotestraat, De Korenbloem and Sint Matthias
 
 The title screen shows a live walker outside Sint Matthias. Survival uses a shared articulated mesh, three weathered coat finishes and a custom dark-metal starter model based on the provided reference. Dusk adds mist, worn limewash and subdued street colours. Use T in exploration to compare the two lighting treatments.
 
@@ -35,7 +35,11 @@ Approach a station and look at it. Rebind **F** under Settings → Survival → 
 * After opening Grotestraat, press **M** to locate the southern checkpoint. Hold **F** at the striped barrier to spend 1,000 points. Follow the amber lamps southwest and enter De Korenbloem through the green frame at ground level.
 * Press **F** at the switch inside. Power lights the route, raises the field kit bonus to 200 maximum health and makes future crate bonuses last 60 seconds. Existing field kit owners receive the extra 50 health immediately. Power and unlocks reset on retry.
 
-The mill utility room and generator are fictional. The map shows planning outlines for the whole village. Only the southern street loop and mill approach are open beyond House in survival. The church, hall and watermill remain available in exploration.
+* Once Grotestraat opens, hold **F** at the northern gate for 1,500 points. Follow the road past the wrecks to Sint Matthias. The tower gallery stairs are on the right as you enter. Zombies can climb them too.
+* Keep left of the altar to reach the rear gate. Hold **F** to open the direct graveyard shortcut for 350 points, or go around the fence to the free north and south openings.
+* With power on, press **F** at the Sanctuary in the northeast corner of the graveyard. For 300 points it restores full health once when you would otherwise die.
+
+The church interior, gallery, graveyard layout and mill utility room are fictional. De Oude Heerlijkheid and Watermolen remain exploration destinations. The crypt and tunnel are deferred.
 
 Red tally marks track the first ten rounds, then a number takes over. The blue score sits above the loaded and reserve counts. Each wave starts at 12/48. Partial reloads spend only the amount transferred. Emptying both counts starts a five-second emergency supply timer followed by a single reload. The health bar appears after damage.
 

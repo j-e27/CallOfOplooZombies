@@ -2,11 +2,20 @@ using UnityEngine;
 
 public sealed partial class NightWatch
 {
-    public enum Site { Porch, Gate, Cabinet, Crate, Mill, Power, None }
+    public enum Site { Porch, Gate, Cabinet, Crate, Mill, Power, Church, Shortcut, Shrine, None }
     public enum Bonus { None, DoublePoints, Armour, FastReload }
+    public static readonly Vector3 ChurchOrigin=new(29.9f,0,143.02f);
+    public static readonly Vector3 Nave=new Vector3(.936f,0,.352f).normalized;
+    public static readonly Vector3 Aisle=Vector3.Cross(Nave,Vector3.up);
+    public static Vector3 ChurchPoint(float x,float y,float z)=>ChurchOrigin+x*Nave+y*Vector3.up+z*Aisle;
+    public const int ChurchCost=1500,ShortcutCost=350,ShrineCost=300;
+    public bool ChurchOpen {get;private set;}
+    public bool ShortcutOpen {get;private set;}
+    public bool Ward {get;private set;}
     public static readonly Vector3[] Sites={
         new(9.43f,1.35f,-18.77f),new(39.4f,1.35f,-27.48f),
-        new(16.85f,1.52f,-15.24f),new(30,1.28f,-16),new(1,1.25f,-37.15f),MillPoint(0,1.35f,3.2f)
+        new(16.85f,1.52f,-15.24f),new(30,1.28f,-16),new(1,1.25f,-37.15f),MillPoint(0,1.35f,3.2f),
+        new(1,1.3f,-12.85f),new(65,1.25f,158.5f),new(84.9f,1.25f,166.4f)
     };
     public static readonly Quaternion MillRotation=Quaternion.Euler(0,-71,0);
     public static Vector3 MillPoint(float x,float y,float z)
@@ -33,6 +42,8 @@ public sealed partial class NightWatch
     {
         StreetOpen=MillOpen=Powered=false;
         paths.SetMill(false);
+        ChurchOpen=ShortcutOpen=Ward=false;
+        paths.SetNorth(false,false);
         MaxHealth=100;
         Effect=Bonus.None;
         ReloadDuration=ReloadTime;
@@ -56,6 +67,9 @@ public sealed partial class NightWatch
         {
             if(i==(int)Site.Mill && (!StreetOpen || MillOpen)) continue;
             if(i==(int)Site.Power && !MillOpen) continue;
+            if(i==(int)Site.Church && (!StreetOpen || ChurchOpen)) continue;
+            if(i==(int)Site.Shortcut && (!ChurchOpen || ShortcutOpen)) continue;
+            if(i==(int)Site.Shrine && !ChurchOpen) continue;
             var d=Sites[i]-eye;
             if(d.sqrMagnitude>6.76f || Vector3.Dot(direction,d.normalized)<.48f) continue;
             if(!Physics.Linecast(eye,Sites[i],1)) return (Site)i;
@@ -88,6 +102,19 @@ public sealed partial class NightWatch
                 }
                 cost=StreetCost;
                 break;
+            case Site.Church:
+                if(!held) return false;
+                cost=ChurchCost;
+                break;
+            case Site.Shortcut:
+                if(!held) return false;
+                cost=ShortcutCost;
+                break;
+            case Site.Shrine:
+                if(!Powered) return Notify("Restore power at De Korenbloem");
+                if(Ward) return false;
+                cost=ShrineCost;
+                break;
             case Site.Mill:
                 if(!held) return false;
                 cost=MillCost;
@@ -109,6 +136,18 @@ public sealed partial class NightWatch
         }
         if(Points<cost) return Notify($"Need {cost-Points} more points");
         Points-=cost;
+        if(site==Site.Church || site==Site.Shortcut)
+        {
+            ChurchOpen=true;
+            ShortcutOpen=site==Site.Shortcut;
+            paths.SetNorth(true,ShortcutOpen);
+            return Notify(ShortcutOpen?"Churchyard shortcut open":"Sint Matthias   /   North road open",true);
+        }
+        if(site==Site.Shrine)
+        {
+            Ward=true;
+            return Notify("Sanctuary   /   One rescue ready",true);
+        }
         if(site==Site.Mill)
         {
             MillOpen=true;

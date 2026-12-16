@@ -3,14 +3,21 @@ using UnityEngine;
 // A breadth-first field shared by every walker. Only rebuild when the target changes cells.
 public sealed class HousePaths
 {
-    const int Width=278, Height=173, Count=Width*Height;
+    const int Width=392, Height=647, Count=Width*Height;
     const float Step=.4f;
     static readonly Vector3 Origin=new(-65,.08f,-81);
     readonly bool[] open=new bool[Count];
     readonly int[] next=new int[Count], queue=new int[Count];
     readonly int[] offsets={1,-1,Width,-Width};
     int target=-1;
-    bool mill;
+    bool mill,north,shortcut;
+    readonly byte[] region=new byte[Count];
+    public void SetNorth(bool enabled,bool gate)
+    {
+        north=enabled;
+        shortcut=gate;
+        target=-1;
+    }
     public void SetMill(bool enabled)
     {
         if(enabled==mill) return;
@@ -18,9 +25,16 @@ public sealed class HousePaths
         target=-1;
     }
     static bool Beyond(Vector3 p)=>p.z< -37.4f;
-    bool Available(int i)=>open[i] && (mill || !Beyond(Centre(i)));
+    bool Available(int i)=>open[i] && (region[i] switch {1=>mill,2=>north,3=>shortcut,_=>true});
     public static bool InBounds(Vector3 p)
     {
+        if(Mathf.Abs(p.z+12.6f)<.4f) return p.x>-.65f && p.x<2.65f;
+        if(p.z> -12.6f)
+        {
+            if(p.z<40) return p.x> -3.6f && p.x<9.6f;
+            if(p.z<117) return p.x> -3.6f && p.x<19.6f;
+            return p.z<174.6f && p.x>(p.z<140?6.4f:12.4f) && p.x<89.6f;
+        }
         if(Mathf.Abs(p.z+37.4f)<.4f) return p.x>-.65f && p.x<2.65f;
         return Beyond(p)?p.x> -63.6f && p.x<5.6f && p.z> -79.6f:
             p.x> -3.6f && p.x<45.6f && p.z< -13;
@@ -33,7 +47,9 @@ public sealed class HousePaths
         {
             if(i%Width==0 || i%Width==Width-1) continue;
             var p=Centre(i);
-            open[i]=InBounds(p) && !Physics.CheckCapsule(p+Vector3.up*.39f,p+Vector3.up*1.39f,.31f,1);
+            if(!InBounds(p)) continue;
+            region[i]=(byte)(Beyond(p)?1:p.z< -12.6f?0:Mathf.Abs(p.x-65)<.46f && Mathf.Abs(p.z-158.5f)<1.65f?3:2);
+            open[i]=!Physics.CheckCapsule(p+Vector3.up*.39f,p+Vector3.up*1.39f,.31f,1);
         }
     }
 
@@ -63,7 +79,7 @@ public sealed class HousePaths
     static readonly Vector3 Landing=NightWatch.MillPoint(-4.15f,5.91f,0);
     public void Track(Vector3 p)
     {
-        if(p.y>.3f) p=Foot;
+        if(p.y>.3f) p=p.z>100?ChurchFoot:Foot;
         int goal=Closest(p);
         if(goal<0 || goal==target) return;
         target=goal;
@@ -87,42 +103,56 @@ public sealed class HousePaths
         return target>=0 && k>=0 && next[k]>=0 && (Centre(k)-p).sqrMagnitude<.24f;
     }
 
+    static readonly Vector3 ChurchFoot=NightWatch.ChurchPoint(9.26f,.08f,-1.79f);
+    static readonly Vector3 ChurchTop=NightWatch.ChurchPoint(1,5.46f,-1.79f);
+    static readonly Vector3 ChurchLanding=NightWatch.ChurchPoint(.36f,5.46f,-1.79f);
     public Vector3 Aim(Vector3 from,Vector3 player)
     {
-        if(from.y>.09f || (player.y>.3f && (from-Foot).sqrMagnitude<.045f))
+        bool church=from.y>.09f?from.z>100:player.z>100;
+        var foot=church?ChurchFoot:Foot;
+        var top=church?ChurchTop:Top;
+        var landing=church?ChurchLanding:Landing;
+        float high=top.y-.06f;
+        if(from.y>.09f || (player.y>.3f && (from-foot).sqrMagnitude<.045f))
         {
-            if(player.y<=.3f)
+            if(player.y<=.3f || church!=(player.z>100))
             {
-                if(from.y>5.85f && (from-Top).sqrMagnitude>.02f) return Top;
-                return Foot;
+                if(from.y>high && (from-top).sqrMagnitude>.02f) return top;
+                return foot;
             }
-            if(player.y<5.8f)
+            if(player.y<high)
             {
-                if(from.y>5.85f && (from-Top).sqrMagnitude>.02f) return Top;
-                return Vector3.Lerp(Foot,Top,Mathf.InverseLerp(Foot.y,Top.y,player.y));
+                if(from.y>high && (from-top).sqrMagnitude>.02f) return top;
+                return Vector3.Lerp(foot,top,Mathf.InverseLerp(foot.y,top.y,player.y));
             }
-            if(from.y<5.85f) return Top;
-            if((from-Landing).sqrMagnitude>.04f && (from-Top).sqrMagnitude<.52f) return Landing;
+            if(from.y<high) return top;
+            if((from-landing).sqrMagnitude>.04f && (from-top).sqrMagnitude<.52f) return landing;
             return player;
         }
-        Vector3 flat=player.y>.3f?Foot:new Vector3(player.x,.08f,player.z);
+        Vector3 flat=player.y>.3f?foot:new Vector3(player.x,.08f,player.z);
         int k=Closest(from);
         if(k<0 || next[k]<0) return from;
-        if(k==target || Clear(from,flat)) return flat;
+        if(k==target || CanPass(from,flat)) return flat;
         int goal=next[k];
         for(int i=0;i<5 && goal!=target;i++)
         {
             int ahead=next[goal];
-            if(!Clear(from,Centre(ahead))) break;
+            if(!CanPass(from,Centre(ahead))) break;
             goal=ahead;
         }
         return Centre(goal);
     }
 
-    public static bool Clear(Vector3 a,Vector3 b)
+    public bool CanPass(Vector3 a,Vector3 b)
     {
         var d=b-a;
         if(!InBounds(b)) return false;
+        if(!shortcut && (a.x<65)!=(b.x<65) && Mathf.Abs(a.z+d.z*(65-a.x)/d.x-158.5f)<1.65f) return false;
+        if((a.z< -12.6f)!=(b.z< -12.6f))
+        {
+            float x=a.x+d.x*(-12.6f-a.z)/d.z;
+            if(!north || x<-.65f || x>2.65f) return false;
+        }
         if(Beyond(a)!=Beyond(b))
         {
             float x=a.x+d.x*(-37.4f-a.z)/d.z;
