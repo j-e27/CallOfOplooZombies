@@ -10,6 +10,7 @@ internal sealed class Hollow
         public readonly TextAsset head=Resources.Load<TextAsset>("HollowHead");
         public Wardrobe(Material source,Material eyes)
         {
+            eyes.shader=Resources.Load<Shader>("HollowEyes");
             string[] coats={"B25426","82403D","425968"};
             for(int i=0;i<3;i++)
             {
@@ -69,13 +70,40 @@ internal sealed class Hollow
             m?.Oval(5,new(i*.122f,-.11f,.083f),.059f,.073f+i*.03f,.025f,i*28);
         }
 
+        if(m!=null)
+        {
+            // Belt and gathered jacket hem.
+            m.Loft(9,Vector3.zero,20,new(-.025f,.202f,.146f,0),new(.018f,.196f,.144f,0));
+            m.roundness=.36f;
+            m.Oval(10,new(0,-.004f,.148f),.041f,.024f,.008f);
+            for(int side=-1;side<=1;side+=2)
+            {
+                m.Oval(5,new(side*.077f,.454f,.118f),.044f,.093f,.02f,side*27);
+                m.Oval(9,new(side*.15f,-.044f,.106f),.049f,.068f,.034f,side*6);
+                if(style==0)
+                    m.Oval(14,new(side*.13f,.365f,.132f),.024f,.135f,.008f,side*6);
+                if(style==2)
+                {
+                    m.Oval(7,new(side*.106f,.256f,.144f),.028f,.246f,.012f,-side*5);
+                    m.Oval(10,new(side*.11f,.312f,.16f),.017f,.022f,.005f);
+                }
+            }
+            if(style==1) m.Oval(8,new(.016f,.446f,.143f),.024f,.071f,.01f,19);
+            if(style==2) m.Oval(7,new(0,.141f,.144f),.146f,.128f,.021f);
+            m.roundness=1;
+        }
         head=Joint(spine,"Skull",new(0,.694f,.091f));
         m?.Head(wardrobe.head,style);
         for(int s=-1;s<=1;s+=2)
         {
             float eye=s*(.038f-style*.0016f);
             m?.Oval(3,new(eye,0,.088f),.018f,.012f,.011f);
-            m?.Oval(-1,new(eye,.001f,.097f),.011f,.005f,.004f,s*6);
+            m?.Eye(new(eye,.001f,.105f),s);
+        }
+        for(int s=-1;s<=1;s+=2)
+        {
+            m?.Oval(1,new(.091f*s,-.013f,-.005f),.017f,.035f,.023f,s*9);
+            m?.Oval(2,new(s*.044f,.024f,.087f),.035f,.008f,.009f,s*14);
         }
         if(style==0)
         {
@@ -98,6 +126,9 @@ internal sealed class Hollow
             thigh[i]=Joint(body,"Hip",new(.102f*s,.88f,0));
             m?.Loft(7,Vector3.zero,12,new(-.43f,0,0,0),new(-.41f,.076f,.079f,0),
                 new(-.32f,.074f,.074f,0),new(-.19f,.094f,.095f,0),new(-.03f,.105f,.122f,0),new(.04f,0,0,0));
+            for(int fold=0;fold<3;fold++)
+                m?.Oval(7,new(0,-.294f-.032f*fold,0),.081f,.024f,.083f,s*(fold*9-10));
+            if(style!=1) m?.Oval(6,new(s*.088f,-.179f,0),.032f,.097f,.072f);
             shin[i]=Joint(thigh[i],"Knee",new(0,-.394f,0));
             m?.Oval(7,Vector3.zero,.077f,.076f,.08f);
             m?.Oval(8,new(0,-.01f,.067f),.048f,.05f,.015f);
@@ -110,6 +141,8 @@ internal sealed class Hollow
             m?.Loft(5,Vector3.zero,12,new(-.336f,0,0,0),new(-.325f,.073f,.079f,0),
                 new(-.26f,.071f,.075f,0),new(-.123f,.083f,.09f,0),new(0,.087f,.094f,0),
                 new(.058f,.067f,.075f,0),new(.09f,0,0,0));
+            m?.Oval(style==0?14:6,new(0,-.189f,0),.084f,.022f,.088f,-s*6);
+            m?.Oval(5,new(0,-.26f,0),.078f,.033f,.081f,s*9);
             fore[i]=Joint(arm[i],"Elbow",new(0,-.308f,0));
             m?.Oval(1,new(0,-.106f,0),.054f,.185f,.061f);
             m?.Oval(0,new(0,-.211f,.008f),.038f,.108f,.041f);
@@ -144,8 +177,8 @@ internal sealed class Hollow
     public void Pose(NightWatch.Walker e,int round,float distance)
     {
         body.gameObject.SetActive(true);
-        int step=Mathf.FloorToInt(e.travel*(3.45f+e.slot%3*.16f)/Mathf.PI);
-        Stepped=slot==e.slot && step>lastStep;
+        int step=Mathf.FloorToInt(e.Stride/Mathf.PI);
+        Stepped=slot==e.slot && step>lastStep && e.vault<.1f;
         lastStep=step;
         if(slot!=e.slot)
         {
@@ -154,9 +187,10 @@ internal sealed class Hollow
             skin.sharedMaterials=clothes.sets[slot%3];
             body.localScale=new Vector3(.94f+.06f*(slot%4),.98f+.017f*(slot%3),1);
         }
-        float run=Mathf.InverseLerp(2,7,round)*e.gait;
-        float t=e.travel*(3.45f+slot%3*.16f)+slot*2.7f;
-        float stumble=Mathf.Pow(Mathf.Max(0,Mathf.Sin(t*.34f+slot)),12)*e.gait;
+        float vault=e.vault;
+        float run=e.runner?e.gait:0;
+        float t=e.Stride;
+        float stumble=e.Stumble*e.gait;
         float sway=Mathf.Sin(t)*e.gait,limp=Mathf.Sin(e.age*3+slot);
         float reach=1-Mathf.SmoothStep(0,1,(distance-1.05f)/1.6f);
         float flinch=Mathf.Clamp01(e.stagger/.19f);
@@ -166,22 +200,26 @@ internal sealed class Hollow
         float down=Mathf.SmoothStep(0,1,e.fall/.52f);
         float sink=Mathf.SmoothStep(0,1,(e.fall-1.25f)/.75f);
         int side=slot%2==0?1:-1;
-        body.position=e.position+Vector3.up*(.028f*Mathf.Abs(sway)-rise*1.8f+.17f*down-.57f*sink);
+        body.position=e.position+Vector3.up*((.033f+.029f*run)*Mathf.Abs(sway)-.054f*stumble-.225f*vault-rise*1.8f+.17f*down-.57f*sink);
         body.rotation=Quaternion.LookRotation(e.heading)*Quaternion.Euler(-96*down,0,side*14*down);
-        spine.localRotation=Quaternion.Euler(12+8*run+12*stumble+4*limp+reach*6-flinch*29-13*wind+18*strike,
-            -sway*10+side*(wind*24-strike*28),4*sway+3*limp+side*flinch*14);
-        head.localRotation=Quaternion.Euler(-15-6*run+limp*5-(e.critical?42:15)*flinch,8*sway,5+9*limp);
+        spine.localRotation=Quaternion.Euler(12+11*run+19*stumble+37*vault+4*limp+reach*6-flinch*29-13*wind+18*strike,
+            -sway*10+side*(wind*24-strike*28),4*sway+3*limp+side*(10*stumble+14*vault)+side*flinch*14);
+        head.localRotation=Quaternion.Euler(-15-6*run-29*vault-9*stumble+limp*5-(e.critical?42:15)*flinch,8*sway,5+9*limp);
         jaw.localRotation=Quaternion.Euler(6+3*Mathf.Sin(6*e.age)+reach*8+strike*7,0,0);
         for(int i=0;i<2;i++)
         {
             int s=i*2-1;
             float lift=Mathf.Max(0,s*Mathf.Cos(t))*e.gait;
-            thigh[i].localRotation=Quaternion.Euler(-s*sway*(25+16*run)-(10+12*run)*lift,0,s*3);
-            shin[i].localRotation=Quaternion.Euler(4+lift*(39+24*run),0,0);
+            float limpSide=s==side?stumble:0;
+            float hip=-s*sway*(24+16*run)-(14+15*run)*lift-18*limpSide;
+            float knee=6+lift*(35+39*run)+limpSide*28;
+            thigh[i].localRotation=Quaternion.Euler(Mathf.Lerp(hip,s==side?-103:-59,vault),s*9*vault,s*(3+11*vault));
+            shin[i].localRotation=Quaternion.Euler(Mathf.Lerp(knee,s==side?94:77,vault),0,0);
             float drag=i==slot%2?34:0;
             float swipe=s==side?52*wind-42*strike:18*strike;
-            arm[i].localRotation=Quaternion.Euler(-68+(s*sway*(17+22*run)+drag+22*run)*(1-reach)-reach*26+swipe+down*60,-s*strike*23,s*(12+limp*6+28*down));
-            fore[i].localRotation=Quaternion.Euler(-23+8*s*limp-27*wind+18*strike,-s*13,0);
+            float swing=-58+(s*sway*(21+25*run)+drag+32*run)*(1-reach)-reach*32+swipe+down*60;
+            arm[i].localRotation=Quaternion.Euler(Mathf.Lerp(swing-21*limpSide,-69+22*s*side,vault),-s*strike*23,s*(12+limp*6+28*down+22*stumble+13*vault));
+            fore[i].localRotation=Quaternion.Euler(-23-33*run+8*s*limp-27*wind+18*strike,-s*13,0);
         }
     }
 }

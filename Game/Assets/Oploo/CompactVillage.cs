@@ -5,7 +5,7 @@ using UnityEngine;
 // the shared detail batches and move intact northern buildings as a group.
 internal sealed class CompactVillage
 {
-    static readonly Vector3 Shift=new(-11,0,-110);
+    internal static readonly Vector3 Shift=new(-11,0,-110);
     readonly List<(MeshFilter filter,Mesh full,Mesh shortMap)> batches=new();
     readonly Dictionary<Transform,Vector3> moved=new();
     readonly HashSet<GameObject> omitted=new();

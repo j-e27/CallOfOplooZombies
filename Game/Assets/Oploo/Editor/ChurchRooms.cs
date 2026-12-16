@@ -13,7 +13,7 @@ public static partial class OplooBuild
             bool end=true;
             for(int j=0;j<3;j++)
             {
-                var p=v[i+j]-NightWatch.ChurchOrigin;
+                var p=v[i+j]-NightWatch.SurveyChurch;
                 float x=Vector3.Dot(p,NightWatch.Nave);
                 end &= Mathf.Abs(x+2.03f)<.09f || Mathf.Abs(x-35.2f)<.09f;
             }
@@ -32,7 +32,7 @@ public static partial class OplooBuild
         var x=NightWatch.Nave;
         var z=NightWatch.Aisle;
         var rot=Quaternion.LookRotation(z);
-        Vector3 P(float a,float b,float c)=>NightWatch.ChurchPoint(a,b,c);
+        Vector3 P(float a,float b,float c)=>NightWatch.SurveyChurch+a*x+b*up+c*z;
         void Part(string m,float a,float b,float c,float w,float h,float d,bool solid=false)
         {
             Box(m,P(a,b,c),x*w,up*h,z*d);

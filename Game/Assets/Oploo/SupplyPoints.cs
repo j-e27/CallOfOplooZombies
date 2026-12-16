@@ -4,7 +4,8 @@ public sealed partial class NightWatch
 {
     public enum Site { Porch, Gate, Cabinet, Crate, Mill, Power, Church, Shortcut, Shrine, HouseWall, MillWall, ChoirWall, GardenBox, GraveBox, StreetBox, MillBox, Oranje, Mout, Mint, None }
     public enum Bonus { None, DoublePoints, Armour, FastReload }
-    public static readonly Vector3 ChurchOrigin=new(18.9f,0,33.02f);
+    public static readonly Vector3 SurveyChurch=new(29.9f,0,143.02f);
+    public static readonly Vector3 ChurchOrigin=SurveyChurch+CompactVillage.Shift;
     public static readonly Vector3 Nave=new Vector3(.936f,0,.352f).normalized;
     public static readonly Vector3 Aisle=Vector3.Cross(Nave,Vector3.up);
     public static Vector3 ChurchPoint(float x,float y,float z)=>ChurchOrigin+x*Nave+y*Vector3.up+z*Aisle;

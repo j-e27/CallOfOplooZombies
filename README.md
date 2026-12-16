@@ -18,7 +18,9 @@ The first wave starts immediately at night. Clearing a wave gives five seconds o
 
 Walk over a glowing zombie drop within 18 seconds to collect it. Insta-Kill lasts 25 seconds and Double Points lasts 30 seconds. Nuke clears active zombies and grants 400 points. Max Ammo refills both slots.
 
-The title screen shows a live walker outside Sint Matthias. Survival uses a shared articulated mesh, three weathered coat finishes and a custom dark-metal starter model based on the provided reference. Dusk adds mist, worn limewash and subdued street colours. Use T in exploration to compare the two lighting treatments.
+The title screen shows a live walker outside Sint Matthias. The infected share an articulated rig with three outfits, glowing eyes and different strides. Rounds 1 and 2 have walkers only. The runner share grows by nine percentage points per round from round 3, rounded to whole zombies and capped at a target of 80%. A stumble briefly slows pursuit.
+
+From round 2, watch the south side of the garden doorway when you're in the House. One infected at a time can vault the striped timber barrier and climb through the open kitchen window. The route is specific to those two obstacles. Other entrances still use the normal path grid. Dusk adds mist, worn limewash and subdued street colours. Use T in exploration to compare the two lighting treatments.
 
 The survival test captures the menu, HUD and route to the mill. Inspect CheckpointMap.png, MillApproach.png, Generator.png, Online.png and MillPursuit.png in the working directory. It also checks the locked barrier, payment, switch, pursuit into the ground floor and pursuit up the stairs.
 

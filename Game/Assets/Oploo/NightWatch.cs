@@ -11,7 +11,29 @@ public sealed partial class NightWatch
         public int slot,hp;
         public Vector3 position,heading;
         public float age,stagger,travel,gait,swing,fall;
-        public bool critical;
+        public bool critical,runner,breaching;
+        public float vault;
+        public float Stride=>travel*(runner?2.89f:4.65f+.17f*(slot%3))+slot*2.7f;
+        public float Stumble=>Mathf.Pow(Mathf.Max(0,Mathf.Sin(Stride*.34f+slot)),10)*(runner?.44f:1);
+        public float Speed(int round)=>(runner?Mathf.Min(4.35f,2.88f+.14f*round):Mathf.Min(2.16f,1.43f+.089f*round))
+            *(.95f+.025f*(slot%5))*(1-.38f*Stumble);
+
+        // A single, authored one-way link. Stay on the floor between the two jumps.
+        public void CrossGarden(float dt,int round)
+        {
+            heading=Vector3.left;
+            float x=position.x;
+            float centre=x>29.45f?31.5f:27.36f;
+            float span=centre>30?1.12f:1.04f;
+            float speed=Mathf.Abs(x-centre)<span?(runner?2.5f:1.76f):Speed(round);
+            float next=Mathf.Max(26.19f,x-speed*dt);
+            travel+=x-next;
+            gait=1;
+            float u=Mathf.Clamp01(1-Mathf.Abs(next-centre)/span);
+            vault=u*(2-u);
+            position=new Vector3(next,.08f+vault*(centre>30?.8f:1.01f),-21);
+            breaching=next>26.19f;
+        }
     }
     public int Ammo {get;private set;}
     public int Reserve {get;private set;}
@@ -76,6 +98,26 @@ public sealed partial class NightWatch
         Points=Shots=0;
         MeleeTime=Hit=Reload=Cooldown=Hurt=0;
         Health=100;
+    }
+
+    static bool Runner(int round,int ordinal)
+    {
+        int count=Mathf.Min(60,2+round*2);
+        int fast=Mathf.RoundToInt(count*Mathf.Clamp((round-2)*.09f,0,.8f));
+        return (ordinal+1)*fast/count!=ordinal*fast/count;
+    }
+
+    internal static bool VerifyRunners()
+    {
+        int prior=0;
+        for(int round=1;round<=15;round++)
+        {
+            int fast=0;
+            for(int i=0;i<2+round*2;i++) if(Runner(round,i)) fast++;
+            if(round<=2?fast!=0:fast<=prior) return false;
+            prior=fast;
+        }
+        return true;
     }
 
     void StartWave()
@@ -193,7 +235,11 @@ public sealed partial class NightWatch
                 var spawn=entries[(index+i)%entrances];
                 if(entries==RoadEntries && Mathf.Abs(spawn.z-player.z)>44) continue;
                 if((spawn-player).sqrMagnitude<(entries==Entries?25:81) || Physics.CheckCapsule(spawn+Vector3.up*.39f,spawn+Vector3.up*1.39f,.31f,1) || !paths.Connected(spawn)) continue;
-                active.Add(new Walker{position=spawn,hp=2+Mathf.Min(5,(Round-1)/3),slot=serial++,heading=Vector3.ProjectOnPlane(player-spawn,Vector3.up).normalized});
+                int ordinal=Mathf.Min(60,2+Round*2)-pending;
+                bool breach=entries==Entries && Round>=2 && ordinal%4==2 && player.x<26 &&
+                    !active.Exists(w=>w.breaching);
+                if(breach) spawn=new Vector3(35.6f,.08f,-21);
+                active.Add(new Walker{position=spawn,runner=Runner(Round,ordinal),breaching=breach,hp=2+Mathf.Min(5,(Round-1)/3),slot=serial++,heading=Vector3.ProjectOnPlane(player-spawn,Vector3.up).normalized});
                 pending--;
                 spawnTime=Mathf.Max(.72f,2.15f-.24f*Round);
                 break;
@@ -250,6 +296,7 @@ public sealed partial class NightWatch
             enemy.stagger-=dt;
             enemy.gait=Mathf.MoveTowards(enemy.gait,0,dt*6);
             if(enemy.stagger>0 || enemy.age<.65f) continue;
+            if(enemy.breaching){enemy.CrossGarden(dt,Round);continue;}
             var delta=paths.Aim(enemy.position,player)-enemy.position;
             var horizontal=new Vector3(delta.x,0,delta.z);
             if(horizontal.sqrMagnitude>.0001f && enemy.swing<=0)
@@ -282,7 +329,7 @@ public sealed partial class NightWatch
             }
             if(distance>.72f)
             {
-                var step=Vector3.MoveTowards(enemy.position,enemy.position+delta,Mathf.Min(4,1.18f+.36f*Round)*dt);
+                var step=Vector3.MoveTowards(enemy.position,enemy.position+delta,enemy.Speed(Round)*dt);
                 // Try a shoulder pass only when another walker blocks the direct path.
                 if(Blocked(enemy,step))
                 {

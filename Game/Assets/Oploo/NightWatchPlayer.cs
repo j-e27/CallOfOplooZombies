@@ -329,6 +329,48 @@ public partial class VillageWalk
         bool ok=custom && street.x>8.6f && street.x<9.3f && gate.z> -28.1f && gate.z< -27;
         Debug.Log($"Survival boundaries street={street} gate={gate} passed={ok}");
         Switch(Mode.Survive);
+        watch.Reset(5);
+        bool hurdle=false,window=false,landed=false,close=false;
+        int fast=0;
+        var observer=new Vector3(23,.08f,-20.4f);
+        for(int frame=0;frame<650 && !watch.Finished;frame++)
+        {
+            watch.Tick(TickTime,observer,Vector3.forward,false);
+            fast=0;
+            foreach(var e in watch.Enemies)
+            {
+                if(e.runner) fast++;
+                if(e.slot!=2) continue;
+                void Snapshot(string file,Vector3 camera)
+                {
+                    if(!menuPreview) return;
+                    watchView.Draw(watch);
+                    view.transform.position=camera;
+                    view.transform.LookAt(e.position+Vector3.up*1.17f);
+                    ok &= Capture(file+".png",1600,900);
+                }
+                if(!hurdle && e.vault>.96f && e.position.x>30)
+                {
+                    Snapshot("Hurdle",new(28.6f,1.58f,-19.35f));
+                    hurdle=true;
+                }
+                if(!window && e.vault>.96f && e.position.x<30)
+                {
+                    Snapshot("Breach",new(24.6f,1.54f,-19.96f));
+                    window=true;
+                }
+                if(!e.breaching && e.position.x<26.2f) landed=true;
+                if(landed && !close && e.position.x<25.1f)
+                {
+                    Snapshot("Infected",new(23.45f,1.37f,-20.58f));
+                    close=true;
+                }
+            }
+            if(close && fast>0) break;
+        }
+        Debug.Log($"Garden vault={hurdle} window={window} landed={landed} pursuit={close} runners={fast}");
+        ok &= NightWatch.VerifyRunners() && hurdle && window && landed && close && fast>0;
+        Switch(Mode.Survive);
         if(menuPreview && System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-oplooCombatPerf")>=0)
         {
             watch.Reset(10);
