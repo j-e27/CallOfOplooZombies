@@ -3,9 +3,9 @@ using UnityEngine;
 // A visual swing door. The static jambs define the passable opening.
 public sealed class PorchDoor : MonoBehaviour
 {
-    Transform walker;
-    void Start() => walker=FindAnyObjectByType<VillageWalk>().transform;
-    void Update() => Swing(walker.position,Time.deltaTime);
+    VillageWalk walker;
+    void Start() => walker=FindAnyObjectByType<VillageWalk>();
+    void Update() => Swing(walker.DoorApproach(),Time.deltaTime);
 
     public void Swing(Vector3 position,float dt)
     {

@@ -4,17 +4,23 @@ Open [Oploo-map.html](Oploo-map.html) locally to explore the six proposed zones.
 
 Run `python survey.py` from the repository root to regenerate the map from the saved 3DBAG survey pages and survey-template.html. This also exports the same boundaries to Game/Assets/Oploo/ZonePlan.json for the scene generator. No network access or packages required. The aerial images must stay next to the generated HTML.
 
-## Phase 2 - Street detail prototype
+## Phase 3 - House at dusk
 
 Open the Game folder with Unity 6000.7.0f1. Open Assets/Scenes/Oploo.unity and press Play. For Windows use Build/Windows/Call of Oploo Zombies.exe after building. Keep the executable alongside its data folder. The source repository excludes local builds.
 
 Run `python package_windows.py` after the build to create Build/Call of Oploo Zombies.zip with the Windows runtime, data and player notes. Extract the entire archive before starting the game.
 
+Press **Enter** for solo survival or **V** for free exploration. **Tab** ends the run and returns to the menu. In survival, wait for the dots to turn orange, then press **Space** to clear nearby zombies. Sprint away while the bell recharges. Escape pauses, M pauses with the map open and R restarts after victory or defeat.
+
+Run the Windows player with "-batchmode -oplooSurvivalTest -logFile survival.log" for the defeat, reset, moving survival and exploration checks. The scripted player uses the character controller and fixed simulation ticks. This test skips keyboard input and HUD rendering.
+
+### Free exploration
+
 Walk with WASD, sprint with left Shift and look with the mouse. M opens a north-up village map with your position, heading and straight-line distances to the pins. Press M again to close it. H hides or restores the location and controls for recognition tests. T changes daylight, R returns to House, Escape releases the mouse, left click recaptures it and F10 exits the player.
 
 You start in the living room facing east. Walk through the kitchen to the patio and follow the path right to leave through the hedge. Turn around at spawn to leave through the street door, which swings open automatically. The detached garage beside the garden gate is scenery. The ground floor and garden are fictional and the upper floor is scenery.
 
-The pilot covers 240 × 400 m with 191 surveyed building records and level ground. All six zones are open for exploration. Find the bells outside De Oude Heerlijkheid in the north. Follow the outside stairs behind De Korenbloem up to its gallery. Streets, footpaths, parking, waterways and planted areas use the [PDOK BGT](https://api.pdok.nl/lv/bgt/ogc/v1) survey. Tree placement, windows, doors, materials and mill details are artistic approximations. The kerbs and waterways are visual only. Only House has a playable interior. Multiplayer and zombie rounds are pending.
+The pilot covers 240 × 400 m with 191 surveyed building records and level ground. All six zones are open for exploration. Find the bells outside De Oude Heerlijkheid in the north. Follow the outside stairs behind De Korenbloem up to its gallery. Streets, footpaths, parking, waterways and planted areas use the [PDOK BGT](https://api.pdok.nl/lv/bgt/ogc/v1) survey. Tree placement, windows, doors, materials and mill details are artistic approximations. The kerbs and waterways are visual only. Only House has a playable interior. Online co-op and village-wide survival are pending.
 
 ## Rebuilding the survey
 
