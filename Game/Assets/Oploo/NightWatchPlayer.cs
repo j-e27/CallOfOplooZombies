@@ -174,11 +174,16 @@ public partial class VillageWalk
             overlay.Splash(right-69,h-253,179,128,.48f);
             overlay.Splash(right-31,h-179,184,147,.82f);
             overlay.Digits(right-6,h-215,watch.Points.ToString(),37,new Color(.51f,.88f,1));
-            overlay.Digits(right-60,h-151,$"{watch.Ammo}/{watch.Capacity}",48,watch.Ammo<=2?Gold:Color.white);
+            overlay.Digits(right-60,h-151,$"{watch.Ammo}/{watch.Reserve}",48,watch.Ammo<=2?Gold:Color.white);
+            if(watch.AwardTime>0)
+                overlay.Digits(right+18+watch.Points.ToString().Length*15,h-231+watch.AwardTime*34,$"+{watch.Award}",24,
+                    new Color(1,.73f,.29f,Mathf.Clamp01(watch.AwardTime*5)));
+            if(watch.Resupply>0)
+                Caption(right-105,h-98,224,40,$"RESUPPLY   {Mathf.CeilToInt(watch.Resupply)}",17,Gold,true);
             if(watch.Reload>0)
             {
                 Fill(right-58,h-85,108,3,Ink);
-                Fill(right-58,h-85,108*(1-watch.Reload/1.35f),3,Mist);
+                Fill(right-58,h-85,108*(1-watch.Reload/NightWatch.ReloadTime),3,Mist);
             }
             if(watch.Health<100)
             {
@@ -234,10 +239,30 @@ public partial class VillageWalk
             Capture("Display.png",1600,900);
             SelectTab(0);
         }
+        // Use an isolated simulation to exercise partial refills and exhaustion.
+        var supply=new NightWatch(new HousePaths());
+        for(int i=0;i<245;i++) supply.Tick(TickTime,start,Vector3.up,false);
+        supply.Tick(TickTime,start,Vector3.up,true);
+        for(int i=0;i<90;i++) supply.Tick(TickTime,start,Vector3.up,false,i==0);
+        bool ammoOk=supply.Ammo==12 && supply.Reserve==47;
+        // Keep the test player outside contact range of the spawns.
+        var remote=start+Vector3.right*100;
+        for(int i=0;i<1300 && supply.Resupply==0;i++) supply.Tick(TickTime,remote,Vector3.up,true);
+        ammoOk &= supply.Ammo==0 && supply.Reserve==0 && supply.Resupply>0;
+        for(int i=0;i<400;i++) supply.Tick(TickTime,remote,Vector3.up,false);
+        ammoOk &= supply.Ammo==12 && supply.Reserve==0;
+        Debug.Log($"Reserve test passed={ammoOk}");
+        supply.Reset();
+        for(int i=0;i<900 && (supply.Enemies.Count==0 || supply.Enemies[0].swing==0);i++)
+            supply.Tick(TickTime,start,Vector3.forward,false);
+        bool dodge=supply.Enemies.Count>0 && supply.Enemies[0].swing>0 && supply.Health==100;
+        for(int i=0;i<30;i++) supply.Tick(TickTime,start+Vector3.right*3,Vector3.forward,false);
+        dodge &= supply.Health==100;
+        Debug.Log($"Dodge test passed={dodge}");
         startingRound=5;
         Switch(Mode.Survive);
         for(int i=0;i<245;i++) watch.Tick(TickTime,start,Vector3.forward,false);
-        bool custom=watch.Round==5 && watch.Remaining==12 && watch.Health==100;
+        bool custom=dodge && ammoOk && watch.Round==5 && watch.Remaining==12 && watch.Health==100;
         custom &= SliderValue(-10)==2 && SliderValue(TrackWidth/2)==16 && SliderValue(TrackWidth+10)==30;
         if(menuPreview)
         {
@@ -280,6 +305,39 @@ public partial class VillageWalk
         bool ok=custom && street.x>8.6f && street.x<9.3f && gate.z> -28.1f && gate.z< -27;
         Debug.Log($"Survival boundaries street={street} gate={gate} passed={ok}");
         Switch(Mode.Survive);
+        if(menuPreview && System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-oplooCombatPerf")>=0)
+        {
+            Application.targetFrameRate=-1;
+            var target=RenderTexture.GetTemporary(2560,1440,24);
+            view.enabled=false;
+            view.targetTexture=target;
+            var timer=new System.Diagnostics.Stopwatch();
+            int peak=0;
+            for(int frame=0;frame<420;frame++)
+            {
+                if(frame==60) timer.Restart();
+                watch.Tick(TickTime,start,Vector3.forward,false);
+                peak=Mathf.Max(peak,watch.Enemies.Count);
+                watchView.Draw(watch);
+                LateUpdate();
+                Canvas.ForceUpdateCanvases();
+                view.Render();
+                yield return null;
+            }
+            var prev=RenderTexture.active;
+            RenderTexture.active=target;
+            var probe=new Texture2D(1,1);
+            probe.ReadPixels(new Rect(0,0,1,1),0,0,false);
+            timer.Stop();
+            Destroy(probe);
+            RenderTexture.active=prev;
+            view.targetTexture=null;
+            view.enabled=true;
+            RenderTexture.ReleaseTemporary(target);
+            Debug.Log($"Combat 1440p offscreen {SystemInfo.graphicsDeviceName} peak={peak} fps={360/timer.Elapsed.TotalSeconds:F1}");
+            Switch(Mode.Survive);
+            transform.rotation=Quaternion.identity;
+        }
         int tick=0;
         for(;tick<6000 && !watch.Finished;tick++)
         {

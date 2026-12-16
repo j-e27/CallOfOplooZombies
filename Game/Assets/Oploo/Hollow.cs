@@ -144,25 +144,32 @@ internal sealed class Hollow
             skin.sharedMaterials=clothes.sets[slot%3];
             body.localScale=new Vector3(.94f+.06f*(slot%4),.98f+.017f*(slot%3),1);
         }
-        float t=e.age*Mathf.Min(12,5.8f+round*.85f)+slot*2.7f;
-        float sway=Mathf.Sin(t),limp=Mathf.Sin(t*.51f);
+        float t=e.travel*(3.45f+slot%3*.16f)+slot*2.7f;
+        float sway=Mathf.Sin(t)*e.gait,limp=Mathf.Sin(e.age*3+slot);
         float reach=1-Mathf.SmoothStep(0,1,(distance-1.05f)/1.6f);
-        float flinch=Mathf.Clamp01(e.stagger/.12f);
+        float flinch=Mathf.Clamp01(e.stagger/.19f);
         float rise=1-Mathf.SmoothStep(0,1,e.age/.65f);
-        body.position=e.position+Vector3.up*(.028f*Mathf.Abs(sway)-rise*1.8f);
-        body.rotation=Quaternion.LookRotation(e.heading);
-        spine.localRotation=Quaternion.Euler(12+4*limp+reach*6-flinch*29,-sway*10,4*sway+3*limp);
-        head.localRotation=Quaternion.Euler(-10+limp*5-15*flinch,8*sway,5+9*limp);
-        jaw.localRotation=Quaternion.Euler(-3+6*Mathf.Sin(2*t)+reach*18,0,0);
+        float wind=Mathf.Sin(Mathf.PI*Mathf.Clamp01((.84f-e.swing)/.38f));
+        float strike=Mathf.Sin(Mathf.PI*Mathf.Clamp01((.62f-e.swing)/.49f));
+        float down=Mathf.SmoothStep(0,1,e.fall/.52f);
+        float sink=Mathf.SmoothStep(0,1,(e.fall-1.25f)/.75f);
+        int side=slot%2==0?1:-1;
+        body.position=e.position+Vector3.up*(.028f*Mathf.Abs(sway)-rise*1.8f+.17f*down-.57f*sink);
+        body.rotation=Quaternion.LookRotation(e.heading)*Quaternion.Euler(-96*down,0,side*14*down);
+        spine.localRotation=Quaternion.Euler(12+4*limp+reach*6-flinch*29-13*wind+18*strike,
+            -sway*10+side*(wind*24-strike*28),4*sway+3*limp+side*flinch*14);
+        head.localRotation=Quaternion.Euler(-10+limp*5-(e.critical?42:15)*flinch,8*sway,5+9*limp);
+        jaw.localRotation=Quaternion.Euler(-3+6*Mathf.Sin(6*e.age)+reach*18+strike*14,0,0);
         for(int i=0;i<2;i++)
         {
             int s=i*2-1;
-            float lift=Mathf.Max(0,s*Mathf.Cos(t));
+            float lift=Mathf.Max(0,s*Mathf.Cos(t))*e.gait;
             thigh[i].localRotation=Quaternion.Euler(-s*sway*25-10*lift,0,s*3);
             shin[i].localRotation=Quaternion.Euler(4+lift*39,0,0);
             float drag=i==slot%2?34:0;
-            arm[i].localRotation=Quaternion.Euler(-68+(s*sway*17+drag)*(1-reach)-reach*26,0,s*(12+limp*6));
-            fore[i].localRotation=Quaternion.Euler(-23+8*s*limp,-s*13,0);
+            float swipe=s==side?52*wind-42*strike:18*strike;
+            arm[i].localRotation=Quaternion.Euler(-68+(s*sway*17+drag)*(1-reach)-reach*26+swipe+down*60,-s*strike*23,s*(12+limp*6+28*down));
+            fore[i].localRotation=Quaternion.Euler(-23+8*s*limp-27*wind+18*strike,-s*13,0);
         }
     }
 }
