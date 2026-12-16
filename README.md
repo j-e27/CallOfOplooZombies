@@ -106,6 +106,12 @@ Run the smoke test without -nographics and with `-WorkingDirectory "$pwd\Build"`
 
 Open [Oploo-preview.html](Oploo-preview.html) to compare the resulting in-game views. Select **Hide names** to check recognition without hints. The captures stay in the local Build folder.
 
+## Dusk and surface credits
+
+The House, garden and Grotestraat share scanned surfaces from [Poly Haven](https://polyhaven.com/license) under CC0. The source sets are [Brick Wall 001](https://polyhaven.com/a/brick_wall_001), [Worn Asphalt](https://polyhaven.com/a/worn_asphalt), [Wood Floor Worn](https://polyhaven.com/a/wood_floor_worn), [Grey Roof Tiles](https://polyhaven.com/a/grey_roof_tiles), [Rectangular Paving](https://polyhaven.com/a/rectangular_paving), [Grass Ground](https://polyhaven.com/a/grass_ground) and [Square Brick Paving](https://polyhaven.com/a/square_brick_paving).
+
+The survey rebuild maps the 1K textures onto projected UVs, recalculates tangents and converts roughness to smoothness in the mask alpha channel. Dusk adds animated fire and smoke, patio lights, mist and stylised wet patches with simulated highlights. The effects have no colliders. Press T in exploration to compare daylight and dusk.
+
 ## Infected villagers
 
 The head geometry in `Game/Assets/Oploo/Resources/HollowHead.bytes` is extracted from the [MakeHuman hm08 base mesh](https://github.com/makehumancommunity/makehuman/blob/master/makehuman/data/3dobjs/base.obj), released under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) by Data Collection AB, Joel Palmius and Jonas Hauquier (2020). The game adds facial deformation, jaw weights, skin textures, outfits and animations. No MakeHuman software is linked or distributed.

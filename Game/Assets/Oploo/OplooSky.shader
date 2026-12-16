@@ -41,8 +41,9 @@ Shader "Oploo/Village sky"
                 half3 horizon = unity_FogColor.rgb;
                 half3 zenith = lerp(half3(.083,.254,.55),half3(.023,.036,.105),_OplooDusk);
                 half3 sky = lerp(horizon,zenith,smoothstep(0,.82,pow(height,.65)));
+                sky += _OplooDusk*half3(.39,.097,.012)*smoothstep(.0,.055,height)*(1-smoothstep(.055,.245,height))*saturate(.51+.49*ray.x);
                 float2 uv = ray.xz * float2(.086,.155) / (height + .032);
-                half clouds = SAMPLE_TEXTURE2D(_Clouds,sampler_Clouds,uv).r;
+                half clouds = SAMPLE_TEXTURE2D(_Clouds,sampler_Clouds,uv+float2(_Time.y*.00075,0)).r;
                 half cover = smoothstep(.16,.66,clouds) * smoothstep(.02,.23,height);
                 half3 cloudColour = lerp(half3(.86,.91,.98),half3(.205,.143,.132),_OplooDusk);
                 sky = lerp(sky,cloudColour,.72*cover);

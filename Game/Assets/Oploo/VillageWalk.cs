@@ -24,7 +24,7 @@ public partial class VillageWalk : MonoBehaviour
         LoadLook();
         LoadBindings();
         finish=new NightFinish();
-        aftermath=new Aftermath(GetComponentInChildren<Renderer>().sharedMaterial);
+        aftermath=new Aftermath(GetComponentInChildren<Renderer>().sharedMaterial,view);
         watchView=new WatchView(this);
         avatar=GetComponentsInChildren<Renderer>();
         lamps=FindObjectsByType<Light>();
@@ -209,17 +209,17 @@ public partial class VillageWalk : MonoBehaviour
         sunset = evening;
         finish.Set(evening);
         aftermath.Show(evening);
-        RenderSettings.fogStartDistance=evening?7:95;
-        RenderSettings.fogEndDistance=evening?83:320;
+        RenderSettings.fogStartDistance=evening?4:95;
+        RenderSettings.fogEndDistance=evening?94:320;
         foreach(var lamp in lamps)
-            if(lamp.name=="Porch light") lamp.intensity=evening?.48f:0;
-        sun.transform.rotation = Quaternion.Euler(evening ? 13 : 52, -40, 0);
+            if(lamp.name=="Porch light") lamp.intensity=evening?2.45f:0;
+        sun.transform.rotation = Quaternion.Euler(evening ? 8 : 52, -40, 0);
         sun.color = evening ? new Color(1,.55f,.29f) : new Color(1,.95f,.86f);
-        sun.intensity = evening ? 1.3f : 1.62f;
+        sun.intensity = evening ? 1.05f : 1.62f;
         Shader.SetGlobalFloat("_OplooDusk",evening?1:0);
-        RenderSettings.fogColor = view.backgroundColor = evening ? new Color(.57f,.36f,.25f) : new Color(.8f,.87f,.93f);
-        RenderSettings.ambientSkyColor = evening ? new Color(.39f,.45f,.55f) : new Color(.78f,.82f,.9f);
-        RenderSettings.ambientEquatorColor = evening ? new Color(.33f,.36f,.42f) : new Color(.69f,.72f,.76f);
+        RenderSettings.fogColor = view.backgroundColor = evening ? new Color(.245f,.307f,.394f) : new Color(.8f,.87f,.93f);
+        RenderSettings.ambientSkyColor = evening ? new Color(.43f,.52f,.67f) : new Color(.78f,.82f,.9f);
+        RenderSettings.ambientEquatorColor = evening ? new Color(.37f,.41f,.51f) : new Color(.69f,.72f,.76f);
         RenderSettings.ambientGroundColor = evening ? new Color(.18f,.17f,.17f) : new Color(.52f,.47f,.44f);
     }
 
