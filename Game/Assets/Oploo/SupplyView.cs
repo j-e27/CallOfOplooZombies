@@ -72,6 +72,7 @@ public sealed partial class WatchView
             locks[i].gameObject.SetActive(!state.StreetOpen);
             for(int j=0;j<3;j++) planks[i*3+j].SetActive(j<state.Boards(i));
         }
+        DrawGear(state);
         DrawMill(state);
         DrawChurch(state);
         lamps[0].SetActive(state.MaxHealth==100);
@@ -116,7 +117,7 @@ public partial class VillageWalk
         if(site!=NightWatch.Site.None)
         {
             var key=KeyName(Bind.Interact);
-            text=site switch
+            text=site>=NightWatch.Site.HouseWall?watch.GearPrompt(site,key):site switch
             {
                 NightWatch.Site.Church=>$"Hold [{key}]   Sint Matthias    /    {NightWatch.ChurchCost} pts",
                 NightWatch.Site.Shortcut=>$"Hold [{key}]   Churchyard shortcut    /    {NightWatch.ShortcutCost} pts",
@@ -197,6 +198,7 @@ public partial class VillageWalk
             Preview(front,-90,"StreetLock");
             Preview(kit,0,"FieldKit");
             Preview(crate,0,"Supplies");
+            ok &= watch.VerifyGear(Preview);
         }
         Switch(Mode.Survive);
         bool repaired=UseAt(NightWatch.Site.Porch,front);

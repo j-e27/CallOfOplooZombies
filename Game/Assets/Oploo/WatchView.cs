@@ -160,6 +160,7 @@ public sealed partial class WatchView
         blaster.SetParent(player.view.transform,false);
         blaster.localScale=Vector3.one*.36f;
         DressStarter(blaster,source);
+        BuildGear(Paint("22242B"),Paint("855133"),Paint("CDA866"),new[]{amber,Paint("44D9FF",true),Paint("FF5620",true),Paint("FFE070",true),Paint("C181FF",true)});
         flash=Shape(blaster,"Spark",new(0,.026f,.24f),Vector3.one*.059f,amber,PrimitiveType.Sphere).gameObject;
         Hide();
     }
@@ -282,7 +283,7 @@ public sealed partial class WatchView
         blaster.gameObject.SetActive(true);
         if(state.Shots>shots)
         {
-            sound.PlayOneShot(zap,.56f);
+            sound.PlayOneShot(voices[gearIndex],.56f);
             if(state.Cleared>cleared) sound.PlayOneShot(finish,.52f);
             else if(state.Hit>0) sound.PlayOneShot(hit,.48f);
         }
@@ -297,7 +298,7 @@ public sealed partial class WatchView
             voiceTimer=1.65f+.22f*(closest.slot%5);
         }
         shots=state.Shots;
-        float kick=state.Cooldown/NightWatch.Delay;
+        float kick=Mathf.Clamp01(state.Cooldown/state.Current.Interval);
         float dip=Mathf.Sin(Mathf.PI*state.Reload/state.ReloadDuration);
         float distance=Vector3.Distance(lastPosition,actor.position);
         lastPosition=actor.position;

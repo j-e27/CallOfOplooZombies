@@ -48,6 +48,14 @@ public sealed class HousePaths
             if(i%Width==0 || i%Width==Width-1) continue;
             var p=Centre(i);
             if(!InBounds(p)) continue;
+            // The view is hidden when this grid is baked, so reserve the two chest footprints.
+            bool chest=false;
+            for(int j=(int)NightWatch.Site.GardenBox;j<=(int)NightWatch.Site.GraveBox;j++)
+            {
+                var delta=p-NightWatch.Sites[j];
+                if(Mathf.Abs(delta.x)<.65f && Mathf.Abs(delta.z)<1.08f) chest=true;
+            }
+            if(chest) continue;
             region[i]=(byte)(Beyond(p)?1:p.z< -12.6f?0:Mathf.Abs(p.x-65)<.46f && Mathf.Abs(p.z-158.5f)<1.65f?3:2);
             open[i]=!Physics.CheckCapsule(p+Vector3.up*.39f,p+Vector3.up*1.39f,.31f,1);
         }

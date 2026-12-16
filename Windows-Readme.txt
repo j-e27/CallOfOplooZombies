@@ -8,9 +8,9 @@ The game starts in borderless fullscreen. Press F11 to use a resizable
 window, then drag its edges or maximize it. F11 restores fullscreen.
 
 Enter starts endless first-person rounds in House and its garden.
-Click once per shot. Holding will not repeat. Aim with the mouse. A hit earns
+Tap for the starter, Cinder and Vespers. Hold for Spark or Eclipse. A hit earns
 10 points, with a bonus for clearing a zombie. Watch the ammo counter.
-Each round starts with 12 loaded and 48 in reserve. Reloading takes
+Both slots refill each round. The starter gets 12/48. Reloading takes
 1.35 seconds and starts automatically when empty. If both counts
 reach zero, a five-second countdown grants one emergency refill.
 Move out of reach when a zombie draws back for a swipe.
@@ -23,6 +23,14 @@ Hold F at either exit to open both ends of the street loop for 750.
 Opening the street removes the barricades for the rest of the run.
 The red wall cabinet raises health to 150 for 400 points.
 The garden picnic crate gives a random 30-second bonus for 250.
+Press F at a glowing wall silhouette for Spark in House (500), Cinder
+in the mill (900) or Vespers in the church (1,200). A repeat purchase
+refills that weapon's reserve for half price, even when stowed.
+Press Q or scroll to swap. Once both slots are full, a new weapon replaces
+the selected one. Look for boxes marked ?? outside the kitchen and
+at the east graveyard fence. Press F to roll for 950 points, then F
+again within ten seconds of the reveal to claim it. No refunds.
+Boxes exclude weapons you carry and can also award Eclipse.
 After opening the street, press M to find the southern checkpoint.
 Hold F at the striped gate to unlock De Korenbloem for 1,000 points.
 Follow the amber lamps and enter the green doorway at ground level.
