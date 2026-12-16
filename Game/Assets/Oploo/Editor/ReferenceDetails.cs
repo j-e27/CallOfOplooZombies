@@ -68,6 +68,7 @@ public static partial class OplooBuild
         }
         Lettering("P.RUTTEN'S",centre+up*1.97f,n,.46f,2.77f,"Ink");
         Lettering("OCHTENDVOER",centre-up*1.94f,n,.426f,-2.62f,"Ink");
+        if(side<0) return;
         Block("MillGreen",c+n*4.03f+up*1.27f,new(1.11f,2.5f,.14f));
         foreach(float sign in new[]{-1f,1f})
         {
@@ -88,6 +89,7 @@ public static partial class OplooBuild
         var orientation=Quaternion.Euler(0,-71,0);
         var mill=new GameObject("De Korenbloem • stairs and gallery").transform;
         mill.SetPositionAndRotation(c,orientation);
+        MillInterior(c,mill);
         Barrier(mill,"Mill case",new(0,9.9f,0),new(6.48f,8.35f,5.03f),Quaternion.identity);
         Barrier(mill,"Gallery",new(-4.1f,5.79f,0),new(1.82f,.24f,5.4f),Quaternion.identity);
         // One continuous incline keeps the controller smooth on the 24 treads.
@@ -114,7 +116,7 @@ public static partial class OplooBuild
         {
             float a=i*5*Mathf.Deg2Rad;
             var direction=new Vector3(Mathf.Cos(a),0,Mathf.Sin(a));
-            if(Mathf.Abs(direction.z)<.26f || Mathf.Abs(direction.x)<.4f || Vector3.Dot(direction,orientation*Vector3.left)>.98f) continue;
+            if(Mathf.Abs(direction.z)<.26f || Mathf.Abs(direction.x)<.4f || Vector3.Dot(direction,orientation*Vector3.left)>.98f || Vector3.Dot(direction,orientation*Vector3.back)>.958f) continue;
             var p=c+direction*7.9f;
             var x=Vector3.Cross(up,direction);
             Barrier(mill,"Picket fence",Quaternion.Inverse(orientation)*(direction*7.9f+up*.45f),

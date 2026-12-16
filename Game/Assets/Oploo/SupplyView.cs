@@ -72,6 +72,7 @@ public sealed partial class WatchView
             locks[i].gameObject.SetActive(!state.StreetOpen);
             for(int j=0;j<3;j++) planks[i*3+j].SetActive(j<state.Boards(i));
         }
+        DrawMill(state);
         lamps[0].SetActive(state.MaxHealth==100);
         lamps[1].SetActive(state.BonusLeft<=0);
         lid.localRotation=Quaternion.Euler(state.BonusLeft>0?68:0,0,0);
@@ -91,7 +92,7 @@ public partial class VillageWalk
         if(holding!=site) StopUse();
         if(site==NightWatch.Site.None) return;
         var key=Control(Bind.Interact);
-        bool exit=site==NightWatch.Site.Gate || site==NightWatch.Site.Porch;
+        bool exit=site==NightWatch.Site.Mill || site==NightWatch.Site.Gate || site==NightWatch.Site.Porch;
         if(key.wasPressedThisFrame) holding=site;
         if(holding!=site) return;
         hold+=Time.deltaTime;
@@ -115,8 +116,10 @@ public partial class VillageWalk
             var key=KeyName(Bind.Interact);
             text=site switch
             {
-                NightWatch.Site.Cabinet=>watch.MaxHealth>100?"Field kit equipped":$"[{key}]   Field kit   +50 max HP    /    {NightWatch.CabinetCost} pts",
-                NightWatch.Site.Crate=>watch.BonusLeft>0?"Supply active":$"[{key}]   Random boost   30s    /    {NightWatch.CrateCost} pts",
+                NightWatch.Site.Mill=>$"Hold [{key}]   De Korenbloem    /    {NightWatch.MillCost} pts",
+                NightWatch.Site.Power=>watch.Powered?"Power online":$"[{key}]   Restore village power",
+                NightWatch.Site.Cabinet=>watch.MaxHealth>100?"Field kit equipped":$"[{key}]   Field kit   +{(watch.Powered?100:50)} max HP    /    {NightWatch.CabinetCost} pts",
+                NightWatch.Site.Crate=>watch.BonusLeft>0?"Supply active":$"[{key}]   Random boost   {(watch.Powered?60:30)}s    /    {NightWatch.CrateCost} pts",
                 _=>$"[{key}]   Repair {watch.Boards((int)site)}/3     •     Hold to open Grotestraat    /    {NightWatch.StreetCost} pts"
             };
         }
@@ -166,9 +169,10 @@ public partial class VillageWalk
                 break;
             }
         }
+        ok &= VerifyMill();
         Debug.Log($"Street test {transform.position} health={watch.Health} bonus={watch.Effect} score={watch.Points} passed={ok}");
         Switch(Mode.Survive);
-        ok &= !watch.StreetOpen && watch.MaxHealth==100 && watch.BonusLeft==0 &&
+        ok &= !watch.StreetOpen && !watch.MillOpen && !watch.Powered && watch.MaxHealth==100 && watch.BonusLeft==0 &&
             !UseAt(NightWatch.Site.Porch,front,true) && watch.Points==0;
         if(SystemInfo.graphicsDeviceType!=UnityEngine.Rendering.GraphicsDeviceType.Null)
         {

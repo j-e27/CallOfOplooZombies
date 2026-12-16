@@ -4,11 +4,11 @@ Open [Oploo-map.html](Oploo-map.html) locally to explore the six proposed zones.
 
 Run `python survey.py` from the repository root to regenerate the map from the saved 3DBAG survey pages and survey-template.html. This also exports the same boundaries to Game/Assets/Oploo/ZonePlan.json for the scene generator. No network access or packages required. The aerial images must stay next to the generated HTML.
 
-## Phase 3 - House at dusk
+## Phase 4 - Grotestraat and De Korenbloem
 
 The title screen shows a live walker outside Sint Matthias. Survival uses a shared articulated mesh, three weathered coat finishes and a custom dark-metal starter model based on the provided reference. Dusk adds mist, worn limewash and subdued street colours. Use T in exploration to compare the two lighting treatments.
 
-The survival test writes Nightfall.png, Watch.png and Wide.png to the working directory when run with graphics enabled. These include the in-game overlay at 1600 × 900 and 1902 × 963. Check the right edge of the ammo panel and the spacing between the round and remaining count after UI changes.
+The survival test captures the menu, HUD and route to the mill. Inspect CheckpointMap.png, MillApproach.png, Generator.png, Online.png and MillPursuit.png in the working directory. It also checks the locked barrier, payment, switch, pursuit into the ground floor and pursuit up the stairs.
 
 Open the Game folder with Unity 6000.7.0f1. Open Assets/Scenes/Oploo.unity and press Play. For Windows use Build/Windows/Call of Oploo Zombies.exe after building. Keep the executable alongside its data folder. The source repository excludes local builds.
 
@@ -32,6 +32,10 @@ Approach a station and look at it. Rebind **F** under Settings → Survival → 
 * Hold **F** at either entrance for 0.8 seconds to spend 750 points on the Grotestraat loop. Both exits open permanently for this run and barricades are removed. Follow the street south and turn east to reach the rear gate.
 * The red cabinet in the living room costs 400 points and raises current and maximum health to 150.
 * The picnic table crate costs 250 points. Each draw gives double points, half damage or faster reloads for 30 seconds. Wait for the effect to end before buying another.
+* After opening Grotestraat, press **M** to locate the southern checkpoint. Hold **F** at the striped barrier to spend 1,000 points. Follow the amber lamps southwest and enter De Korenbloem through the green frame at ground level.
+* Press **F** at the switch inside. Power lights the route, raises the field kit bonus to 200 maximum health and makes future crate bonuses last 60 seconds. Existing field kit owners receive the extra 50 health immediately. Power and unlocks reset on retry.
+
+The mill utility room and generator are fictional. The map shows planning outlines for the whole village. Only the southern street loop and mill approach are open beyond House in survival. The church, hall and watermill remain available in exploration.
 
 Red tally marks track the first ten rounds, then a number takes over. The blue score sits above the loaded and reserve counts. Each wave starts at 12/48. Partial reloads spend only the amount transferred. Emptying both counts starts a five-second emergency supply timer followed by a single reload. The health bar appears after damage.
 

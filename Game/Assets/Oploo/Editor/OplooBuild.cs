@@ -105,10 +105,7 @@ public static partial class OplooBuild
             {
                 go.GetComponent<MeshRenderer>().enabled=false;
                 go.GetComponent<MeshCollider>().enabled=false;
-                var baseCollider=go.AddComponent<CapsuleCollider>();
-                baseCollider.center=new Vector3(-42.35f,2,-58.1f);
-                baseCollider.height=8;
-                baseCollider.radius=4;
+                // The segmented base and doorway are built in MillGreen.
             }
         }
         // Discard cached survey submeshes that fell outside the revised boundary.

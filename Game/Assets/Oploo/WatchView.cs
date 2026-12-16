@@ -132,7 +132,13 @@ public sealed partial class WatchView
         exits[1]=Edge(new(39.47f,.15f,-28.1f),new(2.35f,.04f,.09f));
         Edge(new(-4,.13f,-25),new(.12f,.04f,25));
         Edge(new(46,.13f,-25),new(.12f,.04f,25));
-        Edge(new(21,.13f,-37.4f),new(50,.04f,.12f));
+        Edge(new(-2.5f,.13f,-37.4f),new(3,.04f,.12f));
+        Edge(new(24.5f,.13f,-37.4f),new(43,.04f,.12f));
+        Edge(new(-34,.13f,-37.4f),new(60,.04f,.12f));
+        Edge(new(-64,.13f,-59),new(.12f,.04f,44));
+        Edge(new(6,.13f,-59),new(.12f,.04f,44));
+        Edge(new(-29,.13f,-80),new(70,.04f,.12f));
+        BuildMill(Paint("403C36"),Paint("D0B06C"),Paint("62FFE3",true),amber);
         Edge(new(21,.13f,-12.6f),new(50,.04f,.12f));
         BuildSites(Paint("6C4126"),Paint("203933"),Paint("A52F21"),Paint("EFD8A4",true),amber);
         blaster=new GameObject("Starter").transform;

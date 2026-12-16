@@ -2,12 +2,18 @@ using UnityEngine;
 
 public sealed partial class NightWatch
 {
-    public enum Site { Porch, Gate, Cabinet, Crate, None }
+    public enum Site { Porch, Gate, Cabinet, Crate, Mill, Power, None }
     public enum Bonus { None, DoublePoints, Armour, FastReload }
     public static readonly Vector3[] Sites={
         new(9.43f,1.35f,-18.77f),new(39.4f,1.35f,-27.48f),
-        new(16.85f,1.52f,-15.24f),new(30,1.28f,-16)
+        new(16.85f,1.52f,-15.24f),new(30,1.28f,-16),new(1,1.25f,-37.15f),MillPoint(0,1.35f,3.2f)
     };
+    public static readonly Quaternion MillRotation=Quaternion.Euler(0,-71,0);
+    public static Vector3 MillPoint(float x,float y,float z)
+        =>new Vector3(-42.35f,0,-58.1f)+Quaternion.Euler(0,-71,0)*new Vector3(x,y,z);
+    public const int MillCost=1000;
+    public bool MillOpen {get;private set;}
+    public bool Powered {get;private set;}
     public const int StreetCost=750, CabinetCost=400, CrateCost=250;
     public const float HoldTime=.8f;
     public bool StreetOpen {get;private set;}
@@ -25,7 +31,8 @@ public sealed partial class NightWatch
 
     void ResetSites()
     {
-        StreetOpen=false;
+        StreetOpen=MillOpen=Powered=false;
+        paths.SetMill(false);
         MaxHealth=100;
         Effect=Bonus.None;
         ReloadDuration=ReloadTime;
@@ -47,6 +54,8 @@ public sealed partial class NightWatch
         var eye=player+Vector3.up*1.52f;
         for(int i=StreetOpen?2:0;i<Sites.Length;i++)
         {
+            if(i==(int)Site.Mill && (!StreetOpen || MillOpen)) continue;
+            if(i==(int)Site.Power && !MillOpen) continue;
             var d=Sites[i]-eye;
             if(d.sqrMagnitude>6.76f || Vector3.Dot(direction,d.normalized)<.48f) continue;
             if(!Physics.Linecast(eye,Sites[i],1)) return (Site)i;
@@ -79,6 +88,15 @@ public sealed partial class NightWatch
                 }
                 cost=StreetCost;
                 break;
+            case Site.Mill:
+                if(!held) return false;
+                cost=MillCost;
+                break;
+            case Site.Power:
+                if(Powered) return false;
+                Powered=true;
+                if(MaxHealth>100){MaxHealth=200;Health+=50;}
+                return Notify("Power restored   /   Upgrades online",true);
             case Site.Cabinet:
                 if(MaxHealth>100) return false;
                 cost=CabinetCost;
@@ -91,16 +109,22 @@ public sealed partial class NightWatch
         }
         if(Points<cost) return Notify($"Need {cost-Points} more points");
         Points-=cost;
+        if(site==Site.Mill)
+        {
+            MillOpen=true;
+            paths.SetMill(true);
+            return Notify("De Korenbloem   /   Restore power inside",true);
+        }
         if(site==Site.Cabinet)
         {
-            Health=MaxHealth=150;
-            return Notify("Field kit   /   150 health",true);
+            Health=MaxHealth=Powered?200:150;
+            return Notify($"Field kit   /   {MaxHealth} health",true);
         }
         if(site==Site.Crate)
         {
             Effect=(Bonus)loot.Next(1,4);
-            BonusLeft=30;
-            return Notify(BonusName+"   /   30 seconds",true);
+            BonusLeft=Powered?60:30;
+            return Notify(BonusName+$"   /   {BonusLeft} seconds",true);
         }
         boards[0]=boards[1]=0;
         StreetOpen=true;

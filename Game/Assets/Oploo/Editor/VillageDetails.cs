@@ -187,6 +187,7 @@ public static partial class OplooBuild
         for(int i=0;i<count;i++) Plant(new Vector3(r.ReadSingle(),0,r.ReadSingle()),r.ReadSingle(),i,plantRoot);
         HouseAndGarden();
         MillGreen();
+        StreetWrecks();
         ChurchDetail();
         Hall();
 
