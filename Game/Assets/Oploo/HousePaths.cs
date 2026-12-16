@@ -3,9 +3,9 @@ using UnityEngine;
 // A breadth-first field shared by every walker. Only rebuild when the target changes cells.
 public sealed class HousePaths
 {
-    const int Width=111, Height=56, Count=Width*Height;
+    const int Width=133, Height=67, Count=Width*Height;
     const float Step=.4f;
-    static readonly Vector3 Origin=new(3,.08f,-32);
+    static readonly Vector3 Origin=new(-5,.08f,-38);
     readonly bool[] open=new bool[Count];
     readonly int[] next=new int[Count], queue=new int[Count];
     readonly int[] offsets={1,-1,Width,-Width};

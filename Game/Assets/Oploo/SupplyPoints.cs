@@ -1,0 +1,141 @@
+using UnityEngine;
+
+public sealed partial class NightWatch
+{
+    public enum Site { Porch, Gate, Cabinet, Crate, None }
+    public enum Bonus { None, DoublePoints, Armour, FastReload }
+    public static readonly Vector3[] Sites={
+        new(9.43f,1.35f,-18.77f),new(39.4f,1.35f,-27.48f),
+        new(16.85f,1.52f,-15.24f),new(30,1.28f,-16)
+    };
+    public const int StreetCost=750, CabinetCost=400, CrateCost=250;
+    public const float HoldTime=.8f;
+    public bool StreetOpen {get;private set;}
+    public int MaxHealth {get;private set;}
+    public Bonus Effect {get;private set;}
+    public float BonusLeft {get;private set;}
+    public string Message {get;private set;}
+    public float MessageLeft {get;private set;}
+    public float ReloadDuration {get;private set;}
+    readonly int[] boards=new int[2];
+    readonly float[] brokenAt=new float[2];
+    readonly System.Random loot=new();
+    float elapsed,repairAt;
+    public int Boards(int i)=>boards[i];
+
+    void ResetSites()
+    {
+        StreetOpen=false;
+        MaxHealth=100;
+        Effect=Bonus.None;
+        ReloadDuration=ReloadTime;
+        elapsed=repairAt=BonusLeft=MessageLeft=0;
+        Message="";
+        for(int i=0;i<2;i++){boards[i]=0;brokenAt[i]=0;}
+    }
+
+    void TickSites(float dt)
+    {
+        elapsed+=dt;
+        MessageLeft=Mathf.Max(0,MessageLeft-dt);
+        BonusLeft=Mathf.Max(0,BonusLeft-dt);
+        if(BonusLeft==0) Effect=Bonus.None;
+    }
+
+    public Site Nearby(Vector3 player,Vector3 direction)
+    {
+        var eye=player+Vector3.up*1.52f;
+        for(int i=StreetOpen?2:0;i<Sites.Length;i++)
+        {
+            var d=Sites[i]-eye;
+            if(d.sqrMagnitude>6.76f || Vector3.Dot(direction,d.normalized)<.48f) continue;
+            if(!Physics.Linecast(eye,Sites[i],1)) return (Site)i;
+        }
+        return Site.None;
+    }
+
+    bool Notify(string text,bool success=false)
+    {
+        Message=text;
+        MessageLeft=1.6f;
+        return success;
+    }
+
+    public bool Use(Site site,Vector3 player,Vector3 direction,bool held)
+    {
+        if(Finished || site==Site.None || Nearby(player,direction)!=site) return false;
+        int cost;
+        switch(site)
+        {
+            case Site.Porch: case Site.Gate:
+                if(!held)
+                {
+                    int i=(int)site;
+                    if(boards[i]>=3 || elapsed<repairAt) return false;
+                    if(boards[i]++==0) brokenAt[i]=0;
+                    repairAt=elapsed+.55f;
+                    Points+=10;
+                    return Notify("Board fitted   +10",true);
+                }
+                cost=StreetCost;
+                break;
+            case Site.Cabinet:
+                if(MaxHealth>100) return false;
+                cost=CabinetCost;
+                break;
+            case Site.Crate:
+                if(BonusLeft>0) return false;
+                cost=CrateCost;
+                break;
+            default:return false;
+        }
+        if(Points<cost) return Notify($"Need {cost-Points} more points");
+        Points-=cost;
+        if(site==Site.Cabinet)
+        {
+            Health=MaxHealth=150;
+            return Notify("Field kit   /   150 health",true);
+        }
+        if(site==Site.Crate)
+        {
+            Effect=(Bonus)loot.Next(1,4);
+            BonusLeft=30;
+            return Notify(BonusName+"   /   30 seconds",true);
+        }
+        boards[0]=boards[1]=0;
+        StreetOpen=true;
+        return Notify("Grotestraat   /   Both exits open",true);
+    }
+
+    public string BonusName=>Effect switch {
+        Bonus.DoublePoints=>"Double points",Bonus.Armour=>"Half damage",
+        Bonus.FastReload=>"Fast reload",_=>""
+    };
+
+    bool AtBoards(Walker enemy,float dt)
+    {
+        if(StreetOpen) return false;
+        for(int i=0;i<2;i++)
+        {
+            if(boards[i]==0) continue;
+            var d=enemy.position-Sites[i];
+            if(i==0 ? d.x>0 || d.x<-.97f || Mathf.Abs(d.z)>.78f :
+                      d.z>0 || d.z<-.96f || Mathf.Abs(d.x)>1.05f) continue;
+            if(enemy.swing<=0) enemy.swing=.84f;
+            enemy.swing=Mathf.Max(0,enemy.swing-dt);
+            if(brokenAt[i]==0) brokenAt[i]=elapsed+1.6f;
+            if(elapsed>=brokenAt[i])
+            {
+                boards[i]--;
+                brokenAt[i]=elapsed+1.6f;
+            }
+            return true;
+        }
+        return false;
+    }
+
+    void BeginReload()
+    {
+        Reload=ReloadDuration=Effect==Bonus.FastReload?ReloadTime*.5f:ReloadTime;
+    }
+}

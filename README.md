@@ -22,7 +22,16 @@ Hold **right mouse** for ADS in survival and release to return to the normal vie
 
 **C** opens Custom Match. Choose round 1, 3, 5 or 10 with left and right, then press Enter. Retry keeps that round. Quick start from the main menu always opens round 1. **K** opens Settings. Look adjusts sensitivity and Display switches window mode. Click an action under Movement, Survival or Interface, then press a key or mouse button to save it. Esc cancels a binding. Open Settings from pause to make changes during a run. Back returns to pause and Resume continues the same round.
 
-Press **Enter** for first-person survival or **V** for free exploration. **Tab** returns to the menu. Each left click triggers one action. R reloads. Points accumulate for future map upgrades. Escape pauses, M opens the map and R restarts after defeat. Rounds continue until you go down.
+Press **Enter** for first-person survival or **V** for free exploration. **Tab** returns to the menu. Each left click triggers one action. R reloads. Escape pauses, M opens the map and R restarts after defeat. Rounds continue until you go down.
+
+### Spending points
+
+Approach a station and look at it. Rebind **F** under Settings → Survival → Interact. Purchases last for the current run.
+
+* Tap **F** at the front door or garden gate to fit up to three boards per entrance. Each board earns 10 points and delays incoming zombies for 1.6 seconds.
+* Hold **F** at either entrance for 0.8 seconds to spend 750 points on the Grotestraat loop. Both exits open permanently for this run and barricades are removed. Follow the street south and turn east to reach the rear gate.
+* The red cabinet in the living room costs 400 points and raises current and maximum health to 150.
+* The picnic table crate costs 250 points. Each draw gives double points, half damage or faster reloads for 30 seconds. Wait for the effect to end before buying another.
 
 Red tally marks track the first ten rounds, then a number takes over. The blue score sits above the loaded and reserve counts. Each wave starts at 12/48. Partial reloads spend only the amount transferred. Emptying both counts starts a five-second emergency supply timer followed by a single reload. The health bar appears after damage.
 

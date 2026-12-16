@@ -27,6 +27,7 @@ public partial class VillageWalk
 
     void Switch(Mode destination)
     {
+        StopUse();
         map.Show(false);
         watchView.Hide();
         mode=destination;
@@ -59,6 +60,7 @@ public partial class VillageWalk
         paused=value;
         page=Page.Home;
         targets.Clear();
+        StopUse();
         fireRequested=reloadRequested=false;
         AimView(false,1);
         if(mode==Mode.Survive) watchView.Draw(watch);
@@ -96,6 +98,7 @@ public partial class VillageWalk
     bool fireRequested,reloadRequested;
     void Advance(bool fire,bool reload,bool aim)
     {
+        Interact();
         fireRequested|=fire;
         reloadRequested|=reload;
         accumulated+=Mathf.Min(.15f,Time.deltaTime);
@@ -183,12 +186,13 @@ public partial class VillageWalk
             if(watch.Reload>0)
             {
                 Fill(right-58,h-85,108,3,Ink);
-                Fill(right-58,h-85,108*(1-watch.Reload/NightWatch.ReloadTime),3,Mist);
+                Fill(right-58,h-85,108*(1-watch.Reload/watch.ReloadDuration),3,Mist);
             }
-            if(watch.Health<100)
+            SupplyHud(w,h);
+            if(watch.Health<watch.MaxHealth)
             {
                 Fill(w*.055f,h-38,110,4,Ink);
-                Fill(w*.055f,h-38,1.1f*watch.Health,4,watch.Health<=40?Ember:Mist);
+                Fill(w*.055f,h-38,110f*watch.Health/watch.MaxHealth,4,watch.Health<=40?Ember:Mist);
             }
             float x0=w/2,y0=h/2;
             if(AimBlend<.95f || watch.Hit>0)
@@ -409,6 +413,7 @@ public partial class VillageWalk
         Debug.Log($"Survival test {watch.State} round={watch.Round} cleared={watch.Cleared} health={watch.Health} ticks={tick} furthest={furthest}");
         ok &= furthest>37;
         ok &= watch.Round==6 && watch.Cleared==40 && watch.Capacity==12 && watch.Points>750;
+        ok &= VerifySupplies();
         Switch(Mode.Walk);
         ok &= mode==Mode.Walk && (transform.position-start).sqrMagnitude<.01f;
         Debug.Log($"Survival passed={ok}");
