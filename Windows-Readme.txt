@@ -14,6 +14,8 @@ Both slots refill each round. The starter gets 12/48. Reloading takes
 1.35 seconds and starts automatically when empty. If both counts
 reach zero, a five-second countdown grants one emergency refill.
 Move out of reach when a zombie draws back for a swipe.
+From round 2, watch the striped garden barrier and open kitchen window.
+Runners join the walkers in round 3 and become more common each round.
 Rounds start immediately at night. The five-second daylight break
 keeps every action available. The round tally blinks three times.
 The skull on the pause screen counts kills this run.

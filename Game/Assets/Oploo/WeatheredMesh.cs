@@ -43,6 +43,15 @@ internal sealed class WeatheredMesh
                     if(villager==0 && y>64 && y<74) c=Color.Lerp(c,new Color(.84f,.78f,.56f),tone*.74f);
                     if(patch+speck*.21f<.41f) c=Color.Lerp(c,new Color(.16f,.055f,.04f),.79f);
                 }
+                if(villager>=0 && (tile==5 || tile==7))
+                {
+                    float weave=((x+y)%4==0?.86f:1f)*(x%3==0?.94f:1f);
+                    float crease=Mathf.Sin(.36f*y+patch*4+.052f*x);
+                    c*=weave*(1-.26f*Mathf.Pow(Mathf.Max(0,crease),6));
+                    if(x<7 || x>120 || y<9) c*=.64f;
+                    if(tile==7 && y<40) c=Color.Lerp(c,new Color(.24f,.17f,.11f),patch*.6f);
+                    if(tile==5 && villager==2 && (x%37<2 || y%41<2)) c*=1.24f;
+                }
                 c.a=1;
                 pixels[(tile/4*128+y)*size+tile%4*128+x]=c;
             }
@@ -103,6 +112,20 @@ internal sealed class WeatheredMesh
     }
 
     // The source is in decimetres. Bind the lower face progressively to the next joint (jaw).
+    public void Eye(Vector3 centre,float sign)
+    {
+        int start=vertices.Count;
+        for(int i=0;i<4;i++)
+        {
+            Vector2 corner=new(i%2,i/2);
+            var p=corner-Vector2.one*.5f;
+            vertices.Add(pivot+centre+new Vector3(p.x*.122f,p.y*.099f+p.x*.013f*sign,0));
+            weights.Add(new BoneWeight{boneIndex0=bone,weight0=1});
+            uv.Add(corner);
+        }
+        light.AddRange(new[]{start,start+1,start+2,start+2,start+1,start+3});
+    }
+
     public void Head(TextAsset data,int style)
     {
         using var reader=new System.IO.BinaryReader(new System.IO.MemoryStream(data.bytes));

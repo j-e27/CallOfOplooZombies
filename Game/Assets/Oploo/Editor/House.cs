@@ -63,19 +63,25 @@ public static partial class OplooBuild
                     Room("Render",x,1.56f,centre,.28f,3.12f,width);
                     return;
                 }
-                // Fixed side lights look out over the terrace. Keep a single
-                // collision surface across the panes, right up to the jambs.
-                Barrier(rooms,"Garden window",new(x,1.56f,centre),new(.28f,3.12f,width),Quaternion.identity);
+                bool breach=centre< -20;
+                if(breach)
+                {
+                    Barrier(rooms,"Garden sill",new(x,.475f,centre),new(.28f,.95f,width),Quaternion.identity);
+                    Barrier(rooms,"Garden lintel",new(x,2.875f,centre),new(.28f,.49f,width),Quaternion.identity);
+                    foreach(float side in new[]{-1f,1f})
+                        Barrier(rooms,"Window jamb",new(x,1.79f,centre+side*(width*.5f-.16f)),new(.28f,1.68f,.32f),Quaternion.identity);
+                }
+                else Barrier(rooms,"Garden window",new(x,1.56f,centre),new(.28f,3.12f,width),Quaternion.identity);
                 Trim("Render",x,.475f,centre,.28f,.95f,width);
                 Trim("Render",x,2.875f,centre,.28f,.49f,width);
                 foreach(float sign in new[]{-1f,1f})
                     Trim("Render",x,1.79f,centre+sign*(width*.5f-.16f),.28f,1.68f,.32f);
-                foreach(float z in new[]{start+.32f,centre,end-.32f})
+                foreach(float z in breach?new[]{start+.32f,end-.32f}:new[]{start+.32f,centre,end-.32f})
                     Trim("Frame",x,1.79f,z,.18f,1.68f,.082f);
-                foreach(float y in new[]{.95f,2.22f,2.61f})
+                foreach(float y in breach?new[]{.95f,2.61f}:new[]{.95f,2.22f,2.61f})
                     Trim("Frame",x,y,centre,.18f,.072f,width-.56f);
                 Trim("Oak",x,.94f,centre,.39f,.08f,width-.39f);
-                Trim("WindowGlass",x,1.79f,centre,.018f,1.66f,width-.65f);
+                if(!breach) Trim("WindowGlass",x,1.79f,centre,.018f,1.66f,width-.65f);
             }
             Side(south,s);
             Side(n,north);
@@ -214,6 +220,18 @@ public static partial class OplooBuild
         Yard("Hedge",45.5f,.8f,-16.52f,.5f,1.6f,6.95f);
         Yard("Hedge",28.82f,1.08f,-27.53f,19.08f,2.16f,.52f);
         HouseStreet(rooms,garden);
+        // Low cordon in line with the broken kitchen window.
+        Barrier(garden,"Timber hurdle",new(31.5f,.416f,-21),new(.18f,.76f,2.4f),Quaternion.identity);
+        foreach(float z in new[]{-22.11f,-19.89f})
+        {
+            Trim("Timber",31.5f,.47f,z,.14f,.88f,.14f);
+            Trim("Amber",31.5f,.92f,z,.15f,.085f,.15f);
+        }
+        foreach(float y in new[]{.37f,.7f})
+        {
+            Trim("Deck",31.5f,y,-21,.12f,.18f,2.4f);
+            for(int j=-3;j<=3;j++) Trim("Ivory",31.5f,y,-21+.28f*j,.131f,.181f,.115f);
+        }
         // Slatted picnic set. Keep the centre line from the kitchen clear.
         Barrier(garden,"Picnic set",new(30,.51f,-16),new(2.4f,.85f,2.15f),Quaternion.identity);
         for(int i=-2;i<=2;i++) Trim("Deck",30,.88f,-16+i*.185f,2.4f,.09f,.173f);
