@@ -4,7 +4,7 @@
 Setup verified on 2026-12-15. Unity 6.7 LTS (6000.7.0f1) is installed with Windows x64 Mono player support. Use this editor for the first prototype. Windows IL2CPP support was not detected. Project creation is pending.
 
 Windows • Unity / C# • third person • solo or private co-op for up to six (target)
- 
+
 The village should be recognizable in daylight before we dress it for the outbreak. Preserve the road bends, sightlines, roof pitches, field edges, water and open spaces. Several months after evacuation, windblown leaves collect against gates, weeds come through paving and the last working streetlights switch on at sunset. Keep the brick colours and familiar silhouettes readable after dark. Start with traditional decaying zombies. Use placeholder survivors until friends choose to provide photos and agree to their likenesses being used.
 
 ## House • team spawn and shop
