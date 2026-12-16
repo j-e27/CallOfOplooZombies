@@ -46,26 +46,38 @@ public class VillageWalk : MonoBehaviour
         {
             transform.position = start;
             LateUpdate();
-            var target = RenderTexture.GetTemporary(960,540,24);
-            view.targetTexture = target;
-            view.Render();
-            var previous = RenderTexture.active;
-            RenderTexture.active = target;
-            var frame = new Texture2D(960,540,TextureFormat.RGB24,false);
-            frame.ReadPixels(new Rect(0,0,960,540),0,0);
-            frame.Apply();
-            passed &= frame.GetPixel(480,510).maxColorComponent > .15f;
-            RenderTexture.active = previous;
-            view.targetTexture = null;
-            RenderTexture.ReleaseTemporary(target);
-            System.IO.File.WriteAllBytes("Oploo-test.png",frame.EncodeToPNG());
-            Destroy(frame);
+            passed &= Capture("Oploo-test.png");
+            view.transform.position = new Vector3(-16,4,-66);
+            view.transform.LookAt(new Vector3(-42,10,-58));
+            passed &= Capture("Windmill.png");
+            view.transform.position = new Vector3(24,3,-143);
+            view.transform.LookAt(new Vector3(34,3,-135));
+            passed &= Capture("Watermill.png");
         }
         SetLight(true);
         LateUpdate();
         yield return null;
         Debug.Log($"OPLOO smoke passed={passed} walk={walked} wall={wall} sunset={sunset}");
         Application.Quit(passed?0:1);
+    }
+
+    bool Capture(string filename)
+    {
+        var target = RenderTexture.GetTemporary(960,540,24);
+        view.targetTexture = target;
+        view.Render();
+        var previous = RenderTexture.active;
+        RenderTexture.active = target;
+        var frame = new Texture2D(960,540,TextureFormat.RGB24,false);
+        frame.ReadPixels(new Rect(0,0,960,540),0,0);
+        frame.Apply();
+        bool visible = frame.GetPixel(480,510).maxColorComponent > .15f;
+        RenderTexture.active = previous;
+        view.targetTexture = null;
+        RenderTexture.ReleaseTemporary(target);
+        System.IO.File.WriteAllBytes(filename,frame.EncodeToPNG());
+        Destroy(frame);
+        return visible;
     }
 
     void SetLight(bool evening)

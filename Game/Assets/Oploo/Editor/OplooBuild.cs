@@ -8,7 +8,8 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using Object = UnityEngine.Object;
 
-public static class OplooBuild
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+public static partial class OplooBuild
 {
     const string ScenePath = "Assets/Scenes/Oploo.unity";
     const string Folder = "Assets/Oploo/";
@@ -65,6 +66,8 @@ public static class OplooBuild
             mesh.SetTriangles(Enumerable.Range(split,vertices.Count-split).ToArray(),1);
             mesh.RecalculateNormals();
             if(Mathf.Abs(mesh.bounds.min.y)>.001f) throw new InvalidDataException(name);
+            ProjectUV(mesh);
+            Facade(id, vertices, split);
             EditorUtility.SetDirty(mesh);
             bool isHouse=id==1702100000003480;
             var go=new GameObject(isHouse?"House":name);
@@ -153,7 +156,9 @@ public static class OplooBuild
         RenderSettings.fogMode=FogMode.Linear;
         RenderSettings.fogStartDistance=95;
         RenderSettings.fogEndDistance=320;
+        details.Clear();
         Buildings();
+        DressVillage();
         Player(light);
         Physics.SyncTransforms();
         if(Physics.CheckSphere(new Vector3(3,1,-20),.4f,1)) throw new Exception("Spawn obstructed");
@@ -166,9 +171,15 @@ public static class OplooBuild
         Debug.Log("OPLOO survey saved");
     }
 
+    public static void RefreshAndBuild()
+    {
+        Generate();
+        Build();
+    }
+
     public static void Build()
     {
-        var report=BuildPipeline.BuildPlayer(new[]{ScenePath},"../Build/Windows/Oploo.exe",BuildTarget.StandaloneWindows64,BuildOptions.None);
+        var report=BuildPipeline.BuildPlayer(new[]{ScenePath},"../Build/Village/Oploo.exe",BuildTarget.StandaloneWindows64,BuildOptions.None);
         if(report.summary.result!=BuildResult.Succeeded) throw new Exception("Build failed");
     }
 }
