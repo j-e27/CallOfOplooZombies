@@ -9,12 +9,15 @@ public partial class VillageWalk
     int sensitivity=PlayerPrefsDefault;
     const int PlayerPrefsDefault=12;
     bool invert;
+    bool draggingLook;
+    const float TrackStart=353,TrackWidth=412;
+    static int SliderValue(float offset)=>Mathf.RoundToInt(Mathf.Lerp(2,30,offset/TrackWidth));
     static readonly int[] Starts={1,3,5,10};
     static readonly string[] Tabs={"LOOK","MOVEMENT","SURVIVAL","INTERFACE"};
     static readonly string[][] Keys={
-        new[]{"Sensitivity","Vertical axis"},
+        new[]{"Mouse sensitivity","Invert vertical look"},
         new[]{"Walk","W A S D","Sprint","Left Shift","Look around","Mouse"},
-        new[]{"Fire","Left mouse","Reload","R","Upgrade","E","Retry after defeat","R"},
+        new[]{"Fire","Left mouse","Aim down sights","Hold right mouse","Reload","R","Upgrade","E","Retry after defeat","R"},
         new[]{"Village map","M","Pause or resume","Esc","Main menu","Tab","Fullscreen","F11","Labels in exploration","H","Change light","T"}
     };
 
@@ -29,7 +32,7 @@ public partial class VillageWalk
         invert=!reset && (invert^flip);
         PlayerPrefs.SetInt("Oploo.Look",sensitivity);
         PlayerPrefs.SetInt("Oploo.Invert",invert?1:0);
-        PlayerPrefs.Save();
+        if(!draggingLook) PlayerPrefs.Save();
     }
 
     void MenuInput(Keyboard key)
@@ -60,6 +63,16 @@ public partial class VillageWalk
         }
 
         float left=w*.5f-466,top=h*.5f-300;
+        if(page==Page.Controls && tab==0 && Click(left+TrackStart-12,top+180,TrackWidth+24,56))
+            draggingLook=true;
+        if(draggingLook)
+        {
+            int value=SliderValue(cursor.x-left-TrackStart);
+            if(value!=sensitivity) ChangeLook(value-sensitivity);
+            if(mouse.leftButton.isPressed && !key.escapeKey.wasPressedThisFrame) return;
+            draggingLook=false;
+            PlayerPrefs.Save();
+        }
         if(key.escapeKey.wasPressedThisFrame || Click(left,top+545,195,55))
         {
             page=Page.Home;
@@ -85,8 +98,8 @@ public partial class VillageWalk
         if(tab!=0) return;
         if(key.rKey.wasPressedThisFrame || Click(left+674,top+545,259,55)) ChangeLook(0,reset:true);
         else if(key.iKey.wasPressedThisFrame || Click(left+534,top+246,368,60)) ChangeLook(0,true);
-        else if(key.upArrowKey.wasPressedThisFrame || Click(left+797,top+176,103,64)) ChangeLook(1);
-        else if(key.downArrowKey.wasPressedThisFrame || Click(left+534,top+176,103,64)) ChangeLook(-1);
+        else if(key.upArrowKey.wasPressedThisFrame) ChangeLook(1);
+        else if(key.downArrowKey.wasPressedThisFrame) ChangeLook(-1);
     }
 
     void DrawPage(float w,float h)
@@ -125,14 +138,15 @@ public partial class VillageWalk
         if(tab==0)
         {
             Caption(x+26,y+176,400,64,Keys[0][0],23,Mist);
-            Caption(x+534,y+176,103,64,"-",28,Gold,true);
-            Caption(x+637,y+176,160,64,sensitivity.ToString(),25,Color.white,true);
-            Caption(x+797,y+176,103,64,"+",28,Gold,true);
-            Fill(x+26,y+233,420,4,new Color(.24f,.22f,.19f));
-            Fill(x+26,y+233,14*sensitivity,4,Gold);
+            float filled=TrackWidth*Mathf.InverseLerp(2,30,sensitivity);
+            Fill(x+TrackStart,y+205,TrackWidth,6,new Color(.34f,.31f,.28f));
+            Fill(x+TrackStart,y+205,filled,6,Gold);
+            Fill(x+TrackStart+filled-7,y+193,14,30,draggingLook?Color.white:Gold);
+            Caption(x+791,y+176,106,64,sensitivity.ToString(),25,Color.white,true);
             Caption(x+26,y+246,400,60,Keys[0][1],23,Mist);
-            Caption(x+534,y+246,368,60,invert?"INVERTED":"NORMAL",21,Gold,true);
-            Caption(x+26,y+359,880,45,"Up / down    Sensitivity          I    Invert vertical look",18,Mist);
+            Caption(x+534,y+246,368,60,invert?"ON":"OFF",21,Gold,true);
+            Caption(x+26,y+331,880,45,"Drag the slider or use Up / Down to adjust both axes.",18,Mist);
+            Caption(x+26,y+378,880,40,"I    Invert vertical look",17,Gold);
             Caption(x+674,y+545,259,55,"R    Reset look",19,Gold,true);
         }
         else

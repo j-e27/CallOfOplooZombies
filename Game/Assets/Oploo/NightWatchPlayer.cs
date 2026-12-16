@@ -10,6 +10,13 @@ public partial class VillageWalk
     WatchView watchView;
     float accumulated;
     bool paused;
+    float normalFov,aimProgress;
+    float AimBlend=>Mathf.SmoothStep(0,1,aimProgress);
+    void AimView(bool held,float dt)
+    {
+        aimProgress=Mathf.MoveTowards(aimProgress,held?1:0,dt/.17f);
+        view.fieldOfView=Mathf.Lerp(normalFov,normalFov*.68f,AimBlend);
+    }
     const float TickTime=1f/60;
 
     public Vector3 DoorApproach()
@@ -23,6 +30,7 @@ public partial class VillageWalk
         map.Show(false);
         watchView.Hide();
         mode=destination;
+        AimView(false,1);
         page=Page.Home;
         hideLabels=paused=false;
         fireRequested=reloadRequested=false;
@@ -61,6 +69,8 @@ public partial class VillageWalk
         if(key.escapeKey.wasPressedThisFrame || key.mKey.wasPressedThisFrame)
         {
             paused=!paused;
+            AimView(false,1);
+            watchView.Draw(watch);
             map.Show(paused && key.mKey.wasPressedThisFrame);
             Cursor.lockState=paused?CursorLockMode.None:CursorLockMode.Locked;
             return true;
@@ -69,7 +79,7 @@ public partial class VillageWalk
     }
 
     bool fireRequested,reloadRequested;
-    void Advance(bool fire,bool reload,bool upgrade)
+    void Advance(bool fire,bool reload,bool upgrade,bool aim)
     {
         if(upgrade) watch.Upgrade();
         fireRequested|=fire;
@@ -81,7 +91,8 @@ public partial class VillageWalk
             fireRequested=reloadRequested=false;
             accumulated-=TickTime;
         }
-        watchView.Draw(watch);
+        AimView(aim && watch.Reload<=0 && !watch.Finished,watch.Finished?1:Time.deltaTime);
+        watchView.Draw(watch,AimBlend);
         if(watch.Finished) Cursor.lockState=CursorLockMode.None;
     }
 
@@ -131,7 +142,7 @@ public partial class VillageWalk
             Caption(x,y+30,600,74,menu?"CALL OF OPLOO":"HOUSE   /   ROUND "+watch.Round,menu?56:42,Mist);
             Caption(x-3,y+87,650,115,menu?"ZOMBIES":paused?"PAUSED":"OVERRUN",91,Ember);
             Caption(x,y+219,590,34,menu?"House and garden   /   Solo":$"{watch.Cleared} cleared     /     {watch.Points} points",22,Mist);
-            Caption(x,y+264,590,28,"Left click   Fire       R   Reload       E   Upgrade",17,Mist);
+            Caption(x,y+264,590,28,"Left click   Fire     Right click   Aim     R   Reload     E   Upgrade",16,Mist);
             overlay.Panel(x,y+328,463,61,new Color(.69f,.155f,.062f),true);
             Fill(x,y+328,4,61,Gold);
             Caption(x+23,y+328,421,61,menu?"ENTER     START SURVIVAL":paused?"ESC     RESUME":"R     TRY AGAIN",22,Color.white);
@@ -161,7 +172,7 @@ public partial class VillageWalk
             if(watch.Reload>0) Fill(w-218,h-25,178*(1-watch.Reload/1.35f),4,Gold);
             float x0=w/2,y0=h/2;
             var colour=watch.Hit>0?Ember:Color.white;
-            float gap=watch.Hit>0?10:5;
+            float gap=watch.Hit>0?10:Mathf.Lerp(5,2,AimBlend);
             for(int i=-1;i<=1;i+=2)
             {
                 Fill(x0+i*(gap+4)-4,y0-1,8,2,colour);
@@ -202,6 +213,7 @@ public partial class VillageWalk
         Switch(Mode.Survive);
         for(int i=0;i<245;i++) watch.Tick(TickTime,start,Vector3.forward,false);
         bool custom=watch.Round==5 && watch.Remaining==12 && watch.Health==100;
+        custom &= SliderValue(-10)==2 && SliderValue(TrackWidth/2)==16 && SliderValue(TrackWidth+10)==30;
         startingRound=1;
         Switch(Mode.Survive);
         transform.rotation=Quaternion.identity;
@@ -228,6 +240,12 @@ public partial class VillageWalk
                 {
                     Capture("Watch.png",1600,900);
                     Capture("Wide.png",1902,963);
+                    AimView(true,.2f);
+                    watchView.Draw(watch,AimBlend);
+                    ok &= view.fieldOfView<normalFov;
+                    Capture("Aim.png",1600,900);
+                    AimView(false,.2f);
+                    ok &= Mathf.Approximately(view.fieldOfView,normalFov);
                 }
             }
         }

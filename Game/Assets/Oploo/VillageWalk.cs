@@ -20,6 +20,7 @@ public partial class VillageWalk : MonoBehaviour
     void Awake()
     {
         body = GetComponent<CharacterController>();
+        normalFov=view.fieldOfView;
         LoadLook();
         finish=new NightFinish();
         aftermath=new Aftermath(GetComponentInChildren<Renderer>().sharedMaterial);
@@ -246,13 +247,15 @@ public partial class VillageWalk : MonoBehaviour
         if (Cursor.lockState == CursorLockMode.Locked)
         {
             var delta = mouse.delta.ReadValue();
-            yaw += delta.x * sensitivity*.01f;
-            pitch = Mathf.Clamp(pitch - delta.y * sensitivity*.01f*(invert?-1:1), -20, 66);
+            var look=delta*(sensitivity*.01f);
+            yaw += look.x;
+            pitch = Mathf.Clamp(pitch - look.y*(invert?-1:1), -20, 66);
         }
         transform.rotation = Quaternion.Euler(0,yaw,0);
         var move = new Vector3(key.dKey.ReadValue()-key.aKey.ReadValue(),0,key.wKey.ReadValue()-key.sKey.ReadValue());
         Walk(move, key.leftShiftKey.isPressed, Time.deltaTime);
-        if(mode==Mode.Survive) Advance(mouse.leftButton.isPressed,key.rKey.wasPressedThisFrame,key.eKey.wasPressedThisFrame);
+        if(mode==Mode.Survive) Advance(mouse.leftButton.isPressed,key.rKey.wasPressedThisFrame,key.eKey.wasPressedThisFrame,
+            mouse.rightButton.isPressed && Application.isFocused);
     }
 
     public void Walk(Vector3 input, bool sprint, float dt)
