@@ -1,7 +1,9 @@
 # Call of Oploo Zombies
 ## Phase 2 • Street detail prototype
 
-Setup verified on 2026-12-15. Unity 6.7 LTS (6000.7.0f1) is installed with Windows x64 Mono player support. Use this editor for the first prototype. Windows IL2CPP support was not detected. The Game project contains the first single-player walk in Assets/Scenes/Oploo.unity. Multiplayer and interiors are pending.
+Setup verified on 2026-12-15. Unity 6.7 LTS (6000.7.0f1) is installed with Windows x64 Mono player support. Use this editor for the first prototype. Windows IL2CPP support was not detected. The Game project contains the first single-player walk in Assets/Scenes/Oploo.unity. The House ground floor and east garden are playable. Multiplayer and other interiors are pending.
+
+The windmill case, trim, gallery and side motif follow the [historical restoration notes](https://www.molens.nl/ontdek-molens/alle-molens/de-korenbloem-te-oploo). The church tower, pointed arches, lantern and spire draw on the [Sint Matthias listing](https://www.monumenten.nl/monument/519226). Both are artistic reconstructions. The [watermill](https://molenvrienden.nl/watermolen-oploo/) has a static wheel and a timber-lined channel. The café terrace and hall signs are provisional.
 
 Windows • Unity / C# • third person • solo or private co-op for up to six (target)
 

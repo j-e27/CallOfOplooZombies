@@ -60,21 +60,41 @@ public static partial class OplooBuild
                 for(int k=0;k<n;k++) vertices.Add(new Vector3(r.ReadSingle(),r.ReadSingle(),r.ReadSingle()));
                 if(j==0) split=n;
             }
+            bool isHouse=id==1702100000003480;
+            bool mill=id==1702100000003679;
+            if(isHouse) OpenGroundFloor(vertices,ref split);
+            if(id==1702100000004500)
+            {
+                // Replace the coarse reconstructed tower tip with the octagonal spire.
+                for(int k=0;k<vertices.Count;k++)
+                {
+                    var v=vertices[k];
+                    if(v.y>20.2f) vertices[k]=new Vector3(v.x,20.2f,v.z);
+                }
+            }
             mesh.SetVertices(vertices);
             mesh.subMeshCount=2;
             mesh.SetTriangles(Enumerable.Range(0,split).ToArray(),0);
             mesh.SetTriangles(Enumerable.Range(split,vertices.Count-split).ToArray(),1);
             mesh.RecalculateNormals();
-            if(Mathf.Abs(mesh.bounds.min.y)>.001f) throw new InvalidDataException(name);
+            if(!isHouse && Mathf.Abs(mesh.bounds.min.y)>.001f) throw new InvalidDataException(name);
             ProjectUV(mesh);
-            Facade(id, vertices, split);
+            if(!isHouse && !mill) Facade(id, vertices, split);
             EditorUtility.SetDirty(mesh);
-            bool isHouse=id==1702100000003480;
             var go=new GameObject(isHouse?"House":name);
             go.transform.SetParent(root);
             go.AddComponent<MeshFilter>().sharedMesh=mesh;
             go.AddComponent<MeshRenderer>().sharedMaterials=new[]{isHouse?house:walls[id%3],tiles[id%2]};
             go.AddComponent<MeshCollider>().sharedMesh=mesh;
+            if(mill)
+            {
+                go.GetComponent<MeshRenderer>().enabled=false;
+                go.GetComponent<MeshCollider>().enabled=false;
+                var baseCollider=go.AddComponent<CapsuleCollider>();
+                baseCollider.center=new Vector3(-42.35f,2,-58.1f);
+                baseCollider.height=8;
+                baseCollider.radius=4;
+            }
         }
     }
 
@@ -82,7 +102,7 @@ public static partial class OplooBuild
     {
         var player=new GameObject("Walker");
         player.layer=2;
-        player.transform.position=new Vector3(3,.03f,-20);
+        player.transform.position=new Vector3(14,.14f,-18.5f);
         var body=player.AddComponent<CharacterController>();
         body.height=1.84f;
         body.center=Vector3.up*.92f;
@@ -95,7 +115,7 @@ public static partial class OplooBuild
         walk.view.farClipPlane=500;
         walk.view.clearFlags=CameraClearFlags.SolidColor;
         camera.AddComponent<AudioListener>();
-        camera.transform.SetPositionAndRotation(new Vector3(-1,2.4f,-20), Quaternion.Euler(12,90,0));
+        camera.transform.SetPositionAndRotation(new Vector3(10.8f,2.12f,-18.5f), Quaternion.Euler(9,90,0));
         var coat=Paint("Coat","238380");
         var dark=Paint("Charcoal","252b34");
         void Part(Transform parent,string name,Vector3 position,Vector3 scale,Material material)
@@ -161,7 +181,7 @@ public static partial class OplooBuild
         DressVillage();
         Player(light);
         Physics.SyncTransforms();
-        if(Physics.CheckSphere(new Vector3(3,1,-20),.4f,1)) throw new Exception("Spawn obstructed");
+        if(Physics.CheckSphere(new Vector3(14,1,-18.5f),.4f,1)) throw new Exception("Spawn obstructed");
         PlayerSettings.productName="Call of Oploo Zombies";
         PlayerSettings.defaultScreenWidth=2560;
         PlayerSettings.defaultScreenHeight=1440;
@@ -179,7 +199,8 @@ public static partial class OplooBuild
 
     public static void Build()
     {
-        var report=BuildPipeline.BuildPlayer(new[]{ScenePath},"../Build/Windows/Call of Oploo Zombies.exe",BuildTarget.StandaloneWindows64,BuildOptions.None);
+        string output=System.Environment.GetEnvironmentVariable("OPLOO_BUILD_DIR") ?? "../Build/Windows";
+        var report=BuildPipeline.BuildPlayer(new[]{ScenePath},Path.Combine(output,"Call of Oploo Zombies.exe"),BuildTarget.StandaloneWindows64,BuildOptions.None);
         if(report.summary.result!=BuildResult.Succeeded) throw new Exception("Build failed");
     }
 }
