@@ -17,6 +17,7 @@ public partial class VillageWalk : MonoBehaviour
     NightFinish finish;
     CompactVillage compactVillage;
     Aftermath aftermath;
+    Grade grade;
 
     void Awake()
     {
@@ -27,6 +28,7 @@ public partial class VillageWalk : MonoBehaviour
         finish=new NightFinish();
         compactVillage=new CompactVillage();
         aftermath=new Aftermath(GetComponentInChildren<Renderer>().sharedMaterial,view);
+        grade=new Grade(transform);
         watchView=new WatchView(this);
         avatar=GetComponentsInChildren<Renderer>();
         lamps=System.Array.FindAll(FindObjectsByType<Light>(),lamp=>lamp.name=="Porch light");
@@ -245,17 +247,18 @@ public partial class VillageWalk : MonoBehaviour
     void ApplyLight(float dusk)
     {
         aftermath.Dusk=dusk;
-        RenderSettings.fogStartDistance=Mathf.Lerp(95,4,dusk);
-        RenderSettings.fogEndDistance=Mathf.Lerp(320,94,dusk);
-        foreach(var lamp in lamps) lamp.intensity=2.45f*dusk;
+        grade?.Apply(dusk);
+        RenderSettings.fogStartDistance=Mathf.Lerp(120,4,dusk);
+        RenderSettings.fogEndDistance=Mathf.Lerp(340,94,dusk);
+        foreach(var lamp in lamps) lamp.intensity=2.9f*dusk;
         sun.transform.rotation=Quaternion.Euler(Mathf.Lerp(52,8,dusk),-40,0);
-        sun.color=Color.Lerp(new(1,.95f,.86f),new(1,.55f,.29f),dusk);
-        sun.intensity=Mathf.Lerp(1.62f,1.05f,dusk);
+        sun.color=Color.Lerp(new(1,.93f,.82f),new(1,.55f,.29f),dusk);
+        sun.intensity=Mathf.Lerp(2.15f,1.3f,dusk);
         Shader.SetGlobalFloat("_OplooDusk",dusk);
-        RenderSettings.fogColor=view.backgroundColor=Color.Lerp(new(.8f,.87f,.93f),new(.245f,.307f,.394f),dusk);
-        RenderSettings.ambientSkyColor=Color.Lerp(new(.78f,.82f,.9f),new(.43f,.52f,.67f),dusk);
-        RenderSettings.ambientEquatorColor=Color.Lerp(new(.69f,.72f,.76f),new(.37f,.41f,.51f),dusk);
-        RenderSettings.ambientGroundColor=Color.Lerp(new(.52f,.47f,.44f),new(.18f,.17f,.17f),dusk);
+        RenderSettings.fogColor=view.backgroundColor=Color.Lerp(new(.78f,.86f,.94f),new(.26f,.33f,.44f),dusk);
+        RenderSettings.ambientSkyColor=Color.Lerp(new(.60f,.66f,.78f),new(.50f,.60f,.78f),dusk);
+        RenderSettings.ambientEquatorColor=Color.Lerp(new(.60f,.58f,.54f),new(.44f,.49f,.60f),dusk);
+        RenderSettings.ambientGroundColor=Color.Lerp(new(.46f,.39f,.32f),new(.22f,.21f,.21f),dusk);
     }
 
     void Update()
@@ -342,6 +345,7 @@ public partial class VillageWalk : MonoBehaviour
     void LateUpdate()
     {
         watchView.DrawVillageLook(Time.time);
+        if(grade!=null) grade.Tick(view.transform,mode==Mode.Survive && watch!=null?watch.Hurt:0f,Time.deltaTime);
         if(mode==Mode.Menu && (enabled || menuPreview))
         {
             view.transform.position=new Vector3(-1,1.44f,138);

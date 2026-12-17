@@ -597,14 +597,22 @@ after WS-4 lands** (or via its hooks).
 ## 4. Execution plan
 
 ### 4.1 Phase 0 — guardrails (lead, ~30 min)
-- [ ] `git status --short`; commit the previous session's uncommitted work as its own commit **before** any realism
-  change (or leave it and keep a separate file list — never mix). Record HEAD.
-- [ ] Copy the current root screenshots to `Build/baseline-shots/` (they are untracked; copy, don't move):
+- [x] `git status --short`; commit the previous session's uncommitted work as its own commit **before** any realism
+  change (or leave it and keep a separate file list — never mix). Record HEAD. → committed as `143449e`; the realism
+  work then moved to its own git worktree `D:/Projects/Unity/CallOfOplooZombies-realism` on branch `realism-upgrade`
+  because another agent session was editing the main checkout concurrently. Note: `143449e` carried an in-flight edit
+  from that other session (`RewardView.cs` referenced `powerLevel` not yet in `MillPower.cs`); the worktree synced
+  those four files from main before the baseline build.
+- [x] Copy the current root screenshots to `Build/baseline-shots/` (they are untracked; copy, don't move):
   `Aim.png Wide.png Watch.png RoundFive.png DuskMid.png NextNight.png DawnMid.png DayBreak.png Nightfall.png Garden.png
   DayBreak.png KitchenDusk.png HouseDusk.png Patio.png Nave.png Convoy.png GravesSouth.png GravesEast.png MillApproach.png
   Infected.png Checkpoint.png StreetLock.png Skyward.png`.
-- [ ] Run a baseline build + survival test + both perf probes and store logs as `Build/baseline-*.log`
-  (commands §5). Record combat fps and benchmark numbers here: `____ / ____`.
+- [x] Run a baseline build + survival test + both perf probes and store logs as `Build/baseline-*.log`
+  (commands §5). Record combat fps and benchmark numbers here: combat **254.0 fps** (peak=6, renders=420; the
+  combat-mode run logs `Survival passed=False` because `peak>=8` is asserted and only 6 walkers were alive in
+  that snapshot — pre-existing, the plain survival run is `Survival passed=True`), benchmark **avgFPS 354.5 /
+  low1FPS 93.5 / p99 5.94 ms** (measured while the other agent's Unity + game process were running; treat as the
+  floor to hold, not the plan's 850).
 - [ ] Add `Build/` to `.gitignore` if not already (check); add `tools/fetch_surfaces.py` skeleton owner = WS-1.
 
 ### 4.2 Waves (max parallelism without file conflicts)
