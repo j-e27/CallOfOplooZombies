@@ -119,6 +119,115 @@ public static partial class OplooBuild
         Part("Oak",-.8f,8.52f,0,.32f,.32f,5.31f);
         Octagon("Bronze",P(-.8f,7.53f,0),.59f,.27f,.85f);
         Octagon("Brass",P(-.8f,7.49f,0),.64f,.64f,.1f);
+        ChurchDressing();
+    }
+
+    // ---------- WS-6b: nave and chancel furnishings (batched, no colliders) ----------
+    // Everything sits on existing pews/altar/ledges or flat on the walls so the nave floor,
+    // the aisle and the choir stair keep their walkable envelope.
+    static void ChurchDressing()
+    {
+        var x=NightWatch.Nave;
+        var z=NightWatch.Aisle;
+        Vector3 P(float a,float b,float c)=>NightWatch.SurveyChurch+a*x+b*up+c*z;
+        var rng=new System.Random(6412);
+
+        // Hymn books and the odd left coat on the pews (seats top y 0.585, backs top y 1.135).
+        float[] pews={11f,13.22f,15.44f,17.66f,22.1f,24.32f,26.54f,28.76f};
+        string[] covers={"Ink","Rug","Door","Couch","SlateTrim"};
+        foreach(float a in pews)
+        foreach(float side in new[]{-1f,1f})
+        {
+            int count=1+rng.Next(2);
+            for(int i=0;i<count;i++)
+            {
+                float c=side*(1.52f+1.9f*(float)rng.NextDouble());
+                float da=(float)rng.NextDouble()*.24f-.12f;
+                var q=Quaternion.AngleAxis(((float)rng.NextDouble()-.5f)*22f,up);
+                Box(covers[rng.Next(covers.Length)],P(a+.05f+da,.601f,c),q*x*.19f,up*.032f,q*z*.135f);
+                Box("Ivory",P(a+.05f+da,.622f,c),q*x*.165f,up*.012f,q*z*.11f);
+            }
+        }
+        // Folded coat over a backrest, scarf left on the next pew.
+        Box("SlateTrim",P(17.34f,1.17f,2.3f),x*.46f,up*.07f,z*.36f);
+        Box("SlateTrim",P(17.13f,1.02f,2.3f),x*.1f,up*.29f,z*.3f);
+        Box("SlateTrim",P(17.34f,1.15f,1.72f),x*.4f,up*.06f,z*.12f);
+        Box("Fabric",P(24.0f,1.15f,2.9f),x*.26f,up*.03f,z*.14f);
+        Box("Fabric",P(23.93f,1.0f,2.9f),x*.03f,up*.31f,z*.13f);
+        Box("Fabric",P(24.15f,.62f,2.9f),x*.24f,up*.025f,z*.13f);
+
+        // Altar (top ivory slab y 1.305, a 28.44..29.76): linen runner, brass cross, candlesticks,
+        // chalice, open missal and alms dish.
+        Box("Linen",P(28.445f,1.0f,0),x*.016f,up*.66f,z*1.78f);
+        Box("Linen",P(28.47f,1.15f,0),x*.02f,up*.09f,z*1.8f);
+        Box("Rug",P(28.432f,1.34f,0),x*.016f,up*.055f,z*.36f);
+        Box("Linen",P(29.06f,1.313f,0),x*1.28f,up*.016f,z*1.78f);
+        const float slab=1.322f;
+        Octagon("Brass",P(29.22f,slab,0),.1f,.065f,.05f);
+        Octagon("Brass",P(29.22f,slab+.05f,0),.062f,.035f,.05f);
+        Box("Brass",P(29.22f,slab+.38f,0),x*.05f,up*.56f,z*.05f);
+        Box("Brass",P(29.22f,slab+.4f,0),x*.05f,up*.05f,z*.3f);
+        foreach(float c in new[]{-1.2f,1.2f})
+        {
+            Octagon("Brass",P(29.3f,slab,c),.085f,.04f,.035f);
+            Octagon("Brass",P(29.3f,slab+.035f,c),.028f,.022f,.24f);
+            Octagon("Brass",P(29.3f,slab+.275f,c),.055f,.03f,.03f);
+            Octagon("Ivory",P(29.3f,slab+.305f,c),.027f,.027f,.16f);
+            Octagon("Amber",P(29.3f,slab+.465f,c),.016f,.006f,.05f);
+        }
+        Octagon("Gold",P(28.98f,slab,.64f),.05f,.028f,.018f);
+        Octagon("Gold",P(28.98f,slab+.018f,.64f),.022f,.02f,.09f);
+        Octagon("Gold",P(28.98f,slab+.108f,.64f),.02f,.058f,.09f);
+        Box("Ink",P(28.92f,slab+.011f,-.74f),x*.27f,up*.022f,z*.36f);
+        Box("Ivory",P(28.92f,slab+.025f,-.74f),x*.24f,up*.016f,z*.32f);
+        Box("Rug",P(28.92f,slab+.036f,-.74f),x*.02f,up*.008f,z*.28f);
+        Octagon("Brass",P(29.02f,1.305f,-1.45f),.09f,.115f,.022f);
+
+        // Chancel: oak stall backs over the stone ledge on both side walls (ledge top y 0.81),
+        // books left on the ledge.
+        foreach(float side in new[]{-1f,1f})
+        {
+            Box("Oak",P(32.04f,1.47f,side*5.125f),x*1.68f,up*1.3f,z*.13f);
+            Box("Oak",P(32.04f,2.155f,side*5.08f),x*1.82f,up*.09f,z*.24f);
+            foreach(float a in new[]{31.45f,32.0f,32.55f})
+                Box("Timber",P(a,1.47f,side*5.045f),x*.07f,up*1.26f,z*.06f);
+            foreach(float a in new[]{31.72f,32.28f})
+            {
+                Disc(P(a,1.72f,side*5.052f),-z*side,.13f,"MillRed");
+                Disc(P(a,1.72f,side*5.045f),-z*side,.082f,"Gold");
+            }
+            foreach(float a in new[]{31.72f,32.28f})
+                Box("Ink",P(a,.83f,side*5.11f),x*.2f,up*.04f,z*.15f);
+            Box("Ivory",P(31.72f,.852f,side*5.11f),x*.17f,up*.012f,z*.125f);
+
+            // Votive lights in brass cups along the wall ledge (clear of the ChoirWall buy at a 6).
+            foreach(float a in new[]{12.4f,15.6f,19.0f,22.4f,25.8f})
+            {
+                Octagon("Brass",P(a,.81f,side*5.11f),.034f,.026f,.022f);
+                Octagon("Ivory",P(a,.832f,side*5.11f),.02f,.02f,.07f);
+                Octagon("Amber",P(a,.902f,side*5.11f),.012f,.005f,.036f);
+            }
+        }
+
+        // Stations of the Cross on the pilasters (inner face c ±4.70) and memorial plaques
+        // in the bays between the gothic windows (wall face c ±5.19).
+        float[] bays={8.33f,13.13f,17.93f,22.73f,27.53f};
+        for(int i=0;i<bays.Length;i++)
+        foreach(float side in new[]{-1f,1f})
+            DetailPicture(P(bays[i],2.28f,side*4.70f),-z*side,.44f,.62f,i*2+(side>0?1:0),"Oak");
+        void Plaque(float a,float side,string line,string year)
+        {
+            var centre=P(a,2.42f,side*5.16f);
+            var n=-z*side;
+            Box("Limestone",centre,x*.86f,up*.56f,z*.06f);
+            Box("Plinth",centre-up*.31f,x*.92f,up*.07f,z*.09f);
+            Lettering(line,centre+n*.045f+up*.08f,n,.085f,0,"Ink");
+            Lettering(year,centre+n*.045f-up*.09f,n,.08f,0,"Ink");
+        }
+        Plaque(7.63f,1f,"HIC IACET","ANNO 1742");
+        Plaque(7.63f,-1f,"ANNO 1758","HIC IACET");
+        Plaque(26.83f,1f,"ANNO 1714","HIC IACET");
+        Plaque(26.83f,-1f,"HIC IACET","ANNO 1785");
     }
 
     static void Churchyard(Transform root)
