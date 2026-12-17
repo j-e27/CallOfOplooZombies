@@ -130,8 +130,15 @@ public static partial class OplooBuild
         {
             float a=sign*(.39f+i*.022f);
             var p=c+new Vector3(Mathf.Cos(a),0,Mathf.Sin(a))*(10.44f+.32f*Mathf.Cos(i*4.6f));
-            Block("Hedge",p+up*.15f,new(.034f,.32f,.034f));
-            Crown(p+up*.34f,.106f,i%4==0?"Ivory":"Amber");
+            Block("Hedge",p+up*.15f,new(.028f,.3f,.028f));
+            string flower=i%4==0?"OplooFlowersIvory":"OplooFlowersAmber";
+            var q=Quaternion.Euler(0,(i*53)%180f,((i*7)%20)-10f);
+            var head=p+up*.36f;
+            var face=(new Vector3(-Mathf.Cos(a),0,-Mathf.Sin(a))*.8f+up*.45f).normalized;
+            LeafCard(flower,head,q*Vector3.right*.09f,q*Vector3.up*.09f,3,face);
+            var q2=q*Quaternion.Euler(0,78f,0);
+            LeafCard(flower,head,q2*Vector3.right*.085f,q2*Vector3.up*.085f,3,(face+Vector3.forward*.4f).normalized);
+            if(i%3==0) LeafCard("OplooFoliageGrass",p+up*.14f,q*Vector3.right*.16f,q*Vector3.up*.17f,2,(Vector3.up+Vector3.right*sign*.3f).normalized);
         }
     }
 
@@ -197,7 +204,9 @@ public static partial class OplooBuild
             Barrier(hall,"Planter",planter+up*.6f,new(1.21f,1.26f,1.21f),Quaternion.LookRotation(n));
             Octagon("Graphite",planter,.43f,.78f,.51f);
             Crown(planter+up*.88f,.59f,"Hedge");
+            CrownCards("OplooFoliageHedge",planter+up*.88f,.59f,sign>0?71:83,2,1);
             Crown(planter+up*1.38f,.35f,"Leaf");
+            CrownCards("OplooFoliageGrass",planter+up*1.38f,.35f,sign>0?57:63,2,2);
         }
         var post=new GameObject("Hall bells").AddComponent<BoxCollider>();
         post.transform.SetParent(hall,false);
