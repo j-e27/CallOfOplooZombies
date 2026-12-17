@@ -125,7 +125,7 @@ public partial class VillageWalk
         }
         var front=new Vector3(10.85f,.1f,-18.77f);
         var rear=new Vector3(39.4f,.1f,-26);
-        var kit=new Vector3(22.1f,.08f,-24.0f);
+        var kit=new Vector3(30f,.08f,-29.83f);
         var porch=FindAnyObjectByType<PorchDoor>();
         bool AccessMatches(bool paid)
         {

@@ -18,13 +18,13 @@ It costs **3,250** to open both major routes from the House. The optional shortc
 
 | Purchase | Where to get it | Effect | Price |
 |---|---|---|---:|
-| Field kit (Juggernog) | Red cabinet in the living room | Raises maximum health from 150 to 250. | 2,500 |
-| Oploo Oranje | Garden vending machine | Sprint 20% faster | 2,000 |
-| Molen Mout | Windmill approach | Halves reload time | 3,000 |
+| Field kit (Juggernog) | Red cabinet on Grotestraat, against the garden hedge (after the 750 door) | Raises maximum health from 150 to 250. | 2,500 |
+| Oploo Oranje | Kitchen garden wall, inside the start compound | Sprint 20% faster | 2,000 |
+| Molen Mout | Churchyard north strip, once the church is open | Halves reload time | 3,000 |
 | Matthias Mint | Church forecourt | Healing starts after 1.2 seconds without damage instead of 2.4 | 1,100 |
 | Sanctuary | Northeast graveyard shrine, with power on | Survive one lethal hit at full health. Buy again after use. | 500 |
-| Double Tap II | Garden, east of Oranje | Double bullet damage and 33% faster fire. Explosives are exempt. | 2,000 |
-| Deadshot | Living room, beside the red cabinet | Double headshot damage. | 1,500 |
+| Double Tap II | Grotestraat, against the garden hedge (after the 750 door) | Double bullet damage and 33% faster fire. Explosives are exempt. | 2,000 |
+| Deadshot | North road plaza, past the church gate | Double headshot damage. | 1,500 |
 
 ## Weapons
 

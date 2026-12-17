@@ -12,11 +12,11 @@ The first wave starts immediately at night. Daylight fades in over the first 0.6
 
 | Machine | Location | Points | Run-long effect |
 |---|---|---:|---|
-| Oploo Oranje | Garden | 2,000 | 20% faster sprint |
-| Molen Mout | Windmill approach | 3,000 | Half reload time |
+| Oploo Oranje | House garden wall (start compound) | 2,000 | 20% faster sprint |
+| Molen Mout | Churchyard north strip | 3,000 | Half reload time |
 | Matthias Mint | Church forecourt | 1,100 | Recovery begins after 1.2 seconds |
-| Double Tap II | Garden, east of Oranje | 2,000 | Double bullet damage, 33% faster fire |
-| Deadshot | Living room, beside the red cabinet | 1,500 | Double headshot damage |
+| Double Tap II | Grotestraat hedge | 2,000 | Double bullet damage, 33% faster fire |
+| Deadshot | North road plaza | 1,500 | Double headshot damage |
 | Pack-a-Punch | De Korenbloem, with the generator running | 5,000 | Upgrades the weapon in hand; 2,000 re-packs an attachment |
 
 Zombies follow the Black Ops II curve: 150 health on round 1, +100 a round to 950 on round 9, then ×1.1 a round (1,045 on round 10, 2,710 on round 20). Health never changes with the squad size, only the round total does. Solo totals run 6, 8, 13, 18, 24, 27, 28, 28, 29 through round 9 and follow the BO2 round formula from round 10 (33 on round 10, 60 on round 20); two, three and four players send more per round (240 on round 20 for four). At most 24 walkers are on the map at once and the rest wait in reserve, feeding in as the herd thins, so a lone survivor lets the player breathe. Spawns come every 2 seconds on round 1 and tighten by 5% a round to an 0.08 second floor on round 64. A swipe always deals 50, so 150 health is three hits and 250 is five.
@@ -53,7 +53,7 @@ Approach a station and look at it. Rebind **F** under Settings → Survival → 
 
 * Tap **B** at the front door or garden gate to fit up to three boards per entrance. Each board earns 10 points and delays incoming zombies for 1.6 seconds.
 * Press **F** once at either entrance to spend 750 points on the Grotestraat loop. Both exits open permanently for this run and barricades are removed. Follow the street south and turn east to reach the rear gate.
-* The red cabinet in the living room is Juggernog: 2,500 points raises current and maximum health to 250.
+* The red cabinet on Grotestraat, against the garden hedge, is Juggernog: 2,500 points raises current and maximum health to 250.
 * After opening Grotestraat, press **M** to locate the southern checkpoint. Press **F** at the striped barrier to spend 1,000 points. Follow the amber lamps southwest and enter De Korenbloem through the green frame at ground level.
 * Press **F** at the switch inside. Power lights the route and starts the Pack-a-Punch machine on the mill floor, where 5,000 points upgrades the weapon in hand and 2,000 re-packs an attachment. Power and unlocks reset on retry.
 
