@@ -143,7 +143,7 @@ public sealed partial class NightWatch
         shot(p,0,"Oranje");
         ok &= UseAt(Site.Oranje,p) && !UseAt(Site.Oranje,p) && Has(0);
         StreetOpen=true;
-        var garden=new Vector3(30,.08f,-20.47f);
+        var garden=new Vector3(35.6f,.08f,-18.4f);
         int count=moveAfter;
         for(int i=0;i<count;i++)
         {

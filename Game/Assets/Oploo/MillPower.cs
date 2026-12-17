@@ -204,6 +204,27 @@ public partial class VillageWalk
             Shot("ChurchMap",90,0,true);
             bool free=Route(new(72.4f,0,51f),new(62.55f,0,51f),new(62.55f,0,56f),new(64.35f,0,56f),new(64.35f,0,61f),
                 new(64.35f,0,56f),new(62.55f,0,56f),new(62.55f,0,51f),new(71f,0,51f),new(71f,0,34f),new(61.5f,0,34f),new(61.5f,0,28f));
+            int blocked=0;
+            for(int row=0;row<5;row++)
+            for(int j=0;j<7;j++)
+            {
+                var p=new Vector3(58+row*2.62f,.34f,37+j*1.7f-row*.15f);
+                if(Physics.Linecast(p-Vector3.right*1.14f,p,out var hit,1) && hit.collider.name=="Grave bed") blocked++;
+            }
+            Place(new(55.8f,.1f,37));
+            var stone=GameObject.Find("Village street detail/Limestone").GetComponent<MeshRenderer>();
+            Debug.Log($"Memorial bounds {stone.bounds} contains bed={stone.bounds.Contains(new Vector3(58,.42f,37))}");
+            Shot("GravesWest",90,22);
+            for(int frame=0;frame<32;frame++) Walk(Vector3.right,true,TickTime);
+            bool stopped=transform.position.x<57 && transform.position.x>56.5f;
+            Place(new(59.3f,.1f,38.05f));
+            Shot("GravesEast",230,27);
+            Place(new(58,.1f,35.6f));
+            Shot("GravesSouth",0,28);
+            for(int frame=0;frame<24;frame++) Walk(Vector3.forward,true,TickTime);
+            bool sideStop=transform.position.z<36.55f && transform.position.z>36.1f;
+            Debug.Log($"Grave beds={blocked}/35 west={stopped} south={sideStop}");
+            yard &= blocked==35 && stopped && sideStop;
             Place(N(10,-1.79f)+Vector3.up*.12f);
             var loft=NightWatch.ChurchPoint(-.5f,5.46f,-1.79f);
             bool stairs=Route(loft);

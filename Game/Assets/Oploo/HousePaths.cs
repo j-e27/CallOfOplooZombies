@@ -53,7 +53,7 @@ public sealed class HousePaths
             for(int j=(int)NightWatch.Site.GardenBox;j<(int)NightWatch.Site.None;j++)
             {
                 var delta=p-NightWatch.Sites[j];
-                bool side=j<=(int)NightWatch.Site.GraveBox;
+                bool side=j==(int)NightWatch.Site.GraveBox;
                 if(Mathf.Abs(delta.x)<(side?.65f:1.08f) && Mathf.Abs(delta.z)<(side?1.08f:.68f)) chest=true;
             }
             if(chest) continue;

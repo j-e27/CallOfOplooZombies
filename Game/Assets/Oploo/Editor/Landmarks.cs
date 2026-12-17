@@ -225,7 +225,15 @@ public static partial class OplooBuild
         {
             var q=new Vector3(69+row*2.62f,0,147+j*1.7f-row*.15f);
             Barrier(church,"Memorial",q+up*.57f+Vector3.right*.8f,new(.19f,1.16f,.76f),Quaternion.identity);
-            Block("Limestone",q+up*.13f,new(1.86f,.25f,.82f));
+            // The stone footprint rises above the controller step offset.
+            var bed=new Vector3(1.86f,.46f,.82f);
+            Barrier(church,"Grave bed",q+up*.23f,bed,Quaternion.identity);
+            Block("Sill",q+up*.19f,new(1.8f,.38f,.76f));
+            Block("Limestone",q+up*.42f,new(bed.x,.08f,bed.z));
+            Block("Soil",q+up*.47f+Vector3.left*.09f,new(1.45f,.02f,.62f));
+            Block("Graphite",q+up*.81f+Vector3.right*.693f,new(.027f,.36f,.48f));
+            foreach(float h in new[]{.78f,.84f,.90f})
+                Block("Bronze",q+up*h+Vector3.right*.676f,new(.012f,.02f,h>.88f?.19f:.31f));
             Block("Sill",q+up*.62f+Vector3.right*.8f,new(.19f,1.1f,.76f));
         }
     }

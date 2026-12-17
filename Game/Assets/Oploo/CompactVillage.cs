@@ -29,6 +29,7 @@ internal sealed class CompactVillage
                 vertices[i]+=Shift*Mathf.Clamp01((vertices[i].z+3)/110);
             copy.vertices=vertices;
             copy.SetTriangles(kept,0);
+            copy.RecalculateBounds();
             batches.Add((f,original,copy));
         }
         foreach(var collider in Object.FindObjectsByType<Collider>())
@@ -44,7 +45,13 @@ internal sealed class CompactVillage
     {
         if(compact==enabled) return;
         compact=enabled;
-        foreach(var b in batches) b.filter.sharedMesh=compact?b.shortMap:b.full;
+        foreach(var b in batches)
+        {
+            var mesh=compact?b.shortMap:b.full;
+            b.filter.sharedMesh=mesh;
+            // Keep frustum culling aligned with the shifted village even on the first frame.
+            b.filter.GetComponent<MeshRenderer>().localBounds=mesh.bounds;
+        }
         foreach(var t in moved) t.Key.position=t.Value+(compact?Shift:Vector3.zero);
         foreach(var obj in omitted) obj.SetActive(!compact);
         Physics.SyncTransforms();

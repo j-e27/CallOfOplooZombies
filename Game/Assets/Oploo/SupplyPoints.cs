@@ -2,8 +2,7 @@ using UnityEngine;
 
 public sealed partial class NightWatch
 {
-    public enum Site { Porch, Gate, Cabinet, Crate, Mill, Power, Church, Shortcut, Shrine, HouseWall, MillWall, ChoirWall, GardenBox, GraveBox, StreetBox, MillBox, Oranje, Mout, Mint, None }
-    public enum Bonus { None, DoublePoints, Armour, FastReload }
+    public enum Site { Porch, Gate, Cabinet, Mill, Power, Church, Shortcut, Shrine, HouseWall, MillWall, ChoirWall, GardenBox, GraveBox, StreetBox, MillBox, Oranje, Mout, Mint, None }
     public static readonly Vector3 SurveyChurch=new(29.9f,0,143.02f);
     public static readonly Vector3 ChurchOrigin=SurveyChurch+CompactVillage.Shift;
     public static readonly Vector3 Nave=new Vector3(.936f,0,.352f).normalized;
@@ -15,10 +14,10 @@ public sealed partial class NightWatch
     public bool Ward {get;private set;}
     public static readonly Vector3[] Sites={
         new(9.43f,1.35f,-18.77f),new(39.4f,1.35f,-27.48f),
-        new(16.85f,1.52f,-15.24f),new(30,1.28f,-16),new(1,1.25f,-37.15f),MillPoint(0,1.35f,3.2f),
+        new(16.85f,1.52f,-15.24f),new(1,1.25f,-37.15f),MillPoint(0,1.35f,3.2f),
         new(1,1.3f,-12.85f),new(54,1.25f,48.5f),new(73.9f,1.25f,56.4f),
         new(18.86f,1.55f,-22.9f),MillPoint(3.43f,1.56f,0),ChurchPoint(6,1.38f,4.78f),
-        new(27.99f,1.18f,-20.47f),new(74.3f,1.18f,43),new(6.6f,1.18f,-13.6f),new(-24,1.18f,-49),
+        new(35.6f,1.18f,-16),new(74.3f,1.18f,43),new(6.6f,1.18f,-13.6f),new(-24,1.18f,-49),
         new(34,1.26f,-14.5f),new(-32,1.26f,-49.5f),new(11,1.26f,61.75f)
     };
     public static readonly Quaternion MillRotation=Quaternion.Euler(0,-71,0);
@@ -27,11 +26,9 @@ public sealed partial class NightWatch
     public const int MillCost=1000;
     public bool MillOpen {get;private set;}
     public bool Powered {get;private set;}
-    public const int StreetCost=750, CabinetCost=400, CrateCost=250;
+    public const int StreetCost=750, CabinetCost=400;
     public bool StreetOpen {get;private set;}
     public int MaxHealth {get;private set;}
-    public Bonus Effect {get;private set;}
-    public float BonusLeft {get;private set;}
     public string Message {get;private set;}
     public float MessageLeft {get;private set;}
     public float ReloadDuration {get;private set;}
@@ -48,9 +45,8 @@ public sealed partial class NightWatch
         ChurchOpen=ShortcutOpen=Ward=false;
         paths.SetNorth(false,false);
         MaxHealth=100;
-        Effect=Bonus.None;
         ReloadDuration=ReloadTime;
-        elapsed=repairAt=BonusLeft=MessageLeft=0;
+        elapsed=repairAt=MessageLeft=0;
         Message="";
         for(int i=0;i<2;i++){boards[i]=0;brokenAt[i]=0;}
     }
@@ -61,8 +57,6 @@ public sealed partial class NightWatch
         NameTime=Mathf.Max(0,NameTime-dt);
         if(OfferTime>0 && (OfferTime-=dt)<=0) CloseRoll();
         MessageLeft=Mathf.Max(0,MessageLeft-dt);
-        BonusLeft=Mathf.Max(0,BonusLeft-dt);
-        if(BonusLeft==0) Effect=Bonus.None;
     }
 
     public Site Nearby(Vector3 player,Vector3 direction)
@@ -136,10 +130,6 @@ public sealed partial class NightWatch
                 if(MaxHealth>100) return false;
                 cost=CabinetCost;
                 break;
-            case Site.Crate:
-                if(BonusLeft>0) return false;
-                cost=CrateCost;
-                break;
             default:return false;
         }
         if(Points<cost) return Notify($"Need {cost-Points} more points");
@@ -167,22 +157,13 @@ public sealed partial class NightWatch
             Health=MaxHealth=Powered?200:150;
             return Notify($"Field kit   /   {MaxHealth} health",true);
         }
-        if(site==Site.Crate)
-        {
-            Effect=(Bonus)loot.Next(1,4);
-            BonusLeft=Powered?60:30;
-            return Notify(BonusName+$"   /   {BonusLeft} seconds",true);
-        }
         boards[0]=boards[1]=0;
         StreetOpen=true;
         if(rolls>=moveAfter && OfferTime<=0) CloseRoll();
         return Notify("Grotestraat   /   Both exits open",true);
     }
 
-    public string BonusName=>Effect switch {
-        Bonus.DoublePoints=>"Double points",Bonus.Armour=>"Half damage",
-        Bonus.FastReload=>"Fast reload",_=>""
-    };
+
 
     bool AtBoards(Walker enemy,float dt)
     {
@@ -208,6 +189,6 @@ public sealed partial class NightWatch
 
     void BeginReload()
     {
-        Reload=ReloadDuration=Effect==Bonus.FastReload || Has(1)?ReloadTime*.5f:ReloadTime;
+        Reload=ReloadDuration=Has(1)?ReloadTime*.5f:ReloadTime;
     }
 }

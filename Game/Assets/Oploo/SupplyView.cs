@@ -2,9 +2,9 @@ using UnityEngine;
 
 public sealed partial class WatchView
 {
-    readonly GameObject[] exits=new GameObject[2],planks=new GameObject[6],lamps=new GameObject[2];
+    readonly GameObject[] exits=new GameObject[2],planks=new GameObject[6];
     readonly Transform[] locks=new Transform[2];
-    Transform lid;
+    GameObject kitLamp;
     void BuildSites(Material oak,Material green,Material red,Material white,Material amber)
     {
         Transform Part(Transform parent,Material paint,Vector3 centre,Vector3 size)
@@ -36,33 +36,13 @@ public sealed partial class WatchView
         Part(root,red,kit-Vector3.forward*.126f,new(.76f,.85f,.045f));
         Part(root,white,kit-Vector3.forward*.157f,new(.4f,.12f,.026f));
         Part(root,white,kit-Vector3.forward*.157f,new(.12f,.4f,.026f));
-        lamps[0]=Part(root,amber,kit+new Vector3(0,.35f,-.16f),new(.55f,.038f,.04f)).gameObject;
+        kitLamp=Part(root,amber,kit+new Vector3(0,.35f,-.16f),new(.55f,.038f,.04f)).gameObject;
         foreach(float side in new[]{-1f,1f})
         {
             Part(root,oak,kit+new Vector3(-.368f,side*.26f,-.155f),new(.084f,.08f,.026f));
             Part(root,green,kit+new Vector3(.29f,side*.118f,-.175f),new(.045f,.04f,.072f));
         }
         Part(root,green,kit+new Vector3(.29f,0,-.213f),new(.04f,.27f,.036f));
-        var box=NightWatch.Sites[3];
-        Part(root,green,box-Vector3.up*.116f,new(1.33f,.46f,.72f));
-        for(int i=-1;i<=1;i+=2)
-        {
-            Part(root,oak,box+new Vector3(i*.48f,-.122f,0),new(.1f,.48f,.76f));
-            Part(root,white,box+new Vector3(i*.48f,.033f,-.39f),new(.074f,.14f,.02f));
-        }
-        for(int i=0;i<4;i++)
-            Part(root,oak,box+new Vector3(0,-.29f+i*.108f,-.365f),new(1.3f,.095f,.018f));
-        for(int i=-1;i<=1;i+=2)
-        {
-            Part(root,green,box+new Vector3(i*.48f,-.125f,-.38f),new(.107f,.46f,.018f));
-            Part(root,green,box+new Vector3(i*.645f,-.125f,0),new(.066f,.48f,.78f));
-        }
-        lid=new GameObject("Crate lid").transform;
-        lid.SetParent(root,false);
-        lid.position=box+new Vector3(0,.12f,.36f);
-        Part(lid,oak,new(0,.06f,-.36f),new(1.39f,.12f,.77f));
-        lamps[1]=Part(root,amber,box+new Vector3(0,-.12f,-.383f),new(.22f,.22f,.028f)).gameObject;
-        lamps[1].transform.localRotation=Quaternion.Euler(0,0,45);
     }
     void DrawSites(NightWatch state)
     {
@@ -75,9 +55,7 @@ public sealed partial class WatchView
         DrawGear(state);
         DrawMill(state);
         DrawChurch(state);
-        lamps[0].SetActive(state.MaxHealth==100);
-        lamps[1].SetActive(state.BonusLeft<=0);
-        lid.localRotation=Quaternion.Euler(state.BonusLeft>0?68:0,0,0);
+        kitLamp.SetActive(state.MaxHealth==100);
     }
     public void ConfirmPurchase()=>sound.PlayOneShot(click,.65f);
 }
@@ -103,8 +81,6 @@ public partial class VillageWalk
             Caption(left,h-166,36,31,new[]{"OO","MM","+"}[i],16,Ink,true);
         }
         if(watch.Ward) Caption(w*.055f,h-226,300,35,"SANCTUARY",17,Gold);
-        if(watch.BonusLeft>0)
-            Caption(w*.055f,h-195,350,40,$"{watch.BonusName}   {Mathf.CeilToInt(watch.BonusLeft)}s",19,Gold);
         if(watch.MessageLeft>0)
         {
             Caption(w*.5f-249,h*.61f+2,500,40,watch.Message,19,Color.black,true);
@@ -124,7 +100,6 @@ public partial class VillageWalk
                 NightWatch.Site.Mill=>$"[{key}]   Open   De Korenbloem    /    {NightWatch.MillCost} pts",
                 NightWatch.Site.Power=>watch.Powered?"Power online":$"[{key}]   Restore village power",
                 NightWatch.Site.Cabinet=>watch.MaxHealth>100?"Field kit equipped":$"[{key}]   Field kit   +{(watch.Powered?100:50)} max HP    /    {NightWatch.CabinetCost} pts",
-                NightWatch.Site.Crate=>watch.BonusLeft>0?"Supply active":$"[{key}]   Random boost   {(watch.Powered?60:30)}s    /    {NightWatch.CrateCost} pts",
                 _=>$"[{key}] Open Grotestraat  /  {NightWatch.StreetCost} pts      [{KeyName(Bind.Repair)}] Repair {watch.Boards((int)site)}/3"
             };
         }
@@ -144,14 +119,12 @@ public partial class VillageWalk
         var front=new Vector3(10.85f,.1f,-18.77f);
         var rear=new Vector3(39.4f,.1f,-26);
         var kit=new Vector3(16.85f,.1f,-16.8f);
-        var crate=new Vector3(30,.1f,-18);
         int score=watch.Points;
         bool ok=!UseAt(NightWatch.Site.Cabinet,kit,repair:true) && watch.Points==score &&
             UseAt(NightWatch.Site.Porch,front,repair:true) && watch.Boards(0)==1 && !watch.StreetOpen;
         ok &= UseAt(NightWatch.Site.Cabinet,kit) && watch.Health==150 && !UseAt(NightWatch.Site.Cabinet,kit);
-        ok &= UseAt(NightWatch.Site.Crate,crate) && watch.BonusLeft>0 && !UseAt(NightWatch.Site.Crate,crate);
         ok &= UseAt(NightWatch.Site.Gate,rear) && watch.StreetOpen && !UseAt(NightWatch.Site.Porch,front);
-        ok &= watch.Points==score+10-NightWatch.StreetCost-NightWatch.CabinetCost-NightWatch.CrateCost;
+        ok &= watch.Points==score+10-NightWatch.StreetCost-NightWatch.CabinetCost;
         watchView.Draw(watch);
         body.enabled=false;
         transform.SetPositionAndRotation(front,Quaternion.identity);
@@ -175,9 +148,9 @@ public partial class VillageWalk
             }
         }
         ok &= VerifyMill();
-        Debug.Log($"Street test {transform.position} health={watch.Health} bonus={watch.Effect} score={watch.Points} passed={ok}");
+        Debug.Log($"Street test {transform.position} health={watch.Health} score={watch.Points} passed={ok}");
         Switch(Mode.Survive);
-        ok &= !watch.ChurchOpen && !watch.ShortcutOpen && !watch.Ward && !watch.StreetOpen && !watch.MillOpen && !watch.Powered && watch.MaxHealth==100 && watch.BonusLeft==0 &&
+        ok &= !watch.ChurchOpen && !watch.ShortcutOpen && !watch.Ward && !watch.StreetOpen && !watch.MillOpen && !watch.Powered && watch.MaxHealth==100 &&
             !UseAt(NightWatch.Site.Porch,front) && watch.Points==0;
         if(SystemInfo.graphicsDeviceType!=UnityEngine.Rendering.GraphicsDeviceType.Null)
         {
@@ -196,7 +169,11 @@ public partial class VillageWalk
             for(int i=0;i<102;i++) watch.Tick(TickTime,start,Vector3.forward,false);
             Preview(front,-90,"StreetLock");
             Preview(kit,0,"FieldKit");
-            Preview(crate,0,"Supplies");
+            Preview(new(30,.1f,-18.3f),0,"Picnic");
+            Preview(new(35.6f,.1f,-18.6f),0,"WeaponCase");
+            pitch=-85;
+            LateUpdate();
+            Capture("Skyward.png",1600,900);
             Preview(new(29,.114f,-19),68,"Patio");
             Preview(new(4,.08f,-18.5f),-111,"Convoy");
             Preview(new(1,.08f,-26),32,"HouseDusk");

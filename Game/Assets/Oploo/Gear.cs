@@ -114,7 +114,7 @@ public sealed partial class NightWatch
     internal bool VerifyGear(System.Action<Vector3,float,string> shot)
     {
         Reset();
-        Vector3 home=new(17,.08f,-22.9f),garden=new(30,.08f,-20.47f),yard=new(72.25f,.08f,43);
+        Vector3 home=new(17,.08f,-22.9f),garden=new(35.6f,.08f,-18.4f),yard=new(72.25f,.08f,43);
         bool UseAt(Site site,Vector3 p)=>Use(site,p,(Sites[(int)site]-p-Vector3.up*1.52f).normalized,false);
         bool ok=!UseAt(Site.HouseWall,home) && !UseAt(Site.GardenBox,garden) && Points==0;
         Points=10000;
@@ -127,7 +127,7 @@ public sealed partial class NightWatch
         ok &= UseAt(Site.GardenBox,garden) && Points==8300 && !UseAt(Site.GardenBox,garden);
         MessageLeft=0;
         TickSites(1.3f);
-        shot(garden,-90,"RandomBox");
+        shot(garden,0,"RandomBox");
         ok &= Offer!=Current && Offer!=Spare && UseAt(Site.GardenBox,garden) && Current==Offer && Points==8300;
         Debug.Log($"Garden box={ok}");
         var mill=MillPoint(1.5f,.08f,0);
