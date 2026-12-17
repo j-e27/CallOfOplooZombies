@@ -57,6 +57,7 @@ public sealed partial class WatchView
                 var beacon=Group(anchor,"Warning",p+Vector3.up*high).gameObject.AddComponent<Light>();
                 beacon.range=5;
                 beacon.color=new Color(1,.17f,.028f);
+                beacon.shadows=LightShadows.None;
                 signals.Add(beacon);
             }
         }
