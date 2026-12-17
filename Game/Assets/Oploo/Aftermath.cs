@@ -7,8 +7,66 @@ internal sealed class Aftermath
     readonly GameObject root=new("Aftermath");
     readonly Light[] pools=new Light[3];
     readonly Mesh ash;
-    const int Count=440;
-    readonly Vector3[] seeds=new Vector3[Count],corners=new Vector3[Count*4];
+    // Fire embers (3 x 30), fire sparks (3 x 20) and outdoor fireflies (110). The old 440 ambient
+    // "cinders" wrapped around the camera and were visible indoors; they are gone.
+    const int EmbersPerFire=30, SparksPerFire=20, FireflyCount=110;
+    const int EmberCount=3*EmbersPerFire, SparkCount=3*SparksPerFire, Count=EmberCount+SparkCount+FireflyCount;
+    // Habitats for fireflies: x min, x max, z min, z max. All outdoors, clear of the indoor boxes.
+    //   east garden (House.cs: hedge to x 45.5, south hedge z -27.5)
+    //   south lawn outside the kitchen (House.cs grass strip x 19.35..27.35, z -27.4..-22.4)
+    //   front verge between Grotestraat and the porch
+    //   graveyard in both worlds: survey position (churchyard fence x 65..86, z 141..169 from
+    //   Editor/ChurchRooms.cs) and the compact village position after CompactVillage.Shift
+    //   (-11, 0, -110): fence x 54..75, z 31..59, memorials x 58..68.5, z 37..48.5.
+    static readonly Vector4[] Habitats=
+    {
+        new(28.4f,45.2f,-27.2f,-14.2f),new(19.6f,27.2f,-27.3f,-22.5f),new(1.6f,8.8f,-33f,-8f),
+        new(66.2f,85.2f,143.2f,167.5f),new(56.2f,74.2f,33.2f,57.2f)
+    };
+
+    // Indoor boxes, verified against the generators: nothing (ember, spark, trinket) may appear
+    // inside them.
+    // House rooms (Editor/House.cs): living room x 9.27..19.25, z -27.45..-14.95; kitchen
+    // x 19.25..27.36, z -22.24..-13.6; ceiling at 3.1, roof above.
+    const float HouseWest=9.2f, HouseSplit=19.3f, HouseEast=27.45f, HouseEave=3.6f;
+    const float LivingSouth=-27.55f, LivingNorth=-14.9f, KitchenSouth=-22.3f, KitchenNorth=-13.55f;
+    // Church nave and tower in its oriented frame (NightWatch.ChurchOrigin/Nave/Aisle):
+    // OpenChurch keeps a from -2.03 to 35.2, walls at +-5.31, trusses at 9.3. The survey
+    // (walk/menu) world keeps the church at SurveyChurch (29.9, 0, 143.02), the compact
+    // village at ChurchOrigin (18.9, 0, 33.02); both are checked.
+    const float NaveRear=-2.2f, NaveFront=35.6f, NaveHalfWidth=5.6f, NaveTrusses=9.5f;
+    static readonly Vector3 SurveyNaveOrigin=new(29.9f,0,143.02f);
+    // Mill ground floor (Editor/MillInterior.cs): octagon radius 3.93 round (-42.35, 0, -58.1),
+    // wall plate at 2.52.
+    static readonly Vector3 MillCentre=new(-42.35f,0,-58.1f);
+    const float MillRadius=4.0f, MillCeiling=2.7f;
+
+    readonly Vector3[] seeds=new Vector3[Count],corners=new Vector3[Count*4],homes=new Vector3[FireflyCount];
+    readonly Color[] tint=new Color[Count*4];
+
+    static bool Indoor(Vector3 p)
+    {
+        if(p.y<HouseEave)
+        {
+            if(p.x>HouseWest && p.x<HouseSplit && p.z>LivingSouth && p.z<LivingNorth) return true;
+            if(p.x>=HouseSplit && p.x<HouseEast && p.z>KitchenSouth && p.z<KitchenNorth) return true;
+        }
+        if(p.y<NaveTrusses)
+        {
+            var d=p-NightWatch.ChurchOrigin;
+            float a=Vector3.Dot(d,NightWatch.Nave), c=Vector3.Dot(d,NightWatch.Aisle);
+            if(a>NaveRear && a<NaveFront && c>-NaveHalfWidth && c<NaveHalfWidth) return true;
+            d=p-SurveyNaveOrigin;
+            a=Vector3.Dot(d,NightWatch.Nave); c=Vector3.Dot(d,NightWatch.Aisle);
+            if(a>NaveRear && a<NaveFront && c>-NaveHalfWidth && c<NaveHalfWidth) return true;
+        }
+        if(p.y<MillCeiling)
+        {
+            var m=Quaternion.Inverse(NightWatch.MillRotation)*(p-MillCentre);
+            if(m.x>-MillRadius && m.x<MillRadius && m.z>-MillRadius && m.z<MillRadius) return true;
+        }
+        return false;
+    }
 
     readonly Rainfall weather;
     public Aftermath(Material source,Camera camera)
@@ -108,29 +166,65 @@ internal sealed class Aftermath
             l.color=new Color(1,.38f,.12f);
             l.shadows=LightShadows.None;
         }
-        var flecks=new GameObject("Cinders");
+        // Fire embers and sparks above the three fires, plus fireflies in the night gardens.
+        for(int i=0;i<Count;i++) seeds[i]=new Vector3(R(-1,1),R(0,1),R(-1,1));
+        for(int j=0;j<FireflyCount;j++)
+        {
+            var patch=Habitats[j%Habitats.Length];
+            var home=new Vector3(R(patch.x,patch.y),R(.35f,1.9f),R(patch.z,patch.w));
+            if(Indoor(home)) home.y=-1;
+            homes[j]=home;
+        }
+        var flecks=new GameObject("Embers and fireflies");
         flecks.transform.SetParent(root.transform,false);
         ash=flecks.AddComponent<MeshFilter>().mesh;
         ash.MarkDynamic();
-        var material=new Material(source){color=new Color(7,2,.52f)};
+        var emberShader=Resources.Load<Shader>("OplooEmber");
         var renderer=flecks.AddComponent<MeshRenderer>();
-        renderer.sharedMaterial=material;
+        renderer.sharedMaterial=new Material(emberShader!=null?emberShader:source.shader);
         renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+        var cornersUV=new Vector2[Count*4];
+        var data=new Vector4[Count*4];
         var indices=new int[Count*6];
         for(int i=0;i<Count;i++)
         {
-            seeds[i]=new Vector3(R(-1,1),R(0,1),R(-1,1));
             int k=i*4,t=i*6;
+            float kind=i<EmberCount?0:i<EmberCount+SparkCount?2:1;
+            cornersUV[k]=new(-1,-1);cornersUV[k+1]=new(1,-1);cornersUV[k+2]=new(-1,1);cornersUV[k+3]=new(1,1);
+            for(int j=0;j<4;j++)
+            {
+                data[k+j]=new Vector4(kind,seeds[i].x,0,0);
+                tint[k+j]=new Color(1,1,1,0);
+            }
             indices[t]=k;indices[t+1]=k+2;indices[t+2]=k+1;
             indices[t+3]=k+1;indices[t+4]=k+2;indices[t+5]=k+3;
         }
-        ash.vertices=corners;
-        ash.triangles=indices;
-        ash.normals=System.Array.ConvertAll(corners,_=>Vector3.up);
+        ash.SetVertices(corners);
+        ash.SetUVs(0,cornersUV);
+        ash.SetUVs(1,data);
+        ash.SetColors(tint);
+        ash.SetTriangles(indices,0);
+        ash.bounds=new Bounds(new Vector3(16,6,20),new Vector3(150,40,320));
     }
 
     public float Dusk {get;set;}=1;
     public void Show(bool visible)=>root.SetActive(visible);
+
+    void Place(int i,Vector3 c,float halfWidth,float halfHeight,float bright,Vector3 right,Vector3 up)
+    {
+        int k=i*4;
+        if(bright<=.004f)
+        {
+            corners[k]=corners[k+1]=corners[k+2]=corners[k+3]=c;
+            return;
+        }
+        var a=right*halfWidth;
+        var b=up*halfHeight;
+        corners[k]=c-a-b;corners[k+1]=c+a-b;
+        corners[k+2]=c-a+b;corners[k+3]=c+a+b;
+        var t=new Color(1,1,1,bright);
+        tint[k]=t;tint[k+1]=t;tint[k+2]=t;tint[k+3]=t;
+    }
 
     public void Animate(Transform view,float time)
     {
@@ -140,25 +234,62 @@ internal sealed class Aftermath
             pools[i].intensity=Dusk*(i==0?1.7f:5)*(.76f+.12f*Mathf.Sin(7*time+i)+.09f*Mathf.Sin(18*time+i));
         var right=view.right;
         var up=view.up;
-        for(int i=0;i<Count;i++)
+        int at=0;
+        // Embers: rise from a narrow volume over each fire, cooling and swaying as they climb.
+        for(int f=0;f<3;f++)
         {
-            var seed=seeds[i];
-            float phase=Mathf.Repeat(seed.y+time*(.055f+.026f*seed.x),1);
-            float size=Dusk*(.006f+.004f*seed.z)*Mathf.Sin(phase*Mathf.PI);
-            var centre=view.position;
-            float region=i<120?4:12;
-            centre.x+=Mathf.Repeat(seed.x*region-centre.x+time*.32f+region,2*region)-region;
-            centre.z+=Mathf.Repeat(seed.z*region-centre.z+region,2*region)-region;
-            centre.y=phase*5;
-            centre.x+=Mathf.Sin(time+seed.z*23)*.3f;
-            if((centre-view.position).sqrMagnitude<1) size=0;
-            var a=right*size;
-            var b=up*size*1.45f;
-            int k=4*i;
-            corners[k]=centre-a-b;corners[k+1]=centre+a-b;
-            corners[k+2]=centre-a+b;corners[k+3]=centre+a+b;
+            var fire=Rainfall.Fires[f];
+            for(int j=0;j<EmbersPerFire;j++,at++)
+            {
+                var seed=seeds[at];
+                float life=1.3f+.9f*seed.y;
+                float age=Mathf.Repeat(seed.x*.5f+.5f+time/life,1);
+                float spread=.16f+.5f*age;
+                var c=fire+new Vector3(seed.x*spread,.08f+age*(.85f+.45f*age)*(1.2f+.5f*seed.z),seed.z*spread);
+                c.x+=.14f*Mathf.Sin(time*2.3f+seed.z*17)*age;
+                c.z+=.10f*Mathf.Cos(time*1.9f+seed.x*13)*age;
+                float bright=Mathf.Sin(age*Mathf.PI);
+                bright*=bright*(.55f+.45f*Mathf.Sin(time*14f+seed.x*31f));
+                float size=(.011f+.008f*seed.y)*(1f-.55f*age);
+                Place(at,c,size,size,bright*(1f-age*.55f)*Dusk,right,up);
+            }
+            // Sparks: thrown up out of the flames, weak gravity (-0.2 m/s2) and a noise wander.
+            for(int j=0;j<SparksPerFire;j++,at++)
+            {
+                var seed=seeds[at];
+                float life=.65f+.75f*seed.y;
+                float age=Mathf.Repeat(seed.x*.5f+.5f+time/life,1);
+                float t=age*life;
+                float vy=1.5f+1.3f*seed.y;
+                var c=fire+new Vector3(seed.x*1.1f*t+.28f*Mathf.Sin(time*3.1f+seed.z*23)*age,
+                    .08f+vy*t-.1f*t*t,seed.z*1.1f*t+.24f*Mathf.Cos(time*2.7f+seed.x*19)*age);
+                float bright=1f-age;
+                bright*=bright*(.6f+.4f*Mathf.Sin(time*23f+seed.x*41f));
+                float size=.007f+.004f*seed.y;
+                Place(at,c,size,size*(2.1f+.9f*seed.y),bright*Dusk,right,up);
+            }
         }
-        ash.vertices=corners;
-        ash.bounds=new Bounds(view.position,new Vector3(30,40,30));
+        // Fireflies: only outdoors, only at night; slow noise drift and a 0.5-1.8 s blink.
+        float night=Mathf.SmoothStep(.35f,.9f,Dusk);
+        for(int j=0;j<FireflyCount;j++,at++)
+        {
+            var seed=seeds[at];
+            var home=homes[j];
+            if(home.y<0f) { Place(at,home,0,0,0,right,up); continue; }
+            var c=home+new Vector3(
+                .55f*Mathf.Sin(time*.21f+seed.x*23)+.22f*Mathf.Sin(time*.47f+seed.y*31),
+                .20f*Mathf.Sin(time*.33f+seed.z*29),
+                .55f*Mathf.Cos(time*.18f+seed.z*19)+.22f*Mathf.Sin(time*.39f+seed.x*37));
+            if(c.y<.25f) c.y=.25f;
+            float period=.5f+1.3f*seed.y;
+            float phase=Mathf.Repeat(time/period+seed.z*.5f+.5f,1);
+            float blink=Mathf.SmoothStep(0,1,Mathf.Clamp01(phase/.18f))*Mathf.SmoothStep(0,1,Mathf.Clamp01((1f-phase)/.42f));
+            float bright=night*blink*(.68f+.32f*Mathf.Sin(time*9f+seed.x*43f));
+            if(Indoor(c)) bright=0;
+            float size=.014f+.009f*seed.y;
+            Place(at,c,size,size,bright,right,up);
+        }
+        ash.SetVertices(corners);
+        ash.SetColors(tint);
     }
 }

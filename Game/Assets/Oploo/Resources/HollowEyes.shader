@@ -20,9 +20,10 @@ SubShader {
             float2 q=i.uv;
             float core=length(q*float2(3.9,7.8));
             float halo=saturate(1-length(q));
-            float fade=1-smoothstep(21,48,i.d);
-            float shine=1-smoothstep(.57,1.1+min(.9,i.d*.046),core);
-            return half4(fade*(shine*float3(1.7,2.1,2.4)+halo*halo*float3(.08,.51,1.12)),0);
+            float fade=1-smoothstep(9,24,i.d);
+            float shine=1-smoothstep(.57,1.1+min(.5,i.d*.04),core);
+            // Subdued sickly pale amber instead of neon blue; faint halo only up close.
+            return half4(fade*(shine*float3(1.02,.92,.58)*1.05+halo*halo*float3(.30,.21,.08)),0);
         }
         ENDHLSL
     }
