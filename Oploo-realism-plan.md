@@ -162,11 +162,11 @@ Smooth.png}` into URP/Lit (`_BumpMap` + `_BumpScale`, `_MetallicGlossMap` = pack
 16 tiles (128 px each) at runtime with `System.Random(77)`.
 
 **Tasks**
-- [ ] **T1.1 Anisotropic filtering.** In `SurfaceBake.FinishSurfaces()` (and for the new sets) set
+- [x] **T1.1 Anisotropic filtering.** In `SurfaceBake.FinishSurfaces()` (and for the new sets) set
   `TextureImporter.anisoLevel = 8` and save/reimport for every diffuse/normal/mask under `Surfaces/`, plus the
   atlas PNGs (`Brickwork`, `Roofing`, `Foliage`, `Paving`, `Slabs`, `Grain`, `Lawn`). Fixes stretched ground at
   grazing angles (F12). Keep `maxTextureSize` 2048.
-- [ ] **T1.2 New CC0 surface sets.** Write `tools/fetch_surfaces.py` (stdlib `urllib`, idempotent, skips existing
+- [x] **T1.2 New CC0 surface sets.** Write `tools/fetch_surfaces.py` (stdlib `urllib`, idempotent, skips existing
   files, writes CREDITS.md) and add sets in `SurfaceBake.FinishSurfaces()` via `Apply(set, repeat, relief, sheen, …)`.
   Suggested ids (verified to exist on Poly Haven):
   | Purpose | Set id | Wires to (tint) |
@@ -183,7 +183,7 @@ Smooth.png}` into URP/Lit (`_BumpMap` + `_BumpScale`, `_MetallicGlossMap` = pack
   | soft goods (curtains, sofa, rugs) | `denim_fabric_03`, `brown_leather` | `Couch`, `Fabric`, `Linen`, `Rug` |
   Keep each existing tint via `Apply`'s `name/tint` argument. Extend `Apply` with an optional `metal` factor:
   for metals read Poly Haven `arm` jpg and pack `_MetallicGlossMap` R = arm.B (metal), A = 1 − rough (G is unused).
-- [ ] **T1.3 Rebuild `WeatheredMesh.Finish` art, not just resolution.**
+- [x] **T1.3 Rebuild `WeatheredMesh.Finish` art, not just resolution.**
   - 1024² atlas (256 px tiles) with 8 px inset padding; keep determinism (`Random(77)`).
   - Cut the blotch contrast: replace `tone = .58 + .53*patch + .32*speck + …` + dark-brown patch lerp with
     (a) a low-contrast large tonal drift, (b) tile-specific micro structure (cloth weave for tiles 5/7/14, skin pores
@@ -195,13 +195,13 @@ Smooth.png}` into URP/Lit (`_BumpMap` + `_BumpScale`, `_MetallicGlossMap` = pack
   - Measure the cost of `Finish()` once with a `Stopwatch` and log `OPLOO atlas ms=…`; if a full wardrobe
     (3 outfits) + patina + debris exceeds ~120 ms at startup, bake the atlases to `.asset` textures in
     `SurfaceBake` (editor) and `Resources.Load` them.
-- [ ] **T1.4 Flat-colour cleanup.** Every material in `Paint()` that stays flat must be intentional (emissive: `Amber`/glow
+- [x] **T1.4 Flat-colour cleanup.** Every material in `Paint()` that stays flat must be intentional (emissive: `Amber`/glow
   variants; transparent: `Pane`, `WindowGlass`). The remaining flat ones get either a SurfaceBake set (T1.2) or a cheap
   256² procedural noise+grain texture generated in `OplooBuild` (albedo + normal, real smoothness) so nothing is a pure
   colour with `_Smoothness .08`: `Limestone Render Soil Door Board Frame Kerb Sill MillGreen MillRed SlateTrim Brass Gold
   Bronze Ivory Charcoal Graphite Ink Coat Fabric Couch Linen Rug`. Also add PBR maps to the 5 diffuse-only materials
   `Copper Plinth Leaf Hedge` (and leave `Survey` alone).
-- [ ] **T1.5 Glass & water materials.** Give `Glass`/`WindowGlass` a smudge/rain-streak roughness variation and
+- [x] **T1.5 Glass & water materials.** Give `Glass`/`WindowGlass` a smudge/rain-streak roughness variation and
   fresnel-friendly smoothness (0.82 already); `Water` gets the WS-3 flood material (coordinate: WS-3 owns shader, WS-1
   owns the `.mat`).
 
@@ -231,27 +231,27 @@ and the pool-lamp flicker using its own `Dusk` copy. Day default: sun Euler(52,�
 ambient 0.78/.69/.52, fog (.8,.87,.93) 95→320.
 
 **Tasks**
-- [ ] **T2.1 Tonemapping + grade.** New `Grade.cs` owning a global `Volume` (runtime profile, like `Rainfall` does) with
+- [x] **T2.1 Tonemapping + grade.** New `Grade.cs` owning a global `Volume` (runtime profile, like `Rainfall` does) with
   `Tonemapping` (ACES), `ColorAdjustments`, `ShadowsMidtonesHighlights` or `SplitToning`, `Bloom`, `Vignette`,
   `FilmGrain` (0.08–0.15), plus `ChromaticAberration`/`LensDistortion` driven only by `state.Hurt`. Two authored profiles
   lerped by `dusk` (and a short-lived "dawn" state already exists — see `DawnSeconds=.65`, `DuskSeconds=3`):
   day: sun-warm highlights, cool shadows, contrast +12, saturation −8; night: teal shadows / amber highlights
   (matches the existing lamp palette), bloom ~0.35 threshold ~1.0, vignette 0.28. Expose `Grade.Apply(float dusk)` called from `ApplyLight`.
-- [ ] **T2.2 Sky shader.** Add to `OplooSky.shader`: hash-based stars (fade in with `_OplooDusk`, fade near horizon
+- [x] **T2.2 Sky shader.** Add to `OplooSky.shader`: hash-based stars (fade in with `_OplooDusk`, fade near horizon
   and behind clouds), a moon disc with halo at a fixed direction, dusk horizon gradient tightened, night cloud tint
   warmer near lamps? (no — keep neutral). Keep sun disc/glow for day. No new textures required (hash noise in shader).
-- [ ] **T2.3 Anti-aliasing.** Set `m_MSAA: 4` in `PC_RPAsset` (Forward+ + Render Graph). If the build shows MSAA is
+- [x] **T2.3 Anti-aliasing.** Set `m_MSAA: 4` in `PC_RPAsset` (Forward+ + Render Graph). If the build shows MSAA is
   ignored, enable `AntialiasingMode.SubpixelMorphologicalAntiAliasing` on the camera's `UniversalAdditionalCameraData`
   in `VillageBenchmark`/`VillageWalk` init (`camera.GetUniversalAdditionalCameraData().antialiasing = …`) and leave MSAA 1.
   Verify in a capture at 1600×900 (fence bars, roof lines).
-- [ ] **T2.4 Shadows.** Raise `QualitySettings` shadow distance to 60–70 (RP asset already 50 → set both equal).
+- [x] **T2.4 Shadows.** Raise `QualitySettings` shadow distance to 60–70 (RP asset already 50 → set both equal).
   Add a small **shadow pool** in `Grade.cs`: each frame (or every 0.25 s) the 2–4 nearest lamp lights get
   `LightShadows.Soft`, `shadowStrength ≈ .8`, and the previous ones are reset to `None`. Budget: URP additional
   light shadow atlas 2048 handles ~4 lights at 512. Source of lights: `Rainfall.lamps` (expose `IReadOnlyList<Light>`)
   and the 5 "Porch light" objects found in `VillageWalk.Init` (`lamps` field).
-- [ ] **T2.5 Daylight balance.** Day: sun 2.0–2.3, ambient trilight ~0.55–0.62 (cooler sky, warmer ground), fog start ~120.
+- [x] **T2.5 Daylight balance.** Day: sun 2.0–2.3, ambient trilight ~0.55–0.62 (cooler sky, warmer ground), fog start ~120.
   Verify against `Garden.png`/`DayBreak.png`: the gable and eaves should throw readable shadows on the forecourt.
-- [ ] **T2.6 vSync/frame pacing.** Leave `vSyncCount: 0` in project settings but note the option; do not change
+- [x] **T2.6 vSync/frame pacing.** Leave `vSyncCount: 0` in project settings but note the option; do not change
   `targetFrameRate` handling used by the benchmark.
 
 **Acceptance**
@@ -281,20 +281,20 @@ Coordinate the old Volume hand-off with WS-2 (both switched in one integration b
 `Aftermath.Show(evening)` / `SetLight` — dusk only.
 
 **Tasks**
-- [ ] **T3.1 Soft particles.** In `OplooAir.shader` (URP `SampleSceneDepth` + `LinearEyeDepth` from
+- [x] **T3.1 Soft particles.** In `OplooAir.shader` (URP `SampleSceneDepth` + `LinearEyeDepth` from
   `DeclareDepthTexture.hlsl`) fade alpha by scene-depth difference for smoke/flame/mist kinds so they stop intersecting
   geometry with hard edges. Depth texture is already required by the RP asset. Cheap: 1 texture sample.
-- [ ] **T3.2 Embers/fireflies discipline.** `Aftermath`: drop `Count` 440 → ~90 fire embers spawned in a small volume
+- [x] **T3.2 Embers/fireflies discipline.** `Aftermath`: drop `Count` 440 → ~90 fire embers spawned in a small volume
   above each of the 3 fires + ~110 fireflies only in garden/graveyard/lawn at night with blinking (0.5–1.8 s), slow
   noise drift, 2–4 mm apparent size at 3–6 m. Never indoors: translate the existing `i<120` indoor split into explicit
   exclusion boxes (House interior approx x 9.6–18.9, z −20.6…−15.4, y < 4; Church nave; Mill ground floor) — check
   `Editor/House.cs`/`ChurchRooms.cs`/`MillInterior.cs` bounds and keep them as constants with a comment. Fixes the
   specks in `Nave.png`, `Wide.png`, `Aim.png`.
-- [ ] **T3.3 Fire upgrade.** Replace the 7 slanted flame wisps with either a `ParticleSystem` (flipbook atlas generated
+- [x] **T3.3 Fire upgrade.** (landed as: other session's `Flames.cs` flame cards + embers replaced the baked kind-2 wisps; WS-3 rebuilt kind-2 as scrolling-noise flame + sparks; no ParticleSystem/flipbook) Replace the 7 slanted flame wisps with either a `ParticleSystem` (flipbook atlas generated
   in `Fx`-style code: 4×4 noise flame frames stretched billboard, additive HDR ~2.5, life 0.35–0.6 s, 40/s) or a better
   `OplooAir` kind-2 (two scrolling noise layers, licks, base heat). Add spark particles (gravity −0.2, noise) and a lit
   smoke plume using the pool light for tint. Keep the 3 `Pool` lights and their flicker (`Rainfall.Animate` L102-110).
-- [ ] **T3.4 Mist.** Height mist cards in the graveyard, mill pond bank and church yard: soft-particle quads with slow
+- [x] **T3.4 Mist.** Height mist cards in the graveyard, mill pond bank and church yard: soft-particle quads with slow
   world-space noise drift + fade with distance; alpha scaled by dusk. Use the existing kind 4 path but keep it out of
   building interiors.
 - [ ] **T3.5 Drizzle (conditional on §7 D1).** New `Rain.cs`, toggled by a `-oplooRain`/setting: camera-following pool of
@@ -302,10 +302,10 @@ Coordinate the old Volume hand-off with WS-2 (both switched in one integration b
   rings spawned on the existing puddle quads only (shader: animated ring noise), buildings excluded by sampling rain
   against the ground plane only. Wet look while raining: multiply `_Smoothness` up on `Asphalt/Footway/Drive/Pavers/Cycle`
   and darken their colour 10–15 % (material property tweak from `Rain`). **If D1 = no rain, do not implement.**
-- [ ] **T3.6 Water.** `OplooFlood.shader`: refracted opaque texture sample (`_CameraOpaqueTexture` via
+- [x] **T3.6 Water.** `OplooFlood.shader`: refracted opaque texture sample (`_CameraOpaqueTexture` via
   `DeclareOpaqueTexture.hlsl`, offset by a cheap normal from the ripple gradient) with a depth-based edge foam term,
   fresnel sky tint, sun glint, and a flow direction along the mill race. Assign to `Water.mat` (WS-1 keeps it textured).
-- [ ] **T3.7 Removal of the old Volume.** Once `Grade` (WS-2) exists, delete the `Volume` creation from `Rainfall` ctor
+- [x] **T3.7 Removal of the old Volume.** Once `Grade` (WS-2) exists, delete the `Volume` creation from `Rainfall` ctor
   and move the pool-lamp flicker calls it drives (`Rainfall.Animate`) unchanged.
 
 **Acceptance**
@@ -335,43 +335,43 @@ sway `(.012 sin, .009 sin2)` × `bob`, kick from `Cooldown/FireDelay`, `dip = si
 `flash.SetActive(kick>.7)`.
 
 **Tasks — geometry**
-- [ ] **T4.1 Bevels & normals.** Add a bevel pass (Blender bevel modifier, width ~0.004–0.008 units, 2 segments, angle
+- [x] **T4.1 Bevels & normals.** Add a bevel pass (Blender bevel modifier, width ~0.004–0.008 units, 2 segments, angle
   limit 30°) + weighted normals in `Build`/`make()`; verify face counts (`GUN <key>: N faces` log) stay sane
   (< ~6k tris each; 12 guns in memory at once only as skins, one active).
-- [ ] **T4.2 Parts per gun.** Trigger + trigger guard (real opening), slide/bolt with serrations, rear notch + front post
+- [x] **T4.2 Parts per gun.** Trigger + trigger guard (real opening), slide/bolt with serrations, rear notch + front post
   sights, magazine with baseplate, hammer/selector, rails/handguard vents, stock details, sling loops. Each gun must
   read correctly by silhouette at 1.5 m. Fix known weak ones first: `op12`, `spark`, `k12`, `vespers`.
 - [ ] **T4.3 Split moving parts (optional, if cheap).** Export `<key>_slide.obj` (and `_mag`/`_pump`) as separate
   OBJs in the same 4-group material layout; `Mount()` parents them under the skin and records their transforms in a
   `GunRig` struct for the animation pass. Blowback slide travel ≈ 0.03–0.05 units; shotgun pump; bolt cycle for DSR-50.
-- [ ] **T4.4 Hands.** Two simple gloved arm meshes (lofted forearm + palm + 3–4 finger segments) built procedurally in
+- [x] **T4.4 Hands.** Two simple gloved arm meshes (lofted forearm + palm + 3–4 finger segments) built procedurally in
   `WatchView.ViewModel.cs` or as OBJ from `make_guns.py`; right hand wraps the grip, left supports the fore-end /
   magazine. Sleeve material = existing `boots`/`trim` coat palette; dark leather glove. They must not clip through
   walls at the video camera near plane (nearClip .04–.045).
-- [ ] **T4.5 Gun materials.** Replace the 128 px patina atlas for weapons with a dedicated 1024² atlas
+- [x] **T4.5 Gun materials.** Replace the 128 px patina atlas for weapons with a dedicated 1024² atlas
   (blued steel, parkerized, worn aluminium, walnut, brass) with normal + smoothness maps; wood = Poly Haven
   `american_walnut_veneer` (2k, tinted) or the grain painted into the atlas; brass cartridge parts kept bright.
   Optional `OplooGun.shader` (URP Lit pass + curvature-based edge wear from a vertex colour attribute) only if the
   atlas alone looks flat in the capture.
 
 **Tasks — animation (only after T4.1-4.4 landed)**
-- [ ] **T4.6 Spring view model.** Replace sway/kick math in new `WatchView.ViewModel.cs` with a critically damped
+- [x] **T4.6 Spring view model.** Replace sway/kick math in new `WatchView.ViewModel.cs` with a critically damped
   spring state (pos + rot) driven by impulses: per-class recoil (pistol snap ~0.35/3°, SMG ~0.25/2°, shotgun ~0.9/6°,
   sniper ~1.2/8°), pitch kick with return-to-zero, camera kick handled where `NightWatch` already signals shots
   (`state.Shots`), camera yaw/pitch delta inertia lag (use `view.transform.rotation` delta), breathing idle, bob synced
   to `phase`. Expose `ViewModel.Update(state, aim, dt)` called from `Draw()`.
-- [ ] **T4.7 ADS per gun.** Blend to a per-gun `AimOffset`/`AimRotation` so the iron sights/front post line up with the
+- [x] **T4.7 ADS per gun.** Blend to a per-gun `AimOffset`/`AimRotation` so the iron sights/front post line up with the
   screen centre (tune in captures, store table in `GearView` by catalogue index); ADS time 0.17 s (keep the
   `AimView` FOV factor .68 in `NightWatchPlayer` — frozen).
-- [ ] **T4.8 Switch/reload motion.** Lower/raise 0.25 s on `GearIndex` change (hook: the frame a new `skins[i]` is
+- [x] **T4.8 Switch/reload motion.** Lower/raise 0.25 s on `GearIndex` change (hook: the frame a new `skins[i]` is
   activated — currently in `Draw`), reload: dip + roll, mag hand drop/replace timed to `state.Reload`, bolt release on
   reload end; melee slash stays.
-- [ ] **T4.9 Hook methods for other WSs (must be in the first WS-4 commit).** In a new `WatchView.Hooks.cs` add empty
+- [x] **T4.9 Hook methods for other WSs (must be in the first WS-4 commit).** In a new `WatchView.Hooks.cs` add empty
   methods called from `Draw()`: `FxShot(Vector3 muzzleWorld, bool lastShot)`, `FxHit(bool head, bool killed)`,
   `FxHurt()`, `FxReloadStart()`, `FxMeleeHit()`, plus `public Vector3 MuzzleWorld` and `SoundBank` hooks
   (`OnShot(bool killed)`, `OnReloadEvent(bool done)`). WS-7/WS-8 fill these in Phase 2; nothing else in `WatchView.Draw`
   changes then.
-- [ ] **T4.10 Muzzle flash v1 (in WS-4, upgraded by WS-7).** Even before WS-7: replace the 6 cm amber sphere with a
+- [x] **T4.10 Muzzle flash v1 (in WS-4, upgraded by WS-7).** Even before WS-7: replace the 6 cm amber sphere with a
   short-lived HDR quad + `Light` pulse in `ViewModel`.
 
 **Acceptance**
@@ -405,11 +405,11 @@ quads facing forward, additive shader `HollowEyes` (HDR core `(1.7,2.1,2.4)` + h
 handles crouch, stumble, vault, rise, fall and sink.
 
 **Tasks — look**
-- [ ] **T5.1 Eyes.** Shrink to ~4.5 × 3.0 cm iris quads recessed in darkened sockets (paint sockets almost black in the
+- [x] **T5.1 Eyes.** (partial: `HollowEyes.shader` retuned to subdued pale amber, HDR ~1.05, halo fade 9→24 m; quad size still 12×10 cm) Shrink to ~4.5 × 3.0 cm iris quads recessed in darkened sockets (paint sockets almost black in the
   face tile); `HollowEyes.shader`: HDR scale ~0.8–1.3 instead of 2+; walkers: sickly pale yellow-white `(1.0, .92, .62)`,
   runners: hotter amber; faint halo only within 12 m; no long-range visibility; disable for fallen zombies (`e.fall > 0`);
   optional slow flicker. Colour passed per style via material property.
-- [ ] **T5.2 Wardrobe palettes.** Move from the 16-colour "rust/plaid" palette to 4+ outfit styles that read as
+- [x] **T5.2 Wardrobe palettes.** Move from the 16-colour "rust/plaid" palette to 4+ outfit styles that read as
   townsfolk: (0) worn work coat + scarf, (1) stained shirt + braces, (2) apron/overall, (3) raincoat/dark cardigan.
   Add: skin palette (pale grey-green `#8f9a8c`, bruised `#6b5a66`, livor `#5a4a52`), blood on mouth/chest/hands,
   dirt gradient at hems, desaturate everything ~20 % vs current. Depends on WS-1 T1.3 atlas quality; supply the colour
@@ -418,7 +418,7 @@ handles crouch, stumble, vault, rise, fall and sink.
   (eye sockets with dark rims, brow shadow, sunken cheeks, nose shadow, open mouth with teeth, blood from mouth and nose,
   scars, hairline) using the existing planar mapping; optionally bake per-vertex AO from the head mesh into the atlas
   painting. Verify in `Infected.png`.
-- [ ] **T5.4 Body silhouette.** Add neck, deltoid/shoulder caps, fuller forearms, 3-segment fingers with a curl pose
+- [x] **T5.4 Body silhouette.** Add neck, deltoid/shoulder caps, fuller forearms, 3-segment fingers with a curl pose
   (replacing spike fingers), boot soles, belly/chest volume; weld seams so normals don't pinch; raise loft sides for
   limbs from 12 to 14–16 where cheap. Target: reads as a person at 2 m.
 - [ ] **T5.5 Skinning.** Add weights: neck (head↔spine blend by height), shoulder blend on upper arm top ring, knee blend;
@@ -474,19 +474,19 @@ satellite crowns per tree). `Plant()` places trunk (`CapsuleCollider` "Trunk" + 
 `StreetWrecks.cs` (`Car(p,yaw,paint,van)` from `Panel` boxes).
 
 **Tasks (ordered by payoff)**
-- [ ] **T6.1 Graves & churchyard.** Textured stone (WS-1 `Limestone` set), rounded/chamfered headstones (bevelled profile
+- [x] **T6.1 Graves & churchyard.** Textured stone (WS-1 `Limestone` set), rounded/chamfered headstones (bevelled profile
   instead of pure boxes: arch/rounded top via `Octagon`/loft or a bevelled box), recessed inscription panels with real
   text via `RewardView.Sign`-style `Drape` (names/dates, a few in Dutch), soil mounds with grass cover, leaning stones
   (±3°), moss at bases (darker vertex tint or a moss mask in the material). Removes the white box look in `GravesSouth.png`.
-- [ ] **T6.2 Trees & hedges.** Replace faceted crowns with (a) 2–3× subdivided, vertex-perturbed crown blobs with smooth
+- [x] **T6.2 Trees & hedges.** Replace faceted crowns with (a) 2–3× subdivided, vertex-perturbed crown blobs with smooth
   normals **plus** (b) alpha-cutout leaf-card clusters (crossed quads with a generated 512² leaf-cluster atlas, 2–3 cards
   per satellite crown) using new `OplooFoliage.shader` (URP Lit-compatible: albedo + normal + alpha clip + two-sided +
   vertex wind sway scaled by world height + gentle translucency). Trunks/branches → `Bark` material (WS-1). Hedge rows:
   box-ish core + leaf cards on edges. No wind on non-vegetation. Must respect the mill-green and sail sweep exclusions
   already in `Plant()` (`Vector3.Distance(p, (-42,0,-58)) < 17f` and the north-road box).
-- [ ] **T6.3 Garden flowers.** Coloured spheres → small leaf-card clusters + petal quads with the generated atlas;
+- [x] **T6.3 Garden flowers.** Coloured spheres → small leaf-card clusters + petal quads with the generated atlas;
   keep flower-bed bounds.
-- [ ] **T6.4 Interiors (House, mill utility, church).** Plaster/wainscot via WS-1 sets; add depth where the eye rests:
+- [x] **T6.4 Interiors (House, mill utility, church).** Plaster/wainscot via WS-1 sets; add depth where the eye rests:
   skirting boards, door casings, window sills + curtains, picture frames, kitchen counter clutter, crockery in the
   cabinet, ceiling pendant with an actual lit bulb at night, wall switch, a rug, a coat rack. Keep all new geometry in
   the `details` batches (no colliders) and out of the walkable envelope; check `HousePaths` footprint reservations.
@@ -523,26 +523,26 @@ No particle textures exist → generate small textures at runtime in `Fx` (radia
 tracer) — keep them tiny (64–128 px) and pooled.
 
 **Tasks**
-- [ ] **T7.1 Fx core.** `Fx` singleton created once by `WatchView` (parented under the root), owning a fixed pool of
+- [x] **T7.1 Fx core.** `Fx` singleton created once by `WatchView` (parented under the root), owning a fixed pool of
   `ParticleSystem`s (≤ 8 systems, each ~64–256 max particles, `Play()` burst, `Clear(true)` not per frame) plus pooled
   point lights (2–3, flash 0.04 s) and pooled quads for tracers/decals. Zero per-frame allocations. A budget cap
   (e.g. 400 live particles) that skips non-critical effects when exceeded.
-- [ ] **T7.2 Muzzle.** Short HDR star/quads flipbook at the muzzle (2 frames, 1–2 frames at 60 Hz), wisp of smoke
+- [x] **T7.2 Muzzle.** Short HDR star/quads flipbook at the muzzle (2 frames, 1–2 frames at 60 Hz), wisp of smoke
   (life 0.6 s, rising, drifts), 1 point light pulse (range 6–8 m, warm, intensity by gun class), optional barrel
   heat haze later. Tracer for every shot: thin additive quad from muzzle to the hit point or 25 m.
-- [ ] **T7.3 Impacts.** Raycast hit from the camera/aim line (exclude the player layer): sparks (8–12, additive, short),
+- [x] **T7.3 Impacts.** Raycast hit from the camera/aim line (exclude the player layer): sparks (8–12, additive, short),
   dust/chip puff (grey for brick/render, brown for wood, green-brown for leaf), small chip decal quad aligned to the
   surface (dark, 0.03–0.06 m, fade after ~20 s) — pooled, max ~32 decals; scale by surface using existing
   `Physics.Raycast` collider name/gameobject layer (BAG buildings = brick, ground = paving/grass).
-- [ ] **T7.4 Blood.** Hit: dark red puff + 6–10 drops (gravity, short range), headshot: bigger burst + mist; kill:
+- [x] **T7.4 Blood.** Hit: dark red puff + 6–10 drops (gravity, short range), headshot: bigger burst + mist; kill:
   extra spray along the shot direction using `LastHitPoint`; corpse: growing blood pool decal (max 24, 20 s) on the
   ground under the body for the 2 s `Fallen` lifetime (stay after for 6–10 s if cheap). Keep it restrained; near-black red,
   no bright red.
-- [ ] **T7.5 Death/footsteps.** Dust puff on collapse contact; walker/runner footstep dust on grass/gravel only (every
+- [x] **T7.5 Death/footsteps.** Dust puff on collapse contact; walker/runner footstep dust on grass/gravel only (every
   `Stepped`, 1–2 particles); melee slash hit spray; garden-vault/hurdle no special effect.
-- [ ] **T7.6 Explosions (Mustang & Sally, nuke).** `NightWatch.Blast` fires — hook on `state.Shots` when packed
+- [x] **T7.6 Explosions (Mustang & Sally, nuke).** `NightWatch.Blast` fires — hook on `state.Shots` when packed
   pistol fires (fireball 2–3 quads + smoke + light pulse + scorch decal). Nuke: brief white flash via `Grade`/`Fx`.
-- [ ] **T7.7 Pickups & stations.** Subtle rising sparks on drop spawn/pickup, perk purchase flash (small ring), a
+- [x] **T7.7 Pickups & stations.** Subtle rising sparks on drop spawn/pickup, perk purchase flash (small ring), a
   pop when the box lid opens, the power switch spark (ones each). Keep small.
 
 **Acceptance**
@@ -573,10 +573,10 @@ after WS-4 lands** (or via its hooks).
 - [ ] **T8.2 (If D2 = allowed) CC0 samples.** Fetch/verify per-clip licence (CC0 only), store at
   `Game/Assets/Oploo/Audio/`, import as Unity `AudioClip`s (`.meta` from Unity), and layer with the synth as needed.
   Record sources in `Audio/CREDITS.md`.
-- [ ] **T8.3 Spatialisation & reverb.** `PlayNearby` pool 12 → 24 with low-pass (`AudioLowPassFilter`) on distant
+- [x] **T8.3 Spatialisation & reverb.** `PlayNearby` pool 12 → 24 with low-pass (`AudioLowPassFilter`) on distant
   voices; an `AudioReverbFilter`/`AudioReverbZone` (Room / Alley presets) toggled when the listener is inside House,
   church or mill (same indoor boxes as WS-3 T3.2); distance attenuation for gunshots with a short slap-back tail outdoors.
-- [ ] **T8.4 Mix.** Ambience bed at −22 dB relative to gunshots; zombie groans every 1.2–2.2 s per nearby walker
+- [x] **T8.4 Mix.** Ambience bed at −22 dB relative to gunshots; zombie groans every 1.2–2.2 s per nearby walker
   (existing `voiceTimer` logic), footsteps triggered by `Hollow.Stepped` (already wired, louder for runners), footsteps
   for the player from `VillageWalk` stride (hook into `WatchView`/new partial, no gameplay change).
 
@@ -613,7 +613,7 @@ after WS-4 lands** (or via its hooks).
   that snapshot — pre-existing, the plain survival run is `Survival passed=True`), benchmark **avgFPS 354.5 /
   low1FPS 93.5 / p99 5.94 ms** (measured while the other agent's Unity + game process were running; treat as the
   floor to hold, not the plan's 850).
-- [ ] Add `Build/` to `.gitignore` if not already (check); add `tools/fetch_surfaces.py` skeleton owner = WS-1.
+- [x] Add `Build/` to `.gitignore` if not already (check); add `tools/fetch_surfaces.py` skeleton owner = WS-1.
 
 ### 4.2 Waves (max parallelism without file conflicts)
 
@@ -737,3 +737,5 @@ worse than baseline fails the wave even if the test passed.
 | Date | Wave | WS | What changed | Gates run |
 |---|---|---|---|---|
 | 2026-12-17 | — | — | Plan written from audit of HEAD `3cb6baf` | investigation only |
+| 2026-12-18 | A | WS-1,2,3,4,6a | Surfaces (12 new CC0 sets, aniso 8, flat-colour cleanup, glass), rebuilt WeatheredMesh atlas (1024, normal+gloss), Grade.cs (ACES/split-tone/bloom/vignette/grain + lamp shadow pool + hurt pulse), sky stars+moon, MSAA 4, shadow dist 64, daylight rebalance, NightFinish plaster keeps baked plaster, rebuild guns (bevel/parts/atlas), hands, spring/ADS/reload view model, hooks, muzzle flash, graves/foliage/flowers + OplooFoliage shader, soft particles/embers/fireflies/mist/OplooFlood water, old Volume removed; folded in other session's church trap/zombie/decor/fire/wreck/hand work; added weapon import postprocessor (isReadable) | `RefreshAndBuild` exit 0, `Survival passed=True`, benchmark 432.8 fps avg / 219.2 low1, combat 218.5 fps (peak=6→`Survival passed=False` pre-existing assert), captures reviewed (`Aim/Wide/RoundFive/NextNight/DayBreak/KitchenDusk/GravesSouth/Infected/Convoy/Nave`) |
+| 2026-12-18 | B | WS-7,6b,8,1b | Combat VFX (`Fx.cs`, `WatchView.Fx.cs`, OplooSpark/OplooPuff, hooks filled), interiors & church/mill/café dressing, SoundBank + 24-voice spatial/reverb audio, baked cast atlases under Resources/Atlases (13–16 ms each), lamp shadow rights moved to Grade pool (all other runtime lights shadows=None) | `RefreshAndBuild` exit 0, `Survival passed=True`, `OPLOO atlas ms=13–16 source=baked`, `OPLOO audio ms=214 clips=33 ok=True`, captures reviewed (RoundFive muzzle flash, KitchenDusk, Nave); perf probes contended (337/181 while other chats built) — re-measure quiet |

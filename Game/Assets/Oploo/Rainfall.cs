@@ -42,6 +42,8 @@ internal sealed class Rainfall
             l.range=range;
             l.color=colour;
             l.intensity=power;
+            // Only Grade's shadow pool enables shadows on the few lamps nearest the player.
+            l.shadows=LightShadows.None;
             lamps.Add(l);
         }
         for(int i=0;i<38;i++)
