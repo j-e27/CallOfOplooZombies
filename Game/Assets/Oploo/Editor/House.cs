@@ -197,6 +197,7 @@ public static partial class OplooBuild
             lamp.color=new Color(1,.73f,.46f);
             lamp.range=7;
             lamp.intensity=exterior?0:1.55f;
+            lamp.shadows=LightShadows.None;
             if(exterior)
             {
                 float inward=pos.x<9?1:-1;
@@ -311,6 +312,345 @@ public static partial class OplooBuild
                     LeafCard(flower,bloom,q*Vector3.right*.1f,q*Vector3.up*.1f,3,(Vector3.back+up*.4f).normalized);
                 }
             }
+        }
+        HouseDressing();
+    }
+
+    // ---------- WS-6b: ground-floor interior dressing (batched, no colliders) ----------
+
+    // A fitted run along a wall face from a to b (XZ only); `n` points into the room.
+    static void TrimRun(string mat,Vector3 a,Vector3 b,Vector3 n,float depth,float y0,float y1)
+    {
+        var d=b-a;
+        d.y=0;
+        float len=d.magnitude;
+        if(len<.001f || y1<=y0) return;
+        var dir=d/len;
+        Box(mat,new Vector3((a.x+b.x)*.5f,(y0+y1)*.5f,(a.z+b.z)*.5f)+n*(depth*.5f),dir*len,up*(y1-y0),n*depth);
+    }
+
+    // One pleated curtain panel hanging from yTop to yBot at a fixed z, facing +Z/-Z.
+    static void DetailCurtain(float x0,float x1,float z,float yTop,float yBot,string mat="Linen")
+    {
+        float span=x1-x0;
+        if(span<.06f) return;
+        int folds=Mathf.Max(2,Mathf.RoundToInt(span/.06f));
+        float w=span/folds;
+        for(int i=0;i<folds;i++)
+        {
+            float cx=x0+(i+.5f)*w;
+            float fold=(i%2==0?.022f:-.018f)*(.7f+.3f*Mathf.Sin(i*1.7f));
+            Box(mat,new Vector3(cx,(yTop+yBot)*.5f,z+fold),Vector3.right*w*.97f,up*(yTop-yBot),Vector3.forward*.032f);
+        }
+    }
+
+    // Framed painting hung flat on a wall; centre lies on the wall plane, n points into the room.
+    static void DetailPicture(Vector3 centre,Vector3 n,float w,float h,int variant,string frameMat="Timber")
+    {
+        n=n.normalized;
+        var r=Vector3.Cross(up,n);
+        string[] skies={"Pane","Linen","Board","Slate"};
+        string[] lands={"Hedge","Soil","Couch","MillGreen","Door"};
+        string[] accents={"Gold","Amber","MillRed","Ivory"};
+        float th=.05f, d=.045f;
+        Box(frameMat,centre+up*(h*.5f-th*.5f)+n*(d*.5f),r*w,up*th,n*d);
+        Box(frameMat,centre-up*(h*.5f-th*.5f)+n*(d*.5f),r*w,up*th,n*d);
+        Box(frameMat,centre+r*(w*.5f-th*.5f)+n*(d*.5f),r*th,up*(h-2*th),n*d);
+        Box(frameMat,centre-r*(w*.5f-th*.5f)+n*(d*.5f),r*th,up*(h-2*th),n*d);
+        float iw=w-2*th, ih=h-2*th;
+        Box("Ivory",centre+n*(d*.5f+.004f),r*(iw-.02f),up*(ih-.02f),n*.014f);
+        float cw=iw-.12f, ch=ih-.12f;
+        string sky=skies[variant%skies.Length];
+        string land=lands[(variant*3+1)%lands.Length];
+        string accent=accents[(variant*2+1)%accents.Length];
+        Box(sky,centre+n*(d*.5f+.016f),r*cw,up*ch,n*.012f);
+        Box(land,centre+n*(d*.5f+.026f)-up*(ch*.27f),r*cw,up*(ch*.46f),n*.012f);
+        Box(land,centre+n*(d*.5f+.038f)-r*(cw*.3f)-up*(ch*.10f),r*(cw*.36f),up*(ch*.22f),n*.008f);
+        Disc(centre+n*(d*.5f+.036f)+r*(cw*.22f)+up*(ch*.2f),n,Mathf.Min(cw,ch)*.13f,accent);
+        if(variant%3==0)
+            Box("Ink",centre+n*(d*.5f+.045f)+r*(cw*.1f)-up*(ch*.3f),r*(cw*.14f),up*(ch*.34f),n*.008f);
+    }
+
+    static void HouseDressing()
+    {
+        // Interior faces: living room x 9.41 / 19.01, z -27.295 / -15.075; kitchen x 19.29 / 27.22,
+        // z -22.105 / -13.775. Floor top 0.07, ceiling underside 3.02.
+        const float floor=0.07f, ceil=3.02f;
+        var X=Vector3.right; var Z=Vector3.forward;
+        void Skirt(Vector3 a,Vector3 b,Vector3 n)
+        {
+            TrimRun("Frame",a,b,n,.034f,floor,floor+.125f);
+            TrimRun("Frame",a,b,n,.05f,floor+.125f,floor+.152f);
+        }
+        void Wainscot(Vector3 a,Vector3 b,Vector3 n,float top)
+        {
+            TrimRun("Board",a,b,n,.026f,floor+.152f,top);
+            TrimRun("Oak",a,b,n,.05f,top,top+.05f);
+            TrimRun("Oak",a,b,n,.062f,top+.05f,top+.068f);
+            float len=(b-a).magnitude;
+            var dir=(b-a).normalized;
+            int bays=Mathf.Max(1,Mathf.RoundToInt(len/.52f));
+            for(int i=0;i<=bays;i++)
+            {
+                var p=a+dir*(len*i/bays);
+                if(i==0) p+=dir*.025f;
+                if(i==bays) p-=dir*.025f;
+                TrimRun("Oak",p-dir*.026f,p+dir*.026f,n,.042f,floor+.152f,top);
+            }
+        }
+
+        // --- skirting boards + painted plank wainscot -------------------------
+        // Living room, west wall (broken by the front door).
+        Skirt(new(9.41f,0,-27.295f),new(9.41f,0,-19.44f),X);
+        Wainscot(new(9.41f,0,-27.295f),new(9.41f,0,-19.44f),X,1.02f);
+        Skirt(new(9.41f,0,-18.1f),new(9.41f,0,-15.075f),X);
+        Wainscot(new(9.41f,0,-18.1f),new(9.41f,0,-15.075f),X,1.02f);
+        // South wall: skirting only (window sills sit low).
+        Skirt(new(9.41f,0,-27.295f),new(19.01f,0,-27.295f),Z);
+        // East wall, both sides of the passage to the kitchen.
+        Skirt(new(19.01f,0,-27.295f),new(19.01f,0,-19.75f),-X);
+        Wainscot(new(19.01f,0,-27.295f),new(19.01f,0,-19.75f),-X,1.02f);
+        Skirt(new(19.01f,0,-17.25f),new(19.01f,0,-15.075f),-X);
+        Wainscot(new(19.01f,0,-17.25f),new(19.01f,0,-15.075f),-X,1.02f);
+        // North wall.
+        Skirt(new(9.41f,0,-15.075f),new(19.01f,0,-15.075f),-Z);
+        Wainscot(new(9.41f,0,-15.075f),new(19.01f,0,-15.075f),-Z,1.02f);
+        // Kitchen: west wall either side of the passage, south wall under the windows,
+        // east wall below the breach sill.
+        Skirt(new(19.29f,0,-22.105f),new(19.29f,0,-19.75f),X);
+        Wainscot(new(19.29f,0,-22.105f),new(19.29f,0,-19.75f),X,.86f);
+        Skirt(new(19.29f,0,-17.25f),new(19.29f,0,-13.775f),X);
+        Wainscot(new(19.29f,0,-17.25f),new(19.29f,0,-13.775f),X,.86f);
+        Skirt(new(19.29f,0,-22.105f),new(27.22f,0,-22.105f),Z);
+        Wainscot(new(19.29f,0,-22.105f),new(27.22f,0,-22.105f),Z,.68f);
+        Skirt(new(27.22f,0,-22.105f),new(27.22f,0,-13.775f),-X);
+        Wainscot(new(27.22f,0,-22.105f),new(27.22f,0,-13.775f),-X,.80f);
+
+        // --- painted architraves around the two openings -----------------------
+        // Front door, living-room side (opening z -19.44..-18.1, head 2.64).
+        foreach(float z in new[]{-19.44f,-18.1f})
+        {
+            float off=z<-18.7f?-.05f:.05f;
+            Box("Frame",new(9.425f,(floor+2.64f)*.5f,z+off),X*.036f,up*(2.64f-floor),Z*.1f);
+        }
+        Box("Frame",new(9.43f,2.69f,-18.77f),X*.042f,up*.1f,Z*1.54f);
+        // Passage to the kitchen (opening z -19.75..-17.25), both faces.
+        foreach(float x in new[]{19.01f,19.29f})
+        {
+            float s=x<19.15f?-1f:1f;
+            foreach(float z in new[]{-19.75f,-17.25f})
+            {
+                float off=z<-18.5f?-.05f:.05f;
+                Box("Frame",new(x+s*.018f,(floor+2.64f)*.5f,z+off),X*.036f,up*(2.64f-floor),Z*.1f);
+            }
+            Box("Frame",new(x+s*.02f,2.69f,-18.5f),X*.042f,up*.1f,Z*2.7f);
+        }
+
+        // --- curtains on the south living-room windows -------------------------
+        void CurtainWindow(float xc,float leftWidth,float rightWidth)
+        {
+            const float z=-27.02f, rodY=2.72f, top=2.69f, bottom=.13f;
+            Box("Brass",new(xc,rodY,z),X*2.62f,up*.03f,Z*.03f);
+            foreach(float s in new[]{-1f,1f})
+            {
+                Box("Brass",new(xc+s*1.31f,rodY,z),X*.055f,up*.08f,Z*.08f);
+                Box("Brass",new(xc+s*1.02f,rodY-.005f,z-.12f),X*.034f,up*.034f,Z*.27f);
+                if(s<0f && leftWidth>.05f) DetailCurtain(xc-1.27f,xc-1.27f+leftWidth,z,top,bottom);
+                if(s>0f && rightWidth>.05f) DetailCurtain(xc+1.27f-rightWidth,xc+1.27f,z,top,bottom);
+            }
+        }
+        CurtainWindow(11.45f,.44f,.44f);
+        CurtainWindow(14.3f,.66f,.3f);
+        CurtainWindow(17.1f,.42f,.42f);
+        // Kitchen windows carry short draw-curtains.
+        void CafeCurtain(float xc,float lower)
+        {
+            const float z=-21.99f, rodY=2.05f;
+            Box("Brass",new(xc,rodY,z),X*2.32f,up*.026f,Z*.026f);
+            foreach(float s in new[]{-1f,1f})
+            {
+                Box("Brass",new(xc+s*1.16f,rodY,z),X*.05f,up*.07f,Z*.07f);
+                Box("Brass",new(xc+s*.98f,rodY,z-.11f),X*.03f,up*.03f,Z*.13f);
+            }
+            DetailCurtain(xc-1.12f,xc-.64f,z,rodY-.03f,1.12f);
+            DetailCurtain(xc+.64f,xc+1.12f,z,rodY-.03f,1.12f);
+            if(lower>.05f) DetailCurtain(xc-1.1f,xc+1.1f,z,rodY-.03f,1.12f+lower);
+        }
+        CafeCurtain(21.6f,0f);
+        CafeCurtain(24.7f,.38f);
+
+        // --- pictures, clock ------------------------------------------------
+        DetailPicture(new(9.41f,2.4f,-22.8f),X,1.05f,.72f,0,"Timber");
+        DetailPicture(new(9.41f,1.78f,-20.85f),X,.52f,.68f,3,"Oak");
+        DetailPicture(new(11.15f,1.82f,-15.075f),-Z,.78f,.6f,1,"Oak");
+        DetailPicture(new(11.9f,1.5f,-15.075f),-Z,.42f,.5f,2,"Timber");
+        DetailPicture(new(17.35f,1.82f,-15.075f),-Z,.58f,.76f,4,"Gold");
+        DetailPicture(new(19.01f,1.78f,-16.05f),-X,.72f,.92f,5,"Timber");
+        DetailPicture(new(19.01f,1.85f,-26.15f),-X,.6f,.78f,2,"Oak");
+        DetailPicture(new(12.88f,2.08f,-27.295f),Z,.5f,.68f,4,"Timber");
+        DetailPicture(new(15.72f,2.08f,-27.295f),Z,.5f,.68f,0,"Oak");
+        // Wall clock above the sideboard.
+        var clock=new Vector3(16.05f,2.38f,-15.075f);
+        Disc(clock-Z*.012f,-Z,.19f,"Timber");
+        Disc(clock-Z*.02f,-Z,.162f,"Ivory");
+        Box("Ink",clock-Z*.03f+up*.055f,X*.018f,up*.115f,Z*.012f);
+        Box("Ink",clock-Z*.03f+X*.045f,X*.1f,up*.018f,Z*.012f);
+        Box("Brass",clock-Z*.034f,X*.03f,up*.03f,Z*.018f);
+
+        // --- wall switches + coat pegs by the front door -----------------------
+        foreach(var spot in new[]{new Vector3(9.41f,1.25f,-17.9f),new Vector3(19.01f,1.25f,-16.95f)})
+        {
+            var n=spot.x<10?X:-X;
+            Box("Ivory",spot+n*.016f,X*.032f,up*.09f,Z*.09f);
+            Box("Ink",spot+n*.038f,X*.016f,up*.038f,Z*.022f);
+        }
+        // Peg rail (z -17.0..-16.25) with coat, scarf and hat.
+        Box("Timber",new(9.44f,1.68f,-16.62f),X*.036f,up*.13f,Z*.86f);
+        foreach(float z in new[]{-16.95f,-16.72f,-16.5f,-16.28f})
+        {
+            Box("Brass",new(9.48f,1.70f,z),X*.085f,up*.032f,Z*.032f);
+            Box("Brass",new(9.515f,1.72f,z),X*.04f,up*.05f,Z*.05f);
+        }
+        Box("SlateTrim",new(9.55f,1.22f,-16.72f),X*.1f,up*.88f,Z*.4f);
+        Box("SlateTrim",new(9.57f,1.62f,-16.72f),X*.13f,up*.14f,Z*.26f);
+        Box("SlateTrim",new(9.55f,1.36f,-16.5f),X*.11f,up*.56f,Z*.1f);
+        Box("Rug",new(9.5f,1.3f,-16.32f),X*.05f,up*.76f,Z*.085f);
+        Box("Rug",new(9.5f,.86f,-16.32f),X*.055f,up*.12f,Z*.09f);
+        Octagon("Ink",new(9.56f,1.735f,-16.28f),.145f,.13f,.024f);
+        Octagon("Ink",new(9.56f,1.759f,-16.28f),.088f,.078f,.085f);
+
+        // --- doormat + kitchen runner -----------------------------------------
+        Box("Graphite",new(10.15f,floor+.008f,-18.77f),X*.96f,up*.012f,Z*.66f);
+        Box("Timber",new(10.15f,floor+.014f,-18.77f),X*.82f,up*.014f,Z*.52f);
+        Box("Rug",new(23f,floor+.008f,-15.19f),X*2.9f,up*.012f,Z*.56f);
+        foreach(float t in new[]{-.2f,.2f})
+            Box("Linen",new(23f,floor+.013f,-15.19f),X*2.6f,up*.004f,Z*.07f);
+        Box("Linen",new(23f,floor+.013f,-15.19f),X*.07f,up*.004f,Z*.56f);
+
+        // --- sideboard top (y 0.85) ------------------------------------------
+        Box("Brass",new(14.2f,.862f,-15.58f),X*1.1f,up*.018f,Z*.38f);
+        foreach(float x in new[]{13.2f,15.25f})
+        {
+            Octagon("Brass",new(x,.85f,-15.6f),.062f,.03f,.03f);
+            Octagon("Brass",new(x,.88f,-15.6f),.03f,.055f,.025f);
+            Octagon("Ivory",new(x,.905f,-15.6f),.026f,.026f,.13f);
+            Octagon("Amber",new(x,1.035f,-15.6f),.017f,.007f,.05f);
+        }
+        Octagon("Sill",new(14.05f,.872f,-15.57f),.09f,.14f,.085f);
+        foreach(var f in new[]{new Vector3(14.0f,.937f,-15.6f),new Vector3(14.1f,.937f,-15.53f),new Vector3(14.03f,.937f,-15.48f)})
+            Crown(f,.05f,"MillRed");
+        for(int i=0;i<3;i++)
+        {
+            float h=.032f+.012f*(i%2);
+            Box(i==1?"Door":"Linen",new(13.55f,.85f+h*.5f,-15.55f-i*.012f),X*.24f,up*h,Z*.17f);
+        }
+        // A free-standing photograph frame.
+        Box("Timber",new(14.62f,.872f+.095f,-15.66f),X*.022f,up*.19f,Z*.165f);
+        Box("Ivory",new(14.635f,.872f+.1f,-15.66f),X*.012f,up*.15f,Z*.125f);
+        Box("Pane",new(14.642f,.872f+.108f,-15.66f),X*.008f,up*.1f,Z*.08f);
+
+        // --- kitchen worktop clutter (top y 1.085) -----------------------------
+        const float top=1.085f;
+        // Kettle on the left run.
+        Octagon("Graphite",new(20.35f,top,-14.15f),.135f,.085f,.17f);
+        Octagon("Bronze",new(20.35f,top+.17f,-14.15f),.088f,.05f,.03f);
+        Octagon("Brass",new(20.35f,top+.2f,-14.15f),.028f,.02f,.028f);
+        Beam("Graphite",new(20.46f,top+.08f,-14.15f),new(20.6f,top+.21f,-14.15f),Z,.06f,.06f);
+        Box("Ink",new(20.35f,top+.27f,-14.15f),X*.19f,up*.03f,Z*.036f);
+        foreach(float s in new[]{-1f,1f})
+            Box("Ink",new(20.35f+s*.085f,top+.215f,-14.15f),X*.03f,up*.1f,Z*.03f);
+        // Bread bin, tea caddy.
+        Box("Board",new(20.95f,top+.12f,-14.08f),X*.4f,up*.24f,Z*.27f);
+        Box("Oak",new(20.95f,top+.25f,-14.08f),X*.42f,up*.036f,Z*.29f);
+        Box("Brass",new(20.95f,top+.282f,-14.08f),X*.15f,up*.028f,Z*.032f);
+        Octagon("MillRed",new(21.18f,top,-14.56f),.062f,.056f,.135f);
+        Octagon("Graphite",new(21.18f,top+.135f,-14.56f),.06f,.058f,.022f);
+        // Jars on the back of the right run.
+        float[] jarH={.19f,.155f,.21f,.17f};
+        for(int i=0;i<4;i++)
+        {
+            float x=23.02f+i*.205f;
+            Octagon("Glass",new(x,top,-13.925f),.064f,.06f,jarH[i]);
+            Octagon(i%2==0?"Sill":"Brass",new(x,top+jarH[i],-13.925f),.06f,.056f,.024f);
+        }
+        // Two bottles, a leaning board, a utensil crock, plates and a fruit bowl.
+        foreach(var b in new[]{new Vector3(23.86f,top,-14.02f),new Vector3(23.98f,top,-14.1f)})
+        {
+            Octagon("MillGreen",b,.038f,.033f,.25f);
+            Octagon("MillGreen",b+up*.25f,.018f,.015f,.085f);
+            Octagon("Ink",b+up*.335f,.017f,.016f,.02f);
+        }
+        Box("Oak",new(24.2f,top+.18f,-13.835f),X*.3f,up*.36f,Z*.032f);
+        Box("Oak",new(24.2f,top+.18f,-13.812f),X*.3f,up*.03f,Z*.02f);
+        Octagon("Sill",new(24.6f,top,-13.94f),.078f,.07f,.16f);
+        foreach(float t in new[]{-.03f,.01f,.045f})
+            Beam("Timber",new(24.6f+t,top+.12f,-13.94f),new(24.6f+t*2.4f,top+.34f,-13.9f+t),Z,.022f,.022f);
+        for(int i=0;i<4;i++)
+            Octagon(i%2==0?"Ivory":"Sill",new(25.02f,top+i*.024f,-14.16f),.115f,.1f,.022f);
+        Octagon("Oak",new(25.5f,top,-14.12f),.085f,.17f,.085f);
+        Crown(new(25.43f,top+.105f,-14.15f),.052f,"MillRed");
+        Crown(new(25.57f,top+.105f,-14.1f),.05f,"Leaf");
+        Crown(new(25.5f,top+.115f,-14.2f),.048f,"Amber");
+        // Mug, tea towel over the counter edge.
+        Octagon("Ivory",new(22.84f,top,-14.3f),.05f,.044f,.095f);
+        Box("Ivory",new(22.9f,top+.045f,-14.3f),X*.045f,up*.055f,Z*.018f);
+        Box("Linen",new(22.98f,top-.195f,-14.752f),X*.18f,up*.4f,Z*.022f);
+        Box("Rug",new(22.98f,top-.14f,-14.766f),X*.18f,up*.27f,Z*.01f);
+        // Pan and pot left of the hob on the island.
+        Octagon("Ink",new(22.12f,top,-16.12f),.155f,.175f,.045f);
+        Beam("Ink",new(22.12f,top+.036f,-15.97f),new(22.12f,top+.05f,-15.6f),up,.05f,.022f);
+        Octagon("Graphite",new(22.72f,top,-16.44f),.1f,.1f,.14f);
+        Octagon("Sill",new(22.72f,top+.14f,-16.44f),.105f,.06f,.028f);
+        Octagon("Brass",new(22.72f,top+.168f,-16.44f),.022f,.018f,.026f);
+        // Tiled stone splashback, utensil rail and hanging ladle/spatula.
+        Box("Sill",new(23.25f,top+.265f,-13.784f),X*6.56f,up*.53f,Z*.02f);
+        Box("Graphite",new(23.2f,1.4f,-13.762f),X*1.1f,up*.022f,Z*.024f);
+        foreach(float x in new[]{22.88f,23.52f})
+            Box("Graphite",new(x,1.39f,-13.755f),X*.02f,up*.055f,Z*.02f);
+        Beam("Graphite",new(22.88f,1.36f,-13.755f),new(22.88f,1.2f,-13.755f),Z,.014f,.014f);
+        Crown(new(22.88f,1.175f,-13.755f),.048f,"Graphite");
+        Beam("Timber",new(23.52f,1.36f,-13.755f),new(23.52f,1.2f,-13.755f),Z,.022f,.014f);
+        Box("Timber",new(23.52f,1.15f,-13.755f),X*.078f,up*.11f,Z*.012f);
+        // Cabinet seams and a recessed kick on the base units.
+        Box("Ink",new(23.25f,.06f,-14.715f),X*6.58f,up*.07f,Z*.03f);
+        foreach(float x in new[]{20.6f,21.3f,22.0f,22.7f,23.4f,24.1f,24.8f,25.5f,26.2f})
+            Box("Ink",new(x,.55f,-14.702f),X*.012f,up*.86f,Z*.014f);
+
+        // --- wall plate-rack on the kitchen's west wall (z -17.1..-15.3) ------
+        Box("Oak",new(19.425f,1.6f,-16.2f),X*.27f,up*.04f,Z*1.8f);
+        foreach(float z in new[]{-16.95f,-16.2f,-15.45f})
+        {
+            Box("Timber",new(19.355f,1.51f,z),X*.13f,up*.15f,Z*.042f);
+            Beam("Timber",new(19.31f,1.43f,z),new(19.5f,1.58f,z),Z,.038f,.038f);
+        }
+        Box("Oak",new(19.51f,1.655f,-16.2f),X*.02f,up*.05f,Z*1.8f);
+        for(int i=0;i<5;i++)
+        {
+            float z=-17.0f+i*.225f;
+            Disc(new Vector3(19.335f,1.72f,z),X,.102f,i%2==0?"Ivory":"Sill");
+            Disc(new Vector3(19.342f,1.72f,z),X,.06f,"Pane");
+        }
+        foreach(var c in new[]{new Vector3(19.43f,1.62f,-15.62f),new Vector3(19.47f,1.62f,-15.48f),new Vector3(19.42f,1.62f,-15.36f)})
+        {
+            Octagon("Ivory",c,.046f,.042f,.09f);
+            Box("Ivory",c+X*.055f+up*.05f,X*.042f,up*.05f,Z*.016f);
+        }
+        Octagon("Sill",new(19.42f,1.62f,-15.78f),.095f,.065f,.05f);
+        Octagon("Sill",new(19.42f,1.67f,-15.78f),.075f,.055f,.04f);
+        // Lower shelf with copper pan, casserole and a storage jar.
+        Box("Oak",new(19.415f,1.18f,-16.2f),X*.25f,up*.035f,Z*1.5f);
+        Octagon("Copper",new(19.42f,1.198f,-16.66f),.115f,.12f,.13f);
+        Beam("Copper",new(19.42f,1.26f,-16.54f),new(19.42f,1.27f,-16.28f),up,.03f,.022f);
+        Octagon("Sill",new(19.42f,1.198f,-16.28f),.1f,.1f,.11f);
+        Octagon("Sill",new(19.42f,1.308f,-16.28f),.103f,.06f,.026f);
+        Octagon("Glass",new(19.42f,1.198f,-15.84f),.064f,.06f,.19f);
+        Octagon("Sill",new(19.42f,1.388f,-15.84f),.06f,.056f,.024f);
+
+        // --- ceiling roses on the two warm pendants ---------------------------
+        foreach(var p in new[]{new Vector3(14f,2.41f,-20f),new Vector3(23f,2.41f,-18.5f)})
+        {
+            Octagon("Ivory",new(p.x,ceil-.02f,p.z),.075f,.095f,.018f);
+            Octagon("Amber",new(p.x,p.y-.045f,p.z),.046f,.04f,.06f);
         }
     }
 }

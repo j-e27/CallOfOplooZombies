@@ -22,6 +22,11 @@ public static partial class OplooBuild
             ['O']="020628688682602002",['P']="000868866404",['R']="000868866404 4480",
             ['S']="86682806246482602002",['T']="0888 4840",['U']="080220608288",
             ['V']="084088",['3']="086886644464826000",['8']="24648668280624648260200224",
+            ['B']="000868868564046483826000",['F']="000888 0464",['G']="86682806022060828444",
+            ['M']="0008438880",['W']="0820456088",['Y']="084488 4440",['Z']="08880080",
+            ['0']="020628688682602002",['1']="4840 2648 2060",['2']="06286886840080",
+            ['4']="6860 680383",['5']="880808040464648282606000",['6']="682806000220608284662604",
+            ['7']="088820",['9']="2868868226000204266684",
             ['.']="0010",['\'']="4826"};
         // The camera faces -n, so its screen right is the inverse of the mesh width axis.
         var horizontal=Vector3.Cross(n,up);
@@ -232,6 +237,32 @@ public static partial class OplooBuild
                 Octagon("Bronze",basePoint-up*2.08f*r,r*1.03f,r,.11f*r);
                 Octagon("Graphite",basePoint-up*2.19f*r,r*.12f,r*.12f,.82f*r);
             }
+        }
+        // WS-6b: striped canvas awning over the central three bays (the old town hall trades as a
+        // koffiehuis) with its name picked out on the valance and iron arms on the piers.
+        {
+            const float width=4.2f, attachY=3.86f, frontY=3.06f, attachZ=.42f, frontZ=2.08f;
+            const int stripes=12;
+            float sw=width/stripes;
+            var canvasSlope=up*(frontY-attachY)+n*(frontZ-attachZ);
+            var mid=c+up*((attachY+frontY)*.5f)+n*((attachZ+frontZ)*.5f);
+            var face=Vector3.Cross(x,canvasSlope.normalized).normalized;
+            for(int i=0;i<stripes;i++)
+            {
+                float dx=(i+.5f)*sw-width*.5f;
+                string mat=i%2==0?"Rug":"Ivory";
+                Box(mat,mid+x*dx,x*sw,canvasSlope,face*.018f);
+                Box(mat,c+up*(frontY-.13f)+n*frontZ+x*dx,x*sw,up*.32f,n*.016f);
+            }
+            Box("Graphite",c+up*attachY+n*(attachZ+.02f),x*(width+.16f),up*.09f,n*.07f);
+            Box("Graphite",c+up*(frontY-.31f)+n*frontZ,x*(width+.06f),up*.045f,n*.05f);
+            foreach(float s in new[]{-1f,1f})
+            {
+                float dx=s*(width*.5f-.06f);
+                Beam("Graphite",c+x*dx+up*2.74f+n*.48f,c+x*dx+up*(frontY-.02f)+n*frontZ,x,.045f,.045f);
+                Box("Graphite",c+x*dx+up*2.72f+n*.5f,x*.05f,up*.26f,n*.05f);
+            }
+            Lettering("KOFFIE",c+up*(frontY-.14f)+n*(frontZ+.022f),n,.15f,0,"Ink");
         }
     }
 

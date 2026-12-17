@@ -58,6 +58,7 @@ public sealed partial class WatchView
             l.transform.SetParent(root,false);
             l.transform.position=point;
             l.range=range;l.color=color;l.intensity=intensity;
+            l.shadows=LightShadows.None;
         }
         foreach(float side in new[]{-1f,1f})
             Glow(NightWatch.ChurchPoint(29,1.96f,side*2.14f),6,4,new Color(1,.41f,.12f));
