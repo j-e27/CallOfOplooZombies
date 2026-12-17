@@ -51,19 +51,7 @@ internal sealed class NightFinish
             var evening=new Material(day);
             ColorUtility.TryParseHtmlString("#"+hex,out Color tint);
             evening.color=tint;
-            if(renderer.name=="Render")
-            {
-                evening.mainTexture=Plaster();
-                evening.mainTextureScale=new Vector2(.51f,2/3.12f);
-                // Horizontal faces only sample limewash, keeping skirting off ceilings.
-                var mesh=renderer.GetComponent<MeshFilter>().mesh;
-                var uv=mesh.uv;
-                var normals=mesh.normals;
-                for(int i=0;i<uv.Length;i++)
-                    if(Mathf.Abs(normals[i].y)>.6f)
-                        uv[i].y=.68f+Mathf.Repeat(uv[i].y*.21f,.31f);
-                mesh.uv=uv;
-            }
+            // Render keeps the baked plaster set (WS-1 SurfaceBake) at dusk; only the tint changes.
             finishes.Add((renderer,day,evening));
         }
     }

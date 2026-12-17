@@ -141,7 +141,11 @@ public static partial class OplooBuild
                     Block("Limestone",p+up*1.68f,new(.6f,.13f,.6f));
                 }
                 else Box("Graphite",p+up*.69f,axis*.048f,up*1.38f,n*.05f);
-                if(i%5==1) Crown(p+up*.17f,.31f,"Hedge");
+                if(i%5==1)
+                {
+                    Crown(p+up*.17f,.31f,"Hedge");
+                    CrownCards("OplooFoliageHedge",p+up*.17f,.31f,i*11+3,1,1);
+                }
             }
         }
         Fence(65,141,65,157);
@@ -158,7 +162,13 @@ public static partial class OplooBuild
             Block("Limestone",p+up*.87f,new(.18f,1.41f,.21f));
             Block("Limestone",p+up*1.19f,new(.18f,.18f,.83f));
             Barrier(root,"Cross",p+up*.62f,new(1.48f,1.24f,.84f),Quaternion.identity);
+            // Raised grave mound with grass and moss around the cross foot.
+            Mound("Soil",p+up*.38f+Vector3.left*.62f,.62f,.34f,.16f,10,3);
             Crown(p+up*.3f+Vector3.right*.75f,.39f,"Leaf");
+            CrownCards("OplooFoliageGrass",p+up*.52f+Vector3.left*.62f,.3f,i*17+5,2,2);
+            CrownCards("OplooFoliageHedge",p+up*.3f+Vector3.right*.75f,.39f,i*13+1,1,1);
+            Mound("Moss",p+up*.39f+Vector3.right*.62f,.22f,.16f,.07f,8,2);
+            Mound("Moss",p+up*.39f+Vector3.forward*.4f,.16f,.15f,.06f,8,2);
         }
     }
 }
