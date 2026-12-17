@@ -200,7 +200,7 @@ internal sealed class Hollow
         float down=Mathf.SmoothStep(0,1,e.fall/.52f);
         float sink=Mathf.SmoothStep(0,1,(e.fall-1.25f)/.75f);
         int side=slot%2==0?1:-1;
-        body.position=e.position+Vector3.up*((.033f+.029f*run)*Mathf.Abs(sway)-.054f*stumble-.225f*vault-rise*1.8f+.17f*down-.57f*sink);
+        body.position=e.PoseOrigin+Vector3.up*((.033f+.029f*run)*Mathf.Abs(sway)-.054f*stumble-.225f*vault-rise*1.8f+.17f*down-.57f*sink);
         body.rotation=Quaternion.LookRotation(e.heading)*Quaternion.Euler(-96*down,0,side*14*down);
         spine.localRotation=Quaternion.Euler(12+11*run+19*stumble+37*vault+4*limp+reach*6-flinch*29-13*wind+18*strike,
             -sway*10+side*(wind*24-strike*28),4*sway+3*limp+side*(10*stumble+14*vault)+side*flinch*14);

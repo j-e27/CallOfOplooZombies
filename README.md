@@ -8,15 +8,22 @@ Run `python survey.py` from the repository root to regenerate the map from the s
 
 Survival cuts a 110 m stretch of Grotestraat and shifts the northern district 11 m west to line up the road. Concrete cordons, fencing and warning lamps narrow the routes. Sandbags hold back floodwater at the windmill. The map stitches two survey strips together for survival. Free exploration keeps the original village layout.
 
-The first wave starts immediately at night. Daylight fades in over the first 0.65 seconds of each five-second break. All actions remain available. The next tally blinks three times and night returns over the first three seconds of the next wave. Damage interrupts recovery. After four seconds without a hit, regeneration restores a full health bar in 1.5 seconds or less. The full bar holds for a second and fades over 0.75 seconds.
+The first wave starts immediately at night. Daylight fades in over the first 0.65 seconds of each ten-second break. All actions remain available. The next tally blinks three times and night returns over the first three seconds of the next wave. The next round opens ten seconds after the last zombie falls, and its first arrival waits two seconds more, as in Black Ops II. Damage interrupts recovery. After 2.4 seconds without a hit, regeneration restores 100 health a second. The full bar holds for a second and fades over 0.75 seconds.
 
 | Machine | Location | Points | Run-long effect |
 |---|---|---:|---|
-| Oploo Oranje | Garden | 500 | 20% faster sprint |
-| Molen Mout | Windmill approach | 750 | Half reload time |
-| Matthias Mint | Church forecourt | 1,100 | Recovery begins after two seconds |
+| Oploo Oranje | Garden | 2,000 | 20% faster sprint |
+| Molen Mout | Windmill approach | 3,000 | Half reload time |
+| Matthias Mint | Church forecourt | 1,100 | Recovery begins after 1.2 seconds |
+| Double Tap II | Garden, east of Oranje | 2,000 | Double bullet damage, 33% faster fire |
+| Deadshot | Living room, beside the red cabinet | 1,500 | Double headshot damage |
+| Pack-a-Punch | De Korenbloem, with the generator running | 5,000 | Upgrades the weapon in hand; 2,000 re-packs an attachment |
 
-Walk over a glowing zombie drop within 18 seconds to collect it. Insta-Kill lasts 25 seconds and Double Points lasts 30 seconds. Nuke clears active zombies and grants 400 points. Max Ammo refills both slots.
+Zombies follow the Black Ops II curve: 150 health on round 1, +100 a round to 950 on round 9, then ×1.1 a round (1,045 on round 10, 2,710 on round 20). Health never changes with the squad size, only the round total does. Solo totals run 6, 8, 13, 18, 24, 27, 28, 28, 29 through round 9 and follow the BO2 round formula from round 10 (33 on round 10, 60 on round 20); two, three and four players send more per round (240 on round 20 for four). At most 24 walkers are on the map at once and the rest wait in reserve, feeding in as the herd thins, so a lone survivor lets the player breathe. Spawns come every 2 seconds on round 1 and tighten by 5% a round to an 0.08 second floor on round 64. A swipe always deals 50, so 150 health is three hits and 250 is five.
+
+Every bullet weapon deals a flat base damage that never scales with the round. It drops off between 8 and 28 metres and a headshot multiplies it by class: M1911 Classic ×2, MP5 Tactical ×4, Remington 870 ×0 (no headshot bonus, four pellets of 310 at the muzzle), AK-74 Rifle ×5, RPD Light Machine ×4, M9 Service Pistol ×3, .44 Magnum ×4, MP40 Classic ×3, AN-94 Rifle ×5, M16A1 Rifle ×5, AA-12 Auto Shotgun ×0 (four pellets), DSR-50 Sniper ×8. The knife deals 150 and one-shots a round-1 walker. Pack-a-Punch replaces the numbers (M1911 Classic becomes Mustang & Sally, twin grenade launchers with a 2.2 metre splash), tops the magazine and refills the reserve. Double Tap II doubles bullet damage and fires a third faster but never doubles explosives; Deadshot doubles headshot damage.
+
+Walk over a glowing zombie drop within 26.5 seconds to collect it; it blinks for the last eleven and a half. A drop is armed when earned points pass 2,500 in solo, and every arm raises the next threshold by a 2,000 increment that grows 14%; each kill also carries a 3% random chance. At most four drops a round, only on ground you can walk to, and the four kinds cycle before any repeats. Insta-Kill lasts 30 seconds and Double Points lasts 30 seconds. Nuke clears active zombies and grants 400 points. Max Ammo refills both slots.
 
 The title screen shows a live walker outside Sint Matthias. The infected share an articulated rig with three outfits, glowing eyes and different strides. Rounds 1 and 2 have walkers only. The runner share grows by nine percentage points per round from round 3, rounded to whole zombies and capped at a target of 80%. A stumble briefly slows pursuit.
 
@@ -32,7 +39,7 @@ For side-by-side builds set OPLOO_BUILD_DIR to the absolute path of Build/Surviv
 
 Windows starts in borderless fullscreen at desktop resolution. **F11** switches between fullscreen and a resizable window.
 
-During survival, tap **V** for melee. Rebind it under **Settings → Survival**. A swing hits one nearby zombie and has a 0.52 second cooldown. Regular kills earn 80 points, headshots deal double damage and earn 110 on a kill, and melee kills earn 130. Double Points doubles each payout. Nonlethal hits earn 10.
+During survival, tap **V** for melee. Rebind it under **Settings → Survival**. A swing hits one nearby zombie and has a 0.52 second cooldown; the knife deals 150. Regular kills earn 60 points, headshot kills earn 100, melee kills earn 130 and explosive kills earn 50, exactly as in Black Ops II. Double Points doubles each payout. Nonlethal hits earn 10.
 
 Hold **right mouse** for ADS in survival and release to return to the normal view. Under **K → Look**, drag the single sensitivity slider for both horizontal and vertical movement. The slider saves on release. The zoom blends both axes to the selected weapon's ADS percentage. Weapon names appear for 2.5 seconds on switch, including the fade. The skull in the pause menu shows kills this run.
 
@@ -46,13 +53,13 @@ Approach a station and look at it. Rebind **F** under Settings → Survival → 
 
 * Tap **B** at the front door or garden gate to fit up to three boards per entrance. Each board earns 10 points and delays incoming zombies for 1.6 seconds.
 * Press **F** once at either entrance to spend 750 points on the Grotestraat loop. Both exits open permanently for this run and barricades are removed. Follow the street south and turn east to reach the rear gate.
-* The red cabinet in the living room costs 400 points and raises current and maximum health to 150.
+* The red cabinet in the living room is Juggernog: 2,500 points raises current and maximum health to 250.
 * After opening Grotestraat, press **M** to locate the southern checkpoint. Press **F** at the striped barrier to spend 1,000 points. Follow the amber lamps southwest and enter De Korenbloem through the green frame at ground level.
-* Press **F** at the switch inside. Power lights the route and raises the field kit bonus to 200 maximum health. Existing field kit owners receive the extra 50 health immediately. Power and unlocks reset on retry.
+* Press **F** at the switch inside. Power lights the route and starts the Pack-a-Punch machine on the mill floor, where 5,000 points upgrades the weapon in hand and 2,000 re-packs an attachment. Power and unlocks reset on retry.
 
 * Once Grotestraat opens, press **F** at the northern gate for 1,500 points. Follow the road past the wrecks to Sint Matthias. The tower gallery stairs are on the right as you enter. Zombies can climb them too.
-* Keep left of the altar to reach the rear gate. Press **F** to open the direct graveyard shortcut for 350 points, or go around the fence to the free north and south openings.
-* With power on, press **F** at the Sanctuary in the northeast corner of the graveyard. For 300 points it restores full health once when you would otherwise die.
+* Keep left of the altar to reach the rear gate. Press **F** to open the direct graveyard shortcut for 750 points, or go around the fence to the free north and south openings.
+* With power on, press **F** at the Sanctuary in the northeast corner of the graveyard. For 500 points it restores full health once when you would otherwise die.
 
 The church interior, gallery, graveyard layout and mill utility room are fictional. De Oude Heerlijkheid and Watermolen remain exploration destinations. The crypt and tunnel are deferred.
 
@@ -62,11 +69,23 @@ Press **F** at a glowing silhouette. The first purchase fills your second slot. 
 
 | Weapon | Location | Points | Action | ADS |
 |---|---|---:|---|---:|
-| OP-12 | Equipped at spawn | Free | Tap | 78% |
-| Spark S24 | House living room, kitchen partition | 500 | Rapid, hold | 72% |
-| Cinder C8 | De Korenbloem, above the workbench | 900 | Heavy, tap | 65% |
-| Vespers V15 | Sint Matthias, left wall past the tower | 1,200 | Medium, tap | 55% |
-| Eclipse X30 | Random box only | — | Rapid, hold | 62% |
+| M1911 Classic | Equipped at spawn | Free | Tap | 78% |
+| MP5 Tactical | House living room, kitchen partition | 1,000 | Rapid, hold | 72% |
+| Remington 870 | De Korenbloem, above the workbench | 1,500 | Heavy, tap | 65% |
+| AK-74 Rifle | Sint Matthias, left wall past the tower | 1,200 | Medium, tap | 55% |
+| RPD Light Machine | Random box only | — | Rapid, hold | 62% |
+| M9 Service Pistol | Random box only | — | Service pistol, tap | 78% |
+| .44 Magnum | Random box only | — | .44 revolver, tap | 72% |
+| MP40 Classic | Random box only | — | SMG, hold | 74% |
+| AN-94 Rifle | Random box only | — | Rifle, tap | 55% |
+| M16A1 Rifle | Random box only | — | Rifle, tap | 52% |
+| AA-12 Auto Shotgun | Random box only | — | Auto shotgun, tap | 66% |
+| DSR-50 Sniper | Random box only | — | Bolt sniper, tap | 32% |
+
+The box roll now draws from eleven candidates (the three wall guns, the LMG and seven box-only pieces):
+M9 Service Pistol 110→60 ×3 head, 9 rounds · .44 Magnum 450→120 ×4, 6 · MP40 Classic 85→50 ×3, 32 · AN-94 Rifle 120→75 ×5, 30 ·
+M16A1 Rifle 170→100 ×5, 20 · AA-12 Auto Shotgun four pellets of 150→20 (no headshot bonus), 12 · DSR-50 Sniper 800→200 ×8, 5 ·
+RPD Light Machine 150→70 ×4, 30. Packed versions of all twelve follow the same class rules as the original five. The meshes are modelled in [tools/make_guns.py](tools/make_guns.py) and exported from Blender to `Assets/Resources/Weapons/*.obj`; rerun `blender --background --python tools/make_guns.py` after editing the parts.
 
 Follow the blue beam or the **?** on the map. You can look up to 85 degrees above the horizon. The brass-trimmed weapon box starts beside the north garden hedge and moves after 3–5 rolls when another location is unlocked. Possible stops include Grotestraat, the graveyard and De Korenbloem. Press **F** to spend 950 points on a random weapon you don't carry. Press **F** again within ten seconds of the reveal to take it. Passing costs the same.
 

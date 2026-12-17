@@ -3,17 +3,58 @@ using UnityEngine;
 public sealed partial class WatchView
 {
     readonly Transform[] lids=new Transform[4],reveals=new Transform[4];
-    readonly GameObject[] skins=new GameObject[5];
-    readonly AudioClip[] voices=new AudioClip[5];
-    readonly GameObject[,] previews=new GameObject[4,5];
+    readonly GameObject[] skins=new GameObject[NightWatch.Catalogue.Length];
+    readonly AudioClip[] voices=new AudioClip[NightWatch.Catalogue.Length];
+    readonly Vector3[] muzzles=new Vector3[NightWatch.Catalogue.Length];
+    readonly GameObject[,] previews=new GameObject[4,NightWatch.Catalogue.Length];
     readonly int[] displayed=new int[4];
     int gearIndex;
+    static bool loggedAxis;
+    // The OBJ files carry the muzzle on +Z and up on +Y (make_guns.py). Unity's OBJ import
+    // mirrors X only and keeps +Z, so the model's forward already matches the camera's
+    // forward: no rotation here. (Turning the models 180 degrees pointed every gun at the
+    // player, with the muzzle flash behind the camera.)
+    static readonly Quaternion GunMount=Quaternion.identity;
     static Transform Group(Transform parent,string name,Vector3 position)
     {
         var t=new GameObject(name).transform;
         t.SetParent(parent,false);
         t.localPosition=position;
         return t;
+    }
+
+    // Loads Resources/Weapons/<key>.obj, a mesh with four material slots (metal,
+    // wood, accent, glow), and dresses it with the view's own materials.
+    Transform Mount(Transform parent,string key,Material[] palette,out Vector3 muzzle)
+    {
+        var root=Group(parent,key,Vector3.zero);
+        muzzle=new Vector3(0,.03f,.30f);
+        var asset=Resources.Load<GameObject>("Weapons/"+key);
+        if(asset==null) return root;
+        var model=Object.Instantiate(asset,root,false);
+        model.name=key;
+        model.transform.localPosition=new Vector3(0,-.004f,.07f);
+        model.transform.localRotation=GunMount;
+        model.transform.localScale=Vector3.one*.88f;
+        foreach(var filter in model.GetComponentsInChildren<MeshFilter>(true))
+        {
+            var painter=filter.GetComponent<MeshRenderer>();
+            if(painter==null) continue;
+            painter.sharedMaterials=palette;
+            painter.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+            painter.receiveShadows=false;
+            var mesh=filter.sharedMesh;
+            if(mesh==null) continue;
+            var box=mesh.bounds;
+            if(!loggedAxis && key=="op12")
+            {
+                loggedAxis=true;
+                Debug.Log($"Weapon axis {key}: bounds min={box.min} max={box.max}");
+            }
+            var tip=new Vector3(box.center.x,box.max.y,box.max.z+.03f);
+            muzzle=model.transform.localPosition+model.transform.localRotation*Vector3.Scale(model.transform.localScale,tip);
+        }
+        return root;
     }
 
     void BuildGear(Material iron,Material wood,Material brass,Material[] light)
@@ -24,46 +65,14 @@ public sealed partial class WatchView
         timber.mainTextureScale=new Vector2(1.7f,.18f);
         var patina=WeatheredMesh.Finish(iron,new[]{"565B63","242731","985A37","AF906A","46576E"},.45f);
         voices[0]=zap;
-        for(int i=1;i<5;i++)
+        for(int i=0;i<NightWatch.Catalogue.Length;i++)
         {
             var item=NightWatch.Catalogue[i];
-            voices[i]=Tone(item.Name,new[]{0,325,76,185,470}[i],item.Interval+.1f,.42f);
-            var t=Group(blaster,item.Name,Vector3.zero);
-            skins[i]=t.gameObject;
-            skins[i].SetActive(false);
-            float length=new[]{0,.39f,.53f,.62f,.48f}[i];
-            float width=i==2?.145f:.105f;
-            var shell=new WeatheredMesh{rotation=Quaternion.Euler(90,0,0),roundness=i==2?.82f:.38f};
-            float r=width*.5f;
-            shell.Loft(0,Vector3.zero,20,new(-.198f,0,0,0),new(-.198f,r*.7f,.036f,0),
-                new(-.176f,r,.052f,0),new(-.1f,r,.052f,0),new(.02f,r*.85f,.048f,0),
-                new(length-.18f,r,.049f,0),new(length-.135f,r*.8f,.039f,0),new(length-.135f,0,0,0));
-            for(int j=0;j<4;j++)
-            {
-                float a=-.164f+.018f*j;
-                shell.Loft(j==0?3:1,Vector3.zero,16,new(a,r,.052f,0),new(a+.002f,r+.004f,.056f,0),
-                    new(a+.009f,r+.004f,.056f,0),new(a+.011f,r,.052f,0));
-            }
-            t.gameObject.AddComponent<MeshFilter>().sharedMesh=shell.FinishMesh(item.Name);
-            t.gameObject.AddComponent<MeshRenderer>().sharedMaterials=new[]{patina,patina};
-            for(int side=-1;side<=1;side+=2)
-            {
-                Shape(t,"Enamel",new(side*width*.5f,0,.03f),new(.016f,.085f,.31f),i==3?wood:brass);
-                Shape(t,"Charge",new(side*.039f,.059f,-.066f),new(.014f,.011f,.127f),light[i]);
-                for(int j=0;j<i+2;j++)
-                    Shape(t,"Fin",new(side*width*.48f,.025f,.047f+j*.047f),new(.031f,.072f,.025f),iron)
-                        .localRotation=Quaternion.Euler(22,0,0);
-            }
-            if(i==2 || i==4)
-            {
-                for(int j=0;j<12;j++)
-                {
-                    float a=j*Mathf.PI/6;
-                    Shape(t,"Flux",new(.09f*Mathf.Cos(a),.09f*Mathf.Sin(a)-.039f,.19f),
-                        new(.025f,.052f,.05f),j%3==0?light[i]:iron).localRotation=Quaternion.Euler(0,0,j*30);
-                }
-            }
-            Shape(t,"Indicator",new(0,.013f,-.202f),new(.044f,.009f,.009f),light[i]);
+            if(i>0)
+                voices[i]=Tone(item.Name,new[]{0,325,76,185,470,235,150,262,196,392,110,494}[i],item.Interval+.1f,.42f);
+            var accent=i==0?light[0]:light[1+(i-1)%(light.Length-1)];
+            skins[i]=Mount(blaster,item.Key,new[]{patina,wood,brass,accent},out muzzles[i]).gameObject;
+            if(i>0) skins[i].SetActive(false);
         }
         for(int i=0;i<3;i++)
         {
@@ -142,6 +151,7 @@ public sealed partial class WatchView
     void DrawGear(NightWatch state)
     {
         int selected=System.Array.IndexOf(NightWatch.Catalogue,state.Current);
+        flash.transform.localPosition=muzzles[selected];
         if(gearIndex!=selected)
         {
             if(gearIndex!=0) skins[gearIndex].SetActive(false);
@@ -162,7 +172,7 @@ public sealed partial class WatchView
             if(open==0) continue;
             prize.localPosition=Vector3.up*(.45f*open+.04f*Mathf.Sin(left*5));
             prize.localRotation=Quaternion.Euler(-9,90+32*Mathf.Sin(left*1.8f),14);
-            int next=left>10?1+(int)(left*12)%4:System.Array.IndexOf(NightWatch.Catalogue,state.Offer);
+            int next=left>10?1+(int)(left*12)%(NightWatch.Catalogue.Length-1):System.Array.IndexOf(NightWatch.Catalogue,state.Offer);
             if(displayed[i]==next) continue;
             if(displayed[i]!=0) previews[i,displayed[i]].SetActive(false);
             previews[i,next].SetActive(true);

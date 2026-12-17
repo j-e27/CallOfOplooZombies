@@ -42,6 +42,7 @@ public sealed partial class WatchView
         label.characterSize=.031f;
         label.color=new Color(1,.81f,.46f);
         label.text="DE KORENBLOEM   >";
+        Drape(label);
         var panel=new GameObject("Mill generator").transform;
         panel.SetParent(root,false);
         panel.SetPositionAndRotation(NightWatch.Sites[(int)NightWatch.Site.Power],NightWatch.MillRotation);
@@ -147,7 +148,7 @@ public partial class VillageWalk
         Shot("MillApproach",-71,-12);
         if(!Route(Local(-5),Local(0),Local(1.45f))) return false;
         Shot("Generator",-71);
-        if(!UseHere(NightWatch.Site.Power) || !watch.Powered || watch.MaxHealth!=200 ||
+        if(!UseHere(NightWatch.Site.Power) || !watch.Powered || watch.MaxHealth!=NightWatch.FieldKitHealth ||
             UseHere(NightWatch.Site.Power)) return false;
         Shot("Online",-71);
         Shot("PowerMap",-71,0,true);
@@ -180,6 +181,70 @@ public partial class VillageWalk
                 body.enabled=true;
             }
             Vector3 N(float x,float z=0)=>NightWatch.ChurchPoint(x,0,z);
+            Vector3 P(float x,float y,float z)=>NightWatch.ChurchPoint(x,y,z);
+            Vector2 Rel(Vector3 p){var d=p-NightWatch.ChurchOrigin;return new(Vector3.Dot(d,NightWatch.Nave),Vector3.Dot(d,NightWatch.Aisle));}
+            bool escape=VerifyChurchEscape();
+            // The reported trap: walk up the nave, step to the right under the choir stair and the
+            // controller jams between the low soffit and the floor. Every approach must end free
+            // and able to walk back out through the east door.
+            bool VerifyChurchEscape()
+            {
+                int pockets=ChurchAudit.Pockets();
+                bool Free()
+                {
+                    var origin=transform.position;
+                    float best=0;
+                    for(int i=0;i<8;i++)
+                    {
+                        body.enabled=false;transform.SetPositionAndRotation(origin,Quaternion.identity);body.enabled=true;
+                        var dir=Quaternion.Euler(0,i*45,0)*Vector3.forward;
+                        for(int f=0;f<24;f++) Walk(dir,true,TickTime);
+                        best=Mathf.Max(best,(transform.position-origin).magnitude);
+                    }
+                    body.enabled=false;transform.SetPositionAndRotation(origin,Quaternion.identity);body.enabled=true;
+                    return best>.5f;
+                }
+                bool OutRight()=>Route(N(27.65f),N(27.65f,-4.2f),N(31.1f,-3.2f),N(31.3f,2.42f),N(36.8f,2.38f));
+                bool Home()=>transform.position.y>3f?Route(P(-.5f,5.46f,-1.79f),P(10,0,-1.79f)):Route(N(10));
+                bool Excur(string name,params Vector3[] pts)
+                {
+                    Place(N(10)+Vector3.up*.12f);
+                    bool went=Route(pts);
+                    bool pass=went?Home() && OutRight():Free();
+                    if(!pass) Debug.Log($"Escape {name} failed went={went} at={transform.position}");
+                    return pass;
+                }
+                bool ok=pockets==0;
+                ok &= Excur("right side",N(10),N(10,-3f),N(9.1f,-1.79f),N(8,-1.7f),N(5.5f,-1.8f),N(2,-1.8f));
+                ok &= Excur("right aisle",N(10),N(10,-4.2f),N(4,-4.2f),N(3.6f,-1.9f));
+                ok &= Excur("tower foot",N(10),N(6,-1f),N(2.2f,-1.6f),N(.2f,-2.2f));
+                ok &= Excur("loft south",P(10,0,-1.79f),P(-.5f,5.46f,-1.79f),P(-1.2f,5.46f,2.0f));
+                ok &= Excur("loft north",P(10,0,-1.79f),P(-.5f,5.46f,-1.79f),P(-1.2f,5.46f,-2.2f));
+                int skipped=0,wedged=0;
+                for(int trial=0;trial<48;trial++)
+                {
+                    Place(N(10)+Vector3.up*.12f);
+                    var rng=new System.Random(trial*7+3);
+                    float heading=rng.Next(4)*90;
+                    for(int leg=0;leg<6;leg++)
+                    {
+                        var dir=Quaternion.Euler(0,heading,0)*Vector3.forward;
+                        for(int f=rng.Next(10,90);f>0;f--) Walk(dir,rng.Next(2)==0,TickTime);
+                        heading+=rng.Next(-2,3)*45;
+                    }
+                    var at=transform.position;
+                    var rel=Rel(at);
+                    if(at.y>1.5f || rel.x<.8f || rel.x>33.5f || Mathf.Abs(rel.y)>4.6f){skipped++;continue;}
+                    if(!(Route(N(10)) || Free()))
+                    {
+                        wedged++;
+                        Debug.Log($"Escape fuzz trial={trial} at=({rel.x:F2},{at.y:F2},{rel.y:F2})");
+                    }
+                }
+                ok &= wedged==0;
+                Debug.Log($"Church escape={ok} pockets={pockets} fuzz skipped={skipped} wedged={wedged}");
+                return ok;
+            }
             Place(new(1,.12f,-15));
             for(int i=0;i<38;i++) Walk(Vector3.forward,true,TickTime);
             int start=watch.Points;
@@ -225,7 +290,7 @@ public partial class VillageWalk
             bool sideStop=transform.position.z<36.55f && transform.position.z>36.1f;
             Debug.Log($"Grave beds={blocked}/35 west={stopped} south={sideStop}");
             yard &= blocked==35 && stopped && sideStop;
-            Place(N(10,-1.79f)+Vector3.up*.12f);
+            Place(P(10,0,-1.79f)+Vector3.up*.12f);
             var loft=NightWatch.ChurchPoint(-.5f,5.46f,-1.79f);
             bool stairs=Route(loft);
             Shot("Loft",69,18);
@@ -235,10 +300,11 @@ public partial class VillageWalk
                 watch.Tick(TickTime,loft,Vector3.forward,false);
             Debug.Log($"North road={road} nave={nave} exit={exit} gate={gate} yard={yard} ward={ward} free={free} stairs={stairs} pursuit={walker.position}");
             bool followed=walker.position.y>=5.2f;
-            for(int i=0;i<3200 && !watch.Finished && watch.Ward;i++)
+            // BO2 Quick Revive: three rescues, one spent per lethal hit.
+            for(int i=0;i<3200 && !watch.Finished && watch.Revives>2;i++)
                 watch.Tick(TickTime,loft,Vector3.forward,false);
-            Debug.Log($"Sanctuary consumed={!watch.Ward} restored={watch.Health}");
-            return !watch.Ward && watch.Health==watch.MaxHealth && road && nave && exit && gate && yard && ward && free && stairs && followed;
+            Debug.Log($"Quick Revive charges={watch.Revives} restored={watch.Health}");
+            return watch.Revives==2 && watch.Health==watch.MaxHealth && road && nave && exit && gate && yard && ward && free && stairs && followed && escape;
         }
     }
 }

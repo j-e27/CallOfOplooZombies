@@ -35,7 +35,7 @@ public sealed partial class WatchView
     Vector3 lastPosition;
     float movement,phase;
     float previousHurt;
-    public Vector3 DoorVisitor { get; private set; }
+    readonly PorchDoor porch;
 
     static Transform Shape(Transform parent,string name,Vector3 position,Vector3 size,Material mat,PrimitiveType type=PrimitiveType.Cube)
     {
@@ -82,6 +82,7 @@ public sealed partial class WatchView
             if(lit){m.EnableKeyword("_EMISSION");m.SetColor("_EmissionColor",colour*2);m.color=colour*3;}
             return m;
         }
+        porch=Object.FindAnyObjectByType<PorchDoor>();
         actor=player.transform;
         boots=Paint("252633");
 
@@ -119,26 +120,15 @@ public sealed partial class WatchView
             Shape(player.limbs[i],"Shoe",new(0,-.755f,.05f),new(.215f,.16f,.34f),boots);
             Shape(player.limbs[i+2],"Glove",new(0,-.54f,0),new(.168f,.187f,.18f),boots);
         }
-        // Thin boundary lines leave the village visible beyond the two entrances.
-        GameObject Edge(Vector3 pos,Vector3 size)
-        {
-            var edge=Shape(root,"Ward",pos,size,amber);
-            edge.gameObject.layer=3;
-            var wall=edge.gameObject.AddComponent<BoxCollider>();
-            wall.size=new(1,120,1);
-            return edge.gameObject;
-        }
-        exits[0]=Edge(new(8.64f,.17f,-18.77f),new(.08f,.04f,1.54f));
-        exits[1]=Edge(new(39.47f,.15f,-28.1f),new(2.35f,.04f,.09f));
         BuildMill(Paint("403C36"),Paint("D0B06C"),Paint("62FFE3",true),amber);
         Cordons(Paint("827D72"),Paint("333942"),Paint("FF6620",true),Paint("928465"),Paint("345566"));
         BuildChurch(Paint("342C29"),Paint("AD8550"),amber,Paint("74FFE4",true));
         BuildSites(Paint("6C4126"),Paint("203933"),Paint("A52F21"),Paint("EFD8A4",true),amber);
-        BuildRewards(Paint("19242A"),Paint("CBFFE1",true),new[]{Paint("EF5621"),Paint("D19D41"),Paint("20806B")});
+        BuildRewards(Paint("19242A"),Paint("CBFFE1",true),Paint("CDA866"),new[]{Paint("EF5621"),Paint("D19D41"),Paint("20806B"),
+            Paint("FF9B3C",true),Paint("7CFF9B",true)});
         blaster=new GameObject("Starter").transform;
         blaster.SetParent(player.view.transform,false);
         blaster.localScale=Vector3.one*.36f;
-        DressStarter(blaster,source);
         slash=new GameObject("Melee").transform;
         slash.SetParent(player.view.transform,false);
         slash.gameObject.SetActive(false);
@@ -153,60 +143,6 @@ public sealed partial class WatchView
         Hide();
     }
 
-    // One decorative first-person mesh. The camera animation is shared across poses.
-    static void DressStarter(Transform root,Material source)
-    {
-        var finish=WeatheredMesh.Finish(source,new[]{"34363B","25262A","101216","858384",
-            "4F5053","28282B","15181D","695042","AD7658","925D45","BE8869","935E49",
-            "724833","5E3C30","B69C7A","373430"},.35f,.29f);
-        var m=new WeatheredMesh{roundness=.43f};
-        void Form(int tile,Vector3 c,float x,float y,float z)
-        {
-            m.Loft(tile,c,16,new(-y,0,0,0),new(-y,x*.9f,z*.95f,0),new(-y*.8f,x,z,0),
-                new(y*.7f,x,z,0),new(y*.95f,x*.94f,z*.98f,0),new(y,x*.77f,z*.95f,0),new(y,0,0,0));
-        }
-        m.rotation=Quaternion.Euler(90,0,0);
-        Form(1,new(0,.044f,.017f),.034f,.156f,.026f);
-        Form(0,new(0,.03f,-.025f),.035f,.184f,.036f);
-        Form(4,new(0,-.153f,-.024f),.033f,.003f,.032f);
-        Form(2,new(0,-.158f,-.022f),.016f,.002f,.029f);
-        Form(1,new(0,-.169f,-.003f),.012f,.014f,.018f);
-        for(int s=-1;s<=1;s+=2)
-        {
-            Form(1,new(s*.017f,-.119f,-.064f),.011f,.019f,.007f);
-            Form(3,new(s*.033f,.031f,-.048f),.0014f,.164f,.0013f);
-            for(int i=0;i<8;i++)
-                Form(2,new(s*.035f,-.113f+i*.006f,-.021f),.001f,.0016f,.016f);
-        }
-        Form(1,new(0,.195f,-.064f),.004f,.012f,.007f);
-        m.rotation=Quaternion.Euler(-14,0,0);
-        Form(6,new(0,-.11f,-.086f),.033f,.085f,.052f);
-        m.roundness=1;
-        m.rotation=Quaternion.identity;
-        m.Oval(2,new(0,.027f,-.162f),.006f,.006f,.003f);
-        for(int s=-1;s<=1;s+=2)
-        {
-            m.pivot=s>0?new(.026f,-.108f,-.147f):new(-.049f,-.124f,-.093f);
-            m.rotation=Quaternion.Euler(53,0,s>0?24:-37);
-            m.Loft(s==1?8:9,Vector3.zero,20,new(-.39f,0,0,0),new(-.38f,.087f,.076f,0),
-                new(-.22f,.073f,.067f,0),new(-.09f,.056f,.048f,0),new(-.04f,.052f,.047f,0),new(0,.05f,.046f,0),new(.035f,0,0,0));
-            m.rotation=Quaternion.Euler(15,0,-s*12);
-            m.Oval(s==1?8:9,new(-s*.012f,.016f,.018f),.056f,.074f,.064f,0,24);
-            m.rotation=Quaternion.identity;
-            if(s>0)
-            {
-                m.Oval(8,new(-.028f,.039f,-.007f),.048f,.041f,.058f,12,24);
-                m.Oval(8,new(-.066f,.047f,.045f),.019f,.022f,.064f,0,16);
-            }
-            else m.Oval(9,new(-.01f,.051f,.029f),.018f,.024f,.068f,0,16);
-            for(int i=0;i<4;i++)
-                m.Oval(i%2==0?8:11,new(-s*.007f,.03f-.023f*i,.064f),.037f,.014f,.044f,0,12);
-        }
-        root.gameObject.AddComponent<MeshFilter>().sharedMesh=m.FinishMesh("Oploo starter");
-        var renderer=root.gameObject.AddComponent<MeshRenderer>();
-        renderer.sharedMaterials=new[]{finish,finish};
-        renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
-    }
 
     Hollow portrait;
     readonly NightWatch.Walker visitor=new(){slot=1};
@@ -233,6 +169,7 @@ public sealed partial class WatchView
     public void Hide()
     {
         if(portrait!=null) portrait.body.gameObject.SetActive(false);
+        porch.SetAccess(false,false);
         root.gameObject.SetActive(false);
         blaster.gameObject.SetActive(false);
         slash.gameObject.SetActive(false);
@@ -253,8 +190,6 @@ public sealed partial class WatchView
         }
         DrawSites(state);
         DrawRewards(state);
-        var door=new Vector3(9.16f,0,-19.51f);
-        DoorVisitor=Vector3.zero;
         NightWatch.Walker closest=null;
         float closestSq=121;
         for(int i=0;i<state.Enemies.Count;i++)
@@ -266,7 +201,6 @@ public sealed partial class WatchView
             if(sq<closestSq && e.age>.65f){closestSq=sq;closest=e;}
             if(cast[i].Stepped && sq<100)
                 PlayNearby(scuff,e.position,.23f,.84f+.055f*(e.slot%6));
-            if((e.position-door).sqrMagnitude<8) DoorVisitor=e.position;
         }
         int used=state.Enemies.Count;
         for(int i=0;i<state.Fallen.Count;i++)
@@ -294,7 +228,7 @@ public sealed partial class WatchView
             voiceTimer=1.65f+.22f*(closest.slot%5);
         }
         shots=state.Shots;
-        float kick=Mathf.Clamp01(state.Cooldown/state.Current.Interval);
+        float kick=Mathf.Clamp01(state.Cooldown/state.FireDelay);
         float dip=Mathf.Sin(Mathf.PI*state.Reload/state.ReloadDuration);
         float distance=Vector3.Distance(lastPosition,actor.position);
         lastPosition=actor.position;

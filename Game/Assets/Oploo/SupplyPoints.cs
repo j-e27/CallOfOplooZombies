@@ -2,23 +2,27 @@ using UnityEngine;
 
 public sealed partial class NightWatch
 {
-    public enum Site { Porch, Gate, Cabinet, Mill, Power, Church, Shortcut, Shrine, HouseWall, MillWall, ChoirWall, GardenBox, GraveBox, StreetBox, MillBox, Oranje, Mout, Mint, None }
+    public enum Site { Porch, Gate, Cabinet, Mill, Power, Church, Shortcut, Shrine, HouseWall, MillWall, ChoirWall, GardenBox, GraveBox, StreetBox, MillBox, Oranje, Mout, Mint, DoubleTap, Deadshot, Pack, None }
     public static readonly Vector3 SurveyChurch=new(29.9f,0,143.02f);
     public static readonly Vector3 ChurchOrigin=SurveyChurch+CompactVillage.Shift;
     public static readonly Vector3 Nave=new Vector3(.936f,0,.352f).normalized;
     public static readonly Vector3 Aisle=Vector3.Cross(Nave,Vector3.up);
     public static Vector3 ChurchPoint(float x,float y,float z)=>ChurchOrigin+x*Nave+y*Vector3.up+z*Aisle;
-    public const int ChurchCost=1500,ShortcutCost=350,ShrineCost=300;
-    public bool ChurchOpen {get;private set;}
+    // BO2 prices: doors and debris 750 to 3000, Quick Revive 500 solo.
+    public const int ChurchCost=1500,ShortcutCost=750,ShrineCost=500,ReviveCharges=3;
+        // BO2 solo Quick Revive: 500 points buys three self revives; buy again once spent.
+    public int Revives {get;private set;}
+    public bool Ward=>Revives>0;
     public bool ShortcutOpen {get;private set;}
-    public bool Ward {get;private set;}
+    public bool ChurchOpen {get;private set;}
     public static readonly Vector3[] Sites={
         new(9.43f,1.35f,-18.77f),new(39.4f,1.35f,-27.48f),
-        new(16.85f,1.52f,-15.24f),new(1,1.25f,-37.15f),MillPoint(0,1.35f,3.2f),
+        new(22.1f,1.26f,-22.9f),new(1,1.25f,-37.15f),MillPoint(0,1.35f,3.2f),
         new(1,1.3f,-12.85f),new(54,1.25f,48.5f),new(73.9f,1.25f,56.4f),
         new(18.86f,1.55f,-22.9f),MillPoint(3.43f,1.56f,0),ChurchPoint(6,1.38f,4.78f),
         new(35.6f,1.18f,-16),new(74.3f,1.18f,43),new(6.6f,1.18f,-13.6f),new(-24,1.18f,-49),
-        new(34,1.26f,-14.5f),new(-32,1.26f,-49.5f),new(11,1.26f,61.75f)
+        new(34,1.26f,-14.5f),new(-32,1.26f,-49.5f),new(11,1.26f,61.75f),
+        new(38.2f,1.26f,-14.5f),new(20,1.26f,-15.24f),MillPoint(0,1.35f,-.9f)
     };
     public static readonly Quaternion MillRotation=Quaternion.Euler(0,-71,0);
     public static Vector3 MillPoint(float x,float y,float z)
@@ -26,7 +30,7 @@ public sealed partial class NightWatch
     public const int MillCost=1000;
     public bool MillOpen {get;private set;}
     public bool Powered {get;private set;}
-    public const int StreetCost=750, CabinetCost=400;
+    public const int StreetCost=750, CabinetCost=2500, FieldKitHealth=250;
     public bool StreetOpen {get;private set;}
     public int MaxHealth {get;private set;}
     public string Message {get;private set;}
@@ -42,9 +46,10 @@ public sealed partial class NightWatch
     {
         StreetOpen=MillOpen=Powered=false;
         paths.SetMill(false);
-        ChurchOpen=ShortcutOpen=Ward=false;
+        ChurchOpen=ShortcutOpen=false;
+        Revives=0;
         paths.SetNorth(false,false);
-        MaxHealth=100;
+        MaxHealth=PlayerHealth;
         ReloadDuration=ReloadTime;
         elapsed=repairAt=MessageLeft=0;
         Message="";
@@ -72,6 +77,7 @@ public sealed partial class NightWatch
             if(i==(int)Site.MillWall && !MillOpen || (i==(int)Site.ChoirWall || i==(int)Site.GraveBox) && !ChurchOpen) continue;
             if(i>=(int)Site.GardenBox && i<=(int)Site.MillBox && i!=(int)ActiveBox) continue;
             if(i==(int)Site.Mout && !MillOpen || i==(int)Site.Mint && !ChurchOpen) continue;
+            if(i==(int)Site.Pack && !Powered) continue;
             var d=Sites[i]-eye;
             if(d.sqrMagnitude>6.76f || Vector3.Dot(direction,d.normalized)<.48f) continue;
             if(!Physics.Linecast(eye,Sites[i],1)) return (Site)i;
@@ -90,7 +96,8 @@ public sealed partial class NightWatch
     {
         if(Finished || site==Site.None || Nearby(player,direction)!=site) return false;
         if(repair && site!=Site.Porch && site!=Site.Gate) return false;
-        if(site>=Site.Oranje) return BuyPerk(site);
+        if(site==Site.Pack) return BuyPack();
+        if(site>=Site.Oranje && site<=Site.Deadshot) return BuyPerk(site);
         if(site>=Site.HouseWall) return BuyGear(site);
         int cost;
         switch(site)
@@ -102,7 +109,7 @@ public sealed partial class NightWatch
                     if(boards[i]>=3 || elapsed<repairAt) return false;
                     if(boards[i]++==0) brokenAt[i]=0;
                     repairAt=elapsed+.55f;
-                    Points+=10;
+                    Earn(10);
                     return Notify("Board fitted   +10",true);
                 }
                 cost=StreetCost;
@@ -114,7 +121,6 @@ public sealed partial class NightWatch
                 cost=ShortcutCost;
                 break;
             case Site.Shrine:
-                if(!Powered) return Notify("Restore power at De Korenbloem");
                 if(Ward) return false;
                 cost=ShrineCost;
                 break;
@@ -124,10 +130,9 @@ public sealed partial class NightWatch
             case Site.Power:
                 if(Powered) return false;
                 Powered=true;
-                if(MaxHealth>100){MaxHealth=200;Health+=50;}
-                return Notify("Power restored   /   Upgrades online",true);
+                return Notify("Power restored   /   Pack-a-Punch online",true);
             case Site.Cabinet:
-                if(MaxHealth>100) return false;
+                if(MaxHealth>PlayerHealth) return false;
                 cost=CabinetCost;
                 break;
             default:return false;
@@ -143,8 +148,8 @@ public sealed partial class NightWatch
         }
         if(site==Site.Shrine)
         {
-            Ward=true;
-            return Notify("Sanctuary   /   One rescue ready",true);
+            Revives=ReviveCharges;
+            return Notify("Quick Revive   /   Three rescues ready",true);
         }
         if(site==Site.Mill)
         {
@@ -154,8 +159,8 @@ public sealed partial class NightWatch
         }
         if(site==Site.Cabinet)
         {
-            Health=MaxHealth=Powered?200:150;
-            return Notify($"Field kit   /   {MaxHealth} health",true);
+            Health=MaxHealth=FieldKitHealth;
+            return Notify("Juggernog   /   250 health",true);
         }
         boards[0]=boards[1]=0;
         StreetOpen=true;

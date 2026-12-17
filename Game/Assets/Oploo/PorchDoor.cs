@@ -4,8 +4,22 @@ using UnityEngine;
 public sealed class PorchDoor : MonoBehaviour
 {
     VillageWalk walker;
+    bool survival,unlocked;
     void Start() => walker=FindAnyObjectByType<VillageWalk>();
-    void Update() => Swing(walker.DoorApproach(),Time.deltaTime);
+    void Update()
+    {
+        if(!survival) Swing(walker.transform.position,Time.deltaTime);
+    }
+
+    // The top half stays clear for infected vaults during survival.
+    public void SetAccess(bool inSurvival,bool paid)
+    {
+        if(survival==inSurvival && unlocked==paid) return;
+        survival=inSurvival;
+        unlocked=paid;
+        transform.localScale=new Vector3(1,survival?.43f:1,1);
+        transform.localRotation=Quaternion.Euler(0,unlocked?-100:0,0);
+    }
 
     public void Swing(Vector3 position,float dt)
     {

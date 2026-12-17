@@ -19,12 +19,6 @@ public partial class VillageWalk
     }
     const float TickTime=1f/60;
 
-    public Vector3 DoorApproach()
-    {
-        if(mode==Mode.Survive && watchView.DoorVisitor!=Vector3.zero) return watchView.DoorVisitor;
-        return transform.position;
-    }
-
     void Switch(Mode destination)
     {
         map.Show(false);
@@ -201,12 +195,16 @@ public partial class VillageWalk
                 Fill(right-58,h-85,108*(1-watch.Reload/watch.ReloadDuration),3,Mist);
             }
             if(watch.NameTime>0)
-                Caption(right-92,h-61,200,28,watch.Current.Name,16,new Color(Mist.r,Mist.g,Mist.b,Mathf.Clamp01(watch.NameTime/.75f)),true);
+            {
+                float fade=Mathf.Clamp01(watch.NameTime/.75f);
+                var plate=watch.Packed?new Color(Gold.r,Gold.g,Gold.b,fade):new Color(Mist.r,Mist.g,Mist.b,fade);
+                Caption(right-92,h-61,200,28,watch.Packed?watch.Current.Packed:watch.Current.Name,16,plate,true);
+            }
             SupplyHud(w,h);
             float opacity=watch.HealthAlpha;
             if(opacity>0)
             {
-                var bar=watch.Health<=40?Ember:Mist;
+                var bar=watch.Health<=watch.MaxHealth/4?Ember:Mist;
                 bar.a*=opacity;
                 Fill(w*.055f,h-38,110,4,new Color(Ink.r,Ink.g,Ink.b,Ink.a*opacity));
                 Fill(w*.055f,h-38,110f*watch.Health/watch.MaxHealth,4,bar);
@@ -271,14 +269,15 @@ public partial class VillageWalk
         supply.Reset();
         for(int i=0;i<900 && (supply.Enemies.Count==0 || supply.Enemies[0].swing==0);i++)
             supply.Tick(TickTime,start,Vector3.forward,false);
-        bool dodge=supply.Enemies.Count>0 && supply.Enemies[0].swing>0 && supply.Health==100;
+        bool dodge=supply.Enemies.Count>0 && supply.Enemies[0].swing>0 && supply.Health==NightWatch.PlayerHealth;
         for(int i=0;i<30;i++) supply.Tick(TickTime,start+Vector3.right*3,Vector3.forward,false);
-        dodge &= supply.Health==100;
+        dodge &= supply.Health==NightWatch.PlayerHealth;
         Debug.Log($"Dodge test passed={dodge}");
         startingRound=5;
         Switch(Mode.Survive);
-        for(int i=0;i<5;i++) watch.Tick(TickTime,start,Vector3.forward,false);
-        bool custom=payouts && watch.Timer==0 && watch.State==NightWatch.Phase.Wave && watch.Enemies.Count>0 && dodge && ammoOk && watch.Round==5 && watch.Remaining==12 && watch.Health==100;
+        // Round 5 opens after BO2's two second round-start delay.
+        for(int i=0;i<130;i++) watch.Tick(TickTime,start,Vector3.forward,false);
+        bool custom=payouts && watch.Timer==0 && watch.State==NightWatch.Phase.Wave && watch.Enemies.Count>0 && dodge && ammoOk && watch.Round==5 && watch.Remaining==NightWatch.SquadTotal(5,1) && watch.Health==NightWatch.PlayerHealth;
         foreach(var item in NightWatch.Catalogue)
             custom &= item.LookScale(0)==1 && item.LookScale(.5f)<1 && item.LookScale(.5f)>item.LookScale(1) && item.LookScale(1)>0;
         Debug.Log($"Immediate start and ADS scales={custom}");
@@ -326,14 +325,14 @@ public partial class VillageWalk
         for(int i=0;i<400 && transform.position.x<39.47f;i++) Walk(Vector3.right,true,TickTime);
         for(int i=0;i<210;i++) Walk(Vector3.back,false,TickTime);
         var gate=transform.position;
-        bool ok=custom && street.x>8.6f && street.x<9.3f && gate.z> -28.1f && gate.z< -27;
+        bool ok=custom && street.x>9.43f && street.x<9.98f && gate.z> -27.48f && gate.z< -26.9f;
         Debug.Log($"Survival boundaries street={street} gate={gate} passed={ok}");
         Switch(Mode.Survive);
         watch.Reset(5);
         bool hurdle=false,window=false,landed=false,close=false;
         int fast=0;
         var observer=new Vector3(23,.08f,-20.4f);
-        for(int frame=0;frame<650 && !watch.Finished;frame++)
+        for(int frame=0;frame<800 && !watch.Finished;frame++)
         {
             watch.Tick(TickTime,observer,Vector3.forward,false);
             fast=0;
@@ -369,7 +368,7 @@ public partial class VillageWalk
             if(close && fast>0) break;
         }
         Debug.Log($"Garden vault={hurdle} window={window} landed={landed} pursuit={close} runners={fast}");
-        ok &= NightWatch.VerifyRunners() && hurdle && window && landed && close && fast>0;
+        ok &= NightWatch.VerifyScaling() && NightWatch.VerifyRunners() && hurdle && window && landed && close && fast>0;
         Switch(Mode.Survive);
         if(menuPreview && System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-oplooCombatPerf")>=0)
         {
@@ -428,7 +427,6 @@ public partial class VillageWalk
             if(tick==285)
             {
                 watchView.Draw(watch);
-                FindAnyObjectByType<PorchDoor>().Swing(DoorApproach(),.5f);
                 LateUpdate();
                 if(SystemInfo.graphicsDeviceType!=UnityEngine.Rendering.GraphicsDeviceType.Null)
                 {
@@ -446,7 +444,12 @@ public partial class VillageWalk
         ok &= watch.State==NightWatch.Phase.Lost;
         Debug.Log($"Loss test {watch.State} ticks={tick}");
         Switch(Mode.Survive);
-        ok &= watch.Health==100 && watch.Enemies.Count==0 && watch.Round==1;
+        ok &= watch.Health==NightWatch.PlayerHealth && watch.Enemies.Count==0 && watch.Round==1;
+        // BO2 balance: the starting pistol cannot clear Round 5, so the milestone run
+        // is played with the loadout a real player would have bought by then.
+        watch.SimulateLoadout(NightWatch.Catalogue[3],true,true,true);
+        int fiveRounds=0;
+        for(int round=1;round<6;round++) fiveRounds+=NightWatch.SquadTotal(round,1);
         bool dayChecked=false,nightChecked=false,dawnMid=false,duskMid=false;
         int dawnTicks=0,duskTicks=0;
         float furthest=0;
@@ -459,13 +462,14 @@ public partial class VillageWalk
             float best=55;
             foreach(var e in watch.Enemies)
             {
-                Vector3 p=e.position+Vector3.up*1.55f;
+                Vector3 p=e.PoseOrigin+Vector3.up*1.55f;
                 if(e.age<.65f || (p-eye).magnitude>=best || Physics.Linecast(eye,p,1)) continue;
                 aim=(p-eye).normalized;
                 best=(p-eye).magnitude;
             }
             watch.Tick(TickTime,transform.position,aim,aim!=Vector3.zero);
             if(tick%30==0) watchView.Draw(watch);
+            ok &= watch.Enemies.Count<=NightWatch.ActiveCap;
             FadeRoundLight(TickTime);
             if(!dayChecked && !sunset) dawnTicks++;
             if(dayChecked && !nightChecked && sunset) duskTicks++;
@@ -488,7 +492,7 @@ public partial class VillageWalk
                 else dayChecked=true;
                 yaw=oldYaw;pitch=oldPitch;
             }
-            if(menuPreview && watch.Round==5 && watch.State==NightWatch.Phase.Wave && watch.Ammo==7 && watch.Hit>0)
+            if(menuPreview && watch.Round==5 && watch.State==NightWatch.Phase.Wave && watch.Ammo<watch.Capacity && watch.Hit>0)
             {
                 watchView.Draw(watch);
                 LateUpdate();
@@ -500,7 +504,7 @@ public partial class VillageWalk
         Debug.Log($"Round lighting day={dayChecked} night={nightChecked} mid={dawnMid}/{duskMid} ticks={dawnTicks}/{duskTicks}");
         ok &= dawnMid && duskMid && Mathf.Abs(dawnTicks*TickTime-DawnSeconds)<.02f && Mathf.Abs(duskTicks*TickTime-DuskSeconds)<.02f;
         ok &= furthest>37 && dayChecked && nightChecked;
-        ok &= watch.Round==6 && watch.Cleared==40 && watch.Capacity==12 && watch.Points>750;
+        ok &= watch.Round==6 && watch.Cleared==fiveRounds && watch.Capacity==22 && watch.Points>750 && watch.Enemies.Count<=NightWatch.ActiveCap;
         if(SystemInfo.graphicsDeviceType!=UnityEngine.Rendering.GraphicsDeviceType.Null)
         {
             menuPreview=true;

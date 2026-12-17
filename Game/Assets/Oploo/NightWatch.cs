@@ -13,6 +13,21 @@ public sealed partial class NightWatch
         public float age,stagger,travel,gait,swing,fall;
         public bool critical,runner,breaching;
         public float vault;
+        public float gateLift;
+        public Vector3 PoseOrigin=>position+Vector3.up*gateLift;
+
+        public void ClearGate(bool open)
+        {
+            // Pathfinding stays on the ground. The mesh and hit target rise together.
+            float span=2;
+            if(!open)
+            {
+                if(Mathf.Abs(position.z-Sites[0].z)<.85f) span=Mathf.Abs(position.x-9.2f);
+                if(Mathf.Abs(position.x-Sites[1].x)<1.17f) span=Mathf.Min(span,Mathf.Abs(position.z-Sites[1].z));
+            }
+            vault=1-Mathf.SmoothStep(0,1,span/1.1f);
+            gateLift=.98f*vault;
+        }
         public float Stride=>travel*(runner?2.89f:4.65f+.17f*(slot%3))+slot*2.7f;
         public float Stumble=>Mathf.Pow(Mathf.Max(0,Mathf.Sin(Stride*.34f+slot)),10)*(runner?.44f:1);
         public float Speed(int round)=>(runner?Mathf.Min(4.35f,2.88f+.14f*round):Mathf.Min(2.16f,1.43f+.089f*round))
@@ -44,13 +59,41 @@ public sealed partial class NightWatch
     public IReadOnlyList<Walker> Fallen=>fallen;
     readonly List<Walker> fallen=new();
     public int Points {get;private set;}
-    public int Capacity => Current.Size;
+    public int Capacity => Current.Magazine(Packed);
     public float Reload {get;private set;}
     public float MeleeTime {get;private set;}
     public string KillLabel {get;private set;}
     public float Hit {get;private set;}
     public int Shots {get;private set;}
     public const float Delay=.16f;
+    // BO2 numbers. Health climbs by a flat 100 to Round 9, then by 10% a round.
+    // Base damage never scales with the round, so guns drop off on their own.
+    public const int ActiveCap=24,PlayerHealth=150,MeleeDamage=150,ZombieSwipe=50;
+    public const float DropStart=8,DropEnd=28;
+    public bool DoubleTap=>Has(3);
+    public bool Deadshot=>Has(4);
+    public static int ZombieHealth(int round)=>
+        round<10?150+100*(round-1):Mathf.RoundToInt(950*Mathf.Pow(1.1f,round-9));
+    // Solo totals observed in play to Round 9, then the community fit for round 10+.
+    // A larger squad only multiplies how many zombies a round sends, never their health.
+    public int Players=1;
+    // BO2 (_zm.gsc): 24 alive at once, 24 + squad bonus as the round total, cut by an
+    // early-round factor until round 6, then the 10%+ boost from round 10.
+    public const int AiPerPlayer=6;
+    public const float BetweenRounds=10,RoundStartDelay=2;
+    public static int SquadTotal(int round,int players)
+    {
+        players=Mathf.Clamp(players,1,4);
+        float multiplier=Mathf.Max(1,round/5f);
+        if(round>=10) multiplier*=round*.15f;
+        int max=ActiveCap+(players==1?Mathf.FloorToInt(.5f*AiPerPlayer*multiplier)
+            :Mathf.FloorToInt((players-1)*AiPerPlayer*multiplier));
+        return round<2?Mathf.FloorToInt(max*.25f):
+            round<3?Mathf.FloorToInt(max*.3f):
+            round<4?Mathf.FloorToInt(max*.5f):
+            round<5?Mathf.FloorToInt(max*.7f):
+            round<6?Mathf.FloorToInt(max*.9f):max;
+    }
     public Phase State { get; private set; }
     public int Health { get; private set; }
     public int Round { get; private set; }
@@ -97,14 +140,25 @@ public sealed partial class NightWatch
         Ammo=Capacity;
         Points=Shots=0;
         MeleeTime=Hit=Reload=Cooldown=Hurt=0;
-        Health=100;
+        Health=PlayerHealth;
     }
 
-    static bool Runner(int round,int ordinal)
+    static bool Runner(int round,int ordinal,int players)
     {
-        int count=Mathf.Min(60,2+round*2);
+        int count=SquadTotal(round,players);
         int fast=Mathf.RoundToInt(count*Mathf.Clamp((round-2)*.09f,0,.8f));
         return (ordinal+1)*fast/count!=ordinal*fast/count;
+    }
+
+    internal static bool VerifyScaling()
+    {
+        bool health=ZombieHealth(1)==150 && ZombieHealth(9)==950 && ZombieHealth(10)==1045 &&
+            ZombieHealth(20)==2710 && ZombieHealth(30)==7030;
+        bool totals=SquadTotal(1,1)==6 && SquadTotal(1,2)==7 && SquadTotal(1,3)==9 && SquadTotal(1,4)==10 &&
+            SquadTotal(5,1)==24 && SquadTotal(9,1)==29 && SquadTotal(9,4)==56 &&
+            SquadTotal(10,1)==33 && SquadTotal(20,1)==60 && SquadTotal(20,4)==240;
+        Debug.Log($"BO2 scale health={health} totals={totals} HP1/9/10/20={ZombieHealth(1)}/{ZombieHealth(9)}/{ZombieHealth(10)}/{ZombieHealth(20)} round20 squad={SquadTotal(20,1)}/{SquadTotal(20,4)} cap={ActiveCap}");
+        return health && totals;
     }
 
     internal static bool VerifyRunners()
@@ -113,7 +167,7 @@ public sealed partial class NightWatch
         for(int round=1;round<=15;round++)
         {
             int fast=0;
-            for(int i=0;i<2+round*2;i++) if(Runner(round,i)) fast++;
+            for(int i=0;i<SquadTotal(round,1);i++) if(Runner(round,i,1)) fast++;
             if(round<=2?fast!=0:fast<=prior) return false;
             prior=fast;
         }
@@ -123,8 +177,11 @@ public sealed partial class NightWatch
     void StartWave()
     {
         State=Phase.Wave;
-        Timer=spawnTime=0;
-        pending=Mathf.Min(60,2+2*Round);
+        Timer=0;
+        roundDrops=0;
+        // BO2 waits two seconds before the first arrival; the opening round still starts at once.
+        spawnTime=Round>1?RoundStartDelay:0;
+        pending=SquadTotal(Round,Players);
     }
 
     bool Blocked(Walker mover,Vector3 destination)
@@ -138,10 +195,45 @@ public sealed partial class NightWatch
         return false;
     }
 
-    void ResolveHit(Walker target,bool critical,bool melee)
+    // The one damage rule: flat base damage per shot, a drop-off between two ranges,
+    // class headshot multipliers, pellets, and Double Tap II on bullets but never on
+    // explosives. Nothing here reads the round number.
+    public int Blast(Shot shot,float distance,bool critical)
+    {
+        float t=Mathf.Clamp01((distance-DropStart)/(DropEnd-DropStart));
+        float hit=Mathf.Lerp(shot.Close,shot.Far,t);
+        if(critical) hit*=shot.Head*(Deadshot?2:1);
+        if(DoubleTap && !shot.Explosive) hit*=2;
+        return Mathf.Max(1,Mathf.RoundToInt(hit))*shot.Pellets;
+    }
+    public Shot FireShot()=>Current.Fire(Packed);
+    // Double Tap II fires a third faster and doubles bullet damage.
+    public float FireDelay=>Current.Cadence(Packed)*(DoubleTap?.75f:1);
+    // A packed round with a splash radius wears down the crowd around the target.
+    void Splash(Vector3 point,float radius,Walker ignore)
+    {
+        for(int i=active.Count-1;i>=0;i--)
+        {
+            var other=active[i];
+            if(other==ignore || (other.PoseOrigin-point).sqrMagnitude>radius*radius) continue;
+            int shrapnel=Instant>0?other.hp:Mathf.Max(1,Mathf.RoundToInt(
+                Blast(FireShot(),Vector3.Distance(other.position,point),false)*.6f));
+            other.hp-=shrapnel;
+            other.stagger=.19f;
+            if(other.hp>0) continue;
+            active.RemoveAt(i);
+            Cleared++;
+            Drop(other.position);
+            fallen.Add(other);
+            // BO2 pays 50 for an explosive kill and never for the blast damage itself.
+            Earn((Double>0?2:1)*50);
+        }
+    }
+
+    void ResolveHit(Walker target,bool critical,bool melee,float distance)
     {
         Hit=.12f;
-        int damage=melee?2:Current.Power*(critical?2:1);
+        int damage=melee?MeleeDamage:Blast(FireShot(),distance,critical);
         target.hp-=Instant>0?target.hp:damage;
         target.stagger=.19f;
         target.critical=critical;
@@ -154,29 +246,33 @@ public sealed partial class NightWatch
             active.Remove(target);
             Cleared++;
             Drop(target.position);
-            Award=melee?130:critical?110:80;
+            Award=melee?130:critical?100:60;
             KillLabel=melee?"MELEE":critical?"HEADSHOT":"";
             fallen.Add(target);
         }
+        if(!melee && FireShot().Splash>0) Splash(target.PoseOrigin,FireShot().Splash,target);
         if(Double>0) Award*=2;
-        Points+=Award;
+        Earn(Award);
     }
 
     internal bool VerifyBonuses(Vector3 player)
     {
         player.y=.08f;
-        bool Check(bool melee,bool head,bool doubled,int expected,float distance=1)
+        // Round 1 walkers carry 150 health, so the OP-12 needs two body shots, one
+        // headshot, and the knife is worth exactly one walker.
+        bool Check(bool melee,bool head,bool doubled,int expected,int hits,float distance=1)
         {
             Reset();
             spawnTime=2;
             if(doubled) Double=2;
-            active.Add(new Walker{position=player+Vector3.forward*distance,hp=head||melee?2:1,age=1});
-            Tick(.02f,player,head||melee?Vector3.forward:new Vector3(0,-.45f,1).normalized,true,false,melee);
-            if(melee) Tick(.02f,player,Vector3.forward,true,false,true);
-            return Points==expected && Cleared==(expected>0?1:0) && Ammo==Capacity-(melee?0:1);
+            active.Add(new Walker{position=player+Vector3.forward*distance,hp=ZombieHealth(1),age=1});
+            var aim=head||melee?Vector3.forward:new Vector3(0,-.45f,1).normalized;
+            for(int i=0;i<hits;i++) Tick(.22f,player,aim,true,false,melee);
+            return Points==expected && Cleared==(expected>0?1:0) && Ammo==Capacity-(melee?0:hits);
         }
-        bool ok=Check(false,false,false,80) && Check(false,true,false,110) && Check(true,false,false,130)
-            && Check(true,false,true,260) && Check(false,true,true,220) && Check(true,false,false,0,3);
+        bool ok=Check(false,false,false,70,2) && Check(false,true,false,100,1) && Check(true,false,false,130,1)
+            && Check(false,false,true,140,2) && Check(true,false,true,260,1) && Check(false,true,true,200,1)
+            && Check(true,false,false,0,1,3);
         Reset();
         Debug.Log($"Melee, headshot and bonus payouts={ok}");
         return ok;
@@ -221,7 +317,9 @@ public sealed partial class NightWatch
         }
         paths.Track(player);
         spawnTime-=dt;
-        if(State==Phase.Wave && pending>0 && spawnTime<=0)
+        // 24 walkers at once; the rest of the round waits in reserve and feeds in as
+        // the herd thins, so a lone survivor lets the player breathe.
+        if(State==Phase.Wave && pending>0 && spawnTime<=0 && active.Count<ActiveCap)
         {
             int entrances=Round<3?2:Round<4?3:4;
             var entries=Entries;
@@ -235,13 +333,15 @@ public sealed partial class NightWatch
                 var spawn=entries[(index+i)%entrances];
                 if(entries==RoadEntries && Mathf.Abs(spawn.z-player.z)>44) continue;
                 if((spawn-player).sqrMagnitude<(entries==Entries?25:81) || Physics.CheckCapsule(spawn+Vector3.up*.39f,spawn+Vector3.up*1.39f,.31f,1) || !paths.Connected(spawn)) continue;
-                int ordinal=Mathf.Min(60,2+Round*2)-pending;
+                int ordinal=SquadTotal(Round,Players)-pending;
                 bool breach=entries==Entries && Round>=2 && ordinal%4==2 && player.x<26 &&
                     !active.Exists(w=>w.breaching);
                 if(breach) spawn=new Vector3(35.6f,.08f,-21);
-                active.Add(new Walker{position=spawn,runner=Runner(Round,ordinal),breaching=breach,hp=2+Mathf.Min(5,(Round-1)/3),slot=serial++,heading=Vector3.ProjectOnPlane(player-spawn,Vector3.up).normalized});
+                active.Add(new Walker{position=spawn,runner=Runner(Round,ordinal,Players),breaching=breach,hp=ZombieHealth(Round),slot=serial++,heading=Vector3.ProjectOnPlane(player-spawn,Vector3.up).normalized});
                 pending--;
-                spawnTime=Mathf.Max(.72f,2.15f-.24f*Round);
+                // BO2 pacing: one spawn every two seconds on Round 1, tightening by 5%
+                // a round until it reaches the floor.
+                spawnTime=Mathf.Max(.08f,2*Mathf.Pow(.95f,Round-1));
                 break;
             }
         }
@@ -260,12 +360,12 @@ public sealed partial class NightWatch
                 nearest=e;
                 best=distance;
             }
-            if(nearest!=null) ResolveHit(nearest,false,true);
+            if(nearest!=null) ResolveHit(nearest,false,true,best);
         }
         if(MeleeTime<=0 && fire && Ammo>0 && Cooldown<=0 && Reload<=0)
         {
             Shots++;
-            Cooldown=Current.Interval;
+            Cooldown=FireDelay;
             if(--Ammo==0)
             {
                 if(Reserve>0) BeginReload();
@@ -278,7 +378,7 @@ public sealed partial class NightWatch
             foreach(var e in active)
             {
                 if(e.age<.5f) continue;
-                var offset=e.position-eye;
+                var offset=e.PoseOrigin-eye;
                 float along=Vector3.Dot(new Vector3(offset.x,0,offset.z),new Vector3(aim.x,0,aim.z))/
                     Mathf.Max(.001f,1-aim.y*aim.y);
                 if(along<=0 || along>=best) continue;
@@ -288,7 +388,7 @@ public sealed partial class NightWatch
                 target=e;
                 critical=p.y>1.4f;
             }
-            if(target!=null) ResolveHit(target,critical,false);
+            if(target!=null) ResolveHit(target,critical,false,best);
         }
         foreach(var enemy in active)
         {
@@ -310,13 +410,13 @@ public sealed partial class NightWatch
                 if(before>.45f && enemy.swing<=.45f && distance<1.32f && Hurt<=0 &&
                    !Physics.Linecast(enemy.position+Vector3.up,player+Vector3.up,1))
                 {
-                    Damage(20);
-                    if(Health==0 && Ward)
+                    Damage(ZombieSwipe);
+                    if(Health==0 && Revives>0)
                     {
-                        Ward=false;
+                        Revives--;
                         Health=MaxHealth;
                         Hurt=3;
-                        Notify("Sanctuary   /   Health restored");
+                        Notify(Revives>0?$"Quick Revive   /   {Revives} left":"Quick Revive   /   Last rescue used");
                     }
                     if(Health==0){State=Phase.Lost;return;}
                 }
@@ -351,15 +451,16 @@ public sealed partial class NightWatch
                     enemy.travel+=moved;
                     enemy.gait=Mathf.Min(1,enemy.gait+Mathf.Min(dt*14,moved*12));
                     enemy.position=step;
+                    enemy.ClearGate(StreetOpen);
                 }
             }
         }
         if(State!=Phase.Wave || Remaining>0) return;
-        if(Spare!=null){stored=Spare.Size;stock=4*stored;}
+        if(Spare!=null){stored=Spare.Magazine(SparePacked);stock=4*stored;}
         Ammo=Capacity;
         Reserve=4*Capacity;
         Resupply=Reload=0;
         State=Phase.Break;
-        Timer=5;
+        Timer=BetweenRounds;
     }
 }

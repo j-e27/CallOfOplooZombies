@@ -2,9 +2,8 @@ using UnityEngine;
 
 public sealed partial class WatchView
 {
-    readonly GameObject[] exits=new GameObject[2],planks=new GameObject[6];
+    readonly GameObject[] planks=new GameObject[6];
     readonly Transform[] locks=new Transform[2];
-    GameObject kitLamp;
     void BuildSites(Material oak,Material green,Material red,Material white,Material amber)
     {
         Transform Part(Transform parent,Material paint,Vector3 centre,Vector3 size)
@@ -17,6 +16,20 @@ public sealed partial class WatchView
             if(i==0) frame.rotation=Quaternion.Euler(0,90,0);
             locks[i]=frame;
             float width=i==0?1.38f:2;
+            // The player blocker belongs to the lock. Unlocking removes both in the same frame.
+            frame.gameObject.layer=3;
+            var blocker=frame.gameObject.AddComponent<BoxCollider>();
+            blocker.center=new(0,-.8f,0);
+            blocker.size=new(width+.12f,1.1f,.14f);
+            if(i==1)
+            {
+                for(int k=-4;k<=4;k++)
+                    Part(frame,green,new(k*.211f,-.87f,-.083f),new(.195f,.87f,.1f));
+                Part(frame,oak,new(0,-.49f,-.08f),new(width,.1f,.16f));
+            }
+            Part(frame,red,new(0,-.47f,.015f),new(width,.14f,.08f));
+            for(int k=-2;k<=2;k++)
+                Part(frame,white,new(k*.25f,-.47f,.06f),new(.08f,.14f,.014f)).localRotation=Quaternion.Euler(0,0,-28);
             for(int j=0;j<3;j++)
             {
                 var plank=Part(frame,oak,new(0,-.72f+j*.36f,0),new(width,.18f,.08f));
@@ -31,31 +44,19 @@ public sealed partial class WatchView
                 Part(frame,amber,new(j*.115f,.51f,0),new(.31f,.056f,.045f)).localRotation=Quaternion.Euler(0,0,-j*36);
             }
         }
-        var kit=NightWatch.Sites[2];
-        Part(root,green,kit,new(.83f,.92f,.23f));
-        Part(root,red,kit-Vector3.forward*.126f,new(.76f,.85f,.045f));
-        Part(root,white,kit-Vector3.forward*.157f,new(.4f,.12f,.026f));
-        Part(root,white,kit-Vector3.forward*.157f,new(.12f,.4f,.026f));
-        kitLamp=Part(root,amber,kit+new Vector3(0,.35f,-.16f),new(.55f,.038f,.04f)).gameObject;
-        foreach(float side in new[]{-1f,1f})
-        {
-            Part(root,oak,kit+new Vector3(-.368f,side*.26f,-.155f),new(.084f,.08f,.026f));
-            Part(root,green,kit+new Vector3(.29f,side*.118f,-.175f),new(.045f,.04f,.072f));
-        }
-        Part(root,green,kit+new Vector3(.29f,0,-.213f),new(.04f,.27f,.036f));
+        // Juggernog is a vending machine on the House front wall (built in RewardView).
     }
     void DrawSites(NightWatch state)
     {
+        porch.SetAccess(true,state.StreetOpen);
         for(int i=0;i<2;i++)
         {
-            exits[i].SetActive(!state.StreetOpen);
             locks[i].gameObject.SetActive(!state.StreetOpen);
             for(int j=0;j<3;j++) planks[i*3+j].SetActive(j<state.Boards(i));
         }
         DrawGear(state);
         DrawMill(state);
         DrawChurch(state);
-        kitLamp.SetActive(state.MaxHealth==100);
     }
     public void ConfirmPurchase()=>sound.PlayOneShot(click,.65f);
 }
@@ -74,13 +75,14 @@ public partial class VillageWalk
     {
         if(watch.Instant>0) Caption(w*.055f,h-264,310,35,$"INSTA-KILL   {Mathf.CeilToInt(watch.Instant)}s",18,Gold);
         if(watch.Double>0) Caption(w*.055f,h-299,310,35,$"DOUBLE POINTS   {Mathf.CeilToInt(watch.Double)}s",18,Gold);
-        for(int i=0;i<3;i++) if(watch.Has(i))
+        var perkTint=new[]{Ember,Gold,new Color(.37f,.95f,.71f),new Color(1,.61f,.24f),new Color(.49f,1,.61f)};
+        for(int i=0;i<NightWatch.Brands.Length;i++) if(watch.Has(i))
         {
             float left=w*.055f+42*i;
-            Fill(left,h-166,36,31,i==0?Ember:i==1?Gold:new Color(.37f,.95f,.71f));
-            Caption(left,h-166,36,31,new[]{"OO","MM","+"}[i],16,Ink,true);
+            Fill(left,h-166,36,31,perkTint[i]);
+            Caption(left,h-166,36,31,new[]{"OO","MM","+","DT","DS"}[i],16,Ink,true);
         }
-        if(watch.Ward) Caption(w*.055f,h-226,300,35,"SANCTUARY",17,Gold);
+        if(watch.Revives>0) Caption(w*.055f,h-226,300,35,$"QUICK REVIVE x{watch.Revives}",17,Gold);
         if(watch.MessageLeft>0)
         {
             Caption(w*.5f-249,h*.61f+2,500,40,watch.Message,19,Color.black,true);
@@ -91,15 +93,16 @@ public partial class VillageWalk
         if(site!=NightWatch.Site.None)
         {
             var key=KeyName(Bind.Interact);
-            text=site>=NightWatch.Site.Oranje?watch.PerkPrompt(site,key):
-                site>=NightWatch.Site.HouseWall?watch.GearPrompt(site,key):site switch
+            text=site==NightWatch.Site.Pack?watch.PackPrompt(key):
+                site>=NightWatch.Site.Oranje && site<=NightWatch.Site.Deadshot?watch.PerkPrompt(site,key):
+                site>=NightWatch.Site.HouseWall && site<=NightWatch.Site.MillBox?watch.GearPrompt(site,key):site switch
             {
                 NightWatch.Site.Church=>$"[{key}]   Open   Sint Matthias    /    {NightWatch.ChurchCost} pts",
                 NightWatch.Site.Shortcut=>$"[{key}]   Open   Churchyard shortcut    /    {NightWatch.ShortcutCost} pts",
-                NightWatch.Site.Shrine=>watch.Ward?"Sanctuary ready":!watch.Powered?"Requires windmill power":$"[{key}]   Sanctuary   /   One rescue   /   {NightWatch.ShrineCost} pts",
+                NightWatch.Site.Shrine=>watch.Ward?$"Quick Revive   /   {watch.Revives} rescues left":$"[{key}]   Quick Revive   /   Three rescues   /   {NightWatch.ShrineCost} pts",
                 NightWatch.Site.Mill=>$"[{key}]   Open   De Korenbloem    /    {NightWatch.MillCost} pts",
                 NightWatch.Site.Power=>watch.Powered?"Power online":$"[{key}]   Restore village power",
-                NightWatch.Site.Cabinet=>watch.MaxHealth>100?"Field kit equipped":$"[{key}]   Field kit   +{(watch.Powered?100:50)} max HP    /    {NightWatch.CabinetCost} pts",
+                NightWatch.Site.Cabinet=>watch.MaxHealth>NightWatch.PlayerHealth?"Juggernog active":$"[{key}]   Juggernog   /   250 HP    /    {NightWatch.CabinetCost} pts",
                 _=>$"[{key}] Open Grotestraat  /  {NightWatch.StreetCost} pts      [{KeyName(Bind.Repair)}] Repair {watch.Boards((int)site)}/3"
             };
         }
@@ -111,6 +114,10 @@ public partial class VillageWalk
 
     bool VerifySupplies()
     {
+        // The milestone leaves a prepared Round 6 run behind. These checks want a fresh
+        // run, with the points a player would have earned by the time they shop.
+        Switch(Mode.Survive);
+        watch.Grant(10000);
         bool UseAt(NightWatch.Site site,Vector3 position,bool repair=false)
         {
             var dir=(NightWatch.Sites[(int)site]-position-Vector3.up*1.52f).normalized;
@@ -118,14 +125,24 @@ public partial class VillageWalk
         }
         var front=new Vector3(10.85f,.1f,-18.77f);
         var rear=new Vector3(39.4f,.1f,-26);
-        var kit=new Vector3(16.85f,.1f,-16.8f);
+        var kit=new Vector3(22.1f,.08f,-24.0f);
+        var porch=FindAnyObjectByType<PorchDoor>();
+        bool AccessMatches(bool paid)
+        {
+            Physics.SyncTransforms();
+            bool blockedFront=Physics.Linecast(new(10,.62f,-18.77f),new(8,.62f,-18.77f),1<<3);
+            bool blockedGate=Physics.Linecast(new(39.4f,.62f,-26),new(39.4f,.62f,-29),1<<3);
+            float angle=Quaternion.Angle(porch.transform.localRotation,Quaternion.identity);
+            return blockedFront!=paid && blockedGate!=paid && (paid?angle>95:angle<1);
+        }
         int score=watch.Points;
-        bool ok=!UseAt(NightWatch.Site.Cabinet,kit,repair:true) && watch.Points==score &&
+        bool ok=AccessMatches(false) && !UseAt(NightWatch.Site.Cabinet,kit,repair:true) && watch.Points==score &&
             UseAt(NightWatch.Site.Porch,front,repair:true) && watch.Boards(0)==1 && !watch.StreetOpen;
-        ok &= UseAt(NightWatch.Site.Cabinet,kit) && watch.Health==150 && !UseAt(NightWatch.Site.Cabinet,kit);
+        ok &= UseAt(NightWatch.Site.Cabinet,kit) && watch.Health==NightWatch.FieldKitHealth && !UseAt(NightWatch.Site.Cabinet,kit);
         ok &= UseAt(NightWatch.Site.Gate,rear) && watch.StreetOpen && !UseAt(NightWatch.Site.Porch,front);
         ok &= watch.Points==score+10-NightWatch.StreetCost-NightWatch.CabinetCost;
         watchView.Draw(watch);
+        ok &= AccessMatches(true);
         body.enabled=false;
         transform.SetPositionAndRotation(front,Quaternion.identity);
         body.enabled=true;
@@ -148,9 +165,12 @@ public partial class VillageWalk
             }
         }
         ok &= VerifyMill();
+        watchView.Draw(watch);
+        ok &= AccessMatches(true);
+        Debug.Log($"Street access after leaving House={AccessMatches(true)}");
         Debug.Log($"Street test {transform.position} health={watch.Health} score={watch.Points} passed={ok}");
         Switch(Mode.Survive);
-        ok &= !watch.ChurchOpen && !watch.ShortcutOpen && !watch.Ward && !watch.StreetOpen && !watch.MillOpen && !watch.Powered && watch.MaxHealth==100 &&
+        ok &= AccessMatches(false) && !watch.ChurchOpen && !watch.ShortcutOpen && !watch.Ward && !watch.StreetOpen && !watch.MillOpen && !watch.Powered && watch.MaxHealth==NightWatch.PlayerHealth &&
             !UseAt(NightWatch.Site.Porch,front) && watch.Points==0;
         if(SystemInfo.graphicsDeviceType!=UnityEngine.Rendering.GraphicsDeviceType.Null)
         {
@@ -180,6 +200,9 @@ public partial class VillageWalk
             Preview(new(24,.08f,-18.5f),-90,"KitchenDusk");
             ok &= watch.VerifyGear(Preview);
             ok &= watch.VerifyRewards(Preview);
+            ok &= watch.VerifyUpgrades(Preview);
+            Debug.Log($"Street access after porch purchase={AccessMatches(true)}");
+            ok &= AccessMatches(true);
         }
         Switch(Mode.Survive);
         bool repaired=UseAt(NightWatch.Site.Porch,front,repair:true);

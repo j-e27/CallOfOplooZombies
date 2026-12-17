@@ -25,6 +25,27 @@ public sealed partial class WatchView
         }
         northGate=Gate(new(1,0,-12.6f),0,4);
         graveGate=Gate(new(54,0,48.5f),90,3);
+        // The choir stair's low soffit and the gallery's sloping roof leave wedges where the
+        // character controller jams (it needs 1.92 m with skin width). Seal the dead space.
+        void Seal(string name,float u0,float u1,float y0,float y1,float v0,float v1)
+        {
+            var g=new GameObject("Church seal • "+name);
+            g.transform.SetParent(root,false);
+            g.transform.SetPositionAndRotation(NightWatch.ChurchPoint((u0+u1)*.5f,(y0+y1)*.5f,(v0+v1)*.5f),
+                Quaternion.LookRotation(NightWatch.Aisle,Vector3.up));
+            g.layer=3;
+            g.AddComponent<BoxCollider>().size=new Vector3(u1-u0,y1-y0,v1-v0);
+        }
+        // Stepped along the stair soffit so the seal never rises above the stair tread.
+        foreach(var (u0,u1,top) in new[]{(.90f,2.00f,4.60f),(2.00f,3.50f,3.62f),(3.50f,4.80f,2.75f),(4.80f,5.80f,2.08f),(5.80f,6.60f,1.55f)})
+        {
+            Seal("choir stair side",u0,u1,0,top,-1.11f,-.99f);
+            Seal("choir stair outer",u0,u1,0,top,-2.60f,-2.48f);
+        }
+        Seal("choir stair end",.89f,1.01f,0,2.5f,-2.65f,-.97f);
+        Seal("tower foot",-1.60f,.89f,0,2.0f,-2.65f,-2.12f);
+        Seal("gallery south",-2.66f,1.04f,5.45f,7.45f,1.89f,2.63f);
+        Seal("gallery north",-2.66f,1.04f,5.45f,7.45f,-2.65f,-2.41f);
         Vector3 p=NightWatch.Sites[(int)NightWatch.Site.Shrine];
         Shape(root,"Sanctuary",p+new Vector3(.35f,-.43f,0),new(.55f,1.61f,.93f),steel);
         Shape(root,"Crown",p+new Vector3(.33f,.43f,0),new(.69f,.17f,1.08f),brass);
