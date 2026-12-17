@@ -219,6 +219,10 @@ public static partial class OplooBuild
         Yard("Hedge",36.4f,.95f,-13.25f,18,1.9f,.44f);
         Yard("Hedge",45.5f,.8f,-16.52f,.5f,1.6f,6.95f);
         Yard("Hedge",28.82f,1.08f,-27.53f,19.08f,2.16f,.52f);
+        // Leaf cards break up the trimmed hedge cores.
+        HedgeBox(new Vector3(36.4f,.95f,-13.25f),18f,1.9f,.44f,11);
+        HedgeBox(new Vector3(45.5f,.8f,-16.52f),.5f,1.6f,6.95f,12);
+        HedgeBox(new Vector3(28.82f,1.08f,-27.53f),19.08f,2.16f,.52f,13);
         HouseStreet(rooms,garden);
         // Low cordon in line with the broken kitchen window.
         Barrier(garden,"Timber hurdle",new(31.5f,.416f,-21),new(.18f,.76f,2.4f),Quaternion.identity);
@@ -250,12 +254,24 @@ public static partial class OplooBuild
         for(int i=0;i<23;i++)
         {
             float x=28+i*.74f;
-            Crown(new Vector3(x,1.4f,-13.37f),.5f,i%2==0?"Hedge":"Leaf");
-            Crown(new Vector3(x,.31f,-13.96f),.38f,"Leaf");
+            // Clipped hedge and border plants: blob cores with leaf cards.
+            Crown(new Vector3(x,1.4f,-13.37f),.46f,i%2==0?"Hedge":"Leaf");
+            CrownCards("OplooFoliageHedge",new Vector3(x,1.4f,-13.37f),.5f,i*29+2,2,1);
+            Crown(new Vector3(x,.31f,-13.96f),.33f,"Leaf");
+            CrownCards("OplooFoliageGrass",new Vector3(x,.34f,-13.96f),.36f,i*31+6,2,2);
+            // Petal cards replace the coloured blossom spheres.
             for(int j=0;j<4;j++)
             {
-                var bloom=new Vector3(x+.22f*Mathf.Cos(j*2.1f),.66f+.11f*Mathf.Sin(i+j),-14.09f+.18f*Mathf.Sin(j*2.1f));
-                Crown(bloom,.092f,(i+j)%3==0?"Rug":j==1?"Ivory":"Amber");
+                float bx=x+.22f*Mathf.Cos(j*2.1f);
+                float bz=-14.09f+.18f*Mathf.Sin(j*2.1f);
+                float by=.63f+.1f*Mathf.Sin(i+j);
+                string flower=(i+j)%3==0?"OplooFlowersRug":j==1?"OplooFlowersIvory":"OplooFlowersAmber";
+                float yaw=(i*31+j*47)%180f;
+                var centre=new Vector3(bx,by,bz);
+                var q1=Quaternion.Euler(((i*7+j*13)%25)-12,yaw,0);
+                LeafCard(flower,centre,q1*Vector3.right*.115f,q1*Vector3.up*.115f,3,(Vector3.back+up*.45f).normalized);
+                var q2=Quaternion.Euler(0,yaw+74f,8f);
+                LeafCard(flower,centre,q2*Vector3.right*.105f,q2*Vector3.up*.105f,3,(Vector3.forward+Vector3.right*.3f+up*.45f).normalized);
             }
         }
         Plant(new Vector3(42,.06f,-16f),6.3f,7,garden,true);
@@ -265,14 +281,36 @@ public static partial class OplooBuild
             Octagon("Rose",pot,.2f,.32f,.46f);
             Octagon("Plinth",pot+up*.42f,.34f,.34f,.08f);
             Crown(pot+up*.67f,.33f,"Hedge");
-            for(int i=0;i<6;i++) Crown(pot+up*.9f+Quaternion.AngleAxis(i*60,up)*Vector3.right*.22f,.093f,i%2==0?"Ivory":"Rug");
+            CrownCards("OplooFoliageHedge",pot+up*.67f,.33f,(int)(z*10)+40,2,1);
+            for(int i=0;i<6;i++)
+            {
+                var dir=Quaternion.AngleAxis(i*60,up)*Vector3.right;
+                string flower=i%2==0?"OplooFlowersIvory":"OplooFlowersRug";
+                var centre=pot+up*.93f+dir*.22f+up*.05f*Mathf.Sin(i);
+                var q=Quaternion.Euler(-10f,i*60f+20f,0);
+                LeafCard(flower,centre,q*Vector3.right*.1f,q*Vector3.up*.1f,3,(dir+up*.45f).normalized);
+                var q2=Quaternion.Euler(0,i*60f+80f,10f);
+                LeafCard(flower,centre,q2*Vector3.right*.095f,q2*Vector3.up*.095f,3,(dir+Vector3.forward*.4f+up*.45f).normalized);
+            }
         }
         for(int i=0;i<3;i++)
         {
             float x=31+i*1.95f;
             Yard("Timber",x,.31f,-24.6f,1.5f,.5f,3);
             Trim("Soil",x,.58f,-24.6f,1.35f,.05f,2.82f);
-            for(int j=0;j<5;j++) Crown(new Vector3(x,.73f,-25.65f+j*.52f),.34f,"Leaf");
+            for(int j=0;j<5;j++)
+            {
+                var centre=new Vector3(x,.73f,-25.65f+j*.52f);
+                Crown(centre,.3f,"Leaf");
+                CrownCards("OplooFoliageGrass",centre,.34f,i*41+j*17+3,2,2);
+                if((i+j)%2==0)
+                {
+                    string flower=(i+j)%3==0?"OplooFlowersAmber":"OplooFlowersIvory";
+                    var q=Quaternion.Euler(-8f,i*37f+j*61f,0);
+                    var bloom=centre+up*.2f+Vector3.right*.09f;
+                    LeafCard(flower,bloom,q*Vector3.right*.1f,q*Vector3.up*.1f,3,(Vector3.back+up*.4f).normalized);
+                }
+            }
         }
     }
 }
