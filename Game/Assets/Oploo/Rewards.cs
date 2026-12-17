@@ -127,6 +127,17 @@ public sealed partial class NightWatch
         point=from;
         return false;
     }
+    // Fuzz harness probes (`-oplooFuzz`): the placement predicate read-only, plus the same
+    // arm-then-drop call VerifyRewards makes.
+    internal bool FuzzReachable(Vector3 p)=>Reachable(p);
+    internal bool FuzzLanding(Vector3 from,out Vector3 point)=>Landing(from,out point);
+    internal bool FuzzDrop(Vector3 position,bool armed)
+    {
+        int before=pickups.Count;
+        if(armed) dropReady=true;
+        Drop(position);
+        return pickups.Count>before;
+    }
     // BO2 hands out at most four drops a round and cycles all four kinds before a repeat.
     Prize NextPrize()
     {
