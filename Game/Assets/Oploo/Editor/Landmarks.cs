@@ -1,4 +1,6 @@
+using UnityEditor;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 public static partial class OplooBuild
 {
@@ -199,6 +201,12 @@ public static partial class OplooBuild
         Octagon("MillBase",porch,2.46f,2.46f,6.69f,rotation);
         Octagon("Sill",porch+up*6.66f,2.58f,2.58f,.18f,rotation);
         Octagon("Copper",porch+up*6.84f,2.6f,.06f,2.7f,rotation);
+        // Low cobbled apron in front of the chapel porch (WS-1 surfaces Cobble).
+        var apron=porch+front*3.05f;
+        var apronSide=Vector3.Cross(up,front);
+        Box("Cobble",apron+up*.045f,apronSide*2.9f,up*.03f,front*1.8f);
+        foreach(float side in new[]{-1f,1f})
+            Box("Sill",apron+up*.055f+apronSide*side*1.51f,apronSide*.13f,up*.06f,front*1.86f);
         var roundel=porch+front*2.29f+up*3.1f;
         Disc(roundel,front,.57f,"Limestone");
         Disc(roundel+front*.016f,front,.435f,"Glass");
@@ -219,22 +227,150 @@ public static partial class OplooBuild
             foreach(float y in new[]{-.55f,.55f}) Block("Limestone",slit+up*y,new(.36f,.11f,.17f));
         }
         Churchyard(church);
-        // Anonymous memorials on the east side of the church.
+        ChurchyardGraves(church);
+    }
+
+    // World-space 3D label drawn with the depth-tested OplooSign shader, the same
+    // cutout font material RewardView.Drape swaps in at runtime.
+    static Material InscriptionFace()
+    {
+        string path=Folder+"OplooInscription.mat";
+        var mat=AssetDatabase.LoadAssetAtPath<Material>(path);
+        var shader=AssetDatabase.LoadAssetAtPath<Shader>(Folder+"Resources/OplooSign.shader");
+        if(!shader) shader=Shader.Find("Oploo/Sign");
+        if(!mat)
+        {
+            if(!shader) return null;
+            mat=new Material(shader);
+            AssetDatabase.CreateAsset(mat,path);
+        }
+        var font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        if(font!=null && font.material!=null) mat.mainTexture=font.material.mainTexture;
+        EditorUtility.SetDirty(mat);
+        return mat;
+    }
+
+    static void Inscription(Transform parent,string text,Vector3 position,Quaternion rotation,float size,Color colour)
+    {
+        var label=new GameObject("Grave inscription").AddComponent<TextMesh>();
+        label.transform.SetParent(parent,false);
+        label.transform.SetPositionAndRotation(position,rotation);
+        var font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        if(font!=null) label.font=font;
+        label.fontSize=64;
+        label.characterSize=size;
+        label.anchor=TextAnchor.MiddleCenter;
+        label.alignment=TextAlignment.Center;
+        label.lineSpacing=1.05f;
+        label.color=colour;
+        label.text=text;
+        var painter=label.GetComponent<MeshRenderer>();
+        painter.sharedMaterial=InscriptionFace();
+        painter.shadowCastingMode=ShadowCastingMode.Off;
+        painter.receiveShadows=false;
+    }
+
+    // Chamfered / rounded headstone with a stepped plinth, a recessed framed
+    // inscription panel and a slight lean. `pivot` sits on top of the grave bed.
+    static void Headstone(Vector3 pivot,int seed,Transform labels,string name,string years,int style)
+    {
+        var lean=Quaternion.AngleAxis(((seed*17%41)/40f-.5f)*4.8f,Vector3.forward)
+             *Quaternion.AngleAxis(((seed*29%37)/36f-.5f)*2.2f,Vector3.right);
+        Vector3 lx=lean*Vector3.right, ly=lean*up, lz=lean*Vector3.forward;
+        Vector3 P(float x,float y,float z)=>pivot+lx*x+ly*y+lz*z;
+        // Stepped plinth keeps the stone visually planted on the bed.
+        Box("Sill",P(0,.045f,0),lx*.3f,ly*.09f,lz*.9f);
+        Box("Limestone",P(0,.13f,0),lx*.23f,ly*.09f,lz*.8f);
+        // Upright slab: 0.14 m thick, 0.68 m wide, top at local y 0.72.
+        Box("Limestone",P(0,.44f,0),lx*.14f,ly*.56f,lz*.68f);
+        float topY=.72f, halfT=.07f;
+        float[] zs; float[] ys;
+        if(style==0)
+        {
+            int K=8; zs=new float[K+1]; ys=new float[K+1];
+            for(int k=0;k<=K;k++){ float t=-1f+2f*k/K; zs[k]=.34f*t; ys[k]=.15f*Mathf.Sqrt(Mathf.Max(0,1-t*t)); }
+        }
+        else if(style==1)
+        {
+            zs=new[]{-.34f,-.34f,-.25f,.25f,.34f,.34f};
+            ys=new[]{0f,.085f,.17f,.17f,.085f,0f};
+        }
+        else
+        {
+            int K=8; zs=new float[K+1]; ys=new float[K+1];
+            for(int k=0;k<=K;k++){ float t=-1f+2f*k/K; zs[k]=.34f*t; ys[k]=.23f*Mathf.Pow(Mathf.Max(0,1-Mathf.Abs(t)),.78f); }
+        }
+        Vector3 centreF=P(-halfT,topY,0), centreB=P(halfT,topY,0);
+        for(int k=0;k<zs.Length-1;k++)
+        {
+            var f0=P(-halfT,topY+ys[k],zs[k]); var f1=P(-halfT,topY+ys[k+1],zs[k+1]);
+            var b0=P(halfT,topY+ys[k],zs[k]); var b1=P(halfT,topY+ys[k+1],zs[k+1]);
+            Tri("Limestone",centreF,f1,f0,-lx);
+            Tri("Limestone",centreB,b0,b1,lx);
+            float dz=zs[k+1]-zs[k], dy=ys[k+1]-ys[k];
+            var outward=(ly*dz-lz*dy);
+            if(outward.sqrMagnitude<.0004f) outward=ly;
+            outward.Normalize();
+            Tri("Limestone",f0,b0,b1,outward);
+            Tri("Limestone",f0,b1,f1,outward);
+        }
+        // Recessed inscription panel: light stone plaque inside a raised rim.
+        float pw=.5f, ph=.31f, py=.45f, proud=.024f;
+        Panel("Sill",P(-halfT-proud*.55f,py,0),lz*pw,ly*ph);
+        float bw=.036f;
+        Box("Limestone",P(-halfT-proud,py+ph*.5f+bw*.5f,0),lx*.024f,ly*bw,lz*(pw+bw*2f));
+        Box("Limestone",P(-halfT-proud,py-ph*.5f-bw*.5f,0),lx*.024f,ly*bw,lz*(pw+bw*2f));
+        Box("Limestone",P(-halfT-proud,py,ph*.5f+bw*.5f),lx*.024f,ly*(ph+bw*2f),lz*bw);
+        Box("Limestone",P(-halfT-proud,py,-(ph*.5f+bw*.5f)),lx*.024f,ly*(ph+bw*2f),lz*bw);
+        // Moss creeping over the plinth corners.
+        Mound("Moss",P(-.11f,.02f,-.34f),.15f,.12f,.075f,8,2);
+        Mound("Moss",P(.1f,.02f,.33f),.14f,.13f,.065f,8,2);
+        if(name!=null && labels!=null)
+        {
+            var face=lean*Quaternion.LookRotation(Vector3.right); // text faces local -x
+            Inscription(labels,name+"\n"+years,P(-halfT-proud-.008f,py-.012f,0),face,.0088f,new Color(.11f,.1f,.09f,1f));
+        }
+    }
+
+    // East churchyard: rows of named memorials with kerbed beds, soil mounds and
+    // grass tufts. Barrier footprints stay exactly as the original layout.
+    static void ChurchyardGraves(Transform church)
+    {
+        string[] names={
+            "JAN DE VRIES","ANNEKE BAKKER","PIETER JANSEN","MARIA VAN DIJK","HENDRIK SMIT","GREETJE VOS","WILLEM DE BOER","TRIJNTJE KUIJPER",
+            "HENDRIK VAN DEN BERG","JOHANNA DE GROOT","CORNELIS VISSER","NEELTJE BRAAKMAN","GERARD MULDER","ANTJE POSTMA","KLAAS ZIJP","MARTHA OOSTERHUIS",
+            "HARMEN NIJDAM","SIETSKE DOUMA","TEUNIS VERHOEF","RIKA BOSCH","JACOB MEIJER","WILHELMINA KOK","ARJEN LEENSTRA","GEERTJE WIERSMA"
+        };
+        string[] spans={
+            "1892-1944","1876-1931","1901-1968","1888-1955","1869-1922","1907-1979","1881-1940","1899-1950",
+            "1873-1938","1894-1962","1910-1987","1884-1944","1903-1972","1879-1935","1896-1958","1886-1929",
+            "1912-1991","1890-1948","1877-1923","1905-1974","1893-1961","1883-1937","1900-1966","1898-1952"
+        };
+        var labels=new GameObject("Churchyard • inscriptions").transform;
+        labels.SetParent(church,false);
         for(int row=0;row<5;row++)
         for(int j=0;j<7;j++)
         {
+            int index=row*7+j;
             var q=new Vector3(69+row*2.62f,0,147+j*1.7f-row*.15f);
             Barrier(church,"Memorial",q+up*.57f+Vector3.right*.8f,new(.19f,1.16f,.76f),Quaternion.identity);
             // The stone footprint rises above the controller step offset.
             var bed=new Vector3(1.86f,.46f,.82f);
             Barrier(church,"Grave bed",q+up*.23f,bed,Quaternion.identity);
+            // Kerb bed stays at its original height and footprint.
             Block("Sill",q+up*.19f,new(1.8f,.38f,.76f));
             Block("Limestone",q+up*.42f,new(bed.x,.08f,bed.z));
-            Block("Soil",q+up*.47f+Vector3.left*.09f,new(1.45f,.02f,.62f));
-            Block("Graphite",q+up*.81f+Vector3.right*.693f,new(.027f,.36f,.48f));
-            foreach(float h in new[]{.78f,.84f,.90f})
-                Block("Bronze",q+up*h+Vector3.right*.676f,new(.012f,.02f,h>.88f?.19f:.31f));
-            Block("Sill",q+up*.62f+Vector3.right*.8f,new(.19f,1.1f,.76f));
+            // Grass-covered soil mound inside the kerb.
+            Mound("Soil",q+up*.43f+Vector3.left*.12f,.66f,.28f,.21f,10,3);
+            CrownCards("OplooFoliageGrass",q+up*.57f+Vector3.left*.12f,.34f,index*19+3,3,2);
+            // Original headstone footprint is the 0.19 x 0.76 collider around x=+0.8.
+            var pivot=q+up*.46f+Vector3.right*.8f;
+            int style=index%5==0?1:(index%3==0?2:0);
+            bool named=index<names.Length;
+            Headstone(pivot,index+1,labels,named?names[index]:null,spans[index%spans.Length],style);
+            // A little growth around the foot of the stone.
+            Mound("Moss",q+up*.47f+Vector3.right*.83f+Vector3.forward*.44f,.17f,.13f,.07f,8,2);
+            if(index%2==0) CrownCards("OplooFoliageGrass",q+up*.56f+Vector3.right*.83f+Vector3.back*.42f,.22f,index*23+9,1,2);
         }
     }
 }
