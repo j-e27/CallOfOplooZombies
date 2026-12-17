@@ -50,6 +50,11 @@ public partial class VillageWalk : MonoBehaviour
             enabled=false;
             StartCoroutine(VerifySurvival());
         }
+        else if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-oplooFuzz") >= 0)
+        {
+            enabled=false;
+            StartCoroutine(VerifyFuzz());
+        }
         else
         {
             Switch(Mode.Menu);
