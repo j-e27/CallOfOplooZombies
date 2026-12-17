@@ -184,17 +184,6 @@ public sealed partial class NightWatch
         pending=SquadTotal(Round,Players);
     }
 
-    bool Blocked(Walker mover,Vector3 destination)
-    {
-        foreach(var other in active)
-        {
-            if(other==mover) continue;
-            float sq=(destination-other.position).sqrMagnitude;
-            if(sq<.36f && sq<(mover.position-other.position).sqrMagnitude) return true;
-        }
-        return false;
-    }
-
     // The one damage rule: flat base damage per shot, a drop-off between two ranges,
     // class headshot multipliers, pellets, and Double Tap II on bullets but never on
     // explosives. Nothing here reads the round number.
@@ -397,7 +386,8 @@ public sealed partial class NightWatch
             enemy.gait=Mathf.MoveTowards(enemy.gait,0,dt*6);
             if(enemy.stagger>0 || enemy.age<.65f) continue;
             if(enemy.breaching){enemy.CrossGarden(dt,Round);continue;}
-            var delta=paths.Aim(enemy.position,player)-enemy.position;
+            var goal=paths.Aim(enemy.position,player);
+            var delta=goal-enemy.position;
             var horizontal=new Vector3(delta.x,0,delta.z);
             if(horizontal.sqrMagnitude>.0001f && enemy.swing<=0)
                 enemy.heading=Vector3.RotateTowards(enemy.heading,horizontal.normalized,dt*8,1);
@@ -422,29 +412,17 @@ public sealed partial class NightWatch
                 }
                 continue;
             }
-            if(distance<1.17f && !Physics.Linecast(enemy.position+Vector3.up,player+Vector3.up,1))
+            // Only a walker with room around it commits to the swipe (the ring of
+            // attackers forms with bodies apart; the packed ones keep jockeying).
+            if(distance<1.17f && !Physics.Linecast(enemy.position+Vector3.up,player+Vector3.up,1) && CrowdRoom(enemy))
             {
                 enemy.swing=.84f;
                 continue;
             }
             if(distance>.72f)
             {
-                var step=Vector3.MoveTowards(enemy.position,enemy.position+delta,enemy.Speed(Round)*dt);
-                // Try a shoulder pass only when another walker blocks the direct path.
-                if(Blocked(enemy,step))
-                {
-                    if(step.y>.09f) continue;
-                    float turn=enemy.slot%2==0?72:-72;
-                    var motion=step-enemy.position;
-                    for(int side=1;side>=-1;side-=2)
-                    {
-                        var alt=enemy.position+Quaternion.Euler(0,side*turn,0)*motion;
-                        if(Blocked(enemy,alt) || !paths.CanPass(enemy.position,alt)) continue;
-                        step=alt;
-                        break;
-                    }
-                    if(Blocked(enemy,step)) continue;
-                }
+                bool atPlayer=(goal.x-player.x)*(goal.x-player.x)+(goal.z-player.z)*(goal.z-player.z)<.0001f;
+                var step=CrowdStep(enemy,delta,player,dt,atPlayer);
                 if(step!=enemy.position)
                 {
                     float moved=Vector3.Distance(step,enemy.position);
@@ -455,6 +433,7 @@ public sealed partial class NightWatch
                 }
             }
         }
+        CrowdSettle(dt,player);
         if(State!=Phase.Wave || Remaining>0) return;
         if(Spare!=null){stored=Spare.Magazine(SparePacked);stock=4*stored;}
         Ammo=Capacity;
