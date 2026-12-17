@@ -158,7 +158,7 @@ public sealed partial class NightWatch
             KillLabel=melee?"MELEE":critical?"HEADSHOT":"";
             fallen.Add(target);
         }
-        if(Double>0 || Effect==Bonus.DoublePoints) Award*=2;
+        if(Double>0) Award*=2;
         Points+=Award;
     }
 
@@ -310,7 +310,7 @@ public sealed partial class NightWatch
                 if(before>.45f && enemy.swing<=.45f && distance<1.32f && Hurt<=0 &&
                    !Physics.Linecast(enemy.position+Vector3.up,player+Vector3.up,1))
                 {
-                    Damage(Effect==Bonus.Armour?10:20);
+                    Damage(20);
                     if(Health==0 && Ward)
                     {
                         Ward=false;

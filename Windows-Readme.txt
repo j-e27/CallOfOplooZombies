@@ -43,13 +43,13 @@ Tap B at the front door or garden gate to repair one board for +10.
 Press F at either exit to open both ends of the street loop for 750.
 Opening the street removes the barricades for the rest of the run.
 The red wall cabinet raises health to 150 for 400 points.
-The garden picnic crate gives a random 30-second bonus for 250.
 Press F at a glowing wall silhouette for Spark in House (500), Cinder
 in the mill (900) or Vespers in the church (1,200). A repeat purchase
 refills that weapon's reserve for half price, even when stowed.
 Press Q or scroll to swap. Once both slots are full, a new weapon replaces
 the selected one. Follow the blue sky beam or the ? on the map.
-The weapon box starts in the garden and moves after 3 to 5 rolls
+Look up to 85 degrees to spot the beam. The weapon box starts by
+the north garden hedge and moves after 3 to 5 rolls
 when another area is open. Press F to roll for 950 points, then F
 again within ten seconds of the reveal to claim it. No refunds.
 Boxes exclude weapons you carry and can also award Eclipse.
@@ -57,7 +57,7 @@ After opening the street, press M to find the southern checkpoint.
 Press F at the striped gate to unlock De Korenbloem for 1,000 points.
 Follow the amber lamps and enter the green doorway at ground level.
 Press F inside to restore power. The field kit now grants 200 maximum
-health and new crate bonuses last 60 seconds.
+health.
 The north gate on Grotestraat costs 1,500 points. Press F to open it.
 Follow the road to Sint Matthias. Zombies can follow you up the
 gallery stairs. Pass left of the altar to reach the rear gate.

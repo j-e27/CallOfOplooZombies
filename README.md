@@ -47,9 +47,8 @@ Approach a station and look at it. Rebind **F** under Settings → Survival → 
 * Tap **B** at the front door or garden gate to fit up to three boards per entrance. Each board earns 10 points and delays incoming zombies for 1.6 seconds.
 * Press **F** once at either entrance to spend 750 points on the Grotestraat loop. Both exits open permanently for this run and barricades are removed. Follow the street south and turn east to reach the rear gate.
 * The red cabinet in the living room costs 400 points and raises current and maximum health to 150.
-* The picnic table crate costs 250 points. Each draw gives double points, half damage or faster reloads for 30 seconds. Wait for the effect to end before buying another.
 * After opening Grotestraat, press **M** to locate the southern checkpoint. Press **F** at the striped barrier to spend 1,000 points. Follow the amber lamps southwest and enter De Korenbloem through the green frame at ground level.
-* Press **F** at the switch inside. Power lights the route, raises the field kit bonus to 200 maximum health and makes future crate bonuses last 60 seconds. Existing field kit owners receive the extra 50 health immediately. Power and unlocks reset on retry.
+* Press **F** at the switch inside. Power lights the route and raises the field kit bonus to 200 maximum health. Existing field kit owners receive the extra 50 health immediately. Power and unlocks reset on retry.
 
 * Once Grotestraat opens, press **F** at the northern gate for 1,500 points. Follow the road past the wrecks to Sint Matthias. The tower gallery stairs are on the right as you enter. Zombies can climb them too.
 * Keep left of the altar to reach the rear gate. Press **F** to open the direct graveyard shortcut for 350 points, or go around the fence to the free north and south openings.
@@ -69,7 +68,7 @@ Press **F** at a glowing silhouette. The first purchase fills your second slot. 
 | Vespers V15 | Sint Matthias, left wall past the tower | 1,200 | Medium, tap | 55% |
 | Eclipse X30 | Random box only | — | Rapid, hold | 62% |
 
-Follow the blue beam or the **?** on the map. The weapon box starts in the garden and moves after 3–5 rolls when another location is unlocked. Possible stops include Grotestraat, the graveyard and De Korenbloem. Press **F** to spend 950 points on a random weapon you don't carry. Press **F** again within ten seconds of the reveal to take it. Passing costs the same. The picnic table still sells temporary bonuses.
+Follow the blue beam or the **?** on the map. You can look up to 85 degrees above the horizon. The brass-trimmed weapon box starts beside the north garden hedge and moves after 3–5 rolls when another location is unlocked. Possible stops include Grotestraat, the graveyard and De Korenbloem. Press **F** to spend 950 points on a random weapon you don't carry. Press **F** again within ten seconds of the reveal to take it. Passing costs the same.
 
 Red tally marks track the first ten rounds, then a number takes over. The blue score sits above the loaded and reserve counts. Both weapons refill each wave. Partial reloads spend only the amount transferred. Emptying both counts starts a five-second emergency supply timer followed by a single reload. The health bar appears after damage.
 

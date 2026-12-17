@@ -19,6 +19,9 @@ public sealed partial class WatchView
     void BuildGear(Material iron,Material wood,Material brass,Material[] light)
     {
 
+        var timber=new Material(GameObject.Find("Village street detail/Deck").GetComponent<Renderer>().sharedMaterial);
+        timber.color=new Color(.64f,.38f,.19f);
+        timber.mainTextureScale=new Vector2(1.7f,.18f);
         var patina=WeatheredMesh.Finish(iron,new[]{"565B63","242731","985A37","AF906A","46576E"},.45f);
         voices[0]=zap;
         for(int i=1;i<5;i++)
@@ -84,23 +87,48 @@ public sealed partial class WatchView
         for(int i=0;i<4;i++)
         {
             var chest=Group(root,"Random box",NightWatch.Sites[(int)NightWatch.Site.GardenBox+i]-Vector3.up*.24f);
-            chest.rotation=Quaternion.Euler(0,i==0?-90:i==1?90:0,0);
-            Shape(chest,"Oak",new(0,-.478f,0),new(1.54f,.85f,.68f),wood);
+            chest.rotation=Quaternion.Euler(0,i==1?90:0,0);
             var block=chest.gameObject.AddComponent<BoxCollider>();
-            block.center=new(0,-.45f,0);block.size=new(1.54f,.9f,.68f);
-            for(int j=-1;j<=1;j++)
-                Shape(chest,"Strap",new(.61f*j,-.473f,0),new(.106f,.86f,.71f),iron);
-            lids[i]=Group(chest,"Hinge",new(0,0,.35f));
-            Shape(lids[i],"Lid",new(0,.04f,-.35f),new(1.59f,.16f,.74f),iron);
-            Shape(chest,"Seam",new(0,-.052f,0),new(1.55f,.041f,.7f),light[4]);
+            block.center=new(0,-.42f,0);block.size=new(1.59f,1,.76f);
+            Shape(chest,"Recess",new(0,-.5f,0),new(1.48f,.78f,.63f),iron);
+            for(int j=0;j<5;j++)
+                Shape(chest,"Oak stave",new(0,-.769f+j*.153f,0),new(1.54f,.145f,.69f),timber);
+            Shape(chest,"Base",new(0,-.853f,0),new(1.59f,.103f,.75f),iron);
+            Shape(chest,"Rim",new(0,-.109f,0),new(1.59f,.073f,.75f),iron);
+            Shape(chest,"Luminous seam",new(0,-.056f,0),new(1.55f,.032f,.707f),light[1]);
+            lids[i]=Group(chest,"Hinge",new(0,0,.37f));
+            var lid=lids[i];
+            Shape(lid,"Lid frame",new(0,.026f,-.37f),new(1.61f,.134f,.76f),iron);
+            for(int j=0;j<4;j++)
+                Shape(lid,"Lid stave",new(0,.102f,-.094f-j*.183f),new(1.53f,.04f,.174f),timber);
+            Shape(lid,"Inset",new(0,-.048f,-.37f),new(1.42f,.021f,.564f),timber);
             for(int s=-1;s<=1;s+=2)
             {
-                var sign=Group(chest,"Mystery",new(.329f*s,-.41f,-.36f));
-                void Stroke(float x,float y,float w,float h)=>Shape(sign,"?",new(x,y,0),new(w,h,.024f),light[3]);
-                Stroke(0,.16f,.2f,.046f);Stroke(-.08f,.116f,.044f,.1f);
-                Stroke(.08f,.081f,.046f,.16f);Stroke(.04f,0,.12f,.044f);
-                Stroke(0,-.042f,.045f,.11f);Stroke(0,-.171f,.045f,.045f);
+                Shape(chest,"Corner iron",new(.691f*s,-.467f,0),new(.114f,.799f,.742f),iron);
+                Shape(lid,"Lid strap",new(.691f*s,.049f,-.37f),new(.116f,.177f,.77f),brass);
+                Shape(chest,"Grip",new(.8f*s,-.41f,0),new(.07f,.07f,.39f),brass);
+                foreach(float z in new[]{-.16f,.16f})
+                    Shape(chest,"Bracket",new(.78f*s,-.41f,z),new(.09f,.162f,.071f),iron);
+                foreach(float y in new[]{-.747f,-.47f,-.18f})
+                    Shape(chest,"Rivet",new(.69f*s,y,-.374f),new(.047f,.047f,.023f),brass,PrimitiveType.Sphere);
+                Shape(chest,"Runner",new(.56f*s,-.909f,0),new(.17f,.067f,.69f),wood);
+                Shape(lid,"Inlay",new(0,.126f,-.37f+.245f*s),new(1.26f,.014f,.017f),brass);
+                var sign=Group(chest,"Enamel",new(.354f*s,-.455f,-.356f));
+                Shape(sign,"Bezel",Vector3.zero,new(.368f,.368f,.018f),brass).localRotation=Quaternion.Euler(0,0,45);
+                Shape(sign,"Enamel",new(0,0,-.012f),new(.338f,.338f,.018f),iron).localRotation=Quaternion.Euler(0,0,45);
+                void Mark(float x,float y,float a)=>Shape(sign,"Neon",new(x,y,-.032f),new(.033f,.045f,.017f),light[1]).localRotation=Quaternion.Euler(0,0,a);
+                for(int j=0;j<=10;j++)
+                {
+                    float a=(170-23*j)*Mathf.Deg2Rad;
+                    Mark(.084f*Mathf.Cos(a),.059f+.081f*Mathf.Sin(a),a*Mathf.Rad2Deg);
+                }
+                Mark(.017f,-.029f,-40);
+                Mark(0,-.058f,0);
+                Shape(sign,"Dot",new(0,-.123f,-.032f),new(.045f,.045f,.02f),light[1],PrimitiveType.Sphere);
             }
+            Shape(chest,"Lock plate",new(0,-.241f,-.385f),new(.155f,.29f,.03f),iron);
+            Shape(lid,"Hasp",new(0,-.067f,-.787f),new(.095f,.241f,.036f),brass);
+            Shape(chest,"Lamp",new(0,-.253f,-.411f),new(.06f,.06f,.024f),light[0],PrimitiveType.Sphere);
             reveals[i]=Group(chest,"Prize",new(0,.35f,0));
             for(int j=1;j<skins.Length;j++)
             {

@@ -286,7 +286,7 @@ public partial class VillageWalk : MonoBehaviour
             float multiplier=mode==Mode.Survive?watch.Current.LookScale(AimBlend):1;
             var look=delta*(sensitivity*.01f*multiplier);
             yaw += look.x;
-            pitch = Mathf.Clamp(pitch - look.y, -20, 66);
+            pitch = Mathf.Clamp(pitch - look.y, -85, 66);
         }
         transform.rotation = Quaternion.Euler(0,yaw,0);
         bool Held(Bind action)=>Control(action).isPressed && !(suppressClick && bindings[(int)action]==Lmb);
