@@ -70,6 +70,8 @@ public sealed partial class NightWatch
     // Base damage never scales with the round, so guns drop off on their own.
     public const int ActiveCap=24,PlayerHealth=150,MeleeDamage=150,ZombieSwipe=50;
     public const float DropStart=8,DropEnd=28;
+    // Fuzz harness probe (`-oplooFuzz`): read-only view of the walker flow field.
+    internal bool FuzzPathConnected(Vector3 p)=>paths.Connected(p);
     public bool DoubleTap=>Has(3);
     public bool Deadshot=>Has(4);
     public static int ZombieHealth(int round)=>

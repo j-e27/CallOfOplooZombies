@@ -194,6 +194,8 @@ public static partial class OplooBuild
         var light=new GameObject("Sun").AddComponent<Light>();
         light.type=LightType.Directional;
         light.shadows=LightShadows.Soft;
+        light.color=new Color(1,.93f,.82f);
+        light.intensity=2.15f;
         light.transform.rotation=Quaternion.Euler(52,-40,0);
         var sky=AssetDatabase.LoadAssetAtPath<Material>(Folder+"OplooSky.mat");
         if(!sky)
@@ -206,14 +208,14 @@ public static partial class OplooBuild
         RenderSettings.skybox=sky;
         RenderSettings.sun=light;
         RenderSettings.ambientMode=AmbientMode.Trilight;
-        RenderSettings.ambientSkyColor=new Color(.78f,.82f,.9f);
-        RenderSettings.ambientEquatorColor=new Color(.69f,.72f,.76f);
-        RenderSettings.ambientGroundColor=new Color(.52f,.47f,.44f);
-        RenderSettings.fogColor=new Color(.8f,.87f,.93f);
+        RenderSettings.ambientSkyColor=new Color(.60f,.66f,.78f);
+        RenderSettings.ambientEquatorColor=new Color(.60f,.58f,.54f);
+        RenderSettings.ambientGroundColor=new Color(.46f,.39f,.32f);
+        RenderSettings.fogColor=new Color(.78f,.86f,.94f);
         RenderSettings.fog=true;
         RenderSettings.fogMode=FogMode.Linear;
-        RenderSettings.fogStartDistance=95;
-        RenderSettings.fogEndDistance=320;
+        RenderSettings.fogStartDistance=120;
+        RenderSettings.fogEndDistance=340;
         details.Clear();
         Buildings();
         DressVillage();
@@ -235,8 +237,24 @@ public static partial class OplooBuild
         Build();
     }
 
+    // Runtime gun UV projection reads the weapon mesh arrays, so those models must be
+    // imported with Read/Write enabled in the player build. Reimport any that are not.
+    static void EnsureReadableWeapons()
+    {
+        foreach(string guid in AssetDatabase.FindAssets("t:Model",new[]{"Assets/Resources/Weapons"}))
+        {
+            string path=AssetDatabase.GUIDToAssetPath(guid);
+            if(AssetImporter.GetAtPath(path) is ModelImporter model && !model.isReadable)
+            {
+                model.isReadable=true;
+                model.SaveAndReimport();
+            }
+        }
+    }
+
     public static void Build()
     {
+        EnsureReadableWeapons();
         string output=System.Environment.GetEnvironmentVariable("OPLOO_BUILD_DIR") ?? "../Build/Windows";
         var report=BuildPipeline.BuildPlayer(new[]{ScenePath},Path.Combine(output,"Call of Oploo Zombies.exe"),BuildTarget.StandaloneWindows64,BuildOptions.None);
         if(report.summary.result!=BuildResult.Succeeded) throw new Exception("Build failed");
