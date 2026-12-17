@@ -1,0 +1,186 @@
+using UnityEngine;
+
+// WS-4: first-person view-model motion and muzzle flash. Builds the flash quads +
+// light, and poses the `blaster` rig each frame with critically damped springs:
+// per-class recoil, breathing + bob sway, camera inertia lag, per-gun ADS
+// alignment, switch lower/raise and reload dip + roll. The gloved hands live in
+// PlayerView.cs (re-seated per gun via PlaceViewmodel) and are layered on top with
+// DrawViewmodel. WatchView.Draw calls PoseViewModel once per frame.
+public sealed partial class WatchView
+{
+    const float SwitchTime=.25f,FlashTime=.055f;
+    // Per-gun view-model data, indexed like NightWatch.Catalogue.
+    // Recoil: peak travel (blaster units) and peak muzzle rise / yaw (degrees).
+    static readonly float[] RecoilTravel={.048f,.030f,.115f,.030f,.036f,.055f,.040f,.060f,.040f,.105f,.085f,.160f};
+    static readonly float[] RecoilRise={3.0f,2.0f,6.0f,2.0f,1.9f,3.2f,2.4f,2.8f,2.2f,6.0f,5.5f,8.0f};
+    static readonly float[] RecoilYaw={.9f,.6f,1.4f,.5f,.5f,.8f,.6f,.8f,.6f,1.3f,1.2f,1.6f};
+
+    Camera lens;
+    Vector3 springPos,springVel,springRot,springVelRot;
+    Vector3 lagRot,lagVel,lagTarget;
+    float lastYaw,lastPitch;
+    int poseGear=-1,poseShots;
+    float aimBlend,switchTimer,flashTimer,flashRoll,breath;
+    Transform flashVisual;
+    Light muzzleLight;
+    bool hasPose,loggedPose;
+    static Mesh star;
+
+    void BuildViewModel()
+    {
+        var shader=Resources.Load<Shader>("OplooGunFlash");
+        if(shader!=null)
+        {
+            var mat=new Material(shader){name="Oploo muzzle flash"};
+            mat.SetColor("_Tint",new Color(1f,.76f,.42f,1f));
+            flashVisual=new GameObject("Flash quads").transform;
+            flashVisual.SetParent(flash.transform,false);
+            flashVisual.localScale=Vector3.one*.17f;
+            flashVisual.gameObject.AddComponent<MeshFilter>().sharedMesh=StarMesh();
+            var glow=flashVisual.gameObject.AddComponent<MeshRenderer>();
+            glow.sharedMaterial=mat;
+            glow.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+            glow.receiveShadows=false;
+        }
+        var lamp=new GameObject("Muzzle light");
+        lamp.transform.SetParent(flash.transform,false);
+        lamp.transform.localPosition=new Vector3(0,0,.02f);
+        muzzleLight=lamp.AddComponent<Light>();
+        muzzleLight.type=LightType.Point;
+        muzzleLight.color=new Color(1f,.70f,.40f);
+        muzzleLight.range=5.5f;
+        muzzleLight.intensity=0f;
+        muzzleLight.shadows=LightShadows.None;
+        muzzleLight.enabled=false;
+    }
+
+    void ResetViewModel()
+    {
+        springPos=springVel=springRot=springVelRot=lagRot=lagVel=lagTarget=Vector3.zero;
+        aimBlend=switchTimer=flashTimer=breath=0f;
+        poseGear=-1;poseShots=0;hasPose=false;
+        if(flash!=null) flash.SetActive(false);
+        if(muzzleLight!=null) muzzleLight.enabled=false;
+    }
+
+    // Critically damped spring (Game Programming Gems 4): x converges on target with
+    // no overshoot, v is the velocity in units/second, w is the angular frequency.
+    static void Spring(ref Vector3 x,ref Vector3 v,Vector3 target,float w,float dt)
+    {
+        if(dt<=0f) return;
+        float e=Mathf.Exp(-w*dt);
+        Vector3 d=x-target;
+        Vector3 t=(v+d*w)*dt;
+        x=target+(d+t)*e;
+        v=(v-t*w)*e;
+    }
+
+    void PoseViewModel(NightWatch state,float aim,float kick,float dip,float bob,Vector3 resting,float dt)
+    {
+        int selected=System.Array.IndexOf(NightWatch.Catalogue,state.Current);
+        if(selected<0) selected=0;
+        if(selected!=poseGear)
+        {
+            if(poseGear>=0) switchTimer=SwitchTime;
+            poseGear=selected;
+            PlaceViewmodel(selected);
+        }
+        aimBlend=Mathf.MoveTowards(aimBlend,aim,dt/.17f);
+        float eased=Mathf.SmoothStep(0f,1f,aimBlend);
+
+        // Recoil impulse per shot (blaster units / degrees per second).
+        if(state.Shots>poseShots)
+        {
+            int n=Mathf.Clamp(state.Shots-poseShots,1,4);
+            for(int k=0;k<n;k++)
+            {
+                const float w=24f;
+                float travel=RecoilTravel[selected],rise=RecoilRise[selected],yaw=RecoilYaw[selected];
+                springVel+=new Vector3(0f,travel*w*1.2f,-travel*w*2.6f);
+                float sign=((poseGear+poseShots+k)&1)==0?1f:-1f;
+                springVelRot+=new Vector3(-rise*w*2.6f,yaw*sign*w*1.5f,yaw*sign*w*1.3f);
+            }
+            flashTimer=FlashTime;
+            flashRoll=Random.value*90f;
+        }
+        poseShots=state.Shots;
+        Spring(ref springPos,ref springVel,Vector3.zero,24f,dt);
+        Spring(ref springRot,ref springVelRot,Vector3.zero,22f,dt);
+
+        // Camera inertia: the gun trails a quick turn and settles back.
+        if(hasPose && lens!=null)
+        {
+            float yaw=Mathf.DeltaAngle(lastYaw,lens.transform.eulerAngles.y);
+            float pitch=Mathf.DeltaAngle(lastPitch,lens.transform.eulerAngles.x);
+            lagTarget=new Vector3(Mathf.Clamp(pitch*1.6f,-3f,3f),Mathf.Clamp(-yaw*1.4f,-3f,3f),Mathf.Clamp(-yaw*1.8f,-5f,5f));
+            lastYaw+=yaw;lastPitch+=pitch;
+        }
+        else
+        {
+            lagTarget=Vector3.zero;
+            if(lens!=null){ lastYaw=lens.transform.eulerAngles.y;lastPitch=lens.transform.eulerAngles.x; }
+            hasPose=true;
+        }
+        Spring(ref lagRot,ref lagVel,lagTarget,13f,dt);
+
+        // ADS blend: hip pose (already carrying the melee slash dip) to the per-gun
+        // sight-aligned pose.
+        Vector3 target=Vector3.Lerp(resting,aimTargets[selected],eased);
+
+        // Switch: lower out of frame during the first half, raise during the second.
+        Vector3 switchPos=Vector3.zero,switchRot=Vector3.zero;
+        if(switchTimer>0f)
+        {
+            switchTimer=Mathf.Max(0f,switchTimer-dt);
+            float t=1f-switchTimer/SwitchTime;
+            float down=t<.5f?Mathf.SmoothStep(0f,1f,t*2f):Mathf.SmoothStep(0f,1f,(1f-t)*2f);
+            switchPos=new Vector3(.05f,-.34f,-.10f)*down;
+            switchRot=new Vector3(24f,8f,10f)*down;
+        }
+
+        // Breathing idle + stride bob.
+        breath+=dt*1.55f;
+        float calm=1f-.65f*eased;
+        Vector3 sway=new Vector3(.0024f*Mathf.Sin(breath),.0018f*Mathf.Sin(breath*.73f+1.1f),0f)*calm;
+        sway+=new Vector3(.012f*Mathf.Sin(phase),.009f*Mathf.Sin(2f*phase),0f)*bob;
+
+        // Reload: dip, roll and the support hand dropping to the magazine.
+        Vector3 reloadPos=new Vector3(-.05f,-.19f,-.02f)*dip;
+        Vector3 reloadRot=new Vector3(30f,10f,38f)*dip;
+
+        Vector3 units=target+sway+springPos+switchPos+reloadPos;
+        Vector3 turn=new Vector3(0f,-10f*(1f-eased),0f)+Vector3.Lerp(Vector3.zero,AimRotations[selected],eased)
+            +springRot+lagRot+switchRot+reloadRot;
+        blaster.localPosition=units*.36f;
+        blaster.localRotation=Quaternion.Euler(turn);
+        DrawViewmodel(aim,phase,bob,kick,dip);
+
+        // Muzzle flash v1: HDR additive quads + light pulse on a short timer.
+        flashTimer=Mathf.Max(0f,flashTimer-dt);
+        bool lit=flashTimer>0f;
+        if(flash.activeSelf!=lit) flash.SetActive(lit);
+        if(lit)
+        {
+            float k=flashTimer/FlashTime;
+            if(flashVisual!=null)
+            {
+                flashVisual.localScale=Vector3.one*(.13f+.06f*k);
+                flashVisual.localRotation=Quaternion.Euler(0f,0f,flashRoll);
+            }
+            if(muzzleLight!=null){ muzzleLight.enabled=true; muzzleLight.intensity=1.2f*k+3.2f*k*k; }
+        }
+        else if(muzzleLight!=null && muzzleLight.enabled) muzzleLight.enabled=false;
+    }
+
+    // Muzzle-flash star: three crossed quads in the gun atlas glow tile.
+    static Mesh StarMesh()
+    {
+        if(star!=null) return star;
+        var limb=new GunLimb();
+        limb.Quad(Vector3.zero,Vector3.right,Vector3.up,.5f,.5f,OplooGunAtlas.Glow);
+        limb.Quad(Vector3.zero,Vector3.right,Vector3.forward,.5f,.5f,OplooGunAtlas.Glow);
+        limb.Quad(Vector3.zero,Vector3.forward,Vector3.up,.5f,.5f,OplooGunAtlas.Glow);
+        star=limb.Build("Muzzle star");
+        return star;
+    }
+}

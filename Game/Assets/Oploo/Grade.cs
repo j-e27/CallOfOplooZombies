@@ -1,0 +1,134 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+
+// One coherent grade per time of day (ACES, split-tone, bloom, vignette, grain) plus the
+// shadow pool that lets the few lamps nearest the player throw soft shadows.
+internal sealed class Grade
+{
+    readonly Volume volume;
+    readonly Tonemapping tone;
+    readonly ColorAdjustments adjust;
+    readonly ShadowsMidtonesHighlights split;
+    readonly Bloom bloom;
+    readonly Vignette vignette;
+    readonly FilmGrain grain;
+    readonly ChromaticAberration chroma;
+    readonly LensDistortion lens;
+    float dusk;
+    float hurtPulse,lastHurt;
+    float timer;
+    Light[] lamps;
+    readonly Light[] active=new Light[4];
+    int activeCount;
+
+    public Grade(Transform owner)
+    {
+        var go=new GameObject("Oploo grade");
+        go.transform.SetParent(owner,false);
+        volume=go.AddComponent<Volume>();
+        volume.isGlobal=true;
+        volume.priority=5;
+        var profile=ScriptableObject.CreateInstance<VolumeProfile>();
+        volume.profile=profile;
+        tone=profile.Add<Tonemapping>(true);
+        tone.mode.Override(TonemappingMode.ACES);
+        adjust=profile.Add<ColorAdjustments>(true);
+        adjust.postExposure.Override(0);
+        adjust.contrast.Override(12);
+        adjust.saturation.Override(-8);
+        split=profile.Add<ShadowsMidtonesHighlights>(true);
+        bloom=profile.Add<Bloom>(true);
+        bloom.scatter.Override(.58f);
+        bloom.highQualityFiltering.Override(true);
+        vignette=profile.Add<Vignette>(true);
+        grain=profile.Add<FilmGrain>(true);
+        grain.type.Override(FilmGrainLookup.Thin2);
+        grain.response.Override(.8f);
+        chroma=profile.Add<ChromaticAberration>(true);
+        lens=profile.Add<LensDistortion>(true);
+        lens.scale.Override(1f);
+        Apply(0);
+    }
+
+    // Called whenever the time-of-day blend changes (ApplyLight). dawn/dusk are the same curve.
+    public void Apply(float value)
+    {
+        dusk=Mathf.Clamp01(value);
+        float d=dusk;
+        // Day: sun-warm highlights, cool shadows, contrast. Night: teal shadows, amber highlights.
+        adjust.postExposure.Override(Mathf.Lerp(.35f,.85f,d));
+        adjust.contrast.Override(Mathf.Lerp(10f,14f,d));
+        adjust.saturation.Override(Mathf.Lerp(-6f,-10f,d));
+        adjust.colorFilter.Override(Color.Lerp(new Color(1f,.985f,.955f),new Color(.94f,.98f,1.04f),d));
+        split.shadows.Override(Vector4.Lerp(new Vector4(.93f,.98f,1.09f,0),new Vector4(.84f,.97f,1.14f,0),d));
+        split.midtones.Override(Vector4.Lerp(new Vector4(1f,1f,1f,0),new Vector4(1f,.995f,.99f,0),d));
+        split.highlights.Override(Vector4.Lerp(new Vector4(1.07f,1.01f,.92f,0),new Vector4(1.12f,1.02f,.88f,0),d));
+        bloom.intensity.Override(Mathf.Lerp(.08f,.35f,d));
+        bloom.threshold.Override(Mathf.Lerp(1.15f,1.0f,d));
+        vignette.intensity.Override(Mathf.Lerp(.12f,.28f,d));
+        vignette.smoothness.Override(Mathf.Lerp(.34f,.44f,d));
+        grain.intensity.Override(Mathf.Lerp(.06f,.11f,d));
+    }
+
+    // Every frame: hurt feedback and the rotating lamp shadow pool.
+    public void Tick(Transform view,float hurt,float dt)
+    {
+        if(hurt>lastHurt) hurtPulse=1;
+        lastHurt=hurt;
+        hurtPulse=Mathf.MoveTowards(hurtPulse,0,dt*2.6f);
+        chroma.intensity.Override(.6f*hurtPulse);
+        lens.intensity.Override(-.22f*hurtPulse);
+
+        timer-=dt;
+        if(timer>0) return;
+        timer=.25f;
+        if(lamps==null)
+        {
+            var all=Object.FindObjectsByType<Light>(FindObjectsSortMode.None);
+            var list=new List<Light>(all.Length);
+            foreach(var l in all)
+                if(l.type==LightType.Point || l.type==LightType.Spot) list.Add(l);
+            lamps=list.ToArray();
+        }
+        // Pick the four nearest lit lamps. Reset everyone else first so no stale shadow maps remain.
+        var best=new Light[4];
+        var bestSq=new float[4];
+        for(int i=0;i<4;i++) bestSq[i]=float.MaxValue;
+        var from=view.position;
+        foreach(var l in lamps)
+        {
+            if(!l.isActiveAndEnabled || l.intensity<.15f) continue;
+            float sq=(l.transform.position-from).sqrMagnitude-400f*l.range;
+            if(sq>=bestSq[3]) continue;
+            int at=3;
+            while(at>0 && sq<bestSq[at-1]){bestSq[at]=bestSq[at-1];best[at]=best[at-1];at--;}
+            bestSq[at]=sq;best[at]=l;
+        }
+        for(int i=0;i<4;i++)
+        {
+            if(active[i]!=null) SetShadow(active[i],false);
+            active[i]=null;
+        }
+        activeCount=0;
+        for(int i=0;i<4;i++)
+        {
+            if(best[i]==null) continue;
+            SetShadow(best[i],true);
+            active[activeCount++]=best[i];
+        }
+    }
+
+    static void SetShadow(Light l,bool on)
+    {
+        l.shadows=on?LightShadows.Soft:LightShadows.None;
+        if(on)
+        {
+            l.shadowStrength=.82f;
+            l.shadowBias=.05f;
+            l.shadowNormalBias=.4f;
+            l.shadowNearPlane=.2f;
+        }
+    }
+}

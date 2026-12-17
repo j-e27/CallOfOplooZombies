@@ -73,16 +73,63 @@ public sealed partial class WatchView
             lamp.color=tint;
             lamp.intensity=strength;
         }
+        // The warm lamp in the bay burns all night; the generator's own lamps sit on the
+        // root and are faded up by DrawMill once the lever is thrown.
         LightAt(root,NightWatch.MillPoint(0,2.1f,1),new Color(1,.53f,.21f),6,2);
-        LightAt(live.transform,NightWatch.MillPoint(0,2,-1),new Color(.47f,.93f,1),7,4);
-        for(int i=0;i<5;i++)
+        var lamps=new Light[6];
+        var strengths=new float[6];
+        for(int i=0;i<lamps.Length;i++)
         {
-            var p=new Vector3(-3-i*7,0,-44-i*4);
-            Part(root,p+Vector3.up*1.1f,new(.12f,2.2f,.12f),iron);
-            Part(root,p+Vector3.up*2.2f,new(.3f,.22f,.3f),amber);
-            LightAt(live.transform,p+Vector3.up*2.1f,new Color(1,.7f,.36f),8,3);
+            Vector3 pos;
+            Color tint; float range;
+            if(i==0){pos=NightWatch.MillPoint(0,2,-1);tint=new Color(.47f,.93f,1);range=7;}
+            else
+            {
+                var p=new Vector3(-3-(i-1)*7,0,-44-(i-1)*4);
+                Part(root,p+Vector3.up*1.1f,new(.12f,2.2f,.12f),iron);
+                Part(root,p+Vector3.up*2.2f,new(.3f,.22f,.3f),amber);
+                pos=p+Vector3.up*2.1f;tint=new Color(1,.7f,.36f);range=8;
+            }
+            var lamp=new GameObject("Mill lamp").AddComponent<Light>();
+            lamp.transform.SetParent(root,false);
+            lamp.transform.position=pos;
+            lamp.color=tint;
+            lamp.range=range;
+            lamp.intensity=0;
+            lamps[i]=lamp;
+            strengths[i]=i==0?4:3;
         }
+        millLamps=lamps;
+        millStrength=strengths;
+        arcLamp=new GameObject("Mill arc").AddComponent<Light>();
+        arcLamp.transform.SetParent(panel,false);
+        arcLamp.transform.localPosition=new Vector3(.1f,-.42f,.02f);
+        arcLamp.color=new Color(1,.86f,.58f);
+        arcLamp.range=5.5f;
+        arcLamp.intensity=0;
+        arcLamp.shadows=LightShadows.None;
+        // Brass flywheel on the casing face (lower left, clear of the status lamps):
+        // it winds up with the generator.
+        rotor=new GameObject("Flywheel").transform;
+        rotor.SetParent(panel,false);
+        rotor.localPosition=new Vector3(-.45f,-.74f,.13f);
+        Shape(rotor,"Rim",Vector3.zero,new(.5f,.075f,.5f),brass,PrimitiveType.Cylinder);
+        Shape(rotor,"Disc",Vector3.zero,new(.41f,.05f,.41f),iron,PrimitiveType.Cylinder);
+        for(int i=0;i<3;i++)
+        {
+            var spoke=Shape(rotor,"Spoke",new(0,.04f,0),new(.44f,.028f,.05f),brass);
+            spoke.localRotation=Quaternion.Euler(0,i*60,0);
+        }
+        Shape(rotor,"Hub",new(0,.05f,0),new(.15f,.05f,.15f),brass,PrimitiveType.Cylinder);
+        Shape(rotor,"Marker",new(.15f,.05f,0),new(.07f,.03f,.07f),amber);
     }
+
+    Light[] millLamps;
+    float[] millStrength;
+    Light arcLamp;
+    Transform rotor;
+    float powerLevel,flywheelAngle,arcFlash,arcTimer,poweredAt=-1;
+    internal float PowerLevel=>powerLevel;
 
     void DrawMill(NightWatch state)
     {
@@ -90,8 +137,54 @@ public sealed partial class WatchView
         live.SetActive(state.Powered);
         offline.SetActive(!state.Powered);
         lever.localRotation=Quaternion.Euler(state.Powered?0:-112,0,0);
+        float dt=Mathf.Min(.05f,Time.deltaTime);
+        float now=Time.unscaledTime;
+        // Wind the generator up on wall-clock time with a stuttering field: the lamps cough
+        // and catch in surges over ~1.5 s before holding steady.
+        if(state.Powered)
+        {
+            if(poweredAt<0) poweredAt=now;
+            float t=now-poweredAt;
+            float surge=Mathf.PerlinNoise(now*9.5f,1.7f);
+            float ramp=Mathf.Clamp01(t/1.45f);
+            if(t<1.45f && surge<.32f) ramp=Mathf.Max(0,ramp-.09f);
+            powerLevel=Mathf.SmoothStep(0,1,ramp);
+            if(t<1.45f)
+            {
+                arcTimer-=dt;
+                if(arcTimer<=0)
+                {
+                    arcTimer=.05f+.18f*(1-ramp);
+                    if(surge>.45f) arcFlash=Mathf.Max(arcFlash,.5f+(surge-.45f)*3.2f*(1-.6f*ramp));
+                }
+            }
+        }
+        else
+        {
+            poweredAt=-1;
+            powerLevel=Mathf.MoveTowards(powerLevel,0,dt*4);
+        }
+        bool hold=powerLevel>=1;
+        float hum=hold?.93f+.05f*Mathf.Sin(now*31f)+.03f*Mathf.Sin(now*11.7f+1.1f)
+            :.55f+.45f*Mathf.Abs(Mathf.Sin(now*19f)*Mathf.Sin(now*7.3f+2f));
+        if(millLamps!=null)
+            for(int i=0;i<millLamps.Length;i++)
+                millLamps[i].intensity=millStrength[i]*powerLevel*hum*(.94f+.06f*Mathf.Sin(now*13f+i*1.9f));
+        // Arc flashes on switch-on and the odd slip afterwards.
+        arcFlash=Mathf.Max(0,arcFlash-dt*7.5f);
+        if(hold && arcLamp!=null && Mathf.PerlinNoise(now*1.7f,9.1f)>.9f && arcFlash<=0) arcFlash=.35f;
+        if(arcLamp!=null) arcLamp.intensity=arcFlash*(.6f+.4f*Mathf.Abs(Mathf.Sin(now*53f)));
+        // Flywheel: a slow roll that climbs to speed, with casing tremble at full power.
+        if(rotor!=null)
+        {
+            flywheelAngle=(flywheelAngle+dt*(70f+900f*powerLevel*powerLevel))%360f;
+            rotor.localRotation=Quaternion.Euler(90,0,0)*Quaternion.Euler(0,flywheelAngle,0);
+            float shake=.006f*powerLevel*powerLevel;
+            rotor.localPosition=new Vector3(-.45f,-.74f+Mathf.Sin(now*71f)*shake,.13f+Mathf.Sin(now*59f+1f)*shake*.5f);
+        }
     }
 }
+
 
 public partial class VillageWalk
 {
@@ -150,6 +243,8 @@ public partial class VillageWalk
         Shot("Generator",-71);
         if(!UseHere(NightWatch.Site.Power) || !watch.Powered || watch.MaxHealth!=NightWatch.FieldKitHealth ||
             UseHere(NightWatch.Site.Power)) return false;
+        // Let the generator finish its start-up so the capture shows it running.
+        System.Threading.Thread.Sleep(1650);
         Shot("Online",-71);
         Shot("PowerMap",-71,0,true);
         bool entered=false;

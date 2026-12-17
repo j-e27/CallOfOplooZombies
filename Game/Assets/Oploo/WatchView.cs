@@ -139,7 +139,14 @@ public sealed partial class WatchView
         Shape(slash,"Blade",new(0,.095f,.004f),new(.006f,.111f,.032f),steel);
         Shape(slash,"Tip",new(0,.151f,.011f),new(.006f,.052f,.018f),steel).localRotation=Quaternion.Euler(18,0,0);
         BuildGear(Paint("22242B"),Paint("855133"),Paint("CDA866"),new[]{amber,Paint("44D9FF",true),Paint("FF5620",true),Paint("FFE070",true),Paint("C181FF",true)});
-        flash=Shape(blaster,"Spark",new(0,.026f,.24f),Vector3.one*.059f,amber,PrimitiveType.Sphere).gameObject;
+        flash=new GameObject("Spark");
+        flash.transform.SetParent(blaster,false);
+        flash.transform.localPosition=new Vector3(0,.03f,.30f);
+        lens=player.view;
+        BuildViewmodel(Paint("363840"),boots,trim);
+        BuildViewModel();
+        BuildFlames();
+        BuildVillageLook();
         Hide();
     }
 
@@ -175,12 +182,14 @@ public sealed partial class WatchView
         slash.gameObject.SetActive(false);
         shots=cleared=0;
         previousHurt=lastReload=voiceTimer=movement=phase=0;
+        ResetViewModel();
         lastPosition=actor.position;
         foreach(var f in cast) f.body.gameObject.SetActive(false);
     }
 
     public void Draw(NightWatch state,float aim=0)
     {
+        DrawHooks(state);
         root.gameObject.SetActive(true);
         for(int i=0;i<signals.Count;i++)
         {
@@ -235,7 +244,6 @@ public sealed partial class WatchView
         phase+=distance*3.4f;
         movement=Mathf.MoveTowards(movement,distance>.001f?1:0,Time.deltaTime*8);
         float bob=movement*(1-aim);
-        var sway=new Vector3(.012f*Mathf.Sin(phase),.009f*Mathf.Sin(2*phase),0)*bob;
         var resting=Vector3.Lerp(new(.177f,-.151f,.516f),new(0,-.081f,.568f),aim);
         slash.gameObject.SetActive(state.MeleeTime>0);
         if(state.MeleeTime>0)
@@ -247,10 +255,9 @@ public sealed partial class WatchView
             slash.localRotation=Quaternion.Euler(48,58,18+72*sweep);
             resting.y-=.53f*rise;
         }
-        blaster.localPosition=(resting+sway+new Vector3(-.06f*dip,-.16f*dip,-.055f*kick*kick))*.36f;
-        blaster.localRotation=Quaternion.Euler(-8*kick*kick+26*dip,-10*(1-aim),32*dip);
-        flash.SetActive(kick>.7f);
+        PoseViewModel(state,aim,kick,dip,bob,resting,Time.deltaTime);
         if(state.Hurt>previousHurt) sound.PlayOneShot(impact,.85f);
         previousHurt=state.Hurt;
+        DrawFlames(Time.time);
     }
 }

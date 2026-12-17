@@ -6,6 +6,8 @@ public sealed partial class WatchView
     readonly GameObject[] skins=new GameObject[NightWatch.Catalogue.Length];
     readonly AudioClip[] voices=new AudioClip[NightWatch.Catalogue.Length];
     readonly Vector3[] muzzles=new Vector3[NightWatch.Catalogue.Length];
+    readonly float[] rears=new float[NightWatch.Catalogue.Length];
+    readonly Vector3[] aimTargets=new Vector3[NightWatch.Catalogue.Length];
     readonly GameObject[,] previews=new GameObject[4,NightWatch.Catalogue.Length];
     readonly int[] displayed=new int[4];
     int gearIndex;
@@ -15,6 +17,38 @@ public sealed partial class WatchView
     // forward: no rotation here. (Turning the models 180 degrees pointed every gun at the
     // player, with the muzzle flash behind the camera.)
     static readonly Quaternion GunMount=Quaternion.identity;
+    const float GunScale=.88f;
+    static readonly Vector3 GunOffset=new(0,-.004f,.07f);
+
+    // View-model rig data indexed like NightWatch.Catalogue, in gun-model coordinates
+    // (printed by tools/make_guns.py as `RIG <key>: sight=… grip=… fore=…`): front sight
+    // post top, right-hand grip anchor and left-hand fore-end anchor.
+    static readonly Vector3[] SightPoints={
+        new(0,.1008f,.2188f),new(0,.1085f,.2402f),new(0,.0962f,.3119f),new(0,.0831f,.1417f),
+        new(0,.0714f,.1592f),new(0,.0711f,.3272f),new(0,.0775f,.2386f),new(0,.0829f,.2764f),
+        new(0,.0748f,.3655f),new(0,.0637f,.4056f),new(0,.0850f,.3109f),new(0,.0680f,.4729f)};
+    static readonly Vector3[] GripPoints={
+        new(0,-.0691f,-.0288f),new(0,-.0775f,-.0403f),new(0,-.0702f,-.0421f),new(0,-.0378f,-.0057f),
+        new(0,-.0434f,-.0019f),new(0,-.0474f,-.0114f),new(0,-.0457f,-.0060f),new(0,-.0461f,-.0074f),
+        new(0,-.0425f,-.0170f),new(0,.0019f,-.0212f),new(0,-.0466f,-.0352f),new(0,-.0493f,.0217f)};
+    static readonly Vector3[] ForePoints={
+        new(0,-.1180f,-.0086f),new(0,-.1302f,-.0186f),new(0,-.1180f,-.0253f),new(0,.0038f,.1700f),
+        new(0,-.0724f,.0724f),new(0,-.0038f,.1944f),new(0,-.0020f,.2137f),new(0,-.0037f,.1889f),
+        new(0,.0051f,.2125f),new(0,-.0058f,.1980f),new(0,-.0705f,.2228f),new(0,0f,.1970f)};
+    // Atlas tile for the Metal and Wood submeshes (OplooGunAtlas.cs tile numbers).
+    static readonly int[] MetalTiles={
+        OplooGunAtlas.Blued,OplooGunAtlas.Parked,OplooGunAtlas.Blued,OplooGunAtlas.Parked,
+        OplooGunAtlas.Parked,OplooGunAtlas.Blued,OplooGunAtlas.Parked,OplooGunAtlas.Parked,
+        OplooGunAtlas.Blued,OplooGunAtlas.Blued,OplooGunAtlas.Parked,OplooGunAtlas.Parked};
+    static readonly int[] WoodTiles={
+        OplooGunAtlas.Checkered,OplooGunAtlas.Walnut,OplooGunAtlas.Walnut,OplooGunAtlas.Walnut,
+        OplooGunAtlas.Walnut,OplooGunAtlas.Walnut,OplooGunAtlas.Walnut,OplooGunAtlas.Walnut,
+        OplooGunAtlas.Walnut,OplooGunAtlas.Walnut,OplooGunAtlas.Checkered,OplooGunAtlas.Walnut};
+    // Optional per-gun ADS rotation (degrees); the ADS position itself is solved from
+    // SightPoints so the front post sits just under the screen centre.
+    static readonly Vector3[] AimRotations=new Vector3[NightWatch.Catalogue.Length];
+    const float AimSightUnits=.56f, AimClearUnits=.19f, AimHeightUnits=-.011f;
+
     static Transform Group(Transform parent,string name,Vector3 position)
     {
         var t=new GameObject(name).transform;
@@ -24,18 +58,21 @@ public sealed partial class WatchView
     }
 
     // Loads Resources/Weapons/<key>.obj, a mesh with four material slots (metal,
-    // wood, accent, glow), and dresses it with the view's own materials.
-    Transform Mount(Transform parent,string key,Material[] palette,out Vector3 muzzle)
+    // wood, accent, glow), projects its UVs onto the gun atlas and dresses it with
+    // the view's own materials. `muzzle` and `rear` come back in blaster units.
+    Transform Mount(Transform parent,string key,Material[] palette,int metalTile,int woodTile,out Vector3 muzzle,out float rear)
     {
         var root=Group(parent,key,Vector3.zero);
         muzzle=new Vector3(0,.03f,.30f);
+        rear=-.05f;
         var asset=Resources.Load<GameObject>("Weapons/"+key);
         if(asset==null) return root;
         var model=Object.Instantiate(asset,root,false);
         model.name=key;
-        model.transform.localPosition=new Vector3(0,-.004f,.07f);
+        model.transform.localPosition=GunOffset;
         model.transform.localRotation=GunMount;
-        model.transform.localScale=Vector3.one*.88f;
+        model.transform.localScale=Vector3.one*GunScale;
+        var tiles=new[]{metalTile,woodTile,OplooGunAtlas.Brass,OplooGunAtlas.Glow};
         foreach(var filter in model.GetComponentsInChildren<MeshFilter>(true))
         {
             var painter=filter.GetComponent<MeshRenderer>();
@@ -45,16 +82,31 @@ public sealed partial class WatchView
             painter.receiveShadows=false;
             var mesh=filter.sharedMesh;
             if(mesh==null) continue;
-            var box=mesh.bounds;
+            var copy=Object.Instantiate(mesh);
+            copy.name=key+" view";
+            OplooGunAtlas.RewriteUv(copy,tiles);
+            filter.sharedMesh=copy;
+            var box=copy.bounds;
             if(!loggedAxis && key=="op12")
             {
                 loggedAxis=true;
                 Debug.Log($"Weapon axis {key}: bounds min={box.min} max={box.max}");
             }
             var tip=new Vector3(box.center.x,box.max.y,box.max.z+.03f);
-            muzzle=model.transform.localPosition+model.transform.localRotation*Vector3.Scale(model.transform.localScale,tip);
+            muzzle=GunOffset+GunMount*Vector3.Scale(model.transform.localScale,tip);
+            rear=GunOffset.z+GunScale*box.min.z;
         }
         return root;
+    }
+
+    // ADS target in blaster units: put the front sight post on the camera axis just
+    // below centre and keep the back of the gun clear of the near plane.
+    void SolveAim(int i)
+    {
+        var rot=Quaternion.Euler(AimRotations[i]);
+        var q=rot*(GunOffset+Vector3.Scale(Vector3.one*GunScale,SightPoints[i]));
+        float z=Mathf.Max(AimSightUnits-q.z,AimClearUnits-rears[i]);
+        aimTargets[i]=new Vector3(-q.x,AimHeightUnits-q.y,z);
     }
 
     void BuildGear(Material iron,Material wood,Material brass,Material[] light)
@@ -63,7 +115,7 @@ public sealed partial class WatchView
         var timber=new Material(GameObject.Find("Village street detail/Deck").GetComponent<Renderer>().sharedMaterial);
         timber.color=new Color(.64f,.38f,.19f);
         timber.mainTextureScale=new Vector2(1.7f,.18f);
-        var patina=WeatheredMesh.Finish(iron,new[]{"565B63","242731","985A37","AF906A","46576E"},.45f);
+        var gun=OplooGunAtlas.GunMaterial(iron);
         voices[0]=zap;
         for(int i=0;i<NightWatch.Catalogue.Length;i++)
         {
@@ -71,9 +123,10 @@ public sealed partial class WatchView
             if(i>0)
                 voices[i]=Tone(item.Name,new[]{0,325,76,185,470,235,150,262,196,392,110,494}[i],item.Interval+.1f,.42f);
             var accent=i==0?light[0]:light[1+(i-1)%(light.Length-1)];
-            skins[i]=Mount(blaster,item.Key,new[]{patina,wood,brass,accent},out muzzles[i]).gameObject;
+            skins[i]=Mount(blaster,item.Key,new[]{gun,gun,gun,accent},MetalTiles[i],WoodTiles[i],out muzzles[i],out rears[i]).gameObject;
             if(i>0) skins[i].SetActive(false);
         }
+        for(int i=0;i<NightWatch.Catalogue.Length;i++) SolveAim(i);
         for(int i=0;i<3;i++)
         {
             var p=NightWatch.Sites[(int)NightWatch.Site.HouseWall+i];
