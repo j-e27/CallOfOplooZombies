@@ -3,7 +3,7 @@ using UnityEngine.InputSystem;
 
 public partial class VillageWalk
 {
-    enum Page { Home, Custom, Settings }
+    enum Page { Home, Custom, Settings, Stats }
     Page page;
     int tab, roundChoice, startingRound=1;
     int sensitivity=PlayerPrefsDefault;
@@ -25,7 +25,7 @@ public partial class VillageWalk
         if(!draggingLook) PlayerPrefs.Save();
     }
 
-    enum Item { None, Primary, Secondary, Custom, Settings, Fullscreen, Quit, Back, Previous, Next, Start,
+    enum Item { None, Primary, Secondary, Custom, Settings, Stats, Fullscreen, Quit, Back, Previous, Next, Start,
         Slider, Reset, Tab0, Tab1, Tab2, Tab3, Tab4, Binding, ResetRecords }
     readonly System.Collections.Generic.List<(Rect bounds,Item item,int index)> targets=new();
     Vector2 pointer;
@@ -67,6 +67,7 @@ public partial class VillageWalk
             case Item.Secondary: Switch(mode==Mode.Menu?Mode.Walk:Mode.Menu);break;
             case Item.Custom: page=Page.Custom;break;
             case Item.Settings: page=Page.Settings;SelectTab(0);break;
+            case Item.Stats: page=Page.Stats;break;
             case Item.Fullscreen: SetDisplay(!Screen.fullScreen);break;
             case Item.Quit: Application.Quit();break;
             case Item.Back: page=Page.Home;notice="";break;
@@ -127,10 +128,16 @@ public partial class VillageWalk
                     mode==Mode.Survive && watch.Finished && key.rKey.wasPressedThisFrame) Activate(Item.Primary);
             else if(mode==Mode.Menu?key.vKey.wasPressedThisFrame:key.tabKey.wasPressedThisFrame) Activate(Item.Secondary);
             else if(mode==Mode.Menu && key.cKey.wasPressedThisFrame) Activate(Item.Custom);
+            else if(key.sKey.wasPressedThisFrame && (mode==Mode.Menu || paused || mode==Mode.Survive && watch.Finished)) Activate(Item.Stats);
             else if((mode==Mode.Menu || paused && !watch.Finished) && key.rKey.wasPressedThisFrame) Activate(Item.ResetRecords);
             return;
         }
         if(key.escapeKey.wasPressedThisFrame){Activate(Item.Back);return;}
+        if(page==Page.Stats)
+        {
+            if(key.rKey.wasPressedThisFrame) Activate(Item.ResetRecords);
+            return;
+        }
         int dir=(key.rightArrowKey.wasPressedThisFrame?1:0)-(key.leftArrowKey.wasPressedThisFrame?1:0);
         if(page==Page.Custom)
         {
@@ -152,10 +159,15 @@ public partial class VillageWalk
     {
         float x=w*.5f-466,y=h*.5f-300;
         Fill(0,0,w,h,new Color(.017f,.021f,.024f,.91f));
-        Caption(x,y,900,59,page==Page.Custom?"CUSTOM MATCH":"SETTINGS",46,Mist);
+        Caption(x,y,900,59,page==Page.Custom?"CUSTOM MATCH":page==Page.Stats?"RECORDS":"SETTINGS",46,Mist);
         Caption(x+669,y+10,265,36,"OPLOO    /    LOCAL",17,Gold);
         Fill(x,y+74,932,1,new Color(.4f,.35f,.3f));
         Choice(Item.Back,x,y+545,210,55,"ESC    Back",19,Gold);
+        if(page==Page.Stats)
+        {
+            DrawRecordsPage(x,y);
+            return;
+        }
         if(page==Page.Custom)
         {
             Caption(x,y+107,400,34,"ENDLESS SURVIVAL",21,Gold);
