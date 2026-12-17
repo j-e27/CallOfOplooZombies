@@ -341,6 +341,7 @@ public partial class VillageWalk : MonoBehaviour
     bool menuPreview;
     void LateUpdate()
     {
+        watchView.DrawVillageLook(Time.time);
         if(mode==Mode.Menu && (enabled || menuPreview))
         {
             view.transform.position=new Vector3(-1,1.44f,138);

@@ -17,12 +17,12 @@ public sealed partial class NightWatch
     public bool ChurchOpen {get;private set;}
     public static readonly Vector3[] Sites={
         new(9.43f,1.35f,-18.77f),new(39.4f,1.35f,-27.48f),
-        new(22.1f,1.26f,-22.9f),new(1,1.25f,-37.15f),MillPoint(0,1.35f,3.2f),
+        new(30,1.26f,-28.33f),new(1,1.25f,-37.15f),MillPoint(0,1.35f,3.2f),
         new(1,1.3f,-12.85f),new(54,1.25f,48.5f),new(73.9f,1.25f,56.4f),
         new(18.86f,1.55f,-22.9f),MillPoint(3.43f,1.56f,0),ChurchPoint(6,1.38f,4.78f),
         new(35.6f,1.18f,-16),new(74.3f,1.18f,43),new(6.6f,1.18f,-13.6f),new(-24,1.18f,-49),
-        new(34,1.26f,-14.5f),new(-32,1.26f,-49.5f),new(11,1.26f,61.75f),
-        new(38.2f,1.26f,-14.5f),new(20,1.26f,-15.24f),MillPoint(0,1.35f,-.9f)
+        new(22.1f,1.26f,-22.9f),new(58,1.26f,58.2f),new(11,1.26f,61.75f),
+        new(22,1.26f,-28.33f),new(10.5f,1.26f,28),MillPoint(0,1.35f,-.9f)
     };
     public static readonly Quaternion MillRotation=Quaternion.Euler(0,-71,0);
     public static Vector3 MillPoint(float x,float y,float z)
@@ -67,6 +67,11 @@ public sealed partial class NightWatch
     public Site Nearby(Vector3 player,Vector3 direction)
     {
         var eye=player+Vector3.up*1.52f;
+        // Prompts are read from the flat view direction: looking down at a low machine or
+        // glancing to the side of a door you are standing at must not drop the prompt. The
+        // cone opens up as you get closer (~100 degrees within 1.2 m, ~70 at the 2.6 m limit).
+        var look=new Vector3(direction.x,0,direction.z);
+        if(look.sqrMagnitude>.0001f) look.Normalize();
         for(int i=StreetOpen?2:0;i<Sites.Length;i++)
         {
             if(i==(int)Site.Mill && (!StreetOpen || MillOpen)) continue;
@@ -76,10 +81,13 @@ public sealed partial class NightWatch
             if(i==(int)Site.Shrine && !ChurchOpen) continue;
             if(i==(int)Site.MillWall && !MillOpen || (i==(int)Site.ChoirWall || i==(int)Site.GraveBox) && !ChurchOpen) continue;
             if(i>=(int)Site.GardenBox && i<=(int)Site.MillBox && i!=(int)ActiveBox) continue;
-            if(i==(int)Site.Mout && !MillOpen || i==(int)Site.Mint && !ChurchOpen) continue;
+            if((i==(int)Site.Mout || i==(int)Site.Mint) && !ChurchOpen) continue;
             if(i==(int)Site.Pack && !Powered) continue;
             var d=Sites[i]-eye;
-            if(d.sqrMagnitude>6.76f || Vector3.Dot(direction,d.normalized)<.48f) continue;
+            if(d.sqrMagnitude>6.76f) continue;
+            var flat=new Vector3(d.x,0,d.z);
+            float facing=flat.sqrMagnitude>.0025f?Vector3.Dot(look,flat/flat.magnitude):1f;
+            if(facing<Mathf.Lerp(-.2f,.36f,Mathf.InverseLerp(1.2f,2.6f,Mathf.Sqrt(d.sqrMagnitude)))) continue;
             if(!Physics.Linecast(eye,Sites[i],1)) return (Site)i;
         }
         return Site.None;

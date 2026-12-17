@@ -140,6 +140,9 @@ public sealed partial class WatchView
         Shape(slash,"Tip",new(0,.151f,.011f),new(.006f,.052f,.018f),steel).localRotation=Quaternion.Euler(18,0,0);
         BuildGear(Paint("22242B"),Paint("855133"),Paint("CDA866"),new[]{amber,Paint("44D9FF",true),Paint("FF5620",true),Paint("FFE070",true),Paint("C181FF",true)});
         flash=Shape(blaster,"Spark",new(0,.026f,.24f),Vector3.one*.059f,amber,PrimitiveType.Sphere).gameObject;
+        BuildViewmodel(Paint("363840"),boots,trim);
+        BuildFlames();
+        BuildVillageLook();
         Hide();
     }
 
@@ -249,8 +252,10 @@ public sealed partial class WatchView
         }
         blaster.localPosition=(resting+sway+new Vector3(-.06f*dip,-.16f*dip,-.055f*kick*kick))*.36f;
         blaster.localRotation=Quaternion.Euler(-8*kick*kick+26*dip,-10*(1-aim),32*dip);
+        DrawViewmodel(aim,phase,bob,kick,dip);
         flash.SetActive(kick>.7f);
         if(state.Hurt>previousHurt) sound.PlayOneShot(impact,.85f);
         previousHurt=state.Hurt;
+        DrawFlames(Time.time);
     }
 }
