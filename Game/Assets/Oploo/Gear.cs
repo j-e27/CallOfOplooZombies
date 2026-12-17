@@ -2,29 +2,75 @@ using UnityEngine;
 
 public sealed partial class NightWatch
 {
+    // A weapon's numbers, BO2 style: base damage per shot never scales with the
+    // round, it drops off between two ranges, and a headshot multiplies it by the
+    // weapon class (shotguns carry no headshot bonus). Pellet damage is per pellet.
+    public struct Shot
+    {
+        public readonly int Close,Far,Pellets,Head;
+        public readonly float Splash;
+        public readonly bool Explosive;
+        public Shot(int close,int far,int pellets,int head,bool explosive=false,float splash=0)
+        { Close=close;Far=far;Pellets=pellets;Head=head;Explosive=explosive;Splash=splash; }
+    }
     public sealed class Gear
     {
-        public readonly string Name;
-        public readonly int Size,Power,Price;
-        public readonly float Interval,AimScale;
-        public float LookScale(float blend)=>Mathf.Lerp(1,AimScale,blend);
+        public readonly string Key,Name,Packed;
+        public readonly int Size,PackedSize,Price;
+        public readonly float Interval,PackedInterval,AimScale;
         public readonly bool Repeat;
-        public Gear(string name,int size,int power,float interval,bool repeat,int price,float aimScale)
-        { Name=name;Size=size;Power=power;Interval=interval;Repeat=repeat;Price=price;AimScale=aimScale; }
+        public readonly Shot Base,Upgraded;
+        public float LookScale(float blend)=>Mathf.Lerp(1,AimScale,blend);
+        public Gear(string key,string name,string packed,int size,int packedSize,float interval,float packedInterval,
+            bool repeat,int price,float aimScale,Shot baseShot,Shot upgraded)
+        {
+            Key=key;Name=name;Packed=packed;Size=size;PackedSize=packedSize;
+            Interval=interval;PackedInterval=packedInterval;Repeat=repeat;Price=price;AimScale=aimScale;
+            Base=baseShot;Upgraded=upgraded;
+        }
+        public Shot Fire(bool packed)=>packed?Upgraded:Base;
+        public int Magazine(bool packed)=>packed?PackedSize:Size;
+        public float Cadence(bool packed)=>packed?PackedInterval:Interval;
     }
+    // Black Ops II class numbers: pistols ~75-450, SMGs 85-90, rifles 120-170,
+    // shotgun 4 pellets of 150-310, LMG 150, sniper 800 with a x8 head. The first
+    // four after the starter are the three wall buys and the box LMG.
     public static readonly Gear[] Catalogue={
-        new("OP-12",12,1,Delay,false,0,.78f),
-        new("SPARK S24",24,1,.10f,true,500,.72f),
-        new("CINDER C8",8,5,.55f,false,900,.65f),
-        new("VESPERS V15",15,3,.24f,false,1200,.55f),
-        new("ECLIPSE X30",30,3,.13f,true,0,.62f)
+        new("op12","M1911 CLASSIC","MUSTANG & SALLY",12,18,.16f,.14f,false,0,.78f,
+            new Shot(75,40,1,2),new Shot(1000,700,1,1,true,2.2f)),
+        new("spark","MP5 TACTICAL","MP5 K RAPID",24,36,.10f,.075f,true,1000,.72f,
+            new Shot(90,40,1,4),new Shot(140,80,1,5)),
+        new("cinder","REMINGTON 870","REMINGTON 870 STRIKER",8,12,.55f,.47f,false,1500,.65f,
+            new Shot(310,15,4,1),new Shot(975,80,4,1)),
+        new("vespers","AK-74 RIFLE","AK-74FU2",15,22,.24f,.19f,false,1200,.55f,
+            new Shot(150,80,1,5),new Shot(250,200,1,5)),
+        new("eclipse","RPD LIGHT MACHINE","RPD HEAVY",30,45,.13f,.10f,true,0,.62f,
+            new Shot(150,70,1,4),new Shot(200,120,1,5)),
+        new("k12","M9 SERVICE PISTOL","M9 TACTICAL",9,15,.13f,.11f,false,0,.78f,
+            new Shot(110,60,1,3),new Shot(260,170,1,4)),
+        new("wolf",".44 MAGNUM",".44 COBRA",6,9,.5f,.44f,false,0,.72f,
+            new Shot(450,120,1,4),new Shot(900,300,1,5)),
+        new("duin","MP40 CLASSIC","MP40 TWIN",32,48,.095f,.08f,true,0,.74f,
+            new Shot(85,50,1,3),new Shot(150,95,1,4)),
+        new("brak","AN-94 RIFLE","AN-94 HYPERBURST",30,45,.11f,.095f,false,0,.55f,
+            new Shot(120,75,1,5),new Shot(200,160,1,5)),
+        new("peel","M16A1 RIFLE","M16 FULL-AUTO",20,30,.26f,.22f,false,0,.52f,
+            new Shot(170,100,1,5),new Shot(260,200,1,5)),
+        new("donder","AA-12 AUTO SHOTGUN","AA-12 STRIKER",12,18,.38f,.33f,false,0,.66f,
+            new Shot(150,20,4,1),new Shot(560,80,4,1)),
+        new("reiger","DSR-50 SNIPER","DSR-50 MASTER",5,8,1.05f,.95f,false,0,.32f,
+            new Shot(800,200,1,8),new Shot(1000,400,1,9))
     };
     public Gear Current {get;private set;}
     public Gear Spare {get;private set;}
     public Gear Offer {get;private set;}
     public Site Box {get;private set;}
     public float OfferTime {get;private set;}
-    public const int RollCost=950;
+    public const int RollCost=950,PackCost=5000,RepackCost=2000;
+    public static readonly string[] Attachments={"Grip","Reflex sight","Long barrel","Stock","Quickdraw","Drum magazine"};
+    public bool Packed {get;private set;}
+    public bool SparePacked {get;private set;}
+    public int Repacks {get;private set;}
     public float NameTime {get;private set;}
     int stored,stock;
     void ResetGear()
@@ -34,12 +80,15 @@ public sealed partial class NightWatch
         Spare=Offer=null;
         Box=Site.None;
         OfferTime=stored=stock=0;
+        Packed=SparePacked=false;
+        Repacks=0;
     }
     void Equip(Gear item)
     {
-        if(Spare==null){Spare=Current;stored=Ammo;stock=Reserve;}
+        if(Spare==null){Spare=Current;stored=Ammo;stock=Reserve;SparePacked=Packed;}
         NameTime=2.5f;
         Current=item;
+        Packed=false;
         Ammo=item.Size;
         Reserve=4*Ammo;
         Reload=Resupply=0;
@@ -49,6 +98,7 @@ public sealed partial class NightWatch
         if(Spare==null || Finished) return false;
         NameTime=2.5f;
         (Current,Spare)=(Spare,Current);
+        (Packed,SparePacked)=(SparePacked,Packed);
         (Ammo,stored)=(stored,Ammo);
         (Reserve,stock)=(stock,Reserve);
         Reload=Resupply=0;
@@ -97,11 +147,11 @@ public sealed partial class NightWatch
         }
         var item=Wall(site);
         int cost=Own(item)?item.Price/2:item.Price;
-        if(Own(item) && (item==Current?Reserve:stock)>=4*item.Size) return Notify("Reserve full");
+        if(Own(item) && (item==Current?Reserve:stock)>=4*item.Magazine(item==Current?Packed:SparePacked)) return Notify("Reserve full");
         if(Points<cost) return Notify($"Need {cost-Points} more points");
         Points-=cost;
         if(!Own(item)){Equip(item);MessageLeft=0;return true;}
-        if(item==Spare) stock=4*item.Size;
+        if(item==Spare) stock=4*item.Magazine(SparePacked);
         else
         {
             Reserve=4*Capacity;
@@ -109,6 +159,52 @@ public sealed partial class NightWatch
             if(Ammo==0 && Reload<=0) BeginReload();
         }
         return Notify(item.Name+" reserve filled",true);
+    }
+
+    public string PackPrompt(string key)=>Packed
+        ?$"[{key}]   Re-pack   {Current.Packed}   /   {RepackCost} pts"
+        :$"[{key}]   Pack-a-Punch   {Current.Name}   /   {PackCost} pts";
+    // The first pass replaces the weapon's numbers, tops the magazine and refills the
+    // reserve. Later passes only cycle an attachment; damage never changes.
+    bool BuyPack()
+    {
+        if(!Powered) return Notify("Pack-a-Punch needs the mill generator");
+        int cost=Packed?RepackCost:PackCost;
+        if(Points<cost) return Notify($"Need {cost-Points} more points");
+        Points-=cost;
+        MessageLeft=0;
+        NameTime=2.5f;
+        if(Packed)
+        {
+            Repacks++;
+            return Notify($"{Current.Packed}   /   {Attachments[loot.Next(Attachments.Length)]} fitted",true);
+        }
+        Packed=true;
+        Ammo=Capacity;
+        Reserve=4*Capacity;
+        Reload=Resupply=0;
+        return Notify($"{Current.Name}   /   {Current.Packed}",true);
+    }
+
+    // Test hooks: the scripted runs shop without walking an economy first.
+    internal void Grant(int points)=>Points+=points;
+    // The survival milestone hands the scripted player the loadout a real player owns
+    // by Round 5: a bought rifle, packed, both upgrade perks and the field kit. Buying
+    // them through the shops is what VerifyUpgrades covers.
+    internal void SimulateLoadout(Gear item,bool packed,bool doubleTap,bool deadshot)
+    {
+        Equip(item);
+        if(packed)
+        {
+            Packed=true;
+            Ammo=Capacity;
+            Reserve=4*Capacity;
+        }
+        if(doubleTap) perks[3]=true;
+        if(deadshot) perks[4]=true;
+        Health=MaxHealth=FieldKitHealth;
+        Points=6000;
+        NameTime=0;
     }
 
     internal bool VerifyGear(System.Action<Vector3,float,string> shot)
@@ -120,15 +216,16 @@ public sealed partial class NightWatch
         Points=10000;
         MessageLeft=0;
         shot(home,90,"WallBuy");
-        ok &= UseAt(Site.HouseWall,home) && Points==9500 && Capacity==24 && !UseAt(Site.HouseWall,home);
+        ok &= UseAt(Site.HouseWall,home) && Points==10000-Catalogue[1].Price && Capacity==24 && !UseAt(Site.HouseWall,home);
         Reserve-=3;
-        ok &= Swap() && Capacity==12 && UseAt(Site.HouseWall,home) && Points==9250 && Swap() && Reserve==96;
+        ok &= Swap() && Capacity==12 && UseAt(Site.HouseWall,home) && Points==10000-Catalogue[1].Price*3/2 && Swap() && Reserve==96;
         Debug.Log($"Wall buy and swap={ok}");
-        ok &= UseAt(Site.GardenBox,garden) && Points==8300 && !UseAt(Site.GardenBox,garden);
+        int after=Points;
+        ok &= UseAt(Site.GardenBox,garden) && Points==after-RollCost && !UseAt(Site.GardenBox,garden);
         MessageLeft=0;
         TickSites(1.3f);
         shot(garden,0,"RandomBox");
-        ok &= Offer!=Current && Offer!=Spare && UseAt(Site.GardenBox,garden) && Current==Offer && Points==8300;
+        ok &= Offer!=Current && Offer!=Spare && UseAt(Site.GardenBox,garden) && Current==Offer && Points==after-RollCost;
         Debug.Log($"Garden box={ok}");
         var mill=MillPoint(1.5f,.08f,0);
         var nave=ChurchPoint(6,.08f,2.77f);
@@ -149,5 +246,119 @@ public sealed partial class NightWatch
         Debug.Log($"Mill wall={west} choir wall={east} grave box={box} expired={expired}");
         Reset();
         return ok && west && east && box && expired && Current==Catalogue[0] && Spare==null && OfferTime==0;
+    }
+
+    // Why a machine could not be reached: each ring sample, what it answered instead,
+    // and whether a wall stood in the way.
+    string Probe(Site site)
+    {
+        var centre=Sites[(int)site];
+        var report=new System.Text.StringBuilder();
+        for(int i=0;i<8;i++)
+        {
+            float angle=i*Mathf.PI/4;
+            var p=centre+new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle))*1.35f;
+            p.y=.08f;
+            var dir=(centre-Vector3.up*1.52f-p).normalized;
+            report.Append($"[{p.x:F1},{p.z:F1}]={Nearby(p,dir)}{(Physics.Linecast(p+Vector3.up*1.52f,centre,1)?"/wall":"")} ");
+        }
+        return report.ToString();
+    }
+    // A stand-in for a player walking up to a station: sample a ring around it for a
+    // spot the station answers from, so a machine buried in a wall fails the test.
+    bool Approach(Site site,out Vector3 spot,out Vector3 aim)
+    {
+        var centre=Sites[(int)site];
+        for(int i=0;i<16;i++)
+        {
+            float angle=i*Mathf.PI/8;
+            var p=centre+new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle))*1.35f;
+            p.y=.08f;
+            var dir=(centre-Vector3.up*1.52f-p).normalized;
+            if(Nearby(p,dir)!=site) continue;
+            spot=p;
+            aim=dir;
+            return true;
+        }
+        spot=aim=Vector3.zero;
+        return false;
+    }
+
+    // Pack-a-Punch, Re-pack, Double Tap II and Deadshot on the real damage rule.
+    internal bool VerifyUpgrades(System.Action<Vector3,float,string> shot)
+    {
+        Reset();
+        var pistol=Catalogue[0].Fire(false);
+        bool ok=PackCost==5000 && RepackCost==2000;
+        // Pellets, class headshots, the range floor and the fact that a headshot
+        // multiplies only what the class says it does.
+        ok &= Catalogue[2].Fire(false).Pellets==4 && Catalogue[2].Fire(false).Head==1;
+        ok &= Blast(Catalogue[2].Fire(false),1,false)==310*4 &&
+            Blast(Catalogue[2].Fire(false),1,true)==310*4 &&
+            Blast(Catalogue[2].Fire(false),DropEnd+5,false)==15*4;
+        ok &= Blast(pistol,1,false)==75 && Blast(pistol,1,true)==150 && Blast(pistol,DropEnd+5,false)==40;
+        ok &= Blast(Catalogue[3].Fire(false),1,true)==150*5;
+        ok &= Catalogue[3].Fire(false).Head==5;
+        // The full armoury: twelve guns, unique keys, BO2 class numbers.
+        var keys=new System.Collections.Generic.HashSet<string>();
+        bool roster=Catalogue.Length==12;
+        foreach(var gun in Catalogue)
+        {
+            roster &= keys.Add(gun.Key) && gun.Size>0 && gun.PackedSize>gun.Size &&
+                gun.Price>=0 && gun.AimScale>0 && gun.AimScale<1 && gun.Upgraded.Close>=gun.Base.Close;
+        }
+        roster &= Catalogue[6].Base.Close==450 && Catalogue[6].Base.Head==4 &&
+            Catalogue[11].Key=="reiger" && Catalogue[11].Base.Close==800 && Catalogue[11].Base.Head==8 &&
+            Catalogue[10].Base.Pellets==4 && Catalogue[10].Base.Head==1 &&
+            Catalogue[6].Interval>Catalogue[8].Interval && Catalogue[2].Interval>Catalogue[1].Interval;
+        Debug.Log($"Roster guns={Catalogue.Length} ok={roster}");
+        ok &= roster;
+        // Round 1 walkers have 150 health, so the pistol needs two body shots.
+        ok &= 75<ZombieHealth(1) && Blast(pistol,1,false)*2>=ZombieHealth(1) && Blast(pistol,1,true)>=ZombieHealth(1);
+        Debug.Log($"Damage model pistol={Blast(pistol,1,false)}/{Blast(pistol,1,true)} cinder={Blast(Catalogue[2].Fire(false),1,false)} vespers={Blast(Catalogue[3].Fire(false),1,true)}");
+        Points=20000;
+        bool locked=!Powered && !Use(Site.Pack,MillPoint(0,.08f,-2.25f),Vector3.forward,false);
+        StreetOpen=MillOpen=true;
+        // The machine answers nothing until the generator runs.
+        bool dark=Approach(Site.Pack,out var spot,out var aim);
+        Powered=true;
+        bool found=Approach(Site.Pack,out spot,out aim);
+        float facing=Mathf.Atan2(aim.x,aim.z)*Mathf.Rad2Deg;
+        int score=Points;
+        bool pack=found && Use(Site.Pack,spot,aim,false) && Packed && Points==score-PackCost &&
+            Capacity==18 && Ammo==18 && Reserve==72;
+        string name=Current.Packed;
+        bool punch=Blast(FireShot(),1,false)==1000 && FireShot().Splash>0;
+        shot(spot,facing,"PackAPunch");
+        bool repack=Use(Site.Pack,spot,aim,false) && Repacks==1 && Points==score-PackCost-RepackCost && Blast(FireShot(),1,false)==1000;
+        Debug.Log($"Pack-a-Punch locked={locked} dark={dark} found={found} packed={pack} {name} splash={FireShot().Splash} re-pack={repack} punch={punch}");
+        // Double Tap II doubles bullets and speeds the cadence, but never the
+        // explosive round the packed pistol fires.
+        int explosive=Blast(FireShot(),1,false);
+        Equip(Catalogue[3]);
+        Packed=true;
+        int bullets=Blast(FireShot(),1,false);
+        float cadence=FireDelay;
+        var tapOK=Approach(Site.DoubleTap,out spot,out aim);
+        facing=Mathf.Atan2(aim.x,aim.z)*Mathf.Rad2Deg;
+        Points=20000;
+        bool doubleTap=tapOK && Use(Site.DoubleTap,spot,aim,false) && Has(3) &&
+            Blast(FireShot(),1,false)==bullets*2 && FireDelay<cadence;
+        shot(spot,facing,"DoubleTap");
+        int head=Blast(FireShot(),1,true);
+        var markOK=Approach(Site.Deadshot,out spot,out aim);
+        if(!markOK) Debug.Log("Deadshot unreachable: "+Probe(Site.Deadshot));
+        facing=Mathf.Atan2(aim.x,aim.z)*Mathf.Rad2Deg;
+        bool deadshot=markOK && Use(Site.Deadshot,spot,aim,false) && Has(4) && Blast(FireShot(),1,true)==head*2;
+        shot(spot,facing,"Deadshot");
+        bool exempt=Blast(Catalogue[0].Fire(true),1,false)==explosive;
+        Debug.Log($"Double Tap={doubleTap} body {bullets}->{Blast(FireShot(),1,false)} deadshot={deadshot} head {head}->{Blast(FireShot(),1,true)} explosive exempt={exempt}");
+        Reset();
+        // A packed shotgun keeps its four pellets and its missing headshot bonus.
+        Equip(Catalogue[2]);
+        Packed=true;
+        bool pellets=Blast(FireShot(),1,false)==975*4 && Blast(FireShot(),1,true)==975*4;
+        Reset();
+        return ok && locked && !dark && found && pack && punch && repack && doubleTap && exempt && deadshot && pellets;
     }
 }

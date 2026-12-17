@@ -102,7 +102,7 @@ public sealed class VillageMap : MonoBehaviour
         guidance.text=run==null?"Straight-line distances to the pins":
             !run.StreetOpen?"Open the front door or garden gate":
             !run.MillOpen?"South gate   /   De Korenbloem":
-            !run.Powered?"Find the switch inside the windmill":!run.ChurchOpen?"North gate   /   Sint Matthias":run.Ward?"Sanctuary active":"Churchyard exits   /   North + south";
+            !run.Powered?"Find the switch inside the windmill":!run.ChurchOpen?"North gate   /   Sint Matthias":run.Revives>0?$"Quick Revive x{run.Revives}":"Churchyard exits   /   North + south";
     }
 
     public void Locate()
@@ -299,16 +299,18 @@ public sealed class VillageMap : MonoBehaviour
             Card(plan,p.x-14,p.y-14,28,28,colour);
             Label(plan,(i+1).ToString(),p.x-14,p.y-14,28,28,18,ink,TextAnchor.MiddleCenter,true);
         }
-        for(int i=(int)NightWatch.Site.Oranje;i< (int)NightWatch.Site.None;i++)
+        for(int i=(int)NightWatch.Site.Oranje;i<=(int)NightWatch.Site.Deadshot;i++)
         {
             var p=LocalPin(NightWatch.Sites[i].x,NightWatch.Sites[i].z);
             Label(plan,"+",p.x-13,p.y-16,26,32,28,new Color(.58f,1,.72f),TextAnchor.MiddleCenter,true);
         }
+        var punch=LocalPin(NightWatch.Sites[(int)NightWatch.Site.Pack].x,NightWatch.Sites[(int)NightWatch.Site.Pack].z);
+        Label(plan,"P",punch.x-13,punch.y-16,26,32,28,new Color(1,.78f,.4f),TextAnchor.MiddleCenter,true);
         boxPin=Rect(plan,"Weapon box",0,0,0,0);
         Card(boxPin,-11,-11,22,22,new Color(.27f,.61f,1));
         Label(boxPin,"?",-11,-11,22,22,17,Color.white,TextAnchor.MiddleCenter,true);
         boxCaption=Label(plan,"",22,674,445,38,19,new Color(.47f,.79f,1),bold:true);
-        Label(plan,"+   PERK MACHINE",22,718,400,34,17,new Color(.58f,1,.72f),bold:true);
+        Label(plan,"+   PERK MACHINE          P   PACK-A-PUNCH",22,718,420,34,17,new Color(.58f,1,.72f),bold:true);
         Label(plan,"Tinted areas mark the survival perimeter.",22,752,448,32,16,muted);
         pointer=Rect(map,"Your position",0,0,0,0);
         foreach(float side in new[]{-1f,1f})

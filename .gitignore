@@ -20,3 +20,6 @@ __pycache__/
 .vscode/
 Oploo-test.png
 .venv/
+
+*.blend1
+tools/*.blend
