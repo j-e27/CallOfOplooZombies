@@ -45,8 +45,27 @@ public partial class VillageWalk
         {
             watch??=new NightWatch(new HousePaths());
             watch.Reset(startingRound);
+            runSeconds=0;
+            runRecorded=false;
             watchView.Draw(watch);
         }
+    }
+
+    float runSeconds;
+    bool runRecorded;
+    void RecordRun()
+    {
+        var tallies=new System.Collections.Generic.List<System.Collections.Generic.KeyValuePair<NightWatch.Gear,int>>(watch.RunWeaponKills);
+        tallies.Sort((a,b)=>a.Value!=b.Value?b.Value.CompareTo(a.Value):string.CompareOrdinal(a.Key.Key,b.Key.Key));
+        string[] keys=new string[tallies.Count],names=new string[tallies.Count];
+        long[] counts=new long[tallies.Count];
+        for(int i=0;i<tallies.Count;i++)
+        {
+            keys[i]=tallies[i].Key.Key;
+            names[i]=tallies[i].Key.Name;
+            counts[i]=tallies[i].Value;
+        }
+        OplooSave.RecordRun(watch.Round,watch.Points,watch.Cleared,watch.Headshots,runSeconds,keys,names,counts);
     }
 
     void SetPaused(bool value,bool chart=false)
@@ -98,11 +117,17 @@ public partial class VillageWalk
         reloadRequested|=reload;
         meleeRequested|=Control(Bind.Melee).wasPressedThisFrame;
         accumulated+=Mathf.Min(.15f,Time.deltaTime);
+        if(!watch.Finished) runSeconds+=Mathf.Min(.15f,Time.deltaTime);
         while(accumulated>=TickTime)
         {
             watch.Tick(TickTime,transform.position,Quaternion.Euler(pitch,yaw,0)*Vector3.forward,fireRequested,reloadRequested,meleeRequested);
             fireRequested=reloadRequested=meleeRequested=false;
             accumulated-=TickTime;
+        }
+        if(watch.Finished && !runRecorded)
+        {
+            runRecorded=true;
+            RecordRun();
         }
         FadeRoundLight(Time.deltaTime);
         AimView(aim && watch.MeleeTime<=0 && watch.Reload<=0 && !watch.Finished,watch.Finished?1:Time.deltaTime);
@@ -170,6 +195,7 @@ public partial class VillageWalk
             if(menu) Choice(Item.Custom,x+226,buttons+74,240,40,"C     Custom match",19,Mist);
             Choice(Item.Settings,x,buttons+117,174,50,"K    Settings",17,Gold);
             Choice(Item.Quit,x+226,buttons+117,100,50,"F10    Quit",16,Gold);
+            DrawRecords(x,buttons+176);
         }
         else
         {
@@ -234,11 +260,44 @@ public partial class VillageWalk
         overlay.End();
     }
 
+    static string FormatPlayTime(float seconds)
+    {
+        int total=Mathf.Max(0,Mathf.FloorToInt(seconds));
+        int hours=total/3600,minutes=total/60%60;
+        return hours>0?$"{hours}h {minutes:00}m":$"{minutes}m {total%60:00}s";
+    }
+
+    void RecordCell(float x,float y,float w,string label,string value)
+    {
+        Caption(x,y,w,18,label,12,new Color(Mist.r,Mist.g,Mist.b,.62f));
+        Caption(x,y+19,w,27,value,20,Color.white);
+    }
+
+    // Persistent records shown under the main-menu and pause buttons.
+    void DrawRecords(float x,float y)
+    {
+        var data=OplooSave.Current;
+        Caption(x,y+2,160,24,"RECORDS",15,Gold);
+        if(RecordNoticeActive) Caption(x+94,y+2,190,24,recordNotice,14,Mist);
+        Choice(Item.ResetRecords,x+283,y,180,30,"RESET RECORDS",14,Gold,true);
+        Fill(x,y+35,700,1,new Color(.4f,.35f,.3f,.7f));
+        RecordCell(x,y+43,150,"HIGHEST ROUND",Mathf.Max(0,data.highestRound).ToString());
+        RecordCell(x+165,y+43,150,"BEST SCORE",Mathf.Max(0,data.bestScore).ToString("N0"));
+        RecordCell(x+330,y+43,150,"TOTAL KILLS",System.Math.Max(0L,data.totalKills).ToString("N0"));
+        RecordCell(x+495,y+43,150,"HEADSHOTS",System.Math.Max(0L,data.headshots).ToString("N0"));
+        RecordCell(x,y+101,150,"RUNS",Mathf.Max(0,data.totalRuns).ToString("N0"));
+        RecordCell(x+165,y+101,270,"FAVOURITE WEAPON",string.IsNullOrEmpty(data.favouriteWeapon)?"NONE":data.favouriteWeapon);
+        RecordCell(x+450,y+101,230,"TOTAL PLAY TIME",FormatPlayTime(data.totalPlaySeconds));
+    }
+
     IEnumerator VerifySurvival()
     {
         yield return null;
         if(SystemInfo.graphicsDeviceType!=UnityEngine.Rendering.GraphicsDeviceType.Null)
         {
+            // Sample records in the scripted temp save so the menus render populated.
+            OplooSave.RecordRun(9,4820,213,47,5625f,new[]{"vespers","spark","op12"},
+                new[]{"AK-74 RIFLE","MP5 TACTICAL","M1911 CLASSIC"},new long[]{118,72,23});
             menuPreview=true;
             Switch(Mode.Menu);
             LateUpdate();
@@ -252,6 +311,8 @@ public partial class VillageWalk
             Capture("Display.png",1600,900);
             SelectTab(0);
         }
+        // Save file checks use the scripted temp path, never the real %APPDATA% save.
+        bool saveOk=OplooSave.Verify();
         // Use an isolated simulation to exercise partial refills and exhaustion.
         var supply=new NightWatch(new HousePaths());
         bool payouts=supply.VerifyBonuses(start);
@@ -325,7 +386,7 @@ public partial class VillageWalk
         for(int i=0;i<400 && transform.position.x<39.47f;i++) Walk(Vector3.right,true,TickTime);
         for(int i=0;i<210;i++) Walk(Vector3.back,false,TickTime);
         var gate=transform.position;
-        bool ok=custom && street.x>9.43f && street.x<9.98f && gate.z> -27.48f && gate.z< -26.9f;
+        bool ok=custom && saveOk && street.x>9.43f && street.x<9.98f && gate.z> -27.48f && gate.z< -26.9f;
         Debug.Log($"Survival boundaries street={street} gate={gate} passed={ok}");
         Switch(Mode.Survive);
         watch.Reset(5);

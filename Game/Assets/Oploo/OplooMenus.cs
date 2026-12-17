@@ -26,7 +26,7 @@ public partial class VillageWalk
     }
 
     enum Item { None, Primary, Secondary, Custom, Settings, Fullscreen, Quit, Back, Previous, Next, Start,
-        Slider, Reset, Tab0, Tab1, Tab2, Tab3, Tab4, Binding }
+        Slider, Reset, Tab0, Tab1, Tab2, Tab3, Tab4, Binding, ResetRecords }
     readonly System.Collections.Generic.List<(Rect bounds,Item item,int index)> targets=new();
     Vector2 pointer;
     bool Hot(Item item,float x,float y,float width,float height,int index=-1)
@@ -80,8 +80,17 @@ public partial class VillageWalk
                 else if(tab!=4) {Defaults.CopyTo(bindings,0);SaveBindings();notice="Default bindings restored";}
                 break;
             case Item.Binding: listening=index;notice="";break;
+            case Item.ResetRecords:
+                OplooSave.Reset();
+                recordNotice="Records cleared";
+                recordNoticeUntil=Time.unscaledTime+2.5f;
+                break;
         }
     }
+
+    string recordNotice="";
+    float recordNoticeUntil;
+    bool RecordNoticeActive=>!string.IsNullOrEmpty(recordNotice) && Time.unscaledTime<recordNoticeUntil;
 
     void MenuInput(Keyboard key)
     {
@@ -118,6 +127,7 @@ public partial class VillageWalk
                     mode==Mode.Survive && watch.Finished && key.rKey.wasPressedThisFrame) Activate(Item.Primary);
             else if(mode==Mode.Menu?key.vKey.wasPressedThisFrame:key.tabKey.wasPressedThisFrame) Activate(Item.Secondary);
             else if(mode==Mode.Menu && key.cKey.wasPressedThisFrame) Activate(Item.Custom);
+            else if((mode==Mode.Menu || paused && !watch.Finished) && key.rKey.wasPressedThisFrame) Activate(Item.ResetRecords);
             return;
         }
         if(key.escapeKey.wasPressedThisFrame){Activate(Item.Back);return;}
