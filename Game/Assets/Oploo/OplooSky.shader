@@ -34,6 +34,13 @@ Shader "Oploo/Village sky"
                 return o;
             }
 
+            float Hash31(float3 p)
+            {
+                p = frac(p * .1031);
+                p += dot(p, p.yzx + 33.33);
+                return frac((p.x + p.y) * p.z);
+            }
+
             half4 Frag(Varyings input) : SV_Target
             {
                 float3 ray = normalize(input.ray);
@@ -41,12 +48,41 @@ Shader "Oploo/Village sky"
                 half3 horizon = unity_FogColor.rgb;
                 half3 zenith = lerp(half3(.083,.254,.55),half3(.023,.036,.105),_OplooDusk);
                 half3 sky = lerp(horizon,zenith,smoothstep(0,.82,pow(height,.65)));
-                sky += _OplooDusk*half3(.39,.097,.012)*smoothstep(.0,.055,height)*(1-smoothstep(.055,.245,height))*saturate(.51+.49*ray.x);
+                // Dusk afterglow: a tighter band hugging the horizon.
+                sky += _OplooDusk*half3(.39,.097,.012)*smoothstep(.0,.042,height)*(1-smoothstep(.042,.185,height))*saturate(.51+.49*ray.x);
                 float2 uv = ray.xz * float2(.086,.155) / (height + .032);
                 half clouds = SAMPLE_TEXTURE2D(_Clouds,sampler_Clouds,uv+float2(_Time.y*.00075,0)).r;
                 half cover = smoothstep(.16,.66,clouds) * smoothstep(.02,.23,height);
                 half3 cloudColour = lerp(half3(.86,.91,.98),half3(.205,.143,.132),_OplooDusk);
                 sky = lerp(sky,cloudColour,.72*cover);
+
+                // Stars: one hashed pin-point per direction cell, fading in at dusk, twinkling,
+                // hidden near the horizon and behind cloud cover.
+                float starFade = _OplooDusk * smoothstep(.05,.32,height) * (1-.9*cover);
+                if (starFade > .001)
+                {
+                    float3 g = ray * 210.0;
+                    float3 cell = floor(g);
+                    float3 local = frac(g) - .5;
+                    float h = Hash31(cell);
+                    float dotMask = smoothstep(.34,.02,length(local * float3(.85,1.05,.85)));
+                    float bright = step(.9945,h) * dotMask;
+                    float twinkle = .62+.38*sin(_Time.y*(1.7+h*11)+h*70);
+                    half3 starTint = lerp(half3(.74,.82,1),half3(1,.9,.78),frac(h*37.1));
+                    sky += starFade * bright * twinkle * starTint * 1.25;
+                }
+
+                // Moon: fixed disc with a soft halo, only visible once the sun is down.
+                float3 moonDir = normalize(float3(-.32,.42,-.86));
+                half mfacing = dot(ray,moonDir);
+                if (_OplooDusk > .001)
+                {
+                    half disc = smoothstep(.99955,.99985,mfacing);
+                    half halo = pow(saturate(mfacing),140)*.28 + pow(saturate(mfacing),18)*.045;
+                    half moonVis = _OplooDusk*(1-.72*cover);
+                    sky += moonVis*(disc*half3(.86,.9,1.0)*1.35 + halo*half3(.47,.58,.84));
+                }
+
                 float3 sun = normalize(lerp(float3(.396,.788,-.472),float3(.626,.225,-.747),_OplooDusk));
                 half facing = saturate(dot(ray,sun));
                 half glow = .18*pow(facing,10)+.55*pow(facing,200)+smoothstep(.99988,.99995,facing);

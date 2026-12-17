@@ -96,10 +96,16 @@ public static partial class OplooBuild
         Block("Pavers",new(8,.124f,-21.27f),new(2.34f,.03f,12.6f));
         Solid(garden,"Hedge",new(14.1f,1.06f,-28.69f),new(10.54f,2.12f,.58f));
         Solid(garden,"Hedge",new(19.2f,1.06f,-28.15f),new(.47f,2.12f,1.15f));
+        HedgeBox(new Vector3(14.1f,1.06f,-28.69f),10.54f,2.12f,.58f,21);
+        HedgeBox(new Vector3(19.2f,1.06f,-28.15f),.47f,2.12f,1.15f,22);
         // The driveway meets the surveyed strip alongside the diagonal road.
         Block("Drive",new(47.62f,.034f,-25.1f),new(4.32f,.02f,10.64f));
         for(int i=0;i<17;i++)
-            Crown(new(46.04f,.22f,-27.13f+i*.41f),.27f+i%3*.02f,i%2==0?"Hedge":"Leaf");
+        {
+            var centre=new Vector3(46.04f,.22f,-27.13f+i*.41f);
+            Crown(centre,.27f+i%3*.02f,i%2==0?"Hedge":"Leaf");
+            if(i%2==0) CrownCards("OplooFoliageHedge",centre,.3f,i*19+4,1,1);
+        }
         Solid(garden,"Rose",new(43.06f,1.52f,-23.6f),new(5.1f,3.04f,7.54f));
         for(int i=0;i<2;i++)
         {
@@ -132,6 +138,7 @@ public static partial class OplooBuild
             float x=9.19f+i*.408f;
             var p=new Vector3(x,1.88f+.05f*Mathf.Sin(3*x),x<19.35f?-28.69f:-27.53f);
             Crown(p,.302f,"Hedge");
+            if(i%2==0) CrownCards("OplooFoliageHedge",p,.32f,i*23+9,1,1);
         }
     }
 }
