@@ -140,5 +140,37 @@ public static partial class OplooBuild
             Crown(p,.302f,"Hedge");
             if(i%2==0) CrownCards("OplooFoliageHedge",p,.32f,i*23+9,1,1);
         }
+
+        // WS-6b roof/facade details: painted shutters on the three first-floor windows,
+        // a half-round gutter under the west eave and two downpipes at the facade ends.
+        void Shutter(float zc,float side)
+        {
+            const float cx=8.95f, y=4.96f, h=1.72f, w=.52f;
+            float sz=zc+side*.80f;
+            foreach(float s in new[]{-1f,1f})
+                Box("MillGreen",new(cx,y,sz+s*(w*.5f-.035f)),Vector3.right*.045f,up*h,Vector3.forward*.07f);
+            foreach(float s in new[]{-1f,1f})
+                Box("MillGreen",new(cx,y+s*(h*.5f-.035f),sz),Vector3.right*.045f,up*.07f,Vector3.forward*(w-.14f));
+            for(int i=0;i<12;i++)
+                Box("MillGreen",new(cx,y-.66f+i*.12f,sz),Vector3.right*.02f+up*.028f,up*.024f,Vector3.forward*(w-.14f));
+            foreach(float s in new[]{-1f,1f})
+                Box("Ink",new(cx-.026f,y+s*.55f,sz-side*.24f),Vector3.right*.012f,up*.06f,Vector3.forward*.16f);
+            Box("Brass",new(cx-.03f,y,sz+side*.2f),Vector3.right*.016f,up*.05f,Vector3.forward*.05f);
+        }
+        foreach(float z in new[]{-17.15f,-21.65f,-25.15f})
+        {
+            Shutter(z,-1f);
+            Shutter(z,1f);
+        }
+        Box("Graphite",new(9.42f,5.98f,-21.2f),Vector3.right*.14f,up*.1f,Vector3.forward*13.3f);
+        for(int i=0;i<12;i++)
+            Box("Graphite",new(9.42f,6.03f,-27.2f+i*1.1f),Vector3.right*.17f,up*.05f,Vector3.forward*.06f);
+        foreach(float z in new[]{-27.35f,-15.1f})
+        {
+            Octagon("Graphite",new(8.97f,.12f,z),.055f,.055f,5.48f);
+            Box("Graphite",new(9.16f,.2f,z),Vector3.right*.1f,up*.1f,Vector3.forward*.16f);
+            Box("Graphite",new(9.42f,5.82f,z),Vector3.right*.17f,up*.24f,Vector3.forward*.17f);
+            Beam("Graphite",new(8.97f,5.62f,z),new(9.42f,5.96f,z),Vector3.forward,.1f,.1f);
+        }
     }
 }

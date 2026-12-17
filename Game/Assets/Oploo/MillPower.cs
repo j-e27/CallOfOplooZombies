@@ -72,6 +72,7 @@ public sealed partial class WatchView
             lamp.range=range;
             lamp.color=tint;
             lamp.intensity=strength;
+            lamp.shadows=LightShadows.None;
         }
         // The warm lamp in the bay burns all night; the generator's own lamps sit on the
         // root and are faded up by DrawMill once the lever is thrown.
@@ -96,6 +97,7 @@ public sealed partial class WatchView
             lamp.color=tint;
             lamp.range=range;
             lamp.intensity=0;
+            lamp.shadows=LightShadows.None;
             lamps[i]=lamp;
             strengths[i]=i==0?4:3;
         }
