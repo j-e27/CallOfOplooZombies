@@ -29,6 +29,9 @@ public partial class VillageWalk
         page=Page.Home;
         targets.Clear();
         listening=-1;
+        hudPoints=hudRound=-1;
+        hudPhase=NightWatch.Phase.Break;
+        pointsPulseAt=bannerAt=-99f;
         hideLabels=paused=false;
         fireRequested=reloadRequested=meleeRequested=false;
         fallSpeed=accumulated=stride=0;
@@ -115,6 +118,9 @@ public partial class VillageWalk
     static readonly Color Ember=new(.96f,.245f,.114f);
     static readonly Color Mist=new(.91f,.86f,.76f);
     NightOverlay overlay;
+    int hudPoints=-1,hudRound=-1;
+    float pointsPulseAt=-99f,bannerAt=-99f;
+    NightWatch.Phase hudPhase=NightWatch.Phase.Break;
     void Fill(float x,float y,float width,float height,Color colour)
         =>overlay.Panel(x,y,width,height,colour);
     void Caption(float x,float y,float w,float h,string label,int size,Color colour,bool centre=false)
@@ -151,7 +157,7 @@ public partial class VillageWalk
             bool menu=mode==Mode.Menu,walk=mode==Mode.Walk;
             float x=.074f*w,y=h*.5f-246;
             if(!menu) Fill(0,0,w,h,new Color(.025f,.02f,.017f,.6f));
-            overlay.Panel(0,0,w*.66f,h,new Color(.028f,.024f,.02f,.93f),true);
+            overlay.Wash(0,0,w*.82f,h,new Color(.028f,.024f,.02f,.94f),w*.58f,w*.24f);
             Fill(x,y,45,4,Ember);
             Caption(x+57,y-14,480,32,"OPLOO     /     NORTH BRABANT",16,Gold);
             Caption(x,y+30,600,74,menu?"CALL OF OPLOO":walk?"EXPLORE OPLOO":"OPLOO   /   ROUND "+watch.Round,menu?56:42,Mist);
@@ -166,48 +172,76 @@ public partial class VillageWalk
             overlay.Panel(x,buttons,463,61,new Color(.69f,.155f,.062f),true);
             Fill(x,buttons,4,61,Gold);
             Choice(Item.Primary,x,buttons,463,61,menu?"ENTER     START SURVIVAL":paused?"ESC     RESUME":"R     TRY AGAIN",22,Color.white);
-            Choice(Item.Secondary,x,buttons+74,219,40,menu?"V     Explore Oploo":"TAB     Main menu",19,Mist);
-            if(menu) Choice(Item.Custom,x+226,buttons+74,240,40,"C     Custom match",19,Mist);
-            Choice(Item.Settings,x,buttons+117,174,50,"K    Settings",17,Gold);
-            Choice(Item.Quit,x+226,buttons+117,100,50,"F10    Quit",16,Gold);
+            Choice(Item.Secondary,x,buttons+74,228,46,menu?"V     Explore Oploo":"TAB     Main menu",19,Mist);
+            if(menu) Choice(Item.Custom,x+234,buttons+74,228,46,"C     Custom match",19,Mist);
+            Choice(Item.Settings,x,buttons+132,228,48,"K    Settings",18,Gold);
+            Choice(Item.Quit,x+234,buttons+132,228,48,"F10    Quit",18,Gold);
         }
         else
         {
-            if(watch.Hurt>.68f) overlay.Panel(0,0,w,h,new Color(.81f,.046f,.017f,(watch.Hurt-.68f)*2.1f),false,true);
+            float now=Time.unscaledTime;
             bool intermission=watch.State==NightWatch.Phase.Break;
-            if(watch.Timer<=0 || watch.Timer>1.8f || Mathf.FloorToInt(watch.Timer/.3f)%2==0)
+            if(hudPoints<0) hudPoints=watch.Points;
+            if(watch.Points!=hudPoints){hudPoints=watch.Points;pointsPulseAt=now;}
+            float pop=Mathf.Clamp01(1-(now-pointsPulseAt)/.3f);
+            float hurt=Mathf.Clamp01((watch.Hurt-.5f)/.6f);
+            float lowHealth=watch.Health<=watch.MaxHealth/4?Mathf.Clamp01(1-watch.Health/Mathf.Max(1,watch.MaxHealth/4f)):0;
+            float throb=.5f+.5f*Mathf.Sin(now*5.2f);
+            float edge=Mathf.Clamp01(hurt*.92f+lowHealth*(.12f+.12f*throb));
+            if(edge>.01f) overlay.Panel(0,0,w,h,new Color(.82f,.06f,.02f,edge),false,true);
+            if(intermission)
+            {
+                hudRound=watch.Round;
+                int countdown=Mathf.CeilToInt(Mathf.Max(0,watch.Timer));
+                overlay.Banner(w*.5f,h*.225f,watch.Round+1,countdown>0?$"INCOMING   /   {countdown}":"INCOMING",.84f+.16f*(1-throb));
+            }
+            else if(watch.Round!=hudRound || hudPhase!=NightWatch.Phase.Wave)
+            {
+                hudRound=watch.Round;
+                bannerAt=now-.2f;
+            }
+            if(watch.State==NightWatch.Phase.Wave && now-bannerAt<2.4f)
+            {
+                float age=now-bannerAt;
+                overlay.Banner(w*.5f,h*.225f,watch.Round,"SURVIVE",Mathf.Clamp01(age/.12f)*Mathf.Clamp01((2.4f-age)/.4f));
+            }
+            hudPhase=watch.State;
+            bool showTally=watch.Timer<=0 || watch.Timer>1.8f || Mathf.FloorToInt(watch.Timer/.3f)%2==0;
+            if(showTally)
+            {
                 overlay.Tally(w*.055f,h-142,watch.Round+(intermission?1:0));
-            float right=w*.84f;
-            overlay.Splash(right-69,h-253,179,128,.48f);
-            overlay.Splash(right-31,h-179,184,147,.82f);
-            overlay.Digits(right-6,h-215,watch.Points.ToString(),37,new Color(.51f,.88f,1));
-            overlay.Digits(right-60,h-151,$"{watch.Ammo}/{watch.Reserve}",48,watch.Ammo<=2?Gold:Color.white);
-            if(watch.AwardTime>0)
-                overlay.Digits(right+18+watch.Points.ToString().Length*15,h-231+watch.AwardTime*34,$"+{watch.Award}",24,
-                    new Color(1,.73f,.29f,Mathf.Clamp01(watch.AwardTime*5)));
-            if(watch.AwardTime>0 && !string.IsNullOrEmpty(watch.KillLabel))
-                Caption(right-92,h-251,220,32,watch.KillLabel,18,new Color(1,.73f,.29f,Mathf.Clamp01(watch.AwardTime*5)),true);
+                overlay.Label(w*.055f,h-170,140,20,"ROUND",14,new Color(Mist.r,Mist.g,Mist.b,.82f),false);
+            }
+            float right=w-78;
+            overlay.Splash(right-198,h-278,179,128,.48f);
+            overlay.Splash(right-206,h-180,184,147,.82f);
+            overlay.HudScore(right,h-258,watch.Points,pop);
+            overlay.HudAmmo(right,h-158,watch.Ammo,watch.Reserve,watch.Ammo<=2);
+            overlay.Feed(right,h-350,watch.Award,watch.KillLabel,watch.AwardTime);
             if(watch.Resupply>0)
-                Caption(right-105,h-98,224,40,$"RESUPPLY   {Mathf.CeilToInt(watch.Resupply)}",17,Gold,true);
+                Caption(right-112,h-66,224,30,$"RESUPPLY   {Mathf.CeilToInt(watch.Resupply)}",17,Gold,true);
             if(watch.Reload>0)
             {
-                Fill(right-58,h-85,108,3,Ink);
-                Fill(right-58,h-85,108*(1-watch.Reload/watch.ReloadDuration),3,Mist);
+                Fill(right-54,h-72,108,3,Ink);
+                Fill(right-54,h-72,108*(1-watch.Reload/watch.ReloadDuration),3,Mist);
             }
             if(watch.NameTime>0)
             {
                 float fade=Mathf.Clamp01(watch.NameTime/.75f);
                 var plate=watch.Packed?new Color(Gold.r,Gold.g,Gold.b,fade):new Color(Mist.r,Mist.g,Mist.b,fade);
-                Caption(right-92,h-61,200,28,watch.Packed?watch.Current.Packed:watch.Current.Name,16,plate,true);
+                Caption(right-120,h-38,240,26,watch.Packed?watch.Current.Packed:watch.Current.Name,16,plate,true);
             }
             SupplyHud(w,h);
             float opacity=watch.HealthAlpha;
             if(opacity>0)
             {
-                var bar=watch.Health<=watch.MaxHealth/4?Ember:Mist;
+                bool low=watch.Health<=watch.MaxHealth/4;
+                var bar=low?Color.Lerp(Ember,new Color(1,.52f,.34f),throb):Mist;
                 bar.a*=opacity;
-                Fill(w*.055f,h-38,110,4,new Color(Ink.r,Ink.g,Ink.b,Ink.a*opacity));
-                Fill(w*.055f,h-38,110f*watch.Health/watch.MaxHealth,4,bar);
+                Fill(w*.055f,h-35,132,5,new Color(Ink.r,Ink.g,Ink.b,Ink.a*opacity));
+                Fill(w*.055f,h-35,132f*watch.Health/watch.MaxHealth,low?6:5,bar);
+                Fill(w*.055f+132*watch.MaxHealth/4/watch.MaxHealth,h-35,1.5f,5,new Color(Mist.r,Mist.g,Mist.b,.4f*opacity));
+                Caption(w*.055f+146,h-47,140,28,$"{watch.Health} / {watch.MaxHealth}",15,bar,false);
             }
             float x0=w/2,y0=h/2;
             if(AimBlend<.95f || watch.Hit>0)
