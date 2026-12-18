@@ -105,6 +105,7 @@ public sealed partial class WatchView
         var amber=Paint("FFA43C",true);
         root=new GameObject("Night watch").transform;
         sound=root.gameObject.AddComponent<AudioSource>();
+        sound.playOnAwake=false;
         sound.spatialBlend=0;
         zap=Tone("Starter",134,.26f,.94f);   // GearView.voices[0]; all other clips come from SoundBank
         click=Tone("Latch",1230,.067f,.66f); // SupplyView purchase confirm

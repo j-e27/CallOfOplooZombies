@@ -221,6 +221,12 @@ public partial class VillageWalk : MonoBehaviour
         RenderTexture.active = previous;
         view.targetTexture = null;
         RenderTexture.ReleaseTemporary(target);
+        // A test launched at the repository root should not dirty the source tree.
+        if(System.IO.Directory.Exists("Game/Assets/Oploo"))
+        {
+            System.IO.Directory.CreateDirectory("Build/Captures");
+            filename=System.IO.Path.Combine("Build/Captures",filename);
+        }
         System.IO.File.WriteAllBytes(filename,frame.EncodeToPNG());
         Destroy(frame);
         return visible;

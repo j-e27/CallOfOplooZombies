@@ -599,7 +599,8 @@ public partial class VillageWalk
         Switch(Mode.Survive);
         if(menuPreview && System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-oplooCombatPerf")>=0)
         {
-            watch.Reset(10);
+            // At round 10 the spawn cadence allows only six enemies in the sample.
+            watch.Reset(20);
             for(int i=0;i<155;i++) watch.Tick(TickTime,start,Vector3.forward,false);
             Application.targetFrameRate=-1;
             var target=RenderTexture.GetTemporary(2560,1440,24);
