@@ -144,16 +144,20 @@ public sealed partial class WatchView
         float recoil=kick*kick;
         float loose=1-.55f*aim;
         float sway=bobAmount*loose;
+        // Running carry blend set by PoseViewModel: hands tighten on the gun and the
+        // support hand tucks in closer.
+        float run=Mathf.SmoothStep(0f,1f,runBlend);
         viewmodel.localPosition=new Vector3(
-            .009f*Mathf.Sin(bobPhase+.7f)*sway+.003f*Mathf.Sin(clock*1.35f),
-            .006f*Mathf.Sin(bobPhase*2+.3f)*sway+.0025f*Mathf.Sin(clock*.92f)-.005f*recoil-.010f*reloadDip,
+            .009f*Mathf.Sin(bobPhase+.7f)*sway+.003f*Mathf.Sin(clock*1.35f)+.005f*Mathf.Sin(bobPhase)*run,
+            .006f*Mathf.Sin(bobPhase*2+.3f)*sway+.0025f*Mathf.Sin(clock*.92f)-.005f*recoil-.010f*reloadDip+.004f*Mathf.Sin(bobPhase*2f)*run,
             .010f*recoil+.012f*reloadDip);
         viewmodel.localRotation=Quaternion.Euler(2.2f*recoil-3f*reloadDip,
             1.4f*Mathf.Sin(bobPhase+.4f)*sway,
-            1.8f*Mathf.Sin(bobPhase+1.5f)*sway+1.2f*Mathf.Sin(clock*1.1f)*loose-4f*reloadDip);
+            1.8f*Mathf.Sin(bobPhase+1.5f)*sway+1.2f*Mathf.Sin(clock*1.1f)*loose-4f*reloadDip+3f*run);
         offHand.localPosition=offHandBase+new Vector3(
-            -.004f*Mathf.Sin(bobPhase+.9f)*sway,
-            .003f*Mathf.Sin(bobPhase*2+.2f)*sway+.003f*recoil-.018f*reloadDip,
-            .030f*reloadDip);
+            -.004f*Mathf.Sin(bobPhase+.9f)*sway+.014f*run,
+            .003f*Mathf.Sin(bobPhase*2+.2f)*sway+.003f*recoil-.018f*reloadDip+.010f*run,
+            .030f*reloadDip-.036f*run);
+        offHand.localRotation=Quaternion.Euler(-6f*run,0f,8f*run);
     }
 }
