@@ -397,6 +397,7 @@ public sealed partial class NightWatch
         Packed=true;
         int bullets=Blast(FireShot(),1,false);
         float cadence=FireDelay;
+        StreetOpen=ChurchOpen=true;
         var tapOK=Approach(Site.DoubleTap,out spot,out aim);
         facing=Mathf.Atan2(aim.x,aim.z)*Mathf.Rad2Deg;
         Points=20000;

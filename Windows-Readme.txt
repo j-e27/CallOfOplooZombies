@@ -14,7 +14,7 @@ Both slots refill each round. The starter gets 12/48. Reloading takes
 1.35 seconds and starts automatically when empty. If both counts
 reach zero, a five-second countdown grants one emergency refill.
 Move out of reach when a zombie draws back for a swipe.
-From round 2, watch the striped garden barrier and open kitchen window.
+From round 2, watch the garden hurdle and open kitchen window.
 Runners join the walkers in round 3 and become more common each round.
 The first round starts at night. Daylight fades in over 0.65 seconds
 at the start of each ten-second break. The next round opens ten
@@ -33,10 +33,10 @@ Free exploration retains the original distances.
 
 Use F to buy perks for the rest of the run.
 Oploo Oranje    House garden wall  2,000    Sprint 20% faster
-Molen Mout      Churchyard         3,000    Halve reload time
-Matthias Mint   Church forecourt   1,100    Start healing after 1.2 seconds
-Double Tap II   Grotestraat hedge  2,000    Double bullet damage, a third faster fire
-Deadshot        North road plaza   1,500    Double headshot damage
+Molen Mout      Inside windmill    3,000    Halve reload time
+Matthias Mint   Inside the church   1,100    Start healing after 1.2 seconds
+Double Tap II   Garage by gate     2,000    Double bullet damage, a third faster fire
+Deadshot        Churchyard fence   1,500    Double headshot damage
 
 Zombies follow the Black Ops II curve: 150 health on round one and
 +100 a round to 950 on round nine, then 10% more each round. At most
@@ -53,7 +53,7 @@ Face a nearby station and use F (Settings > Survival > Interact).
 Tap B at the front door or garden gate to repair one board for +10.
 Press F at either exit to open both ends of the street loop for 750.
 Opening the street removes the barricades for the rest of the run.
-The red cabinet on Grotestraat, against the garden hedge, is
+The red cabinet on Grotestraat, against the House facade, is
 Juggernog: 2500 points for 250 health once the street is open.
 Press F at a glowing wall silhouette for MP5 Tactical in House (1000),
 Remington 870 in the mill (1500) or AK-74 Rifle in the church (1200). A repeat purchase

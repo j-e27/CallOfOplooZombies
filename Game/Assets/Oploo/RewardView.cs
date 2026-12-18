@@ -66,6 +66,7 @@ public sealed partial class WatchView
         {
             var p=NightWatch.Sites[(int)NightWatch.Site.Oranje+i];
             var machine=Group(root,NightWatch.Brands[i],p);
+            machine.rotation=Quaternion.LookRotation(NightWatch.MachineBack(NightWatch.Site.Oranje+i));
             var col=machine.gameObject.AddComponent<BoxCollider>();
             col.center=new(0,-.17f,.39f);
             col.size=new(1.09f,2.1f,.68f);
@@ -83,6 +84,7 @@ public sealed partial class WatchView
         }
         // Juggernog: a real vending machine on the House front wall facing Grotestraat.
         var jug=Group(root,"Juggernog",NightWatch.Sites[(int)NightWatch.Site.Cabinet]);
+        jug.rotation=Quaternion.LookRotation(NightWatch.MachineBack(NightWatch.Site.Cabinet));
         var jugCol=jug.gameObject.AddComponent<BoxCollider>();
         jugCol.center=new(0,-.17f,.34f);
         jugCol.size=new(1.09f,2.1f,.66f);
