@@ -9,6 +9,10 @@ public sealed partial class WatchView
     const float GunLevel=.60f;
     const float AmbienceLevel=GunLevel*.0794f;
     const int VoiceCount=24;
+    // Only the nearest voices carry an AudioLowPassFilter; the rest play unfiltered so the
+    // audio thread runs 6 filter chains instead of 24.
+    const int FilteredVoices=6;
+    const float FilteredRange=7.5f;
 
     SoundBank bank;
     AudioLowPassFilter[] nearbyMuffle;
@@ -40,12 +44,15 @@ public sealed partial class WatchView
             emitter.rolloffMode=AudioRolloffMode.Linear;
             emitter.minDistance=1.6f;
             emitter.maxDistance=13f;
-            // T8.3: each voice carries a low-pass that MixEmitter closes with distance.
-            var muffle=emitter.gameObject.AddComponent<AudioLowPassFilter>();
-            muffle.cutoffFrequency=22000f;
-            muffle.lowpassResonanceQ=1f;
+            // T8.3: the nearest voices carry a low-pass that MixEmitter closes with distance.
+            if(i<FilteredVoices)
+            {
+                var muffle=emitter.gameObject.AddComponent<AudioLowPassFilter>();
+                muffle.cutoffFrequency=22000f;
+                muffle.lowpassResonanceQ=1f;
+                nearbyMuffle[i]=muffle;
+            }
             nearby[i]=emitter;
-            nearbyMuffle[i]=muffle;
         }
         // Ambience bed: looping wind on the listener, 2D, -22 dB under the gunshots.
         ambience=root.gameObject.AddComponent<AudioSource>();
@@ -68,7 +75,7 @@ public sealed partial class WatchView
         clock.Stop();
         // The roster table in SoundBank follows the frozen catalogue order; flag drift.
         bool roster=NightWatch.Catalogue.Length==bank.Guns.Length;
-        Debug.Log($"OPLOO audio ms={clock.Elapsed.TotalMilliseconds:0.0} synth={bank.SynthMs:0.0} voices={VoiceCount} "+
+        Debug.Log($"OPLOO audio ms={clock.Elapsed.TotalMilliseconds:0.0} synth={bank.SynthMs:0.0} voices={VoiceCount} filtered={FilteredVoices} "+
             $"clips={SoundBank.ClipCount} roster={NightWatch.Catalogue.Length}/{bank.Guns.Length} ok={roster}");
     }
 

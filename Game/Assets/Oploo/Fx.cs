@@ -6,12 +6,12 @@ using UnityEngine.Rendering;
 // pickups. All textures and materials are generated once in the constructor; Tick and the
 // Emit/Impact/Blood methods allocate nothing per frame.
 //
-// Budget: 4 ParticleSystems (<= 8), 3 point lights, 8 flash quads, 8 tracers, 32 chip/scorch
-// decals, 24 blood-pool decals. Live particles are capped at MaxLiveParticles; non-critical
+// Budget: 4 ParticleSystems (<= 8), 3 point lights, 8 flash quads, 8 tracers, 24 chip/scorch
+// decals, 16 blood-pool decals. Live particles are capped at MaxLiveParticles; non-critical
 // effects (dust, footsteps, pickup sparks) are skipped when the cap is approached.
 public sealed class Fx
 {
-    public const int MaxLiveParticles=400;
+    public const int MaxLiveParticles=320;
     // Surface ids shared with WatchView.Fx.cs.
     public const int Masonry=0,Wood=1,Foliage=2,Ground=3;
 
@@ -45,8 +45,8 @@ public sealed class Fx
     readonly ParticleSystem sparks,puffs,drops,fire;
     readonly FlashQuad[] flashes=new FlashQuad[8];
     readonly TracerQuad[] tracers=new TracerQuad[8];
-    readonly Decal[] decalChip=new Decal[32];
-    readonly Decal[] decalPool=new Decal[24];
+    readonly Decal[] decalChip=new Decal[24];
+    readonly Decal[] decalPool=new Decal[16];
     int nextTracer,nextChip,nextPool;
 
     readonly Light[] lights=new Light[3];
@@ -120,10 +120,10 @@ public sealed class Fx
             lights[i]=l;
         }
 
-        sparks=MakeSystem("Fx sparks",sparkMat,160,.9f,ParticleSystemRenderMode.Stretch,1f,.35f,.55f);
-        puffs=MakeSystem("Fx puffs",puffMat,200,-.02f,ParticleSystemRenderMode.Billboard,.8f,2.0f,.25f);
-        drops=MakeSystem("Fx drops",dropMat,128,1.6f,ParticleSystemRenderMode.Billboard,1f,.5f,.7f);
-        fire=MakeSystem("Fx fire",fireMat,64,-.12f,ParticleSystemRenderMode.Billboard,.75f,1.65f,.3f);
+        sparks=MakeSystem("Fx sparks",sparkMat,112,.9f,ParticleSystemRenderMode.Stretch,1f,.35f,.55f);
+        puffs=MakeSystem("Fx puffs",puffMat,144,-.02f,ParticleSystemRenderMode.Billboard,.8f,2.0f,.25f);
+        drops=MakeSystem("Fx drops",dropMat,96,1.6f,ParticleSystemRenderMode.Billboard,1f,.5f,.7f);
+        fire=MakeSystem("Fx fire",fireMat,48,-.12f,ParticleSystemRenderMode.Billboard,.75f,1.65f,.3f);
     }
 
     // ------------------------------------------------------------------ materials / meshes
