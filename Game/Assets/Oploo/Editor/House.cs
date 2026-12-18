@@ -233,10 +233,10 @@ public static partial class OplooBuild
             Trim("Timber",31.5f,.47f,z,.14f,.88f,.14f);
             Trim("Amber",31.5f,.92f,z,.15f,.085f,.15f);
         }
-        Box("Timber",new(31.5f,.895f,-21),X*.1f,up*.075f,Z*2.24f);
-        Box("Timber",new(31.5f,.46f,-21),X*.07f,up*.06f,Z*2.24f);
+        Box("Timber",new(31.5f,.895f,-21),Vector3.right*.1f,up*.075f,Vector3.forward*2.24f);
+        Box("Timber",new(31.5f,.46f,-21),Vector3.right*.07f,up*.06f,Vector3.forward*2.24f);
         foreach(float z in new[]{-21.65f,-21f,-20.35f})
-            Box("Timber",new(31.5f,.51f,z),X*.05f,up*.7f,Z*.05f);
+            Box("Timber",new(31.5f,.51f,z),Vector3.right*.05f,up*.7f,Vector3.forward*.05f);
         // Slatted picnic set. Keep the centre line from the kitchen clear.
         Barrier(garden,"Picnic set",new(30,.51f,-16),new(2.4f,.85f,2.15f),Quaternion.identity);
         for(int i=-2;i<=2;i++) Trim("Deck",30,.88f,-16+i*.185f,2.4f,.09f,.173f);

@@ -29,14 +29,14 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _Ambient: 1
+    - _Ambient: 0.8
     - _Cutoff: 0.36
-    - _Specular: 0.09
-    - _Translucency: 0.55
+    - _Specular: 0.06
+    - _Translucency: 0.28
     - _WindRamp: 9
     - _WindSpeed: 0.55
     - _WindStrength: 0.075
     m_Colors:
-    - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
+    - _BaseColor: {r: 0.68235296, g: 0.7137255, b: 0.59607846, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
