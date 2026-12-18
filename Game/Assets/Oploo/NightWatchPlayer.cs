@@ -129,7 +129,7 @@ public partial class VillageWalk
         if(!watch.Finished) runSeconds+=Mathf.Min(.15f,Time.deltaTime);
         while(accumulated>=TickTime)
         {
-            watch.Tick(TickTime,transform.position,Quaternion.Euler(pitch,yaw,0)*Vector3.forward,fireRequested,reloadRequested,meleeRequested);
+            watch.Tick(TickTime,transform.position,Quaternion.Euler(pitch,yaw,0)*Vector3.forward,fireRequested,reloadRequested,meleeRequested,aim);
             fireRequested=reloadRequested=meleeRequested=false;
             accumulated-=TickTime;
         }
@@ -280,15 +280,7 @@ public partial class VillageWalk
             if(AimBlend<.95f || watch.Hit>0)
             {
                 var colour=watch.Hit>0?Ember:new Color(1,1,1,.84f*(1-AimBlend));
-                float gap=Mathf.Lerp(26,5,AimBlend)+watch.Cooldown*30;
-                for(int i=-1;i<=1;i+=2)
-                {
-                    float d=i*(gap+4);
-                    Fill(x0+d-5,y0-1.6f,10,3.2f,Ink);
-                    Fill(x0-1.6f,y0+d-5,3.2f,10,Ink);
-                    Fill(x0+d-4,y0-.7f,8,1.4f,colour);
-                    Fill(x0-.7f,y0+d-4,1.4f,8,colour);
-                }
+                overlay.Crosshair(x0,y0,watch.CurrentSpread,(int)watch.Current.Class,colour,watch.Cooldown);
             }
             foreach(var e in watch.Enemies)
             {

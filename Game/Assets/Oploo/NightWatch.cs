@@ -79,6 +79,22 @@ public sealed partial class NightWatch
     // Base damage never scales with the round, so guns drop off on their own.
     public const int ActiveCap=24,PlayerHealth=150,MeleeDamage=150,ZombieSwipe=50;
     public const float DropStart=8,DropEnd=28;
+    // Deterministic spread stream: a fixed-seed xorshift, never UnityEngine.Random,
+    // so the scripted survival run resolves the same pellet offsets every time.
+    public const uint ShotSeed=0x2F6E2B1;
+    float aimHold;
+    bool moving, hasLastPlayer;
+    Vector3 lastPlayer;
+    // Effective cone half-angle (degrees) for the next shot: hip cone wider while
+    // moving, collapsed to the ADS cone when the trigger is held to the shoulder.
+    public float CurrentSpread {
+        get {
+            var gun=Current;
+            if(gun==null) return 0f;
+            float deg=gun.HipSpread*(moving?1.4f:1f);
+            return deg*Mathf.Lerp(1f,gun.AdsSpread,aimHold);
+        }
+    }
     // Fuzz harness probe (`-oplooFuzz`): read-only view of the walker flow field.
     internal bool FuzzPathConnected(Vector3 p)=>paths.Connected(p);
     public bool DoubleTap=>Has(3);
@@ -161,6 +177,10 @@ public sealed partial class NightWatch
         Ammo=Capacity;
         Points=Shots=0;
         MeleeTime=Hit=Reload=Cooldown=Hurt=0;
+        aimHold=0;
+        moving=false;
+        hasLastPlayer=false;
+        lastPlayer=Vector3.zero;
         Health=PlayerHealth;
         Headshots=0;
         runWeaponKills.Clear();
@@ -219,6 +239,36 @@ public sealed partial class NightWatch
         return Mathf.Max(1,Mathf.RoundToInt(hit))*shot.Pellets;
     }
     public Shot FireShot()=>Current.Fire(Packed);
+    // One pellet's damage: the Blast rule without the pellet tally, with the gun's
+    // own falloff window (same 8/28 shape for rifles/pistols, tighter for shotguns
+    // and stretched out for the sniper). Rounds to at least one point.
+    public int PelletDamage(Gear gun,Shot shot,float distance,bool critical)
+    {
+        float t=Mathf.Clamp01((distance-gun.FalloffStart)/Mathf.Max(.01f,gun.FalloffEnd-gun.FalloffStart));
+        float hit=Mathf.Lerp(shot.Close,shot.Far,t);
+        if(critical) hit*=shot.Head*(Deadshot?2:1);
+        if(DoubleTap && !shot.Explosive) hit*=2;
+        return Mathf.Max(1,Mathf.RoundToInt(hit));
+    }
+    static uint ShotMix(uint x){x^=x<<13;x^=x>>17;x^=x<<5;return x;}
+    // Deterministic offset inside the current cone: uniform in the disc, angular
+    // radius sqrt(u), so every pellet/bullet lands in the cone half-angle.
+    internal static Vector3 SpreadAim(Vector3 aim,float coneDeg,ref uint state)
+    {
+        Vector3 axis=aim.normalized;
+        if(coneDeg<=0f) return axis;
+        if(state==0) state=ShotSeed;
+        state=ShotMix(state);
+        float u=Mathf.Sqrt((state&0xFFFFFF)/(float)0x1000000);
+        state=ShotMix(state);
+        float theta=(state&0xFFFFFF)/(float)0x1000000*Mathf.PI*2;
+        float slope=Mathf.Tan(u*coneDeg*Mathf.Deg2Rad);
+        Vector3 right=Vector3.Cross(Vector3.up,axis);
+        if(right.sqrMagnitude<1e-5f) right=Vector3.Cross(Vector3.forward,axis);
+        right.Normalize();
+        Vector3 up=Vector3.Cross(axis,right);
+        return (axis+right*(Mathf.Cos(theta)*slope)+up*(Mathf.Sin(theta)*slope)).normalized;
+    }
     // Double Tap II fires a third faster and doubles bullet damage.
     public float FireDelay=>Current.Cadence(Packed)*(DoubleTap?.75f:1);
     // A packed round with a splash radius wears down the crowd around the target.
@@ -244,10 +294,9 @@ public sealed partial class NightWatch
         }
     }
 
-    void ResolveHit(Walker target,bool critical,bool melee,float distance)
+    void ResolveHit(Walker target,bool critical,bool melee,float distance,int damage)
     {
         Hit=.12f;
-        int damage=melee?MeleeDamage:Blast(FireShot(),distance,critical);
         target.hp-=Instant>0?target.hp:damage;
         target.stagger=.19f;
         target.critical=critical;
@@ -320,9 +369,17 @@ public sealed partial class NightWatch
         return ok;
     }
 
-    public void Tick(float dt,Vector3 player,Vector3 aim,bool fire,bool reload=false,bool melee=false)
+    public void Tick(float dt,Vector3 player,Vector3 aim,bool fire,bool reload=false,bool melee=false,bool aimed=false)
     {
         if(Finished) return;
+        if(dt>0f && hasLastPlayer)
+        {
+            float speed=Vector3.Distance(player,lastPlayer)/dt;
+            moving=speed>1f;
+        }
+        lastPlayer=player;
+        hasLastPlayer=true;
+        aimHold=Mathf.MoveTowards(aimHold,aimed?1f:0f,dt>0f?dt/.17f:1f);
         MeleeTime=Mathf.Max(0,MeleeTime-dt);
         TickSites(dt);
         TickRewards(dt,player);
@@ -402,7 +459,7 @@ public sealed partial class NightWatch
                 nearest=e;
                 best=distance;
             }
-            if(nearest!=null) ResolveHit(nearest,false,true,best);
+            if(nearest!=null) ResolveHit(nearest,false,true,best,MeleeDamage);
         }
         if(MeleeTime<=0 && fire && Ammo>0 && Cooldown<=0 && Reload<=0)
         {
@@ -413,24 +470,43 @@ public sealed partial class NightWatch
                 if(Reserve>0) BeginReload();
                 else Resupply=5;
             }
+            var gun=Current;
+            var shot=FireShot();
             Vector3 eye=player+Vector3.up*1.52f;
-            float best=Physics.Raycast(eye,aim,out var wall,55,1)?wall.distance:55;
-            Walker target=null;
-            bool critical=false;
-            foreach(var e in active)
+            float cone=CurrentSpread;
+            uint state=ShotSeed^((uint)Shots*0x9E3779B9u);
+            // Every pellet is its own spread ray, capped at the gun's MaxRange: past
+            // it nothing lands. Hits on the same walker from one blast are summed so
+            // a point-blank shotgun still pays a single damage award.
+            var tally=new Dictionary<Walker,int>();
+            var heads=new HashSet<Walker>();
+            for(int pellet=0;pellet<shot.Pellets;pellet++)
             {
-                if(e.age<.5f) continue;
-                var offset=e.PoseOrigin-eye;
-                float along=Vector3.Dot(new Vector3(offset.x,0,offset.z),new Vector3(aim.x,0,aim.z))/
-                    Mathf.Max(.001f,1-aim.y*aim.y);
-                if(along<=0 || along>=best) continue;
-                Vector3 p=aim*along-offset;
-                if(p.y<.03f || p.y>1.86f || p.x*p.x+p.z*p.z>.115f) continue;
-                best=along;
-                target=e;
-                critical=p.y>1.4f;
+                Vector3 dir=SpreadAim(aim,cone,ref state);
+                float best=Physics.Raycast(eye,dir,out var wall,gun.MaxRange,1)?wall.distance:gun.MaxRange;
+                Walker target=null;
+                bool critical=false;
+                foreach(var e in active)
+                {
+                    if(e.age<.5f) continue;
+                    var offset=e.PoseOrigin-eye;
+                    float along=Vector3.Dot(new Vector3(offset.x,0,offset.z),new Vector3(dir.x,0,dir.z))/
+                        Mathf.Max(.001f,1-dir.y*dir.y);
+                    if(along<=0 || along>=best) continue;
+                    Vector3 p=dir*along-offset;
+                    if(p.y<.03f || p.y>1.86f || p.x*p.x+p.z*p.z>.115f) continue;
+                    best=along;
+                    target=e;
+                    critical=p.y>1.4f;
+                }
+                if(target==null) continue;
+                int damage=PelletDamage(gun,shot,best,critical);
+                tally.TryGetValue(target,out int prior);
+                tally[target]=prior+damage;
+                if(critical) heads.Add(target);
             }
-            if(target!=null) ResolveHit(target,critical,false,best);
+            foreach(var pair in tally)
+                ResolveHit(pair.Key,heads.Contains(pair.Key),false,Vector3.Distance(pair.Key.position,player),pair.Value);
         }
         foreach(var enemy in active)
         {

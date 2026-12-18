@@ -329,6 +329,89 @@ internal sealed class NightOverlay
         DigitsRight(right,top+28+rise,"+"+Scored(award),size,new Color(1,.79f,.36f,fade));
     }
 
+    // Dynamic crosshair: one style per weapon class (Pistol, Smg, Rifle, Lmg,
+    // Shotgun, Sniper) with a gap/arm scale driven by the weapon's current spread
+    // in degrees plus a short firing bloom. Ink backing keeps it readable over
+    // bright scenes, matching the HUD's existing look.
+    public void Crosshair(float cx,float cy,float spreadDeg,int weaponClass,Color colour,float bloom)
+    {
+        if(colour.a<=.01f) return;
+        float gap=Mathf.Clamp(7f+spreadDeg*5.2f+bloom*30f,6f,74f);
+        float ink=Mathf.Clamp01(colour.a)*.88f;
+        void Bar(float x,float y,float w,float h)
+        {
+            Panel(x-1.3f,y-1.3f,w+2.6f,h+2.6f,new Color(.046f,.039f,.034f,ink));
+            Panel(x,y,w,h,colour);
+        }
+        switch(weaponClass)
+        {
+            case 0: // Pistol: four short ticks
+            {
+                const float len=7,th=1.6f;
+                Bar(cx-gap-len,cy-th*.5f,len,th);
+                Bar(cx+gap,cy-th*.5f,len,th);
+                Bar(cx-th*.5f,cy-gap-len,th,len);
+                Bar(cx-th*.5f,cy+gap,th,len);
+                break;
+            }
+            case 1: // SMG: four tight ticks + centre dot
+            {
+                const float len=5,th=1.8f;
+                Bar(cx-gap-len,cy-th*.5f,len,th);
+                Bar(cx+gap,cy-th*.5f,len,th);
+                Bar(cx-th*.5f,cy-gap-len,th,len);
+                Bar(cx-th*.5f,cy+gap,th,len);
+                Bar(cx-1,cy-1,2,2);
+                break;
+            }
+            case 2: // Rifle: crisp four ticks, longer arms
+            {
+                const float len=9,th=1.4f;
+                Bar(cx-gap-len,cy-th*.5f,len,th);
+                Bar(cx+gap,cy-th*.5f,len,th);
+                Bar(cx-th*.5f,cy-gap-len,th,len);
+                Bar(cx-th*.5f,cy+gap,th,len);
+                break;
+            }
+            case 3: // LMG: heavy double ticks
+            {
+                const float len=11,th=1.8f;
+                for(int s=-1;s<=1;s+=2)
+                {
+                    float off=s*3f;
+                    Bar(cx-gap-len,cy+off-th*.5f,len,th);
+                    Bar(cx+gap,cy+off-th*.5f,len,th);
+                    Bar(cx+off-th*.5f,cy-gap-len,th,len);
+                    Bar(cx+off-th*.5f,cy+gap,th,len);
+                }
+                break;
+            }
+            case 4: // Shotgun: four open corner brackets around the spread
+            {
+                const float arm=6,th=1.8f;
+                for(int sx=-1;sx<=1;sx+=2)
+                for(int sy=-1;sy<=1;sy+=2)
+                {
+                    float x=sx<0?cx-gap-arm:cx+gap;
+                    float y=sy<0?cy-gap-arm:cy+gap;
+                    Bar(x,sy<0?y+arm-th*.5f:y,arm,th);
+                    Bar(sx<0?x+arm-th*.5f:x,y,th,arm);
+                }
+                break;
+            }
+            default: // Sniper: long thin cross + centre pip
+            {
+                const float len=13,th=1.1f;
+                Bar(cx-gap-len,cy-th*.5f,len,th);
+                Bar(cx+gap,cy-th*.5f,len,th);
+                Bar(cx-th*.5f,cy-gap-len,th,len);
+                Bar(cx-th*.5f,cy+gap,th,len);
+                Bar(cx-1f,cy-1f,2f,2f);
+                break;
+            }
+        }
+    }
+
     // Round-start / intermission banner: red round heading over a gold sub-line.
     public void Banner(float cx,float top,int round,string sub,float alpha)
     {
