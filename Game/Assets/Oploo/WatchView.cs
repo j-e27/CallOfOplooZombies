@@ -13,8 +13,9 @@ public sealed partial class WatchView
     readonly GameObject flash;
     int shots;
     readonly AudioSource sound;
-    readonly AudioClip zap,impact,hit,finish,click,groan,scuff;
-    readonly AudioSource[] nearby=new AudioSource[12];
+    readonly AudioClip zap;
+    AudioClip click;                     // SupplyView's purchase confirm (kept as before)
+    AudioSource[] nearby;
     int channel;
 
     void PlayNearby(AudioClip clip,Vector3 position,float volume,float pitch)
@@ -26,6 +27,7 @@ public sealed partial class WatchView
             if(emitter.isPlaying) continue;
             emitter.transform.position=position;
             emitter.pitch=pitch;
+            MixEmitter(channel,position);
             emitter.PlayOneShot(clip,volume);
             return;
         }
@@ -92,25 +94,9 @@ public sealed partial class WatchView
         root=new GameObject("Night watch").transform;
         sound=root.gameObject.AddComponent<AudioSource>();
         sound.spatialBlend=0;
-        zap=Tone("Starter",134,.26f,.94f);
-        hit=Tone("Contact",203,.11f,.62f);
-        finish=Tone("Hollow fades",91,.48f,.78f);
-        click=Tone("Latch",1230,.067f,.66f);
-        groan=Tone("Near breath",113,1.15f,1.1f);
-        scuff=Tone("Gravel step",78,.19f,1.35f);
-        for(int i=0;i<nearby.Length;i++)
-        {
-            var emitter=new GameObject("Village sound").AddComponent<AudioSource>();
-            emitter.transform.SetParent(root,false);
-            emitter.playOnAwake=false;
-            emitter.spatialBlend=1;
-            emitter.dopplerLevel=0;
-            emitter.rolloffMode=AudioRolloffMode.Linear;
-            emitter.minDistance=1.6f;
-            emitter.maxDistance=13;
-            nearby[i]=emitter;
-        }
-        impact=Tone("Heartbeat",76,.37f);
+        zap=Tone("Starter",134,.26f,.94f);   // GearView.voices[0]; all other clips come from SoundBank
+        click=Tone("Latch",1230,.067f,.66f); // SupplyView purchase confirm
+        InitAudio(player);
         var rig=player.transform;
         Shape(rig,"Satchel",new(0,1.16f,-.226f),new(.39f,.46f,.15f),boots);
         Shape(rig,"Pocket",new(0,1.08f,-.319f),new(.31f,.2f,.078f),trim);
@@ -164,6 +150,7 @@ public sealed partial class WatchView
             glow.color=new Color(1,.51f,.28f);
             glow.range=1.6f;
             glow.intensity=.31f;
+            glow.shadows=LightShadows.None;
         }
         visitor.heading=(-camera.forward-camera.right*.43f);
         visitor.heading.y=0;
@@ -182,6 +169,7 @@ public sealed partial class WatchView
         slash.gameObject.SetActive(false);
         shots=cleared=0;
         previousHurt=lastReload=voiceTimer=movement=phase=0;
+        AudioReset();
         ResetViewModel();
         lastPosition=actor.position;
         foreach(var f in cast) f.body.gameObject.SetActive(false);
@@ -209,7 +197,7 @@ public sealed partial class WatchView
             cast[i].Pose(e,state.Round,Mathf.Sqrt(sq));
             if(sq<closestSq && e.age>.65f){closestSq=sq;closest=e;}
             if(cast[i].Stepped && sq<100)
-                PlayNearby(scuff,e.position,.23f,.84f+.055f*(e.slot%6));
+                AudioFootstep(e.position,e.slot,e.runner);
         }
         int used=state.Enemies.Count;
         for(int i=0;i<state.Fallen.Count;i++)
@@ -220,23 +208,7 @@ public sealed partial class WatchView
         }
         for(int i=used;i<cast.Count;i++) cast[i].body.gameObject.SetActive(false);
         blaster.gameObject.SetActive(true);
-        if(state.Shots>shots)
-        {
-            sound.PlayOneShot(voices[gearIndex],.56f);
-            if(state.Cleared>cleared) sound.PlayOneShot(finish,.52f);
-            else if(state.Hit>0) sound.PlayOneShot(hit,.48f);
-        }
-        if(state.Reload>lastReload || (lastReload>.34f && state.Reload<=.34f))
-            sound.PlayOneShot(click,.38f);
-        lastReload=state.Reload;
-        cleared=state.Cleared;
-        voiceTimer-=Time.deltaTime;
-        if(voiceTimer<=0 && closest!=null)
-        {
-            PlayNearby(groan,closest.position+Vector3.up*1.48f,.64f,.72f+.087f*(closest.slot%6));
-            voiceTimer=1.65f+.22f*(closest.slot%5);
-        }
-        shots=state.Shots;
+        DrawAudio(state,closest,Time.deltaTime);
         float kick=Mathf.Clamp01(state.Cooldown/state.FireDelay);
         float dip=Mathf.Sin(Mathf.PI*state.Reload/state.ReloadDuration);
         float distance=Vector3.Distance(lastPosition,actor.position);
@@ -256,8 +228,7 @@ public sealed partial class WatchView
             resting.y-=.53f*rise;
         }
         PoseViewModel(state,aim,kick,dip,bob,resting,Time.deltaTime);
-        if(state.Hurt>previousHurt) sound.PlayOneShot(impact,.85f);
-        previousHurt=state.Hurt;
+
         DrawFlames(Time.time);
     }
 }
