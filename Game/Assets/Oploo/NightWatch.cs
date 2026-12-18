@@ -105,6 +105,16 @@ public sealed partial class NightWatch
     public float Hurt { get; private set; }
     public int Remaining => pending+active.Count;
     public bool Finished => State==Phase.Lost;
+    // Reads only for the records screen: counted alongside kills, never consulted by the simulation.
+    public int Headshots {get;private set;}
+    public IReadOnlyDictionary<Gear,int> RunWeaponKills=>runWeaponKills;
+    readonly Dictionary<Gear,int> runWeaponKills=new();
+    void RecordKill(Gear weapon,bool headshot)
+    {
+        runWeaponKills.TryGetValue(weapon,out int prior);
+        runWeaponKills[weapon]=prior+1;
+        if(headshot) Headshots++;
+    }
     public IReadOnlyList<Walker> Enemies=>active;
     readonly List<Walker> active=new();
     readonly HousePaths paths;
@@ -143,6 +153,8 @@ public sealed partial class NightWatch
         Points=Shots=0;
         MeleeTime=Hit=Reload=Cooldown=Hurt=0;
         Health=PlayerHealth;
+        Headshots=0;
+        runWeaponKills.Clear();
     }
 
     static bool Runner(int round,int ordinal,int players)
@@ -214,6 +226,7 @@ public sealed partial class NightWatch
             if(other.hp>0) continue;
             active.RemoveAt(i);
             Cleared++;
+            RecordKill(Current,false);
             Drop(other.position);
             fallen.Add(other);
             // BO2 pays 50 for an explosive kill and never for the blast damage itself.
@@ -239,11 +252,38 @@ public sealed partial class NightWatch
             Drop(target.position);
             Award=melee?130:critical?100:60;
             KillLabel=melee?"MELEE":critical?"HEADSHOT":"";
+            if(!melee) RecordKill(Current,critical);
             fallen.Add(target);
         }
         if(!melee && FireShot().Splash>0) Splash(target.PoseOrigin,FireShot().Splash,target);
         if(Double>0) Award*=2;
         Earn(Award);
+    }
+
+    internal bool VerifyTally(Vector3 player)
+    {
+        player.y=.08f;
+        // Headshot kill with the starter pistol.
+        Reset();
+        spawnTime=2;
+        active.Add(new Walker{position=player+Vector3.forward,hp=ZombieHealth(1),age=1});
+        Tick(.22f,player,Vector3.forward,true);
+        bool ok=Headshots==1 && Cleared==1 && runWeaponKills.TryGetValue(Current,out int heads) && heads==1;
+        // Body shots are not headshots.
+        Reset();
+        spawnTime=2;
+        active.Add(new Walker{position=player+Vector3.forward,hp=ZombieHealth(1),age=1});
+        for(int i=0;i<2;i++) Tick(.22f,player,new Vector3(0,-.45f,1).normalized,true);
+        ok &= Headshots==0 && Cleared==1 && runWeaponKills.TryGetValue(Current,out int body) && body==1;
+        // Melee counts as a kill but not toward a weapon.
+        Reset();
+        spawnTime=2;
+        active.Add(new Walker{position=player+Vector3.forward,hp=ZombieHealth(1),age=1});
+        Tick(.22f,player,Vector3.forward,true,false,true);
+        ok &= Headshots==0 && Cleared==1 && runWeaponKills.Count==0;
+        Reset();
+        Debug.Log($"Headshot and weapon tally={ok}");
+        return ok;
     }
 
     internal bool VerifyBonuses(Vector3 player)
