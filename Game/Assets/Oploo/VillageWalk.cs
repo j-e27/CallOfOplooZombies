@@ -307,6 +307,7 @@ public partial class VillageWalk : MonoBehaviour
 
     public void Walk(Vector3 input, bool sprint, float dt)
     {
+        watchView?.SetMoving(input.magnitude, sprint && input.sqrMagnitude>.01f && (mode==Mode.Survive || mode==Mode.Walk));
         var step = transform.TransformDirection(input.normalized) * ((sprint ? (mode==Mode.Survive && watch.Has(0)?8.4f:7) : 3.6f)*dt);
         Move(step,input.magnitude,dt);
     }
