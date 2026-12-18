@@ -182,9 +182,9 @@ public sealed partial class WatchView
         // Breathing idle + stride bob.
         breath+=dt*1.55f;
         float calm=1f-.85f*eased;
-        float steady=1f-.75f*eased;
+        float bobScale=1f-.75f*eased;
         Vector3 sway=new Vector3(.0024f*Mathf.Sin(breath),.0018f*Mathf.Sin(breath*.73f+1.1f),0f)*calm*(1f+.05f*CurrentSpread);
-        sway+=new Vector3(.012f*Mathf.Sin(phase),.009f*Mathf.Sin(2f*phase),0f)*bob*steady;
+        sway+=new Vector3(.012f*Mathf.Sin(phase),.009f*Mathf.Sin(2f*phase),0f)*bob*bobScale;
         sway+=new Vector3(.018f*Mathf.Sin(phase+.35f),.013f*Mathf.Sin(2f*phase),0f)*run;
 
         // Reload: the gun jolts down quickly, holds the magazine dip, then whips back up
