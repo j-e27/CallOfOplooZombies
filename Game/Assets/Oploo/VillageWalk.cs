@@ -300,14 +300,24 @@ public partial class VillageWalk : MonoBehaviour
         bool Held(Bind action)=>Control(action).isPressed && !(suppressClick && bindings[(int)action]==Lmb);
         float Axis(Bind plus,Bind minus)=>(Held(plus)?1:0)-(Held(minus)?1:0);
         var move=new Vector3(Axis(Bind.Right,Bind.Left),0,Axis(Bind.Forward,Bind.Back));
-        Walk(move,Held(Bind.Sprint),Time.deltaTime);
+        // BO2 ADS/sprint coupling: ADS wins when both are held (sprint drops), a
+        // sprinting player cannot enter ADS, and no sprint starts while aiming.
+        bool wantAim=mode==Mode.Survive && Held(Bind.Aim) && Application.isFocused;
+        bool sprinting=Held(Bind.Sprint) && !wantAim && !(mode==Mode.Survive && AimBlend>.5f);
+        Walk(move,sprinting,Time.deltaTime);
         if(mode==Mode.Survive) Advance(Control(Bind.Fire).wasPressedThisFrame,Control(Bind.Reload).wasPressedThisFrame,
-            Held(Bind.Aim) && Application.isFocused);
+            wantAim && !sprinting);
     }
 
     public void Walk(Vector3 input, bool sprint, float dt)
     {
-        var step = transform.TransformDirection(input.normalized) * ((sprint ? (mode==Mode.Survive && watch.Has(0)?8.4f:7) : 3.6f)*dt);
+        // BO2: while aiming (AimBlend > .5) the horizontal speed is the walk speed
+        // scaled by the weapon class's ADS multiplier and sprint is dropped. Calls with
+        // no aim (AimBlend 0, all scripted movement steps) keep the 3.6 / 7 / 8.4 m/s speeds.
+        bool aiming=mode==Mode.Survive && watch!=null && AimBlend>.5f;
+        float speed=sprint ? (mode==Mode.Survive && watch.Has(0)?8.4f:7) : 3.6f;
+        if(aiming) speed=3.6f*watch.Current.AimMove;
+        var step = transform.TransformDirection(input.normalized) * (speed*dt);
         Move(step,input.magnitude,dt);
     }
 
