@@ -13,21 +13,21 @@ The first wave starts immediately at night. Daylight fades in over the first 0.6
 | Machine | Location | Points | Run-long effect |
 |---|---|---:|---|
 | Oploo Oranje | House garden wall (start compound) | 2,000 | 20% faster sprint |
-| Molen Mout | Churchyard north strip | 3,000 | Half reload time |
-| Matthias Mint | Church forecourt | 1,100 | Recovery begins after 1.2 seconds |
-| Double Tap II | Grotestraat hedge | 2,000 | Double bullet damage, 33% faster fire |
-| Deadshot | North road plaza | 1,500 | Double headshot damage |
+| Molen Mout | Inside De Korenbloem | 3,000 | Half reload time |
+| Matthias Mint | Inside the church | 1,100 | Recovery begins after 1.2 seconds |
+| Double Tap II | Garage by gate | 2,000 | Double bullet damage, 33% faster fire |
+| Deadshot | Churchyard fence | 1,500 | Double headshot damage |
 | Pack-a-Punch | De Korenbloem, with the generator running | 5,000 | Upgrades the weapon in hand; 2,000 re-packs an attachment |
 
 Zombies follow the Black Ops II curve: 150 health on round 1, +100 a round to 950 on round 9, then ×1.1 a round (1,045 on round 10, 2,710 on round 20). Health never changes with the squad size, only the round total does. Solo totals run 6, 8, 13, 18, 24, 27, 28, 28, 29 through round 9 and follow the BO2 round formula from round 10 (33 on round 10, 60 on round 20); two, three and four players send more per round (240 on round 20 for four). At most 24 walkers are on the map at once and the rest wait in reserve, feeding in as the herd thins, so a lone survivor lets the player breathe. Spawns come every 2 seconds on round 1 and tighten by 5% a round to an 0.08 second floor on round 64. A swipe always deals 50, so 150 health is three hits and 250 is five.
 
-Every bullet weapon deals a flat base damage that never scales with the round. It drops off between 8 and 28 metres and a headshot multiplies it by class: M1911 Classic ×2, MP5 Tactical ×4, Remington 870 ×0 (no headshot bonus, four pellets of 310 at the muzzle), AK-74 Rifle ×5, RPD Light Machine ×4, M9 Service Pistol ×3, .44 Magnum ×4, MP40 Classic ×3, AN-94 Rifle ×5, M16A1 Rifle ×5, AA-12 Auto Shotgun ×0 (four pellets), DSR-50 Sniper ×8. The knife deals 150 and one-shots a round-1 walker. Pack-a-Punch replaces the numbers (M1911 Classic becomes Mustang & Sally, twin grenade launchers with a 2.2 metre splash), tops the magazine and refills the reserve. Double Tap II doubles bullet damage and fires a third faster but never doubles explosives; Deadshot doubles headshot damage.
+Every bullet weapon deals a flat base damage that never scales with the round. It falls off over a weapon-specific distance and a headshot multiplies it by class: M1911 Classic ×2, MP5 Tactical ×4, Remington 870 ×0 (no headshot bonus, four pellets of 310 at the muzzle), AK-74 Rifle ×5, RPD Light Machine ×4, M9 Service Pistol ×3, .44 Magnum ×4, MP40 Classic ×3, AN-94 Rifle ×5, M16A1 Rifle ×5, AA-12 Auto Shotgun ×0 (four pellets), DSR-50 Sniper ×8. The knife deals 150 and one-shots a round-1 walker. Pack-a-Punch replaces the numbers (M1911 Classic becomes Mustang & Sally, twin grenade launchers with a 2.2 metre splash), tops the magazine and refills the reserve. Double Tap II doubles bullet damage and fires a third faster but never doubles explosives; Deadshot doubles headshot damage.
 
 Walk over a glowing zombie drop within 26.5 seconds to collect it; it blinks for the last eleven and a half. A drop is armed when earned points pass 2,500 in solo, and every arm raises the next threshold by a 2,000 increment that grows 14%; each kill also carries a 3% random chance. At most four drops a round, only on ground you can walk to, and the four kinds cycle before any repeats. Insta-Kill lasts 30 seconds and Double Points lasts 30 seconds. Nuke clears active zombies and grants 400 points. Max Ammo refills both slots.
 
 The title screen shows a live walker outside Sint Matthias. The infected share an articulated rig with three outfits, glowing eyes and different strides. Rounds 1 and 2 have walkers only. The runner share grows by nine percentage points per round from round 3, rounded to whole zombies and capped at a target of 80%. A stumble briefly slows pursuit.
 
-From round 2, watch the south side of the garden doorway when you're in the House. One infected at a time can vault the striped timber barrier and climb through the open kitchen window. The route is specific to those two obstacles. Other entrances still use the normal path grid. Dusk adds mist, worn limewash and subdued street colours. Use T in exploration to compare the two lighting treatments.
+From round 2, watch the south side of the garden doorway when you're in the House. One infected at a time can vault the timber hurdle and climb through the open kitchen window. The route is specific to those two obstacles. Other entrances still use the normal path grid. Dusk adds mist, worn limewash and subdued street colours. Use T in exploration to compare the two lighting treatments.
 
 The survival test captures the menu, HUD and route to the mill. Inspect CheckpointMap.png, MillApproach.png, Generator.png, Online.png and MillPursuit.png in the working directory. It also checks the locked barrier, payment, switch, pursuit into the ground floor and pursuit up the stairs.
 
@@ -53,7 +53,7 @@ Approach a station and look at it. Rebind **F** under Settings → Survival → 
 
 * Tap **B** at the front door or garden gate to fit up to three boards per entrance. Each board earns 10 points and delays incoming zombies for 1.6 seconds.
 * Press **F** once at either entrance to spend 750 points on the Grotestraat loop. Both exits open permanently for this run and barricades are removed. Follow the street south and turn east to reach the rear gate.
-* The red cabinet on Grotestraat, against the garden hedge, is Juggernog: 2,500 points raises current and maximum health to 250.
+* The red cabinet on Grotestraat, against the House facade, is Juggernog: 2,500 points raises current and maximum health to 250.
 * After opening Grotestraat, press **M** to locate the southern checkpoint. Press **F** at the striped barrier to spend 1,000 points. Follow the amber lamps southwest and enter De Korenbloem through the green frame at ground level.
 * Press **F** at the switch inside. Power lights the route and starts the Pack-a-Punch machine on the mill floor, where 5,000 points upgrades the weapon in hand and 2,000 re-packs an attachment. Power and unlocks reset on retry.
 

@@ -213,7 +213,7 @@ public sealed partial class NightWatch
     {
         Reset();
         bool UseAt(Site site,Vector3 p)=>Use(site,p,(Sites[(int)site]-p-Vector3.up*1.52f).normalized,false);
-        var p=new Vector3(22.1f,.08f,-24.4f);
+        var p=MachineApproach(Site.Oranje);
         bool ok=!UseAt(Site.Oranje,p);
         Points=20000;
         pending=0;
@@ -243,8 +243,8 @@ public sealed partial class NightWatch
         bool relocated=ActiveBox==Site.StreetBox && !UseAt(Site.GardenBox,garden);
         shot(new(5,.08f,-21),12,"MovingBox");
         MillOpen=ChurchOpen=true;
-        bool west=UseAt(Site.Mout,new(58,.08f,56.7f));
-        bool north=UseAt(Site.Mint,new(11,.08f,59.75f));
+        bool west=UseAt(Site.Mout,MachineApproach(Site.Mout));
+        bool north=UseAt(Site.Mint,MachineApproach(Site.Mint));
         bool perksPassed=west && north && Has(1) && Has(2);
         Debug.Log($"Perks oranje={Has(0)} mill={west} church={north} transition={transition} box moved={relocated} rolls={count}");
         var here=new Vector3(14,.08f,-18.5f);

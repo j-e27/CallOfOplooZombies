@@ -125,7 +125,7 @@ public partial class VillageWalk
         }
         var front=new Vector3(10.85f,.1f,-18.77f);
         var rear=new Vector3(39.4f,.1f,-26);
-        var kit=new Vector3(30f,.08f,-29.83f);
+        var kit=NightWatch.MachineApproach(NightWatch.Site.Cabinet);
         var porch=FindAnyObjectByType<PorchDoor>();
         bool AccessMatches(bool paid)
         {
@@ -138,8 +138,8 @@ public partial class VillageWalk
         int score=watch.Points;
         bool ok=AccessMatches(false) && !UseAt(NightWatch.Site.Cabinet,kit,repair:true) && watch.Points==score &&
             UseAt(NightWatch.Site.Porch,front,repair:true) && watch.Boards(0)==1 && !watch.StreetOpen;
-        ok &= UseAt(NightWatch.Site.Cabinet,kit) && watch.Health==NightWatch.FieldKitHealth && !UseAt(NightWatch.Site.Cabinet,kit);
         ok &= UseAt(NightWatch.Site.Gate,rear) && watch.StreetOpen && !UseAt(NightWatch.Site.Porch,front);
+        ok &= UseAt(NightWatch.Site.Cabinet,kit) && watch.Health==NightWatch.FieldKitHealth && !UseAt(NightWatch.Site.Cabinet,kit);
         ok &= watch.Points==score+10-NightWatch.StreetCost-NightWatch.CabinetCost;
         watchView.Draw(watch);
         ok &= AccessMatches(true);
@@ -188,7 +188,16 @@ public partial class VillageWalk
             UseAt(NightWatch.Site.Porch,front,repair:true);
             for(int i=0;i<102;i++) watch.Tick(TickTime,start,Vector3.forward,false);
             Preview(front,-90,"StreetLock");
-            Preview(kit,0,"FieldKit");
+            Preview(kit,90,"FieldKit");
+            Preview(new(24,.08f,-18.5f),90,"GardenOpening");
+            SetLight(false);
+            Preview(new(31,.08f,-24.3f),180,"GardenHedge");
+            SetLight(true);
+            foreach(var site in new[]{NightWatch.Site.Mout,NightWatch.Site.Mint,NightWatch.Site.DoubleTap,NightWatch.Site.Deadshot})
+            {
+                var back=NightWatch.MachineBack(site);
+                Preview(NightWatch.MachineApproach(site)-back*.8f,Mathf.Atan2(back.x,back.z)*Mathf.Rad2Deg,"Machine"+site);
+            }
             Preview(new(30,.1f,-18.3f),0,"Picnic");
             Preview(new(35.6f,.1f,-18.6f),0,"WeaponCase");
             pitch=-85;

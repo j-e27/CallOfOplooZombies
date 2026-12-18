@@ -17,16 +17,24 @@ public sealed partial class NightWatch
     public bool ChurchOpen {get;private set;}
     public static readonly Vector3[] Sites={
         new(9.43f,1.35f,-18.77f),new(39.4f,1.35f,-27.48f),
-        new(30,1.26f,-28.33f),new(1,1.25f,-37.15f),MillPoint(0,1.35f,3.2f),
+        new(8.27f,1.26f,-23.55f),new(1,1.25f,-37.15f),MillPoint(0,1.35f,3.2f),
         new(1,1.3f,-12.85f),new(54,1.25f,48.5f),new(73.9f,1.25f,56.4f),
         new(18.86f,1.55f,-22.9f),MillPoint(3.43f,1.56f,0),ChurchPoint(6,1.38f,4.78f),
         new(35.6f,1.18f,-16),new(74.3f,1.18f,43),new(6.6f,1.18f,-13.6f),new(-24,1.18f,-49),
-        new(22.1f,1.26f,-22.9f),new(58,1.26f,58.2f),new(11,1.26f,61.75f),
-        new(22,1.26f,-28.33f),new(10.5f,1.26f,28),MillPoint(0,1.35f,-.9f)
+        new(26.5f,1.26f,-23.18f),MillPoint(2.12f,1.26f,2.12f),ChurchPoint(6,1.26f,-4.24f),
+        new(41.1f,1.26f,-28.2f),new(68,1.26f,58.1f),MillPoint(0,1.35f,-.9f)
     };
     public static readonly Quaternion MillRotation=Quaternion.Euler(0,-71,0);
     public static Vector3 MillPoint(float x,float y,float z)
         =>new Vector3(-42.35f,0,-58.1f)+Quaternion.Euler(0,-71,0)*new Vector3(x,y,z);
+    // Direction from the service panel towards its supporting wall.
+    public static Vector3 MachineBack(Site site)=>site switch {
+        Site.Cabinet=>Vector3.right,
+        Site.Mout=>MillRotation*new Vector3(1,0,1).normalized,
+        Site.Mint=>-Aisle,
+        _=>Vector3.forward
+    };
+    public static Vector3 MachineApproach(Site site)=>Sites[(int)site]-MachineBack(site)*1.5f-Vector3.up*1.18f;
     public const int MillCost=1000;
     public bool MillOpen {get;private set;}
     public bool Powered {get;private set;}
@@ -72,6 +80,9 @@ public sealed partial class NightWatch
         // cone opens up as you get closer (~100 degrees within 1.2 m, ~70 at the 2.6 m limit).
         var look=new Vector3(direction.x,0,direction.z);
         if(look.sqrMagnitude>.0001f) look.Normalize();
+        // The mill switch, wall gun and drink machine share an interaction radius.
+        Site selected=Site.None;
+        float best=float.NegativeInfinity;
         for(int i=StreetOpen?2:0;i<Sites.Length;i++)
         {
             if(i==(int)Site.Mill && (!StreetOpen || MillOpen)) continue;
@@ -81,16 +92,23 @@ public sealed partial class NightWatch
             if(i==(int)Site.Shrine && !ChurchOpen) continue;
             if(i==(int)Site.MillWall && !MillOpen || (i==(int)Site.ChoirWall || i==(int)Site.GraveBox) && !ChurchOpen) continue;
             if(i>=(int)Site.GardenBox && i<=(int)Site.MillBox && i!=(int)ActiveBox) continue;
-            if((i==(int)Site.Mout || i==(int)Site.Mint) && !ChurchOpen) continue;
+            if(i==(int)Site.Mout && !MillOpen) continue;
+            if((i==(int)Site.Mint || i==(int)Site.Deadshot) && !ChurchOpen) continue;
+            if((i==(int)Site.DoubleTap || i==(int)Site.Cabinet) && !StreetOpen) continue;
+            if((i==(int)Site.Cabinet || i>=(int)Site.Oranje && i<=(int)Site.Deadshot)
+                && Vector3.Dot(Sites[i]-eye,MachineBack((Site)i))<.1f) continue;
             if(i==(int)Site.Pack && !Powered) continue;
             var d=Sites[i]-eye;
             if(d.sqrMagnitude>6.76f) continue;
             var flat=new Vector3(d.x,0,d.z);
             float facing=flat.sqrMagnitude>.0025f?Vector3.Dot(look,flat/flat.magnitude):1f;
             if(facing<Mathf.Lerp(-.2f,.36f,Mathf.InverseLerp(1.2f,2.6f,Mathf.Sqrt(d.sqrMagnitude)))) continue;
-            if(!Physics.Linecast(eye,Sites[i],1)) return (Site)i;
+            float score=facing-.025f*d.sqrMagnitude;
+            if(score<=best || Physics.Linecast(eye,Sites[i],1)) continue;
+            best=score;
+            selected=(Site)i;
         }
-        return Site.None;
+        return selected;
     }
 
     bool Notify(string text,bool success=false)
