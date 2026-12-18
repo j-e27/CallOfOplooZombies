@@ -53,8 +53,14 @@ public partial class VillageWalk
 
     float runSeconds;
     bool runRecorded;
+    int lastRunKills,lastRunPoints,lastRunHeadshots;
+    float lastRunSeconds;
     void RecordRun()
     {
+        lastRunKills=watch.Cleared;
+        lastRunPoints=watch.Points;
+        lastRunHeadshots=watch.Headshots;
+        lastRunSeconds=runSeconds;
         var tallies=new System.Collections.Generic.List<System.Collections.Generic.KeyValuePair<NightWatch.Gear,int>>(watch.RunWeaponKills);
         tallies.Sort((a,b)=>a.Value!=b.Value?b.Value.CompareTo(a.Value):string.CompareOrdinal(a.Key.Key,b.Key.Key));
         string[] keys=new string[tallies.Count],names=new string[tallies.Count];
@@ -183,10 +189,10 @@ public partial class VillageWalk
             Caption(x-3,y+87,650,115,menu?"ZOMBIES":paused?"PAUSED":"OVERRUN",91,Ember);
             if(menu || walk)
                 Caption(x,y+219,590,34,menu?"Oploo quarantine   /   Solo":WalkPlace(),22,Mist);
-            else
-            {
+            else if(paused)
                 overlay.Kills(x,y+219,watch.Cleared,watch.Points,Mist);
-            }
+            else
+                RunSummary(x,y+219);
             float buttons=y+282;
             overlay.Panel(x,buttons,463,61,new Color(.69f,.155f,.062f),true);
             Fill(x,buttons,4,61,Gold);
@@ -196,7 +202,7 @@ public partial class VillageWalk
             Choice(Item.Settings,x,buttons+117,174,50,"K    Settings",17,Gold);
             Choice(Item.Stats,x+186,buttons+117,130,50,"S    STATS",17,Gold);
             Choice(Item.Quit,x+328,buttons+117,120,50,"F10    Quit",16,Gold);
-            if(!menu) DrawRecords(x,buttons+186);
+            if(paused) DrawRecords(x,buttons+186);
         }
         else
         {
@@ -274,7 +280,22 @@ public partial class VillageWalk
         Caption(x,y+19,w,27,value,20,Color.white);
     }
 
-    // Compact records strip shown under the pause and death (OVERRUN) buttons.
+    // Death screen: the run that just ended, in place of the persistent records.
+    void RunSummary(float x,float y)
+    {
+        RunCell(x,y,150,"KILLS",Mathf.Max(0,lastRunKills).ToString("N0"));
+        RunCell(x+165,y,150,"POINTS",Mathf.Max(0,lastRunPoints).ToString("N0"));
+        RunCell(x+330,y,150,"HEADSHOTS",Mathf.Max(0,lastRunHeadshots).ToString("N0"));
+        RunCell(x+495,y,160,"RUN TIME",FormatPlayTime(lastRunSeconds));
+    }
+
+    void RunCell(float x,float y,float w,string label,string value)
+    {
+        Caption(x,y,w,18,label,12,new Color(Mist.r,Mist.g,Mist.b,.62f));
+        Caption(x,y+18,w,34,value,26,Color.white);
+    }
+
+    // Compact records strip shown under the pause buttons.
     void DrawRecords(float x,float y)
     {
         var data=OplooSave.Current;
@@ -346,7 +367,7 @@ public partial class VillageWalk
         bool saveOk=OplooSave.Verify();
         // Use an isolated simulation to exercise partial refills and exhaustion.
         var supply=new NightWatch(new HousePaths());
-        bool payouts=supply.VerifyBonuses(start);
+        bool payouts=supply.VerifyBonuses(start) && new NightWatch(new HousePaths()).VerifyTally(start);
         for(int i=0;i<5;i++) supply.Tick(TickTime,start,Vector3.up,false);
         supply.Tick(TickTime,start,Vector3.up,true);
         for(int i=0;i<90;i++) supply.Tick(TickTime,start,Vector3.up,false,i==0);

@@ -269,6 +269,32 @@ public sealed partial class NightWatch
         Earn(Award);
     }
 
+    internal bool VerifyTally(Vector3 player)
+    {
+        player.y=.08f;
+        // Headshot kill with the starter pistol.
+        Reset();
+        spawnTime=2;
+        active.Add(new Walker{position=player+Vector3.forward,hp=ZombieHealth(1),age=1});
+        Tick(.22f,player,Vector3.forward,true);
+        bool ok=Headshots==1 && Cleared==1 && runWeaponKills.TryGetValue(Current,out int heads) && heads==1;
+        // Body shots are not headshots.
+        Reset();
+        spawnTime=2;
+        active.Add(new Walker{position=player+Vector3.forward,hp=ZombieHealth(1),age=1});
+        for(int i=0;i<2;i++) Tick(.22f,player,new Vector3(0,-.45f,1).normalized,true);
+        ok &= Headshots==0 && Cleared==1 && runWeaponKills.TryGetValue(Current,out int body) && body==1;
+        // Melee counts as a kill but not toward a weapon.
+        Reset();
+        spawnTime=2;
+        active.Add(new Walker{position=player+Vector3.forward,hp=ZombieHealth(1),age=1});
+        Tick(.22f,player,Vector3.forward,true,false,true);
+        ok &= Headshots==0 && Cleared==1 && runWeaponKills.Count==0;
+        Reset();
+        Debug.Log($"Headshot and weapon tally={ok}");
+        return ok;
+    }
+
     internal bool VerifyBonuses(Vector3 player)
     {
         player.y=.08f;
