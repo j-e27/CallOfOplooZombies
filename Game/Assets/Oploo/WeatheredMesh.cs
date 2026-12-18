@@ -5,7 +5,7 @@ using System.Collections.Generic;
 // of a 1024 px atlas (4 x 4 tiles, 8 px inset padding replicated from the tile edge).
 // Finish() also builds a matching tangent normal map and per-tile smoothness map from
 // the same height field, so cloth stays matte and metal/skin keep their sheen.
-internal sealed class WeatheredMesh
+public sealed class WeatheredMesh
 {
     const int Size=1024,Tile=256,Inset=8,Inner=Tile-Inset*2;
 
@@ -223,82 +223,153 @@ internal sealed class WeatheredMesh
         return art;
     }
 
+    static string Key(string[] colours,float wear,int villager)=>
+        (villager+100)+":"+Mathf.RoundToInt(wear*1000)+":"+string.Join(",",colours);
+
+    // ':' is illegal in Windows file names; colours are hex so the substitution stays one-to-one.
+    static string AtlasName(string[] colours,float wear,int villager)=>
+        Key(colours,wear,villager).Replace(':','_');
+
+    sealed class AtlasPixels
+    {
+        public Color32[] albedo,normal,gloss;
+        public int tiles;
+    }
+
+    static AtlasPixels BuildPixels(string[] colours,float wear,int villager)
+    {
+        var pixels=new Color32[Size*Size];
+        var normalPixels=new Color32[Size*Size];
+        var glossPixels=new Color32[Size*Size];
+        for(int i=0;i<pixels.Length;i++)
+        {
+            pixels[i]=new Color32(150,150,150,255);
+            normalPixels[i]=new Color32(255,128,128,128);
+            glossPixels[i]=new Color32(0,0,0,128);
+        }
+        bool metalAtlas=villager<0 && colours.Length<=8;
+        int count=Mathf.Min(colours.Length,16);
+        for(int tile=0;tile<count;tile++)
+        {
+            ColorUtility.TryParseHtmlString("#"+colours[tile],out Color tint);
+            var art=GetTile(tile,villager,metalAtlas);
+            int ax=tile%4*Tile,ay=tile/4*Tile;
+            for(int y=0;y<Tile;y++)
+            for(int x=0;x<Tile;x++)
+            {
+                int local=y*Tile+x;
+                int ex=x<Inset?Inset:x>Tile-Inset-1?Tile-Inset-1:x;
+                int ey=y<Inset?Inset:y>Tile-Inset-1?Tile-Inset-1:y;
+                float s=art.shade[local]*(1f/128f);
+                Color c=tint*s;
+                if(villager>=0)
+                {
+                    if(tile==5 && villager==0 && ey>128 && ey<148)
+                        c=Color.Lerp(c,new Color(.84f,.78f,.56f),.5f);
+                    if(tile==15)
+                    {
+                        // Planar face map: head UVs cover 128 + x*112, 128 + (y-7.26)*86 px in this tile.
+                        float u=(ex-128)/112f,v=(ey-128)/86f+7.26f;
+                        float spot=Mathf.Abs(u)-.325f;
+                        float socket=spot*spot*14f+(v-7.26f)*(v-7.26f)*28f;
+                        float mouth=u*u*6f+(v-6.64f)*(v-6.64f)*49f;
+                        float hollow=(Mathf.Abs(u)-.48f)*4f;
+                        float bruise=Mathf.Clamp01(1.25f-socket*.6f)+Mathf.Clamp01(1f-mouth)
+                            +.6f*Mathf.Clamp01(1f-hollow*hollow-12f*(v-6.78f)*(v-6.78f));
+                        c=Color.Lerp(c,new Color(.12f,.09f,.1f),Mathf.Clamp01(bruise)*.88f);
+                        float scar=SmoothNoise(ex*.05f+villager*9.3f,ey*.04f,991)*.62f
+                            +SmoothNoise(ex*.11f+villager*9.3f,ey*.085f,992)*.38f;
+                        float drip=SmoothNoise(ex*.09f+villager*3.1f,ey*.06f,993);
+                        float dripAmount=v<6.65f ? Mathf.Clamp01((.10f+.22f*drip-Mathf.Abs(u))*12f)*.62f : 0f;
+                        float amount=Mathf.Clamp01((.36f-scar)*5f)*.55f+dripAmount;
+                        if(amount>.01f)
+                            c=Color.Lerp(c,new Color(.25f,.043f,.037f),Mathf.Clamp01(amount));
+                        if(v>7.72f+.22f*Hash01(ex>>2,ey>>2,995) && villager==2) c*=.36f;
+                    }
+                }
+                c=Color.Lerp(tint,c,wear);
+                c.a=1f;
+                int idx=(ay+y)*Size+ax+x;
+                pixels[idx]=c;
+                normalPixels[idx]=art.normal[local];
+                glossPixels[idx]=new Color32(art.metal,0,0,art.gloss[local]);
+            }
+        }
+        return new AtlasPixels{albedo=pixels,normal=normalPixels,gloss=glossPixels,tiles=count};
+    }
+
+    // WS-1b: editor-side bake, called from SurfaceBake.FinishSurfaces during Generate.
+    // Builds the exact pixels the runtime fallback would and writes them to
+    // Resources/Atlases/<name>_{albedo,normal,gloss}.png; Finish() loads them via Resources.Load.
+    public static void BakeAll(string folder)
+    {
+        string dir=folder.Replace('\\','/');
+        if(!dir.EndsWith("/")) dir+="/";
+        System.IO.Directory.CreateDirectory(dir);
+        // Keep in sync with Aftermath's debris palette and Hollow.Wardrobe's three outfits.
+        Bake(new[]{"685040","48382C","856348","624536","372F2B","4D4338","766349","7B7162","AE9F80","8A7B61","FFE5A1"},1f,-1,dir);
+        string[] coats={"575243","514E46","474B45"};
+        string[] trousers={"34312B","3B342B","2F302A"};
+        string[] trims={"6A6048","786C55","5F5A47"};
+        string[] skins={"8F9585","8C8A7E","869184"};
+        for(int i=0;i<3;i++)
+            Bake(new[]{
+                "8A8F7F","6C5F62","211C1A","130E0F","B4A67F",coats[i],"2A2724",trousers[i],
+                "55503F","211B18","74653F","47211B","6B6759","332B24",trims[i],skins[i]},1f,i,dir);
+    }
+
+    static void Bake(string[] colours,float wear,int villager,string dir)
+    {
+        var watch=System.Diagnostics.Stopwatch.StartNew();
+        var art=BuildPixels(colours,wear,villager);
+        string name=AtlasName(colours,wear,villager);
+        WritePng(dir+name+"_albedo.png",art.albedo,false);
+        WritePng(dir+name+"_normal.png",art.normal,true);
+        WritePng(dir+name+"_gloss.png",art.gloss,true);
+        watch.Stop();
+        Debug.Log($"OPLOO atlas baked name={name} tiles={art.tiles} villager={villager} ms={watch.Elapsed.TotalMilliseconds:F1}");
+    }
+
+    static void WritePng(string path,Color32[] pixels,bool linear)
+    {
+        var tex=new Texture2D(Size,Size,TextureFormat.RGBA32,false,linear);
+        tex.SetPixels32(pixels);
+        tex.Apply(false,false);
+        System.IO.File.WriteAllBytes(path,tex.EncodeToPNG());
+        Object.DestroyImmediate(tex);
+    }
+
     internal static Material Finish(Material source,string[] colours,float smooth,float wear=1,int villager=-1)
     {
-        string key=(villager+100)+":"+Mathf.RoundToInt(wear*1000)+":"+string.Join(",",colours);
-        if(!atlasCache.TryGetValue(key,out var baked))
+        string name=AtlasName(colours,wear,villager);
+        if(!atlasCache.TryGetValue(name,out var baked))
         {
             var watch=System.Diagnostics.Stopwatch.StartNew();
-            var pixels=new Color32[Size*Size];
-            var normalPixels=new Color32[Size*Size];
-            var glossPixels=new Color32[Size*Size];
-            for(int i=0;i<pixels.Length;i++)
-            {
-                pixels[i]=new Color32(150,150,150,255);
-                normalPixels[i]=new Color32(255,128,128,128);
-                glossPixels[i]=new Color32(0,0,0,128);
-            }
-            bool metalAtlas=villager<0 && colours.Length<=8;
             int count=Mathf.Min(colours.Length,16);
-            for(int tile=0;tile<count;tile++)
+            // Baked PNGs from Resources/Atlases (generate with OplooBuild.Generate) load in ~0 ms.
+            var albedo=Resources.Load<Texture2D>("Atlases/"+name+"_albedo");
+            var normalTex=Resources.Load<Texture2D>("Atlases/"+name+"_normal");
+            var glossTex=Resources.Load<Texture2D>("Atlases/"+name+"_gloss");
+            string origin="baked";
+            if(!albedo || !normalTex || !glossTex)
             {
-                ColorUtility.TryParseHtmlString("#"+colours[tile],out Color tint);
-                var art=GetTile(tile,villager,metalAtlas);
-                int ax=tile%4*Tile,ay=tile/4*Tile;
-                for(int y=0;y<Tile;y++)
-                for(int x=0;x<Tile;x++)
-                {
-                    int local=y*Tile+x;
-                    int ex=x<Inset?Inset:x>Tile-Inset-1?Tile-Inset-1:x;
-                    int ey=y<Inset?Inset:y>Tile-Inset-1?Tile-Inset-1:y;
-                    float s=art.shade[local]*(1f/128f);
-                    Color c=tint*s;
-                    if(villager>=0)
-                    {
-                        if(tile==5 && villager==0 && ey>128 && ey<148)
-                            c=Color.Lerp(c,new Color(.84f,.78f,.56f),.5f);
-                        if(tile==15)
-                        {
-                            // Planar face map: head UVs cover 128 + x*112, 128 + (y-7.26)*86 px in this tile.
-                            float u=(ex-128)/112f,v=(ey-128)/86f+7.26f;
-                            float spot=Mathf.Abs(u)-.325f;
-                            float socket=spot*spot*14f+(v-7.26f)*(v-7.26f)*28f;
-                            float mouth=u*u*6f+(v-6.64f)*(v-6.64f)*49f;
-                            float hollow=(Mathf.Abs(u)-.48f)*4f;
-                            float bruise=Mathf.Clamp01(1.25f-socket*.6f)+Mathf.Clamp01(1f-mouth)
-                                +.6f*Mathf.Clamp01(1f-hollow*hollow-12f*(v-6.78f)*(v-6.78f));
-                            c=Color.Lerp(c,new Color(.12f,.09f,.1f),Mathf.Clamp01(bruise)*.88f);
-                            float scar=SmoothNoise(ex*.05f+villager*9.3f,ey*.04f,991)*.62f
-                                +SmoothNoise(ex*.11f+villager*9.3f,ey*.085f,992)*.38f;
-                            float drip=SmoothNoise(ex*.09f+villager*3.1f,ey*.06f,993);
-                            float dripAmount=v<6.65f ? Mathf.Clamp01((.10f+.22f*drip-Mathf.Abs(u))*12f)*.62f : 0f;
-                            float amount=Mathf.Clamp01((.36f-scar)*5f)*.55f+dripAmount;
-                            if(amount>.01f)
-                                c=Color.Lerp(c,new Color(.25f,.043f,.037f),Mathf.Clamp01(amount));
-                            if(v>7.72f+.22f*Hash01(ex>>2,ey>>2,995) && villager==2) c*=.36f;
-                        }
-                    }
-                    c=Color.Lerp(tint,c,wear);
-                    c.a=1f;
-                    int idx=(ay+y)*Size+ax+x;
-                    pixels[idx]=c;
-                    normalPixels[idx]=art.normal[local];
-                    glossPixels[idx]=new Color32(art.metal,0,0,art.gloss[local]);
-                }
+                // Missing or not yet importable (first run): rebuild the identical art at runtime.
+                origin="runtime";
+                var art=BuildPixels(colours,wear,villager);
+                albedo=new Texture2D(Size,Size,TextureFormat.RGBA32,true){name="Oploo patina",wrapMode=TextureWrapMode.Clamp,anisoLevel=8};
+                albedo.SetPixels32(art.albedo);
+                albedo.Apply(true,true);
+                normalTex=new Texture2D(Size,Size,TextureFormat.RGBA32,true,true){name="Oploo patina normal",wrapMode=TextureWrapMode.Clamp,anisoLevel=8};
+                normalTex.SetPixels32(art.normal);
+                normalTex.Apply(true,true);
+                glossTex=new Texture2D(Size,Size,TextureFormat.RGBA32,true,true){name="Oploo patina gloss",wrapMode=TextureWrapMode.Clamp,anisoLevel=8};
+                glossTex.SetPixels32(art.gloss);
+                glossTex.Apply(true,true);
             }
-            var albedo=new Texture2D(Size,Size,TextureFormat.RGBA32,true){name="Oploo patina",wrapMode=TextureWrapMode.Clamp,anisoLevel=8};
-            albedo.SetPixels32(pixels);
-            albedo.Apply(true,true);
-            var normalTex=new Texture2D(Size,Size,TextureFormat.RGBA32,true,true){name="Oploo patina normal",wrapMode=TextureWrapMode.Clamp,anisoLevel=8};
-            normalTex.SetPixels32(normalPixels);
-            normalTex.Apply(true,true);
-            var glossTex=new Texture2D(Size,Size,TextureFormat.RGBA32,true,true){name="Oploo patina gloss",wrapMode=TextureWrapMode.Clamp,anisoLevel=8};
-            glossTex.SetPixels32(glossPixels);
-            glossTex.Apply(true,true);
             watch.Stop();
-            Debug.Log($"OPLOO atlas ms={watch.Elapsed.TotalMilliseconds:F1} tiles={count} villager={villager}");
+            Debug.Log($"OPLOO atlas ms={watch.Elapsed.TotalMilliseconds:F1} tiles={count} villager={villager} source={origin}");
             baked=new[]{albedo,normalTex,glossTex};
-            atlasCache[key]=baked;
+            atlasCache[name]=baked;
         }
         var mat=new Material(source){color=Color.white,mainTexture=baked[0]};
         mat.mainTextureScale=Vector2.one;

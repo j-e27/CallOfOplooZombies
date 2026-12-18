@@ -246,6 +246,37 @@ public static partial class OplooBuild
         EditorUtility.SetDirty(window);
     }
 
+    // ---------- T1.3/WS-1b baked WeatheredMesh atlases under Resources/Atlases ----------
+
+    static void BakeWeatheredAtlases()
+    {
+        string dir=Folder+"Resources/Atlases/";
+        WeatheredMesh.BakeAll(dir);
+        AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+        foreach(string file in Directory.GetFiles(dir,"*.png"))
+        {
+            string path=file.Replace('\\','/');
+            var importer=AssetImporter.GetAtPath(path) as TextureImporter;
+            if(importer==null) continue;
+            bool albedo=Path.GetFileName(path).EndsWith("_albedo.png");
+            bool dirty=false;
+            // Match the runtime textures pixel-for-pixel: uncompressed RGBA32, mipmaps on,
+            // albedo sRGB and normal/gloss linear (their channels are URP desktop-packed raw values,
+            // so they stay Default type, NOT NormalMap). Readable=false is fine for materials.
+            if(importer.textureType!=TextureImporterType.Default){importer.textureType=TextureImporterType.Default;dirty=true;}
+            if(importer.sRGBTexture!=albedo){importer.sRGBTexture=albedo;dirty=true;}
+            if(!importer.mipmapEnabled){importer.mipmapEnabled=true;dirty=true;}
+            if(importer.isReadable){importer.isReadable=false;dirty=true;}
+            if(importer.wrapMode!=TextureWrapMode.Clamp){importer.wrapMode=TextureWrapMode.Clamp;dirty=true;}
+            if(importer.filterMode!=FilterMode.Bilinear){importer.filterMode=FilterMode.Bilinear;dirty=true;}
+            if(importer.anisoLevel!=8){importer.anisoLevel=8;dirty=true;}
+            if(importer.maxTextureSize!=2048){importer.maxTextureSize=2048;dirty=true;}
+            if(importer.textureCompression!=TextureImporterCompression.Uncompressed){importer.textureCompression=TextureImporterCompression.Uncompressed;dirty=true;}
+            if(importer.alphaIsTransparency){importer.alphaIsTransparency=false;dirty=true;}
+            if(dirty) importer.SaveAndReimport();
+        }
+    }
+
     static void FinishSurfaces()
     {
         AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
@@ -300,5 +331,8 @@ public static partial class OplooBuild
 
         // T1.5 glass roughness variation. Water.mat is WS-3's.
         GlassSurface();
+
+        // WS-1b: bake the runtime WeatheredMesh atlases so startup loads instead of generating.
+        BakeWeatheredAtlases();
     }
 }
