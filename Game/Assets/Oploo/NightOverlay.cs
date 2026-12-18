@@ -141,6 +141,102 @@ internal sealed class NightOverlay
         image.rectTransform.localRotation=Quaternion.Euler(0,0,angle);
     }
 
+    // Flat-colour bar rotated about its own centre: reticle ticks and hit-marker arms.
+    void Stroke(float cx,float cy,float w,float h,float angle,Color tint)
+    {
+        var image=Take(images,art,cards++,cx,cy,w,h,new Vector2(.5f,.5f));
+        image.texture=Texture2D.whiteTexture;
+        image.uvRect=new Rect(0,0,1,1);
+        image.color=tint;
+        image.rectTransform.localRotation=Quaternion.Euler(0,0,angle);
+    }
+
+    // Per-gun reticle, indexed like NightWatch.Catalogue: gap, arm, thickness, centre dot, ring.
+    static readonly float[] ReticleGap={10,11,14,13,14,10,11,11,12,13,15,18};
+    static readonly float[] ReticleArm={7,8,5.5f,9,10,7,8.5f,7.5f,8.5f,9,6,11};
+    static readonly float[] ReticleWidth={2.2f,2f,3.2f,2f,2.1f,2.1f,2.6f,1.9f,1.9f,1.9f,3.2f,1.5f};
+    static readonly float[] ReticleDot={2f,1.5f,2.6f,1.6f,1.8f,1.9f,2.2f,1.4f,1.5f,1.5f,2.6f,1.3f};
+    static readonly bool[] ReticleRing={false,false,true,false,false,false,false,false,false,false,true,false};
+
+    // Reticle: the gun's own sight picture. `bloom` opens the gap as the gun is fired and
+    // `aim` gathers it tight toward the sights; `flash` warms the colour on a hit / kill.
+    // Every stroke gets a dark under-stroke so it stays legible on the night grade.
+    public void Reticle(float cx,float cy,int gun,float aim,float bloom,float alpha,float flash)
+    {
+        if(alpha<=.01f) return;
+        gun=Mathf.Clamp(gun,0,ReticleGap.Length-1);
+        float ads=Mathf.SmoothStep(0f,1f,Mathf.Clamp01(aim));
+        float gap=ReticleGap[gun]*Mathf.Lerp(1f,.40f,ads)+Mathf.Max(0f,bloom)*(1f-.55f*ads);
+        float arm=ReticleArm[gun]*Mathf.Lerp(1f,.85f,ads);
+        float thick=ReticleWidth[gun]*Mathf.Lerp(1f,.85f,ads);
+        float dot=ReticleDot[gun];
+        float heat=Mathf.Clamp01(flash);
+        var line=Color.Lerp(new Color(1f,1f,1f,alpha),new Color(1f,.42f,.22f,alpha),heat);
+        var ink=new Color(0f,0f,0f,alpha*.58f);
+        if(ReticleRing[gun])
+        {
+            float radius=gap+arm*.45f;
+            const int Segments=12;
+            for(int i=0;i<Segments;i++)
+            {
+                float deg=i*(360f/Segments);
+                float a=deg*Mathf.Deg2Rad;
+                float px=cx+Mathf.Cos(a)*radius,py=cy+Mathf.Sin(a)*radius;
+                float rot=-(deg+90f);
+                Stroke(px,py,arm*.62f+2.2f,thick+2.2f,rot,ink);
+                Stroke(px,py,arm*.62f,thick,rot,line);
+            }
+        }
+        else
+        {
+            float d=gap+arm*.5f;
+            Stroke(cx-d,cy,arm+2.4f,thick+2.4f,0f,ink);
+            Stroke(cx+d,cy,arm+2.4f,thick+2.4f,0f,ink);
+            Stroke(cx,cy-d,thick+2.4f,arm+2.4f,0f,ink);
+            Stroke(cx,cy+d,thick+2.4f,arm+2.4f,0f,ink);
+            Stroke(cx-d,cy,arm,thick,0f,line);
+            Stroke(cx+d,cy,arm,thick,0f,line);
+            Stroke(cx,cy-d,thick,arm,0f,line);
+            Stroke(cx,cy+d,thick,arm,0f,line);
+        }
+        Stroke(cx,cy,dot+2.2f,dot+2.2f,0f,ink);
+        Stroke(cx,cy,dot,dot,0f,line);
+    }
+
+    // Hit confirmation at the crosshair centre. Body hit: white ticks. Kill: red ticks,
+    // wider, longer-lived and snapping outward. Headshot adds gold tips beyond each tick.
+    public void Hitmarker(float cx,float cy,float age,bool head,bool kill)
+    {
+        float life=kill?.40f:.22f;
+        if(age<0f || age>=life) return;
+        float t=age/life;
+        float fade=1f-t*t;
+        float snap=kill?1f+.4f*(1f-Mathf.SmoothStep(0f,1f,Mathf.Clamp01(age/.06f))):1f;
+        var tint=kill?new Color(1f,.12f,.07f,1f):new Color(1f,1f,1f,1f);
+        tint.a=fade*(kill?.98f:.88f);
+        var ink=new Color(0f,0f,0f,tint.a*.6f);
+        float radius=(kill?13.5f:10.5f)*snap;
+        float length=(kill?9f:6.5f)*snap;
+        float thick=kill?3f:2f;
+        for(int i=0;i<4;i++)
+        {
+            float deg=45f+90f*i;
+            float a=deg*Mathf.Deg2Rad;
+            float px=cx+Mathf.Cos(a)*radius,py=cy+Mathf.Sin(a)*radius;
+            float rot=-deg;
+            Stroke(px,py,length+2.4f,thick+2.4f,rot,ink);
+            Stroke(px,py,length,thick,rot,tint);
+            if(head)
+            {
+                var gold=new Color(1f,.88f,.5f,tint.a*.95f);
+                float tip=length*.52f;
+                float reach=radius+length*.5f+tip*.5f;
+                Stroke(cx+Mathf.Cos(a)*reach,cy+Mathf.Sin(a)*reach,tip+2f,thick*.55f+2f,rot,ink);
+                Stroke(cx+Mathf.Cos(a)*reach,cy+Mathf.Sin(a)*reach,tip,thick*.55f,rot,gold);
+            }
+        }
+    }
+
     // Kills / points tally on the pause and defeat pages: skull, count, then score.
     public void Kills(float x,float y,int count,int points,Color tint)
     {

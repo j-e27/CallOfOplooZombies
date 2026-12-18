@@ -19,6 +19,10 @@ public sealed partial class WatchView
     readonly NightWatch.Pickup[] fxPickups=new NightWatch.Pickup[8];
     int fxPickupCount;
     readonly bool[] fxPerks=new bool[NightWatch.Brands.Length];
+    // Last hit's classification for the HUD hit marker (set in FxHitEvent from the same
+    // struck walker / KillLabel the blood burst uses).
+    public bool LastHitHead {get;private set;}
+    public bool LastHitKill {get;private set;}
 
     // Called once at the top of DrawHooks, before the event hooks.
     void FxBegin(NightWatch state)
@@ -33,6 +37,7 @@ public sealed partial class WatchView
             for(int i=0;i<fxPickups.Length;i++) fxPickups[i]=null;
             System.Array.Clear(fxPerks,0,fxPerks.Length);
             fxPoweredOn=false;fxBoxReady=false;fxPendingWall=false;fxWallHit=false;
+            LastHitHead=false;LastHitKill=false;
         }
         fx.Tick(Time.deltaTime,actor.position);
         FxFootsteps(state);
@@ -95,6 +100,8 @@ public sealed partial class WatchView
 
     void FxHitEvent(bool head,bool killed)
     {
+        LastHitHead=fxState!=null && fxState.KillLabel=="HEADSHOT";
+        LastHitKill=killed;
         if(fxState==null || fx==null) return;
         fxPendingWall=false;
         Camera cam=lens!=null?lens:Camera.main;
@@ -127,6 +134,7 @@ public sealed partial class WatchView
 
         var target=FxNearWalker(origin,dir,killed);
         bool isHead=head || (target!=null && target.critical) || fxState.KillLabel=="HEADSHOT";
+        LastHitHead=isHead;
         if(target!=null)
         {
             Vector3 p=target.position+Vector3.up*(isHead?1.5f:1.15f)+target.heading*.1f;

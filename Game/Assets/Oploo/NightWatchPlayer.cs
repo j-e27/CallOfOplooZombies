@@ -10,12 +10,25 @@ public partial class VillageWalk
     WatchView watchView;
     float accumulated;
     bool paused;
-    float normalFov,aimProgress;
+    float normalFov,aimProgress,sprintBlend;
+    Vector3 fovAnchor;
     float AimBlend=>Mathf.SmoothStep(0,1,aimProgress);
+    // Camera feel only (never changes the aim vector): sprinting widens the lens a touch
+    // and eases back when it drops; aiming gathers into the sights over .15 s.
     void AimView(bool held,float dt)
     {
-        aimProgress=Mathf.MoveTowards(aimProgress,held?1:0,dt/.17f);
-        view.fieldOfView=Mathf.Lerp(normalFov,normalFov*.68f,AimBlend);
+        if(dt>0f && dt<.25f)
+        {
+            float speed=(transform.position-fovAnchor).magnitude/dt;
+            bool sprint=mode==Mode.Survive && speed>4.8f && !held;
+            sprintBlend=Mathf.MoveTowards(sprintBlend,sprint?1f:0f,dt/(sprint?.16f:.30f));
+        }
+        else sprintBlend=Mathf.MoveTowards(sprintBlend,0f,1f);
+        fovAnchor=transform.position;
+        aimProgress=Mathf.MoveTowards(aimProgress,held?1:0,dt/.15f);
+        float ads=Mathf.SmoothStep(0f,1f,aimProgress);
+        float kick=3.2f*Mathf.SmoothStep(0f,1f,sprintBlend)*(1f-ads);
+        view.fieldOfView=Mathf.Lerp(normalFov+kick,normalFov*.68f,ads);
     }
     const float TickTime=1f/60;
 
@@ -32,6 +45,10 @@ public partial class VillageWalk
         hudPoints=hudRound=-1;
         hudPhase=NightWatch.Phase.Break;
         pointsPulseAt=bannerAt=-99f;
+        hudShots=hudCleared=-1;
+        hudTime=spread=lastHudHit=0f;
+        hitAt=killAt=-99f;
+        hitHead=killHead=false;
         hideLabels=paused=false;
         fireRequested=reloadRequested=meleeRequested=false;
         fallSpeed=accumulated=stride=0;
@@ -149,9 +166,22 @@ public partial class VillageWalk
     static readonly Color Ember=new(.96f,.245f,.114f);
     static readonly Color Mist=new(.91f,.86f,.76f);
     NightOverlay overlay;
-    int hudPoints=-1,hudRound=-1;
+    int hudPoints=-1,hudRound=-1,hudShots=-1,hudCleared=-1;
     float pointsPulseAt=-99f,bannerAt=-99f;
+    float hudTime,spread,lastHudHit,hitAt=-99f,killAt=-99f;
+    bool hitHead,killHead;
     NightWatch.Phase hudPhase=NightWatch.Phase.Break;
+
+    // Visual-only low-health heartbeat: a silent two-beat "lub-dub" at ~88 bpm. No audio.
+    static float Heartbeat(float now)
+    {
+        const float Beat=60f/88f;
+        float p=now/Beat;
+        p-=Mathf.Floor(p);
+        float lub=Mathf.Exp(-Mathf.Pow((p-.10f)/.055f,2f));
+        float dub=Mathf.Exp(-Mathf.Pow((p-.27f)/.07f,2f));
+        return Mathf.Clamp01(lub+.55f*dub);
+    }
     void Fill(float x,float y,float width,float height,Color colour)
         =>overlay.Panel(x,y,width,height,colour);
     void Caption(float x,float y,float w,float h,string label,int size,Color colour,bool centre=false)
@@ -214,13 +244,44 @@ public partial class VillageWalk
         {
             float now=Time.unscaledTime;
             bool intermission=watch.State==NightWatch.Phase.Break;
+            // Reticle bloom: every shot opens the sight picture by an amount set by the
+            // gun's cadence (rapid guns bloom harder per shot), then it recovers.
+            float hudDt=Mathf.Clamp(now-hudTime,0f,.1f);
+            hudTime=now;
+            spread*=Mathf.Exp(-hudDt*9f);
+            if(spread<.02f) spread=0f;
+            if(hudShots<0) hudShots=watch.Shots;
+            if(watch.Shots!=hudShots)
+            {
+                if(watch.Shots>hudShots)
+                {
+                    int n=Mathf.Clamp(watch.Shots-hudShots,1,3);
+                    float per=Mathf.Lerp(13f,4.5f,Mathf.InverseLerp(.075f,.6f,Mathf.Clamp(watch.FireDelay,.075f,.6f)));
+                    spread=Mathf.Min(30f,spread+per*n);
+                }
+                hudShots=watch.Shots;
+            }
+            // Hit / kill confirmation, driven by state.Hit and state.Cleared.
+            if(hudCleared<0) hudCleared=watch.Cleared;
+            if(watch.Cleared!=hudCleared)
+            {
+                if(watch.Cleared>hudCleared){killAt=now;killHead=watch.KillLabel=="HEADSHOT";}
+                hudCleared=watch.Cleared;
+            }
+            if(watch.Hit>lastHudHit)
+            {
+                hitAt=now;
+                hitHead=(watchView!=null && watchView.LastHitHead) || watch.KillLabel=="HEADSHOT";
+            }
+            lastHudHit=watch.Hit;
             if(hudPoints<0) hudPoints=watch.Points;
             if(watch.Points!=hudPoints){hudPoints=watch.Points;pointsPulseAt=now;}
             float pop=Mathf.Clamp01(1-(now-pointsPulseAt)/.3f);
             float hurt=Mathf.Clamp01((watch.Hurt-.5f)/.6f);
             float lowHealth=watch.Health<=watch.MaxHealth/4?Mathf.Clamp01(1-watch.Health/Mathf.Max(1,watch.MaxHealth/4f)):0;
             float throb=.5f+.5f*Mathf.Sin(now*5.2f);
-            float edge=Mathf.Clamp01(hurt*.92f+lowHealth*(.12f+.12f*throb));
+            float beat=Heartbeat(now);
+            float edge=Mathf.Clamp01(hurt*.92f+lowHealth*(.10f+.26f*beat));
             if(edge>.01f) overlay.Panel(0,0,w,h,new Color(.82f,.06f,.02f,edge),false,true);
             if(intermission)
             {
@@ -269,7 +330,7 @@ public partial class VillageWalk
             if(opacity>0)
             {
                 bool low=watch.Health<=watch.MaxHealth/4;
-                var bar=low?Color.Lerp(Ember,new Color(1,.52f,.34f),throb):Mist;
+                var bar=low?Color.Lerp(Ember,new Color(1,.52f,.34f),beat):Mist;
                 bar.a*=opacity;
                 Fill(w*.055f,h-35,132,5,new Color(Ink.r,Ink.g,Ink.b,Ink.a*opacity));
                 Fill(w*.055f,h-35,132f*watch.Health/watch.MaxHealth,low?6:5,bar);
@@ -277,25 +338,32 @@ public partial class VillageWalk
                 Caption(w*.055f+146,h-47,140,28,$"{watch.Health} / {watch.MaxHealth}",15,bar,false);
             }
             float x0=w/2,y0=h/2;
-            if(AimBlend<.95f || watch.Hit>0)
-            {
-                var colour=watch.Hit>0?Ember:new Color(1,1,1,.84f*(1-AimBlend));
-                float gap=Mathf.Lerp(26,5,AimBlend)+watch.Cooldown*30;
-                for(int i=-1;i<=1;i+=2)
-                {
-                    float d=i*(gap+4);
-                    Fill(x0+d-5,y0-1.6f,10,3.2f,Ink);
-                    Fill(x0-1.6f,y0+d-5,3.2f,10,Ink);
-                    Fill(x0+d-4,y0-.7f,8,1.4f,colour);
-                    Fill(x0-.7f,y0+d-4,1.4f,8,colour);
-                }
-            }
+            // Per-gun reticle: tightens into the sights while aiming, opens with cadence
+            // bloom, and warms toward red on the hit / kill frame.
+            int gun=System.Array.IndexOf(NightWatch.Catalogue,watch.Current);
+            if(gun<0) gun=0;
+            float killAge=now-killAt,hitAge=now-hitAt;
+            bool showKill=killAge>=0f && killAge<.40f;
+            bool showHit=hitAge>=0f && hitAge<.22f;
+            float flash=showKill?Mathf.Clamp01(1-killAge/.28f):showHit?Mathf.Clamp01(1-hitAge/.16f)*.6f:0f;
+            if(watch.MeleeTime<=0f)
+                overlay.Reticle(x0,y0,gun,AimBlend,spread,Mathf.Lerp(.86f,.5f,AimBlend),flash);
+            if(showKill) overlay.Hitmarker(x0,y0,killAge,killHead,true);
+            else if(showHit) overlay.Hitmarker(x0,y0,hitAge,hitHead,false);
             foreach(var e in watch.Enemies)
             {
                 Vector3 local=transform.InverseTransformPoint(e.position);
                 if(local.magnitude>5 || local.z>Mathf.Abs(local.x)) continue;
                 var dir=new Vector2(local.x,-local.z).normalized;
                 overlay.Threat(x0+dir.x*w*.43f,y0+dir.y*h*.29f,Mathf.Atan2(dir.y,-dir.x)*Mathf.Rad2Deg);
+            }
+            // Camera recoil kick: applied on top of the look LateUpdate just wrote, so it
+            // never feeds back into the aim vector or mouse look. Returns on a spring.
+            if(enabled && watchView!=null && !watch.Finished)
+            {
+                Vector3 recoil=watchView.CameraKick;
+                if(recoil.sqrMagnitude>1e-5f)
+                    view.transform.rotation=Quaternion.Euler(pitch-recoil.x,yaw+recoil.y,0f);
             }
         }
         overlay.End();

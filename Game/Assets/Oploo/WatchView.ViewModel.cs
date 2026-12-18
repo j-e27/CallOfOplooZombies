@@ -8,16 +8,25 @@ using UnityEngine;
 // DrawViewmodel. WatchView.Draw calls PoseViewModel once per frame.
 public sealed partial class WatchView
 {
-    const float SwitchTime=.25f,FlashTime=.055f;
+    const float SwitchTime=.18f,FlashTime=.055f;
     // Per-gun view-model data, indexed like NightWatch.Catalogue.
     // Recoil: peak travel (blaster units) and peak muzzle rise / yaw (degrees).
     static readonly float[] RecoilTravel={.048f,.030f,.115f,.030f,.036f,.055f,.040f,.060f,.040f,.105f,.085f,.160f};
     static readonly float[] RecoilRise={3.0f,2.0f,6.0f,2.0f,1.9f,3.2f,2.4f,2.8f,2.2f,6.0f,5.5f,8.0f};
     static readonly float[] RecoilYaw={.9f,.6f,1.4f,.5f,.5f,.8f,.6f,.8f,.6f,1.3f,1.2f,1.6f};
+    // Camera recoil kick per class (degrees of pitch rise, yaw drift, and how fast the
+    // kick is pulled back to the sight line: pistols snap, the sniper breathes back slowly).
+    static readonly float[] CamRise={2.0f,1.15f,4.4f,2.3f,1.5f,1.35f,3.3f,1.05f,1.35f,2.5f,3.4f,6.0f};
+    static readonly float[] CamDrift={.9f,.55f,1.5f,1.0f,.7f,.6f,1.35f,.5f,.65f,.9f,1.2f,.9f};
+    static readonly float[] CamReturn={30f,38f,19f,26f,30f,34f,22f,40f,34f,28f,20f,15f};
 
     Camera lens;
     Vector3 springPos,springVel,springRot,springVelRot;
     Vector3 lagRot,lagVel,lagTarget;
+    Vector3 camKick,camKickVel;
+    // Additive camera rotation (x = pitch up, y = yaw right, degrees); the HUD applies it
+    // after the look has been set each LateUpdate so it never touches the aim vector.
+    public Vector3 CameraKick=>camKick;
     float lastYaw,lastPitch;
     int poseGear=-1,poseShots;
     float aimBlend,switchTimer,flashTimer,flashRoll,breath;
@@ -56,7 +65,7 @@ public sealed partial class WatchView
 
     void ResetViewModel()
     {
-        springPos=springVel=springRot=springVelRot=lagRot=lagVel=lagTarget=Vector3.zero;
+        springPos=springVel=springRot=springVelRot=lagRot=lagVel=lagTarget=camKick=camKickVel=Vector3.zero;
         aimBlend=switchTimer=flashTimer=breath=0f;
         poseGear=-1;poseShots=0;hasPose=false;
         if(flash!=null) flash.SetActive(false);
@@ -85,13 +94,15 @@ public sealed partial class WatchView
             poseGear=selected;
             PlaceViewmodel(selected);
         }
-        aimBlend=Mathf.MoveTowards(aimBlend,aim,dt/.17f);
+        aimBlend=Mathf.MoveTowards(aimBlend,aim,dt/.15f);
         float eased=Mathf.SmoothStep(0f,1f,aimBlend);
 
-        // Recoil impulse per shot (blaster units / degrees per second).
+        // Recoil impulse per shot (blaster units / degrees per second). The same impulse
+        // drives a small camera kick (see CameraKick) that settles back to the sight line.
         if(state.Shots>poseShots)
         {
             int n=Mathf.Clamp(state.Shots-poseShots,1,4);
+            float settle=CamReturn[selected],steady=1f-.35f*eased;
             for(int k=0;k<n;k++)
             {
                 const float w=24f;
@@ -99,6 +110,7 @@ public sealed partial class WatchView
                 springVel+=new Vector3(0f,travel*w*1.2f,-travel*w*2.6f);
                 float sign=((poseGear+poseShots+k)&1)==0?1f:-1f;
                 springVelRot+=new Vector3(-rise*w*2.6f,yaw*sign*w*1.5f,yaw*sign*w*1.3f);
+                camKickVel+=new Vector3(CamRise[selected]*settle*2.4f,CamDrift[selected]*sign*settle*1.7f,0f)*steady;
             }
             flashTimer=FlashTime;
             flashRoll=Random.value*90f;
@@ -106,6 +118,8 @@ public sealed partial class WatchView
         poseShots=state.Shots;
         Spring(ref springPos,ref springVel,Vector3.zero,24f,dt);
         Spring(ref springRot,ref springVelRot,Vector3.zero,22f,dt);
+        Spring(ref camKick,ref camKickVel,Vector3.zero,CamReturn[selected],dt);
+        if(camKick.sqrMagnitude>144f){ camKick=Vector3.ClampMagnitude(camKick,12f); camKickVel=Vector3.zero; }
 
         // Camera inertia: the gun trails a quick turn and settles back.
         if(hasPose && lens!=null)
@@ -127,13 +141,13 @@ public sealed partial class WatchView
         // sight-aligned pose.
         Vector3 target=Vector3.Lerp(resting,aimTargets[selected],eased);
 
-        // Switch: lower out of frame during the first half, raise during the second.
+        // Switch: drop out of frame in the first 40%, then snap back up over the rest.
         Vector3 switchPos=Vector3.zero,switchRot=Vector3.zero;
         if(switchTimer>0f)
         {
             switchTimer=Mathf.Max(0f,switchTimer-dt);
             float t=1f-switchTimer/SwitchTime;
-            float down=t<.5f?Mathf.SmoothStep(0f,1f,t*2f):Mathf.SmoothStep(0f,1f,(1f-t)*2f);
+            float down=t<.4f?Mathf.SmoothStep(0f,1f,t/.4f):Mathf.SmoothStep(0f,1f,(1f-t)/.6f);
             switchPos=new Vector3(.05f,-.34f,-.10f)*down;
             switchRot=new Vector3(24f,8f,10f)*down;
         }
@@ -144,16 +158,24 @@ public sealed partial class WatchView
         Vector3 sway=new Vector3(.0024f*Mathf.Sin(breath),.0018f*Mathf.Sin(breath*.73f+1.1f),0f)*calm;
         sway+=new Vector3(.012f*Mathf.Sin(phase),.009f*Mathf.Sin(2f*phase),0f)*bob;
 
-        // Reload: dip, roll and the support hand dropping to the magazine.
-        Vector3 reloadPos=new Vector3(-.05f,-.19f,-.02f)*dip;
-        Vector3 reloadRot=new Vector3(30f,10f,38f)*dip;
+        // Reload: the gun jolts down quickly, holds the magazine dip, then whips back up
+        // over the last fifth of the timer so the finish lands crisp.
+        float reloadDip=dip;
+        if(state.Reload>0f && state.ReloadDuration>0f)
+        {
+            float p=1f-state.Reload/state.ReloadDuration;
+            reloadDip=Mathf.Min(Mathf.SmoothStep(0f,1f,Mathf.Clamp01(p/.09f)),
+                Mathf.SmoothStep(0f,1f,Mathf.Clamp01((1f-p)/.15f)));
+        }
+        Vector3 reloadPos=new Vector3(-.05f,-.19f,-.02f)*reloadDip;
+        Vector3 reloadRot=new Vector3(30f,10f,38f)*reloadDip;
 
         Vector3 units=target+sway+springPos+switchPos+reloadPos;
         Vector3 turn=new Vector3(0f,-10f*(1f-eased),0f)+Vector3.Lerp(Vector3.zero,AimRotations[selected],eased)
             +springRot+lagRot+switchRot+reloadRot;
         blaster.localPosition=units*.36f;
         blaster.localRotation=Quaternion.Euler(turn);
-        DrawViewmodel(aim,phase,bob,kick,dip);
+        DrawViewmodel(aim,phase,bob,kick,reloadDip);
 
         // Muzzle flash v1: HDR additive quads + light pulse on a short timer.
         flashTimer=Mathf.Max(0f,flashTimer-dt);
