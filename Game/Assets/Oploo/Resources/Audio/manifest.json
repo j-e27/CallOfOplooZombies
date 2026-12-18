@@ -1,0 +1,141 @@
+{
+  "roles": {
+    "gun_pistol": [
+      "gun_pistol_1.wav",
+      "gun_pistol_2.wav",
+      "gun_pistol_3.wav"
+    ],
+    "gun_smg": [
+      "gun_smg_1.wav",
+      "gun_smg_2.wav",
+      "gun_smg_3.wav"
+    ],
+    "gun_shotgun": [
+      "gun_shotgun_1.wav",
+      "gun_shotgun_2.wav",
+      "gun_shotgun_3.wav",
+      "gun_shotgun_4.wav"
+    ],
+    "gun_rifle": [
+      "gun_rifle_1.wav",
+      "gun_rifle_2.wav",
+      "gun_rifle_3.wav"
+    ],
+    "gun_lmg": [
+      "gun_lmg_1.wav",
+      "gun_lmg_2.wav"
+    ],
+    "gun_sniper": [
+      "gun_sniper_1.wav",
+      "gun_sniper_2.wav",
+      "gun_sniper_3.wav"
+    ],
+    "zombie_voice": [
+      "zombie_voice_1.wav",
+      "zombie_voice_2.wav",
+      "zombie_voice_3.wav",
+      "zombie_voice_4.wav",
+      "zombie_voice_5.wav",
+      "zombie_voice_6.wav"
+    ],
+    "zombie_attack": [
+      "zombie_attack_1.wav",
+      "zombie_attack_2.wav"
+    ],
+    "hurt_grunt": [
+      "hurt_grunt_1.wav",
+      "hurt_grunt_2.wav",
+      "hurt_grunt_3.wav",
+      "hurt_grunt_4.wav"
+    ],
+    "step_wood": [
+      "step_wood_1.wav",
+      "step_wood_2.wav",
+      "step_wood_3.wav",
+      "step_wood_4.wav",
+      "step_wood_5.wav",
+      "step_wood_6.wav",
+      "step_wood_7.wav"
+    ],
+    "step_paving": [
+      "step_paving_1.wav",
+      "step_paving_2.wav",
+      "step_paving_3.wav",
+      "step_paving_4.wav",
+      "step_paving_6.wav"
+    ],
+    "step_grass": [
+      "step_grass_1.wav",
+      "step_grass_2.wav",
+      "step_grass_3.wav",
+      "step_grass_4.wav",
+      "step_grass_5.wav"
+    ],
+    "step_gravel": [
+      "step_gravel_1.wav",
+      "step_gravel_2.wav",
+      "step_gravel_3.wav",
+      "step_gravel_4.wav",
+      "step_gravel_5.wav",
+      "step_gravel_6.wav",
+      "step_gravel_7.wav"
+    ],
+    "impact_stone": [
+      "impact_stone_1.wav",
+      "impact_stone_2.wav",
+      "impact_stone_3.wav"
+    ],
+    "impact_soft": [
+      "impact_soft_1.wav",
+      "impact_soft_2.wav"
+    ],
+    "hit_flesh": [
+      "hit_flesh_1.wav",
+      "hit_flesh_2.wav",
+      "hit_flesh_3.wav",
+      "hit_flesh_4.wav"
+    ],
+    "headshot": [
+      "headshot_1.wav",
+      "headshot_2.wav"
+    ],
+    "reload_magout": [
+      "reload_magout_1.wav"
+    ],
+    "reload_magin": [
+      "reload_magin_1.wav"
+    ],
+    "reload_bolt": [
+      "reload_bolt_1.wav"
+    ],
+    "pickup_chime": [
+      "pickup_chime_1.wav",
+      "pickup_chime_2.wav",
+      "pickup_chime_3.wav"
+    ],
+    "amb_wind": [
+      "amb_wind_1.wav",
+      "amb_wind_2.wav"
+    ],
+    "amb_crow": [
+      "amb_crow_1.wav",
+      "amb_crow_2.wav",
+      "amb_crow_3.wav"
+    ],
+    "amb_dog": [
+      "amb_dog_1.wav",
+      "amb_dog_2.wav",
+      "amb_dog_3.wav",
+      "amb_dog_4.wav"
+    ],
+    "amb_bell": [
+      "amb_bell_1.wav",
+      "amb_bell_2.wav"
+    ],
+    "bullet_whiz": [
+      "bullet_whiz_1.wav",
+      "bullet_whiz_2.wav"
+    ]
+  },
+  "notes": "CC0 / public-domain recordings only. All files: mono, 44.1 kHz, PCM16 WAV, metadata stripped, DC removed, silence trimmed, short fades, peak-normalised (guns/voices -1 dBFS, hits/impacts/pickups -2 dBFS, reload/whiz -3 dBFS, footsteps/ambience -6 dBFS). Sliced clips are cut from longer free recordings (single footstep / single shot windows). Freesound sources were fetched as the public HQ preview MP3 (the original WAV download needs a login) and transcoded; Kenney sources are OGG Vorbis transcoded to PCM16 WAV. amb_wind_2.wav is a 20 s equal-power-crossfaded loop cut from a 43.5 s recording; amb_wind_1.wav is the author's 6 s loop untouched in length. Selection avoided low-frequency thump/drum-like material: each gunshot is a dry single shot, footsteps are short and non-tonal."
+}

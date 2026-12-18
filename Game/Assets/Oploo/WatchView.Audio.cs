@@ -129,15 +129,19 @@ public sealed partial class WatchView
         if(state.Reload>lastReload) AudioReload(false);
         else if(lastReload>.34f && state.Reload<=.34f) AudioReload(true);
 
-        // --- hurt: heartbeat ---
-        if(state.Hurt>previousHurt) sound.PlayOneShot(bank.Heartbeat,.85f);
+        // --- hurt: the old low thump-thump heartbeat read as a drum and is no longer
+        // played. SoundBank.Heartbeat is now a short breathy gasp (non-tonal), kept so a
+        // recorded hurt grunt/gasp can be wired here later. previousHurt is still tracked.
+        if(state.Hurt>previousHurt) sound.PlayOneShot(Pick(bank.HurtSets,bank.Heartbeat),.7f);
         previousHurt=state.Hurt;
 
         // --- zombie voices: same 1.65-2.2 s cadence, four synth variants ---
         voiceTimer-=dt;
         if(voiceTimer<=0 && closest!=null)
         {
-            PlayNearby(bank.Voices[(groanCount++)&3],closest.position+Vector3.up*1.48f,.64f,
+            int g=groanCount++;
+            var voiceSet=(g%5==4 && bank.AttackSets!=null && bank.AttackSets.Length>0)?bank.AttackSets:bank.VoiceSets;
+            PlayNearby(Pick(voiceSet,bank.Voices[g&3]),closest.position+Vector3.up*1.48f,.64f,
                 (.72f+.087f*(closest.slot%6))*(closest.runner?1.12f:1f));
             voiceTimer=1.65f+.22f*(closest.slot%5);
         }
@@ -149,7 +153,8 @@ public sealed partial class WatchView
         playerStride+=travelled*2.4f;
         int step=Mathf.FloorToInt(playerStride/Mathf.PI);
         if(step>playerStep)
-            PlayNearby(bank.Steps[SurfaceIndex(actor.position)],actor.position,.21f,.94f+.03f*(step%3));
+        {   int sf=SurfaceIndex(actor.position);
+            PlayNearby(Pick(bank.StepSets[sf],bank.Steps[sf]),actor.position,.21f,.94f+.03f*(step%3)); }
         playerStep=step;
 
         // --- T8.1: distant crows, dogs and the church bell (bell every ~66 s) ---
@@ -158,21 +163,32 @@ public sealed partial class WatchView
         {
             int slot=ambientCycle%6;
             ambientCycle++;
-            if(slot==3) sound.PlayOneShot(bank.Bell,.15f);
-            else if(slot==1 || slot==5) sound.PlayOneShot(bank.Dog,.085f);
-            else sound.PlayOneShot(bank.Crow,.07f);
+            if(slot==3) sound.PlayOneShot(Pick(bank.BellSets,bank.Bell),.16f);
+            else if(slot==1 || slot==5) sound.PlayOneShot(Pick(bank.DogSets,bank.Dog),.085f);
+            else sound.PlayOneShot(Pick(bank.CrowSets,bank.Crow),.08f);
             ambientTimer=8f+3f*(ambientCycle%3);
         }
 
         // --- pickup chime: Rewards.Notify(PrizeNames[kind]) when a drop is collected ---
         if(state.MessageLeft>lastMessageLeft && state.Message!=null
             && System.Array.IndexOf(NightWatch.PrizeNames,state.Message)>=0)
-            sound.PlayOneShot(bank.Chime,.5f);
+            sound.PlayOneShot(Pick(bank.ChimeSets,bank.Chime),.5f);
         lastMessageLeft=state.MessageLeft;
 
         shots=state.Shots;
         cleared=state.Cleared;
         lastReload=state.Reload;
+    }
+
+    // Random recorded variant for the role (falls back to the synth clip).
+    static AudioClip Pick(AudioClip[] set,AudioClip fallback)
+    {
+        if(set!=null && set.Length>0)
+        {
+            var clip=set[set.Length==1?0:UnityEngine.Random.Range(0,set.Length)];
+            if(clip!=null) return clip;
+        }
+        return fallback;
     }
 
     // --- SoundBank event points. DrawAudio already fires these; the WS-4 hooks in
@@ -183,7 +199,7 @@ public sealed partial class WatchView
         if(bank==null || shotFrame==Time.frameCount) return;
         shotFrame=Time.frameCount;
         int gun=gearIndex>=0 && gearIndex<bank.Guns.Length?gearIndex:0;
-        sound.PlayOneShot(bank.Guns[gun],GunLevel);
+        sound.PlayOneShot(Pick(bank.GunSets[gun],bank.Guns[gun]),GunLevel);
         if(killed)
         {
             sound.PlayOneShot(bank.HitFlesh,.5f);
@@ -209,7 +225,8 @@ public sealed partial class WatchView
     {
         if(bank==null) return;
         float pitch=runner?.98f+.03f*(slot%3):.84f+.055f*(slot%6);
-        PlayNearby(bank.Steps[SurfaceIndex(position)],position,runner?.36f:.22f,pitch);
+        int sf=SurfaceIndex(position);
+        PlayNearby(Pick(bank.StepSets[sf],bank.Steps[sf]),position,runner?.36f:.22f,pitch);
     }
 
     // T8.1: bullet impacts on the world. Nothing calls this yet — the WS-4 hooks expose
