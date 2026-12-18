@@ -196,7 +196,7 @@ public sealed partial class WatchView
             float sq=(actor.position-e.position).sqrMagnitude;
             cast[i].Pose(e,state.Round,Mathf.Sqrt(sq));
             if(sq<closestSq && e.age>.65f){closestSq=sq;closest=e;}
-            if(cast[i].Stepped && sq<100)
+            if(cast[i].Stepped && sq<144)   // audio: zombie steps audible within ~12 m
                 AudioFootstep(e.position,e.slot,e.runner);
         }
         int used=state.Enemies.Count;
