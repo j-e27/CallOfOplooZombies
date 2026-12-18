@@ -127,9 +127,10 @@ internal sealed class Aftermath
         for(int s=-1;s<=1;s+=2)
         {
             float z=-18.77f+s*.75f;
-            Block(new(9.46f,1.27f,z),new(.09f,2.53f,.126f),Quaternion.identity,1);
+            // Keep the broken edging on the exterior face so it does not protrude through the interior wainscot.
+            Block(new(9.06f,1.27f,z),new(.09f,2.53f,.126f),Quaternion.identity,1);
             for(int i=0;i<3;i++)
-                Block(new(9.536f,1.1f+.24f*i,z+s*R(.12f,.33f)),new(.047f,.105f,.58f),Quaternion.Euler(R(-32,32),0,0),i);
+                Block(new(9.10f,1.1f+.24f*i,z+s*R(.12f,.33f)),new(.047f,.105f,.58f),Quaternion.Euler(R(-32,32),0,0),i);
         }
         // The patio cable is fixed to the kitchen and the old tree.
         for(int i=1;i<=16;i++)
