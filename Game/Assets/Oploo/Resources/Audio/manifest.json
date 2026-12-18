@@ -18,8 +18,7 @@
     ],
     "gun_rifle": [
       "gun_rifle_1.wav",
-      "gun_rifle_2.wav",
-      "gun_rifle_3.wav"
+      "gun_rifle_2.wav"
     ],
     "gun_lmg": [
       "gun_lmg_1.wav",
@@ -35,12 +34,16 @@
       "zombie_voice_2.wav",
       "zombie_voice_3.wav",
       "zombie_voice_4.wav",
-      "zombie_voice_5.wav",
       "zombie_voice_6.wav"
     ],
     "zombie_attack": [
       "zombie_attack_1.wav",
-      "zombie_attack_2.wav"
+      "zombie_attack_2.wav",
+      "zombie_attack_3.wav"
+    ],
+    "zombie_hurt": [
+      "zombie_hurt_1.wav",
+      "zombie_hurt_2.wav"
     ],
     "hurt_grunt": [
       "hurt_grunt_1.wav",
@@ -53,8 +56,6 @@
       "step_wood_2.wav",
       "step_wood_3.wav",
       "step_wood_4.wav",
-      "step_wood_5.wav",
-      "step_wood_6.wav",
       "step_wood_7.wav"
     ],
     "step_paving": [
@@ -73,7 +74,6 @@
     ],
     "step_gravel": [
       "step_gravel_1.wav",
-      "step_gravel_2.wav",
       "step_gravel_3.wav",
       "step_gravel_4.wav",
       "step_gravel_5.wav",
@@ -92,8 +92,7 @@
     "hit_flesh": [
       "hit_flesh_1.wav",
       "hit_flesh_2.wav",
-      "hit_flesh_3.wav",
-      "hit_flesh_4.wav"
+      "hit_flesh_3.wav"
     ],
     "headshot": [
       "headshot_1.wav",
@@ -137,5 +136,5 @@
       "bullet_whiz_2.wav"
     ]
   },
-  "notes": "CC0 / public-domain recordings only. All files: mono, 44.1 kHz, PCM16 WAV, metadata stripped, DC removed, silence trimmed, short fades, peak-normalised (guns/voices -1 dBFS, hits/impacts/pickups -2 dBFS, reload/whiz -3 dBFS, footsteps/ambience -6 dBFS). Sliced clips are cut from longer free recordings (single footstep / single shot windows). Freesound sources were fetched as the public HQ preview MP3 (the original WAV download needs a login) and transcoded; Kenney sources are OGG Vorbis transcoded to PCM16 WAV. amb_wind_2.wav is a 20 s equal-power-crossfaded loop cut from a 43.5 s recording; amb_wind_1.wav is the author's 6 s loop untouched in length. Selection avoided low-frequency thump/drum-like material: each gunshot is a dry single shot, footsteps are short and non-tonal."
+  "notes": "CC0 / public-domain recordings only. All files: mono, 44.1 kHz, PCM16 WAV, metadata stripped, DC removed, silence trimmed, short fades, peak-normalised (guns/voices -1 dBFS, hits/impacts/pickups -2 dBFS, reload/whiz -3 dBFS, footsteps/ambience -6 dBFS). Sliced clips are cut from longer free recordings (single footstep / single shot windows). Freesound sources were fetched as the public HQ preview MP3 (the original WAV download needs a login) and transcoded; Kenney sources are OGG Vorbis transcoded to PCM16 WAV. amb_wind_2.wav is a 20 s equal-power-crossfaded loop cut from a 43.5 s recording; amb_wind_1.wav is the author's 6 s loop untouched in length. Selection avoided low-frequency thump/drum-like material: each gunshot is a dry single shot, footsteps are short and non-tonal. Drum-like low tonal clips (step_wood_5/6 knock, step_gravel_2, gun_rifle_3 low hum, hit_flesh_4 punch) were dropped after RMS/spectral-centroid/tonality screening; zombie_attack_3 (CC0 pumpkins snarl) and zombie_hurt_1/2 (CC0 pain grunts) added for swing-start snarls and hit reactions."
 }
