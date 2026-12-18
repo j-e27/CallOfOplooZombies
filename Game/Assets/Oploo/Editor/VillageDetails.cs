@@ -27,8 +27,9 @@ public static partial class OplooBuild
     // 0 broadleaf, 1 hedge spray, 2 grass tuft, 3 blossom cluster.
     static readonly Dictionary<string,FoliageSpec> foliageSpecs = new()
     {
-        // Tints are darkened/desaturated so card albedo matches the Hedge (647f3c) / Leaf (879e4a)
-        // core crowns instead of glowing bright green; low translucency keeps the backlight in check.
+        // Tints are darkened/desaturated so card albedo matches the Hedge / Leaf core crowns
+        // instead of glowing bright green; low translucency keeps the backlight in check.
+        // SurfaceBake solves the core tints (Leaf 97e97b, Hedge 78cf7e) against these same cards.
         {"OplooFoliage",      new FoliageSpec{tile=0,tint="aeb698",wind=.075f,speed=.55f,ramp=9f,  translucency=.28f,spec=.06f,cutoff=.36f}},
         {"OplooFoliageHedge", new FoliageSpec{tile=1,tint="c2c9ac",wind=.034f,speed=.7f, ramp=2.4f,translucency=.16f,spec=.03f,cutoff=.40f}},
         {"OplooFoliageGrass", new FoliageSpec{tile=2,tint="a8b294",wind=.03f, speed=1.15f,ramp=.65f,translucency=.14f,spec=.02f,cutoff=.36f}},
@@ -499,7 +500,7 @@ public static partial class OplooBuild
             {"Amber","ffbd55"},{"Rug","ad4937"},{"Couch","245360"},{"Fabric","46828a"},
             {"Render","f4e3bf"},{"Oak","bd8451"},{"WindowGlass","86aec1"},
             {"Frame","f6edd6"},{"Glass","385667"},{"Door","214544"},{"Plinth","634b45"},{"Sill","b69c81"},
-            {"Leaf","879e4a"},{"Hedge","647f3c"},{"Timber","684736"},{"Pavers","a07b69"},{"Footway","aea79b"},
+            {"Leaf","97e97b"},{"Hedge","78cf7e"},{"Timber","684736"},{"Pavers","a07b69"},{"Footway","aea79b"},
             {"Parking","827978"},{"Cycle","b45243"},{"Asphalt","63666c"},{"Kerb","ded7c3"},{"Drive","afa495"},
             {"Deck","966944"},{"Soil","594738"},{"Grass","849755"},{"Water","457575"},
             // WS-1 surfaces these new stones after DressVillage (Bark/Cobble/Cobble+Plaster are WS-1 sets).

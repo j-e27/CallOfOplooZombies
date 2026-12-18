@@ -116,6 +116,131 @@ public static partial class OplooBuild
         }
     }
 
+    // ---------- T1.2b calm plaster: peel-patch contrast flattened into faint staining ----------
+    // Poly Haven worn_plaster_wall has large dark peeled blobs that read as camouflage on the
+    // interior Render/Plaster walls. Keep its fine grain and ghosted patch outlines but compress
+    // the low-frequency field around the tile mean in linear light.
+
+    static void BlurField(float[] data,int w,int h,int radius,int passes)
+    {
+        radius=Mathf.Max(1,radius);
+        int span=radius*2+1;
+        var tmp=new float[w*h];
+        var prefix=new float[Mathf.Max(w,h)+1];
+        for(int p=0;p<passes;p++)
+        {
+            // horizontal
+            for(int y=0;y<h;y++)
+            {
+                int row=y*w;
+                prefix[0]=0f;
+                for(int x=0;x<w;x++) prefix[x+1]=prefix[x]+data[row+x];
+                float first=data[row],last=data[row+w-1];
+                for(int x=0;x<w;x++)
+                {
+                    int a=x-radius,b=x+radius;
+                    int lo=a<0?0:a,hi=b>=w?w-1:b;
+                    float sum=prefix[hi+1]-prefix[lo];
+                    // edge-clamped extension of the window
+                    if(a<0) sum+=(-a)*first;
+                    if(b>=w) sum+=(b-(w-1))*last;
+                    tmp[row+x]=sum/span;
+                }
+            }
+            // vertical
+            for(int x=0;x<w;x++)
+            {
+                prefix[0]=0f;
+                for(int y=0;y<h;y++) prefix[y+1]=prefix[y]+tmp[y*w+x];
+                for(int y=0;y<h;y++)
+                {
+                    int a=y-radius,b=y+radius;
+                    int lo=a<0?0:a,hi=b>=h?h-1:b;
+                    float sum=prefix[hi+1]-prefix[lo];
+                    if(a<0) sum+=(-a)*tmp[x];
+                    if(b>=h) sum+=(b-(h-1))*tmp[(h-1)*w+x];
+                    data[y*w+x]=sum/span;
+                }
+            }
+        }
+    }
+
+    static string CalmAlbedo(string set,float gain)
+    {
+        string dir=Folder+"Surfaces/";
+        string source=dir+set+"_Diffuse.jpg";
+        string target=dir+set+"_Calm.png";
+        if(!File.Exists(source)) return null;
+        if(!File.Exists(target) || File.GetLastWriteTimeUtc(source)>File.GetLastWriteTimeUtc(target))
+        {
+            var image=new Texture2D(2,2,TextureFormat.RGBA32,false,true);
+            image.LoadImage(File.ReadAllBytes(source));
+            int w=image.width,h=image.height,n=w*h;
+            var pixels=image.GetPixels32();
+            Object.DestroyImmediate(image);
+            var lin=new float[n*3];
+            var mean=new float[3];
+            for(int i=0;i<n;i++)
+            {
+                float r=Mathf.GammaToLinearSpace(pixels[i].r/255f);
+                float g=Mathf.GammaToLinearSpace(pixels[i].g/255f);
+                float b=Mathf.GammaToLinearSpace(pixels[i].b/255f);
+                lin[i*3]=r;lin[i*3+1]=g;lin[i*3+2]=b;
+                mean[0]+=r;mean[1]+=g;mean[2]+=b;
+            }
+            for(int c=0;c<3;c++) mean[c]/=n;
+            var shifted=new float[n*3];
+            var channel=new float[n];
+            var low=new float[n];
+            var detail=new float[n];
+            for(int c=0;c<3;c++)
+            {
+                for(int i=0;i<n;i++) channel[i]=lin[i*3+c];
+                System.Array.Copy(channel,low,n);
+                BlurField(low,w,h,Mathf.Max(8,w/16),3);
+                System.Array.Copy(channel,detail,n);
+                BlurField(detail,w,h,2,1);
+                for(int i=0;i<n;i++)
+                {
+                    float field=mean[c]+(low[i]-mean[c])*gain;
+                    float grain=channel[i]/Mathf.Max(detail[i],1e-4f);
+                    shifted[i*3+c]=Mathf.Clamp01(field*grain);
+                }
+            }
+            var output=new Color32[n];
+            for(int i=0;i<n;i++)
+                output[i]=new Color32(
+                    (byte)Mathf.RoundToInt(Mathf.LinearToGammaSpace(shifted[i*3])*255f),
+                    (byte)Mathf.RoundToInt(Mathf.LinearToGammaSpace(shifted[i*3+1])*255f),
+                    (byte)Mathf.RoundToInt(Mathf.LinearToGammaSpace(shifted[i*3+2])*255f),255);
+            var tex=new Texture2D(w,h,TextureFormat.RGBA32,false,true);
+            tex.SetPixels32(output);
+            tex.Apply();
+            File.WriteAllBytes(target,tex.EncodeToPNG());
+            Object.DestroyImmediate(tex);
+            AssetDatabase.ImportAsset(target,ImportAssetOptions.ForceSynchronousImport);
+        }
+        return target;
+    }
+
+    // Apply() with the calmed albedo swapped in for the diffuse map (normal, mask and tint unchanged).
+    static void ApplyCalm(string set,float gain,float repeat,float relief,float sheen,params string[] names)
+    {
+        Apply(set,repeat,relief,sheen,0f,names);
+        string calm=CalmAlbedo(set,gain);
+        if(calm==null) return;
+        TuneSurfaceTexture(calm);
+        var texture=AssetDatabase.LoadAssetAtPath<Texture2D>(calm);
+        if(texture==null) return;
+        foreach(string pair in names)
+        {
+            var material=SurfaceMaterial(pair.Split('/')[0]);
+            material.mainTexture=texture;
+            material.mainTextureScale=Vector2.one*repeat;
+            EditorUtility.SetDirty(material);
+        }
+    }
+
     // ---------- T1.4 procedural noise + grain textures for the remaining flat materials ----------
 
     static float GrainHash(int x,int y,int seed)
@@ -304,10 +429,15 @@ public static partial class OplooBuild
         Apply("worn_asphalt",.6f,.68f,1,"Asphalt/c5d3ec");
         Apply("rectangular_paving",1,.69f,.87f,"Footway/dce3ef","Drive/eedaca","Parking/dacdc1");
         Apply("square_brick_paving",1,.65f,.92f,"Pavers/ffd7bd","Cycle/f89980");
-        Apply("grass_ground",.8f,.72f,.42f,"Grass/b2d994","Leaf/879e4a","Hedge/647f3c");
+        // Leaf/Hedge are the solid hedge/tree cores: same green as the OplooFoliage* cards
+        // (tints solved against grass_ground's mean so core and card albedo match) and a matte
+        // sheen so they don't glint like wet leaves next to the cards' low specular.
+        Apply("grass_ground",.8f,.72f,.42f,"Grass/b2d994");
+        Apply("grass_ground",.8f,.72f,.14f,"Leaf/97e97b","Hedge/78cf7e");
 
         // T1.2 new CC0 sets (tools/fetch_surfaces.py).
-        Apply("worn_plaster_wall",.85f,.45f,.26f,"Render/f4e3bf","Plaster/ede0cb");
+        // Render/Plaster: calm albedo so the peeled patches read as worn plaster, not camouflage.
+        ApplyCalm("worn_plaster_wall",.22f,.85f,.40f,.26f,"Render/f4e3bf","Plaster/ede0cb");
         Apply("worn_mossy_plasterwall",.85f,.5f,.22f,"MillPlaster/c2bca6");
         Apply("granite_tile",1f,.55f,.55f,"Limestone/d4c4a4","Sill/b69c81","Frame/f6edd6","Kerb/ded7c3");
         Apply("brown_planks_05",.8f,.55f,.42f,"Timber/887669","Door/214544","Board/d6d3bd","SlateTrim/303237");
