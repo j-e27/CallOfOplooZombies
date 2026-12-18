@@ -225,18 +225,18 @@ public static partial class OplooBuild
         HedgeBox(new Vector3(45.5f,.8f,-16.52f),.5f,1.6f,6.95f,12);
         HedgeBox(new Vector3(28.82f,1.08f,-27.53f),19.08f,2.16f,.52f,13);
         HouseStreet(rooms,garden);
-        // Low cordon in line with the broken kitchen window.
+        // Low vaulting hurdle in line with the broken kitchen window (walkers vault it at the
+        // authored x=31.5 garden lane). Open timber rails and sparse uprights, ~0.93 m top rail.
         Barrier(garden,"Timber hurdle",new(31.5f,.416f,-21),new(.18f,.76f,2.4f),Quaternion.identity);
         foreach(float z in new[]{-22.11f,-19.89f})
         {
             Trim("Timber",31.5f,.47f,z,.14f,.88f,.14f);
             Trim("Amber",31.5f,.92f,z,.15f,.085f,.15f);
         }
-        foreach(float y in new[]{.37f,.7f})
-        {
-            Trim("Deck",31.5f,y,-21,.12f,.18f,2.4f);
-            for(int j=-3;j<=3;j++) Trim("Ivory",31.5f,y,-21+.28f*j,.131f,.181f,.115f);
-        }
+        Box("Timber",new(31.5f,.895f,-21),X*.1f,up*.075f,Z*2.24f);
+        Box("Timber",new(31.5f,.46f,-21),X*.07f,up*.06f,Z*2.24f);
+        foreach(float z in new[]{-21.65f,-21f,-20.35f})
+            Box("Timber",new(31.5f,.51f,z),X*.05f,up*.7f,Z*.05f);
         // Slatted picnic set. Keep the centre line from the kitchen clear.
         Barrier(garden,"Picnic set",new(30,.51f,-16),new(2.4f,.85f,2.15f),Quaternion.identity);
         for(int i=-2;i<=2;i++) Trim("Deck",30,.88f,-16+i*.185f,2.4f,.09f,.173f);
@@ -252,27 +252,35 @@ public static partial class OplooBuild
         Octagon("Frame",new(30,.93f,-16),.14f,.18f,.21f);
         Crown(new(30,1.22f,-16),.17f,"Leaf");
         for(int i=0;i<5;i++) Crown(new(30+.1f*Mathf.Cos(i*1.26f),1.37f,-16+.1f*Mathf.Sin(i*1.26f)),.063f,"MillRed");
+        // Border bed along the hedge foot: dark soil strip with low grass/hedge card clumps and
+        // blossom cards (no rounded blob cores, which read as a row of pots/sandbags).
+        Trim("Soil",36.14f,.094f,-14.0f,16.8f,.022f,.46f);
         for(int i=0;i<23;i++)
         {
             float x=28+i*.74f;
-            // Clipped hedge and border plants: blob cores with leaf cards.
-            Crown(new Vector3(x,1.4f,-13.37f),.46f,i%2==0?"Hedge":"Leaf");
-            CrownCards("OplooFoliageHedge",new Vector3(x,1.4f,-13.37f),.5f,i*29+2,2,1);
-            Crown(new Vector3(x,.31f,-13.96f),.33f,"Leaf");
-            CrownCards("OplooFoliageGrass",new Vector3(x,.34f,-13.96f),.36f,i*31+6,2,2);
-            // Petal cards replace the coloured blossom spheres.
+            float yaw=(i*37)%180f;
+            // Low grass clump: two crossed cards at the hedge foot, no solid core.
+            var clump=new Vector3(x+((i%3)-1)*.06f,.2f,-13.98f);
+            var q1=Quaternion.Euler(6f,yaw,0);
+            LeafCard("OplooFoliageGrass",clump,q1*Vector3.right*.19f,q1*Vector3.up*.2f,2,(Vector3.back+up*.7f).normalized);
+            var q1b=Quaternion.Euler(-4f,yaw+74f,3f);
+            LeafCard("OplooFoliageGrass",clump+Vector3.right*.07f,q1b*Vector3.right*.17f,q1b*Vector3.up*.18f,2,(Vector3.forward+Vector3.right*.35f+up*.65f).normalized);
+            // Hedge spray leaning out of the clipped hedge base.
+            var q2=Quaternion.Euler(26f,yaw+31f,0);
+            LeafCard("OplooFoliageHedge",new Vector3(x+.1f,.36f,-13.72f),q2*Vector3.right*.23f,q2*Vector3.up*.22f,1,(Vector3.back+up*.8f).normalized);
+            // Petal cards above the low foliage.
             for(int j=0;j<4;j++)
             {
                 float bx=x+.22f*Mathf.Cos(j*2.1f);
                 float bz=-14.09f+.18f*Mathf.Sin(j*2.1f);
-                float by=.63f+.1f*Mathf.Sin(i+j);
+                float by=.44f+.08f*Mathf.Sin(i+j);
                 string flower=(i+j)%3==0?"OplooFlowersRug":j==1?"OplooFlowersIvory":"OplooFlowersAmber";
-                float yaw=(i*31+j*47)%180f;
+                float yawF=(i*31+j*47)%180f;
                 var centre=new Vector3(bx,by,bz);
-                var q1=Quaternion.Euler(((i*7+j*13)%25)-12,yaw,0);
-                LeafCard(flower,centre,q1*Vector3.right*.115f,q1*Vector3.up*.115f,3,(Vector3.back+up*.45f).normalized);
-                var q2=Quaternion.Euler(0,yaw+74f,8f);
-                LeafCard(flower,centre,q2*Vector3.right*.105f,q2*Vector3.up*.105f,3,(Vector3.forward+Vector3.right*.3f+up*.45f).normalized);
+                var qf1=Quaternion.Euler(((i*7+j*13)%25)-12,yawF,0);
+                LeafCard(flower,centre,qf1*Vector3.right*.105f,qf1*Vector3.up*.105f,3,(Vector3.back+up*.45f).normalized);
+                var qf2=Quaternion.Euler(0,yawF+74f,8f);
+                LeafCard(flower,centre,qf2*Vector3.right*.095f,qf2*Vector3.up*.095f,3,(Vector3.forward+Vector3.right*.3f+up*.45f).normalized);
             }
         }
         Plant(new Vector3(42,.06f,-16f),6.3f,7,garden,true);
@@ -326,7 +334,10 @@ public static partial class OplooBuild
         float len=d.magnitude;
         if(len<.001f || y1<=y0) return;
         var dir=d/len;
-        Box(mat,new Vector3((a.x+b.x)*.5f,(y0+y1)*.5f,(a.z+b.z)*.5f)+n*(depth*.5f),dir*len,up*(y1-y0),n*depth);
+        // Box() winds each face from cross(width,height): keep cross(width,up) aligned with n so
+        // the boarded/panelled face is front-facing into the room instead of culled behind the wall.
+        var across=Vector3.Dot(Vector3.Cross(dir,up),n)<0?-dir:dir;
+        Box(mat,new Vector3((a.x+b.x)*.5f,(y0+y1)*.5f,(a.z+b.z)*.5f)+n*(depth*.5f),across*len,up*(y1-y0),n*depth);
     }
 
     // One pleated curtain panel hanging from yTop to yBot at a fixed z, facing +Z/-Z.
@@ -389,7 +400,7 @@ public static partial class OplooBuild
             TrimRun("Oak",a,b,n,.062f,top+.05f,top+.068f);
             float len=(b-a).magnitude;
             var dir=(b-a).normalized;
-            int bays=Mathf.Max(1,Mathf.RoundToInt(len/.52f));
+            int bays=Mathf.Max(1,Mathf.RoundToInt(len/.72f));
             for(int i=0;i<=bays;i++)
             {
                 var p=a+dir*(len*i/bays);
@@ -405,8 +416,10 @@ public static partial class OplooBuild
         Wainscot(new(9.41f,0,-27.295f),new(9.41f,0,-19.44f),X,1.02f);
         Skirt(new(9.41f,0,-18.1f),new(9.41f,0,-15.075f),X);
         Wainscot(new(9.41f,0,-18.1f),new(9.41f,0,-15.075f),X,1.02f);
-        // South wall: skirting only (window sills sit low).
-        Skirt(new(9.41f,0,-27.295f),new(19.01f,0,-27.295f),Z);
+        // South wall: skirting only (window sills sit low), split at the three window reveals
+        // (frames 2.15 m / sills 2.3 m wide at x 11.45, 14.3, 17.1).
+        foreach(var seg in new[]{new Vector2(9.41f,10.29f),new Vector2(12.61f,13.14f),new Vector2(15.46f,15.94f),new Vector2(18.26f,19.01f)})
+            Skirt(new(seg.x,0,-27.295f),new(seg.y,0,-27.295f),Z);
         // East wall, both sides of the passage to the kitchen.
         Skirt(new(19.01f,0,-27.295f),new(19.01f,0,-19.75f),-X);
         Wainscot(new(19.01f,0,-27.295f),new(19.01f,0,-19.75f),-X,1.02f);
@@ -421,19 +434,25 @@ public static partial class OplooBuild
         Wainscot(new(19.29f,0,-22.105f),new(19.29f,0,-19.75f),X,.86f);
         Skirt(new(19.29f,0,-17.25f),new(19.29f,0,-13.775f),X);
         Wainscot(new(19.29f,0,-17.25f),new(19.29f,0,-13.775f),X,.86f);
-        Skirt(new(19.29f,0,-22.105f),new(27.22f,0,-22.105f),Z);
-        Wainscot(new(19.29f,0,-22.105f),new(27.22f,0,-22.105f),Z,.68f);
+        // Kitchen south wall windows at x 21.6 / 24.7 (frames 2.15 m, sills 2.3 m wide): stop the
+        // panelling at each reveal so the rail and stiles never cross the frames or glass.
+        foreach(var seg in new[]{new Vector2(19.29f,20.43f),new Vector2(22.77f,23.53f),new Vector2(25.87f,27.22f)})
+        {
+            Skirt(new(seg.x,0,-22.105f),new(seg.y,0,-22.105f),Z);
+            Wainscot(new(seg.x,0,-22.105f),new(seg.y,0,-22.105f),Z,.68f);
+        }
         Skirt(new(27.22f,0,-22.105f),new(27.22f,0,-13.775f),-X);
         Wainscot(new(27.22f,0,-22.105f),new(27.22f,0,-13.775f),-X,.80f);
 
         // --- painted architraves around the two openings -----------------------
-        // Front door, living-room side (opening z -19.44..-18.1, head 2.64).
+        // Front door, living-room side (opening z -19.44..-18.1, head 2.64). Deeper than the
+        // wainscot rail so the panelling dies cleanly into the casing.
         foreach(float z in new[]{-19.44f,-18.1f})
         {
             float off=z<-18.7f?-.05f:.05f;
-            Box("Frame",new(9.425f,(floor+2.64f)*.5f,z+off),X*.036f,up*(2.64f-floor),Z*.1f);
+            Box("Frame",new(9.446f,(floor+2.64f)*.5f,z+off),X*.072f,up*(2.64f-floor),Z*.1f);
         }
-        Box("Frame",new(9.43f,2.69f,-18.77f),X*.042f,up*.1f,Z*1.54f);
+        Box("Frame",new(9.452f,2.69f,-18.77f),X*.084f,up*.1f,Z*1.54f);
         // Passage to the kitchen (opening z -19.75..-17.25), both faces.
         foreach(float x in new[]{19.01f,19.29f})
         {
@@ -441,9 +460,9 @@ public static partial class OplooBuild
             foreach(float z in new[]{-19.75f,-17.25f})
             {
                 float off=z<-18.5f?-.05f:.05f;
-                Box("Frame",new(x+s*.018f,(floor+2.64f)*.5f,z+off),X*.036f,up*(2.64f-floor),Z*.1f);
+                Box("Frame",new(x+s*.036f,(floor+2.64f)*.5f,z+off),X*.072f,up*(2.64f-floor),Z*.1f);
             }
-            Box("Frame",new(x+s*.02f,2.69f,-18.5f),X*.042f,up*.1f,Z*2.7f);
+            Box("Frame",new(x+s*.042f,2.69f,-18.5f),X*.084f,up*.1f,Z*2.7f);
         }
 
         // --- curtains on the south living-room windows -------------------------
@@ -504,20 +523,27 @@ public static partial class OplooBuild
             Box("Ivory",spot+n*.016f,X*.032f,up*.09f,Z*.09f);
             Box("Ink",spot+n*.038f,X*.016f,up*.038f,Z*.022f);
         }
-        // Peg rail (z -17.0..-16.25) with coat, scarf and hat.
+        // Peg rail (z -17.0..-16.25) with hanging cloth coat, scarf and cap (no dark slab).
         Box("Timber",new(9.44f,1.68f,-16.62f),X*.036f,up*.13f,Z*.86f);
         foreach(float z in new[]{-16.95f,-16.72f,-16.5f,-16.28f})
         {
             Box("Brass",new(9.48f,1.70f,z),X*.085f,up*.032f,Z*.032f);
             Box("Brass",new(9.515f,1.72f,z),X*.04f,up*.05f,Z*.05f);
         }
-        Box("SlateTrim",new(9.55f,1.22f,-16.72f),X*.1f,up*.88f,Z*.4f);
-        Box("SlateTrim",new(9.57f,1.62f,-16.72f),X*.13f,up*.14f,Z*.26f);
-        Box("SlateTrim",new(9.55f,1.36f,-16.5f),X*.11f,up*.56f,Z*.1f);
-        Box("Rug",new(9.5f,1.3f,-16.32f),X*.05f,up*.76f,Z*.085f);
-        Box("Rug",new(9.5f,.86f,-16.32f),X*.055f,up*.12f,Z*.09f);
-        Octagon("Ink",new(9.56f,1.735f,-16.28f),.145f,.13f,.024f);
-        Octagon("Ink",new(9.56f,1.759f,-16.28f),.088f,.078f,.085f);
+        // Muted cloth coat: narrow body with two sleeves and a darker collar.
+        Box("Fabric",new(9.512f,1.21f,-16.74f),X*.05f,up*.82f,Z*.17f);
+        Box("Fabric",new(9.508f,1.34f,-16.875f),X*.045f,up*.58f,Z*.075f);
+        Box("Fabric",new(9.508f,1.34f,-16.625f),X*.045f,up*.58f,Z*.075f);
+        Box("Couch",new(9.53f,1.63f,-16.74f),X*.035f,up*.13f,Z*.15f);
+        Box("Couch",new(9.532f,1.06f,-16.70f),X*.03f,up*.09f,Z*.09f);
+        // Knitted scarf over the second hook, hanging end straight.
+        Box("Rug",new(9.505f,1.58f,-16.5f),X*.04f,up*.2f,Z*.09f);
+        Box("Rug",new(9.505f,1.28f,-16.485f),X*.04f,up*.56f,Z*.06f);
+        Box("Rug",new(9.505f,.98f,-16.47f),X*.045f,up*.12f,Z*.07f);
+        // Peaked cap on the last hook.
+        Octagon("Timber",new(9.535f,1.74f,-16.29f),.125f,.115f,.022f);
+        Octagon("Timber",new(9.535f,1.762f,-16.29f),.082f,.07f,.06f);
+        Octagon("Rug",new(9.535f,1.763f,-16.29f),.085f,.084f,.018f);
 
         // --- doormat + kitchen runner -----------------------------------------
         Box("Graphite",new(10.15f,floor+.008f,-18.77f),X*.96f,up*.012f,Z*.66f);
