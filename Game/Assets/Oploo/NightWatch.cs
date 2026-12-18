@@ -14,6 +14,15 @@ public sealed partial class NightWatch
         public bool critical,runner,breaching;
         public float vault;
         public float gateLift;
+        // Read-only display fields for animation flinch/death (set in ResolveHit / Splash).
+        public Vector3 LastHitPoint {get;private set;}
+        public bool LastHitHead {get;private set;}
+        public bool LastHitKilled {get;private set;}
+        public float LastHitTime {get;private set;}
+        internal void MarkHit(Vector3 point,bool head,bool killed)
+        {
+            LastHitPoint=point;LastHitHead=head;LastHitKilled=killed;LastHitTime=Time.time;
+        }
         public Vector3 PoseOrigin=>position+Vector3.up*gateLift;
 
         public void ClearGate(bool open)
@@ -223,6 +232,7 @@ public sealed partial class NightWatch
                 Blast(FireShot(),Vector3.Distance(other.position,point),false)*.6f));
             other.hp-=shrapnel;
             other.stagger=.19f;
+            other.MarkHit(point,false,other.hp<=0);
             if(other.hp>0) continue;
             active.RemoveAt(i);
             Cleared++;
@@ -242,6 +252,7 @@ public sealed partial class NightWatch
         target.stagger=.19f;
         target.critical=critical;
         target.swing=0;
+        target.MarkHit(target.PoseOrigin+new Vector3(target.heading.x,0,target.heading.z).normalized*.2f+Vector3.up*(critical?1.55f:1.15f),critical,target.hp<=0);
         Award=10;
         AwardTime=.6f;
         KillLabel="";
