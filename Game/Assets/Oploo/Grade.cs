@@ -20,7 +20,10 @@ internal sealed class Grade
     float hurtPulse,lastHurt;
     float timer;
     Light[] lamps;
-    readonly Light[] active=new Light[4];
+    // Two nearest lamps keep the soft-shadow look while halving the additional-light
+    // shadow atlas slices (6 cube faces per shadowed point light).
+    const int PoolSize=2;
+    readonly Light[] active=new Light[PoolSize];
     int activeCount;
 
     public Grade(Transform owner)
@@ -94,27 +97,27 @@ internal sealed class Grade
                 if(l.type==LightType.Point || l.type==LightType.Spot) list.Add(l);
             lamps=list.ToArray();
         }
-        // Pick the four nearest lit lamps. Reset everyone else first so no stale shadow maps remain.
-        var best=new Light[4];
-        var bestSq=new float[4];
-        for(int i=0;i<4;i++) bestSq[i]=float.MaxValue;
+        // Pick the two nearest lit lamps. Reset everyone else first so no stale shadow maps remain.
+        var best=new Light[PoolSize];
+        var bestSq=new float[PoolSize];
+        for(int i=0;i<PoolSize;i++) bestSq[i]=float.MaxValue;
         var from=view.position;
         foreach(var l in lamps)
         {
             if(!l.isActiveAndEnabled || l.intensity<.15f) continue;
             float sq=(l.transform.position-from).sqrMagnitude-400f*l.range;
-            if(sq>=bestSq[3]) continue;
-            int at=3;
+            if(sq>=bestSq[PoolSize-1]) continue;
+            int at=PoolSize-1;
             while(at>0 && sq<bestSq[at-1]){bestSq[at]=bestSq[at-1];best[at]=best[at-1];at--;}
             bestSq[at]=sq;best[at]=l;
         }
-        for(int i=0;i<4;i++)
+        for(int i=0;i<PoolSize;i++)
         {
             if(active[i]!=null) SetShadow(active[i],false);
             active[i]=null;
         }
         activeCount=0;
-        for(int i=0;i<4;i++)
+        for(int i=0;i<PoolSize;i++)
         {
             if(best[i]==null) continue;
             SetShadow(best[i],true);

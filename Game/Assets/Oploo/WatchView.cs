@@ -20,17 +20,29 @@ public sealed partial class WatchView
 
     void PlayNearby(AudioClip clip,Vector3 position,float volume,float pitch)
     {
-        for(int i=0;i<nearby.Length;i++)
+        // Near emitters use the filtered voices (0..FilteredVoices-1) first, far ones the
+        // unfiltered rest; each range falls back to the other when every voice is busy.
+        bool near=Vector3.Distance(actor.position+Vector3.up*1.52f,position)<FilteredRange;
+        int first=near?0:FilteredVoices;
+        int count=near?FilteredVoices:nearby.Length-FilteredVoices;
+        if(PlayNearbyRange(first,count,clip,position,volume,pitch)) return;
+        PlayNearbyRange(near?FilteredVoices:0,near?nearby.Length-FilteredVoices:FilteredVoices,clip,position,volume,pitch);
+    }
+
+    bool PlayNearbyRange(int first,int count,AudioClip clip,Vector3 position,float volume,float pitch)
+    {
+        for(int i=0;i<count;i++)
         {
-            channel=(channel+1)%nearby.Length;
+            channel=first+(channel+1)%count;
             var emitter=nearby[channel];
             if(emitter.isPlaying) continue;
             emitter.transform.position=position;
             emitter.pitch=pitch;
             MixEmitter(channel,position);
             emitter.PlayOneShot(clip,volume);
-            return;
+            return true;
         }
+        return false;
     }
     int cleared;
     float lastReload,voiceTimer;

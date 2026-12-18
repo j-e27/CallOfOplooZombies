@@ -12,6 +12,10 @@ public sealed partial class WatchView
     const int FlatCount=12;      // 2D one-shots: guns + scheduled outdoor slap-back taps
     const int EchoCount=12;      // pending outdoor slap-back / tail taps
     const int SlotTable=64;      // per-walker ring keyed by slot (max active 24)
+    // Only the nearest voices carry an AudioLowPassFilter; the rest play unfiltered so the
+    // audio thread runs 6 filter chains instead of 24.
+    const int FilteredVoices=6;
+    const float FilteredRange=7.5f;
 
     SoundBank bank;
     AudioLowPassFilter[] nearbyMuffle;
@@ -64,13 +68,16 @@ public sealed partial class WatchView
             emitter.dopplerLevel=0;
             emitter.rolloffMode=AudioRolloffMode.Linear;
             emitter.minDistance=1.6f;
-            emitter.maxDistance=18f;
-            // T8.3: each voice carries a low-pass that MixEmitter closes with distance.
-            var muffle=emitter.gameObject.AddComponent<AudioLowPassFilter>();
-            muffle.cutoffFrequency=22000f;
-            muffle.lowpassResonanceQ=1f;
+            emitter.maxDistance=13f;
+            // T8.3: the nearest voices carry a low-pass that MixEmitter closes with distance.
+            if(i<FilteredVoices)
+            {
+                var muffle=emitter.gameObject.AddComponent<AudioLowPassFilter>();
+                muffle.cutoffFrequency=22000f;
+                muffle.lowpassResonanceQ=1f;
+                nearbyMuffle[i]=muffle;
+            }
             nearby[i]=emitter;
-            nearbyMuffle[i]=muffle;
         }
         flat=new AudioSource[FlatCount];
         flatMuffle=new AudioLowPassFilter[FlatCount];
@@ -111,7 +118,7 @@ public sealed partial class WatchView
         clock.Stop();
         // The roster table in SoundBank follows the frozen catalogue order; flag drift.
         bool roster=NightWatch.Catalogue.Length==bank.Guns.Length;
-        Debug.Log($"OPLOO audio ms={clock.Elapsed.TotalMilliseconds:0.0} synth={bank.SynthMs:0.0} voices={VoiceCount} "+
+        Debug.Log($"OPLOO audio ms={clock.Elapsed.TotalMilliseconds:0.0} synth={bank.SynthMs:0.0} voices={VoiceCount} filtered={FilteredVoices} "+
             $"clips={SoundBank.ClipCount} roster={NightWatch.Catalogue.Length}/{bank.Guns.Length} ok={roster}");
     }
 

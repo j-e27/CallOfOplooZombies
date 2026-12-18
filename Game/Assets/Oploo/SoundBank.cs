@@ -53,6 +53,7 @@ public sealed class SoundBank
     // the frozen catalogue/Roster table: pistols crisp, shotguns/sniper heavy.
     public static readonly float[] GunGain={1.00f,.86f,1.32f,1.12f,1.14f,1.04f,1.28f,.88f,1.16f,1.08f,1.38f,1.44f};
     public static readonly float[] GunPitch={.98f,1.04f,.94f,1.00f,.97f,1.03f,.95f,1.05f,1.01f,.99f,.92f,.90f};
+    public int SynthClipCount;
     public int SampleCount;
     public readonly double SynthMs;
     public const int ClipCount=12+4+4+9+4;
@@ -64,34 +65,60 @@ public sealed class SoundBank
     public SoundBank()
     {
         var clock=System.Diagnostics.Stopwatch.StartNew();
-        for(int i=0;i<Guns.Length;i++)
-            Guns[i]=Make("Shot "+i,GunSound(new System.Random(8100+i*37),Tone(Roster[i],i)));
-        for(int i=0;i<Voices.Length;i++)
-            Voices[i]=Make("Voice "+i,ZombieVoice(new System.Random(4200+i*53),i));
-        for(int s=0;s<Steps.Length;s++)
-            Steps[s]=Make("Step "+s,StepSound(new System.Random(700+s*11),(Surface)s));
-        MagOut=Make("Mag out",MagOutClip(new System.Random(31)));
-        MagIn=Make("Mag in",MagInClip(new System.Random(47)));
-        Bolt=Make("Bolt",BoltClip(new System.Random(59)));
-        ImpactStone=Make("Impact stone",ImpactStoneClip(new System.Random(71)));
-        ImpactSoft=Make("Impact soft",ImpactSoftClip(new System.Random(83)));
-        HitFlesh=Make("Meat hit",FleshClip(new System.Random(97)));
-        Headshot=Make("Head crack",CrackClip(new System.Random(103)));
-        Heartbeat=Make("Heartbeat",HeartClip(new System.Random(113)));
-        Chime=Make("Pickup chime",ChimeClip(new System.Random(127)));
-        Wind=Make("Wind bed",WindClip(new System.Random(139)));
-        Crow=Make("Crow",CrowClip(new System.Random(151)));
-        Dog=Make("Dog",DogClip(new System.Random(163)));
-        Bell=Make("Church bell",BellClip(new System.Random(179)));
+        // Load the CC0 recordings first; only roles with no recording are synthesised, so a
+        // complete sample bank costs no synth time at startup (lazy fallback).
+        LoadRecorded();
+        BuildFallbacks();
         clock.Stop();
         SynthMs=clock.Elapsed.TotalMilliseconds;
-        LoadRecorded();
-        Debug.Log($"OPLOO audio ms={SynthMs:0.0} clips={ClipCount} rate={Rate} samples={SampleCount}");
+        Debug.Log($"OPLOO audio ms={SynthMs:0.0} clips={ClipCount} rate={Rate} samples={SampleCount} synthClips={SynthClipCount}");
+    }
+
+    // Lazy fallback: synthesise only the roles the recordings did not cover (normally none;
+    // when Resources/Audio is missing this builds the full synth bank as before).
+    void BuildFallbacks()
+    {
+        for(int i=0;i<Guns.Length;i++)
+        {
+            if(Guns[i]==null) Guns[i]=Make("Shot "+i,GunSound(new System.Random(8100+i*37),Tone(Roster[i],i)));
+            if(GunSets[i]==null || GunSets[i].Length==0) GunSets[i]=new[]{Guns[i]};
+        }
+        bool voicesMissing=false;
+        for(int i=0;i<Voices.Length;i++) if(Voices[i]==null) voicesMissing=true;
+        if(voicesMissing)
+            for(int i=0;i<Voices.Length;i++)
+                if(Voices[i]==null) Voices[i]=Make("Voice "+i,ZombieVoice(new System.Random(4200+i*53),i));
+        if(VoiceSets==null || VoiceSets.Length==0) VoiceSets=Voices;
+        if(AttackSets==null || AttackSets.Length==0) AttackSets=Voices;
+        for(int s=0;s<Steps.Length;s++)
+        {
+            if(Steps[s]==null) Steps[s]=Make("Step "+s,StepSound(new System.Random(700+s*11),(Surface)s));
+            if(StepSets[s]==null || StepSets[s].Length==0) StepSets[s]=new[]{Steps[s]};
+        }
+        if(MagOut==null) MagOut=Make("Mag out",MagOutClip(new System.Random(31)));
+        if(MagIn==null) MagIn=Make("Mag in",MagInClip(new System.Random(47)));
+        if(Bolt==null) Bolt=Make("Bolt",BoltClip(new System.Random(59)));
+        if(ImpactStone==null) ImpactStone=Make("Impact stone",ImpactStoneClip(new System.Random(71)));
+        if(ImpactSoft==null) ImpactSoft=Make("Impact soft",ImpactSoftClip(new System.Random(83)));
+        if(HitFlesh==null) HitFlesh=Make("Meat hit",FleshClip(new System.Random(97)));
+        if(Headshot==null) Headshot=Make("Head crack",CrackClip(new System.Random(103)));
+        if(Heartbeat==null) Heartbeat=Make("Heartbeat",HeartClip(new System.Random(113)));
+        if(HurtSets==null || HurtSets.Length==0) HurtSets=new[]{Heartbeat};
+        if(Chime==null) Chime=Make("Pickup chime",ChimeClip(new System.Random(127)));
+        if(ChimeSets==null || ChimeSets.Length==0) ChimeSets=new[]{Chime};
+        if(Wind==null) Wind=Make("Wind bed",WindClip(new System.Random(139)));
+        if(Crow==null) Crow=Make("Crow",CrowClip(new System.Random(151)));
+        if(CrowSets==null || CrowSets.Length==0) CrowSets=new[]{Crow};
+        if(Dog==null) Dog=Make("Dog",DogClip(new System.Random(163)));
+        if(DogSets==null || DogSets.Length==0) DogSets=new[]{Dog};
+        if(Bell==null) Bell=Make("Church bell",BellClip(new System.Random(179)));
+        if(BellSets==null || BellSets.Length==0) BellSets=new[]{Bell};
+        if(WhizSets==null) WhizSets=new AudioClip[0];
     }
 
     // ------------------------------------------------------------------ recorded CC0 samples
-    // Real recordings are preferred wherever one exists; the synth clips built above stay
-    // as the fallback for any role without a sample (or when Resources/Audio is absent).
+    // Real recordings are preferred wherever one exists; any role left null here is filled
+    // by BuildFallbacks() with a synth clip.
     void LoadRecorded()
     {
         var manifest=Resources.Load<TextAsset>("Audio/manifest");
@@ -129,20 +156,15 @@ public sealed class SoundBank
             return clips.Count>0?clips.ToArray():null;
         }
 
-        AudioClip[] Merge(AudioClip[] recorded,params AudioClip[] fallback)
-        {
-            if(recorded==null || recorded.Length==0) return fallback;
-            return recorded;
-        }
         AudioClip First(AudioClip[] set)=>set!=null && set.Length>0?set[0]:null;
 
         // Guns, indexed like the catalogue: class -> role.
         string[] gunRoles={"gun_pistol","gun_smg","gun_shotgun","gun_rifle","gun_lmg","gun_rifle","gun_sniper"};
         for(int i=0;i<Guns.Length;i++)
         {
-            var set=Merge(Role(gunRoles[(int)Roster[i]]),Guns[i]);
+            var set=Role(gunRoles[(int)Roster[i]]);
             GunSets[i]=set;
-            if(set.Length>0 && set[0]!=null) Guns[i]=set[0];
+            if(set!=null && set.Length>0) Guns[i]=set[0];
         }
         VoiceSets=Merge(Role("zombie_voice"),Voices);
         for(int i=0;i<Voices.Length;i++) if(VoiceSets.Length>0) Voices[i]=VoiceSets[i%VoiceSets.Length];
@@ -153,31 +175,31 @@ public sealed class SoundBank
         string[] stepRoles={"step_wood","step_paving","step_grass","step_gravel"};
         for(int s=0;s<Steps.Length;s++)
         {
-            var set=Merge(Role(stepRoles[s]),Steps[s]);
+            var set=Role(stepRoles[s]);
             StepSets[s]=set;
-            if(set.Length>0 && set[0]!=null) Steps[s]=set[0];
+            if(set!=null && set.Length>0) Steps[s]=set[0];
         }
-        AudioClip Single(string role,AudioClip fallback)
+        AudioClip Single(string role)
         {
             var clips=Role(role);
-            return clips!=null && clips.Length>0?clips[0]:fallback;
+            return clips!=null && clips.Length>0?clips[0]:null;
         }
-        MagOut=Single("reload_magout",MagOut);
-        MagIn=Single("reload_magin",MagIn);
-        Bolt=Single("reload_bolt",Bolt);
-        ImpactStone=Single("impact_stone",ImpactStone);
-        ImpactSoft=Single("impact_soft",ImpactSoft);
-        HitFlesh=Single("hit_flesh",HitFlesh);
-        Headshot=Single("headshot",Headshot);
-        ChimeSets=Merge(Role("pickup_chime"),Chime);
+        MagOut=Single("reload_magout");
+        MagIn=Single("reload_magin");
+        Bolt=Single("reload_bolt");
+        ImpactStone=Single("impact_stone");
+        ImpactSoft=Single("impact_soft");
+        HitFlesh=Single("hit_flesh");
+        Headshot=Single("headshot");
+        ChimeSets=Role("pickup_chime");
         if(First(ChimeSets)!=null) Chime=First(ChimeSets);
-        CrowSets=Merge(Role("amb_crow"),Crow);
+        CrowSets=Role("amb_crow");
         if(First(CrowSets)!=null) Crow=First(CrowSets);
-        DogSets=Merge(Role("amb_dog"),Dog);
+        DogSets=Role("amb_dog");
         if(First(DogSets)!=null) Dog=First(DogSets);
-        BellSets=Merge(Role("amb_bell"),Bell);
+        BellSets=Role("amb_bell");
         if(First(BellSets)!=null) Bell=First(BellSets);
-        WhizSets=Merge(Role("bullet_whiz"),new AudioClip[0]);
+        WhizSets=Role("bullet_whiz");
         var wind=Role("amb_wind");
         if(wind!=null && wind.Length>0) Wind=wind[wind.Length-1]; // longest loop
     }
@@ -262,8 +284,9 @@ public sealed class SoundBank
     }
 
     // Peak-normalise to .92, fade the last 2 ms, upload as a 44.1 kHz mono clip.
-    static AudioClip Make(string name,float[] data)
+    AudioClip Make(string name,float[] data)
     {
+        SynthClipCount++;
         float peak=0f;
         for(int i=0;i<data.Length;i++)
         {
