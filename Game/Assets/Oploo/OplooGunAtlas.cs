@@ -157,19 +157,22 @@ internal static class OplooGunAtlas
                 float n1=Value(u*4,v*4,4,4,11),n2=Value(u*5,v*48,5,48,12),n3=Value(u*28,v*28,28,28,13);
                 float tone=.80f+.28f*n1+.14f*n2+.07f*(n3-.5f);
                 float wear=Mathf.SmoothStep(.60f,.86f,n1*.72f+n2*.28f);
-                alb=new Color(.145f*tone,.162f*tone,.192f*tone,1f);
-                alb=Color.Lerp(alb,new Color(.36f,.38f,.41f,1f),wear*.5f);
+                // Lifted out of near-black: blued steel sat at .145/.162/.192 with 95% metal, so it
+                // only showed sky reflections and read as a silhouette at night. More albedo, a
+                // little less metal and more smoothness lets the bevels and serrations catch lamps.
+                alb=new Color(.205f*tone,.225f*tone,.265f*tone,1f);
+                alb=Color.Lerp(alb,new Color(.45f,.47f,.51f,1f),wear*.5f);
                 h=.5f+.18f*n2+.10f*(n3-.5f)-.12f*wear;
-                metal=.95f;smooth=.58f+.12f*n2-.16f*wear;relief=1.3f;
+                metal=.86f;smooth=.65f+.12f*n2-.16f*wear;relief=1.3f;
                 break;
             }
             case Parked:
             {
                 float n1=Value(u*5,v*5,5,5,21),n2=Value(u*40,v*40,40,40,22),n3=Value(u*16,v*16,16,16,23);
                 float tone=.84f+.24f*n1+.14f*(n2-.5f)+.08f*(n3-.5f);
-                alb=new Color(.185f*tone,.195f*tone,.190f*tone,1f);
+                alb=new Color(.245f*tone,.255f*tone,.250f*tone,1f);
                 h=.5f+.30f*(n2-.5f)+.22f*(n3-.5f);
-                metal=.72f;smooth=.24f+.10f*n2+.05f*n1;relief=2.1f;
+                metal=.62f;smooth=.33f+.10f*n2+.05f*n1;relief=2.1f;
                 break;
             }
             case Aluminium:
@@ -252,16 +255,16 @@ internal static class OplooGunAtlas
             {
                 float n1=Value(u*5,v*5,5,5,101),n2=Value(u*46,v*46,46,46,102),n3=Value(u*12,v*12,12,12,103);
                 float tone=.86f+.22f*n1+.16f*(n2-.5f);
-                alb=new Color(.100f*tone,.106f*tone,.116f*tone,1f);
+                alb=new Color(.140f*tone,.148f*tone,.165f*tone,1f);
                 h=.5f+.36f*(n2-.5f)+.16f*(n3-.5f);
-                metal=0f;smooth=.27f+.09f*n1+.05f*n2;relief=2.3f;
+                metal=0f;smooth=.34f+.09f*n1+.05f*n2;relief=2.3f;
                 break;
             }
             case Leather:
             {
                 float n1=Value(u*3,v*3,3,3,111),n2=Value(u*24,v*24,24,24,112),n3=Value(u*9,v*9,9,9,113);
                 float tone=.74f+.34f*n1+.18f*(n2-.5f);
-                alb=new Color(.115f,.082f,.062f,1f)*tone;
+                alb=new Color(.148f,.108f,.084f,1f)*tone;
                 alb.a=1f;
                 h=.5f+.26f*(n1-.5f)+.20f*(n3-.5f)+.16f*(n2-.5f);
                 metal=0f;smooth=.30f+.12f*(1f-n2);relief=2.4f;
@@ -272,7 +275,7 @@ internal static class OplooGunAtlas
                 float n1=Value(u*4,v*4,4,4,121),n2=Value(u*9,v*9,9,9,122);
                 float weave=((px+py)&3)==0?.90f:((px&1)==0?1.02f:1f);
                 float tone=(.84f+.22f*n1+.10f*(n2-.5f))*weave;
-                alb=new Color(.105f,.130f,.180f,1f)*tone;
+                alb=new Color(.125f,.150f,.205f,1f)*tone;
                 alb.a=1f;
                 h=.5f+.18f*(weave-.96f)+.14f*(n1-.5f);
                 metal=0f;smooth=.10f+.05f*n1;relief=2.0f;
@@ -291,9 +294,9 @@ internal static class OplooGunAtlas
             case Rubber:
             {
                 float n1=Value(u*8,v*8,8,8,141),n2=Value(u*40,v*40,40,40,142);
-                alb=new Color(.055f,.055f,.060f,1f)*(.9f+.25f*n1);
+                alb=new Color(.078f,.078f,.086f,1f)*(.9f+.25f*n1);
                 h=.5f+.24f*(n2-.5f)+.10f*(n1-.5f);
-                metal=0f;smooth=.16f+.06f*n1;relief=2.2f;
+                metal=0f;smooth=.21f+.06f*n1;relief=2.2f;
                 break;
             }
             default:
