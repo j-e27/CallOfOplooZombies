@@ -35,14 +35,15 @@ public partial class VillageWalk
         Rect bounds=new(x,y,width,height);
         targets.Add((bounds,item,index));
         if(!bounds.Contains(pointer) && !(item==Item.Slider && draggingLook)) return false;
-        overlay.Panel(x,y,width,height,new Color(.87f,.32f,.063f,.47f),true);
+        overlay.Panel(x,y,width,height,new Color(.87f,.32f,.063f,.4f),true);
         Fill(x,y,4,height,Gold);
+        overlay.Frame(x,y,width,height,1,new Color(1,.82f,.52f,.5f));
         return true;
     }
     void Choice(Item item,float x,float y,float w,float h,string title,int size,Color colour,bool center=false)
     {
         bool over=Hot(item,x,y,w,h);
-        Caption(x+(center?0:10),y,w,h,title,size,over?Color.white:colour,center);
+        Caption(x+(center?0:14),y,w,h,title,size,over?Color.white:colour,center);
     }
     (Item item,int index) At(Vector2 point)
     {
@@ -141,75 +142,99 @@ public partial class VillageWalk
     void DrawPage(float w,float h)
     {
         float x=w*.5f-466,y=h*.5f-300;
-        Fill(0,0,w,h,new Color(.017f,.021f,.024f,.91f));
-        Caption(x,y,900,59,page==Page.Custom?"CUSTOM MATCH":"SETTINGS",46,Mist);
-        Caption(x+669,y+10,265,36,"OPLOO    /    LOCAL",17,Gold);
+        Fill(0,0,w,h,new Color(.017f,.021f,.024f,.93f));
+        Fill(x,y+4,4,46,Ember);
+        Caption(x+16,y,900,59,page==Page.Custom?"CUSTOM MATCH":"SETTINGS",46,Mist);
+        Caption(x+685,y+10,265,36,"OPLOO    /    LOCAL",17,Gold);
         Fill(x,y+74,932,1,new Color(.4f,.35f,.3f));
+        Fill(x,y+77,932,1,new Color(0,0,0,.45f));
         Choice(Item.Back,x,y+545,210,55,"ESC    Back",19,Gold);
         if(page==Page.Custom)
         {
             Caption(x,y+107,400,34,"ENDLESS SURVIVAL",21,Gold);
             Caption(x,y+148,415,36,"One player    /    House and garden",18,Mist);
-            Fill(x,y+209,424,62,Ink);
-            Caption(x+14,y+209,225,62,"STARTING ROUND",19,Mist);
-            Choice(Item.Previous,x+242,y+209,70,62,"<",28,Gold,true);
-            Caption(x+306,y+209,56,62,Starts[roundChoice].ToString(),25,Color.white,true);
-            Choice(Item.Next,x+356,y+209,68,62,">",28,Gold,true);
+            Fill(x,y+209,440,62,Ink);
+            Caption(x+16,y+209,190,62,"STARTING ROUND",19,Mist);
+            Choice(Item.Previous,x+210,y+209,58,62,"<",28,Gold,true);
+            Fill(x+272,y+218,76,44,new Color(.11f,.095f,.08f,.92f));
+            Caption(x+272,y+209,76,62,Starts[roundChoice].ToString(),26,Color.white,true);
+            Choice(Item.Next,x+352,y+209,58,62,">",28,Gold,true);
             Caption(x,y+282,430,33,"Left or right to change the opening round",17,Mist);
-            overlay.Panel(x,y+345,423,62,new Color(.66f,.156f,.06f),true);
-            Choice(Item.Start,x,y+345,423,62,"ENTER    START MATCH",23,Color.white);
-            Fill(x+482,y+106,450,318,Ink);
-            overlay.Photo(map.aerial,x+488,y+112,438,250);
-            Caption(x+498,y+367,403,48,"HOUSE    /    GROTESTRAAT",19,Mist);
-            Caption(x+488,y+430,450,30,"PDOK 2026    /    North up",15,Gold);
-            Caption(x,y+481,880,37,"Start with full health and the starting sidearm. Retry keeps your chosen round.",18,Mist);
+            overlay.Panel(x,y+345,440,62,new Color(.66f,.156f,.06f),true);
+            Fill(x,y+345,4,62,Gold);
+            Choice(Item.Start,x,y+345,440,62,"ENTER    START MATCH",23,Color.white);
+            Fill(x+464,y+106,468,338,Ink);
+            overlay.Photo(map.aerial,x+472,y+112,452,254);
+            Caption(x+478,y+374,440,44,"HOUSE    /    GROTESTRAAT",19,Mist);
+            Fill(x+472,y+422,452,1,new Color(.4f,.35f,.3f));
+            Caption(x+472,y+428,452,28,"PDOK 2026    /    North up",15,Gold);
+            Caption(x,y+481,900,37,"Start with full health and the starting sidearm. Retry keeps your chosen round.",18,Mist);
             return;
         }
         for(int i=0;i<Tabs.Length;i++)
         {
             float width=932f/Tabs.Length, a=x+width*i;
-            if(tab==i) Fill(a,y+149,width-2,3,Gold);
+            if(tab==i) Fill(a,y+150,width-2,4,Gold);
             Choice((Item)((int)Item.Tab0+i),a,y+92,width,57,Tabs[i],19,tab==i?Gold:Mist,true);
         }
+        Fill(x,y+157,932,1,new Color(.34f,.3f,.26f,.55f));
         if(tab==0)
         {
-            Caption(x+26,y+176,400,64,"Mouse sensitivity",23,Mist);
-            Hot(Item.Slider,x+TrackStart-12,y+180,TrackWidth+24,56);
+            Fill(x,y+176,932,84,Ink);
+            Caption(x+24,y+176,400,84,"Mouse sensitivity",23,Mist);
+            Hot(Item.Slider,x+TrackStart-14,y+190,TrackWidth+28,56);
             float filled=TrackWidth*Mathf.InverseLerp(2,30,sensitivity);
-            Fill(x+TrackStart,y+205,TrackWidth,6,new Color(.34f,.31f,.28f));
-            Fill(x+TrackStart,y+205,filled,6,Gold);
-            Fill(x+TrackStart+filled-7,y+193,14,30,draggingLook?Color.white:Gold);
-            Caption(x+791,y+176,106,64,sensitivity.ToString(),25,Color.white,true);
-            Caption(x+26,y+246,880,45,"Drag the slider or use Up / Down to adjust both axes.",18,Mist);
-            Choice(Item.Reset,x+674,y+545,259,55,"R    Reset look",19,Gold,true);
+            Fill(x+TrackStart,y+222,TrackWidth,7,new Color(.34f,.31f,.28f));
+            Fill(x+TrackStart,y+224,TrackWidth,3,new Color(.13f,.115f,.1f));
+            Fill(x+TrackStart,y+222,filled,7,Gold);
+            Fill(x+TrackStart+filled-8,y+207,16,37,draggingLook?Color.white:Gold);
+            Fill(x+791,y+190,106,56,new Color(.09f,.075f,.06f,.94f));
+            overlay.Frame(x+791,y+190,106,56,1,new Color(1,.69f,.32f,.3f));
+            Caption(x+791,y+190,106,56,sensitivity.ToString(),27,Color.white,true);
+            Caption(x+24,y+276,880,40,"Drag the slider or use Up / Down to adjust both axes.",18,Mist);
+            Choice(Item.Reset,x+646,y+545,286,55,"R    Reset look",19,Gold,true);
         }
         else if(tab==4)
         {
-            Fill(x,y+176,932,64,Ink);
-            bool over=Hot(Item.Fullscreen,x,y+176,932,64);
-            Caption(x+24,y+176,420,64,"Window mode",23,over?Color.white:Mist);
-            Caption(x+534,y+176,368,64,Screen.fullScreen?"Borderless fullscreen":"Windowed",20,Gold,true);
-            Caption(x+24,y+246,880,45,"Click the row or press F11 to switch modes.",18,Mist);
+            Fill(x,y+176,932,84,Ink);
+            bool over=Hot(Item.Fullscreen,x,y+176,932,84);
+            Caption(x+24,y+176,420,84,"Window mode",23,over?Color.white:Mist);
+            Fill(x+618,y+194,240,48,new Color(.09f,.075f,.06f,.94f));
+            overlay.Frame(x+618,y+194,240,48,1,new Color(1,.69f,.32f,.3f));
+            Caption(x+618,y+194,240,48,Screen.fullScreen?"Borderless fullscreen":"Windowed",19,Gold,true);
+            Caption(x+24,y+276,880,40,"Click the row or press F11 to switch modes.",18,Mist);
         }
         else
         {
+            float spacing=tab==2?42:54, height=tab==2?40:52;
+            float chipY=(height-32)*.5f;
             for(int i=First[tab];i<Last[tab];i++)
             {
-                float row=y+157+(i-First[tab])*(tab==2?40:55);
-                float height=tab==2?39:54;
+                float row=y+157+(i-First[tab])*spacing;
                 if((i-First[tab])%2==0) Fill(x,row,932,height,Ink);
                 bool over=Hot(Item.Binding,x,row,932,height,i);
-                if(listening==i) Fill(x,row,932,height,new Color(.51f,.17f,.035f,.88f));
-                Caption(x+24,row,460,height,Names[i],21,over?Color.white:Mist);
-                Caption(x+534,row,368,height,listening==i?"Press a key or mouse button":KeyName((Bind)i),20,Gold,true);
+                bool active=listening==i;
+                if(active) Fill(x,row,932,height,new Color(.51f,.17f,.035f,.88f));
+                Caption(x+24,row,460,height,Names[i],21,over||active?Color.white:Mist);
+                if(active)
+                {
+                    Fill(x+603,row+chipY,230,32,new Color(.66f,.24f,.06f,.92f));
+                    Caption(x+603,row+chipY,230,32,"Press a key or mouse button",17,Color.white,true);
+                }
+                else
+                {
+                    Fill(x+603,row+chipY,230,32,new Color(.1f,.085f,.07f,.86f));
+                    overlay.Frame(x+603,row+chipY,230,32,1,new Color(1,.69f,.32f,over?.6f:.24f));
+                    Caption(x+603,row+chipY,230,32,KeyName((Bind)i),19,Gold,true);
+                }
             }
-            if(tab==3) Caption(x+24,y+350,900,44,"Fixed   /   Esc  Pause     Tab  Menu     F10  Quit",17,Mist);
-            if(tab==2) Caption(x+24,y+439,900,29,"Mouse wheel   Swap weapon       R   Retry after defeat",17,Mist);
-            string hint=listening>=0?"Esc cancels binding": "Click an action to change its key or mouse button.";
-            Caption(x+24,y+468,895,32,hint,18,Mist);
-            Caption(x+24,y+501,895,32,notice,17,Gold);
-            Choice(Item.Reset,x+644,y+545,288,55,"R    Reset all bindings",18,Gold,true);
+            if(tab==3) Caption(x+24,y+453,900,26,"Fixed   /   Esc  Pause     Tab  Menu     F10  Quit",16,Mist);
+            if(tab==2) Caption(x+24,y+453,900,24,"Mouse wheel   Swap weapon       R   Retry after defeat",15,Mist);
+            string hint=listening>=0?"Esc cancels binding":"Click an action to change its key or mouse button.";
+            Caption(x+24,y+480,895,28,hint,18,Mist);
+            Caption(x+24,y+508,895,26,notice,16,Gold);
+            Choice(Item.Reset,x+646,y+545,286,55,"R    Reset all bindings",18,Gold,true);
         }
-        Caption(x+235,y+545,420,55,"Left / right    Change tab",17,Mist,true);
+        Caption(x+235,y+545,405,55,"Left / right    Change tab",17,Mist,true);
     }
 }
