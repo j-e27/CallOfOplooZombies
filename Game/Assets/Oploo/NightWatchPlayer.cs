@@ -549,10 +549,12 @@ public partial class VillageWalk
         var street=transform.position;
         Switch(Mode.Survive);
         transform.rotation=Quaternion.identity;
-        for(int i=0;i<400 && transform.position.x<39.47f;i++) Walk(Vector3.right,true,TickTime);
+        for(int i=0;i<500 && transform.position.x<39.47f;i++) Walk(Vector3.right,false,TickTime);
+        bool gardenPass=transform.position.x>28f;
+        Debug.Log($"Garden doorway walk passed={gardenPass} end={transform.position}");
         for(int i=0;i<210;i++) Walk(Vector3.back,false,TickTime);
         var gate=transform.position;
-        bool ok=custom && saveOk && street.x>9.43f && street.x<9.98f && gate.z> -27.48f && gate.z< -26.9f;
+        bool ok=gardenPass && custom && saveOk && street.x>9.43f && street.x<9.98f && gate.z> -27.48f && gate.z< -26.9f;
         Debug.Log($"Survival boundaries street={street} gate={gate} passed={ok}");
         Switch(Mode.Survive);
         watch.Reset(5);

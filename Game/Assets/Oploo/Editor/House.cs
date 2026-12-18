@@ -220,7 +220,7 @@ public static partial class OplooBuild
         Yard("Hedge",36.4f,.95f,-13.25f,18,1.9f,.44f);
         Yard("Hedge",45.5f,.8f,-16.52f,.5f,1.6f,6.95f);
         Yard("Hedge",28.82f,1.08f,-27.53f,19.08f,2.16f,.52f);
-        // Leaf cards break up the trimmed hedge cores.
+        // Leaf detail along the trimmed hedge tops.
         HedgeBox(new Vector3(36.4f,.95f,-13.25f),18f,1.9f,.44f,11);
         HedgeBox(new Vector3(45.5f,.8f,-16.52f),.5f,1.6f,6.95f,12);
         HedgeBox(new Vector3(28.82f,1.08f,-27.53f),19.08f,2.16f,.52f,13);
@@ -441,8 +441,12 @@ public static partial class OplooBuild
             Skirt(new(seg.x,0,-22.105f),new(seg.y,0,-22.105f),Z);
             Wainscot(new(seg.x,0,-22.105f),new(seg.y,0,-22.105f),Z,.68f);
         }
-        Skirt(new(27.22f,0,-22.105f),new(27.22f,0,-13.775f),-X);
-        Wainscot(new(27.22f,0,-22.105f),new(27.22f,0,-13.775f),-X,.80f);
+        // End the kitchen trim at both jambs of the garden doorway.
+        foreach(var seg in new[]{new Vector2(-22.105f,-19.75f),new Vector2(-17.25f,-13.775f)})
+        {
+            Skirt(new(27.22f,0,seg.x),new(27.22f,0,seg.y),-X);
+            Wainscot(new(27.22f,0,seg.x),new(27.22f,0,seg.y),-X,.80f);
+        }
 
         // --- painted architraves around the two openings -----------------------
         // Front door, living-room side (opening z -19.44..-18.1, head 2.64). Deeper than the

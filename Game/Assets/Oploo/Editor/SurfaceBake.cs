@@ -433,7 +433,8 @@ public static partial class OplooBuild
         // (tints solved against grass_ground's mean so core and card albedo match) and a matte
         // sheen so they don't glint like wet leaves next to the cards' low specular.
         Apply("grass_ground",.8f,.72f,.42f,"Grass/b2d994");
-        Apply("grass_ground",.8f,.72f,.14f,"Leaf/97e97b","Hedge/78cf7e");
+        Apply("grass_ground",.8f,.72f,.14f,"Leaf/97e97b");
+        Apply("grass_ground",1.3f,.23f,.10f,"Hedge/8aa772");
 
         // T1.2 new CC0 sets (tools/fetch_surfaces.py).
         // Render/Plaster: calm albedo so the peeled patches read as worn plaster, not camouflage.
