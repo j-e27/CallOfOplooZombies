@@ -152,6 +152,13 @@ public sealed class HousePaths
         return Centre(goal);
     }
 
+    // Overlap test for the walker capsule at a point. A capsule cast ignores every
+    // collider it already overlaps, so a body that grazes a thin wall would keep
+    // casting "clear" and walk straight through; destination points are therefore
+    // overlap-tested as well.
+    public static bool WalkerClear(Vector3 p,float radius=.29f)=>
+        !Physics.CheckCapsule(p+Vector3.up*.39f,p+Vector3.up*1.39f,radius,1);
+
     public bool CanPass(Vector3 a,Vector3 b)
     {
         var d=b-a;
@@ -167,6 +174,11 @@ public sealed class HousePaths
             float x=a.x+d.x*(-37.4f-a.z)/d.z;
             if(x<-.65f || x>2.65f) return false;
         }
-        return d.sqrMagnitude<.001f || !Physics.CapsuleCast(a+Vector3.up*.39f,a+Vector3.up*1.39f,.3f,d.normalized,d.magnitude,1);
+        // Ground walkers are overlap-tested against thin colliders; stair walkers
+        // (y > .09, outside the path grid) keep the plain sweep because a capsule
+        // resting on a tread legitimately overlaps the next step.
+        if(a.y<=.09f && b.y<=.09f && Mathf.Abs(d.y)<.005f && !WalkerClear(b)) return false;
+        if(d.sqrMagnitude<.001f) return true;
+        return !Physics.CapsuleCast(a+Vector3.up*.39f,a+Vector3.up*1.39f,.3f,d.normalized,d.magnitude,1);
     }
 }

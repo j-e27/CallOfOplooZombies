@@ -115,7 +115,7 @@ public sealed partial class NightWatch
             step=CrowdSlide(step,player);
             if(step!=pos && !CrowdStepBlocked(enemy,step) && paths.CanPass(pos,step)) return step;
         }
-        else if(!CrowdStepBlocked(enemy,step)) return step;
+        else if(!CrowdStepBlocked(enemy,step) && paths.CanPass(pos,step)) return step;
         // Something is in the way: try a small turn either way, nearest angle first. The
         // first side alternates by slot so two walkers behind the same body split up.
         int side=(enemy.slot&1)==0?1:-1;
