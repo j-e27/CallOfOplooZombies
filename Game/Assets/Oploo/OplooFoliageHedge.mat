@@ -37,6 +37,6 @@ Material:
     - _WindSpeed: 0.7
     - _WindStrength: 0.034
     m_Colors:
-    - _BaseColor: {r: 0.7607843, g: 0.7882353, b: 0.6745098, a: 1}
+    - _BaseColor: {r: 0.5058824, g: 0.5372549, b: 0.45490196, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

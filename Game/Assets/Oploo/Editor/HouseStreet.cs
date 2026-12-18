@@ -137,7 +137,7 @@ public static partial class OplooBuild
         {
             float x=9.19f+i*.408f;
             var p=new Vector3(x,1.88f+.05f*Mathf.Sin(3*x),x<19.35f?-28.69f:-27.53f);
-            Crown(p,.302f,"Hedge");
+            // Keep the clipped hedge silhouette free of repeated spherical caps.
             if(i%2==0) CrownCards("OplooFoliageHedge",p,.32f,i*23+9,1,1);
         }
 

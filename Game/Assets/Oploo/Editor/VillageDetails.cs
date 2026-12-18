@@ -31,7 +31,7 @@ public static partial class OplooBuild
         // instead of glowing bright green; low translucency keeps the backlight in check.
         // SurfaceBake solves the core tints (Leaf 97e97b, Hedge 78cf7e) against these same cards.
         {"OplooFoliage",      new FoliageSpec{tile=0,tint="aeb698",wind=.075f,speed=.55f,ramp=9f,  translucency=.28f,spec=.06f,cutoff=.36f}},
-        {"OplooFoliageHedge", new FoliageSpec{tile=1,tint="c2c9ac",wind=.034f,speed=.7f, ramp=2.4f,translucency=.16f,spec=.03f,cutoff=.40f}},
+        {"OplooFoliageHedge", new FoliageSpec{tile=1,tint="818974",wind=.034f,speed=.7f, ramp=2.4f,translucency=.16f,spec=.03f,cutoff=.40f}},
         {"OplooFoliageGrass", new FoliageSpec{tile=2,tint="a8b294",wind=.03f, speed=1.15f,ramp=.65f,translucency=.14f,spec=.02f,cutoff=.36f}},
         {"OplooFlowersIvory", new FoliageSpec{tile=3,tint="ddd6c2",wind=.022f,speed=1f,  ramp=.8f, translucency=.16f,spec=.02f,cutoff=.3f}},
         {"OplooFlowersAmber", new FoliageSpec{tile=3,tint="dcb052",wind=.022f,speed=1f,  ramp=.8f, translucency=.16f,spec=.02f,cutoff=.3f}},
@@ -285,56 +285,22 @@ public static partial class OplooBuild
         }
     }
 
-    // Row of upright cards along a line (hedge faces, grass strips).
-    static void CardRow(string mat,Vector3 a,Vector3 b,float y0,float y1,Vector3 facing,float size,int count,int tile,int seed)
-    {
-        var rng=new System.Random(seed*3571+7);
-        for(int i=0;i<count;i++)
-        {
-            float t=count==1?.5f:Mathf.Clamp01((i+.5f)/count+(((float)rng.NextDouble()-.5f)*.4f/count));
-            var p=Vector3.LerpUnclamped(a,b,t);
-            p.y=Mathf.Lerp(y0,y1,(float)rng.NextDouble());
-            p+=facing*((float)rng.NextDouble()-.5f)*.2f;
-            var q=Quaternion.Euler(0,(float)rng.NextDouble()*360f,((float)rng.NextDouble()-.5f)*18f);
-            float s=size*(.75f+.5f*(float)rng.NextDouble());
-            LeafCard(mat,p,q*Vector3.right*(s*.5f),q*Vector3.up*(s*.5f),tile,(facing+up*.5f).normalized);
-        }
-    }
-
-    // Box-ish hedge core + leaf cards on the top and exposed faces.
+    // Keep leaf detail on the silhouette. Vertical cards cast isolated dark patches on the clipped faces.
     static void HedgeBox(Vector3 c,float sx,float sy,float sz,int seed)
     {
         var rng=new System.Random(seed*601+3);
-        float top=c.y+sy*.5f, bot=c.y-sy*.5f;
+        float top=c.y+sy*.5f;
         int n=Mathf.Max(2,Mathf.RoundToInt(Mathf.Max(sx,sz)/.27f));
         for(int i=0;i<n;i++)
         {
             float s=.32f+.2f*(float)rng.NextDouble();
             float along=((i+.5f)/n-.5f)+((float)rng.NextDouble()-.5f)*.3f/n;
             Vector3 p=sx>=sz
-                ? new Vector3(c.x+along*sx+((float)rng.NextDouble()-.5f)*.2f, top+.08f, c.z+((float)rng.NextDouble()-.5f)*sz*.55f)
-                : new Vector3(c.x+((float)rng.NextDouble()-.5f)*sx*.55f, top+.08f, c.z+along*sz+((float)rng.NextDouble()-.5f)*.2f);
+                ? new Vector3(c.x+along*sx+((float)rng.NextDouble()-.5f)*.2f, top+.015f, c.z+((float)rng.NextDouble()-.5f)*sz*.55f)
+                : new Vector3(c.x+((float)rng.NextDouble()-.5f)*sx*.55f, top+.015f, c.z+along*sz+((float)rng.NextDouble()-.5f)*.2f);
             var q=Quaternion.Euler(58f+(float)rng.NextDouble()*55f,(float)rng.NextDouble()*360f,0f);
             var normal=(up+new Vector3(((float)rng.NextDouble()-.5f)*.6f,0,((float)rng.NextDouble()-.5f)*.6f)).normalized;
             LeafCard("OplooFoliageHedge",p,q*Vector3.right*(s*.5f),q*Vector3.up*(s*.5f),1,normal);
-        }
-        if(sx>=sz)
-        {
-            foreach(float side in new[]{-1f,1f})
-                CardRow("OplooFoliageHedge",new Vector3(c.x-sx*.5f,0,c.z+side*sz*.5f),new Vector3(c.x+sx*.5f,0,c.z+side*sz*.5f),
-                    bot+.18f,top,Vector3.forward*side,.44f,Mathf.Max(2,Mathf.RoundToInt(sx/.3f)),1,seed*17+1);
-            foreach(float side in new[]{-1f,1f})
-                CardRow("OplooFoliageHedge",new Vector3(c.x+side*sx*.5f,0,c.z-sz*.5f),new Vector3(c.x+side*sx*.5f,0,c.z+sz*.5f),
-                    bot+.18f,top,Vector3.right*side,.44f,Mathf.Max(1,Mathf.RoundToInt(sz/.32f)),1,seed*17+2);
-        }
-        else
-        {
-            foreach(float side in new[]{-1f,1f})
-                CardRow("OplooFoliageHedge",new Vector3(c.x+side*sx*.5f,0,c.z-sz*.5f),new Vector3(c.x+side*sx*.5f,0,c.z+sz*.5f),
-                    bot+.18f,top,Vector3.right*side,.44f,Mathf.Max(2,Mathf.RoundToInt(sz/.3f)),1,seed*17+3);
-            foreach(float side in new[]{-1f,1f})
-                CardRow("OplooFoliageHedge",new Vector3(c.x-sx*.5f,0,c.z+side*sz*.5f),new Vector3(c.x+sx*.5f,0,c.z+side*sz*.5f),
-                    bot+.18f,top,Vector3.forward*side,.44f,Mathf.Max(1,Mathf.RoundToInt(sx/.32f)),1,seed*17+4);
         }
     }
 
