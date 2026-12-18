@@ -40,7 +40,9 @@ internal sealed class Grade
         adjust.saturation.Override(-8);
         split=profile.Add<ShadowsMidtonesHighlights>(true);
         bloom=profile.Add<Bloom>(true);
-        bloom.scatter.Override(.58f);
+        // Bloom is kept low and above 1.0: the muzzle-flash cards and lamp bulbs are far brighter
+        // than the scene and the old .35 @ 1.0 night setting blew the flash into a solid white star.
+        bloom.scatter.Override(.46f);
         bloom.highQualityFiltering.Override(true);
         vignette=profile.Add<Vignette>(true);
         grain=profile.Add<FilmGrain>(true);
@@ -64,9 +66,9 @@ internal sealed class Grade
         adjust.colorFilter.Override(Color.Lerp(new Color(1f,.985f,.955f),new Color(.94f,.98f,1.04f),d));
         split.shadows.Override(Vector4.Lerp(new Vector4(.93f,.98f,1.09f,0),new Vector4(.84f,.97f,1.14f,0),d));
         split.midtones.Override(Vector4.Lerp(new Vector4(1f,1f,1f,0),new Vector4(1f,.995f,.99f,0),d));
-        split.highlights.Override(Vector4.Lerp(new Vector4(1.07f,1.01f,.92f,0),new Vector4(1.12f,1.02f,.88f,0),d));
-        bloom.intensity.Override(Mathf.Lerp(.08f,.35f,d));
-        bloom.threshold.Override(Mathf.Lerp(1.15f,1.0f,d));
+        split.highlights.Override(Vector4.Lerp(new Vector4(1.06f,1.01f,.94f,0),new Vector4(1.07f,1.01f,.92f,0),d));
+        bloom.intensity.Override(Mathf.Lerp(.05f,.16f,d));
+        bloom.threshold.Override(Mathf.Lerp(1.22f,1.18f,d));
         vignette.intensity.Override(Mathf.Lerp(.12f,.28f,d));
         vignette.smoothness.Override(Mathf.Lerp(.34f,.44f,d));
         grain.intensity.Override(Mathf.Lerp(.06f,.11f,d));
