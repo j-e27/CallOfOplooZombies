@@ -157,6 +157,8 @@ public sealed partial class WatchView
         windGain=1f;
         audioAt=actor.position;
         if(ambience!=null) ambience.Stop();
+        if(sound!=null) sound.Stop();
+        if(nearby!=null) foreach(var voice in nearby) if(voice!=null) voice.Stop();
         if(flat!=null) for(int i=0;i<flat.Length;i++) if(flat[i]!=null) flat[i].Stop();
         indoors=false;
         if(reverb!=null) reverb.reverbPreset=AudioReverbPreset.Alley;

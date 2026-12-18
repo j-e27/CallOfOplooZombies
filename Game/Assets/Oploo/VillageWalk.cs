@@ -318,12 +318,12 @@ public partial class VillageWalk : MonoBehaviour
     public void Walk(Vector3 input, bool sprint, float dt)
     {
         watchView?.SetMoving(input.magnitude, sprint && input.sqrMagnitude>.01f && (mode==Mode.Survive || mode==Mode.Walk));
-        // BO2: while aiming (AimBlend > .5) the horizontal speed is the walk speed
+        // BO2: while aiming the horizontal speed is the walk speed
         // scaled by the weapon class's ADS multiplier and sprint is dropped. Calls with
         // no aim (AimBlend 0, all scripted movement steps) keep the 3.6 / 7 / 8.4 m/s speeds.
-        bool aiming=mode==Mode.Survive && watch!=null && AimBlend>.5f;
+        bool aiming=mode==Mode.Survive && watch!=null && AimBlend>0 && !sprint;
         float speed=sprint ? (mode==Mode.Survive && watch.Has(0)?8.4f:7) : 3.6f;
-        if(aiming) speed=3.6f*watch.Current.AimMove;
+        if(aiming) speed*=Mathf.Lerp(1f,watch.Current.AimMove,AimBlend);
         var step = transform.TransformDirection(input.normalized) * (speed*dt);
         Move(step,input.magnitude,dt);
     }

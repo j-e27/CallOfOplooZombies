@@ -24,7 +24,8 @@ internal sealed class Grade
     // shadow atlas slices (6 cube faces per shadowed point light).
     const int PoolSize=2;
     readonly Light[] active=new Light[PoolSize];
-    int activeCount;
+    readonly Light[] best=new Light[PoolSize];
+    readonly float[] bestSq=new float[PoolSize];
 
     public Grade(Transform owner)
     {
@@ -91,20 +92,19 @@ internal sealed class Grade
         timer=.25f;
         if(lamps==null)
         {
-            var all=Object.FindObjectsByType<Light>(FindObjectsSortMode.None);
+            var all=Object.FindObjectsByType<Light>();
             var list=new List<Light>(all.Length);
             foreach(var l in all)
                 if(l.type==LightType.Point || l.type==LightType.Spot) list.Add(l);
             lamps=list.ToArray();
         }
         // Pick the two nearest lit lamps. Reset everyone else first so no stale shadow maps remain.
-        var best=new Light[PoolSize];
-        var bestSq=new float[PoolSize];
+        System.Array.Clear(best,0,best.Length);
         for(int i=0;i<PoolSize;i++) bestSq[i]=float.MaxValue;
         var from=view.position;
         foreach(var l in lamps)
         {
-            if(!l.isActiveAndEnabled || l.intensity<.15f) continue;
+            if(l==null || !l.isActiveAndEnabled || l.intensity<.15f) continue;
             float sq=(l.transform.position-from).sqrMagnitude-400f*l.range;
             if(sq>=bestSq[PoolSize-1]) continue;
             int at=PoolSize-1;
@@ -113,16 +113,10 @@ internal sealed class Grade
         }
         for(int i=0;i<PoolSize;i++)
         {
-            if(active[i]!=null) SetShadow(active[i],false);
-            active[i]=null;
+            if(active[i]!=null && System.Array.IndexOf(best,active[i])<0) SetShadow(active[i],false);
+            if(best[i]!=null && System.Array.IndexOf(active,best[i])<0) SetShadow(best[i],true);
         }
-        activeCount=0;
-        for(int i=0;i<PoolSize;i++)
-        {
-            if(best[i]==null) continue;
-            SetShadow(best[i],true);
-            active[activeCount++]=best[i];
-        }
+        System.Array.Copy(best,active,PoolSize);
     }
 
     static void SetShadow(Light l,bool on)
