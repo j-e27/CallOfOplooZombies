@@ -21,6 +21,8 @@ public sealed partial class NightWatch
         public readonly bool Repeat;
         public readonly Shot Base,Upgraded;
         public float LookScale(float blend)=>Mathf.Lerp(1,AimScale,blend);
+        // BO2 ADS move speed for this weapon's class (see AimMoveScale).
+        public float AimMove{get{int i=System.Array.IndexOf(Catalogue,this);return AimMoveScale[i<0?0:i];}}
         public Gear(string key,string name,string packed,int size,int packedSize,float interval,float packedInterval,
             bool repeat,int price,float aimScale,Shot baseShot,Shot upgraded)
         {
@@ -61,6 +63,11 @@ public sealed partial class NightWatch
         new("reiger","DSR-50 SNIPER","DSR-50 MASTER",5,8,1.05f,.95f,false,0,.32f,
             new Shot(800,200,1,8),new Shot(1000,400,1,9))
     };
+    // BO2 ADS move-speed multiplier per class, indexed like Catalogue (additive):
+    // op12 pistol 1.0, spark SMG .80, cinder shotgun .80, vespers rifle .70,
+    // eclipse LMG .60, k12 pistol 1.0, wolf pistol 1.0, duin SMG .80,
+    // brak rifle .70, peel rifle .70, donder shotgun .80, reiger sniper .45.
+    public static readonly float[] AimMoveScale={1.0f,.80f,.80f,.70f,.60f,1.0f,1.0f,.80f,.70f,.70f,.80f,.45f};
     public Gear Current {get;private set;}
     public Gear Spare {get;private set;}
     public Gear Offer {get;private set;}
@@ -209,6 +216,15 @@ public sealed partial class NightWatch
 
     internal bool VerifyGear(System.Action<Vector3,float,string> shot)
     {
+        // ADS move-speed table: one multiplier per catalogue entry, in catalogue order.
+        bool ads=AimMoveScale.Length==Catalogue.Length &&
+            Catalogue[0].AimMove==1f && Catalogue[1].AimMove==.80f && Catalogue[2].AimMove==.80f &&
+            Catalogue[3].AimMove==.70f && Catalogue[4].AimMove==.60f && Catalogue[5].AimMove==1f &&
+            Catalogue[6].AimMove==1f && Catalogue[7].AimMove==.80f && Catalogue[8].AimMove==.70f &&
+            Catalogue[9].AimMove==.70f && Catalogue[10].AimMove==.80f && Catalogue[11].AimMove==.45f;
+        var scaleList=new System.Text.StringBuilder();
+        foreach(var gun in Catalogue) scaleList.Append(gun.Key).Append('=').Append(gun.AimMove).Append(' ');
+        Debug.Log($"ADS move scales={ads} {scaleList}");
         Reset();
         Vector3 home=new(17,.08f,-22.9f),garden=new(35.6f,.08f,-18.4f),yard=new(72.25f,.08f,43);
         bool UseAt(Site site,Vector3 p)=>Use(site,p,(Sites[(int)site]-p-Vector3.up*1.52f).normalized,false);
@@ -245,7 +261,7 @@ public sealed partial class NightWatch
         bool expired=OfferTime==0 && Current==before;
         Debug.Log($"Mill wall={west} choir wall={east} grave box={box} expired={expired}");
         Reset();
-        return ok && west && east && box && expired && Current==Catalogue[0] && Spare==null && OfferTime==0;
+        return ok && ads && west && east && box && expired && Current==Catalogue[0] && Spare==null && OfferTime==0;
     }
 
     // Why a machine could not be reached: each ring sample, what it answered instead,
