@@ -90,6 +90,7 @@ public sealed class SoundBank
                 if(Voices[i]==null) Voices[i]=Make("Voice "+i,ZombieVoice(new System.Random(4200+i*53),i));
         if(VoiceSets==null || VoiceSets.Length==0) VoiceSets=Voices;
         if(AttackSets==null || AttackSets.Length==0) AttackSets=Voices;
+        if(ZombieHurtSets==null || ZombieHurtSets.Length==0) ZombieHurtSets=AttackSets;
         for(int s=0;s<Steps.Length;s++)
         {
             if(Steps[s]==null) Steps[s]=Make("Step "+s,StepSound(new System.Random(700+s*11),(Surface)s));
@@ -166,11 +167,11 @@ public sealed class SoundBank
             GunSets[i]=set;
             if(set!=null && set.Length>0) Guns[i]=set[0];
         }
-        VoiceSets=Merge(Role("zombie_voice"),Voices);
-        for(int i=0;i<Voices.Length;i++) if(VoiceSets.Length>0) Voices[i]=VoiceSets[i%VoiceSets.Length];
-        AttackSets=Merge(Role("zombie_attack"),Voices);
-        ZombieHurtSets=Merge(Role("zombie_hurt"),AttackSets);
-        HurtSets=Merge(Role("hurt_grunt"),Heartbeat);
+        VoiceSets=Role("zombie_voice");
+        for(int i=0;i<Voices.Length;i++) if(VoiceSets!=null && VoiceSets.Length>0) Voices[i]=VoiceSets[i%VoiceSets.Length];
+        AttackSets=Role("zombie_attack");
+        ZombieHurtSets=Role("zombie_hurt");
+        HurtSets=Role("hurt_grunt");
         if(First(HurtSets)!=null) Heartbeat=First(HurtSets);
         string[] stepRoles={"step_wood","step_paving","step_grass","step_gravel"};
         for(int s=0;s<Steps.Length;s++)
