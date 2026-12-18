@@ -47,8 +47,12 @@ public sealed class SoundBank
     // Each *Sets array holds the recording variants for a role; the single clips above
     // are the first variant (or the synth clip when no recording exists).
     public AudioClip[][] GunSets=new AudioClip[12][];
-    public AudioClip[] VoiceSets,HurtSets,AttackSets,ChimeSets,CrowSets,DogSets,BellSets,WhizSets;
+    public AudioClip[] VoiceSets,HurtSets,ZombieHurtSets,AttackSets,ChimeSets,CrowSets,DogSets,BellSets,WhizSets;
     public AudioClip[][] StepSets=new AudioClip[4][];
+    // Per-weapon shot trim (multiplier on WatchView.Audio.GunLevel) and pitch, indexed like
+    // the frozen catalogue/Roster table: pistols crisp, shotguns/sniper heavy.
+    public static readonly float[] GunGain={1.00f,.86f,1.32f,1.12f,1.14f,1.04f,1.28f,.88f,1.16f,1.08f,1.38f,1.44f};
+    public static readonly float[] GunPitch={.98f,1.04f,.94f,1.00f,.97f,1.03f,.95f,1.05f,1.01f,.99f,.92f,.90f};
     public int SampleCount;
     public readonly double SynthMs;
     public const int ClipCount=12+4+4+9+4;
@@ -143,6 +147,7 @@ public sealed class SoundBank
         VoiceSets=Merge(Role("zombie_voice"),Voices);
         for(int i=0;i<Voices.Length;i++) if(VoiceSets.Length>0) Voices[i]=VoiceSets[i%VoiceSets.Length];
         AttackSets=Merge(Role("zombie_attack"),Voices);
+        ZombieHurtSets=Merge(Role("zombie_hurt"),AttackSets);
         HurtSets=Merge(Role("hurt_grunt"),Heartbeat);
         if(First(HurtSets)!=null) Heartbeat=First(HurtSets);
         string[] stepRoles={"step_wood","step_paving","step_grass","step_gravel"};
@@ -245,7 +250,7 @@ public sealed class SoundBank
         public float Band(float x)=>Band(x,out _,out _);
     }
 
-    static float Thump(float t,float hz,float decay)=>SinT(t*hz-Mathf.Floor(t*hz))*Mathf.Exp(-t/decay);
+
 
     // Rational tanh: saturates at +-1, no Math.Exp/Tanh in the inner loops.
     static float Clip(float x)
@@ -512,10 +517,10 @@ public sealed class SoundBank
         float gLow,gPat,gTop,gGrain=0f,gClick=0f;
         switch(surface)
         {
-            case Surface.Wood:   gLow=1.0f;  gPat=.80f;  gTop=2.20f;  gClick=.55f; break;   // hollow knock
-            case Surface.Paving: gLow=.75f;  gPat=1.00f; gTop=3.50f;  gClick=.55f; break;   // hard tick
-            case Surface.Grass:  gLow=2.60f; gPat=.35f;  gTop=0f;     gGrain=.24f; break;   // soft rustle
-            default:             gLow=3.60f; gPat=.45f;  gTop=0f;     gGrain=.45f; break;   // gravel crunch
+            case Surface.Wood:   gLow=1.0f;  gPat=.90f;  gTop=2.40f;  gClick=.60f; break;   // hollow knock
+            case Surface.Paving: gLow=.35f;  gPat=1.20f; gTop=4.00f;  gClick=.70f; break;   // hard tick
+            case Surface.Grass:  gLow=1.20f; gPat=.60f;  gTop=0f;     gGrain=.30f; break;   // soft rustle
+            default:             gLow=1.80f; gPat=.70f;  gTop=0f;     gGrain=.55f; break;   // gravel crunch
         }
         // Grain bursts for grass / gravel: many tiny high-frequency ticks, not a swish.
         if(surface==Surface.Grass || surface==Surface.Gravel)
@@ -582,6 +587,8 @@ public sealed class SoundBank
         uint seed=(uint)rng.Next()|1u;
         var slide=new Svf();
         slide.Set(G(1700f),2.2f);
+        var clackBand=new Svf();
+        clackBand.Set(G(230f),1.3f);
         float lp=0;
         float clickEnv=1f,clickStep=Decay(.0022f);
         for(int i=0;i<n;i++)
@@ -593,7 +600,7 @@ public sealed class SoundBank
             float click=(noise-low)*clickEnv*1.3f;
             clickEnv*=clickStep;
             float body=slide.Band(noise)*Mathf.Min(1f,t/.01f)*Mathf.Exp(-t/.05f)*1.6f;
-            float clack=Thump(t,220f,.028f)*.9f;
+            float clack=clackBand.Band(noise)*Mathf.Min(1f,t/.003f)*Mathf.Exp(-t/.03f)*.75f;
             d[i]=Clip((click*1.1f+body+clack)*1.2f);
         }
         return d;
@@ -606,6 +613,10 @@ public sealed class SoundBank
         uint seed=(uint)rng.Next()|1u;
         var body=new Svf();
         body.Set(G(880f),1f);
+        var clunk=new Svf();
+        clunk.Set(G(175f),1.4f);
+        var ring=new Svf();
+        ring.Set(G(1900f),2.2f);
         float lp=0;
         float clickEnv=1f,clickStep=Decay(.0018f);
         for(int i=0;i<n;i++)
@@ -616,9 +627,9 @@ public sealed class SoundBank
             float click=(noise-low)*clickEnv*1.2f;
             clickEnv*=clickStep;
             float seat=body.Band(noise)*Mathf.Min(1f,t/.002f)*Mathf.Exp(-t/.02f)*3.0f;
-            float clunk=Thump(t,150f,.028f)*.32f;
-            float ring=Thump(t,1900f,.008f)*.45f;
-            d[i]=Clip((click*1.4f+seat+clunk+ring)*1.3f);
+            float clunkBand=clunk.Band(noise)*Mathf.Min(1f,t/.004f)*Mathf.Exp(-t/.028f)*.60f;
+            float ringBand=ring.Band(noise)*Mathf.Min(1f,t/.002f)*Mathf.Exp(-t/.010f)*.55f;
+            d[i]=Clip((click*1.4f+seat+clunkBand+ringBand)*1.3f);
         }
         return d;
     }
@@ -630,6 +641,8 @@ public sealed class SoundBank
         uint seed=(uint)rng.Next()|1u;
         var metal=new Svf();
         metal.Set(G(1900f),1.4f);
+        var thud=new Svf();
+        thud.Set(G(220f),1.3f);
         const float second=.12f;
         float aEnv=1f,aStep=Decay(.006f);
         for(int i=0;i<n;i++)
@@ -641,9 +654,8 @@ public sealed class SoundBank
             aEnv*=aStep;
             float b=t>second?Mathf.Exp(-(t-second)/.008f):0f;
             float band=metal.Band(noise);
-            float ring=Thump(t,3400f,.02f)*.35f+Thump(t,2600f,.026f)*.25f;
-            float thud=t>second?Thump(t-second,210f,.03f)*.6f:0f;
-            d[i]=Clip((noise*a*2.0f+band*(a+b*1.2f)*2.4f+thud+ring*.5f)*1.2f);
+            float clackBand=t>second?thud.Band(noise)*Mathf.Exp(-(t-second)/.03f)*1.1f:0f;
+            d[i]=Clip((noise*a*2.0f+band*(a+b*1.2f)*2.4f+clackBand)*1.2f);
         }
         return d;
     }
@@ -657,8 +669,10 @@ public sealed class SoundBank
         uint seed=(uint)rng.Next()|1u;
         var hit=new Svf();
         var dust=new Svf();
+        var thud=new Svf();
         hit.Set(G(1500f),1.2f);
         dust.Set(G(600f),1.4f);
+        thud.Set(G(320f),1.5f);
         float lp=0;
         float crackEnv=1f,crackStep=Decay(.0028f);
         for(int i=0;i<n;i++)
@@ -670,8 +684,8 @@ public sealed class SoundBank
             crackEnv*=crackStep;
             float chip=hit.Band(noise)*Mathf.Min(1f,t/.001f)*Mathf.Exp(-t/.022f)*1.8f;
             float puff=dust.Band(noise)*Mathf.Min(1f,t/.012f)*Mathf.Exp(-t/.07f)*.7f;
-            float thud=Thump(t,320f,.02f)*.6f;
-            d[i]=Clip((crack+chip+puff+thud)*1.2f);
+            float thudBand=thud.Band(noise)*Mathf.Min(1f,t/.002f)*Mathf.Exp(-t/.02f)*.85f;
+            d[i]=Clip((crack+chip+puff+thudBand)*1.2f);
         }
         return d;
     }
@@ -683,6 +697,8 @@ public sealed class SoundBank
         uint seed=(uint)rng.Next()|1u;
         var body=new Svf();
         body.Set(G(680f),1.1f);
+        var thud=new Svf();
+        thud.Set(G(180f),1.5f);
         float lp=0;
         for(int i=0;i<n;i++)
         {
@@ -690,8 +706,8 @@ public sealed class SoundBank
             float noise=Rnd(ref seed);
             float band=body.Band(noise)*Mathf.Min(1f,t/.003f)*Mathf.Exp(-t/.035f)*1.6f;
             float low=OnePole(ref lp,noise,.1f)*Mathf.Min(1f,t/.008f)*Mathf.Exp(-t/.06f)*1.2f;
-            float thud=Thump(t,175f,.03f)*.8f;
-            d[i]=Clip((band+low+thud)*1.2f);
+            float thudBand=thud.Band(noise)*Mathf.Min(1f,t/.003f)*Mathf.Exp(-t/.03f)*.95f;
+            d[i]=Clip((band+low+thudBand)*1.2f);
         }
         return d;
     }
@@ -703,6 +719,8 @@ public sealed class SoundBank
         uint seed=(uint)rng.Next()|1u;
         var wet=new Svf();
         wet.Set(G(340f),.8f);
+        var thud=new Svf();
+        thud.Set(G(125f),1.4f);
         float lp=0;
         for(int i=0;i<n;i++)
         {
@@ -710,8 +728,8 @@ public sealed class SoundBank
             float noise=Rnd(ref seed);
             float squelch=wet.Band(noise)*Mathf.Min(1f,t/.004f)*Mathf.Exp(-t/.05f)*2.2f;
             float low=OnePole(ref lp,noise,.09f)*Mathf.Min(1f,t/.006f)*Mathf.Exp(-t/.09f)*.8f;
-            float thud=Thump(t,88f*(1f+.5f*Mathf.Exp(-t/.02f)),.045f)*.5f;
-            d[i]=Clip((squelch+low+thud)*1.4f);
+            float thudBand=thud.Band(noise)*Mathf.Min(1f,t/.004f)*Mathf.Exp(-t/.045f)*.75f;
+            d[i]=Clip((squelch+low+thudBand)*1.4f);
         }
         return d;
     }
@@ -723,8 +741,10 @@ public sealed class SoundBank
         uint seed=(uint)rng.Next()|1u;
         var crack=new Svf();
         var wet=new Svf();
+        var thud=new Svf();
         crack.Set(G(1900f),1.3f);
         wet.Set(G(480f),.8f);
+        thud.Set(G(140f),1.4f);
         float lp=0;
         float snapEnv=1f,snapStep=Decay(.002f);
         for(int i=0;i<n;i++)
@@ -736,8 +756,8 @@ public sealed class SoundBank
             snapEnv*=snapStep;
             float bone=crack.Band(noise)*Mathf.Min(1f,t/.0008f)*Mathf.Exp(-t/.012f)*2.6f;
             float gore=wet.Band(noise)*Mathf.Min(1f,t/.015f)*Mathf.Exp(-t/.07f)*1.2f;
-            float thud=Thump(t,110f,.035f)*.35f;
-            d[i]=Clip((snap+bone+gore+thud)*1.3f);
+            float thudBand=thud.Band(noise)*Mathf.Min(1f,t/.003f)*Mathf.Exp(-t/.03f)*.55f;
+            d[i]=Clip((snap+bone+gore+thudBand)*1.3f);
         }
         return d;
     }

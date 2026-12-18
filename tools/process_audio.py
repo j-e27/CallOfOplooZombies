@@ -178,6 +178,18 @@ FREESOUND = {
   "file": "411567_Freesound_Centerfire_Rifle_Gun_Shot_01_w.mp3",
   "title": "Centerfire Rifle Gun Shot 01.wav"
  },
+ "416839": {
+  "page": "https://freesound.org/people/tonsil5/sounds/416839/",
+  "hq": "https://cdn.freesound.org/previews/416/416839_8247784-hq.mp3",
+  "file": "416839_Freesound_Grunt1_Death_Pain_wav_by_tonsi.mp3",
+  "title": "Grunt1 - Death Pain.wav"
+ },
+ "204607": {
+  "page": "https://freesound.org/people/pikachu09/sounds/204607/",
+  "hq": "https://cdn.freesound.org/previews/204/204607_3439254-hq.mp3",
+  "file": "204607_Freesound_Monster_Snarl_by_pikachu09.mp3",
+  "title": "Monster Snarl"
+ },
  "427598": {
   "page": "https://freesound.org/people/michorvath/sounds/427598/",
   "hq": "https://cdn.freesound.org/previews/427/427598_3094998-hq.mp3",
@@ -582,7 +594,6 @@ JOBS = [
     ("gun_shotgun_4.wav", "fs:773873", "clip", dict(peak=-1.0)),
     ("gun_rifle_1.wav", "fs:433858", "clip", dict(peak=-1.0)),
     ("gun_rifle_2.wav", "fs:484036", "clip", dict(peak=-1.0)),
-    ("gun_rifle_3.wav", "fs:411567", "clip", dict(peak=-1.0)),
     ("gun_lmg_1.wav", "fs:212607", "clip", dict(peak=-1.0)),
     ("gun_lmg_2.wav", "fs:122103", "clip", dict(peak=-1.0)),
     ("gun_sniper_1.wav", "fs:163460", "clip", dict(peak=-1.0)),
@@ -593,10 +604,13 @@ JOBS = [
     ("zombie_voice_2.wav", "fs:346626", "clip", dict(peak=-1.0, t=dict(thr_db=-40, pad_post=0.05, max_len=2.0))),
     ("zombie_voice_3.wav", "fs:346625", "clip", dict(peak=-1.0, t=dict(thr_db=-40, pad_post=0.05, max_len=2.0))),
     ("zombie_voice_4.wav", "fs:204611", "clip", dict(peak=-1.0, t=dict(thr_db=-40, pad_post=0.08, max_len=2.0))),
-    ("zombie_voice_5.wav", "fs:555426", "clip", dict(peak=-1.0, t=dict(thr_db=-40, pad_post=0.08, max_len=2.0))),
     ("zombie_voice_6.wav", "fs:204610", "clip", dict(peak=-1.0, t=dict(thr_db=-40, pad_post=0.08, max_len=2.0))),
     ("zombie_attack_1.wav", "fs:614674", "clip", dict(peak=-1.0, t=dict(thr_db=-40, pad_post=0.06, max_len=0.95))),
     ("zombie_attack_2.wav", "fs:518155", "clip", dict(peak=-1.0, t=dict(thr_db=-40, pad_post=0.06, max_len=0.95))),
+    ("zombie_attack_3.wav", "fs:204607", "clip", dict(peak=-1.0, t=dict(start=0.35, window=1.0, thr_db=-38, pad_post=0.06, max_len=0.98))),
+    # ---------- zombie hurt grunts (distinct from ambient moans and attack snarls) ----------
+    ("zombie_hurt_1.wav", "fs:416839", "clip", dict(peak=-1.0, t=dict(window=0.75, thr_db=-38, pad_post=0.05, max_len=0.7))),
+    ("zombie_hurt_2.wav", "fs:555426", "clip", dict(peak=-1.0, t=dict(thr_db=-40, pad_post=0.05, max_len=0.8))),
     # ---------- player hurt grunts (-1 dBFS) ----------
     ("hurt_grunt_1.wav", "fs:547209", "clip", dict(peak=-1.0, t=dict(thr_db=-40, pad_post=0.05))),
     ("hurt_grunt_2.wav", "fs:515624", "clip", dict(peak=-1.0, t=dict(thr_db=-40, pad_post=0.05))),
@@ -607,8 +621,6 @@ JOBS = [
     ("step_wood_2.wav", "fs:485421", "clip", dict(peak=-6.0, t=dict(start=1.65, window=0.6, thr_db=-38, max_len=0.45, pad_post=0.07))),
     ("step_wood_3.wav", "fs:485421", "clip", dict(peak=-6.0, t=dict(start=2.45, window=0.6, thr_db=-38, max_len=0.45, pad_post=0.07))),
     ("step_wood_4.wav", "fs:485421", "clip", dict(peak=-6.0, t=dict(start=3.21, window=0.6, thr_db=-38, max_len=0.45, pad_post=0.07))),
-    ("step_wood_5.wav", "fs:521589", "clip", dict(peak=-6.0, t=dict(start=0.04, window=0.45, thr_db=-38, max_len=0.45, pad_post=0.07))),
-    ("step_wood_6.wav", "fs:812363", "clip", dict(peak=-6.0, t=dict(window=0.8, thr_db=-38, max_len=0.45, pad_post=0.07))),
     ("step_wood_7.wav", "fs:392482", "clip", dict(peak=-6.0, t=dict(window=0.6, thr_db=-38, max_len=0.45, pad_post=0.07))),
     ("step_paving_1.wav", "fs:272380", "clip", dict(peak=-6.0, t=dict(start=1.45, window=0.5, thr_db=-38, max_len=0.35, pad_post=0.07))),
     ("step_paving_2.wav", "fs:272380", "clip", dict(peak=-6.0, t=dict(start=2.01, window=0.5, thr_db=-38, max_len=0.35, pad_post=0.07))),
@@ -621,7 +633,6 @@ JOBS = [
     ("step_grass_4.wav", "k:impact-sounds/Audio/footstep_grass_003.ogg", "clip", dict(peak=-6.0, t=dict(thr_db=-36, max_len=0.35, pad_post=0.06))),
     ("step_grass_5.wav", "k:impact-sounds/Audio/footstep_grass_004.ogg", "clip", dict(peak=-6.0, t=dict(thr_db=-36, max_len=0.35, pad_post=0.06))),
     ("step_gravel_1.wav", "fs:384880", "clip", dict(peak=-6.0, t=dict(thr_db=-38, max_len=0.45, pad_post=0.06))),
-    ("step_gravel_2.wav", "fs:521588", "clip", dict(peak=-6.0, t=dict(start=0.05, window=0.45, thr_db=-38, max_len=0.45, pad_post=0.07))),
     ("step_gravel_3.wav", "fs:521588", "clip", dict(peak=-6.0, t=dict(start=0.80, window=0.45, thr_db=-38, max_len=0.45, pad_post=0.07))),
     ("step_gravel_4.wav", "fs:521588", "clip", dict(peak=-6.0, t=dict(start=1.50, window=0.5, thr_db=-38, max_len=0.45, pad_post=0.07))),
     ("step_gravel_5.wav", "fs:505831", "clip", dict(peak=-6.0, t=dict(start=0.80, window=0.55, thr_db=-38, max_len=0.45, pad_post=0.07))),
@@ -636,7 +647,6 @@ JOBS = [
     ("hit_flesh_1.wav", "fs:528834", "clip", dict(peak=-2.0)),
     ("hit_flesh_2.wav", "fs:555420", "clip", dict(peak=-2.0)),
     ("hit_flesh_3.wav", "fs:138480", "clip", dict(peak=-2.0)),
-    ("hit_flesh_4.wav", "fs:399183", "clip", dict(peak=-2.0)),
     ("headshot_1.wav", "fs:608804", "clip", dict(peak=-2.0)),
     ("headshot_2.wav", "fs:699699", "clip", dict(peak=-2.0)),
     # ---------- reload (optional) ----------
