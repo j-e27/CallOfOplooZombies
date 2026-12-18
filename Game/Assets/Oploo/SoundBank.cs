@@ -2,19 +2,26 @@ using UnityEngine;
 
 // WS-8 T8.1: code-synthesised sound bank. Every clip is generated once, offline, at
 // 44.1 kHz mono in the constructor — no recorded samples, no audio assets on disk.
-// The synthesis is deterministic (System.Random with fixed seeds) and the whole bank
-// is built in a few tens of milliseconds (logged as "OPLOO audio ms=...").
+// The synthesis is deterministic (fixed seeds) and the whole bank is built in a few
+// tens of milliseconds (logged as "OPLOO audio ms=...").
 //
-// Recipes: gunshot = 2 ms bright noise transient + band-passed noise body sweeping
-// down + falling low sine thump + low-passed tail with a 66 ms slap-back; zombie
-// voice = saw/noise pulse train through three drifting formants with pitch contour,
-// rasp and hiss (4 variants); footsteps on wood / paving / grass / gravel; reload
-// foley (mag out, mag in, bolt rack); bullet impacts; meaty hit and headshot crack;
-// drop chime; wind bed loop and distant crow / dog / church bell one-shots.
+// Recipes (reworked after playtest: old sine "thump" made shots read as drums, the
+// saw/formant zombie buzzed like a bee and the footsteps were long swishes):
+//  - gunshot = high-passed noise crack (sub-ms attack, 3-15 ms decay) + sweeping
+//    band-pass noise body + resonant low-pass noise "whump" (no sine oscillator) +
+//    diffuse band-passed noise tail, all driven into a soft-clip for punch; per class
+//    brightness, length, low end and tail.
+//  - zombie voice = Rosenberg glottal pulse train at 58-122 Hz with drift, jitter,
+//    shimmer and creaky cycle drop-outs, three formant resonators moving slowly
+//    through a vowel, chest resonance and breath noise that takes over at the edges.
+//  - footsteps = damped resonances excited by noise (low thud 100-260 Hz + mid pat),
+//    woody knock / hard tick / short grain bursts for grass and gravel; 0.13-0.16 s.
+//  - reload foley (mag out, mag in, bolt rack), bullet impacts, meat hit and headshot
+//    crack, heartbeat, pickup chime, 6 s wind loop, distant crow / dog / church bell.
 //
-// Inner loops are written for startup cost: filter coefficients update per 32-sample
-// block, envelopes decay by a multiply per sample, and saturation is a rational
-// soft-clip rather than Tanh.
+// Inner loops are written for startup cost: one xorshift noise generator, a 4096-entry
+// sine table instead of Mathf.Sin, filter coefficients updated per 32-64 sample block,
+// envelopes decay by a multiply per sample, and saturation is a rational soft-clip.
 public sealed class SoundBank
 {
     public const int Rate=44100;
@@ -34,8 +41,15 @@ public sealed class SoundBank
     public readonly AudioClip[] Guns=new AudioClip[Roster.Length];
     public readonly AudioClip[] Voices=new AudioClip[4];
     public readonly AudioClip[] Steps=new AudioClip[4];
-    public readonly AudioClip MagOut,MagIn,Bolt,ImpactStone,ImpactSoft,HitFlesh,Headshot,Heartbeat,Chime;
-    public readonly AudioClip Wind,Crow,Dog,Bell;
+    public AudioClip MagOut,MagIn,Bolt,ImpactStone,ImpactSoft,HitFlesh,Headshot,Heartbeat,Chime;
+    public AudioClip Wind,Crow,Dog,Bell;
+    // CC0 recorded samples (Resources/Audio, see Audio/CREDITS.md + manifest.json).
+    // Each *Sets array holds the recording variants for a role; the single clips above
+    // are the first variant (or the synth clip when no recording exists).
+    public AudioClip[][] GunSets=new AudioClip[12][];
+    public AudioClip[] VoiceSets,HurtSets,AttackSets,ChimeSets,CrowSets,DogSets,BellSets,WhizSets;
+    public AudioClip[][] StepSets=new AudioClip[4][];
+    public int SampleCount;
     public readonly double SynthMs;
     public const int ClipCount=12+4+4+9+4;
 
@@ -67,7 +81,100 @@ public sealed class SoundBank
         Bell=Make("Church bell",BellClip(new System.Random(179)));
         clock.Stop();
         SynthMs=clock.Elapsed.TotalMilliseconds;
-        Debug.Log($"OPLOO audio ms={SynthMs:0.0} clips={ClipCount} rate={Rate}");
+        LoadRecorded();
+        Debug.Log($"OPLOO audio ms={SynthMs:0.0} clips={ClipCount} rate={Rate} samples={SampleCount}");
+    }
+
+    // ------------------------------------------------------------------ recorded CC0 samples
+    // Real recordings are preferred wherever one exists; the synth clips built above stay
+    // as the fallback for any role without a sample (or when Resources/Audio is absent).
+    void LoadRecorded()
+    {
+        var manifest=Resources.Load<TextAsset>("Audio/manifest");
+        if(manifest==null) return;
+        string text=manifest.text;
+
+        AudioClip[] Role(string role)
+        {
+            var names=new System.Collections.Generic.List<string>();
+            int key=text.IndexOf("\""+role+"\"",System.StringComparison.Ordinal);
+            if(key<0) return null;
+            int end=text.IndexOf(']',key);
+            if(end<0) return null;
+            int pos=key;
+            while(true)
+            {
+                int wav=text.IndexOf(".wav\"",pos,System.StringComparison.Ordinal);
+                if(wav<0 || wav>end) break;
+                int open=text.LastIndexOf('"',wav);
+                if(open>key)
+                {
+                    string file=text.Substring(open+1,wav-open+3); // name without extension? keep
+                    file=file.Substring(0,file.Length-4);
+                    names.Add("Audio/"+file);
+                }
+                pos=wav+5;
+            }
+            if(names.Count==0) return null;
+            var clips=new System.Collections.Generic.List<AudioClip>(names.Count);
+            foreach(string path in names)
+            {
+                var clip=Resources.Load<AudioClip>(path);
+                if(clip!=null){clips.Add(clip);SampleCount++;}
+            }
+            return clips.Count>0?clips.ToArray():null;
+        }
+
+        AudioClip[] Merge(AudioClip[] recorded,params AudioClip[] fallback)
+        {
+            if(recorded==null || recorded.Length==0) return fallback;
+            return recorded;
+        }
+        AudioClip First(AudioClip[] set)=>set!=null && set.Length>0?set[0]:null;
+
+        // Guns, indexed like the catalogue: class -> role.
+        string[] gunRoles={"gun_pistol","gun_smg","gun_shotgun","gun_rifle","gun_lmg","gun_rifle","gun_sniper"};
+        for(int i=0;i<Guns.Length;i++)
+        {
+            var set=Merge(Role(gunRoles[(int)Roster[i]]),Guns[i]);
+            GunSets[i]=set;
+            if(set.Length>0 && set[0]!=null) Guns[i]=set[0];
+        }
+        VoiceSets=Merge(Role("zombie_voice"),Voices);
+        for(int i=0;i<Voices.Length;i++) if(VoiceSets.Length>0) Voices[i]=VoiceSets[i%VoiceSets.Length];
+        AttackSets=Merge(Role("zombie_attack"),Voices);
+        HurtSets=Merge(Role("hurt_grunt"),Heartbeat);
+        if(First(HurtSets)!=null) Heartbeat=First(HurtSets);
+        string[] stepRoles={"step_wood","step_paving","step_grass","step_gravel"};
+        for(int s=0;s<Steps.Length;s++)
+        {
+            var set=Merge(Role(stepRoles[s]),Steps[s]);
+            StepSets[s]=set;
+            if(set.Length>0 && set[0]!=null) Steps[s]=set[0];
+        }
+        AudioClip Single(string role,AudioClip fallback)
+        {
+            var clips=Role(role);
+            return clips!=null && clips.Length>0?clips[0]:fallback;
+        }
+        MagOut=Single("reload_magout",MagOut);
+        MagIn=Single("reload_magin",MagIn);
+        Bolt=Single("reload_bolt",Bolt);
+        ImpactStone=Single("impact_stone",ImpactStone);
+        ImpactSoft=Single("impact_soft",ImpactSoft);
+        HitFlesh=Single("hit_flesh",HitFlesh);
+        Headshot=Single("headshot",Headshot);
+        ChimeSets=Merge(Role("pickup_chime"),Chime);
+        if(First(ChimeSets)!=null) Chime=First(ChimeSets);
+        CrowSets=Merge(Role("amb_crow"),Crow);
+        if(First(CrowSets)!=null) Crow=First(CrowSets);
+        DogSets=Merge(Role("amb_dog"),Dog);
+        if(First(DogSets)!=null) Dog=First(DogSets);
+        BellSets=Merge(Role("amb_bell"),Bell);
+        if(First(BellSets)!=null) Bell=First(BellSets);
+        WhizSets=Merge(Role("bullet_whiz"),new AudioClip[0]);
+        var wind=Role("amb_wind");
+        if(wind!=null && wind.Length>0) Wind=wind[wind.Length-1]; // longest loop
     }
 
     // ------------------------------------------------------------------ shared DSP
@@ -75,12 +182,37 @@ public sealed class SoundBank
     // Per-sample multiplier for an exponential decay with time constant `seconds`.
     static float Decay(float seconds)=>Mathf.Exp(-1f/(seconds*Rate));
 
+    // Fast deterministic white noise in [-1,1): xorshift32, no method call per sample.
+    static float Rnd(ref uint s)
+    {
+        s^=s<<13; s^=s>>17; s^=s<<5;
+        return (s>>8)*(2f/16777216f)-1f;
+    }
+
+    // 4096-entry sine table, indexed by phase in turns (0..1 = one cycle).
+    const int SinBits=12, SinSize=1<<SinBits, SinMask=SinSize-1;
+    static readonly float[] SinTable=BuildSinTable();
+    static float[] BuildSinTable()
+    {
+        var t=new float[SinSize];
+        for(int i=0;i<SinSize;i++) t[i]=Mathf.Sin(2f*Mathf.PI*i/SinSize);
+        return t;
+    }
+    static float SinT(float turns)
+    {
+        float f=turns*SinSize;
+        int i=(int)f;
+        int a=i&SinMask;
+        return SinTable[a]+(SinTable[(a+1)&SinMask]-SinTable[a])*(f-i);
+    }
+
     // One-pole low-pass; a = 1-exp(-2*pi*fc/fs).
     static float OnePole(ref float state,float x,float a)
     {
         state+=(x-state)*a;
         return state;
     }
+    static float OnePoleA(float hz)=>1f-Mathf.Exp(-2f*Mathf.PI*Mathf.Clamp(hz,10f,20000f)/Rate);
 
     // Band-pass prewarp for the TPT state-variable filter.
     static float G(float hz)=>Mathf.Tan(Mathf.PI*Mathf.Clamp(hz,20f,19000f)/Rate);
@@ -96,6 +228,8 @@ public sealed class SoundBank
             a1=1f/(1f+g*(g+q));
             a2=g*a1;
             a3=g*a2;
+            ic1=0f;
+            ic2=0f;
         }
         public float Band(float x,out float low,out float high)
         {
@@ -111,7 +245,7 @@ public sealed class SoundBank
         public float Band(float x)=>Band(x,out _,out _);
     }
 
-    static float Thump(float t,float hz,float decay)=>Mathf.Sin(2f*Mathf.PI*hz*t)*Mathf.Exp(-t/decay);
+    static float Thump(float t,float hz,float decay)=>SinT(t*hz-Mathf.Floor(t*hz))*Mathf.Exp(-t/decay);
 
     // Rational tanh: saturates at +-1, no Math.Exp/Tanh in the inner loops.
     static float Clip(float x)
@@ -146,26 +280,51 @@ public sealed class SoundBank
 
     // ------------------------------------------------------------------ gunshots
 
+    // Everything is noise shaped by envelopes and resonators — no sine oscillators.
+    // Crack: high-passed noise, sub-millisecond attack, fast decay (the muzzle snap).
+    // Body: band-pass noise whose centre sweeps down over BodySweep (the blast).
+    // Low: broad low noise band (~260-400 Hz, Q ~ .9), short decay — the blast body
+    // and chest pressure; noise, never a pitched boom.
+    // Tail: band-pass noise with a slow build and long decay (street reflections).
     struct GunShape
     {
-        public float ThumpHz,ThumpDecay,BodyHigh,BodyLow,BodyDecay,TailDecay,Length,Drive,ThumpGain,TailGain;
-        public GunShape(float thumpHz,float thumpDecay,float bodyHigh,float bodyLow,float bodyDecay,float tailDecay,
-            float length,float drive,float thumpGain,float tailGain)
-        {
-            ThumpHz=thumpHz;ThumpDecay=thumpDecay;BodyHigh=bodyHigh;BodyLow=bodyLow;BodyDecay=bodyDecay;
-            TailDecay=tailDecay;Length=length;Drive=drive;ThumpGain=thumpGain;TailGain=tailGain;
-        }
+        public float CrackGain,CrackDecay,CrackHp;
+        public float BodyGain,BodyHigh,BodyLow,BodyDecay,BodySweep;
+        public float LowGain,LowHz,LowDecay,LowAtk;
+        public float TailGain,TailHz,TailDecay,TailAtk;
+        public float Length,Drive;
     }
 
     static GunShape Shape(GunClass kind)=>kind switch
     {
-        GunClass.Pistol  => new GunShape(95,.050f,2200,450,.045f,.22f,.55f,1.8f,1.5f,.55f),
-        GunClass.Smg     => new GunShape(112,.032f,2600,650,.030f,.16f,.42f,1.5f,1.1f,.45f),
-        GunClass.Shotgun => new GunShape(56,.090f,1100,190,.110f,.46f,1.05f,2.6f,2.2f,.80f),
-        GunClass.Rifle   => new GunShape(82,.060f,2000,420,.060f,.30f,.72f,2.0f,1.7f,.60f),
-        GunClass.Lmg     => new GunShape(70,.070f,1700,340,.075f,.36f,.82f,2.1f,1.9f,.65f),
-        GunClass.Heavy   => new GunShape(66,.075f,1500,280,.085f,.40f,.85f,2.4f,2.0f,.70f),
-        _                => new GunShape(46,.110f,1500,160,.140f,.62f,1.50f,2.8f,2.6f,.90f),
+        GunClass.Pistol  => new GunShape{ CrackGain=3.0f,CrackDecay=.0050f,CrackHp=1500f,
+            BodyGain=1.4f,BodyHigh=2500f,BodyLow=650f,BodyDecay=.036f,BodySweep=.032f,
+            LowGain=2.2f,LowHz=360f,LowDecay=.050f,LowAtk=.004f,
+            TailGain=.45f,TailHz=1100f,TailDecay=.14f,TailAtk=.015f,Length=.40f,Drive=2.4f },
+        GunClass.Smg     => new GunShape{ CrackGain=2.9f,CrackDecay=.0038f,CrackHp=1800f,
+            BodyGain=1.5f,BodyHigh=2900f,BodyLow=800f,BodyDecay=.026f,BodySweep=.026f,
+            LowGain=1.8f,LowHz=400f,LowDecay=.034f,LowAtk=.003f,
+            TailGain=.35f,TailHz=1300f,TailDecay=.10f,TailAtk=.012f,Length=.30f,Drive=2.2f },
+        GunClass.Shotgun => new GunShape{ CrackGain=1.7f,CrackDecay=.015f,CrackHp=700f,
+            BodyGain=1.7f,BodyHigh=1500f,BodyLow=400f,BodyDecay=.095f,BodySweep=.075f,
+            LowGain=3.0f,LowHz=260f,LowDecay=.105f,LowAtk=.008f,
+            TailGain=.90f,TailHz=720f,TailDecay=.42f,TailAtk=.022f,Length=.92f,Drive=3.2f },
+        GunClass.Rifle   => new GunShape{ CrackGain=2.8f,CrackDecay=.0048f,CrackHp=1500f,
+            BodyGain=1.5f,BodyHigh=2700f,BodyLow=560f,BodyDecay=.052f,BodySweep=.045f,
+            LowGain=2.4f,LowHz=330f,LowDecay=.070f,LowAtk=.005f,
+            TailGain=.55f,TailHz=1000f,TailDecay=.21f,TailAtk=.016f,Length=.58f,Drive=2.6f },
+        GunClass.Lmg     => new GunShape{ CrackGain=2.5f,CrackDecay=.0070f,CrackHp=1200f,
+            BodyGain=1.6f,BodyHigh=2300f,BodyLow=520f,BodyDecay=.064f,BodySweep=.055f,
+            LowGain=2.6f,LowHz=300f,LowDecay=.080f,LowAtk=.006f,
+            TailGain=.60f,TailHz=900f,TailDecay=.26f,TailAtk=.018f,Length=.68f,Drive=2.7f },
+        GunClass.Heavy   => new GunShape{ CrackGain=2.3f,CrackDecay=.0090f,CrackHp=1000f,
+            BodyGain=1.6f,BodyHigh=1900f,BodyLow=430f,BodyDecay=.074f,BodySweep=.062f,
+            LowGain=3.0f,LowHz=270f,LowDecay=.090f,LowAtk=.007f,
+            TailGain=.70f,TailHz=800f,TailDecay=.30f,TailAtk=.020f,Length=.72f,Drive=3.0f },
+        _                => new GunShape{ CrackGain=3.4f,CrackDecay=.0042f,CrackHp=1700f,
+            BodyGain=1.6f,BodyHigh=3100f,BodyLow=620f,BodyDecay=.044f,BodySweep=.042f,
+            LowGain=3.6f,LowHz=330f,LowDecay=.080f,LowAtk=.006f,
+            TailGain=.65f,TailHz=1200f,TailDecay=.46f,TailAtk=.020f,Length=1.15f,Drive=2.4f },
     };
 
     // Per-gun detune (-6 %..+6 %) so two guns of one class do not sound identical.
@@ -173,9 +332,9 @@ public sealed class SoundBank
     {
         var s=Shape(kind);
         float det=1f+.02f*((index*5)%7-3);
-        s.ThumpHz*=det;
-        s.BodyHigh*=det;
-        s.BodyLow*=det;
+        float len=1f+.03f*((index*3)%5-2);
+        s.BodyHigh*=det; s.BodyLow*=det; s.LowHz*=det; s.TailHz*=det;
+        s.CrackDecay*=len; s.BodyDecay*=len; s.TailDecay*=len;
         return s;
     }
 
@@ -183,45 +342,49 @@ public sealed class SoundBank
     {
         int n=(int)(Rate*s.Length);
         var d=new float[n];
-        var body=new Svf();
-        body.Set(G(s.BodyHigh),.8f);
-        var tail=new Svf();
-        tail.Set(G(950f),1.7f);
-        var echo=new float[(int)(.066f*Rate)];   // 66 ms slap-back of the body
-        int at=0;
-        float phase=0,lp=0;
-        float crackEnv=1f,crackStep=Decay(.0011f);
+        uint seed=(uint)rng.Next()|1u;
+        var body=new Svf(); body.Set(G(s.BodyHigh),.74f);
+        // Broad low band-pass (Q ~ .9): the blast body is noise, never a pitched boom.
+        var low=new Svf(); low.Set(G(s.LowHz),1.15f);
+        var tail=new Svf(); tail.Set(G(s.TailHz),.85f);
+        float crackA=OnePoleA(s.CrackHp), lpCrack=0f;
+        float subA=OnePoleA(115f), lpSub=0f, subEnv=1f, subStep=Decay(.026f);
+        float crackEnv=1f,crackStep=Decay(s.CrackDecay);
         float bodyEnv=0f,bodyStep=Decay(s.BodyDecay);
-        float thumpEnv=1f,thumpStep=Decay(s.ThumpDecay),pitchEnv=1f,pitchStep=Decay(.018f);
+        float lowEnv=1f,lowStep=Decay(s.LowDecay);
         float tailEnv=0f,tailStep=Decay(s.TailDecay);
+        int crackAtk=(int)(.00035f*Rate);
         for(int i=0;i<n;i++)
         {
             float t=i/(float)Rate;
             if((i&31)==0)
             {
-                float u=Mathf.Clamp01(t/.16f);
-                body.Set(G(Mathf.Lerp(s.BodyHigh,s.BodyLow,u*u)),.8f);
+                float u=Mathf.Clamp01(t/s.BodySweep);
+                body.Set(G(Mathf.Lerp(s.BodyHigh,s.BodyLow,u)),.74f);
             }
-            float noise=(float)rng.NextDouble()*2-1;
-            // 2 ms bright crack: differentiated white noise.
-            float low=OnePole(ref lp,noise,.55f);
-            float crack=(noise-low)*crackEnv*1.35f;
+            float noise=Rnd(ref seed);
+            // 1. crack: high-passed noise with a 0.35 ms attack.
+            lpCrack+=(noise-lpCrack)*crackA;
+            float ce=i<crackAtk?i/(float)crackAtk:crackEnv;
             crackEnv*=crackStep;
-            // Body: white noise through a band-pass sweeping down, 1.5 ms attack.
-            float band=body.Band(noise);
-            bodyEnv=t<.0015f?t/.0015f:bodyEnv*bodyStep;
-            // Thump: falling low sine under the body.
-            phase+=2f*Mathf.PI*s.ThumpHz*(1f+.9f*pitchEnv)/Rate;
-            pitchEnv*=pitchStep;
-            float thump=Mathf.Sin(phase)*thumpEnv;
-            thumpEnv*=thumpStep;
-            // Tail: low-passed air plus the body echoed back off the street.
-            float back=echo[at];
-            echo[at]=band;
-            if(++at==echo.Length) at=0;
-            tailEnv=t<.012f?t/.012f:tailEnv*tailStep;
-            float air=tail.Band(noise)*tailEnv;
-            float x=crack+band*bodyEnv*1.15f+thump*s.ThumpGain+air*s.TailGain+back*tailEnv*.4f;
+            float crack=(noise-lpCrack)*ce;
+            // 2. body: band-pass noise sweeping down.
+            float bd=body.Band(noise);
+            float be=t<.0012f?t/.0012f:bodyEnv*bodyStep;
+            bodyEnv=be;
+            // 3. low whump: resonant low-pass noise (no sine).
+            float lw=low.Band(noise);
+            float le=t<s.LowAtk?t/s.LowAtk:lowEnv*lowStep;
+            lowEnv=le;
+            // Sub: one-pole low noise below ~120 Hz, <50 ms, no tone.
+            lpSub+=(noise-lpSub)*subA;
+            float se=t<.003f?t/.003f:subEnv*subStep;
+            subEnv=se;
+            // 4. tail: diffuse band-passed noise with a slow build.
+            float tl=tail.Band(noise);
+            float te=t<s.TailAtk?(t/s.TailAtk)*(t/s.TailAtk):tailEnv*tailStep;
+            tailEnv=te;
+            float x=crack*s.CrackGain+bd*be*s.BodyGain+(lw*le+lpSub*se*3.5f)*s.LowGain+tl*te*s.TailGain;
             d[i]=Clip(x*s.Drive);
         }
         return d;
@@ -229,113 +392,182 @@ public sealed class SoundBank
 
     // ------------------------------------------------------------------ zombie voices
 
+    // Male groan: glottal pulse train at 58-122 Hz (drifting, jittered, with creaky
+    // period-doubled cycles) through three drifting formant resonators and a chest
+    // low-pass; breath noise takes over at the onset and the tail.
     static float[] ZombieVoice(System.Random rng,int variant)
     {
-        float length=new[]{.95f,1.18f,.85f,1.35f}[variant&3];
-        float f0=new[]{96f,80f,112f,70f}[variant&3], f1=new[]{122f,104f,142f,92f}[variant&3];
-        float fBase=new[]{640f,540f,720f,480f}[variant&3];
+        variant&=3;
+        float length=new[]{1.10f,1.32f,.92f,1.52f}[variant];
+        float f0a=new[]{104f,86f,122f,74f}[variant], f0b=new[]{80f,66f,98f,58f}[variant];
+        float f1a=new[]{610f,720f,560f,470f}[variant], f1b=new[]{520f,560f,690f,540f}[variant];
+        float f2a=new[]{1180f,1250f,1580f,860f}[variant], f2b=new[]{900f,980f,1180f,990f}[variant];
+        float f3a=new[]{2520f,2600f,2720f,2440f}[variant], f3b=new[]{2400f,2520f,2680f,2480f}[variant];
+        float jitterAmt=new[]{.030f,.045f,.035f,.055f}[variant];
+        float shimmer=new[]{.10f,.15f,.10f,.18f}[variant];
+        float creakProb=new[]{.07f,.10f,.05f,.16f}[variant];
+        float att=new[]{.045f,.06f,.035f,.065f}[variant], rel=new[]{.16f,.20f,.13f,.22f}[variant];
+        float voicingGain=new[]{52f,46f,58f,50f}[variant];
+        float breathMix=new[]{.42f,.52f,.36f,.46f}[variant];
         int n=(int)(Rate*length);
         var d=new float[n];
-        var form1=new Svf();
-        var form2=new Svf();
-        var form3=new Svf();
-        var hiss=new Svf();
-        form1.Set(G(fBase),.55f);
-        form2.Set(G(fBase*2.05f),.9f);
-        form3.Set(G(fBase*4.1f),1.4f);
-        hiss.Set(G(2300f),1.2f);
-        float phase=0,jitter=0,pitch=0;
-        float rasp=5.2f+variant*.6f;      // syllable gate rate
-        float wobble=1.5f+variant*.27f;
-        float vSeed=variant*1.7f;
-        float attack=0,release=0,gate=0,breath=0;
+        uint seed=(uint)rng.Next()|1u;
+        var f1=new Svf(); var f2=new Svf(); var f3=new Svf();
+        f1.Set(G(f1a),.17f); f2.Set(G(f2a),.13f); f3.Set(G(f3a),.11f);
+        float phase=0f,prevFlow=0f,jitterCur=1f,ampCur=1f;
+        float attack=0f,release=0f,voiced=0f,breath=1f,swell=1f,gate=1f,f0=100f;
+        float driftNoise=0f,pitchDrift=0f,rough=0f,rattle=0f,chest=0f,hissLp=0f;
+        const float oq=.60f, tp=.42f, tn=.58f, chestA=.0327f, hissA=.35f;
         for(int i=0;i<n;i++)
         {
-            float t=i/(float)Rate;
-            if((i&31)==0)
+            float t=i/(float)Rate,u=t/length;
+            if((i&63)==0)
             {
-                // Slow contours are evaluated once per 32-sample block (sub-ms resolution).
-                float u=t/length;
-                float open=Mathf.Sin(Mathf.PI*u);
-                float fA=fBase*(.82f+.36f*open);
-                form1.Set(G(fA),.55f);
-                form2.Set(G(fA*2.05f),.9f);
-                form3.Set(G(fA*4.1f),1.4f);
-                pitch=Mathf.Lerp(f0,f1,Mathf.SmoothStep(0,1,u))+Mathf.Sin(u*11f+vSeed)*f0*.06f;
-                attack=Mathf.Clamp01(t/.06f);
-                release=Mathf.Clamp01((length-t)/.14f);
-                gate=.62f+.38f*Mathf.Sin(2f*Mathf.PI*rasp*t+variant*2.1f);
-                breath=.72f+.28f*Mathf.Sin(2f*Mathf.PI*wobble*t+1.1f);
+                float shaped=u*u*(3f-2f*u);
+                pitchDrift=Mathf.Clamp(driftNoise*4.5f,-.10f,.10f);
+                float arch=1f+.10f*SinT(u*.5f+.02f);
+                f0=Mathf.Lerp(f0a,f0b,shaped)*arch*(1f+.05f*SinT(t*(.8f+.2f*variant)+variant*.17f))*(1f+pitchDrift);
+                float f1c=Mathf.Lerp(f1a,f1b,shaped)+55f*SinT(u*.75f+variant*.31f+.15f);
+                float f2c=Mathf.Lerp(f2a,f2b,shaped)+130f*SinT(u*.65f+variant*.43f+.20f);
+                float f3c=Mathf.Lerp(f3a,f3b,shaped)+170f*SinT(u*.55f+variant*.23f+.10f);
+                f1.Set(G(f1c),.17f);
+                f2.Set(G(f2c),.13f);
+                f3.Set(G(f3c),.11f);
+                attack=Mathf.Clamp01(t/att); attack=attack*attack*(3f-2f*attack);
+                release=Mathf.Clamp01((length-t)/rel); release=release*release*(3f-2f*release);
+                voiced=Mathf.Clamp01((u-.02f)/.05f)*Mathf.Clamp01((.86f-u)/.16f);
+                breath=1f-.60f*voiced;
+                swell=.55f+.45f*SinT(u*.30f+.10f);
+                gate=.72f+.28f*SinT(t*(1.15f+.22f*variant)+variant*.37f+.25f);
             }
-            jitter=Mathf.Clamp(OnePole(ref jitter,(float)rng.NextDouble()*2-1,.045f)*5f,-.3f,.3f);
-            phase+=pitch*(1f+jitter)/Rate;
-            phase-=Mathf.Floor(phase);
-            float saw=phase*2f-1f;
-            float noise=(float)rng.NextDouble()*2-1;
-            float source=saw*.8f+noise*.3f;
-            float v1=form1.Band(source);
-            float v2=form2.Band(source);
-            float v3=form3.Band(source);
-            float air=hiss.Band(noise)*Mathf.Abs(saw);
-            float env=attack*release*gate*breath;
-            d[i]=Clip((v1+v2*.55f+v3*.26f+air*.4f)*1.8f*env);
+            float noise=Rnd(ref seed);
+            // Slow pitch drift (random walk ~70 Hz corner) and tract roughness ~35 Hz.
+            driftNoise+=(noise-driftNoise)*.010f;
+            rough+=(noise-rough)*.005f;
+            rattle+=(noise-rattle)*.016f;
+            // Glottal source: Rosenberg pulse, per-cycle jitter/shimmer, occasional creak.
+            phase+=f0*jitterCur/Rate;
+            if(phase>=1f)
+            {
+                phase-=1f;
+                float r1=Rnd(ref seed),r2=Rnd(ref seed);
+                jitterCur=1f+jitterAmt*r1;
+                ampCur=1f+shimmer*r2;
+                if(rng.NextDouble()<creakProb*(1f-.4f*voiced)){ jitterCur=1.7f+.3f*r1; ampCur*=.45f; }
+            }
+            float p=phase/oq;
+            float flow=0f;
+            if(p<tp){ flow=SinT(p/tp*.25f); flow*=flow; }
+            else if(p<1f) flow=1f-SinT((p-tp)/tn*.25f);
+            float src=(flow-prevFlow)*voicingGain;
+            prevFlow=flow;
+            float inp=src*voiced*ampCur+noise*breath*breathMix;
+            float v1=f1.Band(inp);
+            float v2=f2.Band(inp);
+            float v3=f3.Band(inp);
+            chest+=(inp-chest)*chestA;
+            hissLp+=(noise-hissLp)*hissA;
+            float air=(noise-hissLp)*breath*.42f;
+            float env=attack*release*swell*gate*(1f+3.2f*rough)*(1f+1.0f*rattle);
+            d[i]=Clip((v1+v2*.62f+v3*.30f+chest*1.9f+air*.5f)*env*1.5f);
         }
         return d;
     }
 
     // ------------------------------------------------------------------ footsteps
 
+    // Short (0.13-0.16 s) layering of damped resonances: low thud, mid pat, plus a
+    // surface colour. Nothing sustained, nothing swishy.
+    static void Grain(float[] g,int at,float amp,float atk,float dec)
+    {
+        float step=Decay(dec),e=1f;
+        int n=g.Length;
+        for(int i=at;i<n;i++)
+        {
+            float dt=(i-at)/(float)Rate;
+            float v=dt<atk?dt/atk:e;
+            g[i]+=amp*v;
+            e*=step;
+            if(e<2e-4f) break;
+        }
+    }
+
     static float[] StepSound(System.Random rng,Surface surface)
     {
-        float length=surface==Surface.Grass?.27f:surface==Surface.Gravel?.29f:surface==Surface.Wood?.22f:.20f;
+        float length=surface==Surface.Grass?.15f:surface==Surface.Gravel?.16f:surface==Surface.Wood?.15f:.13f;
         int n=(int)(Rate*length);
         var d=new float[n];
-        var body=new Svf();
-        float lp=0;
-        float[] grains={0f,.017f,.034f,.052f,.071f};
+        uint seed=(uint)rng.Next()|1u;
+        var low=new Svf(); var pat=new Svf(); var top=new Svf();
+        var grainEnv=new float[n];
+        // Surface character: resonance centres and layer gains.
+        float lowHz=surface==Surface.Wood?215f:surface==Surface.Grass?125f:surface==Surface.Gravel?135f:140f;
+        float lowQ=surface==Surface.Wood?.30f:.60f;
+        float patHz=surface==Surface.Wood?480f:surface==Surface.Gravel?850f:surface==Surface.Grass?520f:650f;
+        float topHz=surface==Surface.Wood?860f:surface==Surface.Gravel?2400f:surface==Surface.Grass?3100f:1700f;
+        float topQ=surface==Surface.Paving?.55f:.95f;
+        low.Set(G(lowHz),lowQ);
+        pat.Set(G(patHz),.80f);
+        top.Set(G(topHz),topQ);
+        float gLow,gPat,gTop,gGrain=0f,gClick=0f;
         switch(surface)
         {
-            case Surface.Wood: body.Set(G(430f),1.1f); break;
-            case Surface.Paving: body.Set(G(1750f),.9f); break;
-            case Surface.Gravel: body.Set(G(2700f),1.15f); break;
+            case Surface.Wood:   gLow=1.0f;  gPat=.80f;  gTop=2.20f;  gClick=.55f; break;   // hollow knock
+            case Surface.Paving: gLow=.75f;  gPat=1.00f; gTop=3.50f;  gClick=.55f; break;   // hard tick
+            case Surface.Grass:  gLow=2.60f; gPat=.35f;  gTop=0f;     gGrain=.24f; break;   // soft rustle
+            default:             gLow=3.60f; gPat=.45f;  gTop=0f;     gGrain=.45f; break;   // gravel crunch
         }
+        // Grain bursts for grass / gravel: many tiny high-frequency ticks, not a swish.
+        if(surface==Surface.Grass || surface==Surface.Gravel)
+        {
+            int count=surface==Surface.Grass?14:13;
+            float span=surface==Surface.Grass?.080f:.060f;
+            for(int k=0;k<count;k++)
+            {
+                float at=span*(k+(float)rng.NextDouble()*.8f)/count;
+                float amp=(surface==Surface.Grass?.22f:.40f)+.55f*(float)rng.NextDouble();
+                float dec=(surface==Surface.Grass?.0022f:.0018f)+.003f*(float)rng.NextDouble();
+                Grain(grainEnv,(int)(at*Rate),amp,.0009f,dec);
+            }
+            if(surface==Surface.Gravel)
+                for(int k=0;k<5;k++)
+                {
+                    float at=.050f+.045f*(k+(float)rng.NextDouble()*.7f)/5f;
+                    Grain(grainEnv,(int)(at*Rate),.30f+.35f*(float)rng.NextDouble(),.0009f,.0018f+.002f*(float)rng.NextDouble());
+                }
+        }
+        float lowAtk=surface==Surface.Grass?.006f:surface==Surface.Gravel?.003f:.0018f;
+        float lowDec=surface==Surface.Wood?.036f:surface==Surface.Grass?.036f:surface==Surface.Gravel?.028f:.026f;
+        float patDec=surface==Surface.Wood?.016f:surface==Surface.Grass?.016f:surface==Surface.Gravel?.010f:.012f;
+        float topDec=surface==Surface.Wood?.010f:.006f;
+        float lowStep=Decay(lowDec),patStep=Decay(patDec),topStep=Decay(topDec),clickStep=Decay(.0016f);
+        float lowEnv=1f,patEnv=1f,topEnv=1f,clickEnv=1f;
         for(int i=0;i<n;i++)
         {
             float t=i/(float)Rate;
-            float noise=(float)rng.NextDouble()*2-1;
-            float x;
-            if(surface==Surface.Grass)
+            float noise=Rnd(ref seed);
+            // out parameter = low-pass output (v2): the damped low thud, peak 90-250 Hz.
+            low.Band(noise,out float lw,out _);
+            float le=t<lowAtk?t/lowAtk:lowEnv*lowStep;
+            lowEnv=le;
+            float pd=pat.Band(noise);
+            float pe=t<.0012f?t/.0012f:patEnv*patStep;
+            patEnv=pe;
+            float x=lw*le*gLow+pd*pe*gPat;
+            if(gTop>0f)
             {
-                // Soft swoosh: low-passed noise, slow attack, no click.
-                float soft=OnePole(ref lp,noise,.16f);
-                x=soft*Mathf.Min(1f,t/.014f)*Mathf.Exp(-t/.07f)*2.4f+noise*Mathf.Exp(-t/.012f)*.12f;
+                float tp=top.Band(noise);
+                float tk=t<.001f?t/.001f:topEnv*topStep;
+                topEnv=tk;
+                x+=tp*tk*gTop;
             }
-            else if(surface==Surface.Gravel)
+            if(gClick>0f)
             {
-                // Crunch: five short grain bursts over a light thud.
-                float crunch=0f;
-                for(int k=0;k<grains.Length;k++)
-                {
-                    float dt=t-grains[k];
-                    if(dt<0f) continue;
-                    crunch+=Mathf.Min(1f,dt/.0012f)*Mathf.Exp(-dt/.009f)*(k==2?1f:.72f);
-                }
-                float band=body.Band(noise);
-                float low=OnePole(ref lp,noise,.15f);
-                x=band*crunch*.9f+low*Mathf.Exp(-t/.02f)*.55f+Thump(t,126f,.026f)*.5f;
+                float ck=t<.0005f?t/.0005f:clickEnv*clickStep;
+                clickEnv*=clickStep;
+                x+=noise*ck*gClick;
             }
-            else if(surface==Surface.Wood)
-            {
-                // Hollow board: short band-passed tok plus a knock at 185 Hz.
-                float tok=body.Band(noise)*Mathf.Min(1f,t/.002f)*Mathf.Exp(-t/.032f);
-                x=tok*1.6f+Thump(t,185f,.03f)*.85f+Thump(t,150f,.045f)*.5f+noise*Mathf.Exp(-t/.0016f)*.3f;
-            }
-            else
-            {
-                // Paving: bright tick over a short low tap.
-                float tick=body.Band(noise)*Mathf.Min(1f,t/.0012f)*Mathf.Exp(-t/.018f);
-                x=tick*1.7f+Thump(t,115f,.03f)*.75f+noise*Mathf.Exp(-t/.0015f)*.35f;
-            }
+            if(gGrain>0f) x+=top.Band(noise)*grainEnv[i]*gGrain;
             d[i]=Clip(x*1.3f);
         }
         return d;
@@ -347,6 +579,7 @@ public sealed class SoundBank
     {
         int n=(int)(Rate*.22f);
         var d=new float[n];
+        uint seed=(uint)rng.Next()|1u;
         var slide=new Svf();
         slide.Set(G(1700f),2.2f);
         float lp=0;
@@ -355,7 +588,7 @@ public sealed class SoundBank
         {
             float t=i/(float)Rate;
             if((i&31)==0) slide.Set(G(Mathf.Lerp(1700f,700f,Mathf.Clamp01(t/.09f))),2.2f);
-            float noise=(float)rng.NextDouble()*2-1;
+            float noise=Rnd(ref seed);
             float low=OnePole(ref lp,noise,.5f);
             float click=(noise-low)*clickEnv*1.3f;
             clickEnv*=clickStep;
@@ -370,6 +603,7 @@ public sealed class SoundBank
     {
         int n=(int)(Rate*.24f);
         var d=new float[n];
+        uint seed=(uint)rng.Next()|1u;
         var body=new Svf();
         body.Set(G(880f),1f);
         float lp=0;
@@ -377,13 +611,14 @@ public sealed class SoundBank
         for(int i=0;i<n;i++)
         {
             float t=i/(float)Rate;
-            float noise=(float)rng.NextDouble()*2-1;
+            float noise=Rnd(ref seed);
             float low=OnePole(ref lp,noise,.55f);
             float click=(noise-low)*clickEnv*1.2f;
             clickEnv*=clickStep;
-            float seat=body.Band(noise)*Mathf.Min(1f,t/.002f)*Mathf.Exp(-t/.02f)*1.7f;
-            float clunk=Thump(t,150f,.05f)*1.5f;
-            d[i]=Clip((click+seat+clunk)*1.3f);
+            float seat=body.Band(noise)*Mathf.Min(1f,t/.002f)*Mathf.Exp(-t/.02f)*3.0f;
+            float clunk=Thump(t,150f,.028f)*.32f;
+            float ring=Thump(t,1900f,.008f)*.45f;
+            d[i]=Clip((click*1.4f+seat+clunk+ring)*1.3f);
         }
         return d;
     }
@@ -392,6 +627,7 @@ public sealed class SoundBank
     {
         int n=(int)(Rate*.32f);
         var d=new float[n];
+        uint seed=(uint)rng.Next()|1u;
         var metal=new Svf();
         metal.Set(G(1900f),1.4f);
         const float second=.12f;
@@ -400,14 +636,14 @@ public sealed class SoundBank
         {
             float t=i/(float)Rate;
             if((i&31)==0) metal.Set(G(t<second?1900f:2400f),1.4f);
-            float noise=(float)rng.NextDouble()*2-1;
+            float noise=Rnd(ref seed);
             float a=aEnv;
             aEnv*=aStep;
             float b=t>second?Mathf.Exp(-(t-second)/.008f):0f;
             float band=metal.Band(noise);
             float ring=Thump(t,3400f,.02f)*.35f+Thump(t,2600f,.026f)*.25f;
-            float thud=t>second?Thump(t-second,210f,.03f)*1.2f:0f;
-            d[i]=Clip((noise*a*1.4f+band*(a+b*1.2f)*1.6f+thud+ring*.5f)*1.2f);
+            float thud=t>second?Thump(t-second,210f,.03f)*.6f:0f;
+            d[i]=Clip((noise*a*2.0f+band*(a+b*1.2f)*2.4f+thud+ring*.5f)*1.2f);
         }
         return d;
     }
@@ -418,6 +654,7 @@ public sealed class SoundBank
     {
         int n=(int)(Rate*.22f);
         var d=new float[n];
+        uint seed=(uint)rng.Next()|1u;
         var hit=new Svf();
         var dust=new Svf();
         hit.Set(G(1500f),1.2f);
@@ -427,13 +664,13 @@ public sealed class SoundBank
         for(int i=0;i<n;i++)
         {
             float t=i/(float)Rate;
-            float noise=(float)rng.NextDouble()*2-1;
+            float noise=Rnd(ref seed);
             float low=OnePole(ref lp,noise,.55f);
             float crack=(noise-low)*crackEnv*1.5f;
             crackEnv*=crackStep;
             float chip=hit.Band(noise)*Mathf.Min(1f,t/.001f)*Mathf.Exp(-t/.022f)*1.8f;
             float puff=dust.Band(noise)*Mathf.Min(1f,t/.012f)*Mathf.Exp(-t/.07f)*.7f;
-            float thud=Thump(t,320f,.02f)*.8f;
+            float thud=Thump(t,320f,.02f)*.6f;
             d[i]=Clip((crack+chip+puff+thud)*1.2f);
         }
         return d;
@@ -443,16 +680,17 @@ public sealed class SoundBank
     {
         int n=(int)(Rate*.2f);
         var d=new float[n];
+        uint seed=(uint)rng.Next()|1u;
         var body=new Svf();
         body.Set(G(680f),1.1f);
         float lp=0;
         for(int i=0;i<n;i++)
         {
             float t=i/(float)Rate;
-            float noise=(float)rng.NextDouble()*2-1;
+            float noise=Rnd(ref seed);
             float band=body.Band(noise)*Mathf.Min(1f,t/.003f)*Mathf.Exp(-t/.035f)*1.6f;
             float low=OnePole(ref lp,noise,.1f)*Mathf.Min(1f,t/.008f)*Mathf.Exp(-t/.06f)*1.2f;
-            float thud=Thump(t,175f,.03f)*.9f;
+            float thud=Thump(t,175f,.03f)*.8f;
             d[i]=Clip((band+low+thud)*1.2f);
         }
         return d;
@@ -462,16 +700,17 @@ public sealed class SoundBank
     {
         int n=(int)(Rate*.24f);
         var d=new float[n];
+        uint seed=(uint)rng.Next()|1u;
         var wet=new Svf();
         wet.Set(G(340f),.8f);
         float lp=0;
         for(int i=0;i<n;i++)
         {
             float t=i/(float)Rate;
-            float noise=(float)rng.NextDouble()*2-1;
-            float squelch=wet.Band(noise)*Mathf.Min(1f,t/.004f)*Mathf.Exp(-t/.05f)*1.4f;
-            float low=OnePole(ref lp,noise,.09f)*Mathf.Min(1f,t/.006f)*Mathf.Exp(-t/.45f)*1.5f;
-            float thud=Thump(t,88f*(1f+.5f*Mathf.Exp(-t/.02f)),.075f)*1.5f;
+            float noise=Rnd(ref seed);
+            float squelch=wet.Band(noise)*Mathf.Min(1f,t/.004f)*Mathf.Exp(-t/.05f)*2.2f;
+            float low=OnePole(ref lp,noise,.09f)*Mathf.Min(1f,t/.006f)*Mathf.Exp(-t/.09f)*.8f;
+            float thud=Thump(t,88f*(1f+.5f*Mathf.Exp(-t/.02f)),.045f)*.5f;
             d[i]=Clip((squelch+low+thud)*1.4f);
         }
         return d;
@@ -481,6 +720,7 @@ public sealed class SoundBank
     {
         int n=(int)(Rate*.3f);
         var d=new float[n];
+        uint seed=(uint)rng.Next()|1u;
         var crack=new Svf();
         var wet=new Svf();
         crack.Set(G(1900f),1.3f);
@@ -490,30 +730,44 @@ public sealed class SoundBank
         for(int i=0;i<n;i++)
         {
             float t=i/(float)Rate;
-            float noise=(float)rng.NextDouble()*2-1;
+            float noise=Rnd(ref seed);
             float low=OnePole(ref lp,noise,.5f);
-            float snap=(noise-low)*snapEnv*1.6f;
+            float snap=(noise-low)*snapEnv*2.6f;
             snapEnv*=snapStep;
-            float bone=crack.Band(noise)*Mathf.Min(1f,t/.0008f)*Mathf.Exp(-t/.012f)*1.8f;
-            float gore=wet.Band(noise)*Mathf.Min(1f,t/.015f)*Mathf.Exp(-t/.07f)*1.1f;
-            float thud=Thump(t,110f,.05f)*1.1f;
+            float bone=crack.Band(noise)*Mathf.Min(1f,t/.0008f)*Mathf.Exp(-t/.012f)*2.6f;
+            float gore=wet.Band(noise)*Mathf.Min(1f,t/.015f)*Mathf.Exp(-t/.07f)*1.2f;
+            float thud=Thump(t,110f,.035f)*.35f;
             d[i]=Clip((snap+bone+gore+thud)*1.3f);
         }
         return d;
     }
 
+    // Hurt breath: short non-tonal gasp — noise through a drifting band-pass with a
+    // quick inhale and a softer exhale. No pitched low thump (the old heartbeat read
+    // as a drum); kept under the same field so a recorded grunt can be layered later.
     static float[] HeartClip(System.Random rng)
     {
-        int n=(int)(Rate*.45f);
+        int n=(int)(Rate*.5f);
         var d=new float[n];
-        float rumble=0;
+        uint seed=(uint)rng.Next()|1u;
+        var f=new Svf();
+        var air=new Svf();
+        f.Set(G(800f),1.1f);
+        air.Set(G(1900f),1.2f);
         for(int i=0;i<n;i++)
         {
             float t=i/(float)Rate;
-            float noise=(float)rng.NextDouble()*2-1;
-            rumble=OnePole(ref rumble,noise,.02f);
-            float x=Thump(t,58f,.08f)+(t>.18f?.85f*Thump(t-.18f,54f,.07f):0f)+rumble*1.2f*Mathf.Exp(-t/.16f);
-            d[i]=Clip(x*1.3f);
+            if((i&31)==0)
+            {
+                float hz=t<.17f?Mathf.Lerp(860f,620f,Mathf.Clamp01(t/.17f)):Mathf.Lerp(580f,430f,Mathf.Clamp01((t-.19f)/.28f));
+                f.Set(G(hz),1.1f);
+            }
+            float noise=Rnd(ref seed);
+            float inEnv=t<.16f?SinT(t/.16f*.5f):0f;
+            float exEnv=t>.19f && t<.47f?SinT((t-.19f)/.28f*.5f):0f;
+            float band=f.Band(noise);
+            float hi=air.Band(noise);
+            d[i]=Clip((band*(inEnv+exEnv*.75f)+hi*(inEnv*.20f+exEnv*.12f))*1.5f);
         }
         return d;
     }
@@ -533,7 +787,8 @@ public sealed class SoundBank
         float[] env=new float[hz.Length];
         float[] step=new float[hz.Length];
         var phase=new float[hz.Length];
-        for(int p=0;p<hz.Length;p++){env[p]=1f;step[p]=Decay(decay[p]);}
+        var inc=new float[hz.Length];
+        for(int p=0;p<hz.Length;p++){env[p]=1f;step[p]=Decay(decay[p]);inc[p]=hz[p]/Rate;}
         for(int i=0;i<n;i++)
         {
             float t=i/(float)Rate;
@@ -541,9 +796,10 @@ public sealed class SoundBank
             for(int p=0;p<hz.Length;p++)
             {
                 if(p>=2 && t<second) continue;
-                phase[p]+=2f*Mathf.PI*hz[p]/Rate;
+                phase[p]+=inc[p];
+                if(phase[p]>=1f) phase[p]-=1f;
                 float e=p>=2?env[p]*Mathf.Min(1f,(t-second)/.004f):env[p]*Mathf.Min(1f,t/.004f);
-                x+=amp[p]*Mathf.Sin(phase[p])*e;
+                x+=amp[p]*SinT(phase[p])*e;
                 env[p]*=step[p];
             }
             d[i]=x;
@@ -560,6 +816,7 @@ public sealed class SoundBank
         const float length=6f, fadeSeconds=.5f;
         int n=(int)(Rate*length), fade=(int)(Rate*fadeSeconds), total=n+fade;
         var raw=new float[total];
+        uint seed=(uint)rng.Next()|1u;
         var air=new Svf();
         var hiss=new Svf();
         air.Set(G(1150f),.8f);
@@ -575,7 +832,7 @@ public sealed class SoundBank
                     +.14f*Mathf.Sin(2f*Mathf.PI*3f*t/length+1f)
                     +.09f*Mathf.Sin(2f*Mathf.PI*5f*t/length+2.2f);
             }
-            float noise=(float)rng.NextDouble()*2-1;
+            float noise=Rnd(ref seed);
             rum=OnePole(ref rum,noise,.022f);
             float breath=air.Band(noise);
             float hissBand=hiss.Band(noise);
@@ -599,6 +856,7 @@ public sealed class SoundBank
     {
         int n=(int)(Rate*.78f);
         var d=new float[n];
+        uint seed=(uint)rng.Next()|1u;
         var form=new Svf();
         form.Set(G(1350f),2.4f);
         float lp=0;
@@ -607,7 +865,7 @@ public sealed class SoundBank
         for(int i=0;i<n;i++)
         {
             float t=i/(float)Rate;
-            float noise=(float)rng.NextDouble()*2-1;
+            float noise=Rnd(ref seed);
             float x=0f;
             for(int c=0;c<start.Length;c++)
             {
@@ -633,6 +891,7 @@ public sealed class SoundBank
     {
         int n=(int)(Rate*.95f);
         var d=new float[n];
+        uint seed=(uint)rng.Next()|1u;
         var form=new Svf();
         form.Set(G(720f),1.1f);
         float lp=0;
@@ -641,7 +900,7 @@ public sealed class SoundBank
         for(int i=0;i<n;i++)
         {
             float t=i/(float)Rate;
-            float noise=(float)rng.NextDouble()*2-1;
+            float noise=Rnd(ref seed);
             float x=0f;
             for(int b=0;b<start.Length;b++)
             {
@@ -661,39 +920,53 @@ public sealed class SoundBank
         return d;
     }
 
-    // Tower bell: four classic partials (hum, prime, tierce, nominal) on G3 with slow
-    // beating and a clapper strike, muffled for distance.
+    // Tower bell on D4: inharmonic partial set (hum, prime, minor-third tierce, quint,
+    // nominal, deciem, undeciem, duodeciem, upper) with slow beating between split
+    // modes and a bright clapper strike. Upper partials die fast so the tail stays cheap.
     static float[] BellClip(System.Random rng)
     {
-        const float length=3.2f;
-        int n=(int)(Rate*length);
+        const float length=3.4f;
+        int n=(int)(Rate*length), fastUntil=(int)(Rate*.6f);
         var d=new float[n];
-        float[] ratio={.5f,1f,1.2f,2f};
-        float[] amp={.62f,1f,.42f,.38f};
-        float[] decay={.55f,.85f,1.35f,2.1f};
-        float[] beatRate={.71f,.93f,1.17f,1.71f};
-        float[] beat=new float[ratio.Length];
-        float[] env=new float[ratio.Length];
-        float[] step=new float[ratio.Length];
-        var phase=new float[ratio.Length];
-        const float baseHz=196f;
-        for(int p=0;p<ratio.Length;p++){env[p]=1f;step[p]=Decay(decay[p]);}
+        uint seed=(uint)rng.Next()|1u;
+        float[] ratio={.5f,1f,1.189f,2f,2.514f,3.011f,4.166f,6.6f,8.9f};
+        float[] amp={.14f,.52f,.40f,.60f,.62f,.56f,.50f,.30f,.22f};
+        float[] decay={2.6f,2.0f,1.4f,1.2f,1.0f,.85f,.60f,.32f,.22f};
+        float[] beatRate={.6f,.8f,1.1f,1.7f,2.1f,2.5f,3.1f,4.1f,4.7f};
+        int m=ratio.Length;
+        var beat=new float[m]; var step=new float[m]; var g=new float[m]; var phase=new float[m]; var inc=new float[m];
+        const float baseHz=294f;
+        for(int p=0;p<m;p++){step[p]=Decay(decay[p]);inc[p]=baseHz*ratio[p]/Rate;beat[p]=1f;g[p]=amp[p];phase[p]=.13f*p*(p+1);}
+        float strikeStep=Decay(.009f),strikeEnv=1f,tangStep=Decay(.09f),tangEnv=1f,gate=0f;
+        const int slow=4;   // hum, prime, tierce, nominal
         for(int i=0;i<n;i++)
         {
             float t=i/(float)Rate;
             if((i&63)==0)
-                for(int p=0;p<ratio.Length;p++) beat[p]=1f+.12f*Mathf.Sin(2f*Mathf.PI*beatRate[p]*t);
-            float x=0f;
-            for(int p=0;p<ratio.Length;p++)
             {
-                phase[p]+=2f*Mathf.PI*baseHz*ratio[p]/Rate;
-                x+=amp[p]*Mathf.Sin(phase[p])*beat[p]*env[p];
-                env[p]*=step[p];
+                // Fast upper partials fade out smoothly before the loop stops running them.
+                float fastFade=Mathf.Clamp01((fastUntil-i)/(.20f*Rate));
+                for(int p=0;p<m;p++)
+                {
+                    float b=1f+.16f*SinT(t*beatRate[p]+p*.17f);
+                    beat[p]=p<slow?b:b*fastFade;
+                }
+                float gt=Mathf.Clamp01((length-t)/.6f);
+                gate=Mathf.Min(1f,t/.004f)*(gt*gt*(3f-2f*gt));
             }
-            float strike=(float)rng.NextDouble()*2f-1f;
-            x+=strike*Mathf.Exp(-t/.012f)*1.2f;
-            float gate=Mathf.Min(1f,t/.006f)*Mathf.SmoothStep(0,1,Mathf.Clamp01((length-t)/.5f));
-            d[i]=Clip(x*.7f*gate);
+            int count=i<fastUntil?m:slow;
+            float x=0f;
+            for(int p=0;p<count;p++)
+            {
+                phase[p]+=inc[p];
+                if(phase[p]>=1f) phase[p]-=1f;
+                g[p]*=step[p];
+                x+=SinT(phase[p])*g[p]*beat[p];
+            }
+            x+=Rnd(ref seed)*(strikeEnv*1.6f+tangEnv*.25f);
+            strikeEnv*=strikeStep;
+            tangEnv*=tangStep;
+            d[i]=Clip(x*.55f*gate);
         }
         return d;
     }
