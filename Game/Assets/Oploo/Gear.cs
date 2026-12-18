@@ -13,6 +13,8 @@ public sealed partial class NightWatch
         public Shot(int close,int far,int pellets,int head,bool explosive=false,float splash=0)
         { Close=close;Far=far;Pellets=pellets;Head=head;Explosive=explosive;Splash=splash; }
     }
+    // Crosshair family / real-weapon handling class, indexed like Catalogue.
+    public enum WeaponClass { Pistol, Smg, Rifle, Lmg, Shotgun, Sniper }
     public sealed class Gear
     {
         public readonly string Key,Name,Packed;
@@ -20,12 +22,19 @@ public sealed partial class NightWatch
         public readonly float Interval,PackedInterval,AimScale;
         public readonly bool Repeat;
         public readonly Shot Base,Upgraded;
+        // Real-range and spread data (BO2 style): hard cutoff, damage falloff
+        // window, hip-fire cone half-angle in degrees and the ADS multiplier.
+        public readonly WeaponClass Class;
+        public readonly float MaxRange,FalloffStart,FalloffEnd,HipSpread,AdsSpread;
         public float LookScale(float blend)=>Mathf.Lerp(1,AimScale,blend);
         public Gear(string key,string name,string packed,int size,int packedSize,float interval,float packedInterval,
-            bool repeat,int price,float aimScale,Shot baseShot,Shot upgraded)
+            bool repeat,int price,float aimScale,WeaponClass cls,float maxRange,float falloffStart,float falloffEnd,
+            float hipSpread,float adsSpread,Shot baseShot,Shot upgraded)
         {
             Key=key;Name=name;Packed=packed;Size=size;PackedSize=packedSize;
             Interval=interval;PackedInterval=packedInterval;Repeat=repeat;Price=price;AimScale=aimScale;
+            Class=cls;MaxRange=maxRange;FalloffStart=falloffStart;FalloffEnd=falloffEnd;
+            HipSpread=hipSpread;AdsSpread=adsSpread;
             Base=baseShot;Upgraded=upgraded;
         }
         public Shot Fire(bool packed)=>packed?Upgraded:Base;
@@ -36,29 +45,43 @@ public sealed partial class NightWatch
     // shotgun 4 pellets of 150-310, LMG 150, sniper 800 with a x8 head. The first
     // four after the starter are the three wall buys and the box LMG.
     public static readonly Gear[] Catalogue={
+        // key, name, packed, size, packedSize, interval, packedInterval, repeat, price, aimScale,
+        // class, maxRange, falloffStart, falloffEnd, hipSpread, adsSpread, base, upgraded
         new("op12","M1911 CLASSIC","MUSTANG & SALLY",12,18,.16f,.14f,false,0,.78f,
+            WeaponClass.Pistol,25,8,25,2.2f,.15f,
             new Shot(75,40,1,2),new Shot(1000,700,1,1,true,2.2f)),
         new("spark","MP5 TACTICAL","MP5 K RAPID",24,36,.10f,.075f,true,1000,.72f,
+            WeaponClass.Smg,25,8,25,3.0f,.15f,
             new Shot(90,40,1,4),new Shot(140,80,1,5)),
         new("cinder","REMINGTON 870","REMINGTON 870 STRIKER",8,12,.55f,.47f,false,1500,.65f,
+            WeaponClass.Shotgun,15,3,14,7.0f,.20f,
             new Shot(310,15,4,1),new Shot(975,80,4,1)),
         new("vespers","AK-74 RIFLE","AK-74FU2",15,22,.24f,.19f,false,1200,.55f,
+            WeaponClass.Rifle,40,8,28,2.4f,.12f,
             new Shot(150,80,1,5),new Shot(250,200,1,5)),
         new("eclipse","RPD LIGHT MACHINE","RPD HEAVY",30,45,.13f,.10f,true,0,.62f,
+            WeaponClass.Lmg,35,8,28,4.0f,.15f,
             new Shot(150,70,1,4),new Shot(200,120,1,5)),
         new("k12","M9 SERVICE PISTOL","M9 TACTICAL",9,15,.13f,.11f,false,0,.78f,
+            WeaponClass.Pistol,25,8,25,2.0f,.15f,
             new Shot(110,60,1,3),new Shot(260,170,1,4)),
         new("wolf",".44 MAGNUM",".44 COBRA",6,9,.5f,.44f,false,0,.72f,
+            WeaponClass.Pistol,25,8,25,2.8f,.12f,
             new Shot(450,120,1,4),new Shot(900,300,1,5)),
         new("duin","MP40 CLASSIC","MP40 TWIN",32,48,.095f,.08f,true,0,.74f,
+            WeaponClass.Smg,25,8,25,3.2f,.15f,
             new Shot(85,50,1,3),new Shot(150,95,1,4)),
         new("brak","AN-94 RIFLE","AN-94 HYPERBURST",30,45,.11f,.095f,false,0,.55f,
+            WeaponClass.Rifle,40,8,28,2.2f,.12f,
             new Shot(120,75,1,5),new Shot(200,160,1,5)),
         new("peel","M16A1 RIFLE","M16 FULL-AUTO",20,30,.26f,.22f,false,0,.52f,
+            WeaponClass.Rifle,40,8,28,2.6f,.12f,
             new Shot(170,100,1,5),new Shot(260,200,1,5)),
         new("donder","AA-12 AUTO SHOTGUN","AA-12 STRIKER",12,18,.38f,.33f,false,0,.66f,
+            WeaponClass.Shotgun,15,3,14,8.0f,.22f,
             new Shot(150,20,4,1),new Shot(560,80,4,1)),
         new("reiger","DSR-50 SNIPER","DSR-50 MASTER",5,8,1.05f,.95f,false,0,.32f,
+            WeaponClass.Sniper,65,20,60,5.0f,.01f,
             new Shot(800,200,1,8),new Shot(1000,400,1,9))
     };
     public Gear Current {get;private set;}
@@ -313,6 +336,25 @@ public sealed partial class NightWatch
             Catalogue[6].Interval>Catalogue[8].Interval && Catalogue[2].Interval>Catalogue[1].Interval;
         Debug.Log($"Roster guns={Catalogue.Length} ok={roster}");
         ok &= roster;
+        // Range/spread model: every gun has a hard range, a falloff window inside it
+        // and a hip cone with a tighter ADS multiplier, and the deterministic spread
+        // stream reproduces the same cone offsets for the same seed.
+        bool spreadData=Catalogue.Length==12;
+        foreach(var gun in Catalogue)
+            spreadData &= gun.MaxRange>0 && gun.FalloffStart>0 && gun.FalloffEnd>gun.FalloffStart &&
+                gun.FalloffEnd<=gun.MaxRange && gun.HipSpread>0 && gun.AdsSpread>0 && gun.AdsSpread<1;
+        uint s1=ShotSeed^0x1234u,s2=s1;
+        bool spreadRepeat=true;
+        for(int i=0;i<16;i++)
+        {
+            var a=SpreadAim(Vector3.forward,7f,ref s1);
+            var b=SpreadAim(Vector3.forward,7f,ref s2);
+            spreadRepeat &= (a-b).sqrMagnitude<1e-12f && Vector3.Angle(Vector3.forward,a)<=7.01f &&
+                a.z>0.9f && Mathf.Abs(a.magnitude-1f)<1e-4f;
+        }
+        spreadData &= spreadRepeat && SpreadAim(Vector3.forward,0f,ref s1)==Vector3.forward;
+        Debug.Log($"Range and spread data ok={spreadData}");
+        ok &= spreadData;
         // Round 1 walkers have 150 health, so the pistol needs two body shots.
         ok &= 75<ZombieHealth(1) && Blast(pistol,1,false)*2>=ZombieHealth(1) && Blast(pistol,1,true)>=ZombieHealth(1);
         Debug.Log($"Damage model pistol={Blast(pistol,1,false)}/{Blast(pistol,1,true)} cinder={Blast(Catalogue[2].Fire(false),1,false)} vespers={Blast(Catalogue[3].Fire(false),1,true)}");

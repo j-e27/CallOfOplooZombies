@@ -21,6 +21,9 @@ public sealed partial class WatchView
     float lastYaw,lastPitch;
     int poseGear=-1,poseShots;
     float aimBlend,switchTimer,flashTimer,flashRoll,breath;
+    // Current weapon cone (degrees) mirrored from NightWatch each frame; the view
+    // model breathing sway and the crosshair both read the same spread value.
+    public float CurrentSpread {get;private set;}
     Transform flashVisual;
     Light muzzleLight;
     bool hasPose,loggedPose;
@@ -79,6 +82,7 @@ public sealed partial class WatchView
     {
         int selected=System.Array.IndexOf(NightWatch.Catalogue,state.Current);
         if(selected<0) selected=0;
+        CurrentSpread=state.CurrentSpread;
         if(selected!=poseGear)
         {
             if(poseGear>=0) switchTimer=SwitchTime;
@@ -141,7 +145,8 @@ public sealed partial class WatchView
         // Breathing idle + stride bob.
         breath+=dt*1.55f;
         float calm=1f-.65f*eased;
-        Vector3 sway=new Vector3(.0024f*Mathf.Sin(breath),.0018f*Mathf.Sin(breath*.73f+1.1f),0f)*calm;
+        float loosen=1f+.05f*CurrentSpread;
+        Vector3 sway=new Vector3(.0024f*Mathf.Sin(breath),.0018f*Mathf.Sin(breath*.73f+1.1f),0f)*calm*loosen;
         sway+=new Vector3(.012f*Mathf.Sin(phase),.009f*Mathf.Sin(2f*phase),0f)*bob;
 
         // Reload: dip, roll and the support hand dropping to the magazine.
