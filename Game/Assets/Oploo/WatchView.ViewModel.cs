@@ -34,6 +34,9 @@ public sealed partial class WatchView
     // runSprint are fed each frame from VillageWalk.Walk via SetMoving.
     float runBlend,runInput;
     bool runSprint;
+    // Current weapon cone (degrees) mirrored from NightWatch each frame; the view
+    // model breathing sway and the crosshair both read the same spread value.
+    public float CurrentSpread {get;private set;}
     Transform flashVisual;
     Light muzzleLight;
     bool hasPose,loggedPose;
@@ -101,6 +104,7 @@ public sealed partial class WatchView
     {
         int selected=System.Array.IndexOf(NightWatch.Catalogue,state.Current);
         if(selected<0) selected=0;
+        CurrentSpread=state.CurrentSpread;
         if(selected!=poseGear)
         {
             if(poseGear>=0) switchTimer=SwitchTime;
@@ -179,7 +183,7 @@ public sealed partial class WatchView
         breath+=dt*1.55f;
         float calm=1f-.85f*eased;
         float steady=1f-.75f*eased;
-        Vector3 sway=new Vector3(.0024f*Mathf.Sin(breath),.0018f*Mathf.Sin(breath*.73f+1.1f),0f)*calm;
+        Vector3 sway=new Vector3(.0024f*Mathf.Sin(breath),.0018f*Mathf.Sin(breath*.73f+1.1f),0f)*calm*(1f+.05f*CurrentSpread);
         sway+=new Vector3(.012f*Mathf.Sin(phase),.009f*Mathf.Sin(2f*phase),0f)*bob*steady;
         sway+=new Vector3(.018f*Mathf.Sin(phase+.35f),.013f*Mathf.Sin(2f*phase),0f)*run;
 

@@ -146,7 +146,7 @@ public partial class VillageWalk
         if(!watch.Finished) runSeconds+=Mathf.Min(.15f,Time.deltaTime);
         while(accumulated>=TickTime)
         {
-            watch.Tick(TickTime,transform.position,Quaternion.Euler(pitch,yaw,0)*Vector3.forward,fireRequested,reloadRequested,meleeRequested);
+            watch.Tick(TickTime,transform.position,Quaternion.Euler(pitch,yaw,0)*Vector3.forward,fireRequested,reloadRequested,meleeRequested,aim);
             fireRequested=reloadRequested=meleeRequested=false;
             accumulated-=TickTime;
         }
@@ -347,7 +347,7 @@ public partial class VillageWalk
             bool showHit=hitAge>=0f && hitAge<.22f;
             float flash=showKill?Mathf.Clamp01(1-killAge/.28f):showHit?Mathf.Clamp01(1-hitAge/.16f)*.6f:0f;
             if(watch.MeleeTime<=0f)
-                overlay.Reticle(x0,y0,gun,AimBlend,spread,Mathf.Lerp(.86f,.5f,AimBlend),flash);
+                overlay.Reticle(x0,y0,gun,AimBlend,spread+watch.CurrentSpread*2f,Mathf.Lerp(.86f,.5f,AimBlend),flash);
             if(showKill) overlay.Hitmarker(x0,y0,killAge,killHead,true);
             else if(showHit) overlay.Hitmarker(x0,y0,hitAge,hitHead,false);
             foreach(var e in watch.Enemies)
