@@ -29,7 +29,7 @@ public sealed partial class WatchView
     public Vector3 CameraKick=>camKick;
     float lastYaw,lastPitch;
     int poseGear=-1,poseShots;
-    float aimBlend,switchTimer,flashTimer,flashRoll,breath;
+    float switchTimer,flashTimer,flashRoll,breath;
     // Sprint carry: runBlend eases 0 (hip/aim pose) -> 1 (running carry); runInput and
     // runSprint are fed each frame from VillageWalk.Walk via SetMoving.
     float runBlend,runInput;
@@ -73,7 +73,7 @@ public sealed partial class WatchView
     void ResetViewModel()
     {
         springPos=springVel=springRot=springVelRot=lagRot=lagVel=lagTarget=camKick=camKickVel=Vector3.zero;
-        aimBlend=switchTimer=flashTimer=breath=0f;
+        switchTimer=flashTimer=breath=0f;
         runBlend=runInput=0f;runSprint=false;
         poseGear=-1;poseShots=0;hasPose=false;
         if(flash!=null) flash.SetActive(false);
@@ -111,8 +111,8 @@ public sealed partial class WatchView
             poseGear=selected;
             PlaceViewmodel(selected);
         }
-        aimBlend=Mathf.MoveTowards(aimBlend,aim,dt/.15f);
-        float eased=Mathf.SmoothStep(0f,1f,aimBlend);
+        // Camera already supplies the eased ADS fraction.
+        float eased=aim;
 
         // Recoil impulse per shot (blaster units / degrees per second). The same impulse
         // drives a small camera kick (see CameraKick) that settles back to the sight line.
@@ -174,7 +174,7 @@ public sealed partial class WatchView
         // reload, melee or weapon switch cancels it on that frame.
         bool runBlocked=aim>.05f || kick>0f || flashTimer>0f || state.Reload>.02f || state.MeleeTime>0f || switchTimer>0f;
         if(runSprint && runInput>.05f && !runBlocked) runBlend=Mathf.MoveTowards(runBlend,1f,dt/.18f);
-        else runBlend=0f;
+        else runBlend=runBlocked?0f:Mathf.MoveTowards(runBlend,0f,dt/.14f);
         float run=Mathf.SmoothStep(0f,1f,runBlend);
         Vector3 runPos=new Vector3(-.02f,-.10f,-.03f)*run;
         Vector3 runRot=new Vector3(27f,-21f,24f)*run;

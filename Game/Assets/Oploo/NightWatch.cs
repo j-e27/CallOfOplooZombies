@@ -82,7 +82,7 @@ public sealed partial class NightWatch
     // Deterministic spread stream: a fixed-seed xorshift, never UnityEngine.Random,
     // so the scripted survival run resolves the same pellet offsets every time.
     public const uint ShotSeed=0x2F6E2B1;
-    float aimHold;
+    float aimHold,motionGrace;
     bool moving, hasLastPlayer;
     Vector3 lastPlayer;
     // Effective cone half-angle (degrees) for the next shot: hip cone wider while
@@ -177,7 +177,7 @@ public sealed partial class NightWatch
         Ammo=Capacity;
         Points=Shots=0;
         MeleeTime=Hit=Reload=Cooldown=Hurt=0;
-        aimHold=0;
+        aimHold=motionGrace=0;
         moving=false;
         hasLastPlayer=false;
         lastPlayer=Vector3.zero;
@@ -374,12 +374,15 @@ public sealed partial class NightWatch
         if(Finished) return;
         if(dt>0f && hasLastPlayer)
         {
-            float speed=Vector3.Distance(player,lastPlayer)/dt;
-            moving=speed>1f;
+            // Do not widen the cone from vertical motion or flicker on catch-up ticks.
+            Vector3 delta=player-lastPlayer;
+            delta.y=0;
+            motionGrace=delta.sqrMagnitude>dt*dt?.065f:Mathf.Max(0,motionGrace-dt);
+            moving=motionGrace>0;
         }
         lastPlayer=player;
         hasLastPlayer=true;
-        aimHold=Mathf.MoveTowards(aimHold,aimed?1f:0f,dt>0f?dt/.17f:1f);
+        aimHold=Mathf.MoveTowards(aimHold,aimed && Reload<=0 && MeleeTime<=0?1f:0f,dt>0f?dt/.15f:1f);
         MeleeTime=Mathf.Max(0,MeleeTime-dt);
         TickSites(dt);
         TickRewards(dt,player);
