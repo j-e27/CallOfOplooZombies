@@ -30,6 +30,10 @@ public sealed partial class WatchView
     float lastYaw,lastPitch;
     int poseGear=-1,poseShots;
     float aimBlend,switchTimer,flashTimer,flashRoll,breath;
+    // Sprint carry: runBlend eases 0 (hip/aim pose) -> 1 (running carry); runInput and
+    // runSprint are fed each frame from VillageWalk.Walk via SetMoving.
+    float runBlend,runInput;
+    bool runSprint;
     Transform flashVisual;
     Light muzzleLight;
     bool hasPose,loggedPose;
@@ -67,6 +71,7 @@ public sealed partial class WatchView
     {
         springPos=springVel=springRot=springVelRot=lagRot=lagVel=lagTarget=camKick=camKickVel=Vector3.zero;
         aimBlend=switchTimer=flashTimer=breath=0f;
+        runBlend=runInput=0f;runSprint=false;
         poseGear=-1;poseShots=0;hasPose=false;
         if(flash!=null) flash.SetActive(false);
         if(muzzleLight!=null) muzzleLight.enabled=false;
@@ -82,6 +87,14 @@ public sealed partial class WatchView
         Vector3 t=(v+d*w)*dt;
         x=target+(d+t)*e;
         v=(v-t*w)*e;
+    }
+
+    // Called from VillageWalk.Walk every frame: movementMagnitude is |input| (0 when
+    // standing) and sprint is true only while sprinting on foot in Survive/Walk.
+    public void SetMoving(float movementMagnitude,bool sprint)
+    {
+        runInput=Mathf.Clamp01(movementMagnitude);
+        runSprint=sprint;
     }
 
     void PoseViewModel(NightWatch state,float aim,float kick,float dip,float bob,Vector3 resting,float dt)
@@ -152,12 +165,23 @@ public sealed partial class WatchView
             switchRot=new Vector3(24f,8f,10f)*down;
         }
 
-        // Breathing idle + stride bob, both tightened while aiming down sights.
+        // Running carry: while sprinting with a free hand the gun drops and rolls inward
+        // to the bottom-right with the muzzle down-left (BO2 run pose). Any aim, shot,
+        // reload, melee or weapon switch cancels it on that frame.
+        bool runBlocked=aim>.05f || kick>0f || flashTimer>0f || state.Reload>.02f || state.MeleeTime>0f || switchTimer>0f;
+        if(runSprint && runInput>.05f && !runBlocked) runBlend=Mathf.MoveTowards(runBlend,1f,dt/.18f);
+        else runBlend=0f;
+        float run=Mathf.SmoothStep(0f,1f,runBlend);
+        Vector3 runPos=new Vector3(-.02f,-.10f,-.03f)*run;
+        Vector3 runRot=new Vector3(27f,-21f,24f)*run;
+
+        // Breathing idle + stride bob.
         breath+=dt*1.55f;
         float calm=1f-.85f*eased;
         float steady=1f-.75f*eased;
         Vector3 sway=new Vector3(.0024f*Mathf.Sin(breath),.0018f*Mathf.Sin(breath*.73f+1.1f),0f)*calm;
         sway+=new Vector3(.012f*Mathf.Sin(phase),.009f*Mathf.Sin(2f*phase),0f)*bob*steady;
+        sway+=new Vector3(.018f*Mathf.Sin(phase+.35f),.013f*Mathf.Sin(2f*phase),0f)*run;
 
         // Reload: the gun jolts down quickly, holds the magazine dip, then whips back up
         // over the last fifth of the timer so the finish lands crisp.
@@ -171,9 +195,9 @@ public sealed partial class WatchView
         Vector3 reloadPos=new Vector3(-.05f,-.19f,-.02f)*reloadDip;
         Vector3 reloadRot=new Vector3(30f,10f,38f)*reloadDip;
 
-        Vector3 units=target+sway+springPos+switchPos+reloadPos;
+        Vector3 units=target+sway+springPos+switchPos+reloadPos+runPos;
         Vector3 turn=new Vector3(0f,-10f*(1f-eased),0f)+Vector3.Lerp(Vector3.zero,AimRotations[selected],eased)
-            +springRot+lagRot+switchRot+reloadRot;
+            +springRot+lagRot+switchRot+reloadRot+runRot;
         blaster.localPosition=units*.36f;
         blaster.localRotation=Quaternion.Euler(turn);
         DrawViewmodel(aim,phase,bob,kick,reloadDip);
