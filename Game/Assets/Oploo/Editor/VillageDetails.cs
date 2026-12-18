@@ -27,12 +27,14 @@ public static partial class OplooBuild
     // 0 broadleaf, 1 hedge spray, 2 grass tuft, 3 blossom cluster.
     static readonly Dictionary<string,FoliageSpec> foliageSpecs = new()
     {
-        {"OplooFoliage",      new FoliageSpec{tile=0,tint="ffffff",wind=.075f,speed=.55f,ramp=9f,  translucency=.55f,spec=.09f,cutoff=.36f}},
-        {"OplooFoliageHedge", new FoliageSpec{tile=1,tint="eef4e4",wind=.034f,speed=.7f, ramp=2.4f,translucency=.4f, spec=.05f,cutoff=.36f}},
-        {"OplooFoliageGrass", new FoliageSpec{tile=2,tint="f2f6e2",wind=.03f, speed=1.15f,ramp=.65f,translucency=.35f,spec=.03f,cutoff=.32f}},
-        {"OplooFlowersIvory", new FoliageSpec{tile=3,tint="f6efe0",wind=.022f,speed=1f,  ramp=.8f, translucency=.3f, spec=.03f,cutoff=.3f}},
-        {"OplooFlowersAmber", new FoliageSpec{tile=3,tint="ffc24a",wind=.022f,speed=1f,  ramp=.8f, translucency=.3f, spec=.03f,cutoff=.3f}},
-        {"OplooFlowersRug",   new FoliageSpec{tile=3,tint="c4554a",wind=.022f,speed=1f,  ramp=.8f, translucency=.3f, spec=.03f,cutoff=.3f}},
+        // Tints are darkened/desaturated so card albedo matches the Hedge (647f3c) / Leaf (879e4a)
+        // core crowns instead of glowing bright green; low translucency keeps the backlight in check.
+        {"OplooFoliage",      new FoliageSpec{tile=0,tint="aeb698",wind=.075f,speed=.55f,ramp=9f,  translucency=.28f,spec=.06f,cutoff=.36f}},
+        {"OplooFoliageHedge", new FoliageSpec{tile=1,tint="c2c9ac",wind=.034f,speed=.7f, ramp=2.4f,translucency=.16f,spec=.03f,cutoff=.40f}},
+        {"OplooFoliageGrass", new FoliageSpec{tile=2,tint="a8b294",wind=.03f, speed=1.15f,ramp=.65f,translucency=.14f,spec=.02f,cutoff=.36f}},
+        {"OplooFlowersIvory", new FoliageSpec{tile=3,tint="ddd6c2",wind=.022f,speed=1f,  ramp=.8f, translucency=.16f,spec=.02f,cutoff=.3f}},
+        {"OplooFlowersAmber", new FoliageSpec{tile=3,tint="dcb052",wind=.022f,speed=1f,  ramp=.8f, translucency=.16f,spec=.02f,cutoff=.3f}},
+        {"OplooFlowersRug",   new FoliageSpec{tile=3,tint="ad584d",wind=.022f,speed=1f,  ramp=.8f, translucency=.16f,spec=.02f,cutoff=.3f}},
     };
 
     static List<Vector3> Batch(string name)
@@ -277,7 +279,7 @@ public static partial class OplooBuild
             var dir=new Vector3(Mathf.Cos(a)*Mathf.Cos(elev),Mathf.Sin(elev)+.15f,Mathf.Sin(a)*Mathf.Cos(elev)).normalized;
             var pos=centre+dir*(radius*(.1f+.28f*(float)rng.NextDouble()));
             var q=Quaternion.LookRotation(dir)*Quaternion.Euler(0,0,(float)rng.NextDouble()*360f);
-            float size=radius*(1.35f+.5f*(float)rng.NextDouble());
+            float size=radius*(1.1f+.4f*(float)rng.NextDouble());
             LeafCard(mat,pos,q*Vector3.right*(size*.5f),q*Vector3.up*(size*.5f),tile,(dir+up*.4f).normalized);
         }
     }
@@ -303,10 +305,10 @@ public static partial class OplooBuild
     {
         var rng=new System.Random(seed*601+3);
         float top=c.y+sy*.5f, bot=c.y-sy*.5f;
-        int n=Mathf.Max(2,Mathf.RoundToInt(Mathf.Max(sx,sz)/.4f));
+        int n=Mathf.Max(2,Mathf.RoundToInt(Mathf.Max(sx,sz)/.27f));
         for(int i=0;i<n;i++)
         {
-            float s=.42f+.28f*(float)rng.NextDouble();
+            float s=.32f+.2f*(float)rng.NextDouble();
             float along=((i+.5f)/n-.5f)+((float)rng.NextDouble()-.5f)*.3f/n;
             Vector3 p=sx>=sz
                 ? new Vector3(c.x+along*sx+((float)rng.NextDouble()-.5f)*.2f, top+.08f, c.z+((float)rng.NextDouble()-.5f)*sz*.55f)
@@ -319,19 +321,19 @@ public static partial class OplooBuild
         {
             foreach(float side in new[]{-1f,1f})
                 CardRow("OplooFoliageHedge",new Vector3(c.x-sx*.5f,0,c.z+side*sz*.5f),new Vector3(c.x+sx*.5f,0,c.z+side*sz*.5f),
-                    bot+.18f,top,Vector3.forward*side,.62f,Mathf.Max(2,Mathf.RoundToInt(sx/.48f)),1,seed*17+1);
+                    bot+.18f,top,Vector3.forward*side,.44f,Mathf.Max(2,Mathf.RoundToInt(sx/.3f)),1,seed*17+1);
             foreach(float side in new[]{-1f,1f})
                 CardRow("OplooFoliageHedge",new Vector3(c.x+side*sx*.5f,0,c.z-sz*.5f),new Vector3(c.x+side*sx*.5f,0,c.z+sz*.5f),
-                    bot+.18f,top,Vector3.right*side,.62f,Mathf.Max(1,Mathf.RoundToInt(sz/.5f)),1,seed*17+2);
+                    bot+.18f,top,Vector3.right*side,.44f,Mathf.Max(1,Mathf.RoundToInt(sz/.32f)),1,seed*17+2);
         }
         else
         {
             foreach(float side in new[]{-1f,1f})
                 CardRow("OplooFoliageHedge",new Vector3(c.x+side*sx*.5f,0,c.z-sz*.5f),new Vector3(c.x+side*sx*.5f,0,c.z+sz*.5f),
-                    bot+.18f,top,Vector3.right*side,.62f,Mathf.Max(2,Mathf.RoundToInt(sz/.48f)),1,seed*17+3);
+                    bot+.18f,top,Vector3.right*side,.44f,Mathf.Max(2,Mathf.RoundToInt(sz/.3f)),1,seed*17+3);
             foreach(float side in new[]{-1f,1f})
                 CardRow("OplooFoliageHedge",new Vector3(c.x-sx*.5f,0,c.z+side*sz*.5f),new Vector3(c.x+sx*.5f,0,c.z+side*sz*.5f),
-                    bot+.18f,top,Vector3.forward*side,.62f,Mathf.Max(1,Mathf.RoundToInt(sx/.5f)),1,seed*17+4);
+                    bot+.18f,top,Vector3.forward*side,.44f,Mathf.Max(1,Mathf.RoundToInt(sx/.32f)),1,seed*17+4);
         }
     }
 
@@ -430,7 +432,7 @@ public static partial class OplooBuild
         mat.SetFloat("_WindRamp",spec.ramp);
         mat.SetFloat("_Translucency",spec.translucency);
         mat.SetFloat("_Specular",spec.spec);
-        mat.SetFloat("_Ambient",1f);
+        mat.SetFloat("_Ambient",.8f);
         mat.enableInstancing=true;
         EditorUtility.SetDirty(mat);
         return mat;

@@ -129,9 +129,10 @@ Shader "Oploo/Village foliage"
                 half3 ambient = SampleSH(normalWS) * _Ambient;
                 half diffuse = saturate(dot(normalWS, mainLight.direction) * 0.85 + 0.15);
                 half3 direct = mainLight.color * (atten * diffuse);
-                // Light scattering through the leaf from behind.
+                // Light scattering through the leaf from behind (kept subtle and less green-biased
+                // so cards stay in the same value range as the hedge/leaf cores they sit on).
                 half back = saturate(dot(-normalWS, mainLight.direction));
-                half3 transmitted = mainLight.color * (atten * back * _Translucency) * half3(0.85, 1.0, 0.55);
+                half3 transmitted = mainLight.color * (atten * back * _Translucency) * half3(0.9, 1.0, 0.7);
                 half3 halfVec = normalize(mainLight.direction + viewDirWS);
                 half glint = pow(saturate(dot(normalWS, halfVec)), 24.0) * atten * _Specular;
 
