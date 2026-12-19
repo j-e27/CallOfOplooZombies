@@ -245,7 +245,11 @@ public static partial class OplooBuild
             AssetDatabase.CreateAsset(mat,path);
         }
         var font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-        if(font!=null && font.material!=null) mat.mainTexture=font.material.mainTexture;
+        if(font!=null && font.material!=null) mat.SetTexture("_MainTex",font.material.mainTexture);
+        mat.SetFloat("_Boost",1f);
+        mat.SetFloat("_Cutoff",.35f);
+        mat.SetFloat("_Outline",.3f);
+        mat.SetColor("_OutlineColor",new Color(.11f,.1f,.09f,.8f));
         EditorUtility.SetDirty(mat);
         return mat;
     }
