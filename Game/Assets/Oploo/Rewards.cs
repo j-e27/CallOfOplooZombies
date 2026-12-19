@@ -201,7 +201,7 @@ public sealed partial class NightWatch
                     break;
                 case Prize.MaxAmmo:
                     Ammo=Capacity;Reserve=4*Capacity;
-                    Reload=Resupply=0;
+                    Reload=0;
                     if(Spare!=null){stored=Spare.Magazine(SparePacked);stock=4*stored;}
                     break;
             }

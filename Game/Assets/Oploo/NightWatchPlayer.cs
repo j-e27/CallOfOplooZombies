@@ -329,8 +329,6 @@ public partial class VillageWalk
             overlay.HudScore(right,h-258,watch.Points,pop);
             overlay.HudAmmo(right,h-158,watch.Ammo,watch.Reserve,watch.Ammo<=2);
             overlay.FeedStack(right,h-350,watch);
-            if(watch.Resupply>0)
-                Caption(right-112,h-66,224,30,$"RESUPPLY   {Mathf.CeilToInt(watch.Resupply)}",17,Gold,true);
             if(watch.Reload>0)
             {
                 Fill(right-54,h-72,108,3,Ink);
@@ -472,11 +470,35 @@ public partial class VillageWalk
         bool ammoOk=supply.Ammo==12 && supply.Reserve==47;
         // Keep the test player outside contact range of the spawns.
         var remote=start+Vector3.right*100;
-        for(int i=0;i<1300 && supply.Resupply==0;i++) supply.Tick(TickTime,remote,Vector3.up,true);
-        ammoOk &= supply.Ammo==0 && supply.Reserve==0 && supply.Resupply>0;
-        for(int i=0;i<400;i++) supply.Tick(TickTime,remote,Vector3.up,false);
-        ammoOk &= supply.Ammo==12 && supply.Reserve==0;
-        Debug.Log($"Reserve test passed={ammoOk}");
+        for(int i=0;i<1300 && (supply.Ammo>0 || supply.Reserve>0);i++) supply.Tick(TickTime,remote,Vector3.up,true);
+        ammoOk &= supply.Ammo==0 && supply.Reserve==0 && supply.Reload<=0;
+        // BO2: no free resupply. An empty gun with an empty reserve stays empty (no
+        // auto-reload, no refill, no shot) while the trigger is held.
+        int dryShots=supply.Shots;
+        for(int i=0;i<600;i++) supply.Tick(TickTime,remote,Vector3.up,true);
+        ammoOk &= supply.Ammo==0 && supply.Reserve==0 && supply.Reload<=0 && supply.Shots==dryShots;
+        // Clearing a round gives no free ammo either: the pool only shrinks.
+        var cleared=new NightWatch(new HousePaths());
+        int clearTicks=0;
+        for(;clearTicks<4000 && cleared.State==NightWatch.Phase.Wave && !cleared.Finished;clearTicks++)
+        {
+            var eye=start+Vector3.up*1.52f;
+            Vector3 aim=Vector3.zero;
+            float best=60;
+            foreach(var e in cleared.Enemies)
+            {
+                Vector3 head=e.PoseOrigin+Vector3.up*1.55f;
+                if(e.age<.65f || (head-eye).magnitude>=best || Physics.Linecast(eye,head,1)) continue;
+                aim=(head-eye).normalized;
+                best=(head-eye).magnitude;
+            }
+            cleared.Tick(TickTime,start,aim,aim!=Vector3.zero,false,false,true);
+        }
+        int left=cleared.Ammo+cleared.Reserve;
+        ammoOk &= cleared.State==NightWatch.Phase.Break && cleared.Cleared==NightWatch.SquadTotal(1,1) && left<12+48;
+        for(int i=0;i<120;i++) cleared.Tick(TickTime,start,Vector3.up,false);
+        ammoOk &= cleared.Ammo+cleared.Reserve==left;
+        Debug.Log($"Reserve test passed={ammoOk} empty={supply.Ammo}/{supply.Reserve} clear ticks={clearTicks} left={left}");
         supply.Reset();
         for(int i=0;i<900 && (supply.Enemies.Count==0 || supply.Enemies[0].swing==0);i++)
             supply.Tick(TickTime,start,Vector3.forward,false);
