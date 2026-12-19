@@ -214,8 +214,8 @@ public static partial class OplooBuild
         RenderSettings.fogColor=new Color(.78f,.86f,.94f);
         RenderSettings.fog=true;
         RenderSettings.fogMode=FogMode.Linear;
-        RenderSettings.fogStartDistance=120;
-        RenderSettings.fogEndDistance=340;
+        RenderSettings.fogStartDistance=100;
+        RenderSettings.fogEndDistance=270;
         details.Clear();
         Buildings();
         DressVillage();
