@@ -9,10 +9,11 @@ window, then drag its edges or maximize it. F11 restores fullscreen.
 
 Enter starts endless first-person rounds in House and its garden.
 Tap for M1911 Classic, Remington 870 and AK-74 Rifle. Hold for MP5 Tactical or RPD Light Machine. A hit earns
-10 points, with a bonus for clearing a zombie. Watch the ammo counter.
-Both slots refill each round. The starter gets 12/48. Reloading takes
-1.35 seconds and starts automatically when empty. If both counts
-reach zero, a five-second countdown grants one emergency refill.
+10 points, with a bonus for clearing a zombie. Manage your ammo and your points:
+nothing is refilled between rounds. Bullets come only from wall-buy ammo and
+Max Ammo drops. The starter gets 12/48. Reloading takes 1.35 seconds and starts
+automatically when empty; the RPD Light Machine carries a 100-round belt and
+takes 4.8 seconds. An empty gun with an empty reserve stays empty.
 Move out of reach when a zombie draws back for a swipe.
 From round 2, watch the garden hurdle and open kitchen window.
 Runners join the walkers in round 3 and become more common each round.
@@ -22,7 +23,9 @@ seconds after the last kill and waits two seconds before its first
 arrival. All actions remain available.
 The tally blinks three times. Night returns over the first three
 seconds of the next round.
-The skull on the pause screen counts kills this run.
+The skull on the pause screen counts kills this run. The Stats button opens the
+records page: highest round, best score, total kills, headshots, runs, favourite
+weapon and play time.
 After 2.4 seconds without damage, health refills at 100 a second.
 The health bar fades after recovery. New arrivals can appear inside
 the living room from round four.
@@ -50,14 +53,16 @@ Double Points lasts 30 seconds, Max Ammo refills both slots and Nuke
 clears active zombies for 400 points.
 
 Face a nearby station and use F (Settings > Survival > Interact).
-Tap B at the front door or garden gate to repair one board for +10.
+Hold B at the front door or garden gate to keep fitting boards, one every half
+second, for +10 each.
 Press F at either exit to open both ends of the street loop for 750.
 Opening the street removes the barricades for the rest of the run.
 The red cabinet on Grotestraat, against the House facade, is
 Juggernog: 2500 points for 250 health once the street is open.
 Press F at a glowing wall silhouette for MP5 Tactical in House (1000),
 Remington 870 in the mill (1500) or AK-74 Rifle in the church (1200). A repeat purchase
-refills that weapon's reserve for half price, even when stowed.
+refills that weapon's reserve for half price, even when stowed; a Pack-a-Punched
+copy pays full price. Wall ammo and Max Ammo are the only sources of bullets.
 The random box now carries eleven guns, including a service pistol, a
 .44 revolver, a second SMG, two more rifles, an automatic shotgun and a
 bolt-action sniper (x8 on a headshot).
@@ -93,7 +98,8 @@ M1911 Classic 78%, MP5 Tactical 72%, Remington 870 65%, AK-74 Rifle 55%, RPD Lig
 M9 Service Pistol 78%, .44 Magnum 72%, MP40 Classic 74%, AN-94 Rifle 55%, M16A1 Rifle 52%,
 AA-12 Auto Shotgun 66%, DSR-50 Sniper 32%.
 Press R on the Look tab to reset sensitivity.
-Display switches between fullscreen and windowed mode.
+Display switches between fullscreen and windowed mode and turns the Show FPS
+counter on or off.
 From pause click Settings. Click an action, then
 press a key or mouse button to save the binding. Esc cancels a change.
 Back returns to pause. Resume continues your current run.
@@ -105,7 +111,7 @@ Left Shift  Sprint
 Mouse       Look around
 Left click  Fire in survival
 F           Interact or unlock a door immediately
-B           Repair one board
+B           Hold to repair boards on the locked House exits
 V           Melee in survival. Rebind under Settings > Survival.
             Kills pay 60 points, headshots 100, melee 130, explosive 50.
             Headshots multiply by weapon class; the knife deals 150.
