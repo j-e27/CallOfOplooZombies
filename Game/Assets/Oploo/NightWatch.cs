@@ -61,8 +61,6 @@ public sealed partial class NightWatch
     }
     public int Ammo {get;private set;}
     public int Reserve {get;private set;}
-    public const float ReloadTime=1.35f;
-    public float Resupply {get;private set;}
     public int Award {get;private set;}
     public float AwardTime {get;private set;}
     public IReadOnlyList<Walker> Fallen=>fallen;
@@ -170,7 +168,7 @@ public sealed partial class NightWatch
         active.Clear();
         fallen.Clear();
         Reserve=4*Capacity;
-        Resupply=AwardTime=Award=0;
+        AwardTime=Award=0;
         Round=firstRound;
         serial=Cleared=0;
         StartWave();
@@ -396,11 +394,6 @@ public sealed partial class NightWatch
             fallen[i].fall+=dt;
             if(fallen[i].fall>=2) fallen.RemoveAt(i);
         }
-        if(Resupply>0)
-        {
-            Resupply=Mathf.Max(0,Resupply-dt);
-            if(Resupply==0){Reserve=Capacity;BeginReload();}
-        }
         if(reload && Ammo<Capacity && Reserve>0 && Reload<=0) BeginReload();
         if(Reload>0)
         {
@@ -468,11 +461,8 @@ public sealed partial class NightWatch
         {
             Shots++;
             Cooldown=FireDelay;
-            if(--Ammo==0)
-            {
-                if(Reserve>0) BeginReload();
-                else Resupply=5;
-            }
+            // BO2: no free bullets. An empty gun with an empty reserve stays empty.
+            if(--Ammo==0 && Reserve>0) BeginReload();
             var gun=Current;
             var shot=FireShot();
             Vector3 eye=player+Vector3.up*1.52f;
@@ -567,10 +557,8 @@ public sealed partial class NightWatch
         }
         CrowdSettle(dt,player);
         if(State!=Phase.Wave || Remaining>0) return;
-        if(Spare!=null){stored=Spare.Magazine(SparePacked);stock=4*stored;}
-        Ammo=Capacity;
-        Reserve=4*Capacity;
-        Resupply=Reload=0;
+        // No free resupply between rounds: ammo only comes from wall buys and MAX AMMO.
+        Reload=0;
         State=Phase.Break;
         Timer=BetweenRounds;
     }
