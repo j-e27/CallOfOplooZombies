@@ -67,7 +67,8 @@ public partial class VillageWalk
     void Interact()
     {
         bool open=Control(Bind.Interact).wasPressedThisFrame;
-        if(!open && !Control(Bind.Repair).wasPressedThisFrame) return;
+        // Holding Repair keeps fitting boards; NightWatch.Use's own cooldown sets the pace.
+        if(!open && !Control(Bind.Repair).isPressed) return;
         var site=watch.Nearby(transform.position,Facing);
         if(watch.Use(site,transform.position,Facing,repair:!open)) watchView.ConfirmPurchase();
     }
@@ -103,7 +104,7 @@ public partial class VillageWalk
                 NightWatch.Site.Mill=>$"[{key}]   Open   De Korenbloem    /    {NightWatch.MillCost} pts",
                 NightWatch.Site.Power=>watch.Powered?"Power online":$"[{key}]   Restore village power",
                 NightWatch.Site.Cabinet=>watch.MaxHealth>NightWatch.PlayerHealth?"Juggernog active":$"[{key}]   Juggernog   /   250 HP    /    {NightWatch.CabinetCost} pts",
-                _=>$"[{key}] Open Grotestraat  /  {NightWatch.StreetCost} pts      [{KeyName(Bind.Repair)}] Repair {watch.Boards((int)site)}/3"
+                _=>$"[{key}] Open Grotestraat  /  {NightWatch.StreetCost} pts      {(watch.Boards((int)site)>=3?"Boarded 3/3":$"Hold [{KeyName(Bind.Repair)}] Repair {watch.Boards((int)site)}/3")}"
             };
         }
         if(text==null) return;
@@ -223,6 +224,20 @@ public partial class VillageWalk
                 delayed=true;
         }
         Debug.Log($"Board test repaired={repaired} delayed={delayed} left={watch.Boards(0)}");
-        return ok && repaired && delayed && watch.Boards(0)==0;
+        Switch(Mode.Survive);
+        watch.Grant(10000);
+        int held=watch.Points;
+        bool holdOk=UseAt(NightWatch.Site.Porch,front,repair:true) && watch.Boards(0)==1;
+        holdOk &= !UseAt(NightWatch.Site.Porch,front,repair:true) && watch.Boards(0)==1;
+        for(int i=0;i<34;i++) watch.Tick(TickTime,start,Vector3.forward,false);
+        holdOk &= UseAt(NightWatch.Site.Porch,front,repair:true) && watch.Boards(0)==2;
+        for(int i=0;i<34;i++) watch.Tick(TickTime,start,Vector3.forward,false);
+        holdOk &= UseAt(NightWatch.Site.Porch,front,repair:true) && watch.Boards(0)==3;
+        holdOk &= !UseAt(NightWatch.Site.Porch,front,repair:true) && watch.Boards(0)==3;
+        for(int i=0;i<34;i++) watch.Tick(TickTime,start,Vector3.forward,false);
+        holdOk &= UseAt(NightWatch.Site.Gate,rear,repair:true) && watch.Boards(1)==1;
+        holdOk &= watch.Points==held+40;
+        Debug.Log($"Hold repair boards={watch.Boards(0)}/{watch.Boards(1)} points={watch.Points} passed={holdOk}");
+        return ok && repaired && delayed && watch.Boards(0)==0 && holdOk;
     }
 }
