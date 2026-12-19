@@ -311,7 +311,7 @@ public partial class VillageWalk
             overlay.Splash(right-206,h-180,184,147,.82f);
             overlay.HudScore(right,h-258,watch.Points,pop);
             overlay.HudAmmo(right,h-158,watch.Ammo,watch.Reserve,watch.Ammo<=2);
-            overlay.Feed(right,h-350,watch.Award,watch.KillLabel,watch.AwardTime);
+            overlay.FeedStack(right,h-350,watch);
             if(watch.Resupply>0)
                 Caption(right-112,h-66,224,30,$"RESUPPLY   {Mathf.CeilToInt(watch.Resupply)}",17,Gold,true);
             if(watch.Reload>0)
@@ -469,7 +469,8 @@ public partial class VillageWalk
         bool saveOk=OplooSave.Verify();
         // Use an isolated simulation to exercise partial refills and exhaustion.
         var supply=new NightWatch(new HousePaths());
-        bool payouts=supply.VerifyBonuses(start) && new NightWatch(new HousePaths()).VerifyTally(start);
+        bool payouts=supply.VerifyBonuses(start) && new NightWatch(new HousePaths()).VerifyTally(start)
+            && new NightWatch(new HousePaths()).VerifyFeed(start);
         for(int i=0;i<5;i++) supply.Tick(TickTime,start,Vector3.up,false);
         supply.Tick(TickTime,start,Vector3.up,true);
         for(int i=0;i<90;i++) supply.Tick(TickTime,start,Vector3.up,false,i==0);

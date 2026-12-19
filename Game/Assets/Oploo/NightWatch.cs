@@ -63,15 +63,34 @@ public sealed partial class NightWatch
     public int Reserve {get;private set;}
     public const float ReloadTime=1.35f;
     public float Resupply {get;private set;}
-    public int Award {get;private set;}
-    public float AwardTime {get;private set;}
+    // One right-HUD note: a hit/kill award and the time left before it fades.
+    // Awards runs oldest-first so the newest note is always the last entry.
+    public readonly struct AwardNote
+    {
+        public readonly int Award;
+        public readonly string Label;
+        public readonly float Time;
+        public AwardNote(int award,string label,float time){Award=award;Label=label;Time=time;}
+    }
+    public const float AwardLife=.6f;
+    public const int AwardCap=12;
+    public IReadOnlyList<AwardNote> Awards=>awards;
+    readonly List<AwardNote> awards=new();
+    // Newest note, under the old names the hit-marker and HUD readers use.
+    public int Award=>awards.Count>0?awards[awards.Count-1].Award:0;
+    public float AwardTime=>awards.Count>0?awards[awards.Count-1].Time:0f;
+    public string KillLabel=>awards.Count>0?awards[awards.Count-1].Label:"";
+    void NoteAward(int award,string label)
+    {
+        if(awards.Count>=AwardCap) awards.RemoveAt(0);
+        awards.Add(new AwardNote(award,label,AwardLife));
+    }
     public IReadOnlyList<Walker> Fallen=>fallen;
     readonly List<Walker> fallen=new();
     public int Points {get;private set;}
     public int Capacity => Current.Magazine(Packed);
     public float Reload {get;private set;}
     public float MeleeTime {get;private set;}
-    public string KillLabel {get;private set;}
     public float Hit {get;private set;}
     public int Shots {get;private set;}
     public const float Delay=.16f;
@@ -170,7 +189,8 @@ public sealed partial class NightWatch
         active.Clear();
         fallen.Clear();
         Reserve=4*Capacity;
-        Resupply=AwardTime=Award=0;
+        Resupply=0;
+        awards.Clear();
         Round=firstRound;
         serial=Cleared=0;
         StartWave();
@@ -302,22 +322,22 @@ public sealed partial class NightWatch
         target.critical=critical;
         target.swing=0;
         target.MarkHit(target.PoseOrigin+new Vector3(target.heading.x,0,target.heading.z).normalized*.2f+Vector3.up*(critical?1.55f:1.15f),critical,target.hp<=0);
-        Award=10;
-        AwardTime=.6f;
-        KillLabel="";
+        int award=10;
+        string label="";
         if(target.hp<=0)
         {
             active.Remove(target);
             Cleared++;
             Drop(target.position);
-            Award=melee?130:critical?100:60;
-            KillLabel=melee?"MELEE":critical?"HEADSHOT":"";
+            award=melee?130:critical?100:60;
+            label=melee?"MELEE":critical?"HEADSHOT":"";
             if(!melee) RecordKill(Current,critical);
             fallen.Add(target);
         }
         if(!melee && FireShot().Splash>0) Splash(target.PoseOrigin,FireShot().Splash,target);
-        if(Double>0) Award*=2;
-        Earn(Award);
+        if(Double>0) award*=2;
+        Earn(award);
+        NoteAward(award,label);
     }
 
     internal bool VerifyTally(Vector3 player)
@@ -343,6 +363,73 @@ public sealed partial class NightWatch
         ok &= Headshots==0 && Cleared==1 && runWeaponKills.Count==0;
         Reset();
         Debug.Log($"Headshot and weapon tally={ok}");
+        return ok;
+    }
+
+    // The right-HUD feed keeps every hit/kill note still inside its lifetime, so a
+    // shotgun spread or a burst of kills stacks rows instead of overwriting one.
+    internal bool VerifyFeed(Vector3 player)
+    {
+        player.y=.08f;
+        // Two body hits in the same tick: two +10 notes, oldest first, newest last.
+        Reset();
+        spawnTime=2;
+        var a=new Walker{position=player+Vector3.forward*5,hp=ZombieHealth(1),age=1};
+        var b=new Walker{position=player+Vector3.forward*5+Vector3.right*.4f,hp=ZombieHealth(1),age=1};
+        active.Add(a);
+        active.Add(b);
+        ResolveHit(a,false,false,5,10);
+        ResolveHit(b,false,false,5,10);
+        bool ok=Awards.Count==2 && Awards[0].Award==10 && Awards[1].Award==10 &&
+            Awards[0].Label=="" && Awards[1].Label=="" &&
+            Mathf.Abs(Awards[0].Time-AwardLife)<.0001f && Mathf.Abs(Awards[1].Time-AwardLife)<.0001f &&
+            Award==10 && Mathf.Abs(AwardTime-AwardLife)<.0001f && KillLabel=="";
+        // Two kills in one tick under Double Tap: body +60 and headshot +100 both double.
+        Reset();
+        spawnTime=2;
+        Double=2;
+        a=new Walker{position=player+Vector3.forward*5,hp=1,age=1};
+        b=new Walker{position=player+Vector3.forward*5+Vector3.right*.4f,hp=1,age=1};
+        active.Add(a);
+        active.Add(b);
+        ResolveHit(a,false,false,5,10);
+        ResolveHit(b,true,false,5,10);
+        ok &= Awards.Count==2 && Awards[0].Award==120 && Awards[1].Award==200 &&
+            Awards[0].Label=="" && Awards[1].Label=="HEADSHOT" &&
+            Award==200 && KillLabel=="HEADSHOT" && Points==320;
+        // Lifetimes run on simulation dt: both notes age together, the older one
+        // expires after its .6 s while a later note keeps its own remaining life.
+        Reset();
+        spawnTime=2;
+        a=new Walker{position=player+Vector3.forward*5,hp=ZombieHealth(1),age=1};
+        active.Add(a);
+        ResolveHit(a,false,false,5,10);
+        for(int i=0;i<4;i++) Tick(.1f,player,Vector3.zero,false);
+        ok &= Awards.Count==1 && Mathf.Abs(Awards[0].Time-.2f)<.001f && Award==10;
+        b=new Walker{position=player+Vector3.forward*5+Vector3.right*.4f,hp=ZombieHealth(1),age=1};
+        active.Add(b);
+        ResolveHit(b,false,false,5,10);
+        for(int i=0;i<3;i++) Tick(.1f,player,Vector3.zero,false);
+        ok &= Awards.Count==1 && Mathf.Abs(Awards[0].Time-.3f)<.001f && Award==10 && Awards[0].Label=="";
+        for(int i=0;i<3;i++) Tick(.1f,player,Vector3.zero,false);
+        ok &= Awards.Count==0 && Award==0 && AwardTime==0 && KillLabel=="";
+        // Bounded history: once AwardCap notes are alive the oldest drops off.
+        Reset();
+        spawnTime=2;
+        a=new Walker{position=player+Vector3.forward*5,hp=1,age=1};
+        active.Add(a);
+        ResolveHit(a,false,true,5,10);
+        for(int i=0;i<AwardCap;i++)
+        {
+            var w=new Walker{position=player+Vector3.forward*5,hp=100000,age=1};
+            active.Add(w);
+            ResolveHit(w,false,false,5,10);
+        }
+        bool capped=Awards.Count==AwardCap && Award==10 && KillLabel=="";
+        foreach(var note in Awards) capped &= note.Award==10 && note.Label=="";
+        ok &= capped;
+        Reset();
+        Debug.Log($"Award feed passed={ok}");
         return ok;
     }
 
@@ -390,7 +477,13 @@ public sealed partial class NightWatch
         Hurt=Mathf.Max(0,Hurt-dt);
         Cooldown=Mathf.Max(0,Cooldown-dt);
         Hit=Mathf.Max(0,Hit-dt);
-        AwardTime=Mathf.Max(0,AwardTime-dt);
+        for(int i=awards.Count-1;i>=0;i--)
+        {
+            var note=awards[i];
+            float left=note.Time-dt;
+            if(left<=0){awards.RemoveAt(i);continue;}
+            awards[i]=new AwardNote(note.Award,note.Label,left);
+        }
         for(int i=fallen.Count-1;i>=0;i--)
         {
             fallen[i].fall+=dt;
