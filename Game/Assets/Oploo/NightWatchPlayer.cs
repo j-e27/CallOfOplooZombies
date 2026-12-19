@@ -187,10 +187,27 @@ public partial class VillageWalk
     void Caption(float x,float y,float w,float h,string label,int size,Color colour,bool centre=false)
         =>overlay.Label(x,y,w,h,label,size,colour,centre);
 
+    // Optional frame-rate readout (Settings > Display). Smoothed so the number stays
+    // readable while frame times jitter.
+    float fpsSmooth;
+    void TrackFps()
+    {
+        float dt=Time.unscaledDeltaTime;
+        if(dt<=0f || dt>=1f) return;
+        float instant=1f/dt;
+        fpsSmooth=fpsSmooth<=0f?instant:Mathf.Lerp(fpsSmooth,instant,1f-Mathf.Exp(-dt*4f));
+    }
+    void DrawFps()
+    {
+        if(fpsSmooth<=0f) return;
+        Caption(44,82,130,24,$"{Mathf.RoundToInt(fpsSmooth)} FPS",15,new Color(Mist.r,Mist.g,Mist.b,.72f));
+    }
+
     void WatchHud()
     {
         targets.Clear();
         overlay??=new NightOverlay(view);
+        TrackFps();
         bool show=!map.Visible && (paused || mode!=Mode.Walk || !hideLabels);
         overlay.Begin(show);
         if(!show) return;
@@ -201,6 +218,7 @@ public partial class VillageWalk
         {
             overlay.Panel(24,22,438,53,Ink,true);
             Caption(44,22,417,53,WalkPlace(),19,Gold);
+            if(showFps) DrawFps();
             overlay.Panel(24,h-70,988,48,Ink,true);
             Caption(40,h-70,953,48,$"Esc  Pause     {KeyName(Bind.Map)}  Map     {KeyName(Bind.Labels)}  Labels     {KeyName(Bind.Light)}  Light     {KeyName(Bind.Reload)}  Reset     Tab  Menu     F11  Fullscreen",16,Mist);
             overlay.End();
@@ -232,13 +250,12 @@ public partial class VillageWalk
             float buttons=y+282;
             overlay.Panel(x,buttons,463,61,new Color(.69f,.155f,.062f),true);
             Fill(x,buttons,4,61,Gold);
-            Choice(Item.Primary,x,buttons,463,61,menu?"ENTER     START SURVIVAL":paused?"ESC     RESUME":"R     TRY AGAIN",22,Color.white);
-            Choice(Item.Secondary,x,buttons+74,219,40,menu?"V     Explore Oploo":"TAB     Main menu",19,Mist);
-            if(menu) Choice(Item.Custom,x+226,buttons+74,240,40,"C     Custom match",19,Mist);
-            Choice(Item.Settings,x,buttons+117,174,50,"K    Settings",17,Gold);
-            Choice(Item.Stats,x+186,buttons+117,130,50,"S    STATS",17,Gold);
-            Choice(Item.Quit,x+328,buttons+117,120,50,"F10    Quit",16,Gold);
-            if(paused) DrawRecords(x,buttons+186);
+            Choice(Item.Primary,x,buttons,463,61,menu?"START SURVIVAL":paused?"RESUME":"TRY AGAIN",22,Color.white);
+            Choice(Item.Secondary,x,buttons+74,219,40,menu?"Explore Oploo":"Main menu",19,Mist);
+            if(menu) Choice(Item.Custom,x+226,buttons+74,240,40,"Custom match",19,Mist);
+            Choice(Item.Settings,x,buttons+117,174,50,"Settings",17,Gold);
+            Choice(Item.Stats,x+186,buttons+117,130,50,"Stats",17,Gold);
+            Choice(Item.Quit,x+328,buttons+117,120,50,"Quit",16,Gold);
         }
         else
         {
@@ -365,6 +382,7 @@ public partial class VillageWalk
                 if(recoil.sqrMagnitude>1e-5f)
                     view.transform.rotation=Quaternion.Euler(pitch-recoil.x,yaw+recoil.y,0f);
             }
+            if(showFps) DrawFps();
         }
         overlay.End();
     }
@@ -374,12 +392,6 @@ public partial class VillageWalk
         int total=Mathf.Max(0,Mathf.FloorToInt(seconds));
         int hours=total/3600,minutes=total/60%60;
         return hours>0?$"{hours}h {minutes:00}m":$"{minutes}m {total%60:00}s";
-    }
-
-    void RecordCell(float x,float y,float w,string label,string value)
-    {
-        Caption(x,y,w,18,label,12,new Color(Mist.r,Mist.g,Mist.b,.62f));
-        Caption(x,y+19,w,27,value,20,Color.white);
     }
 
     // Death screen: the run that just ended, in place of the persistent records.
@@ -395,23 +407,6 @@ public partial class VillageWalk
     {
         Caption(x,y,w,18,label,12,new Color(Mist.r,Mist.g,Mist.b,.62f));
         Caption(x,y+18,w,34,value,26,Color.white);
-    }
-
-    // Compact records strip shown under the pause buttons.
-    void DrawRecords(float x,float y)
-    {
-        var data=OplooSave.Current;
-        Caption(x,y+2,160,24,"RECORDS",15,Gold);
-        if(RecordNoticeActive) Caption(x+94,y+2,190,24,recordNotice,14,Mist);
-        Choice(Item.ResetRecords,x+510,y,190,30,"RESET RECORDS",14,Gold,true);
-        Fill(x,y+35,700,1,new Color(.4f,.35f,.3f,.7f));
-        RecordCell(x,y+43,150,"HIGHEST ROUND",Mathf.Max(0,data.highestRound).ToString());
-        RecordCell(x+165,y+43,150,"BEST SCORE",Mathf.Max(0,data.bestScore).ToString("N0"));
-        RecordCell(x+330,y+43,150,"TOTAL KILLS",System.Math.Max(0L,data.totalKills).ToString("N0"));
-        RecordCell(x+495,y+43,160,"HEADSHOTS",System.Math.Max(0L,data.headshots).ToString("N0"));
-        RecordCell(x,y+101,150,"RUNS",Mathf.Max(0,data.totalRuns).ToString("N0"));
-        RecordCell(x+165,y+101,270,"FAVOURITE WEAPON",string.IsNullOrEmpty(data.favouriteWeapon)?"NONE":data.favouriteWeapon);
-        RecordCell(x+495,y+101,205,"TOTAL PLAY TIME",FormatPlayTime(data.totalPlaySeconds));
     }
 
     void RecordRow(float x,float y,float width,string label,string value)
@@ -439,7 +434,7 @@ public partial class VillageWalk
         RecordRow(x+466,top+52,466,"FAVOURITE WEAPON",string.IsNullOrEmpty(data.favouriteWeapon)?"NONE":data.favouriteWeapon);
         RecordRow(x+466,top+104,466,"TOTAL PLAY TIME",FormatPlayTime(data.totalPlaySeconds));
         if(RecordNoticeActive) Caption(x+24,y+440,880,38,recordNotice,19,Gold,true);
-        Choice(Item.ResetRecords,x+644,y+545,288,55,"R    Reset records",18,Gold,true);
+        Choice(Item.ResetRecords,x+644,y+545,288,55,"Reset records",18,Gold,true);
     }
 
     IEnumerator VerifySurvival()

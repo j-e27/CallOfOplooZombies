@@ -24,6 +24,7 @@ public partial class VillageWalk : MonoBehaviour
         body = GetComponent<CharacterController>();
         normalFov=view.fieldOfView;
         LoadLook();
+        LoadDisplaySettings();
         LoadBindings();
         finish=new NightFinish();
         compactVillage=new CompactVillage();
@@ -285,7 +286,7 @@ public partial class VillageWalk : MonoBehaviour
         if(HandleMode(key)) return;
         if (mouse.leftButton.wasPressedThisFrame) Cursor.lockState = CursorLockMode.Locked;
         if (mode==Mode.Walk && Control(Bind.Light).wasPressedThisFrame) SetLight(!sunset);
-        if (Control(Bind.Labels).wasPressedThisFrame) hideLabels=!hideLabels;
+        if (mode==Mode.Walk && Control(Bind.Labels).wasPressedThisFrame) hideLabels=!hideLabels;
         if (mode==Mode.Walk && Control(Bind.Reload).wasPressedThisFrame)
         {
             body.enabled = false;
