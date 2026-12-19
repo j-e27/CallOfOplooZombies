@@ -8,7 +8,7 @@ public partial class VillageWalk
     int tab, roundChoice, startingRound=1;
     int sensitivity=PlayerPrefsDefault;
     const int PlayerPrefsDefault=12;
-    bool draggingLook;
+    bool draggingLook,showFps;
     const float TrackStart=353,TrackWidth=412;
     static int SliderValue(float offset)=>Mathf.RoundToInt(Mathf.Lerp(2,30,offset/TrackWidth));
     static readonly int[] Starts={1,3,5,10};
@@ -24,9 +24,19 @@ public partial class VillageWalk
         PlayerPrefs.SetInt("Oploo.Look",sensitivity);
         if(!draggingLook) PlayerPrefs.Save();
     }
+    void LoadDisplaySettings()
+    {
+        showFps=PlayerPrefs.GetInt("Oploo.ShowFps",0)!=0;
+    }
+    void ToggleShowFps()
+    {
+        showFps=!showFps;
+        PlayerPrefs.SetInt("Oploo.ShowFps",showFps?1:0);
+        PlayerPrefs.Save();
+    }
 
     enum Item { None, Primary, Secondary, Custom, Settings, Stats, Fullscreen, Quit, Back, Previous, Next, Start,
-        Slider, Reset, Tab0, Tab1, Tab2, Tab3, Tab4, Binding, ResetRecords }
+        Slider, Reset, Tab0, Tab1, Tab2, Tab3, Tab4, Binding, ResetRecords, ShowFps }
     readonly System.Collections.Generic.List<(Rect bounds,Item item,int index)> targets=new();
     Vector2 pointer;
     bool Hot(Item item,float x,float y,float width,float height,int index=-1)
@@ -70,6 +80,7 @@ public partial class VillageWalk
             case Item.Settings: page=Page.Settings;SelectTab(0);break;
             case Item.Stats: page=Page.Stats;break;
             case Item.Fullscreen: SetDisplay(!Screen.fullScreen);break;
+            case Item.ShowFps: ToggleShowFps();break;
             case Item.Quit: Application.Quit();break;
             case Item.Back: page=Page.Home;notice="";break;
             case Item.Previous: roundChoice=(roundChoice+Starts.Length-1)%Starts.Length;break;
@@ -130,7 +141,6 @@ public partial class VillageWalk
             else if(mode==Mode.Menu?key.vKey.wasPressedThisFrame:key.tabKey.wasPressedThisFrame) Activate(Item.Secondary);
             else if(mode==Mode.Menu && key.cKey.wasPressedThisFrame) Activate(Item.Custom);
             else if(key.sKey.wasPressedThisFrame && (mode==Mode.Menu || paused || mode==Mode.Survive && watch.Finished)) Activate(Item.Stats);
-            else if((mode==Mode.Menu || paused && !watch.Finished) && key.rKey.wasPressedThisFrame) Activate(Item.ResetRecords);
             return;
         }
         if(key.escapeKey.wasPressedThisFrame){Activate(Item.Back);return;}
@@ -165,7 +175,7 @@ public partial class VillageWalk
         Caption(x+685,y+10,265,36,"OPLOO    /    LOCAL",17,Gold);
         Fill(x,y+74,932,1,new Color(.4f,.35f,.3f));
         Fill(x,y+77,932,1,new Color(0,0,0,.45f));
-        Choice(Item.Back,x,y+545,210,55,"ESC    Back",19,Gold);
+        Choice(Item.Back,x,y+545,210,55,"Back",19,Gold);
         if(page==Page.Stats)
         {
             DrawRecordsPage(x,y);
@@ -181,10 +191,10 @@ public partial class VillageWalk
             Fill(x+272,y+218,76,44,new Color(.11f,.095f,.08f,.92f));
             Caption(x+272,y+209,76,62,Starts[roundChoice].ToString(),26,Color.white,true);
             Choice(Item.Next,x+352,y+209,58,62,">",28,Gold,true);
-            Caption(x,y+282,430,33,"Left or right to change the opening round",17,Mist);
+            Caption(x,y+282,430,33,"Use the arrows to change the opening round",17,Mist);
             overlay.Panel(x,y+345,440,62,new Color(.66f,.156f,.06f),true);
             Fill(x,y+345,4,62,Gold);
-            Choice(Item.Start,x,y+345,440,62,"ENTER    START MATCH",23,Color.white);
+            Choice(Item.Start,x,y+345,440,62,"START MATCH",23,Color.white);
             Fill(x+464,y+106,468,338,Ink);
             overlay.Photo(map.aerial,x+472,y+112,452,254);
             Caption(x+478,y+374,440,44,"HOUSE    /    GROTESTRAAT",19,Mist);
@@ -213,8 +223,8 @@ public partial class VillageWalk
             Fill(x+791,y+190,106,56,new Color(.09f,.075f,.06f,.94f));
             overlay.Frame(x+791,y+190,106,56,1,new Color(1,.69f,.32f,.3f));
             Caption(x+791,y+190,106,56,sensitivity.ToString(),27,Color.white,true);
-            Caption(x+24,y+276,880,40,"Drag the slider or use Up / Down to adjust both axes.",18,Mist);
-            Choice(Item.Reset,x+646,y+545,286,55,"R    Reset look",19,Gold,true);
+            Caption(x+24,y+276,880,40,"Drag the slider or click the track to adjust both axes.",18,Mist);
+            Choice(Item.Reset,x+646,y+545,286,55,"Reset look",19,Gold,true);
         }
         else if(tab==4)
         {
@@ -224,16 +234,26 @@ public partial class VillageWalk
             Fill(x+618,y+194,240,48,new Color(.09f,.075f,.06f,.94f));
             overlay.Frame(x+618,y+194,240,48,1,new Color(1,.69f,.32f,.3f));
             Caption(x+618,y+194,240,48,Screen.fullScreen?"Borderless fullscreen":"Windowed",19,Gold,true);
-            Caption(x+24,y+276,880,40,"Click the row or press F11 to switch modes.",18,Mist);
+            Fill(x,y+270,932,84,Ink);
+            bool overFps=Hot(Item.ShowFps,x,y+270,932,84);
+            Caption(x+24,y+270,420,84,"Show FPS",23,overFps?Color.white:Mist);
+            Fill(x+618,y+288,240,48,new Color(.09f,.075f,.06f,.94f));
+            overlay.Frame(x+618,y+288,240,48,1,new Color(1,.69f,.32f,.3f));
+            Caption(x+618,y+288,240,48,showFps?"On":"Off",19,showFps?Gold:Mist,true);
+            Caption(x+24,y+366,880,40,"Click a row to switch window mode or toggle the FPS counter.",18,Mist);
         }
         else
         {
             float spacing=tab==2?42:54, height=tab==2?40:52;
             float chipY=(height-32)*.5f;
+            // Exploration-only actions are hidden while a survival match is running.
+            bool survival=mode==Mode.Survive;
+            int rowIndex=0;
             for(int i=First[tab];i<Last[tab];i++)
             {
-                float row=y+157+(i-First[tab])*spacing;
-                if((i-First[tab])%2==0) Fill(x,row,932,height,Ink);
+                if(survival && (i==(int)Bind.Labels || i==(int)Bind.Light)) continue;
+                float row=y+157+rowIndex*spacing;
+                if(rowIndex%2==0) Fill(x,row,932,height,Ink);
                 bool over=Hot(Item.Binding,x,row,932,height,i);
                 bool active=listening==i;
                 if(active) Fill(x,row,932,height,new Color(.51f,.17f,.035f,.88f));
@@ -249,14 +269,14 @@ public partial class VillageWalk
                     overlay.Frame(x+603,row+chipY,230,32,1,new Color(1,.69f,.32f,over?.6f:.24f));
                     Caption(x+603,row+chipY,230,32,KeyName((Bind)i),19,Gold,true);
                 }
+                rowIndex++;
             }
-            if(tab==3) Caption(x+24,y+453,900,26,"Fixed   /   Esc  Pause     Tab  Menu     F10  Quit",16,Mist);
-            if(tab==2) Caption(x+24,y+453,900,24,"Mouse wheel   Swap weapon       R   Retry after defeat",15,Mist);
-            string hint=listening>=0?"Esc cancels binding":"Click an action to change its key or mouse button.";
+            if(tab==3) Caption(x+24,y+453,900,26,"Pause, menu and fullscreen keys are fixed",16,Mist);
+            if(tab==2) Caption(x+24,y+453,900,24,"Mouse wheel   Swap weapon",15,Mist);
+            string hint=listening>=0?"Choose the new input, or cancel to keep the current one":"Click an action to change its key or mouse button.";
             Caption(x+24,y+480,895,28,hint,18,Mist);
             Caption(x+24,y+508,895,26,notice,16,Gold);
-            Choice(Item.Reset,x+646,y+545,286,55,"R    Reset all bindings",18,Gold,true);
+            Choice(Item.Reset,x+646,y+545,286,55,"Reset all bindings",18,Gold,true);
         }
-        Caption(x+235,y+545,405,55,"Left / right    Change tab",17,Mist,true);
     }
 }
