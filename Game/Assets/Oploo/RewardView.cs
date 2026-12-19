@@ -4,6 +4,15 @@ public sealed partial class WatchView
 {
     readonly Transform[] tokens=new Transform[5];
     readonly TextMesh[] captions=new TextMesh[5];
+    readonly Light[] dropLamps=new Light[5];
+    readonly Transform[] dropBeams=new Transform[5];
+    readonly Material[] dropBeamFaces=new Material[5];
+    // Per-prize beacon/lamp colour, range and peak intensity (indexed like NightWatch.Prize).
+    static readonly Color[] DropTint={
+        new Color(1f,.38f,.18f),new Color(1f,.82f,.28f),new Color(.86f,1f,.34f),new Color(.32f,1f,.8f)
+    };
+    static readonly float[] DropRange={4.6f,4.6f,4.8f,4.6f};
+    static readonly float[] DropPower={2.4f,2.2f,2.5f,2.2f};
     readonly GameObject[] sold=new GameObject[NightWatch.Brands.Length];
     GameObject punchArch,punchLive;
     Material archGlow,liveGlow;
@@ -20,10 +29,29 @@ public sealed partial class WatchView
             var shader=Resources.Load<Shader>("OplooSign");
             if(shader==null) return;
             signFace=new Material(shader);
-            signFace.mainTexture=label.font.material.mainTexture;
+            signFace.SetFloat("_Boost",1.15f);
+            signFace.SetFloat("_Cutoff",.35f);
+            signFace.SetFloat("_Outline",.7f);
+            signFace.SetColor("_OutlineColor",new Color(.02f,.02f,.02f,.9f));
         }
+        // The built-in font atlas can be rebuilt as glyphs are added, so refresh the shared
+        // lookup texture on every dress call (build time only, never per frame).
+        if(label.font!=null && label.font.material!=null)
+            signFace.SetTexture("_MainTex",label.font.material.mainTexture);
         var painter=label.GetComponent<MeshRenderer>();
-        if(painter!=null) painter.sharedMaterial=signFace;
+        if(painter!=null)
+        {
+            painter.sharedMaterial=signFace;
+            painter.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+            painter.receiveShadows=false;
+        }
+    }
+    // Baked scene labels (the churchyard inscriptions) carry a serialized material; dress
+    // them at start-up too so every world text shares the live font atlas and depth test.
+    static void DrapeAll()
+    {
+        foreach(var label in Object.FindObjectsByType<TextMesh>(FindObjectsInactive.Include,FindObjectsSortMode.None))
+            Drape(label);
     }
     static TextMesh Sign(Transform parent,Vector3 position,string text,float size,Color color)
     {
@@ -56,7 +84,17 @@ public sealed partial class WatchView
         }
         return root;
     }
-    Material Tint(Material source,Color colour)=>new Material(source){color=colour};
+    Material Tint(Material source,Color colour,float glow=0f)
+    {
+        var m=new Material(source){color=colour};
+        if(glow>0f)
+        {
+            m.EnableKeyword("_EMISSION");
+            m.SetColor("_EmissionColor",colour*glow);
+            m.globalIlluminationFlags=MaterialGlobalIlluminationFlags.None;
+        }
+        return m;
+    }
     // Props are authored front +Z like the guns, but the machines face local -z (labels at
     // negative z), so props keep the half turn.
     static readonly Quaternion PropMount=Quaternion.Euler(0,180,0);
@@ -93,11 +131,13 @@ public sealed partial class WatchView
         var jugGlow=Tint(white,new Color(.55f,.92f,1f,1));
         MountProp(jug,"Props/juggernog",new[]{jugRed,jugCream,brass,jugGlow},1.69f,-.865f,.62f);
         Sign(jug,new(0,.70f,-.012f),"JUGGERNOG",.018f,new Color(1,.93f,.82f));
+        // Drops must read from across a dark yard: brighter base colours plus a modest
+        // emission lift (kept under the 1.18 night bloom threshold) and a matching lamp.
         var dropPalettes=new[]{
-            new[]{Tint(white,new Color(.86f,.83f,.72f,1)),Tint(white,new Color(.78f,.74f,.62f,1)),Tint(white,new Color(.86f,.83f,.72f,1)),Tint(white,new Color(.45f,.95f,1f,1))},
-            new[]{Tint(brass,new Color(1f,.85f,.35f,1)),Tint(brass,new Color(1f,.85f,.35f,1)),Tint(brass,new Color(.92f,.74f,.28f,1)),Tint(white,new Color(1f,.92f,.45f,1))},
-            new[]{iron,Tint(iron,new Color(.32f,.36f,.26f,1)),Tint(white,new Color(.62f,.64f,.34f,1)),Tint(white,new Color(1f,.55f,.2f,1))},
-            new[]{iron,Tint(white,new Color(.45f,.3f,.18f,1)),brass,Tint(white,new Color(.6f,1f,.7f,1))}
+            new[]{Tint(white,new Color(1f,.88f,.72f,1),.5f),Tint(white,new Color(1f,.76f,.54f,1),.45f),Tint(white,new Color(1f,.88f,.72f,1),.5f),Tint(white,new Color(1f,.42f,.2f,1),.7f)},
+            new[]{Tint(brass,new Color(1f,.88f,.36f,1),.5f),Tint(brass,new Color(1f,.88f,.36f,1),.5f),Tint(brass,new Color(1f,.76f,.28f,1),.45f),Tint(white,new Color(1f,.94f,.48f,1),.6f)},
+            new[]{Tint(iron,new Color(.42f,.46f,.4f,1),.25f),Tint(iron,new Color(.46f,.52f,.36f,1),.3f),Tint(white,new Color(.9f,1f,.44f,1),.55f),Tint(white,new Color(1f,.86f,.38f,1),.6f)},
+            new[]{Tint(iron,new Color(.42f,.46f,.4f,1),.25f),Tint(white,new Color(1f,.72f,.4f,1),.45f),Tint(brass,new Color(1f,.88f,.4f,1),.45f),Tint(white,new Color(.42f,1f,.76f,1),.6f)}
         };
         string[] dropProps={"Items/instakill","Items/doublepoints","Items/nuke","Items/maxammo"};
         // Pack-a-Punch: a gantry in the mill harnesses the restored power.
@@ -134,7 +174,30 @@ public sealed partial class WatchView
             var token=tokens[i]=Group(root,"Round drop",Vector3.zero);
             for(int k=0;k<4;k++)
                 MountProp(token,dropProps[k],dropPalettes[k],.64f).gameObject.SetActive(false);
-            captions[i]=Sign(token,new(0,.30f,0),"",.021f,new Color(.53f,1,.65f));
+            captions[i]=Sign(token,new(0,.30f,0),"",.025f,new Color(1f,.97f,.82f));
+            // A pocket lamp and a slim ground-to-head beacon per slot: created once, driven
+            // from DrawRewards (never parented to the spinning/billboarded token).
+            var lamp=new GameObject("Drop light "+(i+1)).AddComponent<Light>();
+            lamp.transform.SetParent(root,false);
+            lamp.type=LightType.Point;
+            lamp.shadows=LightShadows.None;
+            lamp.range=DropRange[0];
+            lamp.intensity=0f;
+            lamp.enabled=false;
+            dropLamps[i]=lamp;
+            var beam=Shape(root,"Drop beacon "+(i+1),Vector3.zero,Vector3.one,
+                new Material(Resources.Load<Shader>("OplooBeacon")),PrimitiveType.Quad);
+            beam.GetComponent<MeshFilter>().mesh.bounds=new Bounds(new Vector3(0,2f,0),new Vector3(3f,6f,3f));
+            var beamFace=beam.GetComponent<Renderer>();
+            beamFace.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+            beamFace.receiveShadows=false;
+            dropBeamFaces[i]=beamFace.sharedMaterial;
+            dropBeamFaces[i].SetFloat("_Height",3.4f);
+            dropBeamFaces[i].SetFloat("_Width",.15f);
+            dropBeamFaces[i].SetFloat("_Spread",.06f);
+            dropBeamFaces[i].SetFloat("_Alpha",0f);
+            dropBeams[i]=beam;
+            beam.gameObject.SetActive(false);
         }
     }
 
@@ -159,20 +222,49 @@ public sealed partial class WatchView
         for(int i=0;i<tokens.Length;i++)
         {
             var token=tokens[i];
-            token.gameObject.SetActive(i<state.Pickups.Count);
-            if(i>=state.Pickups.Count) continue;
+            bool live=i<state.Pickups.Count;
+            token.gameObject.SetActive(live);
+            if(!live)
+            {
+                dropLamps[i].enabled=false;
+                if(dropBeams[i].gameObject.activeSelf) dropBeams[i].gameObject.SetActive(false);
+                continue;
+            }
             var pickup=state.Pickups[i];
+            int kind=(int)pickup.kind;
             token.position=pickup.point+Vector3.up*(.55f+.06f*Mathf.Sin(pickup.life*4));
             var sight=Vector3.ProjectOnPlane(token.position-actor.position,Vector3.up);
             if(sight.sqrMagnitude>.001f) token.rotation=Quaternion.LookRotation(sight);
             for(int k=0;k<4;k++)
             {
                 var child=token.GetChild(k);
-                child.gameObject.SetActive(k==(int)pickup.kind);
-                if(k==(int)pickup.kind) child.localRotation=Quaternion.Euler(0,90*pickup.life,0);
+                child.gameObject.SetActive(k==kind);
+                if(k==kind) child.localRotation=Quaternion.Euler(0,90*pickup.life,0);
             }
-            captions[i].text=NightWatch.PrizeNames[(int)pickup.kind];
+            captions[i].text=NightWatch.PrizeNames[kind];
             token.localScale=Vector3.one*(pickup.life<11.5f?.85f+.15f*Mathf.Sin(pickup.life*16):1);
+            // Lamp and beacon breathe gently and fade out over the last four seconds.
+            float fade=Mathf.Clamp01(pickup.life/4f);
+            float beat=.82f+.18f*Mathf.Sin(Time.time*3.4f+i*1.7f);
+            var lamp=dropLamps[i];
+            lamp.enabled=fade>.01f;
+            if(lamp.enabled)
+            {
+                lamp.transform.position=pickup.point+Vector3.up*.55f;
+                lamp.color=DropTint[kind];
+                lamp.range=DropRange[kind];
+                lamp.intensity=DropPower[kind]*beat*fade;
+            }
+            bool show=fade>.01f;
+            var beam=dropBeams[i];
+            if(beam.gameObject.activeSelf!=show) beam.gameObject.SetActive(show);
+            if(show)
+            {
+                beam.position=pickup.point+Vector3.up*.1f;
+                var tint=DropTint[kind];
+                dropBeamFaces[i].SetColor("_Color",new Color(tint.r*1.1f,tint.g*1.1f,tint.b*1.1f,1f));
+                dropBeamFaces[i].SetFloat("_Alpha",fade*(.8f+.2f*Mathf.Sin(Time.time*2.6f+i*1.3f)));
+            }
         }
     }
 }
