@@ -146,6 +146,7 @@ public sealed partial class WatchView
         BuildViewModel();
         BuildFlames();
         BuildVillageLook();
+        DrapeAll();
         Hide();
     }
 

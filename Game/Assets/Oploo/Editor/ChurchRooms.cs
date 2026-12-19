@@ -92,6 +92,9 @@ public static partial class OplooBuild
                 Part("Brass",a,.55f,side*2.14f,.08f,1.02f,.08f);
                 Part("Ivory",a,1.2f,side*2.14f,.09f,.38f,.09f);
                 Part("Amber",a,1.45f,side*2.14f,.045f,.115f,.045f);
+                // Floor-standing candle: a tight box stops the character controller and the
+                // path walkers without narrowing the walkway around the altar.
+                Barrier(root,"Candle",P(a,.56f,side*2.14f),new(.15f,1.12f,.15f),rot);
             }
         }
         Part("Limestone",29.1f,.63f,0,1.13f,1.16f,3.54f,true);

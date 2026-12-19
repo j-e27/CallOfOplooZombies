@@ -259,8 +259,8 @@ public partial class VillageWalk : MonoBehaviour
     {
         aftermath.Dusk=dusk;
         grade?.Apply(dusk);
-        RenderSettings.fogStartDistance=Mathf.Lerp(120,4,dusk);
-        RenderSettings.fogEndDistance=Mathf.Lerp(340,94,dusk);
+        RenderSettings.fogStartDistance=Mathf.Lerp(100,4,dusk);
+        RenderSettings.fogEndDistance=Mathf.Lerp(270,94,dusk);
         foreach(var lamp in lamps) lamp.intensity=2.9f*dusk;
         sun.transform.rotation=Quaternion.Euler(Mathf.Lerp(52,8,dusk),-40,0);
         sun.color=Color.Lerp(new(1,.93f,.82f),new(1,.55f,.29f),dusk);
