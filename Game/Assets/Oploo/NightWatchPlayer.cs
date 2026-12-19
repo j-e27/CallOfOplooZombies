@@ -700,8 +700,13 @@ public partial class VillageWalk
         Switch(Mode.Survive);
         ok &= watch.Health==NightWatch.PlayerHealth && watch.Enemies.Count==0 && watch.Round==1;
         // BO2 balance: the starting pistol cannot clear Round 5, so the milestone run
-        // is played with the loadout a real player would have bought by then.
-        watch.SimulateLoadout(NightWatch.Catalogue[3],true,true,true);
+        // is played with the loadout a real player would have bought by then: the house
+        // wall MP5 packed, both upgrade perks and the field kit. Ammo is no longer free,
+        // so between rounds the run buys wall ammo at the house wall with its own points.
+        watch.SimulateLoadout(NightWatch.Catalogue[1],true,true,true);
+        var wallBuy=new Vector3(17,.08f,-22.9f);
+        var wallAim=(NightWatch.Sites[(int)NightWatch.Site.HouseWall]-wallBuy-Vector3.up*1.52f).normalized;
+        int refills=0;
         int fiveRounds=0;
         for(int round=1;round<6;round++) fiveRounds+=NightWatch.SquadTotal(round,1);
         bool dayChecked=false,nightChecked=false,dawnMid=false,duskMid=false;
@@ -711,9 +716,13 @@ public partial class VillageWalk
         {
             if(transform.position.x<37) Walk(Vector3.back,true,TickTime);
             furthest=Mathf.Max(furthest,transform.position.x);
+            if(watch.State==NightWatch.Phase.Break && watch.Reserve<=2*watch.Capacity &&
+               watch.Use(NightWatch.Site.HouseWall,wallBuy,wallAim,false)) refills++;
             var eye=transform.position+Vector3.up*1.52f;
             Vector3 aim=Vector3.zero;
-            float best=55;
+            // Only shoot at walkers inside the current gun's hard range, holding the sights
+            // so the scripted run hits like a player who actually aims.
+            float best=watch.Current.MaxRange;
             foreach(var e in watch.Enemies)
             {
                 Vector3 p=e.PoseOrigin+Vector3.up*1.55f;
@@ -721,7 +730,7 @@ public partial class VillageWalk
                 aim=(p-eye).normalized;
                 best=(p-eye).magnitude;
             }
-            watch.Tick(TickTime,transform.position,aim,aim!=Vector3.zero);
+            watch.Tick(TickTime,transform.position,aim,aim!=Vector3.zero,false,false,true);
             if(tick%30==0) watchView.Draw(watch);
             ok &= watch.Enemies.Count<=NightWatch.ActiveCap;
             FadeRoundLight(TickTime);
@@ -754,11 +763,11 @@ public partial class VillageWalk
                 menuPreview=false;
             }
         }
-        Debug.Log($"Survival test {watch.State} round={watch.Round} cleared={watch.Cleared} health={watch.Health} ticks={tick} furthest={furthest}");
+        Debug.Log($"Survival test {watch.State} round={watch.Round} cleared={watch.Cleared} health={watch.Health} ticks={tick} furthest={furthest} ammo={watch.Ammo}/{watch.Reserve} refills={refills} points={watch.Points}");
         Debug.Log($"Round lighting day={dayChecked} night={nightChecked} mid={dawnMid}/{duskMid} ticks={dawnTicks}/{duskTicks}");
         ok &= dawnMid && duskMid && Mathf.Abs(dawnTicks*TickTime-DawnSeconds)<.02f && Mathf.Abs(duskTicks*TickTime-DuskSeconds)<.02f;
         ok &= furthest>37 && dayChecked && nightChecked;
-        ok &= watch.Round==6 && watch.Cleared==fiveRounds && watch.Capacity==22 && watch.Points>750 && watch.Enemies.Count<=NightWatch.ActiveCap;
+        ok &= watch.Round==6 && watch.Cleared==fiveRounds && watch.Capacity==NightWatch.Catalogue[1].PackedSize && watch.Points>750 && watch.Enemies.Count<=NightWatch.ActiveCap;
         if(SystemInfo.graphicsDeviceType!=UnityEngine.Rendering.GraphicsDeviceType.Null)
         {
             menuPreview=true;

@@ -381,6 +381,7 @@ public sealed partial class NightWatch
             Awards[0].Label=="" && Awards[1].Label=="" &&
             Mathf.Abs(Awards[0].Time-AwardLife)<.0001f && Mathf.Abs(Awards[1].Time-AwardLife)<.0001f &&
             Award==10 && Mathf.Abs(AwardTime-AwardLife)<.0001f && KillLabel=="";
+        bool c1=ok;
         // Two kills in one tick under Double Tap: body +60 and headshot +100 both double.
         Reset();
         spawnTime=2;
@@ -394,6 +395,7 @@ public sealed partial class NightWatch
         ok &= Awards.Count==2 && Awards[0].Award==120 && Awards[1].Award==200 &&
             Awards[0].Label=="" && Awards[1].Label=="HEADSHOT" &&
             Award==200 && KillLabel=="HEADSHOT" && Points==320;
+        bool c2=ok;
         // Lifetimes run on simulation dt: both notes age together, the older one
         // expires after its .6 s while a later note keeps its own remaining life.
         Reset();
@@ -403,13 +405,17 @@ public sealed partial class NightWatch
         ResolveHit(a,false,false,5,10);
         for(int i=0;i<4;i++) Tick(.1f,player,Vector3.zero,false);
         ok &= Awards.Count==1 && Mathf.Abs(Awards[0].Time-.2f)<.001f && Award==10;
+        bool c3a=ok;
         b=new Walker{position=player+Vector3.forward*5+Vector3.right*.4f,hp=ZombieHealth(1),age=1};
         active.Add(b);
         ResolveHit(b,false,false,5,10);
         for(int i=0;i<3;i++) Tick(.1f,player,Vector3.zero,false);
         ok &= Awards.Count==1 && Mathf.Abs(Awards[0].Time-.3f)<.001f && Award==10 && Awards[0].Label=="";
-        for(int i=0;i<3;i++) Tick(.1f,player,Vector3.zero,false);
+        bool c3b=ok;
+        // A fourth step clears the float residue: 0.6f - 4 * 0.1f can land a hair above zero.
+        for(int i=0;i<4;i++) Tick(.1f,player,Vector3.zero,false);
         ok &= Awards.Count==0 && Award==0 && AwardTime==0 && KillLabel=="";
+        bool c3c=ok;
         // Bounded history: once AwardCap notes are alive the oldest drops off.
         Reset();
         spawnTime=2;
@@ -426,7 +432,7 @@ public sealed partial class NightWatch
         foreach(var note in Awards) capped &= note.Award==10 && note.Label=="";
         ok &= capped;
         Reset();
-        Debug.Log($"Award feed passed={ok}");
+        Debug.Log($"Award feed passed={ok} hits={c1} doubled={c2} aged={c3a} staggered={c3b} expired={c3c} capped={capped} count={Awards.Count}");
         return ok;
     }
 

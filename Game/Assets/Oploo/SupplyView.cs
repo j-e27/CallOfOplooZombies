@@ -224,6 +224,7 @@ public partial class VillageWalk
                 delayed=true;
         }
         Debug.Log($"Board test repaired={repaired} delayed={delayed} left={watch.Boards(0)}");
+        bool cleared=watch.Boards(0)==0;
         Switch(Mode.Survive);
         watch.Grant(10000);
         int held=watch.Points;
@@ -238,6 +239,6 @@ public partial class VillageWalk
         holdOk &= UseAt(NightWatch.Site.Gate,rear,repair:true) && watch.Boards(1)==1;
         holdOk &= watch.Points==held+40;
         Debug.Log($"Hold repair boards={watch.Boards(0)}/{watch.Boards(1)} points={watch.Points} passed={holdOk}");
-        return ok && repaired && delayed && watch.Boards(0)==0 && holdOk;
+        return ok && repaired && delayed && cleared && holdOk;
     }
 }
