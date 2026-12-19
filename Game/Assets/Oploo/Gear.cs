@@ -26,29 +26,36 @@ public sealed partial class NightWatch
         // window, hip-fire cone half-angle in degrees and the ADS multiplier.
         public readonly WeaponClass Class;
         public readonly float MaxRange,FalloffStart,FalloffEnd,HipSpread,AdsSpread;
+        // Full reload in seconds, before Speed Cola halves it. A belt-fed LMG takes
+        // longer than a magazine swap, so this is per gun instead of one constant.
+        public const float DefaultReload=1.35f;
+        public readonly float ReloadSeconds;
         public float LookScale(float blend)=>Mathf.Lerp(1,AimScale,blend);
         // BO2 ADS move speed for this weapon's class (see AimMoveScale).
         public float AimMove{get{int i=System.Array.IndexOf(Catalogue,this);return AimMoveScale[i<0?0:i];}}
         public Gear(string key,string name,string packed,int size,int packedSize,float interval,float packedInterval,
             bool repeat,int price,float aimScale,WeaponClass cls,float maxRange,float falloffStart,float falloffEnd,
-            float hipSpread,float adsSpread,Shot baseShot,Shot upgraded)
+            float hipSpread,float adsSpread,Shot baseShot,Shot upgraded,float reload=DefaultReload)
         {
             Key=key;Name=name;Packed=packed;Size=size;PackedSize=packedSize;
             Interval=interval;PackedInterval=packedInterval;Repeat=repeat;Price=price;AimScale=aimScale;
             Class=cls;MaxRange=maxRange;FalloffStart=falloffStart;FalloffEnd=falloffEnd;
             HipSpread=hipSpread;AdsSpread=adsSpread;
             Base=baseShot;Upgraded=upgraded;
+            ReloadSeconds=reload;
         }
         public Shot Fire(bool packed)=>packed?Upgraded:Base;
         public int Magazine(bool packed)=>packed?PackedSize:Size;
         public float Cadence(bool packed)=>packed?PackedInterval:Interval;
+        // A packed gun keeps the same belt-change animation in BO2.
+        public float ReloadTime(bool packed)=>ReloadSeconds;
     }
     // Black Ops II class numbers: pistols ~75-450, SMGs 85-90, rifles 120-170,
     // shotgun 4 pellets of 150-310, LMG 150, sniper 800 with a x8 head. The first
     // four after the starter are the three wall buys and the box LMG.
     public static readonly Gear[] Catalogue={
         // key, name, packed, size, packedSize, interval, packedInterval, repeat, price, aimScale,
-        // class, maxRange, falloffStart, falloffEnd, hipSpread, adsSpread, base, upgraded
+        // class, maxRange, falloffStart, falloffEnd, hipSpread, adsSpread, base, upgraded[, reload]
         new("op12","M1911 CLASSIC","MUSTANG & SALLY",12,18,.16f,.14f,false,0,.78f,
             WeaponClass.Pistol,25,8,25,2.2f,.15f,
             new Shot(75,40,1,2),new Shot(1000,700,1,1,true,2.2f)),
@@ -61,9 +68,12 @@ public sealed partial class NightWatch
         new("vespers","AK-74 RIFLE","AK-74FU2",15,22,.24f,.19f,false,1200,.55f,
             WeaponClass.Rifle,40,8,28,2.4f,.12f,
             new Shot(150,80,1,5),new Shot(250,200,1,5)),
-        new("eclipse","RPD LIGHT MACHINE","RPD HEAVY",30,45,.13f,.10f,true,0,.62f,
+        // BO2 RPD: a 100-round belt (125 packed), the game's Reserve=4*Capacity rule
+        // gives 400/500, and its belt change is the slowest in the class (4.8 s, 2.4 s
+        // with Speed Cola) so the extra bullets are paid for with a long reload.
+        new("eclipse","RPD LIGHT MACHINE","RPD HEAVY",100,125,.13f,.10f,true,0,.62f,
             WeaponClass.Lmg,35,8,28,4.0f,.15f,
-            new Shot(150,70,1,4),new Shot(200,120,1,5)),
+            new Shot(150,70,1,4),new Shot(200,120,1,5),4.8f),
         new("k12","M9 SERVICE PISTOL","M9 TACTICAL",9,15,.13f,.11f,false,0,.78f,
             WeaponClass.Pistol,25,8,25,2.0f,.15f,
             new Shot(110,60,1,3),new Shot(260,170,1,4)),
@@ -121,7 +131,7 @@ public sealed partial class NightWatch
         Packed=false;
         Ammo=item.Size;
         Reserve=4*Ammo;
-        Reload=Resupply=0;
+        Reload=0;
     }
     public bool Swap()
     {
@@ -131,10 +141,13 @@ public sealed partial class NightWatch
         (Packed,SparePacked)=(SparePacked,Packed);
         (Ammo,stored)=(stored,Ammo);
         (Reserve,stock)=(stock,Reserve);
-        Reload=Resupply=0;
-        if(Ammo==0){if(Reserve>0) BeginReload();else Resupply=5;}
+        Reload=0;
+        if(Ammo==0 && Reserve>0) BeginReload();
         return true;
     }
+    // Wall-buy ammo is half price for a gun you own; a Pack-a-Punched copy costs
+    // full price, so upgrading a wall gun also makes its bullets cost more.
+    int AmmoCost(Gear item)=>(Own(item) && !(item==Current?Packed:SparePacked))?item.Price/2:item.Price;
     static Gear Wall(Site site)=>Catalogue[1+(int)site-(int)Site.HouseWall];
     bool Own(Gear item)=>Current==item || Spare==item;
     public string GearPrompt(Site site,string key)
@@ -148,7 +161,7 @@ public sealed partial class NightWatch
             return $"[{key}]   {action} {Offer.Name}   /   {Mathf.CeilToInt(OfferTime)}s";
         }
         var item=Wall(site);
-        if(Own(item)) return $"[{key}]   {item.Name} ammo   /   {item.Price/2} pts";
+        if(Own(item)) return $"[{key}]   {item.Name} ammo   /   {AmmoCost(item)} pts";
         return $"[{key}]   {item.Name}   /   {item.Price} pts"+(Spare==null?"":"   /   Replace "+Current.Name);
     }
     bool BuyGear(Site site)
@@ -176,7 +189,7 @@ public sealed partial class NightWatch
             return true;
         }
         var item=Wall(site);
-        int cost=Own(item)?item.Price/2:item.Price;
+        int cost=AmmoCost(item);
         if(Own(item) && (item==Current?Reserve:stock)>=4*item.Magazine(item==Current?Packed:SparePacked)) return Notify("Reserve full");
         if(Points<cost) return Notify($"Need {cost-Points} more points");
         Points-=cost;
@@ -185,7 +198,6 @@ public sealed partial class NightWatch
         else
         {
             Reserve=4*Capacity;
-            Resupply=0;
             if(Ammo==0 && Reload<=0) BeginReload();
         }
         return Notify(item.Name+" reserve filled",true);
@@ -212,7 +224,7 @@ public sealed partial class NightWatch
         Packed=true;
         Ammo=Capacity;
         Reserve=4*Capacity;
-        Reload=Resupply=0;
+        Reload=0;
         return Notify($"{Current.Name}   /   {Current.Packed}",true);
     }
 
@@ -259,6 +271,15 @@ public sealed partial class NightWatch
         Reserve-=3;
         ok &= Swap() && Capacity==12 && UseAt(Site.HouseWall,home) && Points==10000-Catalogue[1].Price*3/2 && Swap() && Reserve==96;
         Debug.Log($"Wall buy and swap={ok}");
+        // A Pack-a-Punched wall gun loses the half-price ammo: prompt and charge agree on full price.
+        bool halfPrompt=GearPrompt(Site.HouseWall,"E").Contains($"{Catalogue[1].Price/2} pts");
+        Packed=true;
+        Reserve-=4;
+        int packedBefore=Points;
+        ok &= halfPrompt && UseAt(Site.HouseWall,home) && Points==packedBefore-Catalogue[1].Price &&
+            Reserve==4*Catalogue[1].PackedSize && Packed &&
+            GearPrompt(Site.HouseWall,"E").Contains($"{Catalogue[1].Price} pts");
+        Debug.Log($"Pack-a-Punched wall ammo={ok}");
         int after=Points;
         ok &= UseAt(Site.GardenBox,garden) && Points==after-RollCost && !UseAt(Site.GardenBox,garden);
         MessageLeft=0;
@@ -344,12 +365,17 @@ public sealed partial class NightWatch
         foreach(var gun in Catalogue)
         {
             roster &= keys.Add(gun.Key) && gun.Size>0 && gun.PackedSize>gun.Size &&
-                gun.Price>=0 && gun.AimScale>0 && gun.AimScale<1 && gun.Upgraded.Close>=gun.Base.Close;
+                gun.Price>=0 && gun.AimScale>0 && gun.AimScale<1 && gun.Upgraded.Close>=gun.Base.Close &&
+                gun.ReloadSeconds>0 && gun.ReloadSeconds<=5.5f;
         }
         roster &= Catalogue[6].Base.Close==450 && Catalogue[6].Base.Head==4 &&
             Catalogue[11].Key=="reiger" && Catalogue[11].Base.Close==800 && Catalogue[11].Base.Head==8 &&
             Catalogue[10].Base.Pellets==4 && Catalogue[10].Base.Head==1 &&
-            Catalogue[6].Interval>Catalogue[8].Interval && Catalogue[2].Interval>Catalogue[1].Interval;
+            Catalogue[6].Interval>Catalogue[8].Interval && Catalogue[2].Interval>Catalogue[1].Interval &&
+            // BO2 RPD: 100-round belt (125 packed) and the slowest reload in the roster.
+            Catalogue[4].Size==100 && Catalogue[4].PackedSize==125 &&
+            Catalogue[4].ReloadTime(false)==Catalogue[4].ReloadTime(true) &&
+            Catalogue[4].ReloadSeconds>=3.5f && Catalogue[4].ReloadSeconds>Catalogue[3].ReloadSeconds;
         Debug.Log($"Roster guns={Catalogue.Length} ok={roster}");
         ok &= roster;
         // Range/spread model: every gun has a hard range, a falloff window inside it
@@ -418,6 +444,18 @@ public sealed partial class NightWatch
         Packed=true;
         bool pellets=Blast(FireShot(),1,false)==975*4 && Blast(FireShot(),1,true)==975*4;
         Reset();
-        return ok && locked && !dark && found && pack && punch && repack && doubleTap && exempt && deadshot && pellets;
+        // A reload lasts the current gun's own time; Speed Cola halves it, and the HUD
+        // bar reads the same ReloadDuration.
+        Equip(Catalogue[4]);
+        Ammo=0;
+        BeginReload();
+        bool reloadTime=Reload==Catalogue[4].ReloadSeconds && ReloadDuration==Catalogue[4].ReloadSeconds;
+        perks[1]=true;
+        BeginReload();
+        reloadTime &= Mathf.Approximately(Reload,Catalogue[4].ReloadSeconds*.5f) &&
+            Mathf.Approximately(ReloadDuration,Catalogue[4].ReloadSeconds*.5f);
+        Debug.Log($"Reload time LMG={Catalogue[4].ReloadSeconds} speed cola={Reload} ok={reloadTime}");
+        Reset();
+        return ok && locked && !dark && found && pack && punch && repack && doubleTap && exempt && deadshot && pellets && reloadTime;
     }
 }

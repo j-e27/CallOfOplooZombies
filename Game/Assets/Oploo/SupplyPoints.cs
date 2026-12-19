@@ -58,7 +58,7 @@ public sealed partial class NightWatch
         Revives=0;
         paths.SetNorth(false,false);
         MaxHealth=PlayerHealth;
-        ReloadDuration=ReloadTime;
+        ReloadDuration=Current.ReloadTime(Packed);
         elapsed=repairAt=MessageLeft=0;
         Message="";
         for(int i=0;i<2;i++){boards[i]=0;brokenAt[i]=0;}
@@ -220,6 +220,7 @@ public sealed partial class NightWatch
 
     void BeginReload()
     {
-        Reload=ReloadDuration=Has(1)?ReloadTime*.5f:ReloadTime;
+        // Each gun brings its own reload time; Speed Cola (Mout) halves it.
+        Reload=ReloadDuration=Current.ReloadTime(Packed)*(Has(1)?.5f:1f);
     }
 }
