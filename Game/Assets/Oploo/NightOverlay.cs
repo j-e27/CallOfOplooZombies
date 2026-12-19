@@ -15,7 +15,9 @@ internal sealed class NightOverlay
     readonly Texture2D shade,grit,ramp;
     readonly Texture2D scratch,stain,skull;
     int cards,lines;
-    const float FeedTime=.6f;
+    const float FeedTime=NightWatch.AwardLife;
+    const int FeedRows=4;
+    const float FeedRowStep=54;
     static string Scored(int value)=>value.ToString("N0",CultureInfo.InvariantCulture);
 
     public NightOverlay(Camera camera)
@@ -407,6 +409,25 @@ internal sealed class NightOverlay
 
     // Kill / headshot / melee / explosive feedback: a tag pill over the rising award.
     public void Feed(float right,float top,int award,string label,float awardTime)
+        =>DrawFeedRow(right,top,award,label,awardTime);
+
+    // Stacked feed: the newest note sits in the bottom slot and older still-alive
+    // notes stack upward, each fading on its own clock. Four visible rows keep the
+    // stack clear of the score block on the 800-tall minimum view.
+    public void FeedStack(float right,float top,NightWatch watch)
+    {
+        if(watch==null) return;
+        var awards=watch.Awards;
+        for(int i=awards.Count-1,row=0;i>=0 && row<FeedRows;i--)
+        {
+            var note=awards[i];
+            if(note.Time<=0) continue;
+            DrawFeedRow(right,top-row*FeedRowStep,note.Award,note.Label,note.Time);
+            row++;
+        }
+    }
+
+    void DrawFeedRow(float right,float top,int award,string label,float awardTime)
     {
         if(awardTime<=0) return;
         float s=Mathf.Clamp01(awardTime/FeedTime);
