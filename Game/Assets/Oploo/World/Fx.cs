@@ -15,7 +15,7 @@ public sealed class Fx
     // Surface ids shared with WatchView.Fx.cs.
     public const int Masonry=0,Wood=1,Foliage=2,Ground=3;
 
-    const int FlashMuzzle=0,FlashRing=1,FlashNuke=2,MaxDelayed=8;
+    const int FlashMuzzle=0,FlashRing=1,MaxDelayed=8;
 
     sealed class FlashQuad
     {
@@ -39,11 +39,11 @@ public sealed class Fx
     float camRetry;
 
     readonly Shader sparkShader,puffShader;
-    readonly Texture2D texPuff,texSpark,texStar,texTracer,texRing,texGlow,texChip,texPool,texScorch;
+    readonly Texture2D texPuff,texSpark,texStar,texTracer,texRing,texChip,texPool,texScorch;
     readonly Material sparkMat,puffMat,dropMat,fireMat;
 
     readonly ParticleSystem sparks,puffs,drops,fire;
-    readonly FlashQuad[] flashes=new FlashQuad[8];
+    readonly FlashQuad[] flashes=new FlashQuad[6];
     readonly TracerQuad[] tracers=new TracerQuad[8];
     readonly Decal[] decalChip=new Decal[24];
     readonly Decal[] decalPool=new Decal[16];
@@ -79,7 +79,6 @@ public sealed class Fx
         texStar=MakeStar(64);
         texTracer=MakeTracer(64,16);
         texRing=MakeRing(128);
-        texGlow=MakeGlow(64);
         texChip=MakeChip(64);
         texPool=MakePool(128);
         texScorch=MakeScorch(128);
@@ -89,11 +88,11 @@ public sealed class Fx
         puffMat=PuffMaterial(texPuff,.28f);
         dropMat=PuffMaterial(texPuff,.07f);
 
-        // Flash quads: 4 muzzle stars (2-frame flipbook), 2 ring pulses, 2 nuke glow layers.
+        // Flash quads: 4 muzzle stars (2-frame flipbook), 2 ring pulses.
         for(int i=0;i<flashes.Length;i++)
         {
-            int kind=i<4?FlashMuzzle:i<6?FlashRing:FlashNuke;
-            Texture tex=kind==FlashMuzzle?texStar:kind==FlashRing?texRing:texGlow;
+            int kind=i<4?FlashMuzzle:FlashRing;
+            Texture tex=kind==FlashMuzzle?texStar:texRing;
             float frames=kind==FlashMuzzle?2f:1f;
             var q=new FlashQuad{kind=kind,mat=SparkMaterial(tex,frames,1f)};
             q.tr=MakeQuad("Fx flash "+i,q.mat,out q.mr);
@@ -279,23 +278,11 @@ public sealed class Fx
                 q.mat.SetFloat("_Frame",q.age<q.life*.38f?0f:1f);
                 q.mat.SetFloat("_Boost",q.boost*fade*fade);
             }
-            else if(q.kind==FlashRing)
+            else
             {
                 float e=1f-fade*fade;
                 PlaceBillboard(q.tr,q.tr.position,Mathf.Lerp(q.size0,q.size1,e),q.roll);
                 q.mat.SetFloat("_Boost",q.boost*fade*fade);
-            }
-            else
-            {
-                // Nuke wash: a huge camera-locked additive glow that flares in and decays.
-                float up=Mathf.Clamp01(q.age/.04f);
-                float down=Mathf.Clamp01((q.life-q.age)/.55f);
-                if(cam!=null)
-                {
-                    q.tr.SetPositionAndRotation(cam.transform.position+cam.transform.forward*3.5f,cam.transform.rotation);
-                    q.tr.localScale=new Vector3(q.size0,q.size0,1f);
-                }
-                q.mat.SetFloat("_Boost",q.boost*up*down*up);
             }
         }
 
@@ -702,24 +689,40 @@ public sealed class Fx
         }
     }
 
-    // T7.6: nuke white wash on top of the Grade request (see report to lead).
+    internal void AdvanceBurstPreview(float seconds)
+    {
+        foreach(var system in new[]{puffs,sparks,fire})
+        {
+            system.Simulate(seconds,false,false);
+            system.Play(false);
+        }
+    }
+
+    // Keep the burst below eye level, even when the player stands on the pickup.
     public void NukeFlash(Vector3 at)
     {
-        for(int i=0;i<2;i++)
+        var origin=at;
+        LightFlash(at,new Color(1f,.68f,.36f),8f,10f,.32f);
+        for(int i=0;i<36 && live<MaxLiveParticles;i++)
         {
-            var q=FreeFlash(FlashNuke);
-            if(q==null) break;
-            q.on=true;q.age=0f;q.life=i==0?.95f:.55f;q.size0=i==0?26f:10f;q.boost=i==0?5.5f:7f;
-            q.mr.enabled=true;
-            q.mat.SetColor("_Tint",i==0?new Color(1f,.97f,.92f,1f):new Color(1f,1f,.97f,1f));
-            q.mat.SetFloat("_Boost",0f);
-            if(cam!=null)
+            float angle=(i+Random.value*.45f)*Mathf.PI/18f;
+            Vector3 radial=new(Mathf.Cos(angle),0,Mathf.Sin(angle));
+            var p=origin+radial*.27f;
+            if(i%2==0)
             {
-                q.tr.SetPositionAndRotation(cam.transform.position+cam.transform.forward*3.5f,cam.transform.rotation);
-                q.tr.localScale=new Vector3(q.size0,q.size0,1f);
+                EmitPuff(p,radial*Random.Range(2.4f,4.8f)+Vector3.up*.38f,
+                    .68f,Random.Range(.9f,1.6f),new Color(.38f,.34f,.3f,.48f));
+            }
+            else if(i%3==0)
+            {
+                EmitFire(p,radial*2f+Vector3.up*1.1f,.5f,.24f,new Color(1f,.55f,.19f,.8f));
+            }
+            else
+            {
+                EmitSpark(p,radial*Random.Range(5f,11f)+Vector3.up*Random.Range(2f,6f),
+                    .028f,.53f,new Color(1f,.72f,.38f,1f));
             }
         }
-        LightFlash(at+Vector3.up*1.5f,new Color(1f,.96f,.90f),30f,12f,.8f);
     }
 
     // T7.7: subtle pickup / station effects.
@@ -930,21 +933,6 @@ public sealed class Fx
             px[y*n+x]=new Color32(255,255,255,b);
         }
         return Finish(px,n,n,"Fx ring");
-    }
-
-    static Texture2D MakeGlow(int n)
-    {
-        var px=new Color32[n*n];
-        for(int y=0;y<n;y++)
-        for(int x=0;x<n;x++)
-        {
-            float u=(x+.5f)/n*2f-1f,v=(y+.5f)/n*2f-1f;
-            float r=Mathf.Sqrt(u*u+v*v);
-            float a=Mathf.Clamp01(Mathf.Exp(-r*r*4.2f)*Mathf.Clamp01((1f-r)*3f));
-            byte b=(byte)(a*255f);
-            px[y*n+x]=new Color32(255,255,255,b);
-        }
-        return Finish(px,n,n,"Fx glow");
     }
 
     static Texture2D MakeChip(int n)

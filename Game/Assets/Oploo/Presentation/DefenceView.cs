@@ -13,19 +13,19 @@ public sealed partial class WatchView
     readonly float[,] fit=new float[NightWatch.Windows.Length,3];
 
     float sparkAt,lastShock;
+    static Material Finish(Color tint,string surface,float glow=0)
+    {
+        var mat=new Material(Resources.Load<Shader>("OplooDefence"));
+        mat.SetColor("_Tint",tint);
+        mat.SetFloat("_Glow",glow);
+        var batch=GameObject.Find("Village street detail/"+surface);
+        if(batch!=null) mat.SetTexture("_Grain",batch.GetComponent<Renderer>().sharedMaterial.mainTexture);
+        return mat;
+    }
+
     void BuildDefences(Material water,Aftermath aftermath)
     {
         district=Group(null,"Survival defences",Vector3.zero);
-        var shader=Resources.Load<Shader>("OplooDefence");
-        Material Finish(Color tint,string surface,float glow=0)
-        {
-            var mat=new Material(shader);
-            mat.SetColor("_Tint",tint);
-            mat.SetFloat("_Glow",glow);
-            var batch=GameObject.Find("Village street detail/"+surface);
-            if(batch!=null) mat.SetTexture("_Grain",batch.GetComponent<Renderer>().sharedMaterial.mainTexture);
-            return mat;
-        }
         var oak=Finish(new Color(.54f,.29f,.13f),"Oak");
         var steel=Finish(new Color(.115f,.16f,.2f),"Graphite");
         var brass=Finish(new Color(.6f,.37f,.14f),"Timber");
@@ -191,6 +191,12 @@ public sealed partial class WatchView
             Disc("Rim",x,.48f,.36f,.61f,.04f,silver);
             Disc("Hub",x,.48f,.39f,.47f,.038f,steel);
             Disc("Cap",x,.48f,.42f,.18f,.035f,silver);
+            for(int j=0;j<8;j++)
+            {
+                float a=j*Mathf.PI/4f;
+                Disc("Rim vent",x+.188f*Mathf.Cos(a),.48f+.188f*Mathf.Sin(a),.412f,.068f,.012f,black);
+                Disc("Lug",x+.117f*Mathf.Cos(a),.48f+.117f*Mathf.Sin(a),.419f,.032f,.026f,silver);
+            }
         }
         foreach(float x in new[]{-3.08f,3.05f})
         {

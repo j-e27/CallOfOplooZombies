@@ -2,6 +2,12 @@ using UnityEngine;
 
 public sealed partial class WatchView
 {
+    internal void PreviewNuke(Vector3 at)
+    {
+        fx.PickupCollect(at,(int)NightWatch.Prize.Nuke);
+        fx.AdvanceBurstPreview(.16f);
+    }
+    internal void ClearPreviewFx()=>fx.Reset();
     readonly GameObject[] planks=new GameObject[6];
     readonly Transform[] locks=new Transform[2];
     void BuildSites(Material oak,Material green,Material red,Material white,Material amber)
@@ -310,8 +316,14 @@ public partial class VillageWalk
             UseAt(NightWatch.Site.Porch,front,repair:true);
             for(int i=0;i<102;i++) watch.Tick(TickTime,start,Vector3.forward,false);
             Preview(front,-90,"StreetLock");
+            Preview(new(5.5f,.08f,-23.7f),112,"HouseBicycle");
+            Preview(new(6,.08f,-19),99,"HouseEntry");
+            Preview(new(14,.08f,-35.3f),0,"CarWheels");
             Preview(kit,90,"FieldKit");
             Preview(new(20,.08f,-18.5f),90,"KitchenSightline");
+            watchView.PreviewNuke(new(21,.53f,-18.5f));
+            Capture("NukeBurst.png",1600,900);
+            watchView.ClearPreviewFx();
             Preview(new(23.15f,.08f,-18.75f),180,"KitchenBoards");
             Preview(new(24,.08f,-18.5f),90,"GardenOpening");
             SetLight(false);
