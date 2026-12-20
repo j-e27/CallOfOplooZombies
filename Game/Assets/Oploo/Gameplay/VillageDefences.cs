@@ -211,6 +211,8 @@ public sealed partial class NightWatch
         preview(new(3,.08f,-26),90,"Vermist");
         preview(new(-46,.08f,-65),-139,"KermisCars");
         preview(new(-48,.08f,-60),-26,"KermisStalls");
+        preview(new(-46,.08f,-62),-102,"KermisCarousel");
+        preview(new(-38,.08f,-54),61,"KermisWhirl");
         preview(new(71,.08f,51),64,"Tombstone");
         preview(new(-15,.08f,-56),-106,"LiveWater");
         preview(new(-1.8f,.08f,-51.8f),180,"KomThai");

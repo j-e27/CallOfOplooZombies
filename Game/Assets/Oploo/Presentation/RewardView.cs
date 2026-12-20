@@ -151,19 +151,7 @@ public sealed partial class WatchView
         }
         Shape(gantry,"Lintel",new(0,1.12f,.12f),new(2.68f,.34f,.54f),iron);
         Shape(gantry,"Rail",new(0,.9f,.12f),new(2.24f,.11f,.48f),brass);
-        Shape(gantry,"Chamber",new(0,-.16f,.04f),new(1.78f,2.06f,.74f),iron);
-        Shape(gantry,"Hatch",new(0,-.16f,-.36f),new(1.5f,1.8f,.06f),brass);
-        Shape(gantry,"Seam",new(0,-1.2f,.04f),new(1.78f,.11f,.77f),brass);
-        Shape(gantry,"Base",new(0,-1.26f,.08f),new(2.12f,.19f,.9f),iron);
-        archGlow=new Material(tints[3]);
-        liveGlow=new Material(tints[4]);
-        archBase=archGlow.color;
-        liveBase=liveGlow.color;
-        punchArch=Shape(gantry,"Arch",new(0,.72f,-.37f),new(1.96f,.14f,.2f),archGlow).gameObject;
-        punchLive=Shape(gantry,"Live",new(0,.72f,-.41f),new(1.7f,.06f,.15f),liveGlow).gameObject;
-        for(int s=-1;s<=1;s+=2)
-            Shape(gantry,"Lamp",new(s*.86f,1.5f,-.16f),Vector3.one*.17f,tints[0],PrimitiveType.Sphere);
-        Sign(gantry,new(0,.42f,-.41f),"PACK-A-PUNCH",.026f,new Color(1,.78f,.4f));
+        BuildPunchCounter(gantry,iron);
         pillar=Shape(root,"Weapon box • sky beam",Vector3.zero,Vector3.one,
             new Material(Resources.Load<Shader>("OplooBeacon")),PrimitiveType.Quad);
         var filter=pillar.GetComponent<MeshFilter>();
@@ -205,6 +193,54 @@ public sealed partial class WatchView
         }
     }
 
+    void BuildPunchCounter(Transform frame,Material iron)
+    {
+        var enamel=Finish(new Color(.047f,.34f,.35f),"Graphite",.38f);
+        var edging=Finish(new Color(.78f,.55f,.29f),"Timber",.32f);
+        var ivory=Finish(new Color(.93f,.86f,.68f),"Graphite",.62f);
+        var recess=Finish(new Color(.031f,.048f,.06f),"Graphite");
+        archBase=new Color(.13f,.72f,.73f);
+        liveBase=new Color(.96f,.63f,.2f);
+        archGlow=Finish(archBase,"Graphite");
+        liveGlow=Finish(liveBase,"Graphite");
+        Transform Part(string name,float x,float y,float z,float w,float h,float depth,Material m)
+            =>Shape(frame,name,new(x,y,z),new(w,h,depth),m);
+        Part("Cabinet",0,-.17f,.17f,1.9f,2.1f,.42f,enamel);
+        Part("Kick plate",0,-1.26f,.08f,2.12f,.18f,.9f,iron);
+        Part("Marquee trim",0,.49f,-.21f,1.86f,.65f,.34f,edging);
+        Part("Marquee",0,.49f,-.38f,1.8f,.59f,.04f,enamel);
+        Sign(frame,new(0,.39f,-.405f),"PACK-A-PUNCH",.016f,new Color(1,.92f,.72f));
+        punchArch=Part("Power strip",0,.22f,-.4f,1.63f,.023f,.02f,archGlow).gameObject;
+        Part("Weapon bay",0,-.07f,-.049f,1.49f,.5f,.016f,recess);
+        Part("Counter",0,-.37f,-.29f,1.85f,.12f,.63f,edging);
+        Part("Lower cabinet",0,-.83f,-.2f,1.82f,.81f,.36f,enamel);
+        punchLive=Part("Chamber lamp",0,.125f,-.17f,1.23f,.036f,.065f,liveGlow).gameObject;
+        for(int i=0;i<6;i++)
+        {
+            var roller=Shape(frame,"Feed roller",new(0,-.3f,-.1f-i*.082f),new(.069f,.62f,.069f),
+                i%2==0?iron:edging,PrimitiveType.Cylinder);
+            roller.localRotation=Quaternion.Euler(0,0,90);
+            Part("Vent",0,-.62f-i*.078f,-.39f,1.18f,.031f,.034f,recess);
+        }
+        foreach(int side in new[]{-1,1})
+        {
+            Part("Upright",side*.82f,-.07f,-.22f,.2f,.47f,.37f,enamel);
+            Part("Guide",side*.68f,-.27f,-.33f,.068f,.085f,.52f,edging);
+            Part("Edge",side*.86f,-.8f,-.39f,.033f,.75f,.035f,edging);
+            float x=side*.82f;
+            void Dial(float z,float radius,Material mat)
+            {
+                var disc=Shape(frame,"Pressure gauge",new(x,-.027f,z),new(radius,.012f,radius),mat,PrimitiveType.Cylinder);
+                disc.localRotation=Quaternion.Euler(90,0,0);
+            }
+            Dial(-.412f,.18f,edging);
+            Dial(-.428f,.148f,ivory);
+            Part("Needle",x+side*.012f,-.009f,-.444f,.009f,.067f,.006f,recess).localRotation=Quaternion.Euler(0,0,-side*36);
+            for(int i=0;i<4;i++)
+                Part("Bay coil",side*.64f,-.19f+i*.078f,-.1f,.045f,.043f,.045f,archGlow);
+        }
+    }
+
     void DrawRewards(NightWatch state)
     {
         for(int i=0;i<sold.Length;i++) sold[i].SetActive(!state.Has(i));
@@ -213,8 +249,8 @@ public sealed partial class WatchView
         float arc=.82f+.18f*Mathf.Sin(Time.time*7.3f)*Mathf.Sin(Time.time*2.1f+1.3f);
         void Drive(Material m,Color tint,float level)
         {
-            m.color=tint*Mathf.Lerp(.14f,3.1f,level);
-            m.SetColor("_EmissionColor",tint*Mathf.Lerp(.06f,2.1f,level));
+            m.SetColor("_Tint",tint);
+            m.SetFloat("_Glow",Mathf.Lerp(.06f,1.7f,level));
         }
         punchArch.SetActive(true);
         Drive(archGlow,archBase,glow*arc);

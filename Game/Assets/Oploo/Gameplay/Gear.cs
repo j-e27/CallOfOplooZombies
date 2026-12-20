@@ -441,6 +441,7 @@ public sealed partial class NightWatch
         string name=Current.Packed;
         bool punch=Blast(FireShot(),1,false)==1000 && FireShot().Splash>0;
         shot(spot,facing,"PackAPunch");
+        shot(MillPoint(0,.08f,-3.35f),-71,"PunchCounter");
         bool repack=Use(Site.Pack,spot,aim,false) && Repacks==1 && Fitted==Mod.Grip && Points==score-PackCost-RepackCost && Blast(FireShot(),1,false)==1000;
         bool VerifyReflex()
         {
