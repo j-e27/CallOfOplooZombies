@@ -3,6 +3,10 @@
 - Project root: `D:\Projects\Unity\CallOfOplooZombies`
 - Unity project: `Game/` (Unity 6000.7.0f1); gameplay C#: `Game/Assets/Oploo/`; scene: `Game/Assets/Scenes/Oploo.unity`.
 
+## Commits and releases
+
+Follow the [shared workflow](AGENTS.md). Commit and push completed work automatically. After substantial changes, ask whether to release unless the user has already decided.
+
 ## Blender MCP
 
 - The project-local `.mcp.json` configures the `blender` MCP server (Blender Lab MCP). It connects to Blender on `127.0.0.1:9876`.
