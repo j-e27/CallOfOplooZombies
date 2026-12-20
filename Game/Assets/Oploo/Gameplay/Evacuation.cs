@@ -81,7 +81,8 @@ public sealed partial class WatchView
             Box(dark,new(-.56f,.756f,0),new(.48f,.03f,.25f));
             Box(red,new(-.79f,.71f,0),new(.038f,.065f,.08f));
         }
-        Bicycle(new(9,0,-24.95f),90);
+        // Leave handlebar clearance from the projecting front window.
+        Bicycle(new(8.35f,.08f,-24.95f),90);
         Bicycle(new(-28,.09f,-50),-15);
         Bicycle(new(56,0,53),90);
 

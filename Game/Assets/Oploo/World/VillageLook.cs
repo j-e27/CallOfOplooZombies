@@ -125,7 +125,7 @@ public sealed partial class WatchView
             case "Graphite": return TrimSlot;
             case "Sill": return rel.y<.72f&&Mathf.Abs(rel.z)>1f&&Mathf.Abs(rel.x)>.72f?ChromeSlot:PaintSlot;
             case "Ink":
-                if(rel.y<.85f&&Mathf.Abs(rel.z)>1f&&Mathf.Abs(rel.x)>.72f) return RubberSlot;   // wheel spokes
+                if(rel.y<.85f&&Mathf.Abs(rel.z)>1f&&Mathf.Abs(rel.x)>.72f) return RubberSlot;   // tyre rubber and wheel vents
                 if(rel.z>2.02f) return RubberSlot;                                               // grille
                 if(rel.y>.96f&&Mathf.Abs(rel.x)<.92f&&rel.z<1.06f&&rel.z>-1.95f) return GlassSlot; // cabin box
                 return TrimSlot;

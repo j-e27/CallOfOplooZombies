@@ -55,7 +55,6 @@ public static partial class OplooBuild
         for(int i=0;i<8;i++) Block("Plinth",new(8.36f,3.72f,-22.56f+i*.26f),new(.14f,.22f,.13f));
         Block("Frame",new(9.02f,2.44f,-18.77f),new(.14f,.48f,1.34f));
         Block("Pane",new(8.94f,2.44f,-18.77f),new(.06f,.34f,1.18f));
-        Lettering("38",new Vector3(8.97f,1.58f,-19.86f),west,.22f,0,"Frame");
         var hinge=new GameObject("Front door").transform;
         hinge.SetParent(rooms);
         hinge.position=new Vector3(9.16f,0,-19.405f);
