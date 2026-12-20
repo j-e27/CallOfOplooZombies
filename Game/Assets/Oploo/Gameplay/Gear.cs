@@ -279,6 +279,15 @@ public sealed partial class NightWatch
         NameTime=0;
     }
 
+    // Inspect a settled mid-reload pose without generating a muzzle flash.
+    internal void SimulateReload()
+    {
+        Ammo=1;
+        ReadyIn=0;
+        BeginReload();
+        Reload=ReloadDuration*.54f;
+    }
+
     internal bool VerifyGear(System.Action<Vector3,float,string> shot)
     {
         // ADS move-speed table: one multiplier per catalogue entry, in catalogue order.
@@ -516,7 +525,7 @@ public sealed partial class NightWatch
         reloadTime &= Mathf.Approximately(Reload,Catalogue[4].ReloadSeconds*.5f) &&
             Mathf.Approximately(ReloadDuration,Catalogue[4].ReloadSeconds*.5f);
         Debug.Log($"Reload time LMG={Catalogue[4].ReloadSeconds} speed cola={Reload} ok={reloadTime}");
-        Reload=ReloadDuration*.54f;
+        SimulateReload();
         shot(new(3,.08f,-23),-80,"ModReload");
         Reset();
         return ok && locked && !dark && found && pack && punch && repack && doubleTap && exempt && deadshot && pellets && reloadTime;

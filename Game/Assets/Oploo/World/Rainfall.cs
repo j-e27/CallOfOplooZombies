@@ -5,18 +5,13 @@ using UnityEngine.Rendering.Universal;
 
 internal sealed class Rainfall
 {
-    // The three burning wrecks. Aftermath hangs its embers, sparks and its own firelight on the
-    // same spots.
-    public static readonly Vector3[] Fires=
-    {
-        new(-1.94f,1.11f,-20.56f),new(15.7f,1.1f,-31.85f),new(8.76f,1.08f,55.76f)
-    };
     readonly List<Light> lamps=new();
     public Rainfall(Transform parent, Camera camera)
     {
         // The global grade Volume lives in Grade.cs (WS-2); only the camera flag stays here.
         var data=camera.GetUniversalAdditionalCameraData();
         data.renderPostProcessing=true;
+        data.requiresDepthTexture=true;
         // A single invalid HDR pixel can otherwise spread through the bloom pyramid.
         data.stopNaN=true;
 
@@ -76,17 +71,6 @@ internal sealed class Rainfall
         }
         for(int i=0;i<6;i++)
             Quad(new(19+Rand()*25,.45f+Rand()*.3f,-146+Rand()*22),6+Rand()*2,1.0f+Rand()*.5f,4,Rand());
-        foreach(var p in Fires)
-        {
-            for(int i=0;i<11;i++) Quad(p+Vector3.up*1.13f,1.04f,1.34f,1,i/11f);
-            Quad(p+Vector3.up*.71f,2,2,3,.1f);
-            for(int i=0;i<7;i++)
-            {
-                float h=.37f+.54f*Rand();
-                Quad(p+new Vector3(Rand()*1.29f-.64f,h-.11f,Rand()*.72f-.36f),.38f,h,2,Rand());
-            }
-            Pool(p+Vector3.up*.9f,new Color(1,.26f,.045f),9,7);
-        }
         for(int i=0;i<5;i++)
         {
             var tilt=(Vector3.up+Vector3.right*(i%2==0?.09f:-.27f)).normalized;
@@ -117,17 +101,8 @@ internal sealed class Rainfall
     }
     public void Animate(float time,float dusk)
     {
-        float glow=0;
-        for(int i=0;i<3;i++)
-        {
-            float flicker=dusk*(5.7f+2.55f*Mathf.PerlinNoise(i+7.82f,time*7)+.8f*Mathf.Sin(21*time+i));
-            lamps[i].intensity=flicker;
-            glow+=flicker;
-        }
-        // Shared with OplooAir so the smoke plume and flame flicker with the pooled fire light.
-        Shader.SetGlobalFloat("_OplooFire",Mathf.Clamp01(glow/24f));
-        for(int i=3;i<8;i++)
-            lamps[i].intensity=dusk*(Mathf.PerlinNoise(i+.74f,time*4)>.73f?.65f:6);
-        lamps[8].intensity=4*dusk;
+        for(int i=0;i<5;i++)
+            lamps[i].intensity=dusk*(Mathf.PerlinNoise(i+3.74f,time*4)>.73f?.65f:6);
+        lamps[5].intensity=4*dusk;
     }
 }

@@ -86,47 +86,40 @@ public sealed partial class WatchView
         Bicycle(new(-28,.09f,-50),-15);
         Bicycle(new(56,0,53),90);
 
-        // The Grotestraat response van and the abandoned patrol car near the bend.
-        void Response(Vector3 p,float yaw,bool ambulance)
+        // Unmarked tradesman's van. Keep the baked shell and its cover collider.
+        Frame(new(-1.6f,.04f,-22.3f),-12);
+        for(int s=-1;s<=1;s+=2)
         {
-            Frame(p,yaw);
-            float top=ambulance?2.16f:1.55f;
-            Box(dark,new(0,top+.117f,.35f),new(1.34f,.09f,.27f));
-            for(int s=-1;s<=1;s+=2)
+            Box(dark,new(.966f*s,1.56f,-.27f),new(.028f,1.09f,.022f));
+            Box(dark,new(.968f*s,1.15f,-1.19f),new(.022f,.033f,1.9f));
+            Box(rim,new(.979f*s,1.31f,-.46f),new(.05f,.06f,.19f));
+            Box(dark,new(.72f*s,2.27f,-.47f),new(.046f,.06f,2.63f));
+            for(int j=0;j<3;j++)
             {
-                Box(navy,new(.45f*s,top+.206f,.35f),new(.44f,.13f,.24f));
-                Box(ambulance?yellow:paper,new(.981f*s,.845f,-.2f),new(.022f,.43f,3.8f));
-                if(ambulance) Box(yellow,new(.964f*s,1.58f,-1.19f),new(.03f,1.17f,2.04f));
-                for(int i=0;i<6;i++) Box(i%2==0?navy:red,new(.997f*s,.83f,.18f+.23f*i),new(.018f,.4f,.13f),0,0,31);
-                if(ambulance)
-                {
-                    Box(rim,new(.988f*s,2.155f,-1.19f),new(.03f,.045f,2.04f));
-                    Box(dark,new(.986f*s,1.64f,-.27f),new(.028f,1.04f,.022f));
-                    Box(dark,new(.985f*s,1.12f,-1.19f),new(.022f,.033f,1.9f));
-                    Box(rim,new(1.01f*s,1.31f,-.46f),new(.05f,.06f,.19f));
-                    for(int k=0;k<3;k++) Box(navy,new(.995f*s,1.35f,-1.83f),new(.025f,.38f,.072f),0,0,k*60);
-                    for(int k=0;k<8;k++) Box(navy,new(1.01f*s,.845f,-.42f-.22f*k),new(.02f,.37f,.09f),0,0,29);
-                    Box(paper,new(1.002f*s,2.025f,-1.19f),new(.021f,.1f,1.86f));
-                }
-                // Radiating fractures on the side glazing.
-                for(int k=0;k<7;k++)
-                {
-                    float angle=k*51.43f;
-                    float r=R(.045f,.16f);
-                    Box(rim,new(.88f*s,1.285f+r*Mathf.Cos(angle*Mathf.Deg2Rad),.43f+r*Mathf.Sin(angle*Mathf.Deg2Rad)),new(.005f,2*r,.005f),0,0,angle);
-                }
-                Letter(ambulance?"AMBULANCE":"POLITIE",new(1.007f*s,ambulance?1.67f:.86f,-1.1f),.033f,-90*s);
-            }
-            if(ambulance)
-            {
-                Box(yellow,new(0,1.54f,-2.222f),new(1.85f,1.22f,.02f));
-                Box(dark,new(0,1.55f,-2.238f),new(.018f,1.22f,.02f));
-                for(int i=0;i<3;i++) Box(navy,new(.44f,1.69f,-2.255f),new(.09f,.52f,.02f),i*60);
-                Letter("112",new(-.45f,1.68f,-2.26f),.071f);
+                Box(dark,new(.72f*s,2.23f,-1.62f+j*1.14f),new(.12f,.09f,.12f));
+                Box(rim,new(.94f*s,1.31f+j*.14f,-2.2f),new(.08f,.055f,.13f));
             }
         }
-        Response(new(-1.6f,.04f,-22.3f),-12,true);
-        Response(new(-1,.03f,22),17,false);
+        for(int j=0;j<3;j++) Box(rim,new(0,2.32f,-1.62f+j*1.14f),new(1.69f,.045f,.055f));
+        Box(dark,new(0,1.54f,-2.224f),new(.022f,1.20f,.02f));
+        Box(rim,new(.14f,1.21f,-2.236f),new(.18f,.057f,.044f));
+
+        // Abandoned patrol car near the bend.
+        Frame(new(-1,.03f,22),17);
+        Box(dark,new(0,1.667f,.35f),new(1.34f,.09f,.27f));
+        for(int s=-1;s<=1;s+=2)
+        {
+            Box(navy,new(.45f*s,1.756f,.35f),new(.44f,.13f,.24f));
+            Box(paper,new(.981f*s,.845f,-.2f),new(.022f,.43f,3.8f));
+            for(int i=0;i<6;i++) Box(i%2==0?navy:red,new(.997f*s,.83f,.18f+.23f*i),new(.018f,.4f,.13f),0,0,31);
+            for(int k=0;k<7;k++)
+            {
+                float angle=k*51.43f;
+                float r=R(.045f,.16f);
+                Box(rim,new(.88f*s,1.285f+r*Mathf.Cos(angle*Mathf.Deg2Rad),.43f+r*Mathf.Sin(angle*Mathf.Deg2Rad)),new(.005f,2*r,.005f),0,0,angle);
+            }
+            Letter("POLITIE",new(1.007f*s,.86f,-1.1f),.033f,-90*s);
+        }
 
         void Notice(Vector3 p,float angle,bool missing)
         {

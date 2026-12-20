@@ -153,7 +153,7 @@ public sealed partial class WatchView
         Shape(gantry,"Rail",new(0,.9f,.12f),new(2.24f,.11f,.48f),brass);
         BuildPunchCounter(gantry,iron);
         pillar=Shape(root,"Weapon box • sky beam",Vector3.zero,Vector3.one,
-            new Material(Resources.Load<Shader>("OplooBeacon")),PrimitiveType.Quad);
+            new Material(Resources.Load<Shader>("OplooBeacon")),PrimitiveType.Cylinder);
         var filter=pillar.GetComponent<MeshFilter>();
         filter.mesh.bounds=new Bounds(new(0,52,0),new(12,110,12));
         pillar.GetComponent<Renderer>().shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -173,7 +173,7 @@ public sealed partial class WatchView
             hammer.gameObject.SetActive(false);
             captions[i]=Sign(token,new(0,.36f,0),"",.017f,new Color(1f,.97f,.82f));
             // A pocket lamp and a slim ground-to-head beacon per slot: created once, driven
-            // from DrawRewards (never parented to the spinning/billboarded token).
+            // from DrawRewards (never parented to the spinning pickup).
             var lamp=new GameObject("Drop light "+(i+1)).AddComponent<Light>();
             lamp.transform.SetParent(root,false);
             lamp.type=LightType.Point;
@@ -183,7 +183,7 @@ public sealed partial class WatchView
             lamp.enabled=false;
             dropLamps[i]=lamp;
             var beam=Shape(root,"Drop beacon "+(i+1),Vector3.zero,Vector3.one,
-                new Material(Resources.Load<Shader>("OplooBeacon")),PrimitiveType.Quad);
+                new Material(Resources.Load<Shader>("OplooBeacon")),PrimitiveType.Cylinder);
             beam.GetComponent<MeshFilter>().mesh.bounds=new Bounds(new Vector3(0,2f,0),new Vector3(3f,6f,3f));
             var beamFace=beam.GetComponent<Renderer>();
             beamFace.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -279,7 +279,7 @@ public sealed partial class WatchView
             int kind=(int)pickup.kind;
             token.position=pickup.point+Vector3.up*(.55f+.06f*Mathf.Sin(pickup.life*4));
             var sight=Vector3.ProjectOnPlane(token.position-actor.position,Vector3.up);
-            if(sight.sqrMagnitude>.001f) token.rotation=Quaternion.LookRotation(sight);
+            if(sight.sqrMagnitude>.001f) captions[i].transform.rotation=Quaternion.LookRotation(sight);
             for(int k=0;k<NightWatch.PrizeNames.Length;k++)
             {
                 var child=token.GetChild(k);
@@ -311,7 +311,7 @@ public sealed partial class WatchView
             if(beam.gameObject.activeSelf!=show) beam.gameObject.SetActive(show);
             if(show)
             {
-                beam.position=pickup.point+Vector3.up*.1f;
+                beam.position=pickup.point+Vector3.up*.77f;
                 var tint=DropTint[kind];
                 dropBeamFaces[i].SetColor("_Color",new Color(tint.r*1.1f,tint.g*1.1f,tint.b*1.1f,1f));
                 dropBeamFaces[i].SetFloat("_Alpha",fade*(.8f+.2f*Mathf.Sin(Time.time*2.6f+i*1.3f)));

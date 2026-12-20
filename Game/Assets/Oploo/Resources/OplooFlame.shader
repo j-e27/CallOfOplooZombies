@@ -1,85 +1,104 @@
-Shader "Oploo/Flame" {
-SubShader {
-    Tags { "Queue"="Transparent+26" "RenderType"="Transparent" "RenderPipeline"="UniversalPipeline" "IgnoreProjector"="True" }
-    Pass {
-        // Additive: extra rgb is added on top of the scene, so HDR colours bloom.
-        Blend One One
-        Cull Off ZWrite Off
-        HLSLPROGRAM
-        #pragma vertex Vert
-        #pragma fragment Frag
-        #pragma target 3.0
-        #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
-        float _OplooDusk;
-        struct V { float4 position:SV_POSITION; float2 uv:TEXCOORD0; float2 data:TEXCOORD1; };
-        float Hash(float2 p) {
-            p=frac(p*float2(127.1,311.7));
-            p+=dot(p,p+34.5);
-            return frac(p.x*p.y);
-        }
-        float Value(float2 p) {
-            float2 i=floor(p);
-            float2 f=frac(p);
-            f=f*f*(3-2*f);
-            float a=Hash(i);
-            float b=Hash(i+float2(1,0));
-            float c=Hash(i+float2(0,1));
-            float d=Hash(i+float2(1,1));
-            return lerp(lerp(a,b,f.x),lerp(c,d,f.x),f.y);
-        }
-        float Fbm(float2 p) {
-            float sum=0, amp=0.56;
-            for(int k=0;k<3;k++) {
-                sum+=amp*Value(p);
-                p=p*2.07+float2(13.7,7.1);
-                amp*=0.5;
+Shader "Oploo/Flame"
+{
+    Properties { _Noise ("Turbulence", 3D) = "white" {} }
+    SubShader
+    {
+        Tags { "Queue"="Transparent+16" "RenderType"="Transparent" "RenderPipeline"="UniversalPipeline" }
+        Pass
+        {
+            // Trace from the near face to the first opaque surface or the back face.
+            Cull Front ZTest Always ZWrite Off
+            Blend One OneMinusSrcAlpha
+            HLSLPROGRAM
+            #pragma vertex Vert
+            #pragma fragment Frag
+            #pragma target 3.5
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
+            TEXTURE3D(_Noise);
+            SAMPLER(sampler_Noise);
+            float _OplooDusk;
+            struct V { float4 position:SV_POSITION; float3 world:TEXCOORD0; float seed:TEXCOORD1; };
+            V Vert(float3 p:POSITION)
+            {
+                V o;
+                o.world=TransformObjectToWorld(p);
+                o.position=TransformWorldToHClip(o.world);
+                o.seed=dot(TransformObjectToWorld(float3(0,0,0)).xz,float2(.73,.38));
+                return o;
             }
-            return sum;
+            float Noise(float3 p)
+            {
+                return SAMPLE_TEXTURE3D_LOD(_Noise,sampler_Noise,p/32,0).r-.5;
+            }
+            half4 Frag(V i):SV_Target
+            {
+                float3 ray=i.world-_WorldSpaceCameraPos;
+                float farT=length(ray);
+                if(farT>86) discard;
+                ray/=max(farT,.0001);
+                float3 origin=TransformWorldToObject(_WorldSpaceCameraPos);
+                float3 dir=TransformWorldToObjectDir(ray,false);
+                float3 inv=rcp(dir+1e-7);
+                float3 nearFace=min((-.5-origin)*inv,(.5-origin)*inv);
+                float start=max(0,max(nearFace.x,max(nearFace.y,nearFace.z)));
+                float depth=SampleSceneDepth(GetNormalizedScreenSpaceUV(i.position));
+                float solid=LinearEyeDepth(depth,_ZBufferParams)/max(.001,-TransformWorldToViewDir(ray).z);
+                float end=min(farT,solid);
+                if(end<=start) discard;
+
+                // Local metres relative to the bonnet. Hot gas rises quickly and
+                // spreads into slower, wind-blown smoke as it cools.
+                float3 size=float3(3.2,4,3.2);
+                float3 delta=dir*size;
+                float3 basePos=origin*size+float3(0,1.85,0);
+                int steps=farT<12?28:14;
+                float dt=(end-start)/steps;
+                float jitter=frac(52.982*frac(dot(i.position.xy,float2(.06711,.00584))));
+                float3 p=basePos+delta*(start+dt*jitter);
+                float t=_Time.y;
+                float3 rgb=0;
+                float trans=1;
+                [loop] for(int j=0;j<steps;j++,p+=delta*dt)
+                {
+                    float h=max(0,p.y);
+                    float2 axis=p.xz-float2(.12,.035)*h;
+                    float2 radius=float2(.68,.37)+h*float2(.072,.16);
+                    float r=length(axis/radius);
+                    if(p.y<-.08 || r>1.5) continue;
+                    float3 q=float3(axis.x*5.2+i.seed,h*2.25-t*3.15,axis.y*3.7);
+                    float bend=Noise(q*.62+float3(0,t*.4,2));
+                    q.xz+=bend*float2(1.3,-.84);
+                    float eddy=Noise(q)+.5*Noise(q*2.36+t*.51)+.23*Noise(q*5.17-t*.91);
+                    float envelope=(1-smoothstep(1.1,1.48,r))*smoothstep(-.08,.04,p.y);
+                    // Separate fuel sources across the seams of the engine bay.
+                    // Stretch the fine turbulence vertically so wisps shear away.
+                    float2 jet=axis+float2(bend,.45*eddy)*(.14+h*.46);
+                    jet.x+=h*(.085*sin(h*9.1-t*6+i.seed)+.041*sin(h*16-t*9.8));
+                    float centre=length(jet*float2(2.75,3.8));
+                    float left=length((jet+float2(.45,.095))*float2(3.9,5.6));
+                    float right=length((jet-float2(.38,.057))*float2(4.5,5.2));
+                    float fuel=max(1.05-centre-.77*h,max(1.04-left-1.08*h,1.08-right-1.21*h));
+                    float curl=Noise(q*float3(2.7,.76,1.3)+eddy*.61);
+                    float heat=fuel+eddy*1.08+bend*.55+curl*.78;
+                    float burn=smoothstep(.02,.17,heat)*envelope*(1-smoothstep(1.15,1.73,h));
+                    float soot=saturate(.89-r+eddy*.83)*smoothstep(.38,1.24,h)
+                              *(1-smoothstep(1.7,3.78,h))*envelope;
+                    float flame=burn*7.7;
+                    float smoke=soot*2.15;
+                    float density=flame+smoke;
+                    float opacity=1-exp(-density*dt);
+                    float3 hot=lerp(float3(.84,.021,.001),float3(2.45,.42,.015),smoothstep(.08,.47,heat));
+                    hot=lerp(hot,float3(3.6,2.38,.68),smoothstep(.48,.97,heat));
+                    float3 ash=lerp(float3(.092,.091,.087),float3(.021,.022,.028),_OplooDusk)
+                              +float3(.45,.088,.012)*saturate(1.45-h);
+                    rgb+=trans*opacity*(hot*flame+ash*smoke)/max(.0001,density);
+                    trans*=1-opacity;
+                    if(trans<.015) break;
+                }
+                return half4(rgb,1-trans)*saturate((86-farT)/35);
+            }
+            ENDHLSL
         }
-        V Vert(float4 p:POSITION,float2 uv:TEXCOORD0,float4 data:TEXCOORD1) {
-            V o;
-            // Seed from the card's world position so neighbouring fires never flicker in sync.
-            float3 origin=TransformObjectToWorld(float3(0,0,0));
-            o.position=TransformObjectToHClip(p.xyz);
-            o.uv=uv;
-            o.data=float2(frac(dot(origin.xz,float2(0.137,0.271))+0.23),data.y);
-            return o;
-        }
-        half4 Frag(V i):SV_Target {
-            float2 uv=i.uv;
-            float h=uv.y;              // 0 at the bonnet, 1 at the tip
-            float x=uv.x*2-1;
-            float t=_Time.y;
-            float seed=i.data.x;
-            float layer=i.data.y;      // 0 body, 1 hot core, 2 side lick
-            float coreLayer=step(0.5,layer)*step(layer,1.5);
-            float lickLayer=step(1.5,layer);
-            // Two noise octaves scrolling upward; the core runs faster than the body.
-            float2 flow=float2(x*1.15+seed*17.3,h*2.05-t*(1.55+0.6*coreLayer+0.25*lickLayer));
-            float n=Fbm(flow);
-            float n2=Fbm(flow*1.9+float2(4.2,-t*0.5));
-            float fine=Value(float2(x*3.1-seed*5.3,h*4.4-t*3.3));
-            // Lateral sway grows toward the tip, and licks wander more than the body.
-            float sway=(n-0.5)*(1.0+0.35*lickLayer)*h*h+0.17*sin(t*(2.3+1.1*lickLayer)+seed*6.283+h*3.6)*h*(0.35+h);
-            float cx=x-sway;
-            // Tongue: wide hot base tapering to a thin tip, eroded from above by the noise.
-            float width=lerp(lerp(0.9,0.62,coreLayer),0.08,pow(saturate(h),0.8));
-            float taper=saturate(1-abs(cx)/width);
-            float body=taper*1.38-h*0.8-(n-0.5)*0.9-(fine-0.5)*0.22-0.14;
-            float shaped=smoothstep(0.03,0.52,body);
-            // White-yellow core hugging the base.
-            float coreT=saturate(1-abs(cx*1.1)/(width*0.6));
-            float core=smoothstep(0.02,0.45,coreT*1.5-h*1.9-(n2-0.5)*0.6-0.2);
-            float heat=saturate(core*1.2+(1-h)*0.52+(n-0.5)*0.3-0.12);
-            half3 col=lerp(half3(1.05,0.075,0.01),half3(2.7,0.5,0.045),saturate(heat*1.9));
-            col=lerp(col,half3(5.0,3.1,1.05),saturate(heat*2.1-1.02));
-            float flick=0.76+0.15*sin(t*10.3+seed*37.1)+0.08*sin(t*23.7+seed*11.3)+0.05*sin(t*4.3+seed*3.1);
-            float gain=coreLayer>0.5?0.95:(lickLayer>0.5?0.55:0.58);
-            float a=shaped*gain*flick*smoothstep(0,0.1,h)*saturate((1-h)*7)*smoothstep(0,0.22,1-abs(x));
-            float light=0.55+0.45*saturate(_OplooDusk);
-            return half4(col*(a*light),a);
-        }
-        ENDHLSL
     }
-}
 }
