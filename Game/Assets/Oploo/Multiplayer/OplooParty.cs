@@ -1,0 +1,412 @@
+using System;
+using System.Collections.Generic;
+using System.Text;
+using System.Net;
+using Unity.Collections;
+using Unity.Netcode;
+using Unity.Netcode.Transports.UTP;
+using Unity.Services.Core;
+using Unity.Services.Authentication;
+using Unity.Services.Multiplayer;
+using UnityEngine;
+
+// One listen server owns membership and match transitions. The LAN option
+// bypasses cloud sign-in but uses the same messages and simulation.
+internal sealed class OplooParty
+{
+    internal sealed class Member
+    {
+        public ulong id;
+        public string ticket;
+        public float expires;
+        public string name;
+        public bool ready;
+        public int slot;
+        public Vector3 position;
+        public float yaw,pitch;
+        public int buttons;
+        public float inputAt;
+        public NightWatch survivor;
+        public Transform model;
+        public int kills,revives,health,score,shots;
+        public float revive;
+        public bool down,outOfPlay,packed,thrown,decoy;
+        public Vector3 spawn,fragPos,lurePos;
+        public int respawns,gun,mod,pose,heads,downs,ping;
+        public float bleed,reload,melee;
+        public WatchView.PartnerRig rig;
+    }
+    public readonly List<Member> people=new();
+    public string status="",code="",nickname="Survivor";
+    public bool busy,live,host,playing;
+    public int round=1;
+    public bool OnlineAvailable=>!string.IsNullOrEmpty(Application.cloudProjectId);
+    public Member Local=>net==null?null:Find(net.LocalClientId);
+    public Action start,closed;
+    internal const int Edges=527|1024|4096;
+    public Action<FastBufferReader> snapshot,detail;
+    public Action<Vector3> blast;
+    public int Ping(ulong id)=>id==0?0:(int)net.NetworkConfig.NetworkTransport.GetCurrentRtt(id);
+    NetworkManager net;
+    ISession session;
+    readonly List<Member> reserved=new();
+    public Action<Member> returned;
+    public Action checkpoint;
+    public string matchId;
+    string ticket,previousRoom="",previousSession="";
+    // Protocol 43 carries the lobby handshake. Change the release independently
+    // so incompatible players can still receive a human-readable refusal.
+    internal Version build;
+    internal Version required;
+    internal bool versionUnknown;
+    internal bool Mismatch=>required!=null || versionUnknown;
+    internal string attemptedCode;
+    internal bool attemptedOnline;
+    internal int rejected;
+    const string VersionReason="Oploo requires ";
+    internal void ClearMismatch(){required=null;versionUnknown=false;status="";}
+    void RefuseVersion(ulong id)
+    {
+        rejected++;
+        net.DisconnectClient(id,VersionReason+build);
+    }
+    bool announced,wasOnline;
+    float retryUntil;
+    public bool CanRetry=>!live && !busy && previousRoom!="" && Time.realtimeSinceStartup<retryUntil;
+    public void Retry()=>Connect(false,wasOnline,previousRoom);
+    void ExpireSeats()
+    {
+        float now=Time.realtimeSinceStartup;
+        reserved.RemoveAll(m=>m.expires<=now);
+    }
+    float deadline;
+    const ushort Port=28964;
+    const string Channel="oploo1";
+    public Member Find(ulong id)
+    {
+        foreach(var p in people) if(p.id==id) return p;
+        return null;
+    }
+    static string Address()
+    {
+        foreach(var ip in Dns.GetHostAddresses(Dns.GetHostName()))
+            if(ip.AddressFamily==System.Net.Sockets.AddressFamily.InterNetwork && !IPAddress.IsLoopback(ip))
+                return ip.ToString();
+        return "127.0.0.1";
+    }
+    public async void Connect(bool create,bool online,string entry)
+    {
+        if(busy || live) return;
+        busy=true;
+        ClearMismatch();
+        build??=new Version(Application.version);
+        attemptedCode=entry.Trim();
+        attemptedOnline=online;
+        host=create;
+        bool retry=!create && entry==previousRoom && wasOnline==online && Time.realtimeSinceStartup<retryUntil;
+        if(!retry){ticket=Guid.NewGuid().ToString("N");retryUntil=0;}
+        if(create){matchId=Guid.NewGuid().ToString("N");previousRoom="";}
+        status=create?"Creating private room...":"Joining room...";
+        try
+        {
+            nickname=Clean(nickname);
+            string pin="",address="";
+            if(!online)
+            {
+                if(create)
+                {
+                    address=Address();
+                    pin=Guid.NewGuid().ToString("N").Substring(0,8).ToUpperInvariant();
+                    code=address+"-"+pin;
+                }
+                else
+                {
+                    var pair=entry.Trim().Split('-');
+                    if(pair.Length!=2 || !IPAddress.TryParse(pair[0],out var ip) || ip.AddressFamily!=System.Net.Sockets.AddressFamily.InterNetwork || pair[1].Length!=8)
+                        throw new FormatException("Enter the full LAN code, including the address.");
+                    address=ip.ToString();pin=pair[1].ToUpperInvariant();
+                    code=entry;
+                }
+            }
+            else
+            {
+                if(!OnlineAvailable) throw new FormatException("Online rooms require a linked Unity project.");
+                if(!create && (string.IsNullOrWhiteSpace(entry) || entry.Contains("-")))
+                    throw new FormatException("Enter an online room code, or switch to Local Network for LAN invitations.");
+                if(UnityServices.State!=ServicesInitializationState.Initialized)
+                {
+                    var args=Environment.GetCommandLineArgs();
+                    int test=Array.IndexOf(args,"-oplooSquadTest");
+                    string profile=test>=0?"oplootest"+args[test+1]:"oploo";
+                    await UnityServices.InitializeAsync(new InitializationOptions().SetProfile(profile));
+                }
+                if(!AuthenticationService.Instance.IsSignedIn) await AuthenticationService.Instance.SignInAnonymouslyAsync();
+            }
+            var go=new GameObject("Oploo co-op");
+            net=go.AddComponent<NetworkManager>();
+            var transport=go.AddComponent<UnityTransport>();
+            net.NetworkConfig=new NetworkConfig{NetworkTransport=transport,EnableSceneManagement=false,
+                AutoSpawnPlayerPrefabClientSide=false,TickRate=30,ProtocolVersion=43,ConnectionApproval=!online};
+            if(!online)
+            {
+                net.NetworkConfig.ConnectionData=Encoding.ASCII.GetBytes(pin);
+                if(host) net.ConnectionApprovalCallback=(request,response)=>{
+                    response.Approved=(!playing || reserved.Count>0) && net.ConnectedClientsIds.Count<8 && Encoding.ASCII.GetString(request.Payload)==pin;
+                    response.CreatePlayerObject=false;
+                    response.Pending=false;
+                    if(!response.Approved) response.Reason="Code incorrect, match started or room full.";
+                };
+                transport.SetConnectionData(create?"127.0.0.1":address,Port,"0.0.0.0");
+                if(!(create?net.StartHost():net.StartClient())) throw new InvalidOperationException("Network unavailable");
+            }
+            else
+            {
+                if(create) session=await MultiplayerService.Instance.CreateSessionAsync(
+                    new SessionOptions{MaxPlayers=8,IsPrivate=true}.WithRelayNetwork());
+                else
+                {
+                    try {session=await MultiplayerService.Instance.JoinSessionByCodeAsync(entry.Trim().ToUpperInvariant());}
+                    catch(SessionException) when(retry && !string.IsNullOrEmpty(previousSession))
+                    {
+                        session=await MultiplayerService.Instance.ReconnectToSessionAsync(previousSession);
+                    }
+                }
+                code=session.Code;
+            }
+            net.CustomMessagingManager.RegisterNamedMessageHandler(Channel,Receive);
+            net.OnClientDisconnectCallback+=Disconnected;
+            if(!host){previousRoom=entry;wasOnline=online;previousSession=session?.Id;}
+            live=true;announced=false;
+            deadline=Time.realtimeSinceStartup+15;
+            if(host) people.Add(new Member{id=0,name=nickname,ready=true});
+            status=host?"Waiting for teammates...":"Connecting to host...";
+            busy=false;
+        }
+        catch(Exception ex)
+        {
+            Debug.LogWarning("Co-op connection: "+ex.GetType().Name+" "+ex.Message);
+            busy=false;
+            string reason=ex is FormatException?ex.Message:"Connection failed. Check the code and network.";
+            if(ex is SessionException failure)
+            {
+                if(failure.Error==SessionError.SessionNotFound) reason="Room not found. Check the code.";
+                if(failure.Error==SessionError.RateLimitExceeded) reason="Too many attempts. Wait a minute and retry.";
+                if(failure.Message.IndexOf("full",StringComparison.OrdinalIgnoreCase)>=0) reason="Room full. All eight seats are taken.";
+            }
+            Leave(reason);
+        }
+    }
+    static string Clean(string value)
+    {
+        var b=new StringBuilder();
+        foreach(char c in value) if(b.Length<16 && (char.IsLetterOrDigit(c) || c==' ' || c=='_')) b.Append(c);
+        return b.ToString().Trim().Length==0?"Survivor":b.ToString().Trim();
+    }
+    public void Pump()
+    {
+        if(!live || busy) return;
+        if(!net.IsListening){Leave("Connection closed.");return;}
+        if(host && playing)
+        {
+            ExpireSeats();
+            if(people.Count==1 && reserved.Count==0) Leave("Rejoin window closed.",true);
+        }
+        if(host || Local!=null) return;
+        if(Time.realtimeSinceStartup>deadline)
+        {
+            versionUnknown=announced;
+            Leave("Host did not respond. Check the room code.");return;
+        }
+        if(announced || !net.IsConnectedClient) return;
+        announced=true;
+        // Legacy hosts ignore this new request rather than admitting an unchecked player.
+        using var w=Packet(8);
+        w.WriteValueSafe(build.Major);w.WriteValueSafe(build.Minor);w.WriteValueSafe(build.Build);
+        deadline=Time.realtimeSinceStartup+8;
+        w.WriteValueSafe(nickname);w.WriteValueSafe(ticket);
+        Send(0,w);
+    }
+    internal void InterruptTestConnection()
+    {
+        if(host && OplooSave.Scripted) net.DisconnectClient(people.Find(m=>m.slot==1).id);
+    }
+    void Disconnected(ulong id)
+    {
+        if(!live) return;
+        if(!host)
+        {
+            if(id==net.LocalClientId || !net.IsConnectedClient)
+            {
+                string reason=net.DisconnectReason??"";
+                if(!playing && reason.StartsWith(VersionReason,StringComparison.Ordinal) &&
+                    Version.TryParse(reason.Substring(VersionReason.Length),out var version) &&
+                    version.Build>=0 && version.Revision<0 && version!=build) required=version;
+                Leave("Disconnected from host. "+reason);
+            }
+            return;
+        }
+        var p=Find(id);
+        if(p==null) return;
+        if(p.model!=null) UnityEngine.Object.Destroy(p.model.gameObject);
+        people.Remove(p);
+        if(playing && !people[0].survivor.Finished)
+        {
+            p.expires=Time.realtimeSinceStartup+120;
+            p.buttons=0;p.revive=0;
+            reserved.Add(p);
+        }
+        if(playing && people.Count>0) people[0].survivor.Players=people.Count;
+        if(playing && people.Count==1 && reserved.Count==0){Leave("Last teammate left.",drainGuests:true);return;}
+        Roster();
+    }
+    public async void Leave(string reason="",bool drainGuests=false)
+    {
+        if(busy) return;
+        if(playing)
+        {
+            checkpoint?.Invoke();
+            if(!host) retryUntil=Time.realtimeSinceStartup+120;
+        }
+        reserved.Clear();
+        live=playing=false;
+        busy=true;
+        status=reason;
+        foreach(var p in people) if(p.model!=null) UnityEngine.Object.Destroy(p.model.gameObject);
+        people.Clear();
+        code="";
+        closed?.Invoke();
+        if(net!=null) net.OnClientDisconnectCallback-=Disconnected;
+        if(session!=null)
+        {
+            try
+            {
+                // Transport disconnects arrive before the service finishes removing guests.
+                // Let their leave requests complete before deleting the empty room.
+                if(drainGuests && host)
+                {
+                    float deadline=Time.realtimeSinceStartup+2;
+                    while(session.PlayerCount>1 && Time.realtimeSinceStartup<deadline && !Application.exitCancellationToken.IsCancellationRequested)
+                        await System.Threading.Tasks.Task.Yield();
+                }
+                if(host && session.IsHost) await session.AsHost().DeleteAsync();
+                else await session.LeaveAsync();
+            }
+            catch(SessionException e) when(e.Error==SessionError.SessionNotFound || e.Error==SessionError.SessionDeleted) {}
+            catch(Exception e){Debug.LogWarning("Unable to close online room: "+e.Message);}
+            session=null;
+        }
+        if(net!=null)
+        {
+            if(net.IsListening && !net.ShutdownInProgress) net.Shutdown();
+            while(net!=null && net.ShutdownInProgress) await System.Threading.Tasks.Task.Yield();
+            if(net!=null) UnityEngine.Object.Destroy(net.gameObject);
+            net=null;
+        }
+        host=busy=false;
+    }
+    public bool CanStart=>host && live && !playing && people.Count>=2 && people.TrueForAll(p=>p.ready);
+    public void Ready()
+    {
+        if(!live || playing || host || Local==null) return;
+        using var w=Packet(2);w.WriteValueSafe(!Local.ready);Send(0,w);
+    }
+    public void Launch()
+    {
+        if(!CanStart) return;
+        playing=true;
+        // The service must accept returning connections. Gameplay admission is checked by ticket.
+        start?.Invoke();
+        Roster();
+    }
+    public void Roster()
+    {
+        using var w=Packet(3);
+        w.WriteValueSafe(playing);w.WriteValueSafe(round);w.WriteValueSafe(matchId);w.WriteValueSafe(people.Count);
+        foreach(var p in people)
+        {
+            w.WriteValueSafe(p.id);w.WriteValueSafe(p.slot);w.WriteValueSafe(p.name);w.WriteValueSafe(p.ready);w.WriteValueSafe(p.position);w.WriteValueSafe(p.respawns);
+        }
+        foreach(var p in people) if(p.id!=0) Send(p.id,w);
+    }
+    public static FastBufferWriter Packet(byte kind)
+    {
+        var w=new FastBufferWriter(1200,Allocator.Temp,8192);
+        w.WriteValueSafe(kind);
+        return w;
+    }
+    public void Send(ulong id,FastBufferWriter w,bool frame=false)
+    {
+        net.CustomMessagingManager.SendNamedMessage(Channel,id,w,frame?
+            NetworkDelivery.UnreliableSequenced:NetworkDelivery.ReliableSequenced);
+    }
+    void Receive(ulong sender,FastBufferReader r)
+    {
+        if(!live || !host && sender!=0) return;
+        r.ReadValueSafe(out byte kind);
+        if(host)
+        {
+            var p=Find(sender);
+            if(kind==1 && p==null){RefuseVersion(sender);return;}
+            if(kind==8 && p==null)
+            {
+                if(!r.TryBeginRead(12)){net.DisconnectClient(sender);return;}
+                r.ReadValueSafe(out int major);r.ReadValueSafe(out int minor);r.ReadValueSafe(out int patch);
+                if(major!=build.Major || minor!=build.Minor || patch!=build.Build)
+                {RefuseVersion(sender);return;}
+                r.ReadValueSafe(out string title);r.ReadValueSafe(out string key);
+                if(playing)
+                {
+                    ExpireSeats();
+                    var seat=reserved.Find(m=>m.ticket==key);
+                    if(seat==null || people[0].survivor.Finished){net.DisconnectClient(sender,"No reserved seat for this player.");return;}
+                    reserved.Remove(seat);
+                    seat.id=sender;seat.inputAt=Time.realtimeSinceStartup;
+                    people.Add(seat);
+                    returned(seat);
+                    Roster();
+                    return;
+                }
+                if(people.Count>=8 || !Guid.TryParseExact(key,"N",out _) || people.Exists(m=>m.ticket==key))
+                {net.DisconnectClient(sender);return;}
+                int slot=1;
+                while(people.Exists(x=>x.slot==slot)) slot++;
+                people.Add(new Member{id=sender,name=Clean(title),slot=slot,ticket=key});
+                Roster();
+            }
+            else if(kind==2 && !playing && p!=null){r.ReadValueSafe(out p.ready);Roster();}
+            else if(kind==4 && playing && p!=null)
+            {
+                r.ReadValueSafe(out Vector3 pos);r.ReadValueSafe(out float yaw);r.ReadValueSafe(out float pitch);r.ReadValueSafe(out int keys);
+                r.ReadValueSafe(out ushort life);
+                if(p.survivor.Out || life!=p.respawns) return;
+                if(!float.IsFinite(yaw) || !float.IsFinite(pitch) || !(pos.sqrMagnitude<100000)) return;
+                float now=Time.realtimeSinceStartup;
+                if((pos-p.position).magnitude<=.55f+9*Mathf.Clamp(now-p.inputAt,0,1))
+                    p.position=pos;
+                p.yaw=yaw;p.pitch=Mathf.Clamp(pitch,-85,66);
+                p.buttons=(p.buttons&Edges)|keys;p.inputAt=now;
+            }
+            return;
+        }
+        if(kind==6 && playing){detail?.Invoke(r);return;}
+        if(kind==7 && playing){r.ReadValueSafe(out Vector3 point);blast?.Invoke(point);return;}
+        if(kind==5 && playing){snapshot?.Invoke(r);return;}
+        if(kind!=3) return;
+        r.ReadValueSafe(out bool play);r.ReadValueSafe(out round);r.ReadValueSafe(out matchId);r.ReadValueSafe(out int count);
+        var members=new List<Member>();
+        for(int i=0;i<count;i++)
+        {
+            r.ReadValueSafe(out ulong id);
+            var p=Find(id)??new Member{id=id};
+            r.ReadValueSafe(out p.slot);r.ReadValueSafe(out p.name);r.ReadValueSafe(out p.ready);
+            r.ReadValueSafe(out Vector3 position);r.ReadValueSafe(out int life);
+            if(!playing || Find(id)==null){p.position=position;p.respawns=life;}
+            members.Add(p);
+        }
+        foreach(var p in people) if(!members.Contains(p) && p.model!=null) UnityEngine.Object.Destroy(p.model.gameObject);
+        if(playing) foreach(var p in members) if(Find(p.id)==null) returned(p);
+        people.Clear();people.AddRange(members);
+        status="Connected";
+        if(play && !playing){playing=true;start?.Invoke();}
+    }
+}

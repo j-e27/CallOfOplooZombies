@@ -1,0 +1,381 @@
+using UnityEngine;
+
+// Crowd handling for walkers, kept to cheap planar circle math inside the tick: a
+// walker never steps into a neighbour or the player, a blocked step is turned a few
+// degrees to slip round the obstruction, and any overlap left over (stacked spawns, a
+// player walking into the horde, bodies squeezed at a doorway) is pushed apart a little
+// each tick. No rigidbodies, no per-walker colliders, nothing allocated per tick.
+public sealed partial class NightWatch
+{
+    // Centre-to-centre spacing walkers keep from each other.
+    public const float CrowdRadius=.56f;
+    // A step that would close inside this is blocked; slightly tighter than the spacing
+    // so a walker can keep following at CrowdRadius without stuttering.
+    const float CrowdBlock=CrowdRadius*.9f;
+    // Room a walker needs around it before it commits to a swipe, so the ring of
+    // attackers forms with bodies apart instead of arms through chests.
+    const float CrowdPersonal=CrowdRadius*.85f;
+    // Share of an overlap removed per tick (never overshoots, so bodies glide apart).
+    const float CrowdStiffness=.5f;
+    // Ceiling on how fast separation slides a walker.
+    const float CrowdPushSpeed=2.2f;
+    // Bodies only count as touching when they share roughly the same level.
+    const float CrowdFloor=1.4f;
+    // The player capsule (.32 radius, 1.84 tall) plus a torso: walkers stay off it.
+    const float PlayerClearance=.32f+.28f;
+    // Residual overlap recovery only. The player yields to occupied space.
+    const float PlayerPushSpeed=.65f;
+
+    public Vector3 LimitPlayerStep(Vector3 origin,Vector3 step)
+    {
+        // Sweep to first impact, then keep only tangential motion. Recheck the
+        // slide against adjacent walkers so sprinting cannot split a tight pair.
+        var position=origin;
+        for(int pass=0;pass<3 && step.sqrMagnitude>1e-10f;pass++)
+        {
+            float length=step.magnitude,free=length;
+            Vector3 direction=step/length,normal=Vector3.zero;
+            foreach(var walker in active)
+            {
+                if(walker.breaching || Mathf.Abs(walker.position.y-origin.y)>CrowdFloor) continue;
+                var r=position-walker.position;
+                r.y=0;
+                float along=-Vector3.Dot(r,direction);
+                if(along<=0 || along>length+PlayerClearance) continue;
+                float chord=PlayerClearance*PlayerClearance-r.sqrMagnitude+along*along;
+                if(chord<=0) continue;
+                float hit=Mathf.Max(0,along-Mathf.Sqrt(chord));
+                if(hit>=free) continue;
+                if(Mathf.Abs(walker.position.y-origin.y)>.45f &&
+                    Physics.Linecast(position+Vector3.up,walker.position+Vector3.up,1,QueryTriggerInteraction.Ignore)) continue;
+                free=hit;
+                normal=(r+direction*hit).normalized;
+            }
+            position+=direction*free;
+            if(free>=length) break;
+            step=Vector3.ProjectOnPlane(direction*(length-free),normal);
+        }
+        return position-origin;
+    }
+
+    internal bool VerifyBodyBlock()
+    {
+        var w=new Walker{position=Vector3.forward};
+        active.Add(w);
+        var stop=LimitPlayerStep(Vector3.zero,Vector3.forward*3);
+        var side=LimitPlayerStep(stop,Vector3.right);
+        var back=LimitPlayerStep(stop,Vector3.back);
+        active.Remove(w);
+        var left=new Walker{position=new Vector3(-.32f,0,1)};
+        var right=new Walker{position=new Vector3(.32f,0,1)};
+        active.Add(left);
+        active.Add(right);
+        var pos=Vector3.zero;
+        for(int i=0;i<120;i++) pos+=LimitPlayerStep(pos,Vector3.forward*(8.4f/60));
+        active.Remove(left);
+        active.Remove(right);
+        Debug.Log($"Body block stop={stop.z:F3} pair={pos.z:F3} lateral={side.x:F3} retreat={back.z:F3}");
+        return pos.z<.51f && Mathf.Abs(stop.z-(1-PlayerClearance))<.001f && side.x>.99f && back.z<-.99f;
+    }
+    Vector3 pursuitVelocity;
+    public float GrabTime {get;private set;}
+
+    // Bias the front ranks toward interception, while leaving direct pursuers
+    // and a clear fallback to the shared flow field in cramped rooms.
+    Vector3 Steer(Walker w,Vector3 goal,Vector3 target,bool direct,float dt)
+    {
+        w.probeTime-=dt;
+        w.bypassTime-=dt;
+        Vector3 pos=w.position;
+        if(w.bypassTime>0 && (w.bypass-pos).sqrMagnitude>.06f && paths.CanPass(pos,w.bypass))
+            return w.bypass;
+        w.bypassTime=0;
+        var forward=(goal-pos).normalized;
+        if(forward.sqrMagnitude<.5f) return goal;
+        var right=Vector3.Cross(Vector3.up,forward);
+        float side=(w.slot&1)==0?1:-1;
+        float pressure=0,blocking=0;
+        foreach(var other in active)
+        {
+            if(other==w || !CrowdMobile(other)) continue;
+            var gap=other.position-pos;
+            if(gap.sqrMagnitude>3.24f) continue;
+            float along=Vector3.Dot(gap,forward);
+            if(along<-.1f) continue;
+            float across=Vector3.Dot(gap,right);
+            float weight=Mathf.Clamp01(1-Mathf.Abs(across)/.92f)*Mathf.Clamp01(1-along/1.8f);
+            blocking=Mathf.Max(blocking,weight);
+            pressure+=weight*(Mathf.Abs(across)<.09f?side:-Mathf.Sign(across));
+        }
+        w.steer=Mathf.MoveTowards(w.steer,Mathf.Clamp(pressure,-1,1),dt*4);
+        if(w.probeTime<=0 && (blocking>.48f || w.stalled>.18f))
+        {
+            w.probeTime=.31f+.03f*(w.slot%4);
+            float bias=Mathf.Abs(pressure)>.08f?Mathf.Sign(pressure):side;
+            for(int i=0;i<4;i++)
+            {
+                var probe=pos+forward*(i<2?1.18f:.12f)+right*(bias*(i%2==0?1:-1)*1.04f);
+                if(!paths.TryBypass(pos,probe,out var via) || CrowdStepBlocked(w,via)) continue;
+                w.bypass=via;
+                w.bypassTime=.75f;
+                w.stalled=0;
+                return via;
+            }
+        }
+        float range=Vector3.Distance(pos,goal);
+        if(direct && !LureActive && !w.crawler && active.Count>=3 && range<11 && w.slot%3!=0)
+        {
+            float fan=Mathf.InverseLerp(1.3f,4.2f,range);
+            var offset=right*(side*1.95f)+Vector3.ClampMagnitude(pursuitVelocity*.42f,2.1f);
+            var flank=target+offset*fan;
+            if(paths.CanPass(pos,flank) && paths.CanPass(flank,target)) goal=flank;
+        }
+        if(Mathf.Abs(w.steer)<.03f) return goal;
+        var lane=pos+Vector3.ClampMagnitude(goal-pos,1.35f)+right*(w.steer*.82f);
+        return paths.CanPass(pos,lane)?lane:goal;
+    }
+
+    internal enum Attack { Board, Left, Right, Lunge, Grab }
+    bool BeginAttack(Walker w,Vector3 player,float range)
+    {
+        if(range>1.68f) return false;
+        int choice=(w.slot+w.strikes)%4;
+        bool lunge=!w.crawler && w.runner && range>1.1f && w.position.y<=.09f && player.y<=.09f;
+        if((!lunge && range>=1.17f) || !CrowdRoom(w)) return false;
+        var toward=player-w.position;
+        toward.y=0;
+        if(toward.sqrMagnitude<.001f || Physics.Linecast(w.position+Vector3.up,player+Vector3.up,1)) return false;
+        w.attack=lunge?Attack.Lunge:choice==2 && !w.crawler && !w.weakArm?Attack.Grab:
+            choice%2==0?Attack.Left:Attack.Right;
+        w.strikes++;
+        w.heading=w.commit=toward.normalized;
+        w.bypassTime=w.stalled=w.steer=0;
+        w.swing=.84f;
+        return true;
+    }
+
+    void ResolveAttack(Walker w,Vector3 player,float dt,NightWatch victim)
+    {
+        float before=w.swing;
+        float rate=w.attack==Attack.Grab?.76f:w.attack==Attack.Lunge?.88f:w.attack==Attack.Right?1.09f:1;
+        w.swing=Mathf.Max(0,before-dt*rate);
+        if(w.attack==Attack.Lunge && before>.45f)
+        {
+            float advance=Mathf.Min(before,.64f)-Mathf.Max(w.swing,.45f);
+            if(advance>0)
+            {
+                var dest=w.position+w.commit*(advance*2.85f);
+                if(!CrowdTouchPlayer(dest,player) && !CrowdStepBlocked(w,dest) && paths.CanPass(w.position,dest))
+                {
+                    w.travel+=Vector3.Distance(w.position,dest);
+                    w.position=dest;
+                    w.ClearGate(StreetOpen);
+                }
+            }
+        }
+        if(before<=.45f || w.swing>.45f || victim.Hurt>0 || victim.Down) return;
+        var delta=player-w.position;
+        float reach=w.attack==Attack.Grab?1.22f:1.32f;
+        if(delta.sqrMagnitude>reach*reach) return;
+        delta.y=0;
+        if(Vector3.Dot(delta.normalized,w.commit)<(w.attack==Attack.Lunge?.76f:.38f)) return;
+        if(Physics.Linecast(w.position+Vector3.up*(w.crawler?.45f:1),player+Vector3.up*(victim.EyeHeight*.65f),1,QueryTriggerInteraction.Ignore)) return;
+        victim.StrikePlayer(w.weakArm?35:ZombieSwipe);
+        if(w.attack==Attack.Grab && !victim.Finished && !victim.RespawnPending && victim.Hurt<2)
+        {
+            victim.GrabTime=.48f;
+            victim.Notify("Grabbed");
+        }
+    }
+
+    // Turn angles tried, nearest first, when something is in the way.
+    static readonly float[] CrowdTurn={25,50,75};
+    readonly Vector3[] crowdPush=new Vector3[ActiveCap+4],crowdHard=new Vector3[ActiveCap+4];
+
+    // Consecutive seeds fan out evenly, so stacked spawns and sandwiched walkers always
+    // split along the same bearings on every run.
+    static Vector3 CrowdBearing(int seed)
+    {
+        float a=seed*2.399963f;
+        return new Vector3(Mathf.Cos(a),0,Mathf.Sin(a));
+    }
+
+    // Walkers that can be pushed: on the floor, and not committed to an authored vault lane.
+    static bool CrowdMobile(Walker w)=>w.entry<0 && w.rise<=0 && !w.breaching && w.position.y<=.09f;
+
+    // True when a step to `destination` would bring this walker inside the comfort
+    // spacing of another body. Only a step that closes the gap counts, so a walker that
+    // is already close can still move away.
+    bool CrowdStepBlocked(Walker mover,Vector3 destination)
+    {
+        for(int i=0;i<active.Count;i++)
+        {
+            var other=active[i];
+            if(other==mover) continue;
+            float dy=other.position.y-mover.position.y;
+            if(dy>CrowdFloor || dy< -CrowdFloor) continue;
+            float dx=destination.x-other.position.x,dz=destination.z-other.position.z;
+            float sq=dx*dx+dz*dz;
+            if(sq>=CrowdBlock*CrowdBlock) continue;
+            float cx=mover.position.x-other.position.x,cz=mover.position.z-other.position.z;
+            if(sq<cx*cx+cz*cz) return true;
+        }
+        return false;
+    }
+
+    // Personal space needed to start a swipe (or a board swing): no neighbour inside it.
+    bool CrowdRoom(Walker mover)
+    {
+        for(int i=0;i<active.Count;i++)
+        {
+            var other=active[i];
+            if(other==mover) continue;
+            float dy=other.position.y-mover.position.y;
+            if(dy>CrowdFloor || dy< -CrowdFloor) continue;
+            float dx=other.position.x-mover.position.x,dz=other.position.z-mover.position.z;
+            if(dx*dx+dz*dz<CrowdPersonal*CrowdPersonal) return false;
+        }
+        return true;
+    }
+
+    // True when `point` lies inside the player's capsule plus torso on the same level.
+    static bool CrowdTouchPlayer(Vector3 point,Vector3 player)
+    {
+        float dy=point.y-player.y;
+        if(dy>CrowdFloor || dy< -CrowdFloor) return false;
+        float dx=point.x-player.x,dz=point.z-player.z;
+        if(dx*dx+dz*dz>=PlayerClearance*PlayerClearance) return false;
+        // Up a stair / on the gallery: only a body overlap if no floor or rail separates them.
+        if(dy>.45f || dy< -.45f)
+            return !Physics.Linecast(point+Vector3.up*1.05f,player+Vector3.up*1.05f,1,QueryTriggerInteraction.Ignore);
+        return true;
+    }
+
+    // Project a step onto the edge of the player capsule so it slides round instead of into it.
+    static Vector3 CrowdSlide(Vector3 point,Vector3 player)
+    {
+        Vector3 r=new Vector3(point.x-player.x,0,point.z-player.z);
+        float d=r.magnitude;
+        if(d<1e-4f) return point;
+        return new Vector3(player.x+r.x/d*PlayerClearance,point.y,player.z+r.z/d*PlayerClearance);
+    }
+
+    // One walker's step for this tick, replacing the plain path step. `delta` is the
+    // offset to the path aim point, `aimAtPlayer` is true when that aim point is the
+    // player itself (the walker is coming in to attack, not rounding a corner past him).
+    Vector3 CrowdStep(Walker enemy,Vector3 delta,Vector3 player,float dt,bool aimAtPlayer)
+    {
+        Vector3 pos=enemy.position;
+        Vector3 motion=Vector3.ClampMagnitude(delta,enemy.Speed(Round)*dt);
+        Vector3 flat=new Vector3(motion.x,0,motion.z);
+        if(flat.sqrMagnitude<1e-10f) return pos+motion;
+        Vector3 step=pos+motion;
+        if(CrowdTouchPlayer(step,player))
+        {
+            // Closing on the player: hold at the capsule edge. Rounding him on the way
+            // somewhere else: slide along the edge.
+            if(aimAtPlayer) return pos;
+            step=CrowdSlide(step,player);
+            if(step!=pos && !CrowdStepBlocked(enemy,step) && paths.CanPass(pos,step)) return step;
+        }
+        else if(!CrowdStepBlocked(enemy,step) && paths.CanPass(pos,step)) return step;
+        // Something is in the way: try a small turn either way, nearest angle first. The
+        // first side alternates by slot so two walkers behind the same body split up.
+        int side=(enemy.slot&1)==0?1:-1;
+        for(int i=0;i<CrowdTurn.Length;i++)
+        {
+            for(int s=0;s<2;s++)
+            {
+                float r=CrowdTurn[i]*(s==0?side:-side)*Mathf.Deg2Rad;
+                float c=Mathf.Cos(r),sn=Mathf.Sin(r);
+                Vector3 alt=pos+new Vector3(c*flat.x+sn*flat.z,motion.y,-sn*flat.x+c*flat.z);
+                if(CrowdTouchPlayer(alt,player))
+                {
+                    if(aimAtPlayer) continue;
+                    alt=CrowdSlide(alt,player);
+                }
+                if(alt==pos || CrowdStepBlocked(enemy,alt)) continue;
+                if(paths.CanPass(pos,alt)) return alt;
+            }
+        }
+        return pos;
+    }
+
+    // Separation pass, run once per tick after everyone has moved. Pair overlaps are
+    // resolved symmetrically from positions taken before the pass (so the order of the
+    // list does not matter), the player capsule is a hard circle, and a walker that is
+    // mid-swipe shuffles sideways around the player but never gets backed out of reach.
+    void CrowdSettle(float dt,Vector3 player)
+    {
+        int n=active.Count;
+        if(n==0) return;
+        if(n>crowdPush.Length) n=crowdPush.Length;
+        for(int i=0;i<n;i++){crowdPush[i]=Vector3.zero;crowdHard[i]=Vector3.zero;}
+        float radius=CrowdRadius;
+        for(int i=0;i<n;i++)
+        {
+            var a=active[i];
+            // The player's capsule pushes every walker on its level, even mid-swipe.
+            if(Mathf.Abs(a.position.y-player.y)<.45f && !a.breaching)
+            {
+                float px=a.position.x-player.x,pz=a.position.z-player.z;
+                float pd2=px*px+pz*pz;
+                if(pd2<PlayerClearance*PlayerClearance)
+                {
+                    float pd=Mathf.Sqrt(pd2);
+                    Vector3 dir=pd>1e-4f?new Vector3(px/pd,0,pz/pd):CrowdBearing(a.slot);
+                    crowdHard[i]=dir*(PlayerClearance-pd);
+                }
+            }
+            if(!CrowdMobile(a)) continue;
+            for(int j=i+1;j<n;j++)
+            {
+                var b=active[j];
+                float dy=b.position.y-a.position.y;
+                if(dy>CrowdFloor || dy< -CrowdFloor) continue;
+                float dx=b.position.x-a.position.x,dz=b.position.z-a.position.z;
+                float d2=dx*dx+dz*dz;
+                if(d2>=radius*radius) continue;
+                float d=Mathf.Sqrt(d2);
+                Vector3 dir=d>1e-4f?new Vector3(dx/d,0,dz/d):CrowdBearing(a.slot+b.slot);
+                // A breaching or stair walker holds its lane and gets the whole push.
+                float wb=CrowdMobile(b)?1f:0f,share=(radius-d)*CrowdStiffness/(1f+wb);
+                crowdPush[i]-=dir*share;
+                if(wb>0f) crowdPush[j]+=dir*share;
+            }
+        }
+        float maxPush=CrowdPushSpeed*dt,maxHard=PlayerPushSpeed*dt;
+        for(int i=0;i<n;i++)
+        {
+            var a=active[i];
+            if(!CrowdMobile(a)) continue;
+            Vector3 push=crowdPush[i],hard=crowdHard[i];
+            float m=push.magnitude;
+            if(m>maxPush) push*=maxPush/m;
+            m=hard.magnitude;
+            if(m>maxHard) hard*=maxHard/m;
+            Vector3 move=push+hard;
+            if(move.sqrMagnitude<1e-10f) continue;
+            Vector3 from=a.position;
+            Vector3 to=new Vector3(from.x+move.x,from.y,from.z+move.z);
+            // Keep every ground walker outside the capsule, and a swiper inside hit reach.
+            Vector3 after=new Vector3(to.x-player.x,0,to.z-player.z);
+            float dist=after.magnitude;
+            bool sameLevel=Mathf.Abs(from.y-player.y)<.45f;
+            if(dist>1e-4f && sameLevel)
+            {
+                float limit=a.swing>0?Mathf.Max(new Vector2(from.x-player.x,from.z-player.z).magnitude,PlayerClearance):float.MaxValue;
+                if(dist<PlayerClearance || dist>limit)
+                {
+                    float ring=dist<PlayerClearance?PlayerClearance:limit;
+                    to=new Vector3(player.x+after.x/dist*ring,from.y,player.z+after.z/dist*ring);
+                }
+            }
+            if(to!=from && paths.CanPass(from,to)){a.position=to;a.ClearGate(StreetOpen);continue;}
+            // Hugging a wall: give up the perpendicular part and slide along it.
+            Vector3 alongX=new Vector3(to.x,from.y,from.z),alongZ=new Vector3(from.x,from.y,to.z);
+            if(alongX!=from && paths.CanPass(from,alongX)){a.position=alongX;a.ClearGate(StreetOpen);}
+            else if(alongZ!=from && paths.CanPass(from,alongZ)){a.position=alongZ;a.ClearGate(StreetOpen);}
+        }
+    }
+}

@@ -4,11 +4,9 @@ from argparse import ArgumentParser
 from zipfile import ZipFile, ZIP_DEFLATED
 
 
-def package(survival=False):
+def package():
     root = Path(__file__).resolve().parent
     output = root / 'Build'
-    if survival:
-        output /= 'Survival'
     player = output / 'Windows'
     name = 'Call of Oploo Zombies'
     runtime = ['D3D12', 'MonoBleedingEdge', name + '_Data']
@@ -27,15 +25,17 @@ def package(survival=False):
             archive.write(file, file.relative_to(player).as_posix())
         archive.write(root / 'Windows-Readme.txt', 'Readme.txt')
         archive.write(root / 'Survival-guide.md', 'Survival-guide.md')
+        archive.write(root / 'Game/Assets/Oploo/Resources/OFL.txt', 'Barlow-License.txt')
     with ZipFile(pending) as archive:
         bad = archive.testzip()
         if bad:
             raise ValueError(f'Failed CRC check for {bad}')
     pending.replace(target)
-    print(target, len(files)+2, 'files,', target.stat().st_size, 'bytes')
+    print(target, len(files)+3, 'files,', target.stat().st_size, 'bytes')
 
 
 if __name__ == '__main__':
     parser = ArgumentParser()
-    parser.add_argument('--survival', action='store_true', help='Package Build/Survival/Windows')
-    package(parser.parse_args().survival)
+    parser.add_argument('--survival', action='store_true', help='Legacy alias for packaging Build/Windows')
+    parser.parse_args()
+    package()

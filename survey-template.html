@@ -3,6 +3,7 @@
 <title>Oploo • Playable zones</title>
 <style>
 *{box-sizing:border-box}body{background:#0b1417;color:#edf5ee;font:15px/1.45 system-ui;margin:0}main{max-width:980px;margin:20px auto;padding:0 16px;display:grid;grid-template-columns:1fr 1fr;gap:26px}
+#survival-map{background:#121d21}.survival-labels text{font-size:3.3px}.survival-pin{cursor:pointer;outline:none}.survival-pin circle{stroke-width:.35}.survival-pin text{font-size:2.6px;fill:#09161d;text-anchor:middle;dominant-baseline:central;pointer-events:none}.survival-pin:focus circle,.survival-pin:hover circle{stroke:white;stroke-width:.8}#pin-details{padding:12px;background:#16252a;border-radius:8px;min-height:48px}#survey{border-top:1px solid #29383c;padding-top:24px}
 svg{width:100%;border-radius:14px;display:block}text{font:700 16px system-ui}circle{fill:#fff6bc;stroke:#182328;stroke-width:3}
 header{color:#97dec9;font:bold 12px system-ui;letter-spacing:2px}h1{font-size:32px;margin:6px 0}p,small,footer{color:#b4c6c7}p{margin:5px 0 15px}small{display:block;font-size:13px}
 label{cursor:pointer}input{accent-color:var(--c,#98e4c9);width:16px;height:16px;vertical-align:middle}
@@ -12,7 +13,37 @@ nav{display:flex;flex-wrap:wrap;gap:7px 14px;padding:12px 0;font-size:14px}
 a{color:#97dec9}footer{font-size:12px} .off{display:none}
 @media(max-width:740px){main{grid-template-columns:1fr;max-width:510px}section{display:contents}header,h1,.subtitle{order:-1}main{gap:6px}}
 </style>
-<main>
+<main class="survival">
+<svg id="survival-map" viewBox="-62 -81 145 174" role="img" aria-label="Current survival map, north up">
+<defs><clipPath id="north-strip"><rect x="-62" y="-81" width="145" height="84"/></clipPath><clipPath id="south-strip"><rect x="-62" y="3" width="145" height="90"/></clipPath></defs>
+<image href="Oploo-2026.jpg" x="-296" y="-190" width="600" height="600" clip-path="url(#north-strip)"/>
+<image href="Oploo-2026.jpg" x="-285" y="-300" width="600" height="600" clip-path="url(#south-strip)"/>
+<g fill-opacity=".4" stroke-width=".55">
+<g fill="#65dcef" stroke="#65dcef"><rect x="-3" y="12.6" width="45" height="24.8"/><rect x="-3" y="-26" width="10" height="38.6"/><rect x="7" y="-26" width="3" height="12"/></g>
+<rect x="9" y="13" width="33" height="15" fill="#ff975e" stroke="#ff975e"/>
+<g fill="#ffda67" stroke="#ffda67"><rect x="-54" y="48" width="58" height="25"/><rect x="-10" y="37.4" width="14" height="10.6"/></g>
+<rect x="2" y="-63" width="75" height="37" fill="#d3a6ff" stroke="#d3a6ff"/>
+</g>
+<g class="survival-labels" fill="white" stroke="#081417" stroke-width=".65" paint-order="stroke">
+<text x="-57" y="-73">↑ N</text><text x="12" y="32">House</text><text x="-1" y="-7">Grotestraat</text>
+<text x="-51" y="69">De Korenbloem</text><text x="7" y="-53">Sint Matthias</text>
+<text x="-57" y="85">20 m</text><path d="M-57 88h20" stroke="white" stroke-width=".8"/>
+</g>
+<g id="survival-pins"></g>
+</svg>
+<section><header>CALL OF OPLOO ZOMBIES</header>
+<h1>Survival map</h1><p class="subtitle">Current quarantine layout · Four playable zones · North up</p>
+<div class="row" style="--c:#ff975e"><span>■</span><span><strong>House</strong><small>Spawn, garden, wall weapon and starting weapon box.</small></span><b>Start</b></div>
+<div class="row" style="--c:#65dcef"><span>■</span><span><strong>Grotestraat</strong><small>Open either House exit to unlock both.</small></span><b>750 pts</b></div>
+<div class="row" style="--c:#ffda67"><span>■</span><span><strong>De Korenbloem</strong><small>South barrier, power switch and Pack-a-Punch.</small></span><b>1,000 pts</b></div>
+<div class="row" style="--c:#d3a6ff"><span>■</span><span><strong>Sint Matthias</strong><small>North gate, church and graveyard. Optional rear shortcut costs 750.</small></span><b>1,500 pts</b></div>
+<nav id="pin-controls"></nav>
+<div id="pin-details" aria-live="polite">Select a marker to see its purchase and price.</div>
+<p>Major route unlocks total 3,250 points. The weapon box starts in the garden and can relocate to unlocked sites.</p>
+<footer><a href="Survival-guide.md">Survival guide</a> · <a href="#survey">Full village survey ↓</a></footer>
+</section>
+</main>
+<main id="survey">
 <svg viewBox="330 200 480 800" role="img" aria-label="Proposed Oploo game zones over north-up aerial photography">
 <image href="Oploo-2026.jpg" width="1200" height="1200"/>
 <g class="buildings" fill="none" stroke="#92ffec" stroke-opacity=".72" stroke-width="1">
@@ -46,7 +77,7 @@ a{color:#97dec9}footer{font-size:12px} .off{display:none}
 <path d="M350 970h100" stroke="white" stroke-width="5"/>
 </svg>
 <section><header>CALL OF OPLOO ZOMBIES</header>
-<h1>Village centre</h1><p class="subtitle">240 × 400 m · Six proposed zones · Draft unlock prices</p>
+<h1>Village centre</h1><p class="subtitle">240 × 400 m · Original six-zone exploration proposal</p>
 @@controls
 <nav>
 <label><input type="checkbox" checked data-layer="buildings"> Building outlines</label>
@@ -62,5 +93,44 @@ for(const box of document.querySelectorAll('[data-layer]')){
  const sync=()=>document.querySelectorAll('.'+box.dataset.layer).forEach(item=>item.classList.toggle('off',!box.checked))
  box.addEventListener('change',sync)
  sync()
+}
+</script>
+<script>
+const radians = Math.PI / 180;
+const mill = (x,z) => [-42.35 + x*Math.cos(71*radians) - z*Math.sin(71*radians), -58.1 + x*Math.sin(71*radians) + z*Math.cos(71*radians)];
+const church = (x,z) => [18.9 + .936*x - .352*z, 33.02 + .352*x + .936*z];
+const categories = [
+ ['Gates','#ffb76a','G',[
+  ['House front door · 750 pts (opens both exits)',[9.43,-18.77]],['Garden gate · 750 pts (opens both exits)',[39.4,-27.48]],['Mill barrier · 1,000 pts',[1,-37.15]],['Church gate · 1,500 pts',[1,-12.85]],['Graveyard shortcut · 750 pts',[54,48.5]]]],
+ ['Perks','#8cf0ad','+',[
+  ['Field kit · 2,500 pts',[8.27,-23.55]],['Oploo Oranje · 2,000 pts',[26.5,-23.18]],['Molen Mout · 3,000 pts',mill(2.12,2.12)],['Matthias Mint · 1,100 pts',church(6,-4.24)],['Double Tap II · 2,000 pts',[41.1,-28.2]],['Deadshot · 1,500 pts',[68,58.1]],['Quick Revive · 500 pts for three rescues',[73.9,56.4]]]],
+ ['Wall weapons','#f4e3a8','W',[
+  ['MP5 Tactical · 1,000 pts',[18.86,-22.9]],['Remington 870 · 1,500 pts',mill(3.43,0)],['AK-74 Rifle · 1,200 pts',church(6,4.78)]]],
+ ['Weapon box sites','#87caff','?',[
+  ['Garden box · starting location · 950 pts per roll',[35.6,-16]],['Graveyard box · 950 pts per roll',[74.3,43]],['Street box · 950 pts per roll',[6.6,-13.6]],['Mill box · 950 pts per roll',[-24,-49]]]],
+ ['Power and upgrades','#ffda67','P',[
+  ['Power switch · free',mill(0,3.2)],['Pack-a-Punch · 5,000 pts; re-pack 2,000 pts',mill(0,-.9)]]]
+];
+const svgNS='http://www.w3.org/2000/svg';
+const make=(tag,attrs)=>{const el=document.createElementNS(svgNS,tag);for(const [key,value] of Object.entries(attrs))el.setAttribute(key,value);return el};
+for(const [name,color,symbol,sites] of categories){
+ const layer=make('g',{});
+ document.querySelector('#survival-pins').append(layer);
+ const label=document.createElement('label');
+ const checkbox=document.createElement('input');
+ checkbox.type='checkbox';checkbox.checked=true;
+ checkbox.addEventListener('change',()=>layer.classList.toggle('off',!checkbox.checked));
+ label.append(checkbox,' '+symbol+' '+name);
+ document.querySelector('#pin-controls').append(label);
+ for(const [caption,[x,z]] of sites){
+  const pin=make('g',{class:'survival-pin',transform:'translate('+x+' '+(-z)+')',tabindex:'0',role:'button','aria-label':caption});
+  const title=make('title',{});title.textContent=caption;
+  const dot=make('circle',{r:1.75,style:'fill:'+color});
+  const text=make('text',{});text.textContent=symbol;
+  pin.append(title,dot,text);layer.append(pin);
+  const select=()=>document.querySelector('#pin-details').textContent=caption;
+  pin.addEventListener('click',select);
+  pin.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();select()}});
+ }
 }
 </script></html>

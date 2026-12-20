@@ -1,0 +1,315 @@
+using UnityEngine;
+using System.Collections.Generic;
+
+public sealed partial class NightWatch
+{
+    public enum Prize { InstaKill, DoublePoints, Nuke, MaxAmmo, Carpenter }
+    public sealed class Pickup
+    {
+        public Prize kind;
+        public Vector3 point;
+        public float life=26.5f;
+    }
+    readonly List<Pickup> pickups=new();
+    public IReadOnlyList<Pickup> Pickups=>pickups;
+    public static readonly string[] PrizeNames={"INSTA-KILL","DOUBLE POINTS","NUKE","MAX AMMO","CARPENTER"};
+    public static readonly string[] Brands={"OPLOO ORANJE","MULE KICK","MATTHIAS MINT","DOUBLE TAP II","DEADSHOT"};
+    static readonly string[] Benefits={"Longer, faster sprint","Third weapon","Reload shocks nearby zombies","Double bullets, faster fire","Tighter hip fire, less recoil"};
+    // Perk-a-cola prices in BO2: Stamin-Up 2000, Mule Kick 4000, Double Tap II 2000,
+    // Deadshot Daiquiri 1500. Matthias Mint uses Electric Cherry.
+    public static readonly int[] Prices={2000,4000,2000,2000,1500};
+    readonly bool[] perks=new bool[Brands.Length];
+    public bool Has(int index)=>perks[index];
+    public float Instant {get;private set;}
+    public float Double {get;private set;}
+    float recovery,healing,fullTime;
+    public float HealthAlpha=>Health<MaxHealth?1:Mathf.Clamp01((1.75f-fullTime)/.75f);
+
+    void Damage(int amount)
+    {
+        Health=Mathf.Max(0,Health-amount);
+        recovery=healing=fullTime=0;
+        Hurt=1.1f;
+    }
+
+    // BO2: regeneration starts 2.4 seconds after the last hit and restores 100 a second.
+    public const float RegenDelay=2.4f;
+    void Recover(float dt)
+    {
+        if(Health==MaxHealth){fullTime=Mathf.Min(2,fullTime+dt);return;}
+        if(Health<=0) return;
+        recovery+=dt;
+        float delay=RegenDelay;
+        if(recovery<=delay) return;
+        healing+=Mathf.Min(dt,recovery-delay)*100f;
+        int gain=Mathf.FloorToInt(healing);
+        healing-=gain;
+        Health=Mathf.Min(MaxHealth,Health+gain);
+    }
+    int rolls,moveAfter,roundDrops,dropIncrement;
+    float dropThreshold;
+    bool dropReady;
+    readonly List<Prize> bag=new();
+    // BO2 (_zm_powerups): a drop is armed once the earned score passes a threshold
+    // that starts at 2000 plus 500 a player and grows 14% with every drop.
+    public int Total {get;private set;}
+    public Site ActiveBox {get;private set;}
+    public string BoxName=>ActiveBox switch {Site.GardenBox=>"Garden",Site.GraveBox=>"Graveyard",Site.StreetBox=>"Grotestraat",_=>"De Korenbloem"};
+    public int MovesIn=>moveAfter-rolls;
+    void ResetRewards()
+    {
+        pickups.Clear();
+        bag.Clear();
+        System.Array.Clear(perks,0,perks.Length);
+        Instant=Double=recovery=healing=0;
+        fullTime=2;
+        roundDrops=0;
+        Total=0;
+        dropIncrement=2000;
+        dropThreshold=500*Players+dropIncrement;
+        dropReady=false;
+        ActiveBox=Site.GardenBox;
+        rolls=0;
+        moveAfter=loot.Next(3,6);
+    }
+    void CloseRoll()
+    {
+        OfferTime=0;
+        if(rolls<moveAfter) return;
+        var options=new List<Site>{Site.GardenBox};
+        if(StreetOpen) options.Add(Site.StreetBox);
+        if(ChurchOpen) options.Add(Site.GraveBox);
+        if(MillOpen) options.Add(Site.MillBox);
+        options.Remove(ActiveBox);
+        if(options.Count==0) return;
+        ActiveBox=options[loot.Next(options.Count)];
+        rolls=0;
+        moveAfter=loot.Next(3,6);
+        Notify("Weapon box moved   /   "+BoxName);
+    }
+    public string PerkPrompt(Site site,string key)
+    {
+        int i=site-Site.Oranje;
+        return Brands[i]+"   /   "+Benefits[i]+(Has(i)?"   ✓":$"   /   [{key}] {Prices[i]} pts");
+    }
+    bool BuyPerk(Site site)
+    {
+        int i=site-Site.Oranje;
+        if(perks[i]) return false;
+        if(Points<Prices[i]) return Notify($"Need {Prices[i]-Points} more points");
+        Points-=Prices[i];
+        perks[i]=true;
+        return Notify(Brands[i]+"   /   "+Benefits[i],true);
+    }
+    static readonly Vector2[] Ring={
+        new(1,0),new(.71f,.71f),new(0,1),new(-.71f,.71f),
+        new(-1,0),new(-.71f,-.71f),new(0,-1),new(.71f,-.71f)
+    };
+    // Layer 3 carries the view's own blockers (gates, machines, the sealed church pockets),
+    // so a drop must clear both layers to be walkable.
+    static bool Ground(Vector3 p)=>
+        !Physics.CheckCapsule(p+Vector3.up*.39f,p+Vector3.up*1.39f,.31f,1|1<<3);
+    bool Reachable(Vector3 p)=>Ground(p) && paths.Connected(p);
+    // A pickup only lands on ground the player can walk to right now, so it cannot
+    // appear behind a locked gate or barrier, inside a building or a station.
+    bool Landing(Vector3 from,out Vector3 point)
+    {
+        if(Reachable(from)){point=from;return true;}
+        foreach(float radius in new[]{.45f,.9f,1.5f,2.2f})
+            foreach(var dir in Ring)
+            {
+                var flat=new Vector3(from.x+dir.x*radius,.08f,from.z+dir.y*radius);
+                foreach(var candidate in from.y>.3f
+                    ? new[]{flat,new Vector3(flat.x,from.y,flat.z)}
+                    : new[]{flat})
+                    if(Reachable(candidate)){point=candidate;return true;}
+            }
+        point=from;
+        return false;
+    }
+    // Fuzz harness probes (`-oplooFuzz`): the placement predicate read-only, plus the same
+    // arm-then-drop call VerifyRewards makes.
+    internal bool FuzzReachable(Vector3 p)=>Reachable(p);
+    internal bool FuzzLanding(Vector3 from,out Vector3 point)=>Landing(from,out point);
+    internal bool FuzzDrop(Vector3 position,bool armed)
+    {
+        int before=pickups.Count;
+        if(armed) dropReady=true;
+        Drop(position);
+        return pickups.Count>before;
+    }
+    // BO2 hands out at most four drops a round and cycles all kinds before a repeat.
+    Prize NextPrize()
+    {
+        if(bag.Count==0)
+        {
+            for(int i=0;i<PrizeNames.Length;i++) bag.Add((Prize)i);
+            for(int i=bag.Count-1;i>0;i--)
+            {
+                int j=loot.Next(i+1);
+                (bag[i],bag[j])=(bag[j],bag[i]);
+            }
+        }
+        var pick=bag[0];
+        bag.RemoveAt(0);
+        return pick;
+    }
+    void Drop(Vector3 position)
+    {
+        if(roundDrops>=4) return;
+        // BO2 rolls a 3% chance per kill; otherwise the score flag has to be armed.
+        bool lucky=loot.Next(100)<3;
+        if(!lucky && !dropReady) return;
+        // Failing to find walkable ground keeps the flag armed for the next kill.
+        if(!Landing(position,out var point)) return;
+        dropReady=false;
+        roundDrops++;
+        pickups.Add(new Pickup{point=point,kind=NextPrize()});
+    }
+    // Every point earned feeds the drop threshold as well as the wallet.
+    void Earn(int amount)
+    {
+        Points+=amount;
+        Total+=amount;
+        if(Total<=dropThreshold) return;
+        dropIncrement=Mathf.RoundToInt(dropIncrement*1.14f);
+        dropThreshold=Total+dropIncrement;
+        dropReady=true;
+    }
+    void RefillAll()
+    {
+        Frags=4;Lures=2;
+        Ammo=Capacity;Reserve=4*Capacity;
+        Reload=0;
+        if(third.gun!=null){third.ammo=ThirdCapacity;third.stock=4*third.ammo;}
+        if(Spare!=null){stored=SpareCapacity;stock=4*stored;}
+    }
+    void TickRewards(float dt,Vector3 player)
+    {
+        Instant=Mathf.Max(0,Instant-dt);
+        Double=Mathf.Max(0,Double-dt);
+        Recover(dt);
+        for(int i=pickups.Count-1;i>=0;i--)
+        {
+            var p=pickups[i];
+            p.life-=dt;
+            if(p.life<=0){pickups.RemoveAt(i);continue;}
+            bool reached=!Down && (player-p.point).sqrMagnitude<=1.55f && !Physics.Linecast(player+Vector3.up,p.point+Vector3.up,1);
+            if(!reached && squad!=null)
+                foreach(var m in squad)
+                    if(!m.survivor.Down && (m.position-p.point).sqrMagnitude<=1.55f && !Physics.Linecast(m.position+Vector3.up,p.point+Vector3.up,1))
+                    {reached=true;break;}
+            if(!reached) continue;
+            pickups.RemoveAt(i);
+            switch(p.kind)
+            {
+                case Prize.InstaKill:Instant=30;break;
+                case Prize.DoublePoints:Double=30;break;
+                case Prize.Nuke:
+                    foreach(var enemy in active){enemy.swing=0;fallen.Add(enemy);}
+                    Cleared+=active.Count;
+                    active.Clear();
+                    if(squad!=null) foreach(var m in squad) if(m.survivor!=this) m.survivor.Earn(400);
+                    Points+=400;
+                    Total+=400;
+                    break;
+                case Prize.Carpenter: RestoreBoards();break;
+                case Prize.MaxAmmo:
+                    if(squad==null) RefillAll();
+                    else foreach(var m in squad) m.survivor.RefillAll();
+                    break;
+            }
+            Notify(PrizeNames[(int)p.kind]);
+        }
+    }
+
+    internal bool VerifyRewards(System.Action<Vector3,float,string> shot)
+    {
+        Reset();
+        bool UseAt(Site site,Vector3 p)=>Use(site,p,(Sites[(int)site]-p-Vector3.up*1.52f).normalized,false);
+        var p=MachineApproach(Site.Oranje);
+        bool ok=!UseAt(Site.Oranje,p);
+        Points=20000;
+        pending=0;
+        State=Phase.Break;
+        Timer=5;
+        Tick(.02f,p,Vector3.up,true);
+        bool transition=Shots==1 && Ammo==11 && State==Phase.Break;
+        Tick(.02f,p,Vector3.up,false,true);
+        transition &= Reload>0 && Timer<5;
+        for(int i=0;i<100;i++) Tick(.016f,p,Vector3.up,false);
+        transition &= Ammo==12 && Reserve==47 && State==Phase.Break;
+        shot(p,0,"Oranje");
+        ok &= UseAt(Site.Oranje,p) && !UseAt(Site.Oranje,p) && Has(0);
+        var front=new Vector3(11.45f,.1f,-18.77f);
+        int before=Points;
+        shot(front,-90,"LockedPorch");
+        ok &= UseAt(Site.Porch,front) && StreetOpen && !UseAt(Site.Porch,front) && Points==before-StreetCost;
+        shot(front,-90,"PurchasedPorch");
+        var garden=new Vector3(35.6f,.08f,-18.4f);
+        int count=moveAfter;
+        for(int i=0;i<count;i++)
+        {
+            ok &= UseAt(Site.GardenBox,garden);
+            TickSites(1.3f);
+            ok &= UseAt(Site.GardenBox,garden);
+        }
+        bool relocated=ActiveBox==Site.StreetBox && !UseAt(Site.GardenBox,garden);
+        shot(new(5,.08f,-21),12,"MovingBox");
+        MillOpen=ChurchOpen=true;
+        bool west=UseAt(Site.Mout,MachineApproach(Site.Mout));
+        bool north=UseAt(Site.Mint,MachineApproach(Site.Mint));
+        bool perksPassed=west && north && Has(1) && Has(2);
+        Debug.Log($"Perks oranje={Has(0)} mill={west} church={north} transition={transition} box moved={relocated} rolls={count}");
+        var here=new Vector3(14,.08f,-18.5f);
+        dropReady=true;
+        Drop(here+Vector3.right*3);
+        bool landed=pickups.Count==1 && Reachable(pickups[0].point);
+        // A kill on a station footprint must not leave the pickup inside it.
+        dropReady=true;
+        Drop(Sites[(int)Site.GardenBox]);
+        landed &= pickups.Count==2 && Reachable(pickups[1].point) &&
+            (pickups[1].point-Sites[(int)Site.GardenBox]).sqrMagnitude>.25f;
+        Debug.Log($"Drops walkable={landed} count={pickups.Count}");
+        ok &= landed;
+        shot(here,90,"Pickup");
+        pickups.Clear();
+        foreach(Prize prize in System.Enum.GetValues(typeof(Prize)))
+            pickups.Add(new Pickup{kind=prize,point=here});
+        Ammo=1;
+        active.Add(new Walker{position=here+Vector3.forward*3});
+        int score=Points;
+        TickRewards(.01f,here);
+        bool collected=Double>0 && Instant>0 && Ammo==Capacity && active.Count==0 && Points==score+400 && pickups.Count==0;
+        TickSites(3);
+        ok &= NameTime==0;
+        Debug.Log($"Drops collected={collected} gear fade={NameTime} purchases={ok}");
+        Reset();
+        // 150 health, 100 a second of healing once the 2.4 second delay passes.
+        bool regen=HealthAlpha==0 && MaxHealth==PlayerHealth;
+        Damage(80);
+        Recover(RegenDelay-.05f);
+        regen &= Health==70 && HealthAlpha==1;
+        Recover(.8f);
+        regen &= Health==145;
+        Damage(10);
+        Recover(RegenDelay-.05f);
+        regen &= Health==135;
+        Recover(1.6f);
+        regen &= Health==150 && HealthAlpha==1;
+        Recover(1.4f);
+        regen &= HealthAlpha>0 && HealthAlpha<1;
+        Recover(.5f);
+        regen &= HealthAlpha==0;
+        perks[2]=true;
+        var close=new Walker{position=lastPlayer+Vector3.right*2,hp=500};
+        active.Add(close);
+        Ammo=0;
+        BeginReload();
+        regen &= close.stagger>0 && close.hp<500;
+        Debug.Log($"Regeneration, interruption, Mint and HUD fade={regen}");
+        Reset();
+        return regen && ok && transition && relocated && perksPassed && collected && !Has(0) && !Has(1) && !Has(2) &&
+            !Has(3) && !Has(4) && ActiveBox==Site.GardenBox && Instant==0 && Double==0;
+    }
+}

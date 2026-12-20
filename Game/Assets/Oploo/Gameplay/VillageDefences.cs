@@ -1,0 +1,313 @@
+using UnityEngine;
+
+public sealed partial class NightWatch
+{
+    // Floor anchors in the compact map. Normal points into the defended room.
+    public readonly struct Breach
+    {
+        public readonly Vector3 point,normal;
+        public readonly string area;
+        public Breach(string area,Vector3 point,Vector3 normal)
+        {
+            this.area=area;
+            this.point=new Vector3(point.x,.08f,point.z);
+            this.normal=normal;
+        }
+    }
+    public static Breach[] Windows=>Layout.All;
+    static class Layout
+    {
+    internal static readonly Breach[] All={
+        new("House",new(11.45f,0,-27.24f),Vector3.forward),
+        new("House",new(17.1f,0,-27.24f),Vector3.forward),
+        new("Kitchen",new(21.6f,0,-22.05f),Vector3.forward),
+        new("Kitchen",new(24.7f,0,-22.05f),Vector3.forward),
+        new("Hedge",new(31,0,-27.19f),Vector3.forward),
+        new("Hedge",new(36,0,-27.19f),Vector3.forward),
+        new("Church",ChurchPoint(11,0,4.91f),-Aisle),
+        new("Church",ChurchPoint(15,0,-4.91f),Aisle),
+        new("Mill",MillPoint(-2.61f,0,-2.61f),MillRotation*new Vector3(1,0,1).normalized),
+        new("Mill",MillPoint(2.61f,0,-2.61f),MillRotation*new Vector3(-1,0,1).normalized),
+        new("Kom Thai",new(-3,0,-68.8f),Vector3.forward),
+        new("Kom Thai",new(1,0,-68.8f),Vector3.forward)
+    };
+    }
+    public static readonly Vector3 Pump=new(-19,1,-57), Hatch=new(-1,1,-61), Meal=new(-3.31f,1.58f,-60.65f);
+    public static Vector3 Rope=>ChurchPoint(4,1,1.8f);
+    public static Vector3 DropExit=>ChurchPoint(.3f,5.46f,.5f);
+    public readonly int[] fitted=new int[Windows.Length];
+    public const string MealName="Kip Saté Speciaal";
+    public const int MealPrice=1000;
+    public bool Drained,HatchOpen,MealPerk;
+    public float BellTime,BellCooldown;
+    float shock;
+    int repairRound,paid;
+    public int RepairLimit=>Mathf.Min(6*Round,60);
+    void ResetDefences()
+    {
+        Drained=HatchOpen=MealPerk=Tombstone=RespawnPending=false;
+        RecoveryTime=0;
+        shock=BellTime=BellCooldown=0;
+        repairRound=paid=0;
+        System.Array.Fill(fitted,3);
+    }
+    void RestoreBoards()
+    {
+        System.Array.Fill(fitted,3);
+        if(!StreetOpen) boards[0]=boards[1]=3;
+    }
+    bool RepairAward()
+    {
+        if(repairRound!=Round){repairRound=Round;paid=0;}
+        if(paid>=RepairLimit) return Notify("Board fitted / round payout limit",true);
+        paid++;
+        Earn(10);
+        return Notify("Board fitted   +10",true);
+    }
+    public int RepairTarget(Vector3 p,Vector3 facing)
+    {
+        int best=-1;
+        float range=2.35f;
+        for(int i=0;i<Windows.Length;i++)
+        {
+            var w=Windows[i];
+            var d=w.point-p;
+            if(d.magnitude>=range || Vector3.Dot(d,w.normal)>0 || Vector3.Dot(d.normalized,facing)<.42f) continue;
+            best=i;
+            range=d.magnitude;
+        }
+        return best;
+    }
+    public bool Mend(int i)
+    {
+        if(i<0 || fitted[i]>=3 || elapsed<repairAt) return false;
+        repairAt=elapsed+.55f;
+        fitted[i]++;
+        return RepairAward();
+    }
+    public bool ActivateDefence(int id)
+    {
+        if(id==5) return BuyTombstone();
+        if(id==0 && Powered && !Drained) Drained=true;
+        else if(id==1 && ChurchOpen && BellCooldown<=0)
+        {
+            BellTime=8;
+            BellCooldown=55;
+        }
+        else if(id==2 && !HatchOpen && MillOpen) HatchOpen=true;
+        else if(id==3 && HatchOpen && !MealPerk)
+        {
+            if(Points<MealPrice) return Notify($"{MealName} / short {MealPrice-Points} pts");
+            Points-=MealPrice;
+            MealPerk=true;
+            Notify($"Kom Thai / {MealName} / quick reload",true);
+        }
+        else return false;
+        return true;
+    }
+    public void RefreshRoutes()=>paths.Refresh();
+
+    void RouteArrival(Walker w,Vector3 p,int ordinal)
+    {
+        if(p.z>26 && p.x>51 && w.position.x>54)
+        {
+            w.rise=1.6f;
+            w.gateLift=-1.65f;
+            return;
+        }
+        if(ordinal%3!=1 || (Round<2 && !MillOpen)) return;
+        int first=p.z<-37?8:p.z>26?6:0;
+        int count=first==8?(HatchOpen?4:2):first==6?2:6;
+        for(int j=0;j<count;j++)
+        {
+            int i=first+(serial+j)%count;
+            var b=Windows[i];
+            float distance=(b.point-p).magnitude;
+            if(distance<(first==8?2.5f:4f) || distance>23 || !HousePaths.WalkerClear(b.point+b.normal*.39f) || !paths.Connected(b.point+b.normal*.54f)) continue;
+            bool busy=false;
+            foreach(var other in active) if(other.entry==i){busy=true;break;}
+            if(busy) continue;
+            w.entry=i;
+            w.gateLift=-1.24f;
+            w.position=b.point+b.normal*.39f;
+            w.heading=b.normal;
+            return;
+        }
+    }
+    bool EntryStep(Walker w,float dt,Vector3 player)
+    {
+        if(w.rise>0)
+        {
+            w.rise=Mathf.Max(0,w.rise-dt);
+            w.gateLift=-1.65f*Mathf.SmoothStep(0,1,w.rise/1.6f);
+            return true;
+        }
+        int i=w.entry;
+        if(i<0) return false;
+        var b=Windows[i];
+        w.gateLift=Mathf.MoveTowards(w.gateLift,0,dt*4);
+        if(fitted[i]>0 && w.entryTime==0)
+        {
+            if(w.swing<=0) w.swing=1.28f;
+            float before=w.swing;
+            w.swing=Mathf.Max(0,before-dt);
+            if(before>.4f && w.swing<=.4f)
+            {
+                if(fitted[i]<3 && Hurt<=0 && Vector3.Distance(w.position,player)<1.45f &&
+                    Vector3.Dot(player-b.point,b.normal)>0) StrikePlayer(ZombieSwipe);
+                fitted[i]--;
+            }
+            return true;
+        }
+        w.swing=0;
+        w.entryTime=Mathf.Min(1,w.entryTime+dt*1.35f);
+        w.vault=Mathf.Sin(w.entryTime*Mathf.PI);
+        w.gateLift=w.vault*.79f;
+        var step=b.point+b.normal*(.39f+.85f*w.entryTime);
+        if(paths.CanPass(w.position,step) && !CrowdTouchPlayer(step,player)) w.position=step;
+        if(w.entryTime>=1){w.entry=-1;w.vault=w.gateLift=0;}
+        return true;
+    }
+    public static bool Shallows(Vector3 p)=>p.y<.55f && p.x>=-31 && p.x<=-9 && p.z>=-63 && p.z<=-53 && VillageBoundary.Inside(VillageBoundary.Shallows,p.x,p.z);
+    public static bool LivePool(Vector3 p)=>Shallows(p) && p.x<-20;
+
+    void StrikePlayer(int damage)
+    {
+        if(Down) return;
+        Damage(damage);
+        if(Health>0) return;
+        if(squad!=null){FallInSquad();return;}
+        if(Tombstone){DropGear();return;}
+        if(Revives==0){State=Phase.Lost;return;}
+        LosePerks();
+        Revives--;
+        Health=MaxHealth;
+        Hurt=3;
+        Notify("Quick Revive / Rescue used");
+    }
+    internal bool CheckDefences(WatchView view,System.Action<Vector3,float,string> preview)
+    {
+        Reset();
+        MillOpen=ChurchOpen=StreetOpen=true;
+        paths.SetMill(true);
+        paths.SetNorth(true,true);
+        bool ok=!ActivateDefence(0) && CheckRecovery();
+        Reset();
+        MillOpen=ChurchOpen=StreetOpen=true;
+        paths.SetMill(true);
+        paths.SetNorth(true,true);
+        Powered=true;
+        var pool=new Vector3(-26,.08f,-58);
+        var target=new Walker{position=pool,hp=500,heading=Vector3.right};
+        active.Add(target);
+        TickHazards(1,pool);
+        ok &= Health==PlayerHealth-35 && target.hp==320;
+        Hurt=0;
+        preview(new(-25,34,-98),0,"KermisOverview");
+        preview(new(-18,.08f,-64.5f),107,"KermisTent");
+        preview(new(-11.38f,.08f,-66.55f),107,"KermisBar");
+        preview(new(-9.85f,.08f,-67),17,"KermisExit");
+        preview(new(4,.08f,-23),-79,"Evacuation");
+        preview(new(3,.08f,-26),90,"Vermist");
+        preview(new(-46,.08f,-65),-139,"KermisCars");
+        preview(new(-48,.08f,-60),-26,"KermisStalls");
+        preview(new(71,.08f,51),64,"Tombstone");
+        preview(new(-15,.08f,-56),-106,"LiveWater");
+        preview(new(-1.8f,.08f,-51.8f),180,"KomThai");
+        ok &= !HousePaths.WalkerClear(new(-20,.08f,-66)) && !HousePaths.WalkerClear(new(-1,.08f,-61));
+        ok &= ActivateDefence(0) && ActivateDefence(2);
+        view.SyncDistrict(this);
+        preview(new(-25,26,-60),0,"KermisPlan");
+        ok &= HousePaths.WalkerClear(new(-20,.08f,-66)) && HousePaths.WalkerClear(new(-1,.08f,-61));
+        Points=MealPrice-1;
+        ok &= !ActivateDefence(3) && Points==MealPrice-1 && !MealPerk;
+        Points=MealPrice;
+        var mealApproach=Meal+new Vector3(0,-1.5f,.85f);
+        paths.Track(new(-1,.08f,-60));
+        ok &= HousePaths.WalkerClear(mealApproach) && paths.Connected(mealApproach);
+        preview(new(-3.24f,.08f,-58.8f),180,"MealOffer");
+        ok &= ActivateDefence(3) && MealPerk && Points==0;
+        Points=MealPrice;
+        ok &= !ActivateDefence(3) && Points==MealPrice;
+        Points=0;
+        Debug.Log($"Kom Thai meal={ok}");
+        target.position=Rope-Vector3.up;
+        ok &= ActivateDefence(1) && !ActivateDefence(1);
+        TickHazards(1,pool);
+        ok &= active.Count==0;
+        preview(ChurchPoint(7,.08f,1.8f),-110,"Bell");
+        preview(new(-1,.08f,-62),180,"KomThaiCounter");
+        preview(new(33,.08f,-24),146,"HedgeBreach");
+        var opening=Windows[0];
+        var attacker=new Walker{position=opening.point+opening.normal*.39f,entry=0,age=2,hp=150,heading=opening.normal};
+        active.Add(attacker);
+        fitted[0]=2;
+        attacker.swing=.41f;
+        Hurt=0;
+        int previous=Health;
+        EntryStep(attacker,.02f,opening.point+opening.normal*1.35f);
+        ok &= Health==previous-ZombieSwipe && fitted[0]==1;
+        Hurt=0;
+        preview(new(11.45f,.08f,-24),180,"DefendedHouse");
+        active.Clear();
+        fitted[0]=3;
+        var rising=new Walker{position=new(61,.08f,38)};
+        RouteArrival(rising,new(60,.08f,50),0);
+        ok &= rising.gateLift< -1;
+        for(int i=0;i<110;i++) EntryStep(rising,1f/60,Vector3.zero);
+        ok &= rising.gateLift==0;
+        Debug.Log($"Defence mechanisms={ok}");
+        paths.Track(new(1,.08f,-35));
+        for(int i=0;i<Windows.Length;i++)
+        {
+            var b=Windows[i];
+            var w=new Walker{position=b.point+b.normal*.39f,entry=i,heading=b.normal};
+            bool clear=HousePaths.WalkerClear(w.position) && paths.Connected(b.point+b.normal*.54f);
+            for(int j=0;j<320 && w.entry>=0;j++) EntryStep(w,1f/60,Vector3.zero);
+            float travel=Vector3.Dot(w.position-b.point,b.normal);
+            Debug.Log($"Breach {i} {b.area} clear={clear} travel={travel:F2} boards={fitted[i]}");
+            ok &= clear && w.entry<0 && fitted[i]==0 && travel>.7f;
+            elapsed+=1;
+            ok &= Mend(i);
+        }
+        ok &= Points==RepairLimit*10;
+        pickups.Add(new Pickup{kind=Prize.Carpenter,point=pool});
+        TickRewards(.01f,pool);
+        ok &= System.Array.TrueForAll(fitted,n=>n==3);
+        int repairIncome=Points;
+        ok &= view.VerifyFairDamage(this);
+        Debug.Log($"Defences passed={ok} paid={repairIncome}");
+        Reset();
+        view.StartDistrict(true);
+        RefreshRoutes();
+        return ok;
+    }
+
+    void TickHazards(float dt,Vector3 player)
+    {
+        BellTime=Mathf.Max(0,BellTime-dt);
+        BellCooldown=Mathf.Max(0,BellCooldown-dt);
+        shock-=dt;
+        if(shock>0) return;
+        shock=.55f;
+        bool live=Powered && !Drained;
+        if(live && LivePool(player) && Hurt<=0) StrikePlayer(35);
+        if(live && squad!=null)
+            foreach(var m in squad)
+                if(m.survivor!=this && m.survivor.Hurt<=0 && LivePool(m.position)) m.survivor.StrikePlayer(35);
+        if(!live && BellTime<=0) return;
+        for(int i=active.Count-1;i>=0;i--)
+        {
+            var w=active[i];
+            bool bell=BellTime>0 && (w.position-Rope).sqrMagnitude<100;
+            if(!bell && !(live && LivePool(w.position))) continue;
+            w.hp-=bell?450:180;
+            w.stagger=.18f;
+            if(w.hp>0) continue;
+            w.MarkHit(w.PoseOrigin,false,true);
+            active.RemoveAt(i);
+            fallen.Add(w);
+            Cleared++;
+        }
+    }
+}

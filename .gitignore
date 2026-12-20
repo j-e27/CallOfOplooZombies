@@ -23,3 +23,6 @@ Oploo-test.png
 
 *.blend1
 tools/*.blend
+
+# Local chat attachments
+/.codex-attachments/

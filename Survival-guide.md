@@ -1,6 +1,84 @@
 # Call of Oploo Zombies · Survival guide
 
-Face the highlighted object from a couple of steps away and press **F** once. Check the on-screen prompt if you changed your bindings under **Settings → Survival**. Prices are in points. Purchases reset on a new run.
+## Start a run
+
+Choose **Singleplayer → Start Match** to begin at the House on round one. **Custom Match** lets you start on round 1, 3, 5 or 10. **Play Again** keeps that choice. Choose **Explore Oploo** to walk the original village layout without enemies.
+
+Spend the ten seconds between waves buying equipment or repairing windows. Your magazine and reserve carry over between rounds. After 2.4 seconds without damage, health recovers at 100 per second. The health bar hides when full.
+
+| Default input | Action |
+| --- | --- |
+| WASD, Left Shift | Move, sprint |
+| Left mouse, right mouse | Fire, aim |
+| R | Reload |
+| Q or mouse wheel | Cycle weapons |
+| F | Interact, buy or hold to revive |
+| V, B | Melee, hold to repair |
+| M | Open the map in Singleplayer or exploration |
+| Esc | Pause Singleplayer or open the live Multiplayer menu |
+| F11 | Switch between windowed and borderless fullscreen |
+
+**Settings → Look** controls sensitivity, field of view, inverted look and hold or toggle behaviour. Use **Display** for HUD scale and frame rate, and **Audio** for the mix. **Stats** shows separate Singleplayer and Multiplayer results. Resetting stats clears both after confirmation.
+
+Face the highlighted object from a couple of steps away and press **F** once. Check the on-screen prompt if you changed your bindings under **Settings → Combat**. Prices are in points. Purchases reset on a new run.
+
+## Multiplayer
+
+### Host or join a room
+
+Private multiplayer supports two to eight players including the host. Use the same build on every PC. Press P or click MULTIPLAYER in the main menu.
+
+The host checks your game version before you enter the room. When the host has a newer version, select Update Now to close the game and let the Windows launcher download and verify the matching release. Setup reopens the game with the room code filled in. Select Join With Code again. The host should wait to start the match. The invitation is remembered for 15 minutes.
+
+If the host is behind, ask them to update and create a new room. If the launcher offers a version newer than the room, both of you should install the latest release. Older clients without version checking must update through the launcher first. Portable copies without the launcher need the Windows installer.
+
+Online is selected by default. It uses anonymous sign-in and a relay connection. Friends can play from different networks without entering IP addresses or changing router settings. Choose a name and select Host Room. Click the room code to copy it. Guests paste the entire code with Ctrl + V, choose Join With Code and press Ready. The host chooses the starting round and starts once everyone is ready.
+
+### Local network
+
+For local play, everyone must switch from Online to Local Network before hosting or joining. Use a trusted network. Online and LAN codes are not interchangeable. The LAN code contains the host's local IPv4 address and an invitation token. Keep it private. On a PC with multiple adapters, use the host's reachable LAN address before the hyphen. The game listens on UDP port 28964. LAN rooms do not require a Unity account.
+
+### During a match
+
+Hold Tab to see points, kills, headshots, downs, revives and each guest's round-trip time to the host. Player colours match the helmets and name labels. Esc opens the match menu. The match continues while you adjust settings or confirm leaving. The host leaving ends the session. New players can join only before the match starts.
+
+If a guest loses connection, open MULTIPLAYER and choose REJOIN LAST MATCH within two minutes. Keep the game open and use the same PC. The host must still be playing. Your slot, weapons, score and health state are held while the match continues. Thrown and cooked equipment clears on disconnect. Quitting the application or joining another room discards the return ticket.
+
+The Multiplayer menu shows your lifetime kills, headshots, revives and highest round on this PC. These totals use the local save and are tracked separately from solo runs.
+
+Larger squads get shorter gaps between spawns. When you split up, zombies can enter near different teammates across the village. Later waves taper the extra zombie count for players five through eight. The village still supports up to 24 active zombies at once.
+
+When downed you have 30 seconds to crawl to safety and fire a temporary pistol. Hold the interact key (F by default) within two metres of a teammate to revive them before the timer expires. A revive restores their loadout. If you bleed out, press Fire to switch between surviving teammates. You return at the start of the next round with a starter pistol. Tombstone gives you a chance to recover your gear. The whole team loses if everyone is down.
+
+## Movement and equipment
+
+| Default key | Action |
+|---|---|
+| Hold Left Ctrl | Crouch for tighter groups and slower movement. |
+| Space | Jump from standing. Airborne shots spread more. |
+| C while sprinting | Dive in the current movement direction. The weapon stays down until recovery. |
+| G | Throw a frag. Hold to cook and release before the three-second fuse expires. |
+| X | Throw a noise lure onto reachable ground to draw walkers for seven seconds. |
+
+Start with two frags and one lure. Each new round grants two frags up to four. Max Ammo restores four frags and two lures. Only one of each can be active at once. Walls shield you from blast damage. Firing Mustang & Sally at your feet can hurt you.
+
+## Breaking out of a horde
+
+In open areas, some walkers will head for your escape route while others chase directly. Check both shoulders before backing away. A doorway limits how many can approach at once, but walkers will look for space around a blocked lane.
+
+Watch the arms. A single arm signals a swipe. A two-handed reach signals a grab that briefly slows movement and interrupts sprinting. Runners can commit to a short forward lunge. Step sideways during the wind-up to leave their attack line. You can still fire while grabbed.
+
+A sprint into a walker stops at body contact. Strafe along its shoulder or back away to open a firing lane. Watch for striped barriers behind the house, on the north road and near the mill. Leave yourself a path around the ends before drawing a crowd through a gap.
+
+## Gun handling
+
+Short bursts let your aim settle and the reticle tighten. Pull down to counter climb. Sprinting and changing weapons delay the next shot. The AN-94 opens with a fast pair before steady automatic fire. The M16A1 fires three rounds per press and becomes automatic after upgrading. Hold fire with the AK-74 or AA-12. The Remington loads one shell at a time. Press fire to interrupt once a shell is ready.
+
+Line up walkers with a rifle, SMG, RPD or sniper. Each body leaves 65% of the previous shot energy. Solid cover stops bullets. Arm hits weaken swipes and repeated leg hits can turn walkers into crawlers.
+
+## Explore Oploo
+
+Press **V** at the main menu for a shortcut to exploration. Walk through the kitchen to the patio and exit through the hedge, or turn around at spawn to use the front door. **H** toggles location labels, **T** changes the light and **R** returns you to the House. Use the outside stairs at De Korenbloem to reach the gallery. The six exploration zones keep the original street distances.
 
 ## Routes
 
@@ -19,12 +97,24 @@ It costs **3,250** to open both major routes from the House. The optional shortc
 | Purchase | Where to get it | Effect | Price |
 |---|---|---|---:|
 | Field kit (Juggernog) | Red cabinet against the House facade on Grotestraat (after the 750 door) | Raises maximum health from 150 to 250. | 2,500 |
-| Oploo Oranje | Kitchen garden wall, inside the start compound | Sprint 20% faster | 2,000 |
-| Molen Mout | Inside De Korenbloem, between the wall gun and power switch | Halves reload time | 3,000 |
-| Matthias Mint | Inside Sint Matthias, opposite the choir wall gun | Healing starts after 1.2 seconds without damage instead of 2.4 | 1,100 |
-| Sanctuary | Northeast graveyard shrine, with power on | Survive one lethal hit at full health. Buy again after use. | 500 |
+| Oploo Oranje | Kitchen garden wall, inside the start compound | Sprint 10% faster for eight seconds instead of four | 2,000 |
+| Mule Kick | Inside De Korenbloem, between the wall gun and power switch | Carry a third weapon. Cycle with **Q** or the wheel. | 4,000 |
+| Kip Saté Speciaal | Kom Thai hatch | Halves reload time | 1,000 |
+| Tombstone Soda | East graveyard fence | Respawn at the House and recover your gear within 90 seconds | 2,000 |
+| Matthias Mint | Inside Sint Matthias, opposite the choir wall gun | Reloading shocks nearby zombies. A nearly empty magazine gives a stronger pulse. | 2,000 |
+| Quick Revive | Northeast graveyard shrine | One self-revive per purchase, up to three purchases per run. | 500 |
 | Double Tap II | Garage facade beside the garden exit (after the 750 door) | Double bullet damage and 33% faster fire. Explosives are exempt. | 2,000 |
-| Deadshot | North fence inside the churchyard | Double headshot damage. | 1,500 |
+| Deadshot | North fence inside the churchyard | Tightens hip fire by 35%, reduces recoil and removes sniper idle sway. | 1,500 |
+
+**Solo recovery** — Tombstone triggers first on lethal damage. Follow the direction and distance on the HUD back to the blue cross. Walk over it to restore your saved weapons, ammo, upgrades and perks, including any unused Quick Revive. Recovery replaces what you picked up along the way and consumes Tombstone. If the timer expires, the old loadout is lost. Quick Revive alone brings you back in place and strips your perks and Mule Kick weapon.
+
+## Kermis at De Korenbloem
+
+Look southeast from De Korenbloem. Cross the diagonal road to find the white marquee beside Kom Thai. Its entrance faces the street. Before drainage, skirt the north edge of the deep water and turn south on the far side.
+
+The bumper cars sit southwest of the mill, beyond the children's carousel and claw machines. Follow the west curve past the shooting gallery, bakery and sweet stall to the generator and string game. The trampoline is north of the mill, the speed ride is northeast and the fish stall is southeast on the mill side of the road. Mill power starts both roundabouts and brightens the bulbs. The bumper cars and stalls provide cover. Shoot the round targets at the **Schiettent** to knock them down. They stand back up after three seconds. Bottles on the marquee bar break when hit.
+
+**Emergency exit** — Find the boards below **NOODUITGANG** inside the marquee. Four bullet hits remove the boards and open a second way out towards Kom Thai. Zombies can use the opening too. The exit stays open until a new run.
 
 ## Weapons
 
@@ -43,18 +133,53 @@ It costs **3,250** to open both major routes from the House. The optional shortc
 | AA-12 Auto Shotgun | Random weapon box only | 950 per roll | No wall refill |
 | DSR-50 Sniper | Random weapon box only | 950 per roll | No wall refill |
 
-The blue beam and **?** map marker identify the weapon box. It starts by the north garden hedge. Each roll costs **950** and excludes weapons you carry. Press **F** again within 10 seconds of the reveal to claim it. Letting it expire gives no refund. After 3–5 rolls the box moves if another location is unlocked. With both slots full, swap to the weapon you want to replace using **Q** or the wheel before claiming.
+The blue beam and **?** map marker identify the weapon box. It starts by the north garden hedge. Each roll costs **950** and excludes weapons you carry. Press **F** again within 10 seconds of the reveal to claim it. Letting it expire gives no refund. After 3–5 rolls the box moves if another location is unlocked. With all slots full, swap to the weapon you want to replace using **Q** or the wheel before claiming.
 
-Bullets are never resupplied for free — nothing refills between rounds. Ammo comes from wall-buy reserve refills (half the weapon's price; a Pack-a-Punched copy pays full price) and the Max Ammo drop. The RPD Light Machine carries 100 rounds in the belt (125 packed) with a 400 (500) reserve and takes 4.8 seconds to reload, or 2.4 seconds with Molen Mout.
+Gun ammo carries over between rounds without a refill. Ammo comes from wall-buy reserve refills (half the weapon's price; a Pack-a-Punched copy pays full price) and the Max Ammo drop. The RPD Light Machine carries 100 rounds in the belt (125 packed) with a 400 (500) reserve and takes 4.8 seconds to reload with rounds left or 5.5 seconds when empty. Kip Saté Speciaal halves both times.
 
-Base damage per shot never scales with the round; it falls off between 8 and 28 metres. M1911 Classic 75→40 (×2 on a headshot), MP5 Tactical 90→40 (×4), Remington 870 four pellets of 310→15 (no headshot bonus), AK-74 Rifle 150→80 (×5), RPD Light Machine 150→70 (×4), M9 Service Pistol 110→60 (×3), .44 Magnum 450→120 (×4), MP40 Classic 85→50 (×3), AN-94 Rifle 120→75 (×5), M16A1 Rifle 170→100 (×5), AA-12 Auto Shotgun four pellets of 150→20 (no headshot bonus), DSR-50 Sniper 800→200 (×8). The knife deals 150.
+Base damage per shot never scales with the round; each weapon has its own damage falloff and maximum range. M1911 Classic 75→40 (×2 on a headshot), MP5 Tactical 90→40 (×4), Remington 870 four pellets of 310→15 (no headshot bonus), AK-74 Rifle 150→80 (×5), RPD Light Machine 150→70 (×4), M9 Service Pistol 110→60 (×3), .44 Magnum 450→120 (×4), MP40 Classic 85→50 (×3), AN-94 Rifle 120→75 (×5), M16A1 Rifle 170→100 (×5), AA-12 Auto Shotgun four pellets of 150→20 (no headshot bonus), DSR-50 Sniper 800→200 (×8). The knife deals 150.
 
-The **Pack-a-Punch** stands on the De Korenbloem mill floor once the generator runs. **5,000** points upgrades the weapon in hand: damage, cadence and magazine go up and the reserve refills. The M1911 Classic becomes Mustang & Sally, twin grenade launchers with splash. A second **2,000** re-packs an attachment and leaves the damage alone.
+## Pack-a-Punch and attachments
+
+Start the generator at De Korenbloem and use the machine on the mill floor. The first **5,000 points** upgrades your equipped weapon and fills its magazine and reserve. The M1911 becomes Mustang & Sally and gains explosive splash damage.
+
+Each **2,000-point re-pack** replaces the current attachment with the next one in this cycle. Check the prompt before paying. Each gun keeps its own attachment when you switch slots.
+
+| Attachment | Effect |
+|---|---|
+| Grip | Reduces spread by 22% and recoil impulses by 32%. |
+| Reflex sight | Adds a sight dot and tightens fully aimed spread by 45%. |
+| Long barrel | Extends effective range and damage falloff distances by 25%. |
+| Stock | Increases fully aimed movement speed by 22%. |
+| Quickdraw | Cuts aiming time from 150 to 95 milliseconds. |
+| Drum magazine | Adds 40% capacity, rounded up. Reload to fill it. |
+
+After the drum, the cycle returns to the grip. Extra loaded rounds return to your reserve when the drum comes off.
 
 ## Free drops and earning points
 
-Walk over a glowing zombie drop within **26.5 seconds**. A drop is armed when earned points pass 2,500 in solo and each arm raises the next threshold by 2,000 growing 14%; every kill also has a 3% random chance. At most four drops a round and only on ground you can walk to. Insta-Kill lasts 30 seconds. Double Points lasts 30 seconds. Nuke clears active zombies and awards 400 points. Max Ammo refills both weapon slots.
+Walk over a glowing zombie drop within **26.5 seconds**. A drop is armed when earned points pass 2,500 in solo and each arm raises the next threshold by 2,000 growing 14%; every kill also has a 3% random chance. At most four drops a round and only on ground you can walk to. Insta-Kill lasts 30 seconds. Double Points lasts 30 seconds. Nuke clears active zombies and awards 400 points. Max Ammo refills all carried weapons.
 
 Zombies carry 150 health on round 1 and 100 more each round to 950 on round 9, then 10% more a round. At most 24 are on the map at once; the rest of the round waits in reserve. Each swipe deals 50.
 
-Each nonlethal hit earns 10. A regular kill earns 60, a headshot kill 100, a melee kill 130 and an explosive kill 50. Tap **B** at either locked House exit to fit a board for 10 points; hold **B** to keep fitting one every half second, up to three boards per entrance. Repairs stop once Grotestraat opens.
+Each nonlethal hit earns 10. A regular kill earns 60, a headshot kill 100, a melee kill 130 and an explosive kill 50.
+
+## Defending windows
+
+Face a board frame from inside and hold **B**. Each opening takes three boards. The two starting exits stop accepting boards when you open Grotestraat. Twelve other frames stay active throughout the run.
+
+- Four cover the south walls of the living room and kitchen.
+- Two defend the south garden hedge.
+- Two each protect the church, mill and Kom Thai.
+
+Walkers tear away boards one at a time. Step back once a board breaks because they can reach through the gap. A **Carpenter** hammer pickup restores all twelve frames and both exits if still locked. Each manual repair pays 10 points. Round one pays for up to six boards, round two for twelve, and each later round adds six more until the cap reaches 60 boards. Further repairs still work.
+
+## Flood route and Kom Thai
+
+Follow the mill road to the flooded crossing. Shallow water slows you and makes footsteps louder. The buoy line marks deep water that blocks passage. Once the generator runs, blue arcs mark the live western half. Electric shocks hurt you and walkers. Use the dry route around the edge or press **F** at the drain control on the eastern half. Draining opens a southern shortcut and disconnects the live water for the rest of the run.
+
+The red **Kom Thai** Vietnamese food truck stands southeast of the crossing. Look for its yellow slats and rooftop banner. Press **F** at the serving hatch to slide the panels open and enter the covered prep area. The counter provides cover with a route around either end. Watch both rear windows. After opening the hatch, stand outside by the bowl on the right-hand ledge. Press **F** to buy **Kip Saté Speciaal** for **1,000 points**. The meal halves reload time for every weapon.
+
+## Church and graveyard
+
+Press **F** at the rope near the choir stairs to ring the bell. For eight seconds it damages walkers within ten metres. The bell becomes available again 55 seconds after activation. Upstairs, use **F** on the marked gallery exit for a one-way drop to the nave. Look for rising walkers between the stone dividers in the graveyard.

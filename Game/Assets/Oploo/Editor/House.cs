@@ -52,6 +52,11 @@ public static partial class OplooBuild
             => Solid(garden,m,new(x,y,z),new(w,h,d));
         void Trim(string m,float x,float y,float z,float w,float h,float d)
             => Block(m,new(x,y,z),new(w,h,d));
+        // Face only the outside in the same brick as the surveyed upper storey.
+        void BrickX(float x,float z,float width,float y,float height,float sign)
+            => Panel("House",new(x,y,z),up*height,Vector3.forward*(width*sign));
+        void BrickZ(float x,float z,float width,float sign)
+            => Panel("House",new(x,1.56f,z),Vector3.right*(width*sign),up*3.12f);
         void Doorway(float x,float south,float north)
         {
             float s=x<10?-19.44f:-19.75f,n=x<10?-18.1f:-17.25f;
@@ -60,9 +65,14 @@ public static partial class OplooBuild
                 float centre=(start+end)/2,width=end-start;
                 if(x<27)
                 {
+                    if(x<10) BrickX(x-.145f,centre,width,1.56f,3.12f,-1);
                     Room("Render",x,1.56f,centre,.28f,3.12f,width);
                     return;
                 }
+                BrickX(x+.145f,centre,width,.475f,.95f,1);
+                BrickX(x+.145f,centre,width,2.875f,.49f,1);
+                foreach(float edge in new[]{-1f,1f})
+                    BrickX(x+.145f,centre+edge*(width*.5f-.16f),.32f,1.79f,1.68f,1);
                 bool breach=centre< -20;
                 if(breach)
                 {
@@ -85,6 +95,7 @@ public static partial class OplooBuild
             }
             Side(south,s);
             Side(n,north);
+            if(x<10 || x>27) BrickX(x+(x<10?-.145f:.145f),(s+n)*.5f,n-s,2.88f,.48f,x<10?-1:1);
             Room("Render",x,2.88f,(s+n)*.5f,.28f,.48f,n-s);
             foreach(float z in new[]{s,n}) Trim("Door",x,1.34f,z,.37f,2.68f,.12f);
             Trim("Door",x,2.65f,(s+n)*.5f,.38f,.13f,n-s+.16f);
@@ -97,6 +108,12 @@ public static partial class OplooBuild
             for(float z=room.y-room.w/2;z<room.y+room.w/2;z+=.28f)
                 Trim("Timber",room.x,.071f,z,room.z,.003f,.009f);
         }
+        BrickZ(14.2f,-14.82f,10,1);
+        BrickZ(23.25f,-13.52f,8.34f,1);
+        BrickZ(23.25f,-22.36f,8.34f,-1);
+        BrickZ(14.25f,-27.55f,10,-1);
+        BrickX(19.30f,-24.94f,5.22f,1.56f,3.12f,1);
+        BrickX(19f,-14.22f,1.38f,1.56f,3.12f,-1);
         Doorway(9.27f,-27.5f,-14.96f);
         Doorway(27.36f,-22.24f,-13.6f);
         Doorway(19.15f,-27.5f,-13.6f);

@@ -1,0 +1,194 @@
+using UnityEngine;
+
+// A breadth-first field shared by every walker. Only rebuild when the target changes cells.
+public sealed class HousePaths
+{
+    const int Width=370, Height=376, Count=Width*Height;
+    const float Step=.4f;
+    static readonly Vector3 Origin=new(-65,.08f,-81);
+    readonly bool[] open=new bool[Count];
+    readonly int[] next=new int[Count], queue=new int[Count], distance=new int[Count];
+    readonly int[] offsets={1,-1,Width,-Width};
+    int target=-1;
+    bool mill,north,shortcut;
+    readonly byte[] region=new byte[Count];
+    public void SetNorth(bool enabled,bool gate)
+    {
+        north=enabled;
+        shortcut=gate;
+        target=-1;
+    }
+    public void SetMill(bool enabled)
+    {
+        if(enabled==mill) return;
+        mill=enabled;
+        target=-1;
+    }
+    static bool Beyond(Vector3 p)=>p.z< -37.4f;
+    bool Available(int i)=>open[i] && (region[i] switch {1=>mill,2=>north,3=>shortcut,_=>true});
+    public static bool InBounds(Vector3 p)
+    {
+        if(Mathf.Abs(p.z+12.6f)<.5f && p.x<=7.5f || Mathf.Abs(p.z+37.4f)<.5f && p.x<=4.5f)
+            return p.x>-.5f && p.x<2.5f;
+        return VillageBoundary.Inside(Beyond(p)?VillageBoundary.Bank:VillageBoundary.Street,p.x,p.z,.52f);
+    }
+
+    public HousePaths()=>Refresh();
+    public void Refresh()
+    {
+        target=-1;
+        Physics.SyncTransforms();
+        for(int i=Width;i<Count-Width;i++)
+        {
+            if(i%Width==0 || i%Width==Width-1) continue;
+            var p=Centre(i);
+            if(!InBounds(p)) continue;
+            // The view is hidden when this grid is baked, so reserve the station footprints.
+            bool chest=false;
+            for(int j=(int)NightWatch.Site.GardenBox;j<(int)NightWatch.Site.None;j++)
+            {
+                var delta=p-NightWatch.Sites[j];
+                bool side=j==(int)NightWatch.Site.GraveBox;
+                if(Mathf.Abs(delta.x)<(side?.65f:1.08f) && Mathf.Abs(delta.z)<(side?1.08f:.68f)) chest=true;
+            }
+            if(chest) continue;
+            region[i]=(byte)(Beyond(p)?1:p.z< -12.6f?0:Mathf.Abs(p.x-54)<.46f && Mathf.Abs(p.z-48.5f)<1.65f?3:2);
+            open[i]=!Physics.CheckCapsule(p+Vector3.up*.39f,p+Vector3.up*1.39f,.31f,1);
+        }
+    }
+
+    static Vector3 Centre(int cell)=>Origin+new Vector3(cell%Width*Step,0,cell/Width*Step);
+    int Closest(Vector3 p)
+    {
+        int x=Mathf.Clamp(Mathf.RoundToInt((p.x-Origin.x)/Step),1,Width-2);
+        int z=Mathf.Clamp(Mathf.RoundToInt((p.z-Origin.z)/Step),1,Height-2);
+        int index=x+Width*z;
+        if(Available(index)) return index;
+        float best=float.MaxValue;
+        int choice=-1;
+        for(int j=Mathf.Max(1,z-3);j<=Mathf.Min(Height-2,z+3);j++)
+        for(int i=Mathf.Max(1,x-3);i<=Mathf.Min(Width-2,x+3);i++)
+        {
+            int k=j*Width+i;
+            float d=(Centre(k)-p).sqrMagnitude;
+            if(Available(k) && d<best){best=d;choice=k;}
+        }
+        return choice;
+    }
+
+    // The upper gallery shares its XZ footprint with the ground. Route ground
+    // traffic to the stair foot before following the actual incline in 3D.
+    static readonly Vector3 Foot=NightWatch.MillPoint(-10.83f,.08f,0);
+    static readonly Vector3 Top=NightWatch.MillPoint(-4.9f,5.91f,0);
+    static readonly Vector3 Landing=NightWatch.MillPoint(-4.15f,5.91f,0);
+    public void Track(Vector3 p)
+    {
+        if(p.y>.3f) p=p.z>15?ChurchFoot:Foot;
+        int goal=Closest(p);
+        if(goal<0 || goal==target) return;
+        target=goal;
+        System.Array.Fill(next,-1);
+        next[goal]=goal;
+        distance[goal]=0;
+        queue[0]=goal;
+        int end=1;
+        for(int head=0;head<end;head++)
+        foreach(int delta in offsets)
+        {
+            int cell=queue[head]+delta;
+            if(!Available(cell) || next[cell]>=0) continue;
+            next[cell]=queue[head];
+            distance[cell]=distance[queue[head]]+1;
+            queue[end++]=cell;
+        }
+    }
+
+    // A bypass may step sideways but must stay on the reachable side of gates
+    // and within two grid steps of the current route cost.
+    internal bool TryBypass(Vector3 from,Vector3 probe,out Vector3 waypoint)
+    {
+        waypoint=from;
+        int cell=Closest(from),alt=Closest(probe);
+        if(cell<0 || alt<0 || next[cell]<0 || next[alt]<0 || distance[alt]>distance[cell]+2) return false;
+        Vector3 p=Centre(alt);
+        if((p-probe).sqrMagnitude>.16f || !CanPass(from,p)) return false;
+        waypoint=p;
+        return true;
+    }
+
+    public bool Connected(Vector3 p)
+    {
+        int k=Closest(p);
+        return target>=0 && k>=0 && next[k]>=0 && (Centre(k)-p).sqrMagnitude<.24f;
+    }
+
+    static readonly Vector3 ChurchFoot=NightWatch.ChurchPoint(9.26f,.08f,-1.79f);
+    static readonly Vector3 ChurchTop=NightWatch.ChurchPoint(1,5.46f,-1.79f);
+    static readonly Vector3 ChurchLanding=NightWatch.ChurchPoint(.36f,5.46f,-1.79f);
+    public Vector3 Aim(Vector3 from,Vector3 player)
+    {
+        bool church=from.y>.09f?from.z>15:player.z>15;
+        var foot=church?ChurchFoot:Foot;
+        var top=church?ChurchTop:Top;
+        var landing=church?ChurchLanding:Landing;
+        float high=top.y-.06f;
+        if(from.y>.09f || (player.y>.3f && (from-foot).sqrMagnitude<.045f))
+        {
+            if(player.y<=.3f || church!=(player.z>15))
+            {
+                if(from.y>high && (from-top).sqrMagnitude>.02f) return top;
+                return foot;
+            }
+            if(player.y<high)
+            {
+                if(from.y>high && (from-top).sqrMagnitude>.02f) return top;
+                return Vector3.Lerp(foot,top,Mathf.InverseLerp(foot.y,top.y,player.y));
+            }
+            if(from.y<high) return top;
+            if((from-landing).sqrMagnitude>.04f && (from-top).sqrMagnitude<.52f) return landing;
+            return player;
+        }
+        Vector3 flat=player.y>.3f?foot:new Vector3(player.x,.08f,player.z);
+        int k=Closest(from);
+        if(k<0 || next[k]<0) return from;
+        if(k==target || CanPass(from,flat)) return flat;
+        int goal=next[k];
+        for(int i=0;i<5 && goal!=target;i++)
+        {
+            int ahead=next[goal];
+            if(!CanPass(from,Centre(ahead))) break;
+            goal=ahead;
+        }
+        return Centre(goal);
+    }
+
+    // Overlap test for the walker capsule at a point. A capsule cast ignores every
+    // collider it already overlaps, so a body that grazes a thin wall would keep
+    // casting "clear" and walk straight through; destination points are therefore
+    // overlap-tested as well.
+    public static bool WalkerClear(Vector3 p,float radius=.29f)=>
+        !Physics.CheckCapsule(p+Vector3.up*.39f,p+Vector3.up*1.39f,radius,1);
+
+    public bool CanPass(Vector3 a,Vector3 b)
+    {
+        var d=b-a;
+        if(!InBounds(b)) return false;
+        if(!shortcut && (a.x<54)!=(b.x<54) && Mathf.Abs(a.z+d.z*(54-a.x)/d.x-48.5f)<1.65f) return false;
+        if((a.z< -12.6f)!=(b.z< -12.6f))
+        {
+            float x=a.x+d.x*(-12.6f-a.z)/d.z;
+            if(!north || x<-.65f || x>2.65f) return false;
+        }
+        if(Beyond(a)!=Beyond(b))
+        {
+            float x=a.x+d.x*(-37.4f-a.z)/d.z;
+            if(x<-.65f || x>2.65f) return false;
+        }
+        // Ground walkers are overlap-tested against thin colliders; stair walkers
+        // (y > .09, outside the path grid) keep the plain sweep because a capsule
+        // resting on a tread legitimately overlaps the next step.
+        if(a.y<=.09f && b.y<=.09f && Mathf.Abs(d.y)<.005f && !WalkerClear(b)) return false;
+        if(d.sqrMagnitude<.001f) return true;
+        return !Physics.CapsuleCast(a+Vector3.up*.39f,a+Vector3.up*1.39f,.3f,d.normalized,d.magnitude,1);
+    }
+}
