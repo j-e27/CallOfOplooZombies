@@ -13,7 +13,7 @@ internal sealed class Hollow
             eyes.shader=Resources.Load<Shader>("HollowEyes");
             // Decayed townsfolk cloth: muted greys, browns and olive with dried blood and grime tiles.
             // Tile roles: 5 coat/shirt, 7 trousers/apron, 14 trim, 15 face skin base (WeatheredMesh paints the face here).
-            string[] coats={"575243","514E46","474B45"};
+            string[] coats={"5F664E","795748","465A64"};
             string[] trousers={"34312B","3B342B","2F302A"};
             string[] trims={"6A6048","786C55","5F5A47"};
             string[] skins={"8F9585","8C8A7E","869184"};
@@ -51,7 +51,7 @@ internal sealed class Hollow
         float legW=style==0 ? 0.93f : style==1 ? 1.05f : 1.0f;
         float armW=style==0 ? 0.92f : style==1 ? 1.06f : 1.02f;
         float armLen=style==0 ? 1.12f : style==1 ? 1.05f : 1.02f;
-        float palm=style==0 ? 1.15f : style==1 ? 1.24f : 1.10f;
+        float palm=style==2?1.03f:1f;
         Transform Joint(Transform root,string label,Vector3 pos)
         {
             Transform joint=new GameObject(label).transform;
@@ -150,6 +150,15 @@ internal sealed class Hollow
         {
             m?.Oval(1,new(.091f*s,-.013f,-.005f),.017f,.035f,.023f,s*9);
             m?.Oval(2,new(s*.044f,.024f,.087f),.035f,.008f,.009f,s*14);
+            // Recessed sockets, exposed cheek ridge and asymmetric torn cheek.
+            m?.Oval(1,new(s*(.038f-style*.0016f),-.017f,.089f),.027f,.009f,.009f,-s*12);
+            m?.Oval(0,new(s*.061f,-.034f,.077f),.024f,.011f,.013f,s*27);
+            if(s==(style==1?-1:1))
+            {
+                m?.Oval(11,new(s*.052f,-.05f,.083f),.014f,.031f,.009f,-s*21);
+                for(int cut=0;cut<3;cut++)
+                    m?.Oval(12,new(s*.051f,-.04f-cut*.009f,.091f),.012f,.002f,.003f,s*18,7);
+            }
         }
         if(style==0)
         {
@@ -168,6 +177,10 @@ internal sealed class Hollow
         // Dried blood running from the mouth.
         m?.Oval(11,new(-.006f,-.099f,.082f),.016f,.028f,.008f,7);
         jaw=Joint(head,"Jaw",new(0,-.045f,.03f));
+        m?.Oval(1,new(0,-.065f,.052f),.038f,.017f,.021f);
+        m?.Oval(11,new(0,-.054f,.065f),.027f,.007f,.009f);
+        for(int j=-2;j<=2;j++)
+            if(j!=style-2) m?.Oval(4,new(j*.008f,-.047f,.071f-j*j*.001f),.0035f,.006f,.003f,5*j,7);
         for(int i=0;i<2;i++)
         {
             int s=i*2-1;
@@ -194,7 +207,7 @@ internal sealed class Hollow
             m?.Oval(style==0?14:6,new(0,-.189f,0),.084f*armW,.022f,.088f*armW,-s*6);
             m?.Oval(5,new(0,-.26f,0),.078f*armW,.033f,.081f*armW,s*9);
             fore[i]=Joint(arm[i],"Elbow",new(0,-.308f,0));
-            // Longer, fuller forearm and a larger, knuckled hand.
+            // Torn sleeve above an exposed forearm and a human hand.
             m?.Oval(1,new(0,-.112f*armLen,0),.055f*armW,.195f*armLen,.063f*armW);
             m?.Oval(0,new(0,-.215f*armLen,.006f),.041f*palm,.115f*armLen,.044f*palm);
             float cuff=style==1?-.033f:i==0?-.184f:-.067f;
@@ -204,16 +217,18 @@ internal sealed class Hollow
                 new(cuff+.03f,.076f*armW,.08f*armW,0),new(0,.071f*armW,.076f*armW,0),new(.046f,0,0,0));
             if(style!=1) m?.Oval(1,new(s*.018f,cuff+.06f,.07f*armW),.02f,.026f,.009f,s*12);
             float handY=-.335f-.06f*(armLen-1f);
-            m?.Oval(1,new(0,handY,0),.053f*palm,.072f*palm,.03f*palm);
-            m?.Oval(0,new(-s*.048f*palm,handY-.008f,.026f*palm),.017f*palm,.058f*palm,.017f*palm,-s*30);
-            m?.Oval(11,new(0,handY-.024f,.028f*palm),.028f*palm,.03f*palm,.008f);
+            m?.Loft(0,new(0,handY,0),10,new(-.055f,.036f,.014f,0),
+                new(-.034f,.044f*palm,.019f,0),new(.012f,.038f,.022f,0),new(.055f,.029f,.024f,0));
+            m?.Oval(0,new(-s*.041f,handY-.009f,.013f),.014f,.033f,.014f,-s*35);
+            m?.Oval(0,new(-s*.055f,handY-.033f,.029f),.011f,.022f,.012f,0,8);
             for(int j=0;j<4;j++)
             {
-                float x=(j-1.5f)*.024f*palm;
-                float length=(.046f-.006f*Mathf.Abs(j-1.5f))*palm;
-                float start=handY-.03f*palm;
-                m?.Oval(0,new(x,start-length*.78f,.006f),.012f*palm,length,.013f*palm,4*j-6,8);
-                m?.Oval(1,new(x*1.08f,start-length*1.66f,.024f),.010f*palm,.024f*palm,.016f*palm,0,8);
+                float x=s*(j-1.5f)*.020f;
+                float length=j==3?.052f:j==1?.079f:.071f;
+                float start=handY-.047f;
+                m?.Oval(0,new(x,start-length*.23f,0),.010f,length*.35f,.010f,0,8);
+                m?.Oval(1,new(x,start-length*.67f,.006f),.009f,length*.23f,.010f,0,8);
+                m?.Oval(0,new(x,start-length*.89f,.016f),.008f,length*.15f,.011f,0,8);
             }
         }
         if(m!=null) wardrobe.meshes[style]=m.FinishMesh("Hollow",bind.ToArray());

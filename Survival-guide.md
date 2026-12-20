@@ -131,13 +131,14 @@ The bumper cars sit southwest of the mill, beyond the children's carousel and cl
 | AN-94 Rifle | Random weapon box only | 950 per roll | No wall refill |
 | M16A1 Rifle | Random weapon box only | 950 per roll | No wall refill |
 | AA-12 Auto Shotgun | Random weapon box only | 950 per roll | No wall refill |
+| MSMC | Random weapon box only | 950 per roll | No wall refill |
 | DSR-50 Sniper | Random weapon box only | 950 per roll | No wall refill |
 
 The blue beam and **?** map marker identify the weapon box. It starts by the north garden hedge. Each roll costs **950** and excludes weapons you carry. Press **F** again within 10 seconds of the reveal to claim it. Letting it expire gives no refund. After 3–5 rolls the box moves if another location is unlocked. With all slots full, swap to the weapon you want to replace using **Q** or the wheel before claiming.
 
 Gun ammo carries over between rounds without a refill. Ammo comes from wall-buy reserve refills (half the weapon's price; a Pack-a-Punched copy pays full price) and the Max Ammo drop. The RPD Light Machine carries 100 rounds in the belt (125 packed) with a 400 (500) reserve and takes 4.8 seconds to reload with rounds left or 5.5 seconds when empty. Kip Saté Speciaal halves both times.
 
-Base damage per shot never scales with the round; each weapon has its own damage falloff and maximum range. M1911 Classic 75→40 (×2 on a headshot), MP5 Tactical 90→40 (×4), Remington 870 four pellets of 310→15 (no headshot bonus), AK-74 Rifle 150→80 (×5), RPD Light Machine 150→70 (×4), M9 Service Pistol 110→60 (×3), .44 Magnum 450→120 (×4), MP40 Classic 85→50 (×3), AN-94 Rifle 120→75 (×5), M16A1 Rifle 170→100 (×5), AA-12 Auto Shotgun four pellets of 150→20 (no headshot bonus), DSR-50 Sniper 800→200 (×8). The knife deals 150.
+Base damage per shot never scales with the round; each weapon has its own damage falloff and maximum range. M1911 Classic 75→40 (×2 on a headshot), MP5 Tactical 90→40 (×4), Remington 870 four pellets of 310→15 (no headshot bonus), AK-74 Rifle 150→80 (×5), RPD Light Machine 150→70 (×4), M9 Service Pistol 110→60 (×3), .44 Magnum 450→120 (×4), MP40 Classic 85→50 (×3), AN-94 Rifle 120→75 (×5), M16A1 Rifle 170→100 (×5), AA-12 Auto Shotgun four pellets of 150→20 (no headshot bonus), MSMC 85→36 (×4), DSR-50 Sniper 800→200 (×8). The knife deals 150.
 
 ## Pack-a-Punch and attachments
 

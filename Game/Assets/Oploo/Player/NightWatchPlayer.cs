@@ -641,6 +641,47 @@ public partial class VillageWalk
             watchView.Draw(watch);
             LateUpdate();
             custom &= Capture("RoundStart.png",1600,900);
+            // Render the catalogue with a separate loadout to keep the live test intact.
+            var showcase=new NightWatch(new HousePaths());
+            showcase.Reset(1);
+            menuPreview=false;
+            overlay.Begin(false);
+            foreach(var gun in NightWatch.Catalogue)
+            {
+                showcase.Reset(1);
+                showcase.SimulateLoadout(gun,false,false,false);
+                for(int frame=0;frame<25;frame++) showcase.Tick(TickTime,start,Vector3.forward,false);
+                custom &= showcase.ReadyIn==0 && showcase.Ammo==gun.Size;
+                watchView.Draw(showcase);
+                watchView.SettlePreview();
+                watchView.Draw(showcase);
+                if(gun.Key=="brak" || gun.Key=="msmc")
+                {
+                    custom &= Capture(gun.Key+".png",1600,900);
+                    watchView.Draw(showcase,1);
+                    custom &= Capture(gun.Key+"Aim.png",1600,900);
+                }
+            }
+            // Inspect the four modelled pickups side by side, facing the camera.
+            var cameraPosition=view.transform.position;
+            var cameraRotation=view.transform.rotation;
+            var row=start+Vector3.forward*2;
+            for(int i=0;i<4;i++)
+            {
+                if(!showcase.FuzzDrop(start,true)){custom=false;break;}
+                var token=showcase.Pickups[i];
+                token.kind=(NightWatch.Prize)i;
+                token.point=row+Vector3.right*((i-1.5f)*.92f);
+                token.life=20;
+            }
+            watchView.Draw(showcase);
+            view.transform.position=start+Vector3.up*1.04f-Vector3.forward*.45f;
+            view.transform.LookAt(row+Vector3.up*.6f);
+            custom &= Capture("PowerUps.png",1600,900);
+            view.transform.SetPositionAndRotation(cameraPosition,cameraRotation);
+            menuPreview=true;
+            watchView.Draw(watch);
+            watchView.SettlePreview();
             SetPaused(true);
             LateUpdate();
             var before=watch.Timer;

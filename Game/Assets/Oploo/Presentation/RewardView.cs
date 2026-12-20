@@ -134,8 +134,8 @@ public sealed partial class WatchView
         // Drops must read from across a dark yard: brighter base colours plus a modest
         // emission lift (kept under the 1.18 night bloom threshold) and a matching lamp.
         var dropPalettes=new[]{
-            new[]{Tint(white,new Color(1f,.88f,.72f,1),.5f),Tint(white,new Color(1f,.76f,.54f,1),.45f),Tint(white,new Color(1f,.88f,.72f,1),.5f),Tint(white,new Color(1f,.42f,.2f,1),.7f)},
-            new[]{Tint(brass,new Color(1f,.88f,.36f,1),.5f),Tint(brass,new Color(1f,.88f,.36f,1),.5f),Tint(brass,new Color(1f,.76f,.28f,1),.45f),Tint(white,new Color(1f,.94f,.48f,1),.6f)},
+            new[]{Tint(iron,new Color(.13f,.06f,.025f),.1f),Tint(white,new Color(1f,.76f,.54f,1),.45f),Tint(white,new Color(1f,.88f,.72f,1),.5f),Tint(white,new Color(1f,.42f,.2f,1),.7f)},
+            new[]{Tint(iron,new Color(.19f,.085f,.025f),.25f),Tint(brass,new Color(1f,.88f,.36f,1),.5f),Tint(brass,new Color(1f,.76f,.28f,1),.45f),Tint(white,new Color(1f,.94f,.48f,1),.6f)},
             new[]{Tint(iron,new Color(.42f,.46f,.4f,1),.25f),Tint(iron,new Color(.46f,.52f,.36f,1),.3f),Tint(white,new Color(.9f,1f,.44f,1),.55f),Tint(white,new Color(1f,.86f,.38f,1),.6f)},
             new[]{Tint(iron,new Color(.42f,.46f,.4f,1),.25f),Tint(white,new Color(1f,.72f,.4f,1),.45f),Tint(brass,new Color(1f,.88f,.4f,1),.45f),Tint(white,new Color(.42f,1f,.76f,1),.6f)}
         };
@@ -161,12 +161,17 @@ public sealed partial class WatchView
         {
             var token=tokens[i]=Group(root,"Round drop",Vector3.zero);
             for(int k=0;k<4;k++)
-                MountProp(token,dropProps[k],dropPalettes[k],.64f).gameObject.SetActive(false);
+                MountProp(token,dropProps[k],dropPalettes[k],.92f).gameObject.SetActive(false);
             var hammer=Group(token,"Carpenter",Vector3.zero);
             Shape(hammer,"Handle",Vector3.zero,new(.069f,.55f,.07f),brass);
             Shape(hammer,"Head",Vector3.up*.21f,new(.34f,.13f,.14f),white);
+            Shape(hammer,"Rubber grip",new(0,-.17f,0),new(.082f,.16f,.083f),iron);
+            for(int j=0;j<3;j++)
+                Shape(hammer,"Grip inlay",new(0,-.225f+.05f*j,0),new(.085f,.009f,.087f),brass);
+            Shape(hammer,"Poll",new(.18f,.21f,0),new(.046f,.144f,.15f),brass);
+            hammer.localScale=Vector3.one*.76f;
             hammer.gameObject.SetActive(false);
-            captions[i]=Sign(token,new(0,.30f,0),"",.025f,new Color(1f,.97f,.82f));
+            captions[i]=Sign(token,new(0,.36f,0),"",.017f,new Color(1f,.97f,.82f));
             // A pocket lamp and a slim ground-to-head beacon per slot: created once, driven
             // from DrawRewards (never parented to the spinning/billboarded token).
             var lamp=new GameObject("Drop light "+(i+1)).AddComponent<Light>();
@@ -279,8 +284,14 @@ public sealed partial class WatchView
             {
                 var child=token.GetChild(k);
                 child.gameObject.SetActive(k==kind);
-                if(k==kind) child.localRotation=Quaternion.Euler(0,90*pickup.life,0);
+                if(k==kind) child.localRotation=Quaternion.Euler(0,72*pickup.life,kind==2 || kind==4?24:0);
             }
+            // Stack labels when consecutive drops land within a label width.
+            float height=.36f;
+            for(int j=0;j<i;j++)
+                if((tokens[j].position-token.position).sqrMagnitude<1.3f)
+                    height=Mathf.Max(height,captions[j].transform.position.y-token.position.y+.16f);
+            captions[i].transform.localPosition=Vector3.up*height;
             captions[i].text=NightWatch.PrizeNames[kind];
             token.localScale=Vector3.one*(pickup.life<11.5f?.85f+.15f*Mathf.Sin(pickup.life*16):1);
             // Lamp and beacon breathe gently and fade out over the last four seconds.

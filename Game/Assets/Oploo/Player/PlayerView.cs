@@ -14,10 +14,13 @@ public sealed partial class WatchView
     Vector3 offHandBase;
     // Left-hand palm target in gun-model coordinates, indexed like Catalogue. Long
     // guns support the fore-end; pistols and the revolver cup the grip below-left.
-    static readonly Vector3[] PalmTargets={
-        new(-.010f,-.080f,-.045f),new(-.010f,-.088f,-.055f),new(-.010f,-.082f,-.055f),
-        new(0,.0038f,.1700f),new(0,-.0724f,.0724f),new(0,-.0038f,.1944f),new(0,-.0020f,.2137f),
-        new(0,-.0037f,.1889f),new(0,.0051f,.2125f),new(0,-.0058f,.1980f),new(0,-.0705f,.2228f),new(0,0f,.1970f)};
+    static Vector3 PalmTarget(int index)=>NightWatch.Catalogue[index].Key switch
+    {
+        "op12"=>new(-.010f,-.080f,-.045f),
+        "k12"=>new(-.010f,-.088f,-.055f),
+        "wolf"=>new(-.010f,-.082f,-.055f),
+        _=>ForePoints[index]
+    };
     static readonly Vector3 PalmLocal=new(-.006f,-.046f,.108f);
 
     void BuildViewmodel(Material sleeve,Material glove,Material trim)
@@ -85,7 +88,7 @@ public sealed partial class WatchView
             Part(grip,"Fingertip",new(-.023f,y,-.004f),new(.026f,.023f,.056f),Leather);
             Part(grip,"Finger pad",new(-.031f,y,-.002f),new(.016f,.019f,.044f),Worn);
         }
-        Arm(viewmodel,"Right",new(.060f,-.110f,-.128f),new(.421f,-.451f,-.787f),.30f,.106f,.134f,.118f,.116f);
+        Arm(viewmodel,"Right",new(.060f,-.110f,-.128f),new(.421f,-.451f,-.787f),.43f,.106f,.134f,.118f,.116f);
 
         // Left hand cupping the gun from below, fingers curling up the far side; kept
         // on its own pivot so it can drift towards the magazine while reloading.
@@ -101,7 +104,7 @@ public sealed partial class WatchView
             Part(offHand,"Finger",new(.022f,-.026f,z),new(.026f,.056f,.026f),Leather);
             Part(offHand,"Fingertip",new(.012f,-.008f,z),new(.028f,.020f,.024f),Worn);
         }
-        Arm(offHand,"Left",new(0,-.066f,.048f),new(-.528f,-.500f,-.689f),.22f,.098f,.124f,.110f,.108f);
+        Arm(offHand,"Left",new(0,-.066f,.048f),new(-.528f,-.500f,-.689f),.51f,.098f,.124f,.110f,.108f);
         PlaceViewmodel(0);
     }
 
@@ -131,7 +134,7 @@ public sealed partial class WatchView
         if(armsRoot==null) return;
         index=Mathf.Clamp(index,0,GripPoints.Length-1);
         armsRoot.localPosition=GunOffset+GunScale*GripPoints[index];
-        offHandBase=GunScale*(PalmTargets[index]-GripPoints[index])-PalmLocal;
+        offHandBase=GunScale*(PalmTarget(index)-GripPoints[index])-PalmLocal;
         if(offHand!=null) offHand.localPosition=offHandBase;
     }
 

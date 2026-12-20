@@ -78,6 +78,7 @@ public sealed partial class WatchView
             lookProbeMesh=lookProbe!=null?lookProbe.sharedMesh:null;
         }
         BuildWreckLook(detail.transform);
+        DressStreets();
         BuildStreamLook(detail.transform);
         BuildSandbagLook();
         DrawVillageLook(Time.time);
@@ -140,7 +141,7 @@ public sealed partial class WatchView
         float sheen=.7f,metal=0,glass=0,dirt=.55f,rust=.5f;
         switch(slot)
         {
-            case PaintSlot: colour=paint;sheen=.82f;dirt=.62f;rust=.55f;break;
+            case PaintSlot: colour=paint;sheen=.82f;dirt=.62f;rust=.70f+.07f*(car%4);break;
             case GlassSlot: colour=new Color(.02f,.026f,.033f);sheen=1;glass=1;dirt=.55f;rust=0;break;
             case TrimSlot: colour=new Color(.05f,.052f,.056f);sheen=.32f;dirt=.5f;rust=.25f;break;
             case RubberSlot: colour=new Color(.022f,.022f,.024f);sheen=.1f;dirt=.5f;rust=0;break;
@@ -279,6 +280,113 @@ public sealed partial class WatchView
         painter.sharedMaterial=streamLook;
         painter.shadowCastingMode=ShadowCastingMode.Off;
         painter.receiveShadows=false;
+    }
+
+    // Dress existing collision boundaries. Each batch follows its own fence or
+    // vehicle when the northern half of the village shifts for survival.
+    void DressStreets()
+    {
+        var cube=GameObject.CreatePrimitive(PrimitiveType.Cube);
+        cube.SetActive(false);
+        var unit=cube.GetComponent<MeshFilter>().sharedMesh;
+        Object.Destroy(cube);
+        var parts=new List<CombineInstance>();
+        void Block(Vector3 p,Vector3 size,float roll=0,float yaw=0,float pitch=0)
+        {
+            parts.Add(new CombineInstance{mesh=unit,transform=Matrix4x4.TRS(p,Quaternion.Euler(pitch,yaw,roll),size)});
+        }
+        void Batch(Transform parent,string name,Material material)
+        {
+            var mesh=new Mesh{name=name};
+            mesh.CombineMeshes(parts.ToArray());
+            parts.Clear();
+            var node=Group(parent,name,Vector3.zero);
+            node.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;
+            node.gameObject.AddComponent<MeshRenderer>().sharedMaterial=material;
+        }
+        var rust=Tint(boots,new Color(.42f,.245f,.136f));
+        var timber=Tint(boots,new Color(.49f,.41f,.275f));
+        var leaf=Tint(boots,new Color(.24f,.32f,.14f),.09f);
+        var sage=Tint(boots,new Color(.39f,.42f,.20f),.08f);
+        var enamel=Tint(boots,new Color(.15f,.23f,.25f));
+        foreach(var fence in Object.FindObjectsByType<BoxCollider>())
+        {
+            if(fence.name=="Picket fence")
+            {
+                // Infill the original posts, leaving occasional broken slats.
+                int seed=Mathf.RoundToInt(fence.transform.position.x*17+fence.transform.position.z*31);
+                for(int j=-1;j<=1;j++)
+                {
+                    bool broken=(seed+j)%5==0;
+                    float h=broken?.49f:.82f;
+                    Block(new(j*.224f,h*.5f-.42f,.047f),new(.148f,h,.04f),broken?j*9:0);
+                    Block(new(j*.224f,h-.42f,.047f),new(.104f,.104f,.04f),45);
+                }
+                Batch(fence.transform,"Split palings",timber);
+            }
+            if(fence.name!="Iron fence") continue;
+            float width=fence.size.x;
+            int bays=Mathf.Max(1,Mathf.RoundToInt(width/2.1f));
+            float span=width/bays;
+            for(int j=0;j<bays;j++)
+            {
+                float x=-width*.5f+(j+.5f)*span;
+                Block(new(x,.48f,.085f),new(span,.05f,.04f));
+                Block(new(x,-.45f,.085f),new(span,.05f,.04f));
+                if(j%3==1)
+                {
+                    Block(new(x,.02f,.124f),new(span,.115f,.047f),13);
+                    Block(new(x,-.13f,.176f),new(span,.135f,.047f),-10);
+                    continue;
+                }
+                for(int k=-4;k<=4;k++)
+                    Block(new(x+k*span/10,.017f,.085f),new(.025f,1.26f,.025f),k==3?8:0);
+            }
+            Batch(fence.transform,"Oxidised fence repairs",rust);
+        }
+        var rng=new System.Random(179);
+        for(int i=0;i<wreckRoots.Count;i++)
+        {
+            var car=Wrecks[i];
+            var frame=Group(wreckRoots[i],"Reclaimed by ivy",car.p);
+            frame.localRotation=Quaternion.Euler(0,car.yaw,0);
+            float roof=i==0 || i==3 || i==8?2.23f:1.62f;
+            for(int side=-1;side<=1;side+=2)
+            {
+                for(int vine=0;vine<7;vine++)
+                {
+                    float z=-1.72f+(float)rng.NextDouble()*2.38f;
+                    float drop=.32f+(float)rng.NextDouble()*1.23f;
+                    for(float d=0;d<drop;d+=.081f)
+                    {
+                        float x=side*(roof-d>1.08f?.953f:1.006f);
+                        float offset=.064f*Mathf.Sin(10*d+vine);
+                        float spread=.056f*Mathf.Cos(39*d);
+                        Block(new(x,roof-d,z+offset),new(.024f,.113f,.021f),0,0,-29*Mathf.Cos(10*d+vine));
+                        Block(new(x+side*.021f,roof-d,z+offset+spread),new(.016f,.105f,.088f),
+                            side*19,vine*13,spread>0?42:-42);
+                    }
+                    for(int j=0;j<5;j++)
+                        Block(new(side*(.91f-j*.109f),roof+.012f,z+.07f*Mathf.Sin(j)),new(.163f,.037f,.144f),12,j*42);
+                }
+                Batch(frame,"Trailing ivy",side<0?leaf:sage);
+            }
+        }
+        // Pavement furniture against the existing checkpoints.
+        foreach(int i in new[]{0,1,4})
+        {
+            var pile=StreetSacks[i];
+            var kerb=Group(lookRoot,"Street furniture",pile.p);
+            kerb.localRotation=Quaternion.Euler(0,pile.yaw,0);
+            Block(new(0,.44f,-.41f),new(.47f,.84f,.37f));
+            Block(new(0,.88f,-.41f),new(.53f,.07f,.42f),-3);
+            Block(new(0,.69f,-.208f),new(.23f,.046f,.06f));
+            for(int j=-2;j<=2;j++) Block(new(j*.078f,.49f,-.22f),new(.038f,.31f,.032f));
+            Batch(kerb,"Ribbed refuse bin",enamel);
+            for(int j=0;j<12;j++)
+                Block(new(.56f*Mathf.Sin(j*7),.06f,-.39f+.19f*Mathf.Cos(j)),new(.049f,.22f,.032f),j*27,j*35);
+            Batch(kerb,"Kerb weeds",sage);
+        }
     }
 
     void BuildSandbagLook()

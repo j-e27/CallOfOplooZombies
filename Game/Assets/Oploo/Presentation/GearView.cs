@@ -7,7 +7,7 @@ public sealed partial class WatchView
     readonly AudioClip[] voices=new AudioClip[NightWatch.Catalogue.Length];
     readonly Vector3[] muzzles=new Vector3[NightWatch.Catalogue.Length];
     // Bore centre sampled from the forward ring of each imported OBJ.
-    static readonly float[] Bore={.0446f,.0264f,.0328f,.0322f,.0306f,.0496f,.0421f,.0251f,.0339f,.0222f,.0373f,.0335f};
+    static readonly float[] Bore={.0446f,.0264f,.0328f,.0322f,.0306f,.0496f,.0421f,.0251f,.0339f,.0222f,.0373f,.0335f,.0325f};
     readonly float[] rears=new float[NightWatch.Catalogue.Length];
     readonly Vector3[] aimTargets=new Vector3[NightWatch.Catalogue.Length];
     readonly GameObject[,] previews=new GameObject[4,NightWatch.Catalogue.Length];
@@ -25,27 +25,46 @@ public sealed partial class WatchView
     // View-model rig data indexed like NightWatch.Catalogue, in gun-model coordinates
     // (printed by tools/make_guns.py as `RIG <key>: sight=… grip=… fore=…`): front sight
     // post top, right-hand grip anchor and left-hand fore-end anchor.
-    static readonly Vector3[] SightPoints={
-        new(0,.1008f,.2188f),new(0,.1085f,.2402f),new(0,.0962f,.3119f),new(0,.0831f,.1417f),
-        new(0,.0714f,.1592f),new(0,.0711f,.3272f),new(0,.0775f,.2386f),new(0,.0829f,.2764f),
-        new(0,.0748f,.3655f),new(0,.0637f,.4056f),new(0,.0850f,.3109f),new(0,.0680f,.4729f)};
-    static readonly Vector3[] GripPoints={
-        new(0,-.0691f,-.0288f),new(0,-.0775f,-.0403f),new(0,-.0702f,-.0421f),new(0,-.0378f,-.0057f),
-        new(0,-.0434f,-.0019f),new(0,-.0474f,-.0114f),new(0,-.0457f,-.0060f),new(0,-.0461f,-.0074f),
-        new(0,-.0425f,-.0170f),new(0,.0019f,-.0212f),new(0,-.0466f,-.0352f),new(0,-.0493f,.0217f)};
-    static readonly Vector3[] ForePoints={
-        new(0,-.1180f,-.0086f),new(0,-.1302f,-.0186f),new(0,-.1180f,-.0253f),new(0,.0038f,.1700f),
-        new(0,-.0724f,.0724f),new(0,-.0038f,.1944f),new(0,-.0020f,.2137f),new(0,-.0037f,.1889f),
-        new(0,.0051f,.2125f),new(0,-.0058f,.1980f),new(0,-.0705f,.2228f),new(0,0f,.1970f)};
+    static readonly Vector3[] SightPoints=RigPoints(0);
+    static readonly Vector3[] GripPoints=RigPoints(1);
+    static readonly Vector3[] ForePoints=RigPoints(2);
+
+    // Keep Blender anchors keyed by asset name, independent of catalogue order.
+    static Vector3[] RigPoints(int anchor)
+    {
+        var points=new Vector3[NightWatch.Catalogue.Length];
+        for(int i=0;i<points.Length;i++)
+        {
+            (Vector3 sight,Vector3 grip,Vector3 fore) rig=NightWatch.Catalogue[i].Key switch
+            {
+                "op12"=>(new Vector3(0,0.1008f,0.2188f),new Vector3(0,-0.0691f,-0.0288f),new Vector3(0,-0.1180f,-0.0086f)),
+                "spark"=>(new Vector3(0,0.0831f,0.1417f),new Vector3(0,-0.0378f,-0.0057f),new Vector3(0,0.0038f,0.1700f)),
+                "cinder"=>(new Vector3(0,0.0637f,0.4056f),new Vector3(0,0.0019f,-0.0212f),new Vector3(0,-0.0058f,0.1980f)),
+                "vespers"=>(new Vector3(0,0.0711f,0.3272f),new Vector3(0,-0.0474f,-0.0114f),new Vector3(0,-0.0038f,0.1944f)),
+                "eclipse"=>(new Vector3(0,0.0748f,0.3655f),new Vector3(0,-0.0425f,-0.0170f),new Vector3(0,0.0051f,0.2125f)),
+                "k12"=>(new Vector3(0,0.1085f,0.2402f),new Vector3(0,-0.0775f,-0.0403f),new Vector3(0,-0.1302f,-0.0186f)),
+                "wolf"=>(new Vector3(0,0.0962f,0.3119f),new Vector3(0,-0.0702f,-0.0421f),new Vector3(0,-0.1180f,-0.0253f)),
+                "duin"=>(new Vector3(0,0.0714f,0.1592f),new Vector3(0,-0.0434f,-0.0019f),new Vector3(0,-0.0724f,0.0724f)),
+                "brak"=>(new Vector3(0,0.0815f,0.3380f),new Vector3(0,-0.0457f,-0.0060f),new Vector3(0,-0.0020f,0.2137f)),
+                "peel"=>(new Vector3(0,0.0829f,0.2764f),new Vector3(0,-0.0461f,-0.0074f),new Vector3(0,-0.0037f,0.1889f)),
+                "donder"=>(new Vector3(0,0.0850f,0.3109f),new Vector3(0,-0.0466f,-0.0352f),new Vector3(0,-0.0705f,0.2228f)),
+                "reiger"=>(new Vector3(0,0.0680f,0.4729f),new Vector3(0,-0.0493f,0.0217f),new Vector3(0,0.0000f,0.1970f)),
+                "msmc"=>(new Vector3(0,0.0850f,0.1732f),new Vector3(0,-0.0472f,0.0000f),new Vector3(0,-0.0441f,0.1428f)),
+                _=>throw new System.InvalidOperationException("Missing gun anchors")
+            };
+            points[i]=anchor==0?rig.sight:anchor==1?rig.grip:rig.fore;
+        }
+        return points;
+    }
     // Atlas tile for the Metal and Wood submeshes (OplooGunAtlas.cs tile numbers).
     static readonly int[] MetalTiles={
         OplooGunAtlas.Blued,OplooGunAtlas.Parked,OplooGunAtlas.Blued,OplooGunAtlas.Parked,
         OplooGunAtlas.Parked,OplooGunAtlas.Blued,OplooGunAtlas.Parked,OplooGunAtlas.Parked,
-        OplooGunAtlas.Blued,OplooGunAtlas.Blued,OplooGunAtlas.Parked,OplooGunAtlas.Parked};
+        OplooGunAtlas.Blued,OplooGunAtlas.Blued,OplooGunAtlas.Parked,OplooGunAtlas.Parked,OplooGunAtlas.Parked};
     static readonly int[] WoodTiles={
         OplooGunAtlas.Checkered,OplooGunAtlas.Walnut,OplooGunAtlas.Walnut,OplooGunAtlas.Walnut,
         OplooGunAtlas.Walnut,OplooGunAtlas.Walnut,OplooGunAtlas.Walnut,OplooGunAtlas.Walnut,
-        OplooGunAtlas.Walnut,OplooGunAtlas.Walnut,OplooGunAtlas.Checkered,OplooGunAtlas.Walnut};
+        OplooGunAtlas.Walnut,OplooGunAtlas.Walnut,OplooGunAtlas.Checkered,OplooGunAtlas.Walnut,OplooGunAtlas.Polymer};
     // Optional per-gun ADS rotation (degrees); the ADS position itself is solved from
     // SightPoints so the front post sits just under the screen centre.
     static readonly Vector3[] AimRotations=new Vector3[NightWatch.Catalogue.Length];
@@ -124,7 +143,7 @@ public sealed partial class WatchView
         {
             var item=NightWatch.Catalogue[i];
             if(i>0)
-                voices[i]=Tone(item.Name,new[]{0,325,76,185,470,235,150,262,196,392,110,494}[i],item.Interval+.1f,.42f);
+                voices[i]=Tone(item.Name,new[]{0,325,76,185,470,235,150,262,196,392,110,494,346}[i],item.Interval+.1f,.42f);
             var accent=i==0?light[0]:light[1+(i-1)%(light.Length-1)];
             skins[i]=Mount(blaster,item.Key,new[]{gun,gun,gun,accent},MetalTiles[i],WoodTiles[i],out muzzles[i],out rears[i]).gameObject;
             SeparateFeed(i,skins[i].transform,iron);
@@ -145,10 +164,16 @@ public sealed partial class WatchView
                 Shape(board,"Clip",new(s*.75f,0,0),new(.022f,.59f,.025f),light[i+1]);
             }
             var tint=light[i+1];
-            Shape(board,"Profile",Vector3.zero,new(.64f,.14f,.041f),tint);
-            Shape(board,"Profile",new(.397f,.033f,0),new(.42f,.055f,.04f),tint);
-            Shape(board,"Profile",new(-.37f,0,0),new(.29f,.08f+i*.052f,.04f),tint);
-            Shape(board,"Profile",new(-.18f,-.116f,0),new(.089f,.24f,.04f),tint).localRotation=Quaternion.Euler(0,0,-18);
+            // Use the actual wall weapon, including the detached magazine mesh.
+            var display=Object.Instantiate(skins[1+i],board,false);
+            var bounds=display.GetComponentInChildren<MeshFilter>(true).sharedMesh.bounds;
+            float scale=1.28f/(GunScale*bounds.size.z);
+            var facing=Quaternion.Euler(0,90,0);
+            display.transform.localScale=Vector3.one*scale;
+            display.transform.localRotation=facing;
+            display.transform.localPosition=new Vector3(0,.045f,-.062f)-facing*(GunOffset+GunScale*bounds.center)*scale;
+            display.SetActive(true);
+            Shape(board,"Backlight",new(0,.263f,.012f),new(1.37f,.022f,.018f),tint);
             for(int j=0;j<=i;j++) Shape(board,"Pip",new(.15f+.09f*j,-.18f,0),new(.05f,.05f,.04f),tint);
         }
         for(int i=0;i<4;i++)
