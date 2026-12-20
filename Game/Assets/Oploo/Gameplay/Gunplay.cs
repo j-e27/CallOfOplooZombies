@@ -5,9 +5,9 @@ public sealed partial class NightWatch
 {
     // Same order as Catalogue. Timings are seconds, recoil is degrees.
 
-    static readonly float[] Empty={1.65f,2.35f,.55f,2.7f,5.5f,1.75f,3.2f,2.5f,2.6f,2.4f,3.4f,3.6f};
-    static readonly float[] Ads={.15f,.18f,.22f,.25f,.35f,.15f,.2f,.18f,.25f,.23f,.28f,.4f};
-    static readonly float[] Rise={1.6f,.68f,3.5f,1.12f,1.05f,1.4f,4.1f,.84f,1.02f,.86f,2.6f,4.9f};
+    static readonly float[] Empty={1.65f,2.35f,.55f,2.7f,5.5f,1.75f,3.2f,2.5f,2.6f,2.4f,3.4f,3.6f,2.24f};
+    static readonly float[] Ads={.15f,.18f,.22f,.25f,.35f,.15f,.2f,.18f,.25f,.23f,.28f,.4f,.17f};
+    static readonly float[] Rise={1.6f,.68f,3.5f,1.12f,1.05f,1.4f,4.1f,.84f,1.02f,.86f,2.6f,4.9f,.76f};
     int GunIndex=>System.Array.IndexOf(Catalogue,Current);
     bool Tube=>Current==Catalogue[2];
     public bool Automatic=>Current.Repeat || Current==Catalogue[9] && Packed;
@@ -93,7 +93,8 @@ public sealed partial class NightWatch
             cadence &= basic==100 && upgraded==134;
         }
         bool modes=Count(9,false,60,true)==3 && Count(9,true,60,true)>40 &&
-            Count(8,false,60,false)==2 && Count(10,false,60,true)>40 && Count(3,false,60,true)>80;
+            Count(8,false,60,false)==2 && Count(10,false,60,true)>40 && Count(3,false,60,true)>80 &&
+            Count(12,false,60,true)==121 && Count(12,true,60,true)==150;
         Reset();
         Equip(Catalogue[3]);
         Trigger(origin,Vector3.forward,true);

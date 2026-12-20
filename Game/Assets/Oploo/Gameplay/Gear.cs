@@ -94,13 +94,16 @@ public sealed partial class NightWatch
             new Shot(150,20,4,1),new Shot(560,80,4,1),2.8f),
         new("reiger","DSR-50 SNIPER","DSR-50 MASTER",5,8,1.05f,.95f,false,0,.32f,
             WeaponClass.Sniper,65,20,60,5.0f,.01f,
-            new Shot(800,200,1,8),new Shot(1000,400,1,9),2.9f)
+            new Shot(800,200,1,8),new Shot(1000,400,1,9),2.9f),
+        new("msmc","MSMC","MSMC NIGHT SHIFT",30,45,.083f,.067f,true,0,.74f,
+            WeaponClass.Smg,24,7,23,3.3f,.14f,
+            new Shot(85,36,1,4),new Shot(145,85,1,5),1.75f)
     };
     // BO2 ADS move-speed multiplier per class, indexed like Catalogue (additive):
     // op12 pistol 1.0, spark SMG .80, cinder shotgun .80, vespers rifle .70,
     // eclipse LMG .60, k12 pistol 1.0, wolf pistol 1.0, duin SMG .80,
-    // brak rifle .70, peel rifle .70, donder shotgun .80, reiger sniper .45.
-    public static readonly float[] AimMoveScale={1.0f,.80f,.80f,.70f,.60f,1.0f,1.0f,.80f,.70f,.70f,.80f,.45f};
+    // brak rifle .70, peel rifle .70, donder shotgun .80, reiger sniper .45, msmc SMG .80.
+    public static readonly float[] AimMoveScale={1.0f,.80f,.80f,.70f,.60f,1.0f,1.0f,.80f,.70f,.70f,.80f,.45f,.80f};
     public Gear Current {get;private set;}
     public Gear Spare {get;private set;}
     public Gear Offer {get;private set;}
@@ -388,7 +391,9 @@ public sealed partial class NightWatch
         ok &= Catalogue[3].Fire(false).Head==5;
         // The full armoury: twelve guns, unique keys, BO2 class numbers.
         var keys=new System.Collections.Generic.HashSet<string>();
-        bool roster=Catalogue.Length==12;
+        bool roster=Catalogue.Length==13 && Catalogue[12].Key=="msmc" && Catalogue[12].Class==WeaponClass.Smg &&
+            AimMoveScale.Length==Catalogue.Length && Ads.Length==Catalogue.Length &&
+            Empty.Length==Catalogue.Length && Rise.Length==Catalogue.Length;
         foreach(var gun in Catalogue)
         {
             roster &= keys.Add(gun.Key) && gun.Size>0 && gun.PackedSize>gun.Size &&
@@ -408,7 +413,7 @@ public sealed partial class NightWatch
         // Range/spread model: every gun has a hard range, a falloff window inside it
         // and a hip cone with a tighter ADS multiplier, and the deterministic spread
         // stream reproduces the same cone offsets for the same seed.
-        bool spreadData=Catalogue.Length==12;
+        bool spreadData=Catalogue.Length==13;
         foreach(var gun in Catalogue)
             spreadData &= gun.MaxRange>0 && gun.FalloffStart>0 && gun.FalloffEnd>gun.FalloffStart &&
                 gun.FalloffEnd<=gun.MaxRange && gun.HipSpread>0 && gun.AdsSpread>0 && gun.AdsSpread<1;

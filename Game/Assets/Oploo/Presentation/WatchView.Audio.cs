@@ -35,7 +35,7 @@ public sealed partial class WatchView
 
     // Variant histories: no immediate repeats (and avoid the previous pick too when
     // the role has 3+ recordings).
-    readonly int[] gunLast=new int[12],gunPrev=new int[12];
+    readonly int[] gunLast=new int[NightWatch.Catalogue.Length],gunPrev=new int[NightWatch.Catalogue.Length];
     readonly int[] stepLast=new int[4],stepPrev=new int[4];
     readonly int[] zombieStepLast=new int[4],zombieStepPrev=new int[4];
     int voiceLast=-1,voicePrev=-1,attackLast=-1,attackPrev=-1;

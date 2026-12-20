@@ -87,9 +87,17 @@ public sealed partial class WatchView
             else
             {
                 var p=new Vector3(-3-(i-1)*7,0,-44-(i-1)*4);
-                Part(root,p+Vector3.up*1.1f,new(.12f,2.2f,.12f),iron);
-                Part(root,p+Vector3.up*2.2f,new(.3f,.22f,.3f),amber);
-                pos=p+Vector3.up*2.1f;tint=new Color(1,.7f,.36f);range=8;
+                // Cantilever street lamps along the mill road, lit by the generator.
+                Part(root,p+new Vector3(0,2.12f,0),new(.095f,4.24f,.095f),iron);
+                Part(root,p+new Vector3(0,.39f,0),new(.19f,.78f,.19f),iron);
+                Part(root,p+new Vector3(0,.75f,0),new(.21f,.075f,.21f),brass);
+                Part(root,p+new Vector3(.35f,3.98f,0),new(.94f,.065f,.067f),iron,32);
+                Part(root,p+new Vector3(.68f,4.21f,0),new(1.46f,.09f,.09f),iron);
+                Part(root,p+new Vector3(1.32f,4.16f,0),new(.81f,.15f,.39f),iron);
+                pos=p+new Vector3(1.32f,3.97f,0);
+                Part(live.transform,pos+Vector3.up*.09f,new(.68f,.072f,.32f),amber);
+                Part(offline.transform,pos+Vector3.up*.09f,new(.68f,.072f,.32f),brass);
+                tint=new Color(1,.75f,.49f);range=10;
             }
             var lamp=new GameObject("Mill lamp").AddComponent<Light>();
             lamp.transform.SetParent(root,false);
@@ -99,7 +107,7 @@ public sealed partial class WatchView
             lamp.intensity=0;
             lamp.shadows=LightShadows.None;
             lamps[i]=lamp;
-            strengths[i]=i==0?4:3;
+            strengths[i]=i==0?4:6;
         }
         millLamps=lamps;
         millStrength=strengths;

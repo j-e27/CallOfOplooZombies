@@ -95,39 +95,49 @@ class Build:
 
 
 def instakill():
-    b = Build()                                      # skull
-    b.sphere((0, .05, 0), .085, WOOD, 14, 9, (1, 1.05, 1.08))     # cranium
-    b.box(0, -.045, .022, .095, .075, .10, WOOD)                  # jaw
-    b.box(0, -.072, .07, .10, .022, .034, GLOW)                   # teeth row
-    for s in (-1, 1):
-        b.sphere((s * .035, .02, .083), .026, GLOW, 10, 6)        # eye sockets
-        b.box(s * .012, -.052, .075, .016, .05, .016, GLOW)       # teeth gaps
-    b.box(0, .005, .088, .017, .028, .02, METAL)                  # nose hole
-    b.box(0, .0, -.06, .05, .05, .05, METAL)                      # neck stump
+    b = Build()
+    b.sphere((0,.042,0),.087,WOOD,18,11,(1,1.04,1.08))
+    b.sphere((0,-.034,.036),.058,WOOD,14,9,(1,.91,.86))
+    for s in (-1,1):
+        b.sphere((s*.034,.017,.081),.028,METAL,12,7,(1,.91,.47))
+        b.sphere((s*.034,.014,.092),.011,GLOW,10,6,(1,.65,.52))
+        b.box(s*.038,.042,.083,.061,.012,.014,WOOD,roll=s*17)
+        b.sphere((s*.056,-.014,.06),.022,WOOD)
+    b.box(0,-.016,.087,.015,.022,.009,METAL)
+    for j in range(-3,4):
+        b.box(.013*j,-.066+.001*j*j,.077-.0018*j*j,.011,.024,.016,ACCENT)
     return b, .34
 
 
 def doublepoints():
-    b = Build()                                      # two stacked coins with a bright X
-    for k, y in enumerate((-.02, .022)):
-        b.cyl((0, y, 0), (0, y + .016, 0), .075, .07, ACCENT, 18)
-        b.cyl((0, y + .016, 0), (0, y + .022, 0), .058, .052, METAL, 18)
-    b.box(0, .06, 0, .02, .014, .11, GLOW, roll=45)
-    b.box(0, .06, 0, .02, .014, .11, GLOW, roll=-45)
-    b.box(.0, -.04, 0, .034, .012, .05, GLOW)
-    return b, .30
+    b = Build()
+    # Double-sided enamel medallion. The numeral reads from either side.
+    b.cyl((0,0,-.022),(0,0,.022),.125,.125,ACCENT,32)
+    for s in (-1,1):
+        b.cyl((0,0,s*.022),(0,0,s*.028),.11,.106,METAL,32)
+        for j in range(16):
+            a=j*math.pi/8
+            b.sphere((.096*math.cos(a),.096*math.sin(a),s*.028),.004,WOOD,6,4)
+        # Slanted middle stroke distinguishes the two from a squared-off five.
+        for y in (-.048,.048):
+            b.box(-s*.033,y,s*.034,.062,.015,.013,GLOW)
+        b.box(-s*.010,.031,s*.034,.016,.039,.013,GLOW)
+        b.box(-s*.033,-.014,s*.034,.016,.079,.013,GLOW,roll=-s*40)
+        for j in (-1,1):
+            b.box(s*.042,0,s*.031,.014,.078,.012,GLOW,roll=42*j)
+    return b, .38
 
 
 def nuke():
-    b = Build()                                      # air-dropped bomb
-    b.sphere((0, 0, 0), .078, METAL, 14, 8, (1, 1, 1.35))         # body
-    b.cyl((0, .045, 0), (0, .085, 0), .026, .03, GLOW, 12)        # lit nose cap
-    for k in range(4):
-        a = k * math.pi / 2
-        b.box(.055 * math.cos(a), -.055, .055 * math.sin(a), .014, .075, .065, ACCENT,
-              yaw=math.degrees(a), pitch=28)                      # tail fins
-    b.box(0, -.035, 0, .105, .09, .02, ACCENT)                    # band
-    return b, .32
+    b = Build()
+    b.sphere((0,.029,0),.07,WOOD,16,10,(1,1.35,1))
+    b.cyl((0,-.11,0),(0,0,0),.021,.062,METAL)
+    for y,r in ((.021,.073),(.046,.072),(-.113,.048)):
+        b.cyl((0,y,0),(0,y+.01,0),r,r,ACCENT,20)
+    b.cyl((0,.108,0),(0,.128,0),.032,.018,GLOW)
+    for angle in range(0,180,45):
+        b.box(0,-.086,0,.115,.062,.007,ACCENT,yaw=angle)
+    return b, .38
 
 
 def maxammo():
@@ -140,8 +150,12 @@ def maxammo():
         x = -.078 + k * .052
         b.cyl((x, .05, .03), (x, .125, .03), .013, .013, ACCENT, 8)     # bullets
         b.cyl((x, .125, .03), (x, .142, .03), .008, .008, GLOW, 8)       # tips
-    b.box(0, .072, 0, .20, .012, .02, GLOW)
-    return b, .34
+    for s in (-1,1):
+        b.box(s*.095,-.016,0,.018,.144,.183,METAL)
+        b.box(s*.095,.023,.093,.027,.039,.011,ACCENT)
+        b.box(0,-.016,s*.09,.082,.014,.008,GLOW)
+        b.box(0,-.016,s*.09,.014,.075,.008,GLOW)
+    return b, .44
 
 
 def juggernog():

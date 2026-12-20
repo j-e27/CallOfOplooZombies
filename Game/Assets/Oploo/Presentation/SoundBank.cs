@@ -27,7 +27,7 @@ public sealed class SoundBank
     public const int Rate=44100;
 
     // Gun classes. The catalogue order is frozen (Gear.cs): op12, spark, cinder,
-    // vespers, eclipse, k12, wolf, duin, brak, peel, donder, reiger.
+    // vespers, eclipse, k12, wolf, duin, brak, peel, donder, reiger, msmc.
     public enum GunClass { Pistol, Smg, Shotgun, Rifle, Lmg, Heavy, Sniper }
     public enum Surface { Wood, Paving, Grass, Gravel }
 
@@ -35,7 +35,7 @@ public sealed class SoundBank
     {
         GunClass.Pistol, GunClass.Smg, GunClass.Shotgun, GunClass.Rifle,
         GunClass.Lmg, GunClass.Pistol, GunClass.Heavy, GunClass.Smg,
-        GunClass.Rifle, GunClass.Rifle, GunClass.Shotgun, GunClass.Sniper
+        GunClass.Rifle, GunClass.Rifle, GunClass.Shotgun, GunClass.Sniper, GunClass.Smg
     };
 
     public readonly AudioClip[] Guns=new AudioClip[Roster.Length];
@@ -46,17 +46,17 @@ public sealed class SoundBank
     // CC0 recorded samples (Resources/Audio, see Audio/CREDITS.md + manifest.json).
     // Each *Sets array holds the recording variants for a role; the single clips above
     // are the first variant (or the synth clip when no recording exists).
-    public AudioClip[][] GunSets=new AudioClip[12][];
+    public AudioClip[][] GunSets=new AudioClip[Roster.Length][];
     public AudioClip[] VoiceSets,HurtSets,ZombieHurtSets,AttackSets,ChimeSets,CrowSets,DogSets,BellSets,WhizSets;
     public AudioClip[][] StepSets=new AudioClip[4][];
     // Per-weapon shot trim (multiplier on WatchView.Audio.GunLevel) and pitch, indexed like
     // the frozen catalogue/Roster table: pistols crisp, shotguns/sniper heavy.
-    public static readonly float[] GunGain={1.00f,.86f,1.32f,1.12f,1.14f,1.04f,1.28f,.88f,1.16f,1.08f,1.38f,1.44f};
-    public static readonly float[] GunPitch={.98f,1.04f,.94f,1.00f,.97f,1.03f,.95f,1.05f,1.01f,.99f,.92f,.90f};
+    public static readonly float[] GunGain={1.00f,.86f,1.32f,1.12f,1.14f,1.04f,1.28f,.88f,1.16f,1.08f,1.38f,1.44f,.91f};
+    public static readonly float[] GunPitch={.98f,1.04f,.94f,1.00f,.97f,1.03f,.95f,1.05f,1.01f,.99f,.92f,.90f,1.08f};
     public int SynthClipCount;
     public int SampleCount;
     public readonly double SynthMs;
-    public const int ClipCount=12+4+4+9+4;
+    public static int ClipCount=>Roster.Length+4+4+9+4;
 
     // Class assigned to catalogue index i (the table above follows the frozen order;
     // InitAudio logs how many catalogue entries still agree with it).

@@ -407,9 +407,12 @@ def brak():
     M, W, A, G = METAL, WOOD, ACCENT, GLOW
     b.box(0, .022, .060, .040, .056, .260, M)
     b.box(0, .032, .215, .036, .042, .130, M, tile=POLYMER)    # handguard
-    for k in range(3):
+    for k in range(7):
         for s in (-1, 1):
-            b.box(s * .0185, .034, .176 + k * .034, .003, .012, .014, M, tile=RUBBER)
+            b.box(s*.0185,.033,.168+k*.016,.004,.019,.008,M,pitch=-16,tile=RUBBER)
+    b.tube(0,.016,.274,.351,.006,M,tile=PARKED)
+    b.box(0,.028,.341,.021,.037,.020,M)
+    b.box(0,.051,.056,.034,.013,.224,M,tile=BLUED)
     b.box(0, .004, .215, .026, .016, .100, W)              # wooden palm swell under the handguard
     b.tube(0, .034, .275, .372, .0095, M, 12, tile=STAINLESS)
     b.tube(0, .034, .360, .388, .0135, A, 12)              # muzzle brake
@@ -423,14 +426,15 @@ def brak():
     b.box(0, -.020, -.262, .044, .110, .028, M)            # butt plate
     b.box(0, -.032, -.260, .046, .014, .030, A)
     rail(b, .050, -.030, .055, .024, h=.008, teeth=4)
-    b.cyl((0, .082, -.010), (0, .082, .060), .017, .017, M, 14, tile=RUBBER)   # optic tube
-    b.cyl((0, .082, .052), (0, .082, .068), .021, .021, A, 14)
-    b.box(0, .066, -.005, .020, .012, .016, M)
-    b.box(0, .066, .050, .020, .012, .016, M)
-    b.box(0, .060, .240, .008, .014, .014, M)              # front sight
-    b.box(0, .072, .240, .004, .012, .005, M)
-    b.sight_front = Vector((0, .078, .240))
-    rear_sight(b, .050, .150, gap=.006, ear=.006, w=.016, h=.009)
+    # Open sight line above the two-stage barrel assembly.
+    rear_sight(b,.058,-.03,gap=.010,h=.013)
+    front_sight(b,.046,.34,h=.026)
+    for s in (-1,1):
+        b.box(s*.010,.065,.34,.004,.037,.012,M,roll=s*9)
+        b.box(s*.020,.012,-.158,.006,.035,.121,M,tile=RUBBER)
+        b.cyl((s*.019,.013,-.064),(s*.026,.013,-.064),.016,.016,M,tile=WORN)
+    for j in range(2):
+        b.tube(0,.034,.36+j*.016,.369+j*.016,.016,M,tile=BLUED)
     trig_guard(b, .018, -.006, length=.044, depth=.030, w=.008, thick=.005)
     b.box(.0205, .026, .075, .004, .008, .050, A)          # selector
     sling_loop(b, 0, -.072, -.200, r=.010, t=.0032)
@@ -639,11 +643,74 @@ def reiger():
     return b, .86
 
 
-GUNS = [op12, k12, wolf, spark, duin, vespers, brak, peel, eclipse, cinder, donder, reiger]
+def msmc():
+    b = Build()
+    b.finish, b.wood_tile = PARKED, POLYMER
+    M = METAL
+    # Short receiver, grip-fed magazine, hinged foregrip and twin stock rails.
+    b.box(0,.026,.057,.046,.054,.262,M)
+    b.box(0,.049,.044,.038,.020,.222,M,tile=BLUED)
+    b.box(0,.002,.112,.043,.033,.132,WOOD)
+    b.box(0,-.045,.001,.038,.107,.054,WOOD,pitch=-6)
+    magazine(b,-.006,-.084,.060,.030,.041,mat=M,base=ACCENT)
+    trig_guard(b,.050,-.012,length=.054,depth=.032)
+    b.box(0,-.043,.136,.030,.084,.040,WOOD,pitch=9)
+    for j in range(5):
+        b.box(0,-.024-j*.014,.136+j*.002,.032,.006,.043,M,pitch=9,tile=RUBBER)
+    for s in (-1,1):
+        for j in range(5):
+            b.box(s*.023,.029,.092+j*.019,.004,.021,.010,M,pitch=-18,tile=RUBBER)
+        b.box(s*.018,.026,-.128,.009,.017,.127,M,tile=WORN)
+        b.box(s*.022,.015,-.066,.008,.040,.021,M,tile=BLUED)
+        b.box(s*.019,-.050,.002,.003,.064,.033,M,pitch=-6,tile=RUBBER)
+        b.box(s*.024,.042,.018,.004,.006,.029,GLOW)
+    b.box(0,-.011,-.194,.042,.123,.028,WOOD,pitch=6)
+    b.box(0,-.012,-.207,.044,.120,.012,M,pitch=6,tile=RUBBER)
+    b.tube(0,.031,.18,.224,.011,M)
+    b.tube(0,.031,.211,.238,.015,M,tile=BLUED)
+    rail(b,.059,-.046,.134,.025,teeth=12)
+    rear_sight(b,.059,-.05,h=.014)
+    front_sight(b,.053,.165,h=.018)
+    b.grip=Vector((0,-.045,0))
+    b.fore=Vector((0,-.042,.136))
+    return b,.48
+
+
+# Radius to receiver skin, fastener line, rear and front pin positions.
+RECEIVERS = {
+    "op12": (.013,.032,-.005,.098), "k12": (.012,.034,.002,.105),
+    "wolf": (.010,.018,-.028,.013), "spark": (.020,.024,-.042,.085),
+    "duin": (.019,.026,.014,.137), "vespers": (.021,.027,-.035,.112),
+    "brak": (.020,.033,-.047,.118), "peel": (.020,.021,-.039,.101),
+    "eclipse": (.026,.025,-.054,.129), "cinder": (.022,.018,-.060,.073),
+    "donder": (.025,.035,-.044,.114), "reiger": (.020,.025,-.056,.109),
+    "msmc": (.023,.025,-.046,.066)
+}
+
+
+def furniture(b, name):
+    x,y,start,end = RECEIVERS[name]
+    # Machined inset with contrasting bevel, socket screws and witness marks.
+    for s in (-1,1):
+        centre=(start+end)/2
+        span=end-start
+        b.box(s*x,y,centre,.003,.013,span*.69,METAL,tile=BLUED)
+        b.box(s*(x+.0015),y+.005,centre,.001,.0017,span*.62,METAL,tile=WORN)
+        for z in (start,end):
+            b.cyl((s*x,y,z),(s*(x+.0025),y,z),.005,.0045,METAL,10,tile=STAINLESS)
+            b.cyl((s*(x+.0025),y,z),(s*(x+.003),y,z),.002,.002,METAL,6,tile=RUBBER)
+        for j in range(3):
+            b.box(s*(x+.0016),y-.001,start+span*(.24+j*.075),.001,.005,.002,METAL,pitch=22,tile=BRASS_WORN)
+    _,h,z=b.sight_front
+    b.box(0,h-.003,z-.003,.003,.003,.002,GLOW)
+
+
+GUNS = [op12, k12, wolf, spark, duin, vespers, brak, peel, eclipse, cinder, donder, reiger, msmc]
 
 
 def make(name, builder):
     b, target = builder()
+    furniture(b,name)
     b.scale_z(target)
     mesh = bpy.data.meshes.new(name)
     mesh.from_pydata(b.v, [], b.f)

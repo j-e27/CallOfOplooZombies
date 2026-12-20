@@ -49,7 +49,7 @@ def count(delay, fps, fast_pair):
 if __name__ == "__main__":
     path = Path(__file__).resolve().parents[1] / "Game/Assets/Oploo/Gameplay/Gear.cs"
     guns = re.findall(r'new\("([^"]+)","[^"]+","[^"]+",\d+,\d+,([.\d]+)f,([.\d]+)f,(true|false),', path.read_text(encoding="utf-8"))
-    if len(guns) != 12:
+    if len(guns) != 13:
         raise ValueError("Check catalogue format and firing logic before using this model")
     print("Held trigger for 60 s with unlimited ammo. Model only.")
     print("gun     version  nominal   30fps   45fps   60fps  144fps")

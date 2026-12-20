@@ -44,6 +44,7 @@ public sealed partial class WatchView
         bool pistol=gun==0 || gun==5;
         bool Feed(Bounds b)
         {
+            if(NightWatch.Catalogue[gun].Key=="msmc") return b.min.y<-.12f && b.max.z<.03f && b.min.z>-.04f;
             if(pistol) return b.max.y<-.135f && b.size.x>.038f;
             if(gun==4) return b.center.z>.015f && b.min.y<-.059f && b.max.z<.11f;
             if(gun==10) return b.min.z>.055f && b.max.z<.15f && b.min.y<.01f;
