@@ -222,6 +222,7 @@ public sealed partial class NightWatch
     public float ReloadShock {get;private set;}
     void BeginReload()
     {
+        if(MeleeTime>0) return;
         // Each gun brings its own reload time; Kip Sate Speciaal halves it.
         Reload=ReloadDuration=(Ammo==0?Empty[GunIndex]:Current.ReloadTime(Packed))*(MealPerk?.5f:1f);
         if(!Has(2) || ReloadShock>0) return;

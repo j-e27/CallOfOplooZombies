@@ -124,7 +124,7 @@ public sealed partial class NightWatch
             if(gun) RecordKill(Current,false);
             Drop(e.position);
             int award=Double>0?100:50;
-            Earn(award);NoteAward(award,"BLAST");
+            Earn(award);NoteAward(award,"EXPLOSIVE");
         }
         float self=Exposure(lastPlayer+Vector3.up*(EyeHeight*.72f));
         if(self>0 && Hurt<=0) StrikePlayer(Mathf.CeilToInt((gun?110:160)*self));

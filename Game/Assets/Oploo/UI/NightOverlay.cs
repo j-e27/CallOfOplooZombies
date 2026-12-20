@@ -453,7 +453,7 @@ internal sealed class NightOverlay
         float s=Mathf.Clamp01(awardTime/FeedTime);
         float fade=Mathf.Clamp01(awardTime*5);
         float rise=s*18;
-        string kind=string.IsNullOrEmpty(label)?"KILL":label=="HEADSHOT"?"HEADSHOT":label=="MELEE"?"MELEE":label=="EXPLOSIVE"?"EXPLOSIVE":"KILL";
+        string kind=label;
         Color accent=kind=="HEADSHOT"?new Color(1,.86f,.46f):
             kind=="MELEE"?new Color(1,.48f,.24f):
             kind=="EXPLOSIVE"?new Color(1,.62f,.2f):new Color(1,.72f,.32f);
