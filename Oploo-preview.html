@@ -47,7 +47,7 @@ dialog .title{padding:0 6px 6px}
 </header>
 <div class="title"><h1>Village walk</h1><button id="recognition" aria-pressed="false">Hide names</button></div>
 <p class="intro">Views from the Windows player. Choose a different angle below each scene or open a picture to enlarge it.</p>
-<p id="missing" hidden>Run the Windows graphics test to save the views in Build. <a href="README.md">See the project instructions</a>.</p>
+<p id="missing" hidden>Run the Windows graphics test to save the views in Build/Captures. <a href="Game/README.md">See the project instructions</a>.</p>
 <section id="gallery" aria-label="Game views"></section>
 <footer><span>Single-player preview · Interiors and landscaping are imagined.</span>
 <span>PDOK 2026 · Adapted from © 3DBAG by tudelft3d and 3DGI · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></span></footer>
@@ -94,7 +94,7 @@ for(const [title,views] of scenes){
     option.onclick=()=>{
       description=title+" · "+angle
       image.alt=description
-      image.src="Build/"+file+".png"
+      image.src="Build/Captures/"+file+".png"
       for(const sibling of choices.children) sibling.setAttribute("aria-pressed",String(sibling===option))
     }
   }

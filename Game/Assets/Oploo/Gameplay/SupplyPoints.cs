@@ -1,0 +1,244 @@
+using UnityEngine;
+
+public sealed partial class NightWatch
+{
+    public enum Site { Porch, Gate, Cabinet, Mill, Power, Church, Shortcut, Shrine, HouseWall, MillWall, ChoirWall, GardenBox, GraveBox, StreetBox, MillBox, Oranje, Mout, Mint, DoubleTap, Deadshot, Pack, None }
+    public static readonly Vector3 SurveyChurch=new(29.9f,0,143.02f);
+    public static readonly Vector3 ChurchOrigin=SurveyChurch+CompactVillage.Shift;
+    public static readonly Vector3 Nave=new Vector3(.936f,0,.352f).normalized;
+    public static readonly Vector3 Aisle=Vector3.Cross(Nave,Vector3.up);
+    public static Vector3 ChurchPoint(float x,float y,float z)=>ChurchOrigin+x*Nave+y*Vector3.up+z*Aisle;
+    // BO2 prices: doors and debris 750 to 3000, Quick Revive 500 solo.
+    public const int ChurchCost=1500,ShortcutCost=750,ShrineCost=500,ReviveCharges=3;
+    public int RevivePurchases {get;private set;}
+    public int Revives {get;private set;}
+    public bool Ward=>Revives>0;
+    public bool ShortcutOpen {get;private set;}
+    public bool ChurchOpen {get;private set;}
+    public static readonly Vector3[] Sites={
+        new(9.43f,1.35f,-18.77f),new(39.4f,1.35f,-27.48f),
+        new(8.27f,1.26f,-23.55f),new(1,1.25f,-37.15f),MillPoint(0,1.35f,3.2f),
+        new(1,1.3f,-12.85f),new(54,1.25f,48.5f),new(73.9f,1.25f,56.4f),
+        new(18.86f,1.55f,-22.9f),MillPoint(3.43f,1.56f,0),ChurchPoint(6,1.38f,4.78f),
+        new(35.6f,1.18f,-16),new(74.3f,1.18f,43),new(6.6f,1.18f,-13.6f),new(-24,1.18f,-49),
+        new(26.5f,1.26f,-23.18f),MillPoint(2.12f,1.26f,2.12f),ChurchPoint(6,1.26f,-4.24f),
+        new(41.1f,1.26f,-28.2f),new(68,1.26f,58.1f),MillPoint(0,1.35f,-.9f)
+    };
+    public static readonly Quaternion MillRotation=Quaternion.Euler(0,-71,0);
+    public static Vector3 MillPoint(float x,float y,float z)
+        =>new Vector3(-42.35f,0,-58.1f)+Quaternion.Euler(0,-71,0)*new Vector3(x,y,z);
+    // Direction from the service panel towards its supporting wall.
+    public static Vector3 MachineBack(Site site)=>site switch {
+        Site.Cabinet=>Vector3.right,
+        Site.Mout=>MillRotation*new Vector3(1,0,1).normalized,
+        Site.Mint=>-Aisle,
+        _=>Vector3.forward
+    };
+    public static Vector3 MachineApproach(Site site)=>Sites[(int)site]-MachineBack(site)*1.5f-Vector3.up*1.18f;
+    public const int MillCost=1000;
+    public bool MillOpen {get;private set;}
+    public bool Powered {get;private set;}
+    public const int StreetCost=750, CabinetCost=2500, FieldKitHealth=250;
+    public bool StreetOpen {get;private set;}
+    public int MaxHealth {get;private set;}
+    public string Message {get;private set;}
+    public float MessageLeft {get;private set;}
+    public float ReloadDuration {get;private set;}
+    readonly int[] boards=new int[2];
+    readonly float[] brokenAt=new float[2];
+    readonly System.Random loot=new();
+    float elapsed,repairAt;
+    public int Boards(int i)=>boards[i];
+
+    void ResetSites()
+    {
+        StreetOpen=MillOpen=Powered=false;
+        paths.SetMill(false);
+        ChurchOpen=ShortcutOpen=false;
+        ReloadShock=0;
+        RevivePurchases=Revives=0;
+        paths.SetNorth(false,false);
+        MaxHealth=PlayerHealth;
+        ReloadDuration=Current.ReloadTime(Packed);
+        elapsed=repairAt=MessageLeft=0;
+        Message="";
+        for(int i=0;i<2;i++){boards[i]=0;brokenAt[i]=0;}
+    }
+
+    void TickSites(float dt)
+    {
+        elapsed+=dt;
+        NameTime=Mathf.Max(0,NameTime-dt);
+        if(OfferTime>0 && (OfferTime-=dt)<=0) CloseRoll();
+        MessageLeft=Mathf.Max(0,MessageLeft-dt);
+    }
+
+    public Site Nearby(Vector3 player,Vector3 direction)
+    {
+        var eye=player+Vector3.up*1.52f;
+        // Prompts are read from the flat view direction: looking down at a low machine or
+        // glancing to the side of a door you are standing at must not drop the prompt. The
+        // cone opens up as you get closer (~100 degrees within 1.2 m, ~70 at the 2.6 m limit).
+        var look=new Vector3(direction.x,0,direction.z);
+        if(look.sqrMagnitude>.0001f) look.Normalize();
+        // The mill switch, wall gun and drink machine share an interaction radius.
+        Site selected=Site.None;
+        float best=float.NegativeInfinity;
+        for(int i=StreetOpen?2:0;i<Sites.Length;i++)
+        {
+            if(i==(int)Site.Mill && (!StreetOpen || MillOpen)) continue;
+            if(i==(int)Site.Power && !MillOpen) continue;
+            if(i==(int)Site.Church && (!StreetOpen || ChurchOpen)) continue;
+            if(i==(int)Site.Shortcut && (!ChurchOpen || ShortcutOpen)) continue;
+            if(i==(int)Site.Shrine && !ChurchOpen) continue;
+            if(i==(int)Site.MillWall && !MillOpen || (i==(int)Site.ChoirWall || i==(int)Site.GraveBox) && !ChurchOpen) continue;
+            if(i>=(int)Site.GardenBox && i<=(int)Site.MillBox && i!=(int)ActiveBox) continue;
+            if(i==(int)Site.Mout && !MillOpen) continue;
+            if((i==(int)Site.Mint || i==(int)Site.Deadshot) && !ChurchOpen) continue;
+            if((i==(int)Site.DoubleTap || i==(int)Site.Cabinet) && !StreetOpen) continue;
+            if((i==(int)Site.Cabinet || i>=(int)Site.Oranje && i<=(int)Site.Deadshot)
+                && Vector3.Dot(Sites[i]-eye,MachineBack((Site)i))<.1f) continue;
+            if(i==(int)Site.Pack && !Powered) continue;
+            var d=Sites[i]-eye;
+            if(d.sqrMagnitude>6.76f) continue;
+            var flat=new Vector3(d.x,0,d.z);
+            float facing=flat.sqrMagnitude>.0025f?Vector3.Dot(look,flat/flat.magnitude):1f;
+            if(facing<Mathf.Lerp(-.2f,.36f,Mathf.InverseLerp(1.2f,2.6f,Mathf.Sqrt(d.sqrMagnitude)))) continue;
+            float score=facing-.025f*d.sqrMagnitude;
+            if(score<=best || Physics.Linecast(eye,Sites[i],1)) continue;
+            best=score;
+            selected=(Site)i;
+        }
+        return selected;
+    }
+
+    bool Notify(string text,bool success=false)
+    {
+        Message=text;
+        MessageLeft=1.6f;
+        return success;
+    }
+
+    public bool Use(Site site,Vector3 player,Vector3 direction,bool repair=false)
+    {
+        if(Finished || site==Site.None || Nearby(player,direction)!=site) return false;
+        if(repair && site!=Site.Porch && site!=Site.Gate) return false;
+        if(site==Site.Pack) return BuyPack();
+        if(site>=Site.Oranje && site<=Site.Deadshot) return BuyPerk(site);
+        if(site>=Site.HouseWall) return BuyGear(site);
+        int cost;
+        switch(site)
+        {
+            case Site.Porch: case Site.Gate:
+                if(repair)
+                {
+                    int i=(int)site;
+                    if(boards[i]>=3 || elapsed<repairAt) return false;
+                    if(boards[i]++==0) brokenAt[i]=0;
+                    repairAt=elapsed+.55f;
+                    return RepairAward();
+                }
+                cost=StreetCost;
+                break;
+            case Site.Church:
+                cost=ChurchCost;
+                break;
+            case Site.Shortcut:
+                cost=ShortcutCost;
+                break;
+            case Site.Shrine:
+                if(Ward || RevivePurchases>=ReviveCharges) return false;
+                cost=ShrineCost;
+                break;
+            case Site.Mill:
+                cost=MillCost;
+                break;
+            case Site.Power:
+                if(Powered) return false;
+                Powered=true;
+                return Notify("Power restored   /   Pack-a-Punch online",true);
+            case Site.Cabinet:
+                if(MaxHealth>PlayerHealth) return false;
+                cost=CabinetCost;
+                break;
+            default:return false;
+        }
+        if(Points<cost) return Notify($"Need {cost-Points} more points");
+        Points-=cost;
+        if(site==Site.Church || site==Site.Shortcut)
+        {
+            ChurchOpen=true;
+            ShortcutOpen=site==Site.Shortcut;
+            paths.SetNorth(true,ShortcutOpen);
+            return Notify(ShortcutOpen?"Churchyard shortcut open":"Sint Matthias   /   North road open",true);
+        }
+        if(site==Site.Shrine)
+        {
+            RevivePurchases++;
+            Revives=1;
+            return Notify("Quick Revive   /   One rescue ready",true);
+        }
+        if(site==Site.Mill)
+        {
+            MillOpen=true;
+            paths.SetMill(true);
+            return Notify("De Korenbloem   /   Restore power inside",true);
+        }
+        if(site==Site.Cabinet)
+        {
+            Health=MaxHealth=FieldKitHealth;
+            return Notify("Juggernog   /   250 health",true);
+        }
+        boards[0]=boards[1]=0;
+        StreetOpen=true;
+        if(rolls>=moveAfter && OfferTime<=0) CloseRoll();
+        return Notify("Grotestraat   /   Both exits open",true);
+    }
+
+
+
+    bool AtBoards(Walker enemy,float dt)
+    {
+        if(StreetOpen) return false;
+        for(int i=0;i<2;i++)
+        {
+            if(boards[i]==0) continue;
+            var d=enemy.position-Sites[i];
+            if(i==0 ? d.x>0 || d.x<-.97f || Mathf.Abs(d.z)>.78f :
+                      d.z>0 || d.z<-.96f || Mathf.Abs(d.x)>1.05f) continue;
+            if(enemy.swing<=0) enemy.swing=.84f;
+            enemy.swing=Mathf.Max(0,enemy.swing-dt);
+            if(brokenAt[i]==0) brokenAt[i]=elapsed+1.6f;
+            if(elapsed>=brokenAt[i])
+            {
+                boards[i]--;
+                brokenAt[i]=elapsed+1.6f;
+            }
+            return true;
+        }
+        return false;
+    }
+
+    public float ReloadShock {get;private set;}
+    void BeginReload()
+    {
+        // Each gun brings its own reload time; Kip Sate Speciaal halves it.
+        Reload=ReloadDuration=(Ammo==0?Empty[GunIndex]:Current.ReloadTime(Packed))*(MealPerk?.5f:1f);
+        if(!Has(2) || ReloadShock>0) return;
+        float empty=1f-(float)Ammo/Capacity;
+        float radius=1f+2.5f*empty;
+        ReloadShock=1;
+        for(int i=active.Count-1;i>=0;i--)
+        {
+            var enemy=active[i];
+            if((enemy.position-lastPlayer).sqrMagnitude>radius*radius) continue;
+            enemy.stagger=.45f+empty;
+            enemy.hp-=Mathf.RoundToInt(150*empty);
+            if(enemy.hp>0) continue;
+            enemy.MarkHit(enemy.PoseOrigin,false,true);
+            active.RemoveAt(i);
+            fallen.Add(enemy);
+            Cleared++;
+        }
+    }
+}

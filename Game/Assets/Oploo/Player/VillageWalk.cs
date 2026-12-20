@@ -1,0 +1,478 @@
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+[RequireComponent(typeof(CharacterController))]
+public partial class VillageWalk : MonoBehaviour
+{
+    public Camera view;
+    public Light sun;
+    public VillageMap map;
+    public Transform[] limbs;
+    CharacterController body;
+    Vector3 start;
+    float pitch = 9, yaw = 90, stride;
+    bool sunset,hideLabels;
+    Renderer[] avatar;
+    Light[] lamps;
+    NightFinish finish;
+    CompactVillage compactVillage;
+    Aftermath aftermath;
+    Grade grade;
+
+    void Awake()
+    {
+        body = GetComponent<CharacterController>();
+        normalFov=view.fieldOfView;
+        LoadLook();
+        LoadDisplaySettings();
+        LoadBindings();
+        finish=new NightFinish();
+        compactVillage=new CompactVillage();
+        aftermath=new Aftermath(GetComponentInChildren<Renderer>().sharedMaterial,view);
+        grade=new Grade(transform);
+        watchView=new WatchView(this);
+        avatar=GetComponentsInChildren<Renderer>();
+        lamps=System.Array.FindAll(FindObjectsByType<Light>(),lamp=>lamp.name=="Porch light");
+        start = transform.position;
+        SetupParty();
+        QualitySettings.vSyncCount = 0;
+        Application.targetFrameRate = 144;
+        LoadOptions();
+        if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-oplooSquadTest") >= 0)
+        {
+            enabled=false;
+            StartCoroutine(SquadTest());
+        }
+        else if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-oplooTest") >= 0)
+        {
+            enabled = false;
+            StartCoroutine(SmokeTest());
+        }
+        else if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-oplooBenchmark") >= 0)
+        {
+            enabled = false;
+            StartCoroutine(VillageBenchmark.Run(this,body));
+        }
+        else if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-oplooSurvivalTest") >= 0)
+        {
+            enabled=false;
+            if(System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-oplooAudioPass")>=0)
+                StartCoroutine(AudioPass());
+            else StartCoroutine(VerifySurvival());
+        }
+        else if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-oplooFuzz") >= 0)
+        {
+            enabled=false;
+            StartCoroutine(VerifyFuzz());
+        }
+        else
+        {
+            Switch(Mode.Menu);
+            RestoreRoom();
+            Cursor.lockState = CursorLockMode.None;
+#if UNITY_STANDALONE_WIN && !UNITY_EDITOR
+            // Ignore stale Unity window preferences, but respect explicit launch options.
+            if(!Application.isBatchMode && !System.Array.Exists(System.Environment.GetCommandLineArgs(),
+                arg=>arg.StartsWith("-screen-",System.StringComparison.OrdinalIgnoreCase)))
+                SetDisplay(true);
+#endif
+        }
+        if(!enabled) SetLight(false);
+    }
+
+    static void SetDisplay(bool full)
+    {
+        var desktop=Screen.currentResolution;
+        int width=full?desktop.width:desktop.width*3/4;
+        int height=full?desktop.height:desktop.height*3/4;
+        Screen.SetResolution(width,height,full?FullScreenMode.FullScreenWindow:FullScreenMode.Windowed);
+    }
+
+    System.Collections.IEnumerator SmokeTest()
+    {
+        yield return null;
+        bool passed = FindObjectsByType<MeshCollider>().Length == 191;
+        passed &= map.zones.Length==6 && map.zones[4].name=="De Oude Heerlijkheid";
+        passed &= map.zones[0].Distance(start)<.1f && map.zones[4].Distance(new Vector3(1,0,163))<.1f;
+        passed &= System.Array.TrueForAll(map.zones[4].outline,p=>p.y>=20 && p.y<=173);
+        foreach(var zone in map.zones)
+            passed &= map.At(new Vector3(zone.east,0,zone.north))==zone;
+        passed &= map.At(new Vector3(5.85f,0,159.54f))==map.zones[4];
+        passed &= map.At(new Vector3(0,0,-20))==map.zones[1];
+        var door=FindAnyObjectByType<PorchDoor>();
+        door.Swing(door.transform.position,.5f);
+        passed &= Quaternion.Angle(door.transform.localRotation,Quaternion.identity)>95;
+        door.Swing(start,.5f);
+        passed &= Quaternion.Angle(door.transform.localRotation,Quaternion.identity)<1;
+        passed &= Physics.CheckSphere(new Vector3(0,1,200),.2f,1);
+        bool graphics = SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null;
+        void Steps(Vector3 direction,int frames,bool sprint=false)
+        {
+            for(int i=0;i<frames;i++) Walk(direction,sprint,1f/60);
+        }
+        transform.rotation=Quaternion.identity;
+        Steps(Vector3.left,150);
+        float walked=start.x-transform.position.x;
+        passed &= transform.position.x<6;
+        Steps(Vector3.right,250,true);
+        Vector3 outside=transform.position;
+        passed &= outside.x>33 && outside.x<35;
+        Steps(Vector3.right,90);
+        Steps(Vector3.back,180);
+        var gate=transform.position;
+        passed &= gate.z< -28;
+        Steps(Vector3.forward,180);
+        Steps(Vector3.right,130);
+        var wall=transform.position;
+        passed &= wall.x>44 && wall.x<45.5f;
+        Debug.Log($"Street distance={walked} garden={outside} exit={gate} hedge={wall}");
+        Steps(Vector3.left,270,true);
+        passed &= Mathf.Abs(transform.position.x-start.x)<1;
+        var returned=transform.position;
+        void Relocate(Vector3 pos,Quaternion rotation)
+        {
+            body.enabled=false;
+            fallSpeed=0;
+            transform.SetPositionAndRotation(pos,rotation);
+            body.enabled=true;
+        }
+        foreach(int hz in new[]{30,60,144})
+        {
+            Relocate(new Vector3(36,5.08f,-18.5f),Quaternion.identity);
+            float dt=1f/hz;
+            for(int i=0;i<hz/2;i++) Walk(Vector3.zero,false,dt);
+            float halfway=transform.position.y;
+            int ticks=hz/2;
+            while(!body.isGrounded && ticks<hz*2){Walk(Vector3.zero,false,dt);ticks++;}
+            Debug.Log($"Drop {hz}Hz y(0.5s)={halfway:F2} landed={ticks*dt:F3}s y={transform.position.y:F2}");
+            passed &= Mathf.Abs(halfway-3.205f)<.09f && ticks*dt>.78f && ticks*dt<.88f &&
+                body.isGrounded && fallSpeed==0 && Mathf.Abs(transform.position.y)<.2f;
+        }
+        var mill=new Vector3(-42.35f,0,-58.1f);
+        var stairs=Quaternion.Euler(0,-71,0);
+        Relocate(mill+stairs*new Vector3(-12.2f,.12f,0),stairs);
+        Steps(Vector3.right,275);
+        var gallery=Quaternion.Inverse(stairs)*(transform.position-mill);
+        passed &= gallery.y>5.85f && gallery.y<6.12f && gallery.x< -3.4f && gallery.x> -4.85f;
+        if(graphics)
+        {
+            // Look down the stairs with normal camera occlusion. The mill
+            // case brings the camera in close enough to hide the avatar.
+            yaw=-161;
+            pitch=26;
+            LateUpdate();
+            passed &= !avatar[0].enabled;
+            passed &= Capture("Gallery.png");
+            yaw=90;
+            pitch=9;
+        }
+        Steps(Vector3.left,200);
+        var bottom=Quaternion.Inverse(stairs)*(transform.position-mill);
+        passed &= bottom.y<.2f && bottom.x< -11;
+        Debug.Log($"OPLOO gallery={gallery} stair return={bottom}");
+        Relocate(returned,Quaternion.identity);
+        Move(Vector3.zero,0,1f/60);
+        if(graphics)
+        {
+            void Shot(string filename,Vector3 position,Vector3 target)
+            {
+                view.transform.position=position;
+                view.transform.LookAt(target);
+                passed &= Capture(filename+".png");
+            }
+            transform.rotation=Quaternion.Euler(0,yaw,0);
+            LateUpdate();
+            passed &= Capture("Oploo-test.png");
+            map.Show(true);
+            yield return null;
+            passed &= map.Visible && Capture("Village-map.png",1600,900);
+            map.Show(false);
+            passed &= !map.Visible;
+            Shot("Hall",new(16,2.1f,160),new(1,4.1f,163));
+            Shot("House",new(-3,2.45f,-21.2f),new(9,4.2f,-21.2f));
+            Shot("Side",new(7,2,-37),new(20,3,-26));
+            Shot("Garage",new(50,2,-36),new(41,2,-25));
+            Shot("ChurchSide",new(21,2.2f,159),new(35,10,148));
+            Shot("ChurchSouth",new(17,2.4f,128),new(36,10,143));
+            Shot("Kitchen",new(20,1.9f,-20),new(25,1.5f,-16));
+            Shot("Patio",new(34.1f,1.76f,-18.45f),new(27,1.62f,-18.36f));
+            Shot("Lounge",new(17,2.1f,-19),new(13,1.2f,-23));
+            Shot("Garden",new(28,2.3f,-18.5f),new(39,1,-20));
+            Shot("Windmill",new(-13,2,-58),new(-42,10.4f,-58));
+            Shot("Sails",new(-32,2,-34),new(-42,10,-58));
+            Shot("Watermill",new(24,3,-143),new(34,3,-135));
+            Shot("Church",new(-1,4,138),new(36,14,145));
+        }
+        SetLight(true);
+        if(graphics)
+        {
+            view.transform.position = new Vector3(-3,2.45f,-21.2f);
+            view.transform.LookAt(new Vector3(9,4.2f,-21.2f));
+            passed &= Capture("Dusk.png");
+        }
+        LateUpdate();
+        yield return null;
+        Debug.Log($"OPLOO smoke passed={passed} walk={walked} wall={wall} sunset={sunset}");
+        Application.Quit(passed?0:1);
+    }
+
+    bool Capture(string filename,int width=960,int height=540)
+    {
+        var target = RenderTexture.GetTemporary(width,height,24);
+        view.targetTexture = target;
+        if(menuPreview) WatchHud();
+        Canvas.ForceUpdateCanvases();
+        view.Render();
+        var previous = RenderTexture.active;
+        RenderTexture.active = target;
+        var frame = new Texture2D(width,height,TextureFormat.RGB24,false);
+        frame.ReadPixels(new Rect(0,0,width,height),0,0);
+        frame.Apply();
+        bool visible = System.Array.Exists(frame.GetPixels32(),pixel=>pixel.r>80);
+        RenderTexture.active = previous;
+        view.targetTexture = null;
+        RenderTexture.ReleaseTemporary(target);
+        // A test launched at the repository root should not dirty the source tree.
+        if(System.IO.Directory.Exists("Game/Assets/Oploo"))
+        {
+            System.IO.Directory.CreateDirectory("Build/Captures");
+            filename=System.IO.Path.Combine("Build/Captures",filename);
+        }
+        System.IO.File.WriteAllBytes(filename,frame.EncodeToPNG());
+        Destroy(frame);
+        return visible;
+    }
+
+    const float DawnSeconds=.65f, DuskSeconds=3f;
+    float nightProgress;
+
+    // Mode switches and the exploration toggle still set the light immediately.
+    void SetLight(bool evening)
+    {
+        sunset=evening;
+        finish.Set(evening);
+        aftermath.Show(evening);
+        nightProgress=evening?1:0;
+        ApplyLight(nightProgress);
+    }
+
+    void FadeRoundLight(float dt)
+    {
+        if(paused || watch.Finished) return;
+        sunset=watch.State!=NightWatch.Phase.Break;
+        float next=Mathf.MoveTowards(nightProgress,sunset?1:0,dt/(sunset?DuskSeconds:DawnSeconds));
+        if(next==nightProgress) return;
+        nightProgress=next;
+        ApplyLight(Mathf.SmoothStep(0,1,next));
+    }
+
+    void ApplyLight(float dusk)
+    {
+        aftermath.Dusk=dusk;
+        grade?.Apply(dusk);
+        RenderSettings.fogStartDistance=Mathf.Lerp(100,4,dusk);
+        RenderSettings.fogEndDistance=Mathf.Lerp(270,94,dusk);
+        foreach(var lamp in lamps) lamp.intensity=2.9f*dusk;
+        sun.transform.rotation=Quaternion.Euler(Mathf.Lerp(52,8,dusk),-40,0);
+        sun.color=Color.Lerp(new(1,.93f,.82f),new(1,.55f,.29f),dusk);
+        sun.intensity=Mathf.Lerp(2.15f,1.3f,dusk);
+        Shader.SetGlobalFloat("_OplooDusk",dusk);
+        RenderSettings.fogColor=view.backgroundColor=Color.Lerp(new(.78f,.86f,.94f),new(.26f,.33f,.44f),dusk);
+        RenderSettings.ambientSkyColor=Color.Lerp(new(.60f,.66f,.78f),new(.50f,.60f,.78f),dusk);
+        RenderSettings.ambientEquatorColor=Color.Lerp(new(.60f,.58f,.54f),new(.44f,.49f,.60f),dusk);
+        RenderSettings.ambientGroundColor=Color.Lerp(new(.46f,.39f,.32f),new(.22f,.21f,.21f),dusk);
+    }
+
+    void Update()
+    {
+        party.Pump();
+        var key = Keyboard.current;
+        var mouse = Mouse.current;
+        if (key == null) return;
+        if (mouse==null) return;
+        if(!mouse.leftButton.isPressed) suppressClick=false;
+        if(listening>=0){Listen(key);if(squadMenu && !watch.Finished) SquadFrame(false,false,false,0);return;}
+        if (key.f11Key.wasPressedThisFrame) SetDisplay(!Screen.fullScreen);
+        if(key.f10Key.wasPressedThisFrame && !map.Visible && page!=Page.Party){
+            if(party.playing){squadMenu=true;Cursor.lockState=CursorLockMode.None;}
+            else if(mode!=Mode.Menu && !paused) SetPaused(true);
+            Ask(Item.Quit);
+            return;
+        }
+        if(HandleMode(key)) return;
+        if (mouse.leftButton.wasPressedThisFrame) Cursor.lockState = CursorLockMode.Locked;
+        if (mode==Mode.Walk && Control(Bind.Light).wasPressedThisFrame) SetLight(!sunset);
+        if (mode==Mode.Walk && Control(Bind.Labels).wasPressedThisFrame) hideLabels=!hideLabels;
+        if (mode==Mode.Walk && Control(Bind.Reload).wasPressedThisFrame)
+        {
+            body.enabled = false;
+            transform.position = start;
+            body.enabled = true;
+            yaw = 90;
+            pitch = 9;
+        }
+        if (Cursor.lockState == CursorLockMode.Locked)
+        {
+            var delta = mouse.delta.ReadValue();
+            float multiplier=mode==Mode.Survive?watch.Current.LookScale(AimBlend):1;
+            if(On(Pref.Invert)) delta.y=-delta.y;
+            multiplier*=Mathf.Lerp(1,Value(Pref.Ads)*.01f,AimBlend);
+            var look=delta*(sensitivity*.01f*multiplier);
+            yaw += look.x;
+            pitch = Mathf.Clamp(pitch - look.y, -85, 66);
+        }
+        transform.rotation = Quaternion.Euler(0,yaw,0);
+        bool Held(Bind action)=>Control(action).isPressed && !(suppressClick && bindings[(int)action]==Lmb);
+        float Axis(Bind plus,Bind minus)=>(Held(plus)?1:0)-(Held(minus)?1:0);
+        var move=new Vector3(Axis(Bind.Right,Bind.Left),0,Axis(Bind.Forward,Bind.Back));
+        // BO2 ADS/sprint coupling: ADS wins when both are held (sprint drops), a
+        // sprinting player cannot enter ADS, and no sprint starts while aiming.
+        if(Control(Bind.Aim).wasPressedThisFrame) toggledAim=!toggledAim;
+        if(Control(Bind.Sprint).wasPressedThisFrame) toggledSprint=!toggledSprint;
+        bool wantAim=mode==Mode.Survive && (On(Pref.Aim)?toggledAim:Held(Bind.Aim)) && Application.isFocused;
+        bool sprinting=(On(Pref.Sprint)?toggledSprint:Held(Bind.Sprint)) && !wantAim && !(mode==Mode.Survive && AimBlend>.5f);
+        if(mode==Mode.Survive)
+        {
+            if(stamina>=.5f) exhausted=false;
+            sprinting &= !exhausted && move.sqrMagnitude>.01f && !Held(Bind.Fire) && !watch.Cooking && watch.GrabTime<=0;
+            if(!watch.Down && body.isGrounded && diveTime<=0 && !low)
+            {
+                if(sprinting && Control(Bind.Dive).wasPressedThisFrame) Dive(move);
+                else if(Control(Bind.Jump).wasPressedThisFrame) fallSpeed=-4.5f;
+            }
+            Stance(watch.Down || Held(Bind.Crouch),Time.deltaTime);
+            sprinting &= !low;
+            if(sprinting) watch.LowerWeapon(.095f+watch.AimTime*.25f);
+            stamina=Mathf.Clamp01(stamina+Time.deltaTime*(sprinting?(watch.Has(0)?-.125f:-.25f):.33f));
+            if(stamina<=0) exhausted=true;
+        }
+        if(party.playing && watch.Out) {move=Vector3.zero;sprinting=false;}
+        squadSprint=sprinting;
+        Walk(move,sprinting,Time.deltaTime);
+        if(mode==Mode.Survive) Advance(Control(Bind.Fire).wasPressedThisFrame,Control(Bind.Reload).wasPressedThisFrame,
+            wantAim && !sprinting && diveTime<=0);
+    }
+
+    bool low;
+    float diveTime;
+    Vector3 diveDirection;
+    void Dive(Vector3 move)
+    {
+        diveTime=.82f;
+        diveDirection=transform.TransformDirection(move.normalized);
+        fallSpeed=-3.3f;
+        watch.LowerWeapon(diveTime);
+    }
+    void Stance(bool crouch,float dt)
+    {
+        diveTime=Mathf.Max(0,diveTime-dt);
+        var feet=transform.position;
+        low=crouch || diveTime>0 || low && Physics.CheckCapsule(feet+Vector3.up*.83f,feet+Vector3.up*1.52f,.31f,9,QueryTriggerInteraction.Ignore);
+        float height=watch.Down?.88f:diveTime>0?.96f:low?1.24f:1.84f;
+        if(body.height!=height)
+        {
+            body.height=height;
+            body.center=Vector3.up*(height*.5f);
+        }
+        watch.EyeHeight=Mathf.MoveTowards(watch.EyeHeight,height-.32f,dt*6);
+        watch.StanceSpread=fallSpeed!=0 || diveTime>0?1.75f:low?.72f:1;
+    }
+
+    float stamina=1;
+    bool exhausted;
+    public void Walk(Vector3 input, bool sprint, float dt)
+    {
+        watchView?.SetMoving(input.magnitude, sprint && input.sqrMagnitude>.01f && (mode==Mode.Survive || mode==Mode.Walk));
+        // BO2: while aiming the horizontal speed is the walk speed
+        // scaled by the weapon class's ADS multiplier and sprint is dropped. Calls with
+        // no aim (AimBlend 0, all scripted movement steps) keep the 3.6 / 7 / 8.4 m/s speeds.
+        bool aiming=mode==Mode.Survive && watch!=null && AimBlend>0 && !sprint;
+        float speed=sprint ? (mode==Mode.Survive && watch.Has(0)?7.7f:7) : 3.6f;
+        if(mode==Mode.Survive && NightWatch.Shallows(transform.position)) speed*=.58f;
+        if(mode==Mode.Survive && watch.GrabTime>0) speed*=.56f;
+        if(low) speed*=.54f;
+        if(party.playing && watch.Down) speed=.82f;
+        if(aiming) speed*=Mathf.Lerp(1f,watch.AimedSpeed,AimBlend);
+        var step = transform.TransformDirection(input.normalized) * (speed*dt);
+        if(diveTime>0) step=diveDirection*(dt*7.7f*Mathf.SmoothStep(0,1,diveTime/.47f));
+        if(mode==Mode.Survive && watch!=null && step.sqrMagnitude>0)
+            step=watch.LimitPlayerStep(transform.position,step);
+        Move(step,input.magnitude,dt);
+    }
+
+    // Metres per second. Ground adhesion is separate from free fall.
+    const float Gravity=15f, TerminalSpeed=45f;
+    float fallSpeed;
+
+    void Move(Vector3 step,float motion,float dt)
+    {
+        float next=Mathf.Min(TerminalSpeed,fallSpeed+Gravity*dt);
+        float drop=(fallSpeed+next)*.5f*dt;
+        if(body.isGrounded && fallSpeed>=0)
+        {
+            // Follow downward ramps without carrying sprint speed over a ledge.
+            drop=Mathf.Max(drop,2*dt);
+            float snap=Mathf.Min(body.stepOffset,step.magnitude*1.1f);
+            if(snap>drop && Physics.Raycast(transform.position+step+Vector3.up*.1f,Vector3.down,snap+.15f,1,QueryTriggerInteraction.Ignore))
+                drop=snap;
+        }
+        var flags=body.Move(step+Vector3.down*drop);
+        fallSpeed=(flags & CollisionFlags.Below)!=0 || next<0 && (flags & CollisionFlags.Above)!=0?0:next;
+        stride += step.magnitude * 2.4f;
+        for(int i=0;i<limbs.Length;i++)
+            limbs[i].localRotation = Quaternion.Euler((i==0 || i==3 ? 1 : -1)*Mathf.Sin(stride)*motion*29,0,0);
+    }
+
+    public float FollowRoute(Vector3 target,float heading,float tilt,float dt)
+    {
+        target.y=transform.position.y;
+        yaw=heading;
+        pitch=tilt;
+        transform.rotation=Quaternion.Euler(0,yaw,0);
+        var step=Vector3.ClampMagnitude(target-transform.position,dt*7);
+        Move(step,Mathf.Clamp01(step.magnitude/(.001f+3.6f*dt)),dt);
+        LateUpdate();
+        return (target-transform.position).magnitude;
+    }
+
+    bool menuPreview;
+    void LateUpdate()
+    {
+        watchView.DrawVillageLook(Time.time);
+        if(grade!=null) grade.Tick(view.transform,mode==Mode.Survive && watch!=null?watch.Hurt:0f,Time.deltaTime);
+        if(mode==Mode.Menu && (enabled || menuPreview))
+        {
+            view.transform.position=new Vector3(-1,1.44f,138);
+            view.transform.LookAt(new Vector3(36,5,148));
+            watchView.Title(view.transform);
+            aftermath.Animate(view.transform,Time.time);
+            WatchHud();
+            return;
+        }
+        var pivot = transform.position + Vector3.up*(mode==Mode.Survive?watch.EyeHeight:1.52f);
+        Vector2 kick=mode==Mode.Survive?watch.Kick:Vector2.zero;
+        var look = Quaternion.Euler(pitch-kick.y,yaw+kick.x,0);
+        var offset = mode==Mode.Survive ? Vector3.zero : look*new Vector3(.54f,0,-3.6f);
+        if (mode!=Mode.Survive && Physics.SphereCast(pivot,.18f,offset.normalized,out var hit,offset.magnitude,1))
+            offset = offset.normalized * Mathf.Max(.04f,hit.distance-.06f);
+        foreach(var part in avatar) part.enabled=offset.sqrMagnitude>.8f;
+        if(party.playing && watch.Out) FollowPartner(ref pivot,ref offset,ref look);
+        view.transform.SetPositionAndRotation(pivot+offset,look);
+        aftermath.Animate(view.transform,Time.time);
+        if(map.Visible) map.Locate();
+        if(enabled || menuPreview) WatchHud();
+    }
+
+    string WalkPlace()
+    {
+        var p=transform.position;
+        var nearest=map.zones[0];
+        foreach(var zone in map.zones)
+            if(zone.Distance(p)<nearest.Distance(p)) nearest=zone;
+        string place=map.At(p)?.name ?? $"{nearest.name}   ·   {nearest.Distance(p):0} m";
+        if(p.x>9.25f && p.x<19.2f && p.z> -27.5f && p.z< -14.95f) place="House  /  Living room";
+        if(p.x>=19.2f && p.x<27.4f && p.z> -22.25f && p.z< -13.6f) place="House  /  Kitchen";
+        if(p.x>=27.4f && p.x<45.5f && p.z> -27.5f && p.z< -13.25f) place="House  /  East garden";
+        return place;
+    }
+}

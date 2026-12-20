@@ -1,0 +1,89 @@
+# Unity development
+
+Open `Game/` in Unity **6000.7.0f1**, load [Oploo.unity](Assets/Scenes/Oploo.unity) and press Play. The scene and meshes are checked in. Only run [survey generation](../Survey/README.md) when rebuilding the world, because it replaces the generated scene.
+
+## Where to make changes
+
+The runtime lives in [Assets/Oploo](Assets/Oploo). Several classes use partial declarations. Search for the method or type across folders before moving a responsibility.
+
+| Area | Entry points |
+| --- | --- |
+| [Gameplay](Assets/Oploo/Gameplay) | `NightWatch` runs the simulation. `Gear` and `Gunplay` define weapons. `SaveData` stores local stats. |
+| [Player](Assets/Oploo/Player) | `VillageWalk` handles movement. `NightWatchPlayer` connects the simulation to the HUD. `OplooBindings` maps input. |
+| [UI](Assets/Oploo/UI) | `OplooMenus`, `MenuNavigation` and `PlayerOptions` handle menus. `NightOverlay` draws the HUD. `VillageMap` draws the map. |
+| [Multiplayer](Assets/Oploo/Multiplayer) | `OplooParty` manages rooms. `PartyMatch` handles the match and scoreboard. `SquadSync` handles synchronization. |
+| [Presentation](Assets/Oploo/Presentation) | `WatchView` connects animation, audio and effects. `SupplyView` draws interaction prompts. |
+| [World](Assets/Oploo/World) | Village layout, lighting, weather, doors and landmarks. |
+| [Diagnostics](Assets/Oploo/Diagnostics) | Multiplayer tests, fuzzing, timing, audio and world checks. |
+| [Editor](Assets/Oploo/Editor) | Scene generation, asset import and Windows builds. |
+
+Keep each Unity asset with its matching `.meta` file. Folder moves preserve scene references when the GUID stays the same.
+
+## Match simulation
+
+[NightWatch.cs](Assets/Oploo/Gameplay/NightWatch.cs) sets enemy health, squad totals and wave timing. Enemy health rises from 150 in round one to 950 in round nine, then grows by 10% per round. Round 20 has 60 enemies solo and 240 with four players. Only 24 can be active at once. More players increase the wave size, with a smaller increase per additional guest beyond four in later rounds.
+
+[Gear.cs](Assets/Oploo/Gameplay/Gear.cs) holds the weapon catalogue, including magazine sizes, fire intervals, damage falloff and aim sensitivity. [Gunplay.cs](Assets/Oploo/Gameplay/Gunplay.cs) handles firing. [Rewards.cs](Assets/Oploo/Gameplay/Rewards.cs) covers health recovery and pickups. Check the [player guide](../Survival-guide.md) when changing prices, perks, controls or ammunition rules.
+
+## Build the Windows player
+
+Close the editor for this project. Run the following in PowerShell from the repository root. Adjust the editor location if necessary. Leave `OPLOO_BUILD_DIR` unset so every build updates the single player in `Build/Windows`.
+
+```powershell
+$unity = 'C:\Program Files\Unity\Hub\Editor\6000.7.0f1\Editor\Unity.exe'
+New-Item -ItemType Directory -Force Build | Out-Null
+$build = Start-Process $unity -Wait -PassThru -WindowStyle Hidden -ArgumentList "-batchmode -nographics -quit -projectPath `"$PWD\Game`" -executeMethod OplooBuild.Build -logFile `"$PWD\Build\build.log`""
+if ($build.ExitCode) { throw 'Check Build/build.log' }
+```
+
+## Run the checks
+
+Use the same PowerShell session. Keep graphics enabled to capture screenshots. Running from the repository root puts them in `Build/Captures`.
+
+```powershell
+$player = "$PWD\Build\Windows\Call of Oploo Zombies.exe"
+foreach ($test in 'Test','SurvivalTest') {
+    $run = Start-Process $player -WorkingDirectory $PWD -Wait -PassThru -WindowStyle Hidden -ArgumentList "-batchmode -oploo$test -logFile `"$PWD\Build\$test.log`""
+    if ($run.ExitCode) { throw "Check Build/$test.log" }
+}
+python tools/audit_cadence.py
+```
+
+| Check | What to verify |
+| --- | --- |
+| `-oplooTest` | `OPLOO smoke passed=True` covers movement, doors, map zones, mill stairs and lighting. Open [the preview](../Oploo-preview.html) locally to inspect landmarks. |
+| `-oplooSurvivalTest` | Look for `Survival passed=True`. Inspect `Nightfall.png`, `Singleplayer.png`, `MenuCompact.png`, `MenuWide.png`, `RoundStart.png`, `LiveWater.png` and `Stats.png`. |
+| [Cadence model](../tools/audit_cadence.py) | Compare automatic fire rates at 30, 45, 60 and 144 FPS. This is a separate model of the firing loop. |
+
+### Two-player LAN test
+
+Start the player with `-batchmode -oplooSquadTest 0 2 -oplooSquadCapture` and its own `-logFile`. When the host log prints **Host invite**, start a second instance with `-batchmode -oplooSquadTest 1 2 ROOM_CODE -oplooSquadCapture` and a different log file. Replace `ROOM_CODE` with the full invitation. Keep the code private.
+
+Both logs should report `Squad test` with `passed=True`. Check the guest log for `restored=True` after rejoining. This exercises LAN play on the local network. The online service needs a separate test.
+
+## Package for distribution
+
+Run `python package_windows.py` to create `Build/Call of Oploo Zombies.zip` from the Windows player. The packager includes the runtime, player notes, survival guide and font license. It checks the archive before replacing the previous ZIP. See [installer and update instructions](../tools/installer/README.md) for signing, release versions and upgrade tests.
+
+## Performance checks
+
+Add `-oplooCombatPerf` to the survival test to sample 360 offscreen 1440p frames after 60 warm-up frames. This stationary House check includes the HUD, enemies and one simulation tick per frame. It excludes screen presentation and is a short rendering check only.
+
+The combat performance sample starts on round ten. Footsteps follow distance travelled, and the nearest active villager emits positional groans. Listen for changes in direction while turning between the two doors in House.
+
+The optional benchmark takes the player through House and the garden, along Grotestraat and past the community hall to the church. It uses an uncapped 2560 × 1440 offscreen camera in the Windows player. It excludes screen presentation, HUD, multiplayer and enemies. The default player limit is 144 FPS. Players can change this in Settings → Display.
+
+```powershell
+Start-Process ".\Build\Windows\Call of Oploo Zombies.exe" -Wait -WindowStyle Hidden -ArgumentList "-batchmode -oplooBenchmark -logFile $pwd\benchmark.log"
+Select-String 'OPLOO' benchmark.log
+```
+
+Each of three 90-second runs follows a five-second warmup. The test verifies render counts, scale, changed pixels and route accuracy. The 1% low is the reciprocal of the mean duration of the slowest 1% of frames. Add `-oplooQuick` for one ten-second accelerated route check. Use the full test when comparing performance.
+
+## Project history
+
+These documents record earlier decisions and test results. Their gameplay values and task lists describe the project at the time of writing.
+
+- [Village design and playtests](../docs/history/Oploo-plan.md)
+- [Realism plan and implementation notes](../docs/history/Oploo-realism-plan.md)
+- [Shooting mechanics audit](../docs/history/Shooter-mechanics-audit.md)

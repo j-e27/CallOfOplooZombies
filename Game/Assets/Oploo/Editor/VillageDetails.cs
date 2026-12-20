@@ -464,7 +464,7 @@ public static partial class OplooBuild
             {"Slate","464550"},{"Brass","d4bb7d"},{"Bronze","906747"},{"Rose","ac745f"},{"Graphite","363335"},{"Pane","526271"},{"Linen","928c7e"},{"Ink","1e2025"},{"Gold","e8c67d"},{"Ivory","eee9d9"},{"Board","d6d3bd"},{"MillBase","815344"},{"MillGreen","225539"},{"MillRoof","4a4941"},
             {"MillRed","9b3429"},{"SlateTrim","303237"},{"Copper","40434c"},{"Limestone","d4c4a4"},
             {"Amber","ffbd55"},{"Rug","ad4937"},{"Couch","245360"},{"Fabric","46828a"},
-            {"Render","f4e3bf"},{"Oak","bd8451"},{"WindowGlass","86aec1"},
+            {"House","9d6957"},{"Render","f4e3bf"},{"Oak","bd8451"},{"WindowGlass","86aec1"},
             {"Frame","f6edd6"},{"Glass","385667"},{"Door","214544"},{"Plinth","634b45"},{"Sill","b69c81"},
             {"Leaf","97e97b"},{"Hedge","78cf7e"},{"Timber","684736"},{"Pavers","a07b69"},{"Footway","aea79b"},
             {"Parking","827978"},{"Cycle","b45243"},{"Asphalt","63666c"},{"Kerb","ded7c3"},{"Drive","afa495"},

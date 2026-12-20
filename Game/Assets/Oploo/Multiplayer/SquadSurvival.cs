@@ -1,0 +1,379 @@
+using System.Collections.Generic;
+using UnityEngine;
+using Unity.Netcode;
+
+public sealed partial class NightWatch
+{
+    List<OplooParty.Member> squad;
+    internal bool Down {get;private set;}
+    internal bool Out {get;private set;}
+    internal float Bleed {get;private set;}
+    internal int Downs {get;private set;}
+    const float RescueWindow=30;
+    (Gear gun,bool packed,Mod mod,int ammo,int stock) savedBeforeDown;
+    void FallInSquad()
+    {
+        Down=true;Downs++;Bleed=RescueWindow;
+        savedBeforeDown=HeldGun;
+        HeldGun=(Catalogue[0],false,Mod.None,12,24);
+        if(Cooking){Cooking=false;frag.velocity=Vector3.zero;}
+        MeleeTime=Reload=Cooldown=0;
+        ChangeWeapon();
+        Kick=Vector2.zero;
+    }
+    void ReturnSquad()
+    {
+        if(squad==null) return;
+        foreach(var p in squad)
+        {
+            var s=p.survivor;
+            if(!s.Out) continue;
+            p.position=p.spawn;
+            p.respawns++;p.buttons=0;
+            s.lastPlayer=p.spawn;
+            s.Down=s.Out=false;
+            s.Health=s.MaxHealth;
+            s.Hurt=3;
+            s.ChangeWeapon();
+        }
+    }
+    internal void ResumeSeat(OplooParty.Member p,int wave)
+    {
+        // A disconnected survivor cannot leave a cooked grenade in suspended animation.
+        Cooking=frag.active=lure.active=false;
+        if(Out && wave>Round)
+        {
+            p.position=p.spawn;p.respawns++;
+            lastPlayer=p.position;
+            Out=Down=false;Health=MaxHealth;Hurt=3;
+            ChangeWeapon();
+        }
+    }
+    internal NightWatch Partner()=>new NightWatch(paths);
+    internal void Team(List<OplooParty.Member> members)
+    {
+        squad=members;
+        Players=members.Count;
+    }
+    Vector3 LivingPosition(Vector3 fallback)
+    {
+        if(squad!=null) foreach(var m in squad) if(!m.survivor.Down) return m.position;
+        return fallback;
+    }
+    NightWatch Victim(Walker walker,Vector3 lead,ref Vector3 target)
+    {
+        if(squad==null) return this;
+        target=lead;
+        NightWatch chosen=this;
+        float best=float.MaxValue;
+        foreach(var m in squad)
+        {
+            if(m.survivor.Down) continue;
+            var point=m.position;
+            if(point.y<.3f || !(MillOpen && point.z< -40 || ChurchOpen && point.z>20)) point.y=.08f;
+            float d=(walker.position-point).sqrMagnitude;
+            if(d>=best || (m.position-lead).sqrMagnitude>.04f && (d>196 || !paths.CanPass(walker.position,point))) continue;
+            best=d;target=point;chosen=m.survivor;
+        }
+        return chosen;
+    }
+    internal void ReviveTick(float dt)
+    {
+        int alive=0;
+        foreach(var p in squad)
+        {
+            var s=p.survivor;
+            if(!s.Down){alive++;continue;}
+            if(s.Out) continue;
+            s.Bleed=Mathf.Max(0,s.Bleed-dt);
+            if(s.Bleed<=0)
+            {
+                p.revive=0;
+                s.Out=true;
+                s.HeldGun=s.savedBeforeDown;
+                if(s.Tombstone)
+                {
+                    s.DropGear();
+                    s.RespawnPending=false;s.Health=0;
+                }
+                else
+                {
+                    s.LosePerks();s.ResetGear();s.Revives=0;
+                    s.Ammo=s.Capacity;s.Reserve=4*s.Capacity;
+                }
+                s.Reload=0;
+                continue;
+            }
+            OplooParty.Member helper=null;
+            foreach(var q in squad)
+            {
+                if(q.survivor.Down || (q.buttons&64)==0 || (q.position-p.position).sqrMagnitude>4 ||
+                    Physics.Linecast(q.position+Vector3.up,p.position+Vector3.up,1)) continue;
+                helper=q;break;
+            }
+            if(helper==null){p.revive=0;continue;}
+            p.revive+=dt*(helper.survivor.Ward?1:.4f);
+            if(p.revive<1) continue;
+            p.revive=0;helper.revives++;
+            s.HeldGun=s.savedBeforeDown;
+            s.Bleed=s.Reload=s.Cooldown=0;
+            s.ChangeWeapon();
+            if(s.Ammo==0 && s.Reserve>0) s.BeginReload();
+            s.Down=false;s.Health=s.MaxHealth;s.Hurt=2;alive++;
+        }
+        if(alive==0) State=Phase.Lost;
+    }
+    void Knife(Vector3 aim)
+    {
+        if(!Down && MeleeTime<=0 && ReadyIn<=0)
+        {
+            MeleeTime=.52f;
+            Walker nearest=null;
+            float best=1.85f;
+            var from=lastPlayer+Vector3.up*(EyeHeight-.24f);
+            foreach(var e in active)
+            {
+                var delta=e.position+Vector3.up*(e.crawler?.45f:1.25f)-from;
+                float distance=delta.magnitude;
+                if(e.age<.5f || distance>=best || Vector3.Dot(delta,aim)<.65f*distance ||
+                    Physics.Linecast(from,from+delta,1,QueryTriggerInteraction.Ignore)) continue;
+                nearest=e;
+                best=distance;
+            }
+            if(nearest!=null) ResolveHit(nearest,false,true,best,MeleeDamage);
+        }
+    }
+    internal int DefenceAt(Vector3 p)
+    {
+        if(!Drained && Vector3.Distance(p,NightWatch.Pump)<2.35f) return 0;
+        if(Vector3.Distance(p,NightWatch.Rope)<1.9f) return 1;
+        if(!HatchOpen && Vector3.Distance(p,NightWatch.Hatch)<2.5f) return 2;
+        if(HatchOpen && !MealPerk && p.z> -61 &&
+            Vector3.Distance(p+Vector3.up*1.5f,NightWatch.Meal)<2.25f) return 3;
+        if(ChurchOpen && Vector3.Distance(p,NightWatch.TombMachine)<2.3f) return 5;
+        if(Vector3.Distance(p,NightWatch.DropExit)<1.5f) return 4;
+        return -1;
+    }
+    internal NightWatch RollOwner
+    {
+        get
+        {
+            if(squad!=null) foreach(var mate in squad)
+                if(mate.survivor.OfferTime>0) return mate.survivor;
+            return this;
+        }
+    }
+    bool otherRoll;
+    bool BoxBusy=>otherRoll || RollOwner!=this;
+    void CopyWorld(NightWatch from)
+    {
+        ActiveBox=from.ActiveBox;rolls=from.rolls;moveAfter=from.moveAfter;
+        StreetOpen=from.StreetOpen;ChurchOpen=from.ChurchOpen;MillOpen=from.MillOpen;
+        ShortcutOpen=from.ShortcutOpen;Powered=from.Powered;Drained=from.Drained;HatchOpen=from.HatchOpen;
+        System.Array.Copy(from.boards,boards,2);System.Array.Copy(from.fitted,fitted,fitted.Length);
+    }
+    internal void GuestStep(OplooParty.Member member,float dt)
+    {
+        var s=member.survivor;
+        if(s.Out) member.buttons=0;
+        s.Hurt=Mathf.Max(0,s.Hurt-dt);
+        s.GrabTime=Mathf.Max(0,s.GrabTime-dt);
+        s.Recover(dt);
+        s.CopyWorld(this);
+        s.TickSites(dt);
+        ActiveBox=s.ActiveBox;rolls=s.rolls;moveAfter=s.moveAfter;
+        s.Timers(dt);
+        s.MeleeTime=Mathf.Max(0,s.MeleeTime-dt);
+        s.Hit=Mathf.Max(0,s.Hit-dt);
+        s.Instant=Instant;s.Double=Double;
+        if(s.Round<Round) s.Frags=Mathf.Min(4,s.Frags+2);
+        s.Round=Round;
+        s.BellTime=BellTime;s.BellCooldown=BellCooldown;
+        s.active.Clear();s.active.AddRange(active);
+        s.fallen.Clear();
+        var pos=member.position;
+        var dir=Quaternion.Euler(member.pitch,member.yaw,0)*Vector3.forward;
+        int keys=member.buttons;
+        s.moving=(pos-s.lastPlayer).sqrMagnitude>.0001f;
+        s.lastPlayer=pos;
+        s.EyeHeight=s.Down?.56f:(keys&128)!=0?.92f:1.52f;
+        s.StanceSpread=(keys&8192)!=0?1.75f:(keys&128)!=0?.72f:1;
+        if(!s.Down)
+        {
+            s.TickRecovery(dt,pos);
+            if((keys&16384)!=0) s.LowerWeapon(.095f+s.AimTime*.25f);
+            s.EquipmentInput((keys&1024)!=0,(keys&2048)!=0,(keys&4096)!=0,pos,s.Recoiled(dir));
+        }
+        else keys&=1|2|16|32;
+        s.TickEquipment(dt);
+        if(s.Down) keys&=1|2|16|32;
+        s.aimHold=Mathf.MoveTowards(s.aimHold,(keys&32)!=0?1:0,dt/s.AimTime);
+        if((keys&8)!=0) s.Swap();
+        if((keys&4)!=0) foreach(var mate in squad)
+            if(mate.survivor.Down && !mate.survivor.Out && (mate.position-pos).sqrMagnitude<4) keys&=~4;
+        if((keys&4)!=0)
+        {
+            int action=s.DefenceAt(pos);
+            if(action>=0)
+            {
+                if(action!=4) s.ActivateDefence(action);
+                BellTime=s.BellTime;BellCooldown=s.BellCooldown;
+            }
+            else s.Use(s.Nearby(pos,dir),pos,dir);
+            CopyWorld(s);
+        }
+        if((keys&256)!=0)
+        {
+            int window=s.RepairTarget(pos,dir);
+            if(window>=0) s.Mend(window);else s.Use(s.Nearby(pos,dir),pos,dir,true);
+            CopyWorld(s);
+        }
+        bool shot=(keys&1)!=0;
+        if(!s.Out) s.ReloadTick(dt,(keys&2)!=0,shot);
+        if((keys&512)!=0) s.Knife(dir);
+        if(!s.Out) s.Trigger(pos+Vector3.up*s.EyeHeight,dir,shot,(keys&16)!=0);
+        active.Clear();active.AddRange(s.active);
+        fallen.AddRange(s.fallen);
+        if(s.pickups.Count>0){pickups.AddRange(s.pickups);s.pickups.Clear();}
+        member.buttons&=~OplooParty.Edges;
+    }
+
+    // One bounded, unreliable snapshot per recipient. Player and enemy positions
+    // are centimetres relative to the village origin.
+    static void Put(FastBufferWriter w,Vector3 v)
+    {
+        w.WriteValueSafe((short)Mathf.RoundToInt(v.x*100));
+        w.WriteValueSafe((short)Mathf.RoundToInt(v.y*100));
+        w.WriteValueSafe((short)Mathf.RoundToInt(v.z*100));
+    }
+    static Vector3 Get(FastBufferReader r)
+    {
+        r.ReadValueSafe(out short x);r.ReadValueSafe(out short y);r.ReadValueSafe(out short z);
+        return new Vector3(x,y,z)*.01f;
+    }
+    internal void Frame(FastBufferWriter w,NightWatch self)
+    {
+        w.WriteValueSafe(Round);w.WriteValueSafe((byte)State);w.WriteValueSafe(Timer);w.WriteValueSafe(pending);
+        w.WriteValueSafe((byte)((StreetOpen?1:0)|(MillOpen?2:0)|(ChurchOpen?4:0)|(Powered?8:0)|(ShortcutOpen?16:0)|(Drained?32:0)|(HatchOpen?64:0)));
+        foreach(int b in boards) w.WriteValueSafe((byte)b);
+        foreach(int b in fitted) w.WriteValueSafe((byte)b);
+        w.WriteValueSafe(Instant);w.WriteValueSafe(Double);
+        w.WriteValueSafe(BellTime);w.WriteValueSafe(BellCooldown);w.WriteValueSafe(self.MealPerk);
+        var owner=RollOwner;
+        w.WriteValueSafe((byte)ActiveBox);w.WriteValueSafe((byte)owner.Box);
+        w.WriteValueSafe(owner.OfferTime>0 && owner!=self);
+        w.WriteValueSafe(owner.OfferTime);
+        w.WriteValueSafe((byte)(owner.Offer==null?255:System.Array.IndexOf(Catalogue,owner.Offer)));
+        w.WriteValueSafe(self.MeleeTime);
+        w.WriteValueSafe(self.Tombstone);w.WriteValueSafe(self.RecoveryTime);Put(w,self.Grave);
+        w.WriteValueSafe((byte)self.Frags);w.WriteValueSafe((byte)self.Lures);w.WriteValueSafe(self.Cooking);
+        w.WriteValueSafe(self.frag.fuse);
+        int drops=Mathf.Min(8,pickups.Count);
+        w.WriteValueSafe((byte)drops);
+        for(int i=0;i<drops;i++)
+        {
+            var item=pickups[i];Put(w,item.point);w.WriteValueSafe((byte)item.kind);
+            w.WriteValueSafe((byte)(item.life*8));
+        }
+        w.WriteValueSafe(self.Ammo);w.WriteValueSafe(self.Reserve);w.WriteValueSafe(self.Reload);w.WriteValueSafe(self.ReloadDuration);
+        w.WriteValueSafe(self.Hit);w.WriteValueSafe(self.Hurt);w.WriteValueSafe(self.Kick);w.WriteValueSafe(self.GrabTime);
+        w.WriteValueSafe(self.CurrentSpread);
+        w.WriteValueSafe((byte)self.GunIndex);w.WriteValueSafe(self.Packed);w.WriteValueSafe((byte)self.Fitted);
+        w.WriteValueSafe(self.MaxHealth);w.WriteValueSafe(self.Revives);
+        foreach(bool owned in self.perks) w.WriteValueSafe(owned);
+        w.WriteValueSafe((byte)squad.Count);
+        foreach(var p in squad)
+        {
+            var s=p.survivor;
+            w.WriteValueSafe((byte)p.slot);Put(w,p.position);w.WriteValueSafe((short)(p.yaw%360*80));
+            w.WriteValueSafe((short)s.Health);w.WriteValueSafe(s.Points);w.WriteValueSafe(s.Cleared);
+            w.WriteValueSafe(s.Shots);w.WriteValueSafe((byte)(p.revive*100));
+            w.WriteValueSafe((ushort)(s.Bleed*100));w.WriteValueSafe(s.Out);w.WriteValueSafe((ushort)p.respawns);
+        }
+        w.WriteValueSafe((byte)active.Count);
+        foreach(var e in active)
+        {
+            w.WriteValueSafe(e.slot);Put(w,e.position);
+            w.WriteValueSafe((short)(Mathf.Atan2(e.heading.x,e.heading.z)*10000));
+            w.WriteValueSafe((byte)((e.runner?1:0)|(e.crawler?2:0)|((int)e.attack<<2)));
+            w.WriteValueSafe((byte)(e.swing*100));w.WriteValueSafe((byte)Mathf.Min(255,e.age*100));
+            w.WriteValueSafe((short)(e.gateLift*100));w.WriteValueSafe((byte)(e.vault*100));
+            w.WriteValueSafe(e.travel);w.WriteValueSafe((byte)(e.gait*100));
+        }
+    }
+    readonly List<Walker> incoming=new(ActiveCap);
+    internal float sharedCone;
+    internal void ReceiveFrame(FastBufferReader r,OplooParty party)
+    {
+        r.ReadValueSafe(out int wave);Round=wave;r.ReadValueSafe(out byte phase);State=(Phase)phase;
+        r.ReadValueSafe(out float time);Timer=time;r.ReadValueSafe(out pending);
+        r.ReadValueSafe(out byte gates);
+        StreetOpen=(gates&1)!=0;MillOpen=(gates&2)!=0;ChurchOpen=(gates&4)!=0;Powered=(gates&8)!=0;
+        ShortcutOpen=(gates&16)!=0;Drained=(gates&32)!=0;HatchOpen=(gates&64)!=0;
+        for(int i=0;i<boards.Length;i++){r.ReadValueSafe(out byte v);boards[i]=v;}
+        for(int i=0;i<fitted.Length;i++){r.ReadValueSafe(out byte v);fitted[i]=v;}
+        r.ReadValueSafe(out float insta);Instant=insta;r.ReadValueSafe(out float dbl);Double=dbl;
+        r.ReadValueSafe(out BellTime);r.ReadValueSafe(out BellCooldown);r.ReadValueSafe(out MealPerk);
+        r.ReadValueSafe(out byte box);ActiveBox=(Site)box;r.ReadValueSafe(out byte offerBox);Box=(Site)offerBox;r.ReadValueSafe(out otherRoll);
+        r.ReadValueSafe(out float durationLeft);OfferTime=durationLeft;
+        r.ReadValueSafe(out byte offer);Offer=offer==255?null:Catalogue[offer];
+        r.ReadValueSafe(out float knife);MeleeTime=knife;
+        r.ReadValueSafe(out bool tomb);Tombstone=tomb;r.ReadValueSafe(out float recover);RecoveryTime=recover;Grave=Get(r);
+        r.ReadValueSafe(out byte frags);Frags=frags;r.ReadValueSafe(out byte lures);Lures=lures;
+        r.ReadValueSafe(out bool cooking);Cooking=cooking;r.ReadValueSafe(out frag.fuse);
+        r.ReadValueSafe(out byte drops);
+        while(pickups.Count>drops) pickups.RemoveAt(pickups.Count-1);
+        for(int i=0;i<drops;i++)
+        {
+            if(i==pickups.Count) pickups.Add(new Pickup());
+            var item=pickups[i];item.point=Get(r);
+            r.ReadValueSafe(out byte prize);item.kind=(Prize)prize;
+            r.ReadValueSafe(out byte life);item.life=life/8f;
+        }
+        r.ReadValueSafe(out int ammo);Ammo=ammo;r.ReadValueSafe(out int reserve);Reserve=reserve;
+        r.ReadValueSafe(out float reload);Reload=reload;r.ReadValueSafe(out float duration);ReloadDuration=duration;
+        r.ReadValueSafe(out float hit);Hit=hit;r.ReadValueSafe(out float hurt);Hurt=hurt;
+        r.ReadValueSafe(out Vector2 kick);Kick=kick;r.ReadValueSafe(out float grab);GrabTime=grab;
+        r.ReadValueSafe(out sharedCone);
+        r.ReadValueSafe(out byte gun);Current=Catalogue[gun];r.ReadValueSafe(out bool pack);Packed=pack;
+        r.ReadValueSafe(out byte mod);Fitted=(Mod)mod;r.ReadValueSafe(out int max);MaxHealth=max;
+        r.ReadValueSafe(out int charges);Revives=charges;
+        for(int i=0;i<perks.Length;i++) r.ReadValueSafe(out perks[i]);
+        r.ReadValueSafe(out byte count);
+        for(int i=0;i<count;i++)
+        {
+            r.ReadValueSafe(out byte slot);var pos=Get(r);r.ReadValueSafe(out short angle);
+            r.ReadValueSafe(out short hp);r.ReadValueSafe(out int score);r.ReadValueSafe(out int kills);
+            r.ReadValueSafe(out int shots);r.ReadValueSafe(out byte revive);
+            r.ReadValueSafe(out ushort bleed);r.ReadValueSafe(out bool spectator);r.ReadValueSafe(out ushort respawns);
+            foreach(var p in party.people)
+            {
+                if(p.slot!=slot) continue;
+                p.position=pos;p.yaw=angle/80f;p.health=hp;p.down=hp<=0;p.score=score;p.kills=kills;p.shots=shots;p.revive=revive*.01f;
+                p.outOfPlay=spectator;p.bleed=bleed*.01f;p.respawns=respawns;
+                if(p==party.Local){Out=spectator;Bleed=p.bleed;Health=hp;Down=p.down;Points=score;Cleared=kills;Shots=shots;}
+            }
+        }
+        incoming.Clear();
+        r.ReadValueSafe(out byte n);
+        for(int i=0;i<n;i++)
+        {
+            r.ReadValueSafe(out int id);
+            Walker e=null;
+            foreach(var old in active) if(old.slot==id){e=old;break;}
+            e??=new Walker{slot=id,hp=1};
+            incoming.Add(e);e.position=Get(r);r.ReadValueSafe(out short heading);
+            e.heading=new Vector3(Mathf.Sin(heading*.0001f),0,Mathf.Cos(heading*.0001f));
+            r.ReadValueSafe(out byte flags);e.runner=(flags&1)!=0;e.crawler=(flags&2)!=0;e.attack=(Attack)(flags>>2);
+            r.ReadValueSafe(out byte swing);e.swing=swing*.01f;r.ReadValueSafe(out byte age);e.age=age*.01f;
+            r.ReadValueSafe(out short lift);e.gateLift=lift*.01f;r.ReadValueSafe(out byte vault);e.vault=vault*.01f;
+            r.ReadValueSafe(out e.travel);r.ReadValueSafe(out byte gait);e.gait=gait*.01f;
+        }
+        foreach(var old in active) if(!incoming.Contains(old)){old.hp=0;fallen.Add(old);}
+        active.Clear();active.AddRange(incoming);
+    }
+    internal void AgeBodies(float dt)
+    {
+        for(int i=fallen.Count-1;i>=0;i--) if((fallen[i].fall+=dt)>2) fallen.RemoveAt(i);
+    }
+}

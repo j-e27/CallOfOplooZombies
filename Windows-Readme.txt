@@ -1,5 +1,5 @@
 CALL OF OPLOO ZOMBIES
-Oploo quarantine  /  Windows solo prototype
+Oploo quarantine  /  Windows solo, online and LAN multiplayer
 
 Extract the entire ZIP into one folder. Open Call of Oploo Zombies.exe
 and keep its data folder, Mono runtime and DLL files alongside it.
@@ -7,13 +7,34 @@ and keep its data folder, Mono runtime and DLL files alongside it.
 The game starts in borderless fullscreen. Press F11 to use a resizable
 window, then drag its edges or maximize it. F11 restores fullscreen.
 
-Enter starts endless first-person rounds in House and its garden.
-Tap for M1911 Classic, Remington 870 and AK-74 Rifle. Hold for MP5 Tactical or RPD Light Machine. A hit earns
+Private multiplayer supports two to eight players including the host. Use the same build on every PC. Press P or click MULTIPLAYER in the main menu.
+
+The host checks your game version before you enter the room. When the host has a newer version, select Update Now to close the game and let the Windows launcher download and verify the matching release. Setup reopens the game with the room code filled in. Select Join With Code again. The host should wait to start the match. The invitation is remembered for 15 minutes.
+
+If the host is behind, ask them to update and create a new room. If the launcher offers a version newer than the room, both of you should install the latest release. Older clients without version checking must update through the launcher first. Portable copies without the launcher need the Windows installer.
+
+Online is selected by default. It uses anonymous sign-in and a relay connection. Friends can play from different networks without entering IP addresses or changing router settings. Choose a name and select Host Room. Click the room code to copy it. Guests paste the entire code with Ctrl + V, choose Join With Code and press Ready. The host chooses the starting round and starts once everyone is ready.
+
+Hold Tab to see points, kills, headshots, downs, revives and each guest's round-trip time to the host. Player colours match the helmets and name labels. Esc opens the match menu. The match continues while you adjust settings or confirm leaving. The host leaving ends the session. New players can join only before the match starts.
+
+If a guest loses connection, open MULTIPLAYER and choose REJOIN LAST MATCH within two minutes. Keep the game open and use the same PC. The host must still be playing. Your slot, weapons, score and health state are held while the match continues. Thrown and cooked equipment clears on disconnect. Quitting the application or joining another room discards the return ticket.
+
+The Multiplayer menu shows your lifetime kills, headshots, revives and highest round on this PC. These totals use the local save and are tracked separately from solo runs. Reset stats asks before clearing both modes.
+
+Larger squads get shorter gaps between spawns. When you split up, zombies can enter near different teammates across the village. Later waves taper the extra zombie count for players five through eight. The village still supports up to 24 active zombies at once.
+
+When downed you have 30 seconds to crawl to safety and fire a temporary pistol. Hold the interact key (F by default) within two metres of a teammate to revive them before the timer expires. A revive restores their loadout. If you bleed out, press Fire to switch between surviving teammates. You return at the start of the next round with a starter pistol. Tombstone gives you a chance to recover your gear. The whole team loses if everyone is down.
+
+For local play, everyone must switch from Online to Local Network before hosting or joining. Use a trusted network. Online and LAN codes are not interchangeable. The LAN code contains the host's local IPv4 address and an invitation token. Keep it private. On a PC with multiple adapters, use the host's reachable LAN address before the hyphen. The game listens on UDP port 28964. LAN rooms do not require a Unity account.
+
+Select Singleplayer, then Start Match, Custom Match or Explore Oploo.
+Press Enter twice from the main menu to start an endless run in House and its garden.
+Tap for M1911 Classic or Remington 870. Hold for AK-74, MP5 Tactical or RPD Light Machine. A hit earns
 10 points, with a bonus for clearing a zombie. Manage your ammo and your points:
-nothing is refilled between rounds. Bullets come only from wall-buy ammo and
-Max Ammo drops. The starter gets 12/48. Reloading takes 1.35 seconds and starts
-automatically when empty; the RPD Light Machine carries a 100-round belt and
-takes 4.8 seconds. An empty gun with an empty reserve stays empty.
+gun ammo carries over between rounds. Bullets come only from wall-buy ammo and
+Max Ammo drops. The starter gets 12/48. The starter reloads in 1.25 seconds with rounds
+left or 1.65 seconds when empty. The RPD carries a 100-round belt and takes
+4.8 or 5.5 seconds. Empty weapons automatically reload from reserve. An empty gun with an empty reserve stays empty.
 Move out of reach when a zombie draws back for a swipe.
 From round 2, watch the garden hurdle and open kitchen window.
 Runners join the walkers in round 3 and become more common each round.
@@ -23,23 +44,24 @@ seconds after the last kill and waits two seconds before its first
 arrival. All actions remain available.
 The tally blinks three times. Night returns over the first three
 seconds of the next round.
-The skull on the pause screen counts kills this run. The Stats button opens the
-records page: highest round, best score, total kills, headshots, runs, favourite
+The pause screen shows kills and points. Stats shows your
+highest round, best score, total kills, headshots, runs, favourite
 weapon and play time.
 After 2.4 seconds without damage, health refills at 100 a second.
-The health bar fades after recovery. New arrivals can appear inside
+The health bar hides when full. New arrivals can appear inside
 the living room from round four.
 
 Grotestraat is 110 metres shorter in survival. Follow warning lights
 and fencing toward the church or the sandbags at the flooded mill.
 Free exploration retains the original distances.
 
-Use F to buy perks for the rest of the run.
-Oploo Oranje    House garden wall  2,000    Sprint 20% faster
-Molen Mout      Inside windmill    3,000    Halve reload time
-Matthias Mint   Inside the church   1,100    Start healing after 1.2 seconds
+Use F to buy perks. Quick Revive clears perks when used.
+Oploo Oranje    House garden wall  2,000    Sprint 10% faster for twice as long
+Mule Kick       Inside windmill    4,000    Carry a third gun
+Tombstone Soda  East graveyard     2,000    Recover gear within 90 seconds
+Matthias Mint   Inside the church   2,000    Shock nearby zombies on reload
 Double Tap II   Garage by gate     2,000    Double bullet damage, a third faster fire
-Deadshot        Churchyard fence   1,500    Double headshot damage
+Deadshot        Churchyard fence   1,500    Tighter hip fire, less recoil, steady sniper
 
 Zombies follow the Black Ops II curve: 150 health on round one and
 +100 a round to 950 on round nine, then 10% more each round. At most
@@ -49,14 +71,23 @@ with range: headshots multiply it by class and shotguns get no
 headshot bonus.
 
 Collect glowing drops within 26.5 seconds. Insta-Kill lasts 30 seconds,
-Double Points lasts 30 seconds, Max Ammo refills both slots and Nuke
+Double Points lasts 30 seconds, Max Ammo refills all slots and Nuke
 clears active zombies for 400 points.
 
-Face a nearby station and use F (Settings > Survival > Interact).
+Face a nearby station and use F (Settings > Combat > Interact).
 Hold B at the front door or garden gate to keep fitting boards, one every half
 second, for +10 each.
 Press F at either exit to open both ends of the street loop for 750.
-Opening the street removes the barricades for the rest of the run.
+Opening the street removes only the two exit barricades. Hold B at windows
+in the house, garden hedge, church, mill and Kom Thai. Carpenter restores boards.
+Repair income is capped each round. Open the Kom Thai hatch, then press F by
+the bowl on the right ledge to buy Kip Saté Speciaal for 1000 points. The meal
+halves reload time. Find the white tent across the road southeast of the mill.
+Turn on mill power to start the two spinning rides. Shoot the four boards
+under NOODUITGANG to open the marquee side exit for you and the zombies.
+Try the shooting gallery targets or the bottles on the bar.
+Use F at the church bell, gallery escape, Kom Thai hatch or powered drain pump.
+Avoid blue arcs after powering the mill. See Survival-guide.md for routes.
 The red cabinet on Grotestraat, against the House facade, is
 Juggernog: 2500 points for 250 health once the street is open.
 Press F at a glowing wall silhouette for MP5 Tactical in House (1000),
@@ -66,7 +97,7 @@ copy pays full price. Wall ammo and Max Ammo are the only sources of bullets.
 The random box now carries eleven guns, including a service pistol, a
 .44 revolver, a second SMG, two more rifles, an automatic shotgun and a
 bolt-action sniper (x8 on a headshot).
-Press Q or scroll to swap. Once both slots are full, a new weapon replaces
+Press Q or scroll to swap. Once all slots are full, a new weapon replaces
 the selected one. Follow the blue sky beam or the ? on the map.
 Look up to 85 degrees to spot the beam. The weapon box starts by
 the north garden hedge and moves after 3 to 5 rolls
@@ -78,21 +109,29 @@ Press F at the striped gate to unlock De Korenbloem for 1,000 points.
 Follow the amber lamps and enter the green doorway at ground level.
 Press F inside to restore power. Power starts the Pack-a-Punch
 machine on the mill floor: 5000 points upgrades the weapon in hand
-and 2000 re-packs an attachment.
+and 2000 fits the next attachment shown in the prompt. Each gun keeps
+its own attachment when you switch slots. See Survival-guide.md for effects.
 The north gate on Grotestraat costs 1,500 points. Press F to open it.
 Follow the road to Sint Matthias. Zombies can follow you up the
 gallery stairs. Pass left of the altar to reach the rear gate.
 Press F for the 750-point shortcut into the graveyard, or walk around
 to either free opening in the north and south fences.
-With power on, press F at the northeast shrine to buy Sanctuary
-for 500 points. It restores full health once after a lethal hit.
+Press F at the northeast shrine for Quick Revive. Each rescue costs 500
+points, up to three per run. You lose perks and the Mule Kick weapon.
+Tombstone triggers first if owned. Return from the House to the blue cross
+within 90 seconds to retrieve your previous loadout and other perks.
 Retrying resets all gates, power, upgrades, score and bonuses.
 
-V opens free exploration across all six zones. Online co-op is pending.
+V opens free exploration across all six zones. Press P from the main menu for online or LAN multiplayer.
 C opens Custom Match. Use left and right to pick the starting round,
 then Enter to begin. Retry keeps your chosen round.
-K opens Settings. Left and right change tabs. Under Look, drag the
-sensitivity slider or use Up and Down. One value controls both axes.
+K opens Settings. Tab cycles through sections. Use Up and Down to select
+a control and Left or Right to adjust it. Enter activates the selection.
+On a gamepad, navigate with the D-pad, confirm with A and go back with B.
+Use the shoulder buttons to change settings tabs. Gameplay requires a mouse and keyboard.
+Look includes sensitivity, field of view, inverted look and aim and sprint toggles.
+Audio controls master volume, effects, wind and menu sounds. Display includes HUD scale,
+render scale, shadow distance, vertical sync and a frame rate limit.
 ADS smoothly reduces both axes to a percentage of that value.
 M1911 Classic 78%, MP5 Tactical 72%, Remington 870 65%, AK-74 Rifle 55%, RPD Light Machine 62%,
 M9 Service Pistol 78%, .44 Magnum 72%, MP40 Classic 74%, AN-94 Rifle 55%, M16A1 Rifle 52%,
@@ -104,15 +143,20 @@ From pause click Settings. Click an action, then
 press a key or mouse button to save the binding. Esc cancels a change.
 Back returns to pause. Resume continues your current run.
 The list below shows the default controls.
-Tab returns to the main menu and ends the current run.
+In Singleplayer, Tab asks before ending your current run.
 
 WASD        Walk
 Left Shift  Sprint
 Mouse       Look around
 Left click  Fire in survival
+Left Ctrl   Hold to crouch
+Space       Jump
+C           Dive while sprinting
+G           Frag grenade (release before the three-second fuse runs out)
+X           Throw a noise lure
 F           Interact or unlock a door immediately
-B           Hold to repair boards on the locked House exits
-V           Melee in survival. Rebind under Settings > Survival.
+B           Hold to repair windows or locked House exits
+V           Melee in survival. Rebind under Settings > Combat.
             Kills pay 60 points, headshots 100, melee 130, explosive 50.
             Headshots multiply by weapon class; the knife deals 150.
             Double Points doubles payouts.
@@ -122,9 +166,9 @@ M           Open or close the village map and pause survival
 H           Hide or show labels during free exploration
 T           Switch between daylight and dusk in exploration
 R           Reload, retry after defeat, or reset position in free walk
-Esc         Pause or resume in either mode
+Esc         Pause in Singleplayer or exploration. Open the match menu in Multiplayer.
 
-F10         Exit
+F10         Confirm exit
 
 In free exploration you start inside House. Walk ahead to the patio.
 Turn right and follow the garden path to the gate beside the garage.
