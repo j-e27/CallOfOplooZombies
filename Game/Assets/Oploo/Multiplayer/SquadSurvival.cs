@@ -125,7 +125,7 @@ public sealed partial class NightWatch
     }
     void Knife(Vector3 aim)
     {
-        if(!Down && MeleeTime<=0 && ReadyIn<=0)
+        if(!Down && Reload<=0 && MeleeTime<=0 && ReadyIn<=0)
         {
             MeleeTime=.52f;
             Walker nearest=null;

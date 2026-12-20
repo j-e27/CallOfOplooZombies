@@ -330,14 +330,14 @@ public sealed partial class NightWatch
         target.MarkHit(target.PoseOrigin+new Vector3(target.heading.x,0,target.heading.z).normalized*.2f+Vector3.up*(critical?1.55f:1.15f),critical,target.hp<=0);
         if(melee) FleshHit?.Invoke(target.LastHitPoint,false,target.hp<=0,true);
         int award=10;
-        string label="";
+        string label="HIT";
         if(target.hp<=0)
         {
             active.Remove(target);
             Cleared++;
             Drop(target.position);
             award=melee?130:critical?100:60;
-            label=melee?"MELEE":critical?"HEADSHOT":"";
+            label=melee?"MELEE":critical?"HEADSHOT":"KILL";
             if(!melee) RecordKill(Current,critical);
             fallen.Add(target);
         }
@@ -367,7 +367,21 @@ public sealed partial class NightWatch
         spawnTime=2;
         active.Add(new Walker{position=player+Vector3.forward,hp=ZombieHealth(1),age=1});
         Tick(.22f,player,Vector3.forward,true,false,true);
-        ok &= Headshots==0 && Cleared==1 && runWeaponKills.Count==0;
+        ok &= Headshots==0 && Cleared==1 && runWeaponKills.Count==0 && KillLabel=="MELEE";
+        // Reload wins simultaneous inputs. Neither action can interrupt the other.
+        Reset();
+        spawnTime=2;
+        Ammo-=2;
+        Tick(.01f,player,Vector3.forward,false,true,true);
+        ok &= Reload>0 && MeleeTime==0;
+        Tick(.01f,player,Vector3.forward,false,false,true);
+        ok &= Reload>0 && MeleeTime==0;
+        ReloadTick(Reload,false,false);
+        Knife(Vector3.forward);
+        ok &= Ammo==Capacity && MeleeTime>0;
+        Ammo--;
+        ReloadTick(.01f,true,false);
+        ok &= Reload==0 && MeleeTime>0;
         Reset();
         Debug.Log($"Headshot and weapon tally={ok}");
         return ok;
@@ -388,9 +402,9 @@ public sealed partial class NightWatch
         ResolveHit(a,false,false,5,10);
         ResolveHit(b,false,false,5,10);
         bool ok=Awards.Count==2 && Awards[0].Award==10 && Awards[1].Award==10 &&
-            Awards[0].Label=="" && Awards[1].Label=="" &&
+            Awards[0].Label=="HIT" && Awards[1].Label=="HIT" &&
             Mathf.Abs(Awards[0].Time-AwardLife)<.0001f && Mathf.Abs(Awards[1].Time-AwardLife)<.0001f &&
-            Award==10 && Mathf.Abs(AwardTime-AwardLife)<.0001f && KillLabel=="";
+            Award==10 && Mathf.Abs(AwardTime-AwardLife)<.0001f && KillLabel=="HIT";
         bool c1=ok;
         // Two kills in one tick under Double Tap: body +60 and headshot +100 both double.
         Reset();
@@ -403,7 +417,7 @@ public sealed partial class NightWatch
         ResolveHit(a,false,false,5,10);
         ResolveHit(b,true,false,5,10);
         ok &= Awards.Count==2 && Awards[0].Award==120 && Awards[1].Award==200 &&
-            Awards[0].Label=="" && Awards[1].Label=="HEADSHOT" &&
+            Awards[0].Label=="KILL" && Awards[1].Label=="HEADSHOT" &&
             Award==200 && KillLabel=="HEADSHOT" && Points==320;
         bool c2=ok;
         // Lifetimes run on simulation dt: both notes age together, the older one
@@ -420,7 +434,7 @@ public sealed partial class NightWatch
         active.Add(b);
         ResolveHit(b,false,false,5,10);
         for(int i=0;i<3;i++) Tick(.1f,player,Vector3.zero,false);
-        ok &= Awards.Count==1 && Mathf.Abs(Awards[0].Time-.3f)<.001f && Award==10 && Awards[0].Label=="";
+        ok &= Awards.Count==1 && Mathf.Abs(Awards[0].Time-.3f)<.001f && Award==10 && Awards[0].Label=="HIT";
         bool c3b=ok;
         // A fourth step clears the float residue: 0.6f - 4 * 0.1f can land a hair above zero.
         for(int i=0;i<4;i++) Tick(.1f,player,Vector3.zero,false);
@@ -438,8 +452,8 @@ public sealed partial class NightWatch
             active.Add(w);
             ResolveHit(w,false,false,5,10);
         }
-        bool capped=Awards.Count==AwardCap && Award==10 && KillLabel=="";
-        foreach(var note in Awards) capped &= note.Award==10 && note.Label=="";
+        bool capped=Awards.Count==AwardCap && Award==10 && KillLabel=="HIT";
+        foreach(var note in Awards) capped &= note.Award==10 && note.Label=="HIT";
         ok &= capped;
         Reset();
         Debug.Log($"Award feed passed={ok} hits={c1} doubled={c2} aged={c3a} staggered={c3b} expired={c3c} capped={capped} count={Awards.Count}");
