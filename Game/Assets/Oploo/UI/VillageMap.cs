@@ -65,9 +65,17 @@ public sealed class VillageMap : MonoBehaviour
     public void CloseKey(string key)=>shortcut.text=key;
     public bool CloseClicked(Vector2 pos,bool pressed)
     {
-        bool over=RectTransformUtility.RectangleContainsScreenPoint(close.rectTransform,pos,view);
+        bool over=RectTransformUtility.RectangleContainsScreenPoint(close.rectTransform,pos,null);
         close.color=over?new Color(.65f,.24f,.06f):new Color(.18f,.15f,.12f);
         return over && pressed;
+    }
+
+    internal void CaptureCamera(Camera camera)
+    {
+        if(!Visible) return;
+        var canvas=overlay.GetComponent<Canvas>();
+        canvas.renderMode=camera?RenderMode.ScreenSpaceCamera:RenderMode.ScreenSpaceOverlay;
+        canvas.worldCamera=camera;
     }
 
     public void Show(bool visible,NightWatch run=null)
@@ -197,8 +205,8 @@ public sealed class VillageMap : MonoBehaviour
         font=NightOverlay.Body;
         overlay=new GameObject("Village map",typeof(RectTransform),typeof(Canvas),typeof(CanvasScaler));
         var canvas=overlay.GetComponent<Canvas>();
-        canvas.renderMode=RenderMode.ScreenSpaceCamera;
-        canvas.worldCamera=view;
+        canvas.renderMode=RenderMode.ScreenSpaceOverlay;
+        canvas.pixelPerfect=true;
         canvas.planeDistance=.08f;
         var scaler=overlay.GetComponent<CanvasScaler>();
         scaler.uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize;

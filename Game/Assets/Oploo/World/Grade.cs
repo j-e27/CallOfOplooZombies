@@ -47,6 +47,7 @@ internal sealed class Grade
         // Bloom is kept low and above 1.0: the muzzle-flash cards and lamp bulbs are far brighter
         // than the scene and the old .35 @ 1.0 night setting blew the flash into a solid white star.
         bloom.scatter.Override(.46f);
+        bloom.clamp.Override(6f);
         bloom.highQualityFiltering.Override(true);
         vignette=profile.Add<Vignette>(true);
         grain=profile.Add<FilmGrain>(true);

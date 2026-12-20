@@ -86,7 +86,7 @@ public sealed partial class WatchView
         return clip;
     }
 
-    public WatchView(VillageWalk player)
+    internal WatchView(VillageWalk player,Aftermath aftermath)
     {
         var source=player.GetComponentInChildren<Renderer>().sharedMaterial;
         Material Paint(string code,bool lit=false)
@@ -144,7 +144,7 @@ public sealed partial class WatchView
         lens=player.view;
         BuildViewmodel(Paint("363840"),boots,trim);
         BuildViewModel();
-        BuildDefences(Paint("345566"));
+        BuildDefences(Paint("345566"),aftermath);
         BuildFlames();
         BuildVillageLook();
         DrapeAll();

@@ -15,7 +15,10 @@ internal sealed class Rainfall
     public Rainfall(Transform parent, Camera camera)
     {
         // The global grade Volume lives in Grade.cs (WS-2); only the camera flag stays here.
-        camera.GetUniversalAdditionalCameraData().renderPostProcessing=true;
+        var data=camera.GetUniversalAdditionalCameraData();
+        data.renderPostProcessing=true;
+        // A single invalid HDR pixel can otherwise spread through the bloom pyramid.
+        data.stopNaN=true;
 
         var verts=new List<Vector3>();
         var uvs=new List<Vector2>();

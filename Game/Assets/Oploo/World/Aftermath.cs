@@ -69,6 +69,14 @@ internal sealed class Aftermath
     }
 
     readonly Rainfall weather;
+    // The four repairable house windows share these planks with exploration.
+    readonly Dictionary<float,Transform[]> houseBoards=new();
+    public bool TryBoards(NightWatch.Breach opening,out Transform[] boards)
+    {
+        boards=null;
+        return (opening.area=="House" || opening.area=="Kitchen") &&
+            houseBoards.TryGetValue(opening.point.x,out boards);
+    }
     public Aftermath(Material source,Camera camera)
     {
         weather=new Rainfall(root.transform,camera);
@@ -97,16 +105,32 @@ internal sealed class Aftermath
                 Face(Vector3.up*s,Vector3.right*s,Vector3.back);
             }
         }
+        var wood=WeatheredMesh.Finish(source,
+            new[]{"685040","48382C","856348","624536","372F2B","4D4338","766349","7B7162","AE9F80","8A7B61","FFE5A1"},.16f);
+        void FinishMesh(GameObject obj)
+        {
+            var mesh=new Mesh{name=obj.name};
+            mesh.SetVertices(vertices);mesh.SetUVs(0,uv);mesh.SetTriangles(triangles,0);mesh.RecalculateNormals();
+            obj.AddComponent<MeshFilter>().sharedMesh=mesh;
+            obj.AddComponent<MeshRenderer>().sharedMaterial=wood;
+            vertices.Clear();uv.Clear();triangles.Clear();
+        }
+        // Keep the original grain, nail heads and deterministic angles. Each
+        // board has its own pivot so damage can remove the entire piece.
         foreach(float x in new[]{11.45f,14.3f,17.1f,21.6f,24.7f})
         {
+            var boards=houseBoards[x]=new Transform[3];
             float z=x<19?-27.42f:-22.23f;
             for(int j=0;j<3;j++)
             {
-                var angle=Quaternion.Euler(0,0,R(-17,17));
-                var p=new Vector3(x,1.05f+j*.52f,z+.27f+j*.045f);
-                Block(p,new(2.42f,R(.13f,.23f),.044f),angle,j);
+                var plank=boards[j]=new GameObject("Weathered plank").transform;
+                plank.SetParent(root.transform,false);
+                plank.localPosition=new(x,1.05f+j*.52f,z+.27f+j*.045f);
+                plank.localRotation=Quaternion.Euler(0,0,R(-17,17));
+                Block(Vector3.zero,new(2.42f,R(.13f,.23f),.044f),Quaternion.identity,j);
                 for(int s=-1;s<=1;s+=2)
-                    Block(p+angle*new Vector3(s*1.065f,0,.026f),new(.025f,.025f,.01f),angle,4);
+                    Block(new Vector3(s*1.065f,0,.026f),new(.025f,.025f,.01f),Quaternion.identity,4);
+                FinishMesh(plank.gameObject);
             }
         }
         for(int i=0;i<490;i++)
@@ -152,11 +176,7 @@ internal sealed class Aftermath
             for(int j=0;j<4;j++)
                 Block(c+rot*new Vector3(-.06f,.003f,.051f-j*.038f),new(.108f,.002f,.013f),rot,7);
         }
-        var mesh=new Mesh{name="Broken boards and street debris"};
-        mesh.SetVertices(vertices);mesh.SetUVs(0,uv);mesh.SetTriangles(triangles,0);mesh.RecalculateNormals();
-        root.AddComponent<MeshFilter>().sharedMesh=mesh;
-        root.AddComponent<MeshRenderer>().sharedMaterial=WeatheredMesh.Finish(source,
-            new[]{"685040","48382C","856348","624536","372F2B","4D4338","766349","7B7162","AE9F80","8A7B61","FFE5A1"},.16f);
+        FinishMesh(root);
         Vector3[] positions={new(10.2f,1.32f,-17.35f),new(6,.9f,-20),new(30,1.36f,-20)};
         for(int i=0;i<pools.Length;i++)
         {
