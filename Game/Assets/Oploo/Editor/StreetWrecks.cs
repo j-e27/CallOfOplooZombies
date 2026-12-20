@@ -42,17 +42,44 @@ public static partial class OplooBuild
                 foreach(float end in new[]{-1f,1f})
                 {
                     var hub=p+x*side*.92f+f*end*1.42f+up*.4f;
+                    var axle=x*side;
+                    // Revolve the tread, rounded shoulder, sidewall and pressed rim
+                    // around the axle. Depth is measured outwards on both sides.
+                    const int steps=24;
+                    Vector3 Radius(int j)=>Quaternion.AngleAxis(j*360f/steps,axle)*up;
+                    void Band(string mat,float r0,float d0,float r1,float d1)
+                    {
+                        for(int j=0;j<steps;j++)
+                        {
+                            var a=Radius(j);
+                            var b=Radius(j+1);
+                            var outside=(a+b)*(.5f*(d1-d0))+axle*(r0-r1);
+                            var v0=hub+a*r0+axle*d0;
+                            var v1=hub+b*r0+axle*d0;
+                            var v2=hub+b*r1+axle*d1;
+                            var v3=hub+a*r1+axle*d1;
+                            if(r0>0) Tri(mat,v0,v1,v2,outside);
+                            if(r1>0) Tri(mat,v0,v2,v3,outside);
+                        }
+                    }
+                    Band("Ink",.389f,-.116f,.389f,.087f);
+                    Band("Ink",.389f,.087f,.367f,.119f);
+                    Band("Ink",.367f,.119f,.302f,.137f);
+                    Band("Ink",.302f,.137f,.234f,.124f);
+                    Band("Ink",0,-.116f,.389f,-.116f);
+                    Band("Sill",.234f,.124f,.215f,.139f);
+                    Band("Sill",.215f,.139f,.197f,.109f);
+                    Band("Graphite",.197f,.109f,.131f,.113f);
+                    Band("Sill",.131f,.113f,.102f,.136f);
+                    Band("Sill",.102f,.136f,0,.136f);
+                    Band("Graphite",.054f,.14f,0,.14f);
                     for(int j=0;j<12;j++)
                     {
-                        var r=Quaternion.AngleAxis(j*30,x)*up;
-                        Box("Ink",hub+r*.26f,x*.23f,r*.24f,Vector3.Cross(r,x)*.21f);
+                        var r=Radius(j*2);
+                        var tangent=Vector3.Cross(axle,r);
+                        Box("Ink",hub+axle*.117f+r*.166f,axle*.01f,r*.044f,tangent*.053f);
+                        if(j%2==0) Box("Graphite",hub+axle*.145f+r*.078f,axle*.018f,r*.021f,tangent*.021f);
                     }
-                    for(int j=0;j<8;j++)
-                    {
-                        var r=Quaternion.AngleAxis(j*45,x)*up;
-                        Box("Sill",hub+r*.10f,x*.254f,r*.18f,Vector3.Cross(r,x)*.047f);
-                    }
-                    Box("Graphite",hub,x*.27f,up*.13f,f*.13f);
                 }
             }
         }
