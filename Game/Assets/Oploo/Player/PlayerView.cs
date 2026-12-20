@@ -23,6 +23,35 @@ public sealed partial class WatchView
     };
     static readonly Vector3 PalmLocal=new(-.006f,-.046f,.108f);
 
+    // The wrists follow the weapon. The elbows stay below the camera even
+    // when the gun rolls sideways for a magazine swap.
+    sealed class Sleeve
+    {
+        internal Transform parent,lower,upper,cuff,trim;
+        internal Vector3 wrist,anchor;
+
+        internal void Pose(Transform camera)
+        {
+            var elbow=parent.InverseTransformPoint(camera.TransformPoint(anchor));
+            var axis=(elbow-wrist).normalized;
+            var rotation=Quaternion.FromToRotation(Vector3.up,axis);
+            cuff.SetLocalPositionAndRotation(wrist+axis*.045f,rotation);
+            trim.SetLocalPositionAndRotation(wrist+axis*.08f,rotation);
+            var start=wrist+axis*.035f;
+            var joint=Vector3.Lerp(start,elbow,.44f);
+            Fit(lower,start,joint,rotation);
+            Fit(upper,joint,elbow,rotation);
+        }
+
+        static void Fit(Transform part,Vector3 start,Vector3 end,Quaternion rotation)
+        {
+            part.SetLocalPositionAndRotation((start+end)*.5f,rotation);
+            float width=part.localScale.x;
+            part.localScale=new(width,(Vector3.Distance(start,end)+.03f)*.5f,width);
+        }
+    }
+    readonly Sleeve leftSleeve=new(),rightSleeve=new();
+
     void BuildViewmodel(Material sleeve,Material glove,Material trim)
     {
         if(viewmodel!=null) return;
@@ -47,28 +76,15 @@ public sealed partial class WatchView
             if(paint==null) RemapUv(part.gameObject,tile);
             return part;
         }
-        Transform Tube(Transform parent,string name,Vector3 from,Vector3 to,float width,int tile)
+        void Arm(Sleeve arm,Transform parent,string name,Vector3 wrist,float side,float shaft,float fold,float ring,float stripe)
         {
-            var tube=Part(parent,name,(from+to)*.5f,new(width,Vector3.Distance(from,to)*.5f,width),tile,PrimitiveType.Capsule);
-            tube.localRotation=Quaternion.FromToRotation(Vector3.up,to-from);
-            return tube;
-        }
-        Transform Band(Transform parent,string name,Vector3 centre,Vector3 axis,float width,float length,int tile,Material paint)
-        {
-            var band=Part(parent,name,centre,new(width,length*.5f,width),tile,PrimitiveType.Cylinder,0,0,paint);
-            band.localRotation=Quaternion.FromToRotation(Vector3.up,axis);
-            return band;
-        }
-        // A forearm leaves the frame: rounded cuff ring and trim band at the wrist,
-        // a slimmer sleeve and a darker fold further out.
-        void Arm(Transform parent,string name,Vector3 wrist,Vector3 direction,float length,float shaft,float fold,float ring,float stripe)
-        {
-            direction=direction.normalized;
-            Vector3 start=wrist+direction*.035f,elbow=wrist+direction*length,turn=(start+elbow)*.5f;
-            Tube(parent,name+" sleeve",start,turn,shaft,Cloth);
-            Tube(parent,name+" elbow",turn,elbow,fold,Fold);
-            Band(parent,name+" cuff",wrist+direction*.045f,direction,ring,.042f,Cuff,null);
-            Band(parent,name+" trim",wrist+direction*.080f,direction,stripe,.009f,0,trim);
+            arm.parent=parent;
+            arm.wrist=wrist;
+            arm.anchor=new Vector3(side*.115f,-.175f,.025f);
+            arm.lower=Part(parent,name+" sleeve",wrist,new(shaft,.12f,shaft),Cloth,PrimitiveType.Capsule);
+            arm.upper=Part(parent,name+" elbow",wrist,new(fold,.14f,fold),Fold,PrimitiveType.Capsule);
+            arm.cuff=Part(parent,name+" cuff",wrist,new(ring,.021f,ring),Cuff,PrimitiveType.Cylinder);
+            arm.trim=Part(parent,name+" trim",wrist,new(stripe,.0045f,stripe),0,PrimitiveType.Cylinder,0,0,trim);
         }
 
         // Right hand wrapped around the pistol grip (+Z is the muzzle): back of the
@@ -88,7 +104,7 @@ public sealed partial class WatchView
             Part(grip,"Fingertip",new(-.023f,y,-.004f),new(.026f,.023f,.056f),Leather);
             Part(grip,"Finger pad",new(-.031f,y,-.002f),new(.016f,.019f,.044f),Worn);
         }
-        Arm(viewmodel,"Right",new(.060f,-.110f,-.128f),new(.421f,-.451f,-.787f),.43f,.106f,.134f,.118f,.116f);
+        Arm(rightSleeve,viewmodel,"Right",new(.060f,-.110f,-.128f),1,.106f,.134f,.118f,.116f);
 
         // Left hand cupping the gun from below, fingers curling up the far side; kept
         // on its own pivot so it can drift towards the magazine while reloading.
@@ -104,7 +120,7 @@ public sealed partial class WatchView
             Part(offHand,"Finger",new(.022f,-.026f,z),new(.026f,.056f,.026f),Leather);
             Part(offHand,"Fingertip",new(.012f,-.008f,z),new(.028f,.020f,.024f),Worn);
         }
-        Arm(offHand,"Left",new(0,-.066f,.048f),new(-.528f,-.500f,-.689f),.51f,.098f,.124f,.110f,.108f);
+        Arm(leftSleeve,offHand,"Left",new(0,-.066f,.048f),-1,.098f,.124f,.110f,.108f);
         PlaceViewmodel(0);
     }
 
@@ -162,5 +178,7 @@ public sealed partial class WatchView
             .003f*Mathf.Sin(bobPhase*2+.2f)*sway+.003f*recoil-.018f*reloadDip+.010f*run,
             .030f*reloadDip-.036f*run);
         offHand.localRotation=Quaternion.Euler(-6f*run,0f,8f*run);
+        leftSleeve.Pose(lens.transform);
+        rightSleeve.Pose(lens.transform);
     }
 }

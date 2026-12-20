@@ -7,10 +7,9 @@ internal sealed class Aftermath
     readonly GameObject root=new("Aftermath");
     readonly Light[] pools=new Light[3];
     readonly Mesh ash;
-    // Fire embers (3 x 30), fire sparks (3 x 20) and outdoor fireflies (110). The old 440 ambient
-    // "cinders" wrapped around the camera and were visible indoors; they are gone.
-    const int EmbersPerFire=30, SparksPerFire=20, FireflyCount=110;
-    const int EmberCount=3*EmbersPerFire, SparkCount=3*SparksPerFire, Count=EmberCount+SparkCount+FireflyCount;
+    // Only the two nearby, permanent wrecks get individual flying embers.
+    const int EmbersPerFire=14, SparksPerFire=5, FireflyCount=110;
+    const int PerFire=EmbersPerFire+SparksPerFire, Count=2*PerFire+FireflyCount;
     // Habitats for fireflies: x min, x max, z min, z max. All outdoors, clear of the indoor boxes.
     //   east garden (House.cs: hedge to x 45.5, south hedge z -27.5)
     //   south lawn outside the kitchen (House.cs grass strip x 19.35..27.35, z -27.4..-22.4)
@@ -187,7 +186,7 @@ internal sealed class Aftermath
             l.color=new Color(1,.38f,.12f);
             l.shadows=LightShadows.None;
         }
-        // Fire embers and sparks above the three fires, plus fireflies in the night gardens.
+        // Fire embers and sparks above the nearby fires, plus fireflies in the night gardens.
         for(int i=0;i<Count;i++) seeds[i]=new Vector3(R(-1,1),R(0,1),R(-1,1));
         for(int j=0;j<FireflyCount;j++)
         {
@@ -210,7 +209,7 @@ internal sealed class Aftermath
         for(int i=0;i<Count;i++)
         {
             int k=i*4,t=i*6;
-            float kind=i<EmberCount?0:i<EmberCount+SparkCount?2:1;
+            float kind=i>=2*PerFire?1:i%PerFire<EmbersPerFire?0:2;
             cornersUV[k]=new(-1,-1);cornersUV[k+1]=new(1,-1);cornersUV[k+2]=new(-1,1);cornersUV[k+3]=new(1,1);
             for(int j=0;j<4;j++)
             {
@@ -257,15 +256,15 @@ internal sealed class Aftermath
         var up=view.up;
         int at=0;
         // Embers: rise from a narrow volume over each fire, cooling and swaying as they climb.
-        for(int f=0;f<3;f++)
+        for(int f=0;f<2;f++)
         {
-            var fire=Rainfall.Fires[f];
+            var fire=WatchView.Bonnet(f);
             for(int j=0;j<EmbersPerFire;j++,at++)
             {
                 var seed=seeds[at];
                 float life=1.3f+.9f*seed.y;
                 float age=Mathf.Repeat(seed.x*.5f+.5f+time/life,1);
-                float spread=.16f+.5f*age;
+                float spread=.21f+.24f*age;
                 var c=fire+new Vector3(seed.x*spread,.08f+age*(.85f+.45f*age)*(1.2f+.5f*seed.z),seed.z*spread);
                 c.x+=.14f*Mathf.Sin(time*2.3f+seed.z*17)*age;
                 c.z+=.10f*Mathf.Cos(time*1.9f+seed.x*13)*age;
@@ -282,8 +281,8 @@ internal sealed class Aftermath
                 float age=Mathf.Repeat(seed.x*.5f+.5f+time/life,1);
                 float t=age*life;
                 float vy=1.5f+1.3f*seed.y;
-                var c=fire+new Vector3(seed.x*1.1f*t+.28f*Mathf.Sin(time*3.1f+seed.z*23)*age,
-                    .08f+vy*t-.1f*t*t,seed.z*1.1f*t+.24f*Mathf.Cos(time*2.7f+seed.x*19)*age);
+                var c=fire+new Vector3(seed.x*.48f*t+.28f*Mathf.Sin(time*3.1f+seed.z*23)*age,
+                    .08f+vy*t-.1f*t*t,seed.z*.48f*t+.24f*Mathf.Cos(time*2.7f+seed.x*19)*age);
                 float bright=1f-age;
                 bright*=bright*(.6f+.4f*Mathf.Sin(time*23f+seed.x*41f));
                 float size=.007f+.004f*seed.y;

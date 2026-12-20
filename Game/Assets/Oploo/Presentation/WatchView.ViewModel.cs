@@ -187,8 +187,8 @@ public sealed partial class WatchView
             reloadDip=Mathf.Min(Mathf.SmoothStep(0f,1f,Mathf.Clamp01(p/.09f)),
                 Mathf.SmoothStep(0f,1f,Mathf.Clamp01((1f-p)/.15f)));
         }
-        Vector3 reloadPos=(magazines[selected]?new Vector3(-.045f,.087f,.08f):new Vector3(-.05f,-.19f,-.02f))*reloadDip;
-        Vector3 reloadRot=(magazines[selected]?new Vector3(-9f,16f,-42f):new Vector3(30f,10f,38f))*reloadDip;
+        Vector3 reloadPos=(magazines[selected]?new Vector3(-.045f,.087f,.08f):new Vector3(-.07f,.032f,.06f))*reloadDip;
+        Vector3 reloadRot=(magazines[selected]?new Vector3(-9f,16f,-42f):new Vector3(-6f,-11f,27f))*reloadDip;
 
         Vector3 units=target+sway+springPos+switchPos+reloadPos+runPos;
         Vector3 turn=new Vector3(0f,-10f*(1f-eased),0f)+Vector3.Lerp(Vector3.zero,AimRotations[selected],eased)

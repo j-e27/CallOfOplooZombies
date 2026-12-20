@@ -283,7 +283,7 @@ public partial class VillageWalk
                     watchView.Draw(watch);
                     LateUpdate();
                 }
-                bool stand=name=="Evacuation" || name=="Vermist" || name=="Tombstone" || name.StartsWith("KomThai") || name.StartsWith("Kermis");
+                bool stand=name=="Convoy" || name.StartsWith("Bonnet") || name=="Evacuation" || name=="Vermist" || name=="Tombstone" || name.StartsWith("KomThai") || name.StartsWith("Kermis");
                 if(stand){menuPreview=false;overlay.Begin(false);}
                 bool plan=name=="KermisPlan";
                 float size=view.orthographicSize;
@@ -345,6 +345,10 @@ public partial class VillageWalk
             Preview(new(19,.08f,-34),56,"Roadblock");
             Preview(new(29,.114f,-19),68,"Patio");
             Preview(new(4,.08f,-18.5f),-111,"Convoy");
+            Preview(new(-2,.08f,-16.8f),180,"Bonnet");
+            SetLight(false);
+            Preview(new(1.7f,.08f,-20.3f),-95,"BonnetDay");
+            SetLight(true);
             Preview(new(1,.08f,-26),32,"HouseDusk");
             Preview(new(24,.08f,-18.5f),-90,"KitchenDusk");
             ok &= watch.CheckDefences(watchView,Preview);

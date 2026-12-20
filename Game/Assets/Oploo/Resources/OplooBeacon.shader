@@ -10,7 +10,7 @@ Shader "Oploo/Box beacon" {
         Tags { "Queue"="Transparent+25" "RenderType"="Transparent" "RenderPipeline"="UniversalPipeline" }
         Pass {
             Blend SrcAlpha One
-            Cull Off ZWrite Off
+            Cull Back ZWrite Off
             HLSLPROGRAM
             #pragma vertex Vert
             #pragma fragment Frag
@@ -22,20 +22,23 @@ Shader "Oploo/Box beacon" {
                 float _Spread;
                 float _Alpha;
             CBUFFER_END
-            struct V {float4 position:SV_POSITION; float2 uv:TEXCOORD0;};
-            V Vert(float3 p:POSITION,float2 uv:TEXCOORD0) {
+            struct V {float4 position:SV_POSITION; float height:TEXCOORD0; float3 world:TEXCOORD1; float3 normal:TEXCOORD2;};
+            V Vert(float3 p:POSITION,float3 normal:NORMAL) {
                 V o;
-                float3 centre=TransformObjectToWorld(float3(0,0,0));
-                float3 world=centre+UNITY_MATRIX_V[0].xyz*p.x*2*(_Width+uv.y*_Spread)+float3(0,uv.y*_Height,0);
-                o.position=TransformWorldToHClip(world);
-                o.uv=uv;
+                float h=saturate(p.y*.5+.5);
+                o.world=TransformObjectToWorld(float3(p.x*2*(_Width+h*_Spread),h*_Height,p.z*2*(_Width+h*_Spread)));
+                o.position=TransformWorldToHClip(o.world);
+                o.height=h;
+                o.normal=normal;
                 return o;
             }
             half4 Frag(V i):SV_Target {
-                float x=abs(i.uv.x*2-1);
-                float light=pow(saturate(1-x),3);
+                clip(.5-abs(i.normal.y));
+                float2 view=_WorldSpaceCameraPos.xz-i.world.xz;
+                float facing=saturate(dot(normalize(i.normal.xz),view/max(.001,length(view))));
+                float light=pow(facing,10);
                 half3 rgb=half3(.23+light*.37,.39+light*.49,1.4)*_Color.rgb;
-                half a=light*(1-i.uv.y)*(.74+.14*sin(4*_Time.y))*_Color.a*_Alpha;
+                half a=light*(1-i.height)*(.74+.14*sin(4*_Time.y))*_Color.a*_Alpha;
                 return half4(rgb,a);
             }
             ENDHLSL
