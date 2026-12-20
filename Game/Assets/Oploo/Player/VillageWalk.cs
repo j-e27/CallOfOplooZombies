@@ -30,7 +30,7 @@ public partial class VillageWalk : MonoBehaviour
         compactVillage=new CompactVillage();
         aftermath=new Aftermath(GetComponentInChildren<Renderer>().sharedMaterial,view);
         grade=new Grade(transform);
-        watchView=new WatchView(this);
+        watchView=new WatchView(this,aftermath);
         avatar=GetComponentsInChildren<Renderer>();
         lamps=System.Array.FindAll(FindObjectsByType<Light>(),lamp=>lamp.name=="Porch light");
         start = transform.position;
@@ -221,8 +221,15 @@ public partial class VillageWalk : MonoBehaviour
         var target = RenderTexture.GetTemporary(width,height,24);
         view.targetTexture = target;
         if(menuPreview) WatchHud();
-        Canvas.ForceUpdateCanvases();
-        view.Render();
+        overlay?.CaptureCamera(view);
+        map.CaptureCamera(view);
+        try {
+            Canvas.ForceUpdateCanvases();
+            view.Render();
+        } finally {
+            overlay?.CaptureCamera(null);
+            map.CaptureCamera(null);
+        }
         var previous = RenderTexture.active;
         RenderTexture.active = target;
         var frame = new Texture2D(width,height,TextureFormat.RGB24,false);

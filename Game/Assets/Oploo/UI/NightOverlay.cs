@@ -21,12 +21,13 @@ internal sealed class NightOverlay
     const float FeedRowStep=54;
     static string Scored(int value)=>value.ToString("N0",CultureInfo.InvariantCulture);
 
-    public NightOverlay(Camera camera)
+    public NightOverlay()
     {
         root=new GameObject("Nightfall",typeof(RectTransform),typeof(Canvas)).GetComponent<RectTransform>();
         canvas=root.GetComponent<Canvas>();
-        canvas.renderMode=RenderMode.ScreenSpaceCamera;
-        canvas.worldCamera=camera;
+        // Present at display resolution, after scene scaling, bloom and colour grading.
+        canvas.renderMode=RenderMode.ScreenSpaceOverlay;
+        canvas.pixelPerfect=true;
         canvas.sortingOrder=200;
         canvas.planeDistance=.055f;
         art=Layer("Ink");
@@ -94,6 +95,13 @@ internal sealed class NightOverlay
         tex.SetPixels32(pixels);
         tex.Apply(false,true);
         return tex;
+    }
+
+    // Camera.Render only includes camera-space canvases in offscreen test captures.
+    public void CaptureCamera(Camera camera)
+    {
+        canvas.renderMode=camera?RenderMode.ScreenSpaceCamera:RenderMode.ScreenSpaceOverlay;
+        canvas.worldCamera=camera;
     }
 
     public void Begin(bool visible)
@@ -273,14 +281,14 @@ internal sealed class NightOverlay
     public void Digits(float x,float y,string value,int size,Color tint)
     {
         for(int i=1;i>=0;i--)
-            Glyph(x+i,y+2*i,500,size*1.3f,value,size,i==1?new Color(0,0,0,.94f):tint,TextAnchor.MiddleLeft,new Vector2(0,1),false,.92f);
+            Glyph(x+i,y+2*i,500,size*1.3f,value,size,i==1?new Color(0,0,0,.94f):tint,TextAnchor.MiddleLeft,new Vector2(0,1),false);
     }
 
     // Right-anchored condensed numerals; the right edge stays put as digits change.
     public void DigitsRight(float right,float y,string value,int size,Color tint)
     {
-        Glyph(right+2,y+2,620,size*1.3f,value,size,new Color(0,0,0,.88f*tint.a),TextAnchor.MiddleRight,new Vector2(1,1),false,.92f);
-        Glyph(right,y,620,size*1.3f,value,size,tint,TextAnchor.MiddleRight,new Vector2(1,1),false,.92f);
+        Glyph(right+2,y+2,620,size*1.3f,value,size,new Color(0,0,0,.88f*tint.a),TextAnchor.MiddleRight,new Vector2(1,1),false);
+        Glyph(right,y,620,size*1.3f,value,size,tint,TextAnchor.MiddleRight,new Vector2(1,1),false);
     }
 
     public void Threat(float x,float y,float angle)
@@ -370,18 +378,17 @@ internal sealed class NightOverlay
     public void Right(float right,float y,float h,string title,int size,Color c)
         =>Glyph(right,y,640,h,title,size,c,TextAnchor.MiddleRight,new Vector2(1,1),true);
 
-    Text Glyph(float x,float y,float w,float h,string title,int size,Color c,TextAnchor align,Vector2 pivot,bool shadow,float condense=1f)
+    Text Glyph(float x,float y,float w,float h,string title,int size,Color c,TextAnchor align,Vector2 pivot,bool shadow)
     {
         if(shadow && c.a>.02f)
         {
             float shadeAlpha=Mathf.Clamp01(c.a)*(size>=24?.86f:.58f);
-            var back=Take(labels,words,lines++,x+2,y+2,w,h,pivot);
-            Style(back,title,size,new Color(0,0,0,shadeAlpha),align);
-            back.rectTransform.localScale=new Vector3(condense,1,1);
+            float offset=1f/canvas.scaleFactor;
+            var back=Take(labels,words,lines++,x+offset,y+offset,w,h,pivot);
+            Style(back,title,size,new Color(0,0,0,shadeAlpha*.8f),align);
         }
         var text=Take(labels,words,lines++,x,y,w,h,pivot);
         Style(text,title,size,c,align);
-        text.rectTransform.localScale=new Vector3(condense,1,1);
         return text;
     }
     void Style(Text text,string title,int size,Color c,TextAnchor align)

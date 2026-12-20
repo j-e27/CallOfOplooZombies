@@ -311,6 +311,8 @@ public partial class VillageWalk
             for(int i=0;i<102;i++) watch.Tick(TickTime,start,Vector3.forward,false);
             Preview(front,-90,"StreetLock");
             Preview(kit,90,"FieldKit");
+            Preview(new(20,.08f,-18.5f),90,"KitchenSightline");
+            Preview(new(23.15f,.08f,-18.75f),180,"KitchenBoards");
             Preview(new(24,.08f,-18.5f),90,"GardenOpening");
             SetLight(false);
             Preview(new(31,.08f,-24.3f),180,"GardenHedge");

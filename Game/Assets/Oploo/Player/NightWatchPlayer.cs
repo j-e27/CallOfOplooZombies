@@ -256,7 +256,7 @@ public partial class VillageWalk
     void WatchHud()
     {
         targets.Clear();
-        overlay??=new NightOverlay(view);
+        overlay??=new NightOverlay();
         TrackFps();
         bool show=!map.Visible && (paused || mode!=Mode.Walk || !hideLabels);
         overlay.Begin(show);
@@ -531,6 +531,11 @@ public partial class VillageWalk
             Capture("MenuCompact.png",1024,768);
             Activate(Item.Solo);
             Capture("Singleplayer.png",1600,900);
+            // Capture the actual final display composite, including the native UI layer.
+            LateUpdate();
+            ScreenCapture.CaptureScreenshot(System.IO.Directory.Exists("Build/Captures")
+                ? "Build/Captures/SingleplayerNative.png" : "SingleplayerNative.png");
+            yield return null;
             Activate(Item.Custom);
             Capture("Custom.png",1600,900);
             page=Page.Stats;

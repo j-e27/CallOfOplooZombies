@@ -9,10 +9,11 @@ public sealed partial class WatchView
     float chirp;
     float lastBell;
     readonly Transform[,] battens=new Transform[NightWatch.Windows.Length,3];
+    readonly Quaternion[,] restAngle=new Quaternion[NightWatch.Windows.Length,3];
     readonly float[,] fit=new float[NightWatch.Windows.Length,3];
 
     float sparkAt,lastShock;
-    void BuildDefences(Material water)
+    void BuildDefences(Material water,Aftermath aftermath)
     {
         district=Group(null,"Survival defences",Vector3.zero);
         var shader=Resources.Load<Shader>("OplooDefence");
@@ -53,6 +54,13 @@ public sealed partial class WatchView
         for(int i=0;i<NightWatch.Windows.Length;i++)
         {
             var w=NightWatch.Windows[i];
+            if(aftermath.TryBoards(w,out var timber)){
+                for(int j=0;j<3;j++){
+                    battens[i,j]=timber[j];
+                    restAngle[i,j]=timber[j].localRotation;
+                }
+                continue;
+            }
             var frame=Group(district,w.area+" breach",w.point);
             frame.rotation=Quaternion.LookRotation(w.normal);
             Shape(frame,"Recess",new(0,1.31f,.012f),new(1.46f,1.62f,.035f),steel);
@@ -64,6 +72,7 @@ public sealed partial class WatchView
             for(int j=0;j<3;j++)
             {
                 var plank=battens[i,j]=Group(frame,"Repair board",new(0,.82f+j*.48f,.64f));
+                restAngle[i,j]=Quaternion.Euler(0,0,j==1?-8:5);
                 Shape(plank,"Oak",Vector3.zero,new(1.74f,.193f,.082f),oak);
                 foreach(float side in new[]{-1f,1f})
                     Shape(plank,"Bolt",new(.72f*side,0,.048f),Vector3.one*.034f,brass);
@@ -297,8 +306,11 @@ public sealed partial class WatchView
         for(int i=0;i<NightWatch.Windows.Length;i++)
         for(int j=0;j<3;j++)
         {
-            fit[i,j]=0;
-            battens[i,j].gameObject.SetActive(false);
+            fit[i,j]=1;
+            var plank=battens[i,j];
+            plank.localScale=Vector3.one;
+            plank.localRotation=restAngle[i,j];
+            plank.gameObject.SetActive(true);
         }
     }
     public void SyncDistrict(NightWatch state)
@@ -332,7 +344,7 @@ public sealed partial class WatchView
             }
             part.gameObject.SetActive(t>0);
             part.localScale=new(Mathf.Max(.01f,t),1,1);
-            part.localRotation=Quaternion.Euler(0,0,(j==1?-8:5)+55*(1-t));
+            part.localRotation=restAngle[i,j]*Quaternion.Euler(0,0,55*(1-t));
         }
         if(state.ReloadShock>lastShock)
             for(int i=0;i<8;i++) fx.PowerSpark(actor.position+Quaternion.Euler(0,45*i,0)*new Vector3(0,.5f,1.3f));

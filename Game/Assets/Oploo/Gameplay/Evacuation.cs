@@ -232,26 +232,39 @@ public sealed partial class WatchView
         // crossed blades, batched by colour and rooted along local verges.
         Frame(Vector3.zero,0);
         var verts=new List<Vector3>();var indices=new List<int>();
+        var normals=new List<Vector3>();
         void Tuft(float x,float z,float h)
         {
+            bool garden=x>=27.4f && x<=45.4f && z>=-27.4f && z<=-13.3f;
+            // Keep the patio, crossing paths and raised vegetable beds clear.
+            bool paved=garden && ((x<32.8f && z> -22.7f) ||
+                (x<39.75f && Mathf.Abs(z+18.5f)<1f) ||
+                (Mathf.Abs(x-39)<1.02f && z< -18.5f) ||
+                (x>30 && x<36 && z< -22.85f && z> -26.35f));
             for(int j=0;j<7;j++)
             {
-                var a=new Vector3(x+R(-.1f,.1f),.018f,z+R(-.1f,.1f));
+                var a=new Vector3(x+R(-.1f,.1f),garden?.075f:.018f,z+R(-.1f,.1f));
                 var side=Quaternion.Euler(0,R(0,360),0)*Vector3.right*.021f;
+                var tip=new Vector3(R(-.13f,.13f),h*R(.55f,1.3f),R(-.13f,.13f));
+                if(paved) continue;
+                if(garden){tip*=.45f;side*=.38f;}
                 int n=verts.Count;
-                verts.Add(a-side);verts.Add(a+side);
-                verts.Add(a+new Vector3(R(-.13f,.13f),h*R(.55f,1.3f),R(-.13f,.13f)));
+                verts.Add(a-side);verts.Add(a+side);verts.Add(a+tip);
+                // Opposite windings share vertices. Recalculating normals cancels
+                // the two faces, so supply a stable upward-biased foliage normal.
+                var normal=(Vector3.up+Vector3.Cross(side,tip).normalized*.45f).normalized;
+                normals.Add(normal);normals.Add(normal);normals.Add(normal);
                 indices.AddRange(new[]{n,n+1,n+2,n+2,n+1,n});
             }
         }
         void FlushGrass(Material material)
         {
             var mesh=new Mesh{name="Verge grass",indexFormat=UnityEngine.Rendering.IndexFormat.UInt32};
-            mesh.SetVertices(verts);mesh.SetTriangles(indices,0);mesh.RecalculateNormals();
+            mesh.SetVertices(verts);mesh.SetNormals(normals);mesh.SetTriangles(indices,0);
             var grass=Group(scenery,"Grass",Vector3.zero);
             grass.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;
             grass.gameObject.AddComponent<MeshRenderer>().sharedMaterial=material;
-            verts.Clear();indices.Clear();
+            verts.Clear();normals.Clear();indices.Clear();
         }
         var soil=new List<Vector3>();
         var slopes=new List<int>();
