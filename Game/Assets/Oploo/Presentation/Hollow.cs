@@ -3,10 +3,11 @@ using System.Collections.Generic;
 
 internal sealed class Hollow
 {
+    const int Looks=6;
     internal sealed class Wardrobe
     {
-        public readonly Material[][] sets=new Material[3][];
-        public readonly Mesh[] meshes=new Mesh[3];
+        public readonly Material[][] sets=new Material[Looks][];
+        public readonly Mesh[] meshes=new Mesh[Looks];
         public readonly TextAsset head=Resources.Load<TextAsset>("HollowHead");
         public Wardrobe(Material source,Material eyes)
         {
@@ -23,6 +24,7 @@ internal sealed class Hollow
                     "8A8F7F","6C5F62","211C1A","130E0F","B4A67F",coats[i],"2A2724",trousers[i],
                     "55503F","211B18","74653F","47211B","6B6759","332B24",trims[i],skins[i]},.13f,1,i);
                 sets[i]=new[]{atlas,eyes};
+                sets[i+3]=new[]{atlas,eyes};
             }
         }
     }
@@ -30,7 +32,7 @@ internal sealed class Hollow
     public readonly Transform body;
     readonly Transform spine,head,jaw;
     readonly Transform[] thigh=new Transform[2],shin=new Transform[2],arm=new Transform[2],fore=new Transform[2];
-    readonly SkinnedMeshRenderer[] outfits=new SkinnedMeshRenderer[3];
+    readonly SkinnedMeshRenderer[] outfits=new SkinnedMeshRenderer[Looks];
     readonly Transform[] joints;
     SkinnedMeshRenderer skin;
     readonly Wardrobe clothes;
@@ -38,8 +40,9 @@ internal sealed class Hollow
     int slot=-1,lastStep;
     public bool Stepped {get;private set;}
 
-    public Hollow(Transform parent,Wardrobe wardrobe,int style=0)
+    public Hollow(Transform parent,Wardrobe wardrobe,int look=0)
     {
+        int style=look%3;
         clothes=wardrobe;
         body=new GameObject("Hollow").transform;
         body.SetParent(parent,false);
@@ -47,7 +50,7 @@ internal sealed class Hollow
         var wrists=new Transform[2];
         var bones=new List<Transform>();
         var bind=new List<Matrix4x4>();
-        var m=wardrobe.meshes[style]==null?new WeatheredMesh():null;
+        var m=wardrobe.meshes[look]==null?new WeatheredMesh():null;
         // Style silhouettes: 0 lean and narrow, 1 heavier build, 2 broad-shouldered. Bone pivots stay
         // identical across styles so the baked meshes share one skeleton/bind pose.
         float sw=style==0 ? 0.90f : style==1 ? 1.0f : 1.10f;
@@ -76,6 +79,7 @@ internal sealed class Hollow
         {
             if(style==2) Workman.Jacket(m);
             else Coat(m,style,sw,belly);
+            if(look>=3) Workwear(m,look);
         }
         head=Joint(spine,"Skull",new(0,.694f,.091f));
         m?.Head(wardrobe.head,style);
@@ -100,13 +104,20 @@ internal sealed class Hollow
                     m?.Oval(12,new(s*.051f,-.04f-cut*.009f,.091f),.012f,.002f,.003f,s*18,7);
             }
         }
-        if(style==0)
+        if(look==0)
         {
             m?.Oval(9,new(0,.094f,.002f),.104f,.076f,.124f);
             m?.Oval(6,new(0,.06f,0),.104f,.025f,.123f);
             m?.Oval(9,new(0,.05f,.097f),.094f,.008f,.088f);
         }
-        if(style==2 && m!=null) Workman.Cap(m);
+        if(look==2 && m!=null) Workman.Cap(m);
+        if(look==3 || look==5)
+        {
+            int wool=look==3?7:14;
+            m?.Loft(wool,Vector3.zero,20,new(.045f,.111f,.123f,0),new(.091f,.107f,.119f,-.004f),
+                new(.139f,.083f,.092f,-.013f),new(.172f,.043f,.05f,-.028f),new(.183f,0,0,-.035f));
+            m?.Loft(6,Vector3.zero,20,new(.037f,.113f,.124f,0),new(.045f,.119f,.13f,0),new(.073f,.116f,.129f,0));
+        }
         m?.Oval(3,new(0,-.078f,.087f),.031f,.013f,.009f);
         for(int j=-3;j<=3;j++)
             if(j!=style-1) m?.Oval(4,new(j*.007f,-.072f,(style==2?.108f:.104f)-j*j*.0007f),.0035f,.005f,.003f);
@@ -175,12 +186,12 @@ internal sealed class Hollow
                 m?.Oval(0,new(x,start-length*.89f,.016f),.008f,length*.15f,.011f,0,8);
             }
         }
-        if(m!=null) wardrobe.meshes[style]=m.FinishMesh("Hollow",bind.ToArray());
+        if(m!=null) wardrobe.meshes[look]=m.FinishMesh("Hollow",bind.ToArray());
         joints=bones.ToArray();
-        if(style==0 && wardrobe.meshes[1]==null)
+        if(look==0 && wardrobe.meshes[1]==null)
         {
-            // Bake the other two outfits once with identical bone order.
-            for(int k=1;k<3;k++) Object.Destroy(new Hollow(parent,wardrobe,k).body.gameObject);
+            // Bake the other outfits once with identical bone order.
+            for(int k=1;k<Looks;k++) Object.Destroy(new Hollow(parent,wardrobe,k).body.gameObject);
         }
         anim=new HollowAnim(body,spine,head,jaw,thigh,shin,arm,fore,ankles,wrists);
     }
@@ -204,6 +215,39 @@ internal sealed class Hollow
             skin.localBounds=new Bounds(Vector3.up*.92f,new Vector3(2,2.2f,2.6f));
         }
         skin.enabled=true;
+    }
+
+    static void Workwear(WeatheredMesh m,int look)
+    {
+        if(look==3)
+        {
+            // Short rain cape, gathered collar and worn edging.
+            m.Loft(7,Vector3.zero,24,new(.245f,.246f,.187f,0),new(.4f,.272f,.197f,-.009f),
+                new(.48f,.256f,.171f,-.012f),new(.54f,.136f,.12f,0));
+            m.Loft(14,Vector3.zero,24,new(.235f,.249f,.19f,0),new(.26f,.251f,.191f,0));
+            m.Oval(7,new(0,.52f,-.104f),.174f,.112f,.118f);
+        }
+        else if(look==4)
+        {
+            // Shop apron, neck tapes and a sagging waist pocket.
+            m.roundness=.3f;
+            m.Oval(8,new(0,.105f,.173f),.182f,.304f,.033f,-3);
+            foreach(float sign in new[]{-1f,1f})
+                m.Oval(8,new(sign*.096f,.438f,.145f),.017f,.103f,.014f,sign*11);
+            m.Oval(14,new(-.02f,.026f,.205f),.116f,.07f,.012f,4);
+            m.Oval(13,new(.054f,.225f,.206f),.043f,.071f,.007f,18);
+        }
+        else
+        {
+            // Canvas shoulder bag, leather strap and two brass studs.
+            m.roundness=.32f;
+            m.Oval(9,new(.034f,.256f,.198f),.03f,.343f,.013f,-32);
+            m.Oval(7,new(.173f,.017f,.167f),.144f,.137f,.066f,-8);
+            m.Oval(9,new(.174f,.079f,.224f),.147f,.065f,.02f,-8);
+            foreach(float sign in new[]{-1f,1f})
+                m.Oval(10,new(.175f+sign*.085f,.046f-sign*.012f,.244f),.009f,.009f,.005f);
+        }
+        m.roundness=1;
     }
 
     static void Coat(WeatheredMesh m,int style,float sw,float belly)
@@ -274,7 +318,7 @@ internal sealed class Hollow
         if(slot!=e.slot)
         {
             slot=e.slot;
-            Dress(slot%3);
+            Dress(slot%Looks);
             float width=.93f+.05f*(slot%4);
             float height=.975f+.017f*(slot%3)+.012f*(slot%5==4?1:0);
             body.localScale=new Vector3(width,height,width*.6f+.4f);

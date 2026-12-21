@@ -2,7 +2,8 @@ using UnityEngine;
 
 public sealed partial class WatchView
 {
-    Transform standardGrip,standardPalm,classicGrip,classicPalm,triggerFinger,supportThumb;
+    readonly Transform[] foreFingers=new Transform[4];
+    Transform foreGrip,classicGrip,classicPalm,triggerFinger,supportThumb;
     readonly Transform[] supportFingers=new Transform[4];
     Mesh gatheredSleeve;
 
@@ -75,9 +76,21 @@ public sealed partial class WatchView
             Strip(pad,new(-6,0,5,9),new(8,0,26,9),new(23,0,37,7));
             supportFingers[i]=Finish(classicPalm,"Support finger",new(-.053f,.043f-i*.022f,.009f));
         }
+        // Long-gun cradle, with one pivot per finger along the fore-end.
+        Strip(hide,new(-34,-86,-74,35),new(-24,-62,-46,35),new(-9,-47,-9,32),new(-6,-47,27,24));
+        Strip(hide,new(-32,-46,-26,20),new(-42,-19,-10,17),new(-43,2,20,13),new(-41,9,47,10));
+        Strip(pad,new(-42,-48,-48,14),new(-37,-34,-15,14),new(-32,-37,17,11));
+        Strip(thread,new(-59,-79,-71,2),new(-53,-62,-44,2),new(-42,-54,-21,2));
+        foreGrip=Finish(offHand,"Fore-end glove",Vector3.zero);
+        for(int i=0;i<4;i++)
+        {
+            Strip(hide,new(0,0,0,13),new(22,4,0,13),new(36,20,0,12),new(36,40-i*3,0,11),new(26,52-i*3,0,7));
+            Strip(pad,new(12,-8,0,7),new(26,-3,0,7),new(38,11,0,7));
+            foreFingers[i]=Finish(foreGrip,"Fore-end finger",new(0,-.045f,.034f-i*.023f));
+        }
     }
 
-    void PoseClassicHands(NightWatch state,float kick)
+    void PoseClassicHands(NightWatch state,float kick,int gun)
     {
         float t=state.Reload>0?1-state.Reload/state.ReloadDuration:0;
         float Ease(float a,float b)=>Mathf.SmoothStep(0,1,Mathf.InverseLerp(a,b,t));
@@ -85,12 +98,13 @@ public sealed partial class WatchView
         float open=4*hold*(1-hold);
         viewmodel.SetLocalPositionAndRotation(Vector3.zero,Quaternion.identity);
         triggerFinger.localRotation=Quaternion.Euler(0,hold*19-9*kick,0);
-        var feed=magazines[0];
-        var plate=armsRoot.InverseTransformPoint(feed.TransformPoint(0,-.155f,-.017f));
+        var feed=magazines[gun];
+        var rotation=feed?feed.localRotation:Quaternion.Euler(0,0,-29);
+        var plate=feed?armsRoot.InverseTransformPoint(feed.TransformPoint(0,-.155f,-.017f)):new Vector3(-.088f,.063f,.105f);
         var home=new Vector3(.009f,-.035f,-.003f);
-        plate+=feed.localRotation*new Vector3(.014f,.012f,0);
+        plate+=rotation*new Vector3(.014f,.012f,0);
         offHand.localPosition=Vector3.Lerp(home,plate,hold)+new Vector3(-.039f,-.02f,0)*open;
-        offHand.localRotation=Quaternion.Slerp(Quaternion.identity,feed.localRotation,hold);
+        offHand.localRotation=Quaternion.Slerp(Quaternion.identity,rotation,hold);
         supportThumb.localRotation=Quaternion.Euler(33*hold,-19*open,0);
         for(int i=0;i<4;i++)
             supportFingers[i].localRotation=Quaternion.Euler(0,hold*13-open*(24+i*3),0);

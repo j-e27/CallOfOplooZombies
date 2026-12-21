@@ -4,8 +4,7 @@ using UnityEngine;
 // light, and poses the `blaster` rig each frame with critically damped springs:
 // per-class recoil, breathing + bob sway, camera inertia lag, per-gun ADS
 // alignment, switch lower/raise and reload dip + roll. The gloved hands live in
-// PlayerView.cs (re-seated per gun via PlaceViewmodel) and are layered on top with
-// DrawViewmodel. WatchView.Draw calls PoseViewModel once per frame.
+// PlayerView.cs and ClassicHands.cs. PlaceViewmodel seats them on each weapon.
 public sealed partial class WatchView
 {
     const float SwitchTime=.18f,FlashTime=.055f;
@@ -197,8 +196,8 @@ public sealed partial class WatchView
             +springRot+lagRot+switchRot+reloadRot+runRot;
         blaster.localPosition=units*.36f;
         blaster.localRotation=Quaternion.Euler(turn);
-        if(selected==0) PoseClassicHands(state,kick);
-        else DrawViewmodel(aim,phase,bob,kick,reloadDip);
+        if(selected==0 || selected==5 || selected==6) PoseClassicHands(state,kick,selected);
+        else PoseLongGun(state,selected,kick);
 
         // Muzzle flash v1: HDR additive quads + light pulse on a short timer.
         flashTimer=Mathf.Max(0f,flashTimer-dt);
