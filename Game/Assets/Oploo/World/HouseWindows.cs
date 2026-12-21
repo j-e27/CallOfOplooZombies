@@ -32,7 +32,15 @@ public static class StreetWindows
 
     public const float DoorWidth=1.04f,DoorHeight=2.23f,PlinthHeight=.34f,PlinthDepth=.012f;
 
-    internal static IEnumerable<Opening> Grotestraat(Vector3[] vertices,float width,float height,bool plinth=false)
+    internal static bool CrossStreet(Vector3 p,Vector3 n)
+    {
+        float offset=p.z+35;
+        // Carry the trim a little farther around the side walls.
+        return p.x>=-72 && p.x<=90 && (Mathf.Abs(n.x)>.85f
+            ? Mathf.Abs(offset)<=23 : Mathf.Abs(offset)<=20 && n.z*offset<0);
+    }
+
+    internal static IEnumerable<Opening> Panels(Vector3[] vertices,float width,float height,bool plinth=false)
     {
         // Panel writes two triangles in order: lower left, lower right, upper right.
         for(int i=0;i+5<vertices.Length;i+=6)
@@ -44,10 +52,6 @@ public static class StreetWindows
                 vertices[i+3]!=a || vertices[i+4]!=c) continue;
             Vector3 normal=Vector3.Cross(b-a,c-b).normalized;
             Vector3 centre=(a+c)*.5f-normal*(plinth?PlinthDepth:Depth);
-            // Grotestraat bends east on the approach to the church.
-            float across=centre.x-Mathf.Clamp(centre.z*.1f,0,12);
-            if(centre.z< -55 || centre.z>125 || Mathf.Abs(across)>15 ||
-                Mathf.Abs(normal.x)<.85f || normal.x*across>=0) continue;
             yield return (centre,normal,plinth?span:width,height,2);
         }
     }
@@ -72,39 +76,73 @@ public sealed partial class WatchView
         Object.Destroy(cube);
         BuildWindowBatch(lookRoot,HouseWindows.Layout(),unit,enamel,glass);
 
-        var source=detail.Find("Glass")?.GetComponent<MeshFilter>();
-        if(!source || !source.sharedMesh.isReadable) return;
         var south=Group(lookRoot,"Grotestraat south",Vector3.zero);
         middleWindows=Group(lookRoot,"Grotestraat middle",Vector3.zero);
         northWindows=Group(lookRoot,"Grotestraat north",Vector3.zero);
-        var blocks=new Dictionary<int,StreetBlock>();
-        int Collect(IEnumerable<Opening> openings,System.Func<StreetBlock,List<Opening>> select)
+        var cross=Group(lookRoot,"Residential cross street",Vector3.zero);
+        var blocks=new Dictionary<(Transform parent,int index),StreetBlock>();
+        var walls=new List<Opening>(StreetWindows.Panels(detail.Find("Plinth").GetComponent<MeshFilter>().sharedMesh.vertices,
+            0,StreetWindows.PlinthHeight,true));
+        var doors=StreetWindows.Panels(detail.Find("Door").GetComponent<MeshFilter>().sharedMesh.vertices,
+            StreetWindows.DoorWidth,StreetWindows.DoorHeight);
+
+        // Trim stops at a party wall. Opposing survey faces may be separated
+        // by a few centimetres even when both buildings share the same wall.
+        bool Shared(Vector3 p,Vector3 n)
         {
-            int count=0;
-            foreach(var opening in openings)
+            foreach(var (other,facing,span,_,_) in walls)
             {
-                // Five 22 m blocks fit between the two edges of the Survival cut.
-                int block=Mathf.FloorToInt((opening.Item1.z+3)/22);
-                if((block<0 || block>=5) && village.OnCutBuilding(opening.Item1)) block=block<0?0:4;
-                if(!blocks.TryGetValue(block,out var batch)) blocks.Add(block,batch=new());
-                select(batch).Add(opening);
-                count++;
+                if(Vector3.Dot(n,facing)>-.98f) continue;
+                var delta=other-p;
+                if(Mathf.Abs(Vector3.Dot(delta,n))<.32f &&
+                    Mathf.Abs(Vector3.Dot(delta,Vector3.Cross(Vector3.up,n)))<span/2) return true;
             }
-            return count;
+            return false;
         }
-        Vector3[] Panels(string name) => detail.Find(name).GetComponent<MeshFilter>().sharedMesh.vertices;
-        int windows=Collect(StreetWindows.Grotestraat(source.sharedMesh.vertices,StreetWindows.Width,StreetWindows.Height),b=>b.windows);
-        int doors=Collect(StreetWindows.Grotestraat(Panels("Door"),StreetWindows.DoorWidth,StreetWindows.DoorHeight),b=>b.doors);
-        int bases=Collect(StreetWindows.Grotestraat(Panels("Plinth"),0,StreetWindows.PlinthHeight,true),b=>b.plinths);
+
+        StreetBlock Block(Vector3 p,Vector3 n)
+        {
+            float across=p.x-Mathf.Clamp(p.z*.1f,0,12);
+            bool main=p.z>=-55 && p.z<=125 && Mathf.Abs(across)<=15 &&
+                Mathf.Abs(n.x)>=.85f && n.x*across<0;
+            // Include the ends of the Grotestraat rows and the street past House.
+            bool corner=p.z>=-12 && p.z<=125 && Mathf.Abs(across)<=15 && Mathf.Abs(n.z)>.85f;
+            float offset=p.z+35;
+            bool residential=StreetWindows.CrossStreet(p,n);
+            if(!main && !corner && !residential) return null;
+            if(!main && Shared(p,n)) return null;
+
+            // Five 22 m blocks fit between the two edges of the Survival cut.
+            int index=Mathf.FloorToInt((p.z+3)/22);
+            if((index<0 || index>=5) && village.OnCutBuilding(p)) index=index<0?0:4;
+            var parent=index<0?south:index<5?middleWindows:northWindows;
+            if(residential && !main)
+            {
+                parent=cross;
+                // Keep the opposite verges separate even at the same longitude.
+                index=2*Mathf.FloorToInt(p.x/22)+(offset>0?1:0);
+            }
+            var key=(parent,index);
+            if(!blocks.TryGetValue(key,out var batch)) blocks.Add(key,batch=new());
+            return batch;
+        }
+        foreach(var w in village.SurveyWindows) Block(w.Item1,w.Item2)?.windows.Add(w);
+        foreach(var d in doors) Block(d.Item1,d.Item2)?.doors.Add(d);
+        foreach(var wall in walls) Block(wall.Item1,wall.Item2)?.plinths.Add(wall);
         var paint=Tint(detail.Find("Oak").GetComponent<MeshRenderer>().sharedMaterial,new Color(.36f,.69f,.62f));
         paint.SetFloat("_Smoothness",.48f);
-        int lintels=0;
+        var blue=Tint(detail.Find("Oak").GetComponent<MeshRenderer>().sharedMaterial,new Color(.31f,.55f,.81f));
+        blue.SetFloat("_Smoothness",.46f);
+        int lintels=0,windowCount=0,doorCount=0,bases=0;
         foreach(var pair in blocks)
         {
-            var parent=pair.Key<0?south:pair.Key<5?middleWindows:northWindows;
-            var root=Group(parent,"Facade block "+pair.Key,Vector3.zero);
+            var (parent,index)=pair.Key;
+            var root=Group(parent,"Facade block "+index,Vector3.zero);
             var batch=pair.Value;
-            lintels+=batch.Build(root,detail,paint);
+            windowCount+=batch.windows.Count;
+            doorCount+=batch.doors.Count;
+            bases+=batch.plinths.Count;
+            lintels+=batch.Build(root,detail,parent==cross && index%3!=0?blue:paint);
             if(batch.windows.Count==0) continue;
             BuildWindowBatch(root,batch.windows,unit,enamel,glass);
             // The pale door outlines are visible long after the panels disappear.
@@ -113,11 +151,14 @@ public sealed partial class WatchView
             var far=Group(root,"Distant panes",Vector3.zero);
             BuildWindowBatch(far,batch.windows,unit,enamel,glass,true);
             var group=root.gameObject.AddComponent<LODGroup>();
-            group.SetLODs(new[]{new LOD(.12f,close),new LOD(0,far.GetComponentsInChildren<Renderer>())});
+            // The cross street spans both sides of House. Keep its relief close
+            // to the pavement and use the reflective panes across the district.
+            float threshold=parent==cross?.35f:.12f;
+            group.SetLODs(new[]{new LOD(threshold,close),new LOD(0,far.GetComponentsInChildren<Renderer>())});
             group.RecalculateBounds();
             group.size=10;
         }
-        Debug.Log($"Grotestraat windows={windows} blocks={blocks.Count} doors={doors} plinths={bases} lintels={lintels}");
+        Debug.Log($"Street facades windows={windowCount} blocks={blocks.Count} doors={doorCount} plinths={bases} lintels={lintels}");
     }
 
     static void BuildWindowBatch(Transform root,IEnumerable<Opening> layout,Mesh unit,Material enamel,Material glass,bool distant=false)

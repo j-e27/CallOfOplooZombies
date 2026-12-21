@@ -190,9 +190,32 @@ public partial class VillageWalk : MonoBehaviour
             passed &= !map.Visible;
             var street=GameObject.Find("Grotestraat middle");
             var north=GameObject.Find("Grotestraat north");
-            if(street && north)
+            var cross=GameObject.Find("Residential cross street");
+            if(street && north && cross)
             {
                 var blocks=street.GetComponentsInChildren<LODGroup>();
+                var crossGroups=cross.GetComponentsInChildren<LODGroup>();
+                passed &= crossGroups.Length>0;
+                foreach(var group in crossGroups)
+                {
+                    var levels=group.GetLODs();
+                    passed &= levels.Length==2 && levels[0].renderers.Length>0 && levels[1].renderers.Length>0;
+                }
+                passed &= GameObject.Find("Village street detail").transform.Find("Sill")
+                    .GetComponent<MeshFilter>().sharedMesh.isReadable;
+                void CrossViews(string suffix)
+                {
+                    Shot("CrossEast"+suffix,new(49,1.66f,-24),new(55,2.4f,-20));
+                    Shot("CrossWest"+suffix,new(-26,1.66f,-26),new(-31,2.4f,-22));
+                    Shot("CrossRow"+suffix,new(44,1.66f,-38),new(36,2.7f,-47));
+                }
+                CrossViews("");
+                cross.SetActive(false);
+                CrossViews("Baked");
+                cross.SetActive(true);
+                foreach(var group in crossGroups) group.ForceLOD(1);
+                CrossViews("Far");
+                foreach(var group in crossGroups) group.ForceLOD(-1);
                 passed &= blocks.Length>0 && north.transform.childCount>0;
                 var facade=street.GetComponentsInChildren<MeshRenderer>();
                 foreach(string part in new[]{"Panelled street doors","Brick lintels","Plinths and thresholds","Painted jambs"})
@@ -217,6 +240,8 @@ public partial class VillageWalk : MonoBehaviour
                 compactVillage.Set(true);
                 watchView.DrawVillageLook(Time.time);
                 passed &= !street.activeSelf && north.transform.position==CompactVillage.Shift;
+                passed &= cross.activeInHierarchy && cross.transform.position==Vector3.zero;
+                CrossViews("Compact");
                 Shot("StreetDoorCompact",doorEye+CompactVillage.Shift,doorTarget+CompactVillage.Shift);
                 Shot("GrotestraatSeam",new(5,1.66f,1),new(11,2.2f,.6f));
                 Shot("GrotestraatCompact",eye+CompactVillage.Shift,target+CompactVillage.Shift);

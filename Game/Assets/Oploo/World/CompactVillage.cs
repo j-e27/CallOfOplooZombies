@@ -25,6 +25,7 @@ internal sealed class CompactVillage
         return false;
     }
 
+    internal readonly List<(Vector3 centre,Vector3 normal,float width,float height,int panes)> SurveyWindows=new();
     bool compact;
     public CompactVillage()
     {
@@ -45,7 +46,16 @@ internal sealed class CompactVillage
                 }
             }
         }
-        foreach(var f in GameObject.Find("Village street detail").GetComponentsInChildren<MeshFilter>())
+        var detail=GameObject.Find("Village street detail");
+        var roofs=new StreetRoofFit();
+        var glass=detail.transform.Find("Glass").GetComponent<MeshFilter>().sharedMesh;
+        foreach(var (centre,n,w,h,panes) in StreetWindows.Panels(glass.vertices,StreetWindows.Width,StreetWindows.Height))
+        {
+            float height=roofs.Fit(centre,n,w,h);
+            if(height>0) SurveyWindows.Add((centre-Vector3.up*((h-height)/2),n,w,height,panes));
+        }
+        Debug.Log($"Street roof fit shortened={roofs.Shortened} omitted={roofs.Omitted}");
+        foreach(var f in detail.GetComponentsInChildren<MeshFilter>())
         {
             var original=f.sharedMesh;
             var copy=Object.Instantiate(original);
@@ -54,11 +64,15 @@ internal sealed class CompactVillage
             // House is outside the compacted strip. Remove its old tree visuals
             // from both layouts while the readable triangle buffers are available.
             int count=HouseVerge.PruneTrees(f.name,vertices,triangles);
-            if(count!=triangles.Length)
+            bool fitted=f.name is "Frame" or "Glass" or "Sill";
+            if(fitted) count=roofs.Apply(vertices,triangles,count);
+            if(fitted || count!=triangles.Length)
             {
                 original=f.mesh;
+                if(fitted) original.vertices=vertices;
                 original.SetTriangles(triangles,0,count,0,false);
-                original.UploadMeshData(true);
+                // VillageLook still reads the Sill batch to dress the convoy.
+                if(f.name!="Sill") original.UploadMeshData(true);
             }
             var kept=new List<int>(count);
             bool facade=f.name is "Glass" or "Frame" or "Door" or "Plinth" or "Sill";
@@ -79,7 +93,7 @@ internal sealed class CompactVillage
             copy.vertices=vertices;
             copy.SetTriangles(kept,0);
             copy.RecalculateBounds();
-            if(count!=triangles.Length) copy.UploadMeshData(true);
+            if(fitted || count!=triangles.Length) copy.UploadMeshData(true);
             batches.Add((f,original,copy));
         }
     }
