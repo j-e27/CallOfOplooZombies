@@ -649,7 +649,6 @@ public partial class VillageWalk
             foreach(var gun in NightWatch.Catalogue)
             {
                 showcase.Reset(1);
-                bool inspectReload=gun.Key=="op12" || gun.Key=="msmc" || gun.Key=="brak" || gun.Key=="cinder" || gun.Key=="eclipse";
                 showcase.SimulateLoadout(gun,false,false,false);
                 for(int frame=0;frame<25;frame++) showcase.Tick(TickTime,start,Vector3.forward,false);
                 custom &= showcase.ReadyIn==0 && showcase.Ammo==gun.Size;
@@ -657,19 +656,16 @@ public partial class VillageWalk
                 watchView.SettlePreview();
                 watchView.Draw(showcase);
                 if(gun.Key=="op12") custom &= PistolViews(showcase,start);
-                if(gun.Key=="brak" || gun.Key=="msmc")
+                else
                 {
                     custom &= Capture(gun.Key+".png",1600,900);
                     watchView.Draw(showcase,1);
                     custom &= Capture(gun.Key+"Aim.png",1600,900);
                 }
-                if(inspectReload)
-                {
-                    showcase.SimulateReload();
-                    custom &= showcase.Reload>0;
-                    watchView.Draw(showcase);
-                    custom &= Capture(gun.Key+"Reload.png",1600,900);
-                }
+                showcase.SimulateReload();
+                custom &= showcase.Reload>0;
+                watchView.Draw(showcase);
+                custom &= Capture(gun.Key+"Reload.png",1600,900);
             }
             showcase.Reset(1);
             // Establish the path origin before asking for reachable pickup ground.

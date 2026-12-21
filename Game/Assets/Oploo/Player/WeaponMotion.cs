@@ -5,7 +5,7 @@ public sealed partial class WatchView
 {
     readonly Transform[] magazines=new Transform[NightWatch.Catalogue.Length];
     Transform classicSlide;
-    Vector3 magTravel;
+    readonly Vector3[] feedGrip=new Vector3[NightWatch.Catalogue.Length];
     // The exported models merge independent solids by material. Recover whole
     // welded islands once, so a moving magazine leaves no triangles in the gun.
     void SeparateFeed(int gun,Transform skin,Material steel)
@@ -79,6 +79,13 @@ public sealed partial class WatchView
             renderer.receiveShadows=false;
         }
         MountPart(node,mag);
+        var indices=mag.triangles;
+        if(indices.Length>0)
+        {
+            var box=new Bounds(vertices[indices[0]],Vector3.zero);
+            foreach(int i in indices) box.Encapsulate(vertices[i]);
+            feedGrip[gun]=new Vector3(box.center.x,box.min.y+.027f,box.center.z);
+        }
         if(slide)
         {
             classicSlide=Group(filter.transform,"Classic slide",Vector3.zero);
@@ -114,11 +121,10 @@ public sealed partial class WatchView
     {
         float t=state.Reload>0?1-state.Reload/state.ReloadDuration:0;
         var feed=magazines[gun];
-        magTravel=Vector3.zero;
         if(!feed) return;
         float drop=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.12f,.4f,t))*
             (1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.55f,.81f,t)));
-        magTravel=new Vector3(-.052f*drop,-.22f,.025f)*drop;
+        var magTravel=new Vector3(-.052f*drop,-.22f,.025f)*drop;
         if(gun==0)
         {
             // Withdraw along the grip, then sweep the cleared magazine to the left.

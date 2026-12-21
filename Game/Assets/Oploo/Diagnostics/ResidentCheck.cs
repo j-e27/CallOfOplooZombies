@@ -66,6 +66,12 @@ public partial class VillageWalk
         ok &= watchView.CheckBootContact(e);
         e.travel=.45f;
         yield return Shot("Walk",.87f);
+        for(int variant=3;variant<6;variant++)
+        {
+            e.slot=variant;
+            yield return Shot("Outfit"+variant,1.05f,2.1f);
+        }
+        e.slot=2;
         yield return Shot("Face",1.38f,1.35f);
         e.heading=new Vector3(-.5f,0,.866f);
         e.age+=.1f;
