@@ -62,7 +62,7 @@ public sealed partial class NightWatch
         Revives=0;
         ResetGear();
         Ammo=Capacity;
-        Reserve=Gear.ReserveCount(Capacity);
+        Reserve=Gear.ReserveCount(Current,Packed,Capacity);
         Reload=0;
         Health=MaxHealth;
         Hurt=3;

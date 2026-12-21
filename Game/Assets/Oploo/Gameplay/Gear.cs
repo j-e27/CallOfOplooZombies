@@ -47,7 +47,17 @@ public sealed partial class NightWatch
         public Shot Fire(bool packed)=>packed?Upgraded:Base;
         public int Magazine(bool packed)=>packed?PackedSize:Size;
         public float Cadence(bool packed)=>packed?PackedInterval:Interval;
-        public static int ReserveCount(int magazine)=>magazine*6;
+        // BO2 zombie reserves per gun, as a multiple of the magazine: M1911 8/32, MP5 30/120,
+        // AK74u 20/160, RPD 100/400, Python 6/84, MP40 32/160, AN-94 30/300, MSMC 30/120.
+        // Packed: RPD 125/750, AN-94 50/600, DSR-50 8/96, M16 30/270.
+        public static readonly int[] BaseReserve={4,4,4,8,4,4,14,5,10,4,4,6,4};
+        public static readonly int[] PackedReserve={4,4,4,8,6,4,14,5,12,9,4,12,4};
+        public static int ReserveCount(Gear gun,bool packed,int magazine)
+        {
+            int i=System.Array.IndexOf(Catalogue,gun);
+            if(i<0) i=0;
+            return magazine*(packed?PackedReserve[i]:BaseReserve[i]);
+        }
         // A packed gun keeps the same belt-change animation in BO2.
         public float ReloadTime(bool packed)=>ReloadSeconds;
     }
@@ -154,7 +164,7 @@ public sealed partial class NightWatch
         Packed=false;
         Fitted=Mod.None;
         Ammo=item.Size;
-        Reserve=Gear.ReserveCount(Ammo);
+        Reserve=Gear.ReserveCount(item,false,Ammo);
         Reload=0;
     }
     public bool Swap()
@@ -225,21 +235,21 @@ public sealed partial class NightWatch
                 if(!Own(Catalogue[i]) && (!fresh || !boxTaken.Contains(Catalogue[i])) && choice--==0){Offer=Catalogue[i];break;}
             rolls++;
             Box=site;
-            OfferTime=11.2f;
+            OfferTime=14.5f;
             Points-=RollCost;
             return true;
         }
         var item=Wall(site);
         int cost=AmmoCost(item);
-        if(Own(item) && (item==Current?Reserve:item==Spare?stock:third.stock)>=Gear.ReserveCount(item==Current?Capacity:item==Spare?SpareCapacity:ThirdCapacity)) return Notify("Reserve full");
+        if(Own(item) && (item==Current?Reserve:item==Spare?stock:third.stock)>=Gear.ReserveCount(item,item==Current?Packed:item==Spare?SparePacked:third.packed,item==Current?Capacity:item==Spare?SpareCapacity:ThirdCapacity)) return Notify("Reserve full");
         if(Points<cost) return Notify($"Need {cost-Points} more points");
         Points-=cost;
         if(!Own(item)){Equip(item);MessageLeft=0;return true;}
-        if(item==third.gun) third.stock=Gear.ReserveCount(ThirdCapacity);
-        else if(item==Spare) stock=Gear.ReserveCount(SpareCapacity);
+        if(item==third.gun) third.stock=Gear.ReserveCount(third.gun,third.packed,ThirdCapacity);
+        else if(item==Spare) stock=Gear.ReserveCount(Spare,SparePacked,SpareCapacity);
         else
         {
-            Reserve=Gear.ReserveCount(Capacity);
+            Reserve=Gear.ReserveCount(Current,Packed,Capacity);
             if(Ammo==0 && Reload<=0) BeginReload();
         }
         return Notify(item.Name+" reserve filled",true);
@@ -268,7 +278,7 @@ public sealed partial class NightWatch
         }
         Packed=true;
         Ammo=Capacity;
-        Reserve=Gear.ReserveCount(Capacity);
+        Reserve=Gear.ReserveCount(Current,true,Capacity);
         Reload=0;
         return Notify($"{Current.Name}   /   {Current.Packed}",true);
     }
@@ -285,7 +295,7 @@ public sealed partial class NightWatch
         {
             Packed=true;
             Ammo=Capacity;
-            Reserve=Gear.ReserveCount(Capacity);
+            Reserve=Gear.ReserveCount(Current,true,Capacity);
         }
         if(doubleTap) perks[3]=true;
         if(deadshot) perks[4]=true;
@@ -324,7 +334,7 @@ public sealed partial class NightWatch
         shot(home,90,"WallBuy");
         ok &= UseAt(Site.HouseWall,home) && Points==10000-Catalogue[1].Price && Capacity==24 && !UseAt(Site.HouseWall,home);
         Reserve-=3;
-        ok &= Swap() && Capacity==12 && UseAt(Site.HouseWall,home) && Points==10000-Catalogue[1].Price*3/2 && Swap() && Reserve==144;
+        ok &= Swap() && Capacity==12 && UseAt(Site.HouseWall,home) && Points==10000-Catalogue[1].Price*3/2 && Swap() && Reserve==96;
         Debug.Log($"Wall buy and swap={ok}");
         // A Pack-a-Punched wall gun loses the half-price ammo: prompt and charge agree on full price.
         bool halfPrompt=GearPrompt(Site.HouseWall,"E").Contains($"{Catalogue[1].Price/2} pts");
@@ -332,13 +342,13 @@ public sealed partial class NightWatch
         Reserve-=4;
         int packedBefore=Points;
         ok &= halfPrompt && UseAt(Site.HouseWall,home) && Points==packedBefore-Catalogue[1].Price &&
-            Reserve==6*Catalogue[1].PackedSize && Packed &&
+            Reserve==4*Catalogue[1].PackedSize && Packed &&
             GearPrompt(Site.HouseWall,"E").Contains($"{Catalogue[1].Price} pts");
         Debug.Log($"Pack-a-Punched wall ammo={ok}");
         int after=Points;
         ok &= UseAt(Site.GardenBox,garden) && Points==after-RollCost && !UseAt(Site.GardenBox,garden);
         MessageLeft=0;
-        TickSites(1.3f);
+        TickSites(4.6f);
         shot(garden,0,"RandomBox");
         ok &= Offer!=Current && Offer!=Spare && UseAt(Site.GardenBox,garden) && Current==Offer && Points==after-RollCost;
         Debug.Log($"Garden box={ok}");
@@ -356,7 +366,7 @@ public sealed partial class NightWatch
         ActiveBox=Site.GraveBox;
         var before=Current;
         bool box=UseAt(Site.GraveBox,yard);
-        TickSites(12);
+        TickSites(16);
         bool expired=OfferTime==0 && Current==before;
         Debug.Log($"Mill wall={west} choir wall={east} grave box={box} expired={expired}");
         Reset();
@@ -467,7 +477,7 @@ public sealed partial class NightWatch
         float facing=Mathf.Atan2(aim.x,aim.z)*Mathf.Rad2Deg;
         int score=Points;
         bool pack=found && Use(Site.Pack,spot,aim,false) && Packed && Points==score-PackCost &&
-            Capacity==18 && Ammo==18 && Reserve==108;
+            Capacity==18 && Ammo==18 && Reserve==72;
         string name=Current.Packed;
         bool punch=Blast(FireShot(),1,false)==1000 && FireShot().Splash>0;
         shot(spot,facing,"PackAPunch");
@@ -492,7 +502,7 @@ public sealed partial class NightWatch
                 Mod.Barrel=>RangeScale>1 && PelletDamage(Current,FireShot(),20,false)>Blast(FireShot(),20,false),
                 Mod.Stock=>AimedSpeed>Current.AimMove,
                 Mod.Quickdraw=>AimTime<.15f,
-                Mod.Drum=>Capacity>Current.PackedSize && Ammo==18 && Reserve==108,
+                Mod.Drum=>Capacity>Current.PackedSize && Ammo==18 && Reserve==72,
                 _=>false
             };
             shot(spot,facing,"Mod"+mod);

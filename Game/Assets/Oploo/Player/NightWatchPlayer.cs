@@ -79,6 +79,7 @@ public partial class VillageWalk
             watch.Explosion=watchView.BlastAt;
             watch.FleshHit=watchView.BloodAt;
             watch.Players=party.playing?party.people.Count:1;
+            watch.UnlimitedMoney=unlimitedMoney && !party.playing;
             watch.Reset(startingRound,preRound);
             stamina=1;
             exhausted=false;
@@ -143,7 +144,8 @@ public partial class VillageWalk
                 if(party.playing && !watch.Finished) SquadFrame(false,false,false,0);
                 return true;
             }
-            return watch.Finished;
+            if(watch.Finished){MenuInput(key);return true;}
+            return false;
         }
         if(map.Visible)
         {
@@ -161,8 +163,7 @@ public partial class VillageWalk
             return true;
         }
         if(key.tabKey.wasPressedThisFrame){
-            if(mode==Mode.Survive){SetPaused(true);Ask(Item.Secondary);}
-            else Switch(Mode.Menu);
+            if(mode==Mode.Menu || mode==Mode.Walk) Switch(Mode.Menu);
             return true;
         }
         if(Gamepad.current?.startButton.wasPressedThisFrame==true){SetPaused(true);return true;}
@@ -335,7 +336,7 @@ public partial class VillageWalk
             }
             Choice(Item.Settings,x,buttons+117,174,50,"Settings",19,Gold);
             Choice(Item.Stats,x+180,buttons+117,153,50,"Stats",19,Gold);
-            Choice(Item.Quit,x+339,buttons+117,menu?191:124,50,"Quit",19,Gold);
+            Choice(Item.Quit,x+339,buttons+117,menu?191:140,50,"Quit game",19,Gold);
         }
         else
         {
@@ -610,7 +611,7 @@ public partial class VillageWalk
         for(int i=0;i<5;i++) supply.Tick(TickTime,start,Vector3.up,false);
         supply.Tick(TickTime,start,Vector3.up,true);
         for(int i=0;i<90;i++) supply.Tick(TickTime,start,Vector3.up,false,i==0);
-        bool r1=supply.Ammo==12 && supply.Reserve==71;
+        bool r1=supply.Ammo==12 && supply.Reserve==47;
         // Keep the test player outside contact range of the spawns.
         var remote=start+Vector3.right*100;
         for(int i=0;i<1600 && (supply.Ammo>0 || supply.Reserve>0 || supply.Reload>0);i++) supply.Tick(TickTime,remote,Vector3.up,supply.Reload<=0);
@@ -638,7 +639,7 @@ public partial class VillageWalk
             cleared.Tick(TickTime,start,cleared.Compensate(aim),aim!=Vector3.zero,false,false,true);
         }
         int left=cleared.Ammo+cleared.Reserve;
-        bool r4=cleared.State==NightWatch.Phase.Break && cleared.Cleared==NightWatch.SquadTotal(1,1) && left<12+NightWatch.Gear.ReserveCount(12);
+        bool r4=cleared.State==NightWatch.Phase.Break && cleared.Cleared==NightWatch.SquadTotal(1,1) && left<12+NightWatch.Gear.ReserveCount(NightWatch.Catalogue[0],false,12);
         for(int i=0;i<120;i++) cleared.Tick(TickTime,start,Vector3.up,false);
         bool r5=cleared.Ammo+cleared.Reserve==left;
         bool ammoOk=r1 && r2 && r3 && r4 && r5;

@@ -312,16 +312,15 @@ internal sealed class Launcher : Form
                 Directory.CreateDirectory(folder);
             }
             downloading=true;play.Enabled=check.Enabled=sourceButton.Enabled=false;
-            IProgress<int> progress=new Progress<int>(p=>status.Text="Downloading and verifying   /   "+p+"%");
+            IProgress<int> progress=new Progress<int>(p=>status.Text="Downloading update "+pending.Version+"   /   "+p+"%");
             string path=await Task.Run(()=>pending.Download(p=>{if(cancelDownload)throw new OperationCanceledException();progress.Report(p);},folder));
             if(cancelDownload){File.Delete(path);return;}
-            // Only a locally verified release can reach this point. Room data stays in Unity.
-            string flags="/SP-";
-            if(resume)
-            {
-                string installDir=AppDomain.CurrentDomain.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar);
-                flags+=" /SILENT /NORESTART /OPLOORESUME=1 /DIR=\""+installDir+"\"";
-            }
+            // Only a locally verified release can reach this point. The setup runs silently
+            // into the existing folder so an update never looks like a fresh install, and the
+            // game opens by itself when it is done.
+            status.Text="Installing update "+pending.Version+"...";
+            string installDir=AppDomain.CurrentDomain.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar);
+            string flags="/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /OPLOORESUME=1 /DIR=\""+installDir+"\"";
             Process.Start(new ProcessStartInfo(path,flags){UseShellExecute=false});
             downloading=false;Close();
         }
