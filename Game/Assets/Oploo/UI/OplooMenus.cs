@@ -37,7 +37,7 @@ public partial class VillageWalk
     }
 
     enum Item { None, Primary, Secondary, Custom, Settings, Stats, Fullscreen, Quit, Back, Previous, Next, Start,
-        Slider, Reset, Tab0, Tab1, Tab2, Tab3, Tab4, Binding, ResetRecords, ShowFps, Party, HostRoom, JoinRoom, Nick, Invite, Network, Ready, CopyCode, Rejoin, UpdateGame, Confirm, Cancel, Option, Tab5, Solo, NetworkLan, NetworkOnline }
+        Slider, Reset, Tab0, Tab1, Tab2, Tab3, Tab4, Binding, ResetRecords, ShowFps, Party, HostRoom, JoinRoom, Nick, Invite, Network, Ready, CopyCode, Rejoin, UpdateGame, Confirm, Cancel, Option, Tab5, Solo, NetworkLan, NetworkOnline, BrowseRooms, RefreshRooms, Room }
     readonly System.Collections.Generic.List<(Rect bounds,Item item,int index)> targets=new();
     Vector2 pointer;
     bool Hot(Item item,float x,float y,float width,float height,int index=-1)
@@ -82,7 +82,7 @@ public partial class VillageWalk
             return;
         }
         if(item==Item.Party){page=Page.Party;typing=Item.None;return;}
-        if(page==Page.Party){PartyAction(item);return;}
+        if(page==Page.Party){PartyAction(item,index);return;}
         if(item==Item.Quit || item==Item.ResetRecords || item==Item.Secondary && (party.playing || paused && mode==Mode.Survive) ||
            item==Item.Reset && tab>0 && tab<4)
         { Ask(item);return; }

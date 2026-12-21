@@ -141,7 +141,7 @@ internal sealed class Launcher : Form
     static readonly Version Installed = new Version(Release.Number);
     static readonly Color Gold = Color.FromArgb(245,182,89);
     readonly Label status;
-    readonly Button play, check, sourceButton, settings;
+    readonly Button play, check, sourceButton, settings, update;
     bool settingsOpen;
     string source = Registry.GetValue(Key, "UpdateSource", Release.Source) as string ?? Release.Source;
     Update pending;
@@ -149,13 +149,13 @@ internal sealed class Launcher : Form
     bool downloading;
     Label Line(string value,int y,int size,Color colour)
     {
-        var label = new Label {Text=value, Left=32, Top=y, Width=566, Height=52, ForeColor=colour,
+        var label = new Label {Text=value, Left=32, Top=y, Width=566, Height=62, ForeColor=colour,
             Font=new Font("Segoe UI",size,FontStyle.Bold),UseMnemonic=false};
         Controls.Add(label);return label;
     }
     Button ActionButton(string text,int x,int width,Color background)
     {
-        var b = new Button {Text=text,Left=x,Top=235,Width=width,Height=47,FlatStyle=FlatStyle.Flat,
+        var b = new Button {Text=text,Left=x,Top=238,Width=width,Height=50,FlatStyle=FlatStyle.Flat,
             BackColor=background, ForeColor=Color.White,Font=new Font("Segoe UI",10,FontStyle.Bold)};
         b.FlatAppearance.BorderSize=0;Controls.Add(b);return b;
     }
@@ -166,18 +166,22 @@ internal sealed class Launcher : Form
         ClientSize=new Size(630,312);FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;
         Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         BackColor=Color.FromArgb(23,26,30);
-        Line("OPLOO    /    SURVIVAL",27,11,Gold).Width=390;
-        var version=Line("v"+Installed,27,11,Gold);
+        Line("OPLOO    /    SURVIVAL",24,11,Gold).Width=390;
+        var version=Line("v"+Installed,24,11,Gold);
         version.Left=428;version.Width=126;version.Height=30;
         version.TextAlign=ContentAlignment.TopRight;version.BringToFront();
-        Line("CALL OF OPLOO",61,27,Color.White);
-        Line("ZOMBIES",107,27,Color.FromArgb(237,78,59));
-        status=Line("Ready to play. Choose a source to enable update checks.",166,10,Color.Gainsboro);
+        Line("CALL OF OPLOO",56,26,Color.White);
+        Line("ZOMBIES",110,26,Color.FromArgb(237,78,59));
+        status=Line("Ready to play. Choose a source to enable update checks.",180,10,Color.Gainsboro);
+        status.Height=44;
         play=ActionButton("PLAY",32,566,Color.FromArgb(175,46,34));
         check=ActionButton("Check for updates",32,276,Color.FromArgb(58,66,74));
         sourceButton=ActionButton("Change source location",318,280,Color.FromArgb(58,66,74));
         // Update tools live behind the gear so the main window is just PLAY.
-        settings=ActionButton("⚙",566,24,BackColor);
+        update=ActionButton("UPDATE",318,238,Color.FromArgb(58,66,74));
+        update.Width=280;update.ForeColor=Gold;update.Visible=false;
+        update.Click+=delegate {if(pending!=null) Install();};
+        settings=ActionButton("⚙",566,22,BackColor);
         settings.Width=32;settings.Height=32;settings.TabStop=false;
         settings.ForeColor=Color.Gainsboro;settings.Font=new Font("Segoe UI Symbol",13,FontStyle.Regular);
         settings.FlatAppearance.MouseOverBackColor=Color.FromArgb(40,44,50);
@@ -185,6 +189,7 @@ internal sealed class Launcher : Form
         {
             settingsOpen=!settingsOpen;
             play.Visible=!settingsOpen;check.Visible=sourceButton.Visible=settingsOpen;
+            update.Visible=!settingsOpen && pending!=null;
             settings.ForeColor=settingsOpen?Gold:Color.Gainsboro;
             if(settingsOpen) status.Text=source==""?"Automatic update checks are off.":"Update source: "+source;
         };
@@ -265,9 +270,15 @@ internal sealed class Launcher : Form
             {
                 pending=update;
                 check.Text="Install "+update.Version;
+                this.update.Text="UPDATE TO v"+update.Version;
+                this.update.Visible=!settingsOpen;play.Width=300;
                 status.Text=String.Format("Version {0} available   /   {1:N0} MB. Close the game before installing.",update.Version,update.Size/1000000.0);
             }
-            else status.Text="You have the latest version.";
+            else
+            {
+                pending=null;this.update.Visible=false;play.Width=566;check.Text="Check for updates";
+                status.Text="You have the latest version.";
+            }
             if(requested!=null && update.Version>requested)
                 status.Text="The latest release is v"+update.Version+". Ask the host to update too.";
         }
