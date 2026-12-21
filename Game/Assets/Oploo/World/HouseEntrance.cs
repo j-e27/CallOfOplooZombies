@@ -47,8 +47,33 @@ public sealed partial class WatchView
             Quad(Corner(last,0),Corner(last,1),Corner(last,2),Corner(last,3));
         }
 
+        public void Lintel(Vector3 bottom,Vector3 normal,float span)
+        {
+            int count=Mathf.RoundToInt(span/.086f);
+            float pitch=span/count;
+            var right=Vector3.Cross(Vector3.up,normal);
+            for(int i=0;i<count;i++)
+            {
+                float depth=.054f+.004f*Mathf.Sin(13.7f*i);
+                var centre=bottom+Vector3.up*.105f+right*(pitch*(i+.5f)-span/2);
+                int start=vertices.Count;
+                Profile(centre,normal,pitch-.006f,.21f,(0,0),(0,depth),(.004f,depth+.004f));
+                // Rose uses brick_wall_001 with five bricks per row, fourteen
+                // staggered courses and 1.75 tiling. Turn one clean face upright.
+                int row=(i*3+2)%14;
+                float u=(i%5+(row%2==0?.9f:.42f))/5;
+                float v=1-(row+.62f)/14;
+                for(int j=start;j<vertices.Count;j++)
+                {
+                    Vector3 local=vertices[j]-centre;
+                    uv[j]=new Vector2(u+local.y*.68f,v-Vector3.Dot(local,right)*.48f)/1.75f;
+                }
+            }
+        }
+
         public void Attach(Transform parent,string name,Material finish)
         {
+            if(vertices.Count==0) return;
             var mesh=new Mesh{name=name};
             mesh.SetVertices(vertices);
             mesh.SetUVs(0,uv);
@@ -112,21 +137,10 @@ public sealed partial class WatchView
         stone.Attach(lookRoot,"Stone threshold and jamb feet",Surface("Sill"));
 
         // Upright brick courses over the transom and the two flat ground-floor windows.
-        void Lintel(float z,float bottom,float span)
-        {
-            int count=Mathf.RoundToInt(span/.086f);
-            float pitch=span/count;
-            for(int i=0;i<count;i++)
-            {
-                float depth=.054f+.004f*Mathf.Sin(13.7f*i);
-                brick.Profile(new(9.04f,bottom+.105f,z-span/2+pitch*(i+.5f)),west,pitch-.006f,.21f,
-                    (0,0),(0,depth),(.004f,depth+.004f));
-            }
-        }
-        Lintel(doorZ,2.773f,1.63f);
+        brick.Lintel(new(9.04f,2.773f,doorZ),west,1.63f);
         foreach(var window in HouseWindows.Layout())
             if(window.normal==west && window.centre.y<3 && window.centre.x>8.9f)
-                Lintel(window.centre.z,window.centre.y+window.height/2+.006f,window.width+.16f);
+                brick.Lintel(new(9.04f,window.centre.y+window.height/2+.006f,window.centre.z),west,window.width+.16f);
         brick.Attach(lookRoot,"Soldier courses",Surface("Rose"));
 
         void Plinth(Vector3 a,Vector3 b)

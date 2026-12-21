@@ -30,22 +30,25 @@ public static class StreetWindows
 {
     public const float Width=1.34f,Height=1.55f,Depth=.05f,WidthTrim=.14f,HeightTrim=.15f;
 
-    internal static IEnumerable<Opening> Grotestraat(Vector3[] vertices)
+    public const float DoorWidth=1.04f,DoorHeight=2.23f,PlinthHeight=.34f,PlinthDepth=.012f;
+
+    internal static IEnumerable<Opening> Grotestraat(Vector3[] vertices,float width,float height,bool plinth=false)
     {
         // Panel writes two triangles in order: lower left, lower right, upper right.
         for(int i=0;i+5<vertices.Length;i+=6)
         {
             Vector3 a=vertices[i],b=vertices[i+1],c=vertices[i+2];
-            if(Mathf.Abs((b-a).magnitude-(Width-WidthTrim))>.001f ||
-                Vector3.Distance(c-b,Vector3.up*(Height-HeightTrim))>.001f ||
+            float span=(b-a).magnitude;
+            if(plinth ? span<2.6f || Mathf.Abs(a.y)>.001f : Mathf.Abs(span-(width-WidthTrim))>.001f) continue;
+            if(Vector3.Distance(c-b,Vector3.up*(plinth?height:height-HeightTrim))>.001f ||
                 vertices[i+3]!=a || vertices[i+4]!=c) continue;
             Vector3 normal=Vector3.Cross(b-a,c-b).normalized;
-            Vector3 centre=(a+c)*.5f-normal*Depth;
+            Vector3 centre=(a+c)*.5f-normal*(plinth?PlinthDepth:Depth);
             // Grotestraat bends east on the approach to the church.
             float across=centre.x-Mathf.Clamp(centre.z*.1f,0,12);
             if(centre.z< -55 || centre.z>125 || Mathf.Abs(across)>15 ||
                 Mathf.Abs(normal.x)<.85f || normal.x*across>=0) continue;
-            yield return (centre,normal,Width,Height,2);
+            yield return (centre,normal,plinth?span:width,height,2);
         }
     }
 }
@@ -74,32 +77,50 @@ public sealed partial class WatchView
         var south=Group(lookRoot,"Grotestraat south",Vector3.zero);
         middleWindows=Group(lookRoot,"Grotestraat middle",Vector3.zero);
         northWindows=Group(lookRoot,"Grotestraat north",Vector3.zero);
-        var blocks=new Dictionary<int,List<Opening>>();
-        int count=0;
-        foreach(var opening in StreetWindows.Grotestraat(source.sharedMesh.vertices))
+        var blocks=new Dictionary<int,StreetBlock>();
+        int Collect(IEnumerable<Opening> openings,System.Func<StreetBlock,List<Opening>> select)
         {
-            // Split exactly at the two edges of the Survival cut.
-            int block=Mathf.FloorToInt((opening.Item1.z+3)/22);
-            if((block<0 || block>=5) && village.OnCutBuilding(opening.Item1)) block=block<0?0:4;
-            if(!blocks.TryGetValue(block,out var list)) blocks.Add(block,list=new());
-            list.Add(opening);
-            count++;
+            int count=0;
+            foreach(var opening in openings)
+            {
+                // Five 22 m blocks fit between the two edges of the Survival cut.
+                int block=Mathf.FloorToInt((opening.Item1.z+3)/22);
+                if((block<0 || block>=5) && village.OnCutBuilding(opening.Item1)) block=block<0?0:4;
+                if(!blocks.TryGetValue(block,out var batch)) blocks.Add(block,batch=new());
+                select(batch).Add(opening);
+                count++;
+            }
+            return count;
         }
+        Vector3[] Panels(string name) => detail.Find(name).GetComponent<MeshFilter>().sharedMesh.vertices;
+        int windows=Collect(StreetWindows.Grotestraat(source.sharedMesh.vertices,StreetWindows.Width,StreetWindows.Height),b=>b.windows);
+        int doors=Collect(StreetWindows.Grotestraat(Panels("Door"),StreetWindows.DoorWidth,StreetWindows.DoorHeight),b=>b.doors);
+        int bases=Collect(StreetWindows.Grotestraat(Panels("Plinth"),0,StreetWindows.PlinthHeight,true),b=>b.plinths);
+        var paint=Tint(detail.Find("Oak").GetComponent<MeshRenderer>().sharedMaterial,new Color(.36f,.69f,.62f));
+        paint.SetFloat("_Smoothness",.48f);
+        int lintels=0;
         foreach(var pair in blocks)
         {
             var parent=pair.Key<0?south:pair.Key<5?middleWindows:northWindows;
-            var root=Group(parent,"Window block "+pair.Key,Vector3.zero);
-            BuildWindowBatch(root,pair.Value,unit,enamel,glass);
-            // The original panels remain visible beyond the detailed casings.
+            var root=Group(parent,"Facade block "+pair.Key,Vector3.zero);
+            var batch=pair.Value;
+            lintels+=batch.Build(root,detail,paint);
+            if(batch.windows.Count==0) continue;
+            BuildWindowBatch(root,batch.windows,unit,enamel,glass);
+            // The pale door outlines are visible long after the panels disappear.
+            var close=System.Array.FindAll(root.GetComponentsInChildren<Renderer>(),r=>r.name!="Painted jambs");
+            // At distance keep one reflective quad per opening behind the baked bars.
+            var far=Group(root,"Distant panes",Vector3.zero);
+            BuildWindowBatch(far,batch.windows,unit,enamel,glass,true);
             var group=root.gameObject.AddComponent<LODGroup>();
-            group.SetLODs(new[]{new LOD(.12f,root.GetComponentsInChildren<Renderer>())});
+            group.SetLODs(new[]{new LOD(.12f,close),new LOD(0,far.GetComponentsInChildren<Renderer>())});
             group.RecalculateBounds();
             group.size=10;
         }
-        Debug.Log($"Grotestraat windows={count} blocks={blocks.Count}");
+        Debug.Log($"Grotestraat windows={windows} blocks={blocks.Count} doors={doors} plinths={bases} lintels={lintels}");
     }
 
-    static void BuildWindowBatch(Transform root,IEnumerable<Opening> layout,Mesh unit,Material enamel,Material glass)
+    static void BuildWindowBatch(Transform root,IEnumerable<Opening> layout,Mesh unit,Material enamel,Material glass,bool distant=false)
     {
         var vertices=new List<Vector3>();
         var uv=new List<Vector4>();
@@ -114,25 +135,30 @@ public sealed partial class WatchView
                 rails.Add(new CombineInstance{mesh=unit,transform=Matrix4x4.TRS(
                     Point(x,y,(back+front)*.5f),rotation,new Vector3(width,height,front-back))});
             }
-            // Step the sash back from the casing. The old blind and bars end at 80 mm.
-            foreach(float sign in new[]{-1f,1f})
+            if(!distant && panes>0)
             {
-                Rail(sign*(w-.065f)/2,0,.065f,h,.035f,.156f);
-                Rail(0,sign*(h-.065f)/2,w-.13f,.065f,.035f,.156f);
-                Rail(sign*(w-.154f)/2,0,.024f,h-.13f,.082f,.122f);
-                Rail(0,sign*(h-.154f)/2,w-.178f,.024f,.082f,.122f);
+                // Step the sash back from the casing. The old blind and bars end at 80 mm.
+                foreach(float sign in new[]{-1f,1f})
+                {
+                    Rail(sign*(w-.065f)/2,0,.065f,h,.035f,.156f);
+                    Rail(0,sign*(h-.065f)/2,w-.13f,.065f,.035f,.156f);
+                    Rail(sign*(w-.154f)/2,0,.024f,h-.13f,.082f,.122f);
+                    Rail(0,sign*(h-.154f)/2,w-.178f,.024f,.082f,.122f);
+                }
+                float split=h*.235f;
+                Rail(0,split,w-.178f,.064f,.081f,.14f);
+                for(int j=1;j<panes;j++)
+                    Rail(w*((float)j/panes-.5f),-h*.1325f+.0285f,.048f,h*.735f-.121f,.081f,.134f);
+                Rail(0,-h/2-.012f,w+.07f,.065f,.12f,.214f);
             }
-            float split=h*.235f;
-            Rail(0,split,w-.178f,.064f,.081f,.14f);
-            for(int j=1;j<panes;j++)
-                Rail(w*((float)j/panes-.5f),-h*.1325f+.0285f,.048f,h*.735f-.121f,.081f,.134f);
-            Rail(0,-h/2-.012f,w+.07f,.065f,.12f,.214f);
 
+            float glassWidth=distant && panes>0?w-StreetWindows.WidthTrim:w;
+            float glassHeight=distant && panes>0?h-StreetWindows.HeightTrim:h;
             int start=vertices.Count;
             void Corner(float x,float y)
             {
-                vertices.Add(Point(x*w,y*h,.088f));
-                uv.Add(new Vector4(x+.5f,y+.5f,w,h));
+                vertices.Add(Point(x*glassWidth,y*glassHeight,distant?.058f:.088f));
+                uv.Add(new Vector4(x+.5f,y+.5f,glassWidth,glassHeight));
             }
             Corner(-.5f,-.5f); Corner(.5f,-.5f); Corner(.5f,.5f); Corner(-.5f,.5f);
             indices.AddRange(new[]{start,start+1,start+2,start,start+2,start+3});
@@ -144,9 +170,12 @@ public sealed partial class WatchView
             node.gameObject.AddComponent<MeshRenderer>().sharedMaterial=material;
             mesh.UploadMeshData(true);
         }
-        var frames=new Mesh{name="Painted window casings"};
-        frames.CombineMeshes(rails.ToArray());
-        Attach(frames,enamel);
+        if(rails.Count>0)
+        {
+            var frames=new Mesh{name="Painted window casings"};
+            frames.CombineMeshes(rails.ToArray());
+            Attach(frames,enamel);
+        }
         var windows=new Mesh{name="Street glazing"};
         windows.SetVertices(vertices);
         windows.SetUVs(0,uv);

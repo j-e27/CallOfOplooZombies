@@ -194,6 +194,11 @@ public partial class VillageWalk : MonoBehaviour
             {
                 var blocks=street.GetComponentsInChildren<LODGroup>();
                 passed &= blocks.Length>0 && north.transform.childCount>0;
+                var facade=street.GetComponentsInChildren<MeshRenderer>();
+                foreach(string part in new[]{"Panelled street doors","Brick lintels","Plinths and thresholds","Painted jambs"})
+                    passed &= System.Array.Exists(facade,r=>r.name==part);
+                Shot("StreetDoor",new(.6f,1.64f,40.5f),new(-2.83f,1.35f,41.27f));
+                Shot("StreetCorner",new(.1f,1.64f,44),new(-2.83f,1.35f,40.8f));
                 Shot("Grotestraat",new(1,1.66f,34),new(-3.2f,2.1f,32.6f));
                 Shot("GrotestraatFar",new(6,1.66f,12),new(-3.2f,3,33));
                 float bias=QualitySettings.lodBias;
@@ -201,14 +206,18 @@ public partial class VillageWalk : MonoBehaviour
                 Shot("GrotestraatLowDetail",new(6,1.66f,12),new(-3.2f,3,33));
                 QualitySettings.lodBias=bias;
                 street.SetActive(false);
+                Shot("StreetDoorBaked",new(.6f,1.64f,40.5f),new(-2.83f,1.35f,41.27f));
                 Shot("GrotestraatBaked",new(1,1.66f,34),new(-3.2f,2.1f,32.6f));
                 Shot("GrotestraatFarBaked",new(6,1.66f,12),new(-3.2f,3,33));
                 street.SetActive(true);
                 Vector3 eye=new(20.3f,1.66f,120),target=new(23,2.4f,119.5f);
                 Shot("GrotestraatNorth",eye,target);
+                Vector3 doorEye=new(5.2f,1.64f,113),doorTarget=new(2,1.36f,114.3f);
+                Shot("StreetDoorNorth",doorEye,doorTarget);
                 compactVillage.Set(true);
                 watchView.DrawVillageLook(Time.time);
                 passed &= !street.activeSelf && north.transform.position==CompactVillage.Shift;
+                Shot("StreetDoorCompact",doorEye+CompactVillage.Shift,doorTarget+CompactVillage.Shift);
                 Shot("GrotestraatSeam",new(5,1.66f,1),new(11,2.2f,.6f));
                 Shot("GrotestraatCompact",eye+CompactVillage.Shift,target+CompactVillage.Shift);
                 compactVillage.Set(false);

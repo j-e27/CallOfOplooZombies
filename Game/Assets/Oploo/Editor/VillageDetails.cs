@@ -129,7 +129,7 @@ public static partial class OplooBuild
                     }
                 if(high<2.5f) continue;
                 var origin=(a+b)*.5f;
-                Panel("Plinth",origin+normal*.012f+up*.17f,axis*length,up*.34f);
+                Panel("Plinth",origin+normal*StreetWindows.PlinthDepth+up*(StreetWindows.PlinthHeight/2),axis*length,up*StreetWindows.PlinthHeight);
                 if(mill || (id==1702100000004396 && normal.x>.86f && origin.x> -3)) continue;
                 if(church)
                 {
@@ -156,8 +156,8 @@ public static partial class OplooBuild
                     if(id==1702100000003912 && Vector3.Distance(bayCentre,new Vector3(33.02f,0,-135.97f))<3.6f)
                         continue;
                     var basePoint=bayCentre+up*(row*2.88f);
-                    float height=door?2.23f:StreetWindows.Height;
-                    float width=door?1.04f:StreetWindows.Width;
+                    float height=door?StreetWindows.DoorHeight:StreetWindows.Height;
+                    float width=door?StreetWindows.DoorWidth:StreetWindows.Width;
                     var c=basePoint+up*(height/2+(door?.025f:.79f));
                     Panel("Frame",c+normal*.035f,axis*width,up*height);
                     Panel(door?"Door":"Glass",c+normal*StreetWindows.Depth,axis*(width-StreetWindows.WidthTrim),up*(height-StreetWindows.HeightTrim));
