@@ -243,6 +243,7 @@ public partial class VillageWalk : MonoBehaviour
                 passed &= cross.activeInHierarchy && cross.transform.position==Vector3.zero;
                 CrossViews("Compact");
                 Shot("StreetDoorCompact",doorEye+CompactVillage.Shift,doorTarget+CompactVillage.Shift);
+                Shot("HallCompact",new Vector3(16,2.1f,160)+CompactVillage.Shift,new Vector3(1,4.1f,163)+CompactVillage.Shift);
                 Shot("GrotestraatSeam",new(5,1.66f,1),new(11,2.2f,.6f));
                 Shot("GrotestraatCompact",eye+CompactVillage.Shift,target+CompactVillage.Shift);
                 compactVillage.Set(false);
@@ -250,6 +251,10 @@ public partial class VillageWalk : MonoBehaviour
                 passed &= street.activeSelf && north.transform.position==Vector3.zero;
             }
             else passed=false;
+            Shot("Belfry",new(9,4,135),new(30,14,143));
+            Shot("MillDoor",new(-39.6f,1.65f,-51.5f),new(-41,1.4f,-54));
+            Shot("VergeEast",new(23,1.66f,-41),new(44,1,-39));
+            Shot("VillageOuter",new(25,1.66f,-143),new(17,2,-123));
             Shot("Hall",new(16,2.1f,160),new(1,4.1f,163));
             Shot("House",new(-3,2.45f,-21.2f),new(9,4.2f,-21.2f));
             Shot("HouseWindows",new(6.7f,1.72f,-19.8f),new(8.35f,1.9f,-21.66f));

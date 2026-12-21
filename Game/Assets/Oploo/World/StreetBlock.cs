@@ -9,7 +9,7 @@ public sealed partial class WatchView
     {
         public readonly List<Opening> windows=new(),doors=new(),plinths=new();
 
-        public int Build(Transform root,Transform detail,Material paint)
+        public int Build(Transform root,Transform detail,Material paint,bool outer)
         {
             var wood=new HouseMesh();
             var trim=new HouseMesh();
@@ -20,6 +20,7 @@ public sealed partial class WatchView
             int lintels=0;
             void Header(Vector3 centre,Vector3 normal,float width,float height)
             {
+                if(outer) return;
                 var bottom=centre+up*(height/2+.012f);
                 var edge=Vector3.Cross(up,normal)*(width/2+.07f);
                 // Skip low eaves and sloping gables where either end lacks support.

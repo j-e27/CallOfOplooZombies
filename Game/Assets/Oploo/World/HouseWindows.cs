@@ -109,7 +109,7 @@ public sealed partial class WatchView
             bool corner=p.z>=-12 && p.z<=125 && Mathf.Abs(across)<=15 && Mathf.Abs(n.z)>.85f;
             float offset=p.z+35;
             bool residential=StreetWindows.CrossStreet(p,n);
-            if(!main && !corner && !residential) return null;
+            bool outer=!main && !corner && !residential;
             if(!main && Shared(p,n)) return null;
 
             // Five 22 m blocks fit between the two edges of the Survival cut.
@@ -122,6 +122,7 @@ public sealed partial class WatchView
                 // Keep the opposite verges separate even at the same longitude.
                 index=2*Mathf.FloorToInt(p.x/22)+(offset>0?1:0);
             }
+            if(outer) index=10000+Mathf.FloorToInt(p.x/24)+64*Mathf.FloorToInt(p.z/24);
             var key=(parent,index);
             if(!blocks.TryGetValue(key,out var batch)) blocks.Add(key,batch=new());
             return batch;
@@ -142,8 +143,18 @@ public sealed partial class WatchView
             windowCount+=batch.windows.Count;
             doorCount+=batch.doors.Count;
             bases+=batch.plinths.Count;
-            lintels+=batch.Build(root,detail,parent==cross && index%3!=0?blue:paint);
+            bool outer=index>1000;
+            lintels+=batch.Build(root,detail,(outer || parent==cross) && index%3!=0?blue:paint,outer);
             if(batch.windows.Count==0) continue;
+            if(outer)
+            {
+                BuildWindowBatch(root,batch.windows,unit,enamel,glass,true);
+                var lod=root.gameObject.AddComponent<LODGroup>();
+                lod.SetLODs(new[]{new LOD(.36f,root.GetComponentsInChildren<Renderer>())});
+                lod.RecalculateBounds();
+                lod.size=10;
+                continue;
+            }
             BuildWindowBatch(root,batch.windows,unit,enamel,glass);
             // The pale door outlines are visible long after the panels disappear.
             var close=System.Array.FindAll(root.GetComponentsInChildren<Renderer>(),r=>r.name!="Painted jambs");
@@ -158,6 +169,7 @@ public sealed partial class WatchView
             group.RecalculateBounds();
             group.size=10;
         }
+        LandmarkDetails(detail,south,northWindows,unit,enamel,glass);
         Debug.Log($"Street facades windows={windowCount} blocks={blocks.Count} doors={doorCount} plinths={bases} lintels={lintels}");
     }
 
