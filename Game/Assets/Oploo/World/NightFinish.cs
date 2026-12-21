@@ -4,7 +4,7 @@ using System.Collections.Generic;
 // Keep the scanned outlines intact. Change only the finish when the light changes.
 internal sealed class NightFinish
 {
-    readonly List<(Renderer renderer,Material day,Material evening)> finishes=new();
+    readonly List<(Renderer renderer,Material day,Material evening,Color tint,float wet)> finishes=new();
     static Texture2D Plaster()
     {
         const int n=512;
@@ -50,14 +50,26 @@ internal sealed class NightFinish
             var day=renderer.sharedMaterial;
             var evening=new Material(day);
             ColorUtility.TryParseHtmlString("#"+hex,out Color tint);
-            evening.color=tint;
+            float wet=renderer.name switch
+            {
+                "Asphalt"=>1f,"Pavers"=>.98f,"Footway"=>.96f,
+                _=>day.GetFloat("_Smoothness")
+            };
             // Render keeps the baked plaster set (WS-1 SurfaceBake) at dusk; only the tint changes.
-            finishes.Add((renderer,day,evening));
+            finishes.Add((renderer,day,evening,tint,wet));
         }
     }
-    public void Set(bool dusk)
+    public void Set(float dusk)
     {
         foreach(var item in finishes)
-            item.renderer.sharedMaterial=dusk?item.evening:item.day;
+        {
+            if(dusk>0)
+            {
+                item.evening.color=Color.Lerp(item.day.color,item.tint,dusk);
+                item.evening.SetFloat("_Smoothness",Mathf.Lerp(item.day.GetFloat("_Smoothness"),item.wet,dusk));
+            }
+            var material=dusk>0?item.evening:item.day;
+            if(item.renderer.sharedMaterial!=material) item.renderer.sharedMaterial=material;
+        }
     }
 }

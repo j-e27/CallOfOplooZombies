@@ -65,18 +65,18 @@ internal sealed class Grade
         dusk=Mathf.Clamp01(value);
         float d=dusk;
         // Day: sun-warm highlights, cool shadows, contrast. Night: teal shadows, amber highlights.
-        adjust.postExposure.Override(Mathf.Lerp(.35f,.85f,d));
-        adjust.contrast.Override(Mathf.Lerp(10f,14f,d));
+        adjust.postExposure.Override(Mathf.Lerp(.42f,.74f,d));
+        adjust.contrast.Override(Mathf.Lerp(6f,7f,d));
         adjust.saturation.Override(Mathf.Lerp(-6f,-10f,d));
         adjust.colorFilter.Override(Color.Lerp(new Color(1f,.985f,.955f),new Color(.94f,.98f,1.04f),d));
-        split.shadows.Override(Vector4.Lerp(new Vector4(.93f,.98f,1.09f,0),new Vector4(.84f,.97f,1.14f,0),d));
+        split.shadows.Override(Vector4.Lerp(new Vector4(.93f,.98f,1.09f,0),new Vector4(.94f,.99f,1.07f,0),d));
         split.midtones.Override(Vector4.Lerp(new Vector4(1f,1f,1f,0),new Vector4(1f,.995f,.99f,0),d));
         split.highlights.Override(Vector4.Lerp(new Vector4(1.06f,1.01f,.94f,0),new Vector4(1.07f,1.01f,.92f,0),d));
         bloom.intensity.Override(Mathf.Lerp(.05f,.16f,d));
         bloom.threshold.Override(Mathf.Lerp(1.22f,1.18f,d));
-        vignette.intensity.Override(Mathf.Lerp(.12f,.28f,d));
+        vignette.intensity.Override(Mathf.Lerp(.10f,.19f,d));
         vignette.smoothness.Override(Mathf.Lerp(.34f,.44f,d));
-        grain.intensity.Override(Mathf.Lerp(.06f,.11f,d));
+        grain.intensity.Override(Mathf.Lerp(.045f,.073f,d));
     }
 
     // Every frame: hurt feedback and the rotating lamp shadow pool.
@@ -85,18 +85,23 @@ internal sealed class Grade
         if(hurt>lastHurt) hurtPulse=1;
         lastHurt=hurt;
         hurtPulse=Mathf.MoveTowards(hurtPulse,0,dt*2.6f);
-        chroma.intensity.Override(.6f*hurtPulse);
-        lens.intensity.Override(-.22f*hurtPulse);
+        chroma.intensity.Override(.28f*hurtPulse);
+        lens.intensity.Override(-.095f*hurtPulse);
 
         timer-=dt;
         if(timer>0) return;
         timer=.25f;
         if(lamps==null)
         {
-            var all=Object.FindObjectsByType<Light>();
+            var all=Object.FindObjectsByType<Light>(FindObjectsInactive.Include);
             var list=new List<Light>(all.Length);
             foreach(var l in all)
-                if(l.type==LightType.Point || l.type==LightType.Spot) list.Add(l);
+            {
+                if(l.type!=LightType.Point && l.type!=LightType.Spot) continue;
+                // Short gun and pickup pulses should never displace a room shadow.
+                if(l.name=="Muzzle light" || l.name.StartsWith("Fx light ") || l.name.StartsWith("Drop light ")) continue;
+                list.Add(l);
+            }
             lamps=list.ToArray();
         }
         // Pick the two nearest lit lamps. Reset everyone else first so no stale shadow maps remain.
@@ -106,7 +111,13 @@ internal sealed class Grade
         foreach(var l in lamps)
         {
             if(l==null || !l.isActiveAndEnabled || l.intensity<.15f) continue;
-            float sq=(l.transform.position-from).sqrMagnitude-400f*l.range;
+            float distanceSq=(l.transform.position-from).sqrMagnitude;
+            float radiusSq=l.range*l.range;
+            if(distanceSq>radiusSq*4) continue;
+            // Relative distance favours lamps that cover the view. Keep the
+            // incumbent through small changes near the middle of a doorway.
+            float sq=distanceSq/Mathf.Max(1,radiusSq);
+            if(System.Array.IndexOf(active,l)>=0) sq*=.82f;
             if(sq>=bestSq[PoolSize-1]) continue;
             int at=PoolSize-1;
             while(at>0 && sq<bestSq[at-1]){bestSq[at]=bestSq[at-1];best[at]=best[at-1];at--;}
@@ -125,7 +136,7 @@ internal sealed class Grade
         l.shadows=on?LightShadows.Soft:LightShadows.None;
         if(on)
         {
-            l.shadowStrength=.82f;
+            l.shadowStrength=.68f;
             l.shadowBias=.05f;
             l.shadowNormalBias=.4f;
             l.shadowNearPlane=.2f;

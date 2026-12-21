@@ -83,6 +83,15 @@ internal sealed class Rainfall
         }
         Pool(new(35.4f,2.4f,-16),new Color(1,.55f,.21f),6,4);
         for(int j=1;j<16;j++) Quad(Cable(j)-Vector3.up*.07f,.29f,.29f,3,.33f);
+        // Keep the drizzle inside the open street and garden. Each quad wraps
+        // vertically in the vertex shader, so it cannot follow a player indoors.
+        for(int i=0;i<2400;i++)
+        {
+            bool garden=i<840;
+            float z=garden?-26.5f+Rand()*12:-39+Rand()*47;
+            float x=garden?29.4f+Rand()*14:-2.7f+.085f*(z+22)+Rand()*8.8f;
+            Quad(new(x,0,z),.004f+Rand()*.005f,.065f+Rand()*.075f,1,Rand());
+        }
         var obj=new GameObject("Dusk • pooled water and air");
         obj.transform.SetParent(parent,false);
         var mesh=obj.AddComponent<MeshFilter>().mesh;
@@ -105,7 +114,8 @@ internal sealed class Rainfall
     public void Animate(float time,float dusk)
     {
         for(int i=0;i<5;i++)
-            lamps[i].intensity=dusk*(Mathf.PerlinNoise(i+3.74f,time*4)>.73f?.65f:6);
+            lamps[i].intensity=dusk*Mathf.Lerp(6,1.4f,Mathf.SmoothStep(0,1,
+                Mathf.InverseLerp(.69f,.82f,Mathf.PerlinNoise(i+3.74f,time*4))));
         lamps[5].intensity=4*dusk;
     }
 }

@@ -52,13 +52,13 @@ Shader "Oploo/Village sky"
                 sky += _OplooDusk*half3(.39,.097,.012)*smoothstep(.0,.042,height)*(1-smoothstep(.042,.185,height))*saturate(.51+.49*ray.x);
                 float2 uv = ray.xz * float2(.086,.155) / (height + .032);
                 half clouds = SAMPLE_TEXTURE2D(_Clouds,sampler_Clouds,uv+float2(_Time.y*.00075,0)).r;
-                half cover = smoothstep(.16,.66,clouds) * smoothstep(.02,.23,height);
-                half3 cloudColour = lerp(half3(.86,.91,.98),half3(.205,.143,.132),_OplooDusk);
+                half cover = smoothstep(.16-.13*_OplooDusk,.66-.16*_OplooDusk,clouds) * smoothstep(.02,.23,height);
+                half3 cloudColour = lerp(half3(.86,.91,.98),half3(.152,.163,.208),_OplooDusk);
                 sky = lerp(sky,cloudColour,.72*cover);
 
                 // Stars: one hashed pin-point per direction cell, fading in at dusk, twinkling,
                 // hidden near the horizon and behind cloud cover.
-                float starFade = _OplooDusk * smoothstep(.05,.32,height) * (1-.9*cover);
+                float starFade = .32 * _OplooDusk * smoothstep(.05,.32,height) * (1-.9*cover);
                 if (starFade > .001)
                 {
                     float3 g = ray * 210.0;

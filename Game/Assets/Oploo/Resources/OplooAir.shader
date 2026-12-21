@@ -33,6 +33,14 @@ Shader "Oploo/After rain"
                 float dist=distance(_WorldSpaceCameraPos,p);
                 float fade=saturate((84-dist)/45);
                 if(kind<.5) p.xz+=offset;
+                else if(kind<1.5)
+                {
+                    float fall=frac(seed*137+_Time.y*(.83+seed*.24));
+                    p.y=.13+7*(1-fall)+offset.y;
+                    p.x+=.68*(fall-.5)-.097*offset.y;
+                    p+=UNITY_MATRIX_V[0].xyz*offset.x;
+                    fade*=smoothstep(.2,.65,p.y)*(1-smoothstep(12,26,dist));
+                }
                 else
                 {
                     if(kind>3.5)
@@ -67,16 +75,32 @@ Shader "Oploo/After rain"
                     float a=SAMPLE_TEXTURE2D(_Clouds,sampler_Clouds,uv).r;
                     float b=SAMPLE_TEXTURE2D(_Clouds,sampler_Clouds,uv*4).r;
                     float3 eye=normalize(_WorldSpaceCameraPos-i.world);
+                    // Expand a short-lived ripple per patch. Both sky colour and
+                    // the reflected garden lamp follow the viewing direction.
+                    float age=frac(t*1.35+s*23);
+                    float2 delta=p-.38*sin(float2(37,71)*(s+floor(t*1.35+s*23)));
+                    float radius=length(delta);
+                    float ripple=sin((radius-age*.46)*83)*(1-age)
+                        *saturate(1-abs(radius-age*.46)*14);
+                    float3 normal=normalize(float3((b-.5)*.11+ripple*.05,1,(a-.5)*.10));
+                    float3 ray=reflect(-eye,normal);
+                    float sky=SAMPLE_TEXTURE2D(_Clouds,sampler_Clouds,ray.xz*.52+ray.y*.33).r;
                     float glint=pow(saturate(1-eye.y),3);
-                    float streak=pow(saturate(1-abs(p.x+.15*sin(p.y*18)+b*.42-.28)),8);
-                    col=lerp(half3(.019,.024,.034),half3(.18,.27,.39),glint);
-                    col+=half3(.78,.32,.073)*glint*streak*(.32+b);
-                    alpha=.8*smoothstep(.04,.23,.36+.98*a+.34*b-r-.33)*dusk;
+                    float3 lamp=normalize(float3(35.4,2.4,-16)-i.world);
+                    float spec=pow(saturate(dot(ray,lamp)),72)*step(27,i.world.x);
+                    col=lerp(half3(.022,.035,.063),half3(.19,.28,.43),glint)*(.56+sky);
+                    col+=half3(1,.52,.18)*spec*(.28+b)+abs(ripple)*.035;
+                    alpha=.69*smoothstep(.025,.31,.98*a+.34*b-r+.03)*dusk;
                     return half4(col*alpha,alpha);
                 }
                 float2 screenUV=GetNormalizedScreenSpaceUV(i.pos);
                 float sceneEye=LinearEyeDepth(SampleSceneDepth(screenUV),_ZBufferParams);
                 float soft=saturate((sceneEye-i.eye)/(k<3.5?.38:.95));
+                if(k<1.5)
+                {
+                    alpha=.14*(1-saturate(r))*soft*dusk;
+                    return half4(half3(.28,.37,.52)*alpha,alpha);
+                }
                 if(k<3.5)
                 {
                     col=lerp(half3(1.6,.64,.15),half3(.2,.52,1.3),step(.7,s));
@@ -92,7 +116,7 @@ Shader "Oploo/After rain"
                 shape*=saturate(1.0-p.y*p.y);
                 float fadeNear=smoothstep(2.5,9.0,i.data.w);
                 float fadeFar=saturate((78-i.data.w)/34);
-                alpha=.44*smoothstep(.12,.78,n*.62+m2*.52)*shape*fadeNear*fadeFar*soft*dusk;
+                alpha=.28*smoothstep(.12,.78,n*.62+m2*.52)*shape*fadeNear*fadeFar*soft*dusk;
                 return half4(tint*alpha,alpha);
             }
             ENDHLSL

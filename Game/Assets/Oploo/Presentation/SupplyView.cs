@@ -8,6 +8,15 @@ public sealed partial class WatchView
         fx.AdvanceBurstPreview(.16f);
     }
     internal void ClearPreviewFx()=>fx.Reset();
+    internal bool PreviewImpact()
+    {
+        if(!Physics.Raycast(lens.transform.position,lens.transform.forward,out var hit,8,1)) return false;
+        int surface=FxSurface(hit.collider,hit.normal);
+        fx.Impact(hit.point,hit.normal,surface,1);
+        fx.AdvanceBurstPreview(.065f);
+        Debug.Log($"Impact preview surface={surface} distance={hit.distance:F2}");
+        return true;
+    }
     readonly GameObject[] planks=new GameObject[6];
     readonly Transform[] locks=new Transform[2];
     void BuildSites(Material oak,Material green,Material red,Material white,Material amber)
@@ -327,6 +336,9 @@ public partial class VillageWalk
             Preview(front,-90,"StreetLock");
             Preview(new(5.5f,.08f,-23.7f),112,"HouseBicycle");
             Preview(new(6,.08f,-19),99,"HouseEntry");
+            Preview(new(6.75f,.08f,-17.8f),90,"HouseImpactBefore");
+            ok &= watchView.PreviewImpact() && Capture("HouseImpact.png",1600,900);
+            watchView.ClearPreviewFx();
             Preview(new(2.4f,.08f,-37),45,"SurvivalVerge");
             Preview(new(14,.08f,-35.3f),0,"CarWheels");
             Preview(kit,90,"FieldKit");

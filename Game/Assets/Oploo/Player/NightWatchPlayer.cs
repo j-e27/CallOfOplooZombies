@@ -793,7 +793,8 @@ public partial class VillageWalk
         Debug.Log($"Garden vault={hurdle} window={window} landed={landed} pursuit={close} runners={fast}");
         ok &= NightWatch.VerifyScaling() && NightWatch.VerifyRunners() && hurdle && window && landed && close && fast>0;
         Switch(Mode.Survive);
-        if(menuPreview && System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-oplooCombatPerf")>=0)
+        bool profileCombat=menuPreview && System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-oplooCombatPerf")>=0;
+        if(profileCombat)
         {
             yield return ResidentCheck(result=>ok &= result);
             Switch(Mode.Survive);
@@ -889,6 +890,7 @@ public partial class VillageWalk
         bool dayChecked=false,nightChecked=false,dawnMid=false,duskMid=false;
         int dawnTicks=0,duskTicks=0;
         float furthest=0;
+        var wave=profileCombat?new WaveSample(view,overlay):null;
         for(tick=0;tick<15000 && !watch.Finished && watch.Round<6;tick++)
         {
             if(transform.position.x<37) Walk(Vector3.back,true,TickTime);
@@ -908,7 +910,27 @@ public partial class VillageWalk
                 best=(p-eye).magnitude;
             }
             watch.Tick(TickTime,transform.position,watch.Compensate(aim),aim!=Vector3.zero,false,false,true);
-            if(tick%30==0) watchView.Draw(watch);
+            if(wave!=null)
+            {
+                if(aim!=Vector3.zero)
+                {
+                    yaw=Mathf.Atan2(aim.x,aim.z)*Mathf.Rad2Deg;
+                    pitch=-Mathf.Asin(Mathf.Clamp(aim.y,-1,1))*Mathf.Rad2Deg;
+                }
+                LateUpdate();
+                watchView.Draw(watch);
+                wave.Render();
+                yield return null;
+                wave.Frame(watch);
+                if(watch.State!=NightWatch.Phase.Wave)
+                {
+                    ok &= wave.Complete(watch);
+                    wave=null;
+                    yaw=-90;pitch=0;
+                }
+                else wave.Resume();
+            }
+            else if(tick%30==0) watchView.Draw(watch);
             ok &= watch.Enemies.Count<=NightWatch.ActiveCap;
             FadeRoundLight(TickTime);
             if(!dayChecked && !sunset) dawnTicks++;
@@ -940,6 +962,7 @@ public partial class VillageWalk
                 menuPreview=false;
             }
         }
+        if(wave!=null){wave.Complete(watch);ok=false;}
         Debug.Log($"Survival test {watch.State} round={watch.Round} cleared={watch.Cleared} health={watch.Health} ticks={tick} furthest={furthest} ammo={watch.Ammo}/{watch.Reserve} refills={refills} points={watch.Points}");
         Debug.Log($"Round lighting day={dayChecked} night={nightChecked} mid={dawnMid}/{duskMid} ticks={dawnTicks}/{duskTicks}");
         ok &= dawnMid && duskMid && Mathf.Abs(dawnTicks*TickTime-DawnSeconds)<.02f && Mathf.Abs(duskTicks*TickTime-DuskSeconds)<.02f;

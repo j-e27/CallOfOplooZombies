@@ -54,7 +54,7 @@ public sealed partial class WatchView
         muzzleLight=lamp.AddComponent<Light>();
         muzzleLight.type=LightType.Point;
         muzzleLight.color=new Color(1f,.70f,.40f);
-        muzzleLight.range=5.5f;
+        muzzleLight.range=3.6f;
         muzzleLight.intensity=0f;
         muzzleLight.shadows=LightShadows.None;
         muzzleLight.enabled=false;
@@ -212,7 +212,7 @@ public sealed partial class WatchView
                 flashVisual.localScale=Vector3.one*(.13f+.06f*k);
                 flashVisual.localRotation=Quaternion.Euler(0f,0f,flashRoll);
             }
-            if(muzzleLight!=null){ muzzleLight.enabled=true; muzzleLight.intensity=1.2f*k+3.2f*k*k; }
+            if(muzzleLight!=null){ muzzleLight.enabled=true; muzzleLight.intensity=.13f*k+.35f*k*k; }
         }
         else if(muzzleLight!=null && muzzleLight.enabled) muzzleLight.enabled=false;
     }
