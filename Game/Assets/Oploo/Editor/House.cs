@@ -159,22 +159,23 @@ public static partial class OplooBuild
         Trim("Door",14.3f,.765f,-22.2f,.48f,.023f,.33f);
         Octagon("Frame",new(13.45f,.68f,-22.2f),.099f,.12f,.18f);
         Octagon("Timber",new(13.45f,.861f,-22.2f),.095f,.095f,.004f);
-        Room("Timber",10,.98f,-22.8f,.48f,1.8f,2.8f);
+        // Bookcase sits against the west wall, clear of the wainscot rail (x 9.472).
+        Room("Timber",9.72f,.98f,-22.8f,.48f,1.8f,2.8f);
         string[] bindings={"Rug","Ink","Door","Linen","Couch","Plinth"};
         for(int tier=0;tier<3;tier++)
         {
             float y=.22f+tier*.53f;
-            Trim("Oak",10.29f,y,-22.8f,.21f,.047f,2.82f);
+            Trim("Oak",10.01f,y,-22.8f,.21f,.047f,2.82f);
             for(int i=0;i<16;i++)
             {
                 float h=.31f+.039f*((i*3+tier)%4);
                 float z=-24+i*.159f;
-                Trim(bindings[(i*5+tier)%6],10.31f,y+.023f+h*.5f,z,.14f,h,.146f);
-                Trim("Linen",10.383f,y+.12f,z,.009f,.018f,.126f);
+                Trim(bindings[(i*5+tier)%6],10.03f,y+.023f+h*.5f,z,.14f,h,.146f);
+                Trim("Linen",10.103f,y+.12f,z,.009f,.018f,.126f);
             }
         }
-        Trim("Oak",10.15f,1.91f,-22.8f,.64f,.08f,2.86f);
-        foreach(float z in new[]{-24.18f,-21.42f}) Trim("Timber",10.31f,.98f,z,.17f,1.83f,.08f);
+        Trim("Oak",9.87f,1.91f,-22.8f,.64f,.08f,2.86f);
+        foreach(float z in new[]{-24.18f,-21.42f}) Trim("Timber",10.03f,.98f,z,.17f,1.83f,.08f);
         Room("Door",14.2f,.46f,-15.58f,3,.78f,.6f);
         Trim("Timber",14.2f,1.94f,-15.11f,2.32f,1.4f,.08f);
         Trim("Glass",14.2f,1.94f,-15.17f,2.12f,1.22f,.06f);

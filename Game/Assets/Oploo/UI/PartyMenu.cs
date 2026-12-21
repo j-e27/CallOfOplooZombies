@@ -101,7 +101,12 @@ public partial class VillageWalk
             party.Retry();
             return;
         }
-        if(item==Item.Network && party.OnlineAvailable){online=!online;joinCode="";party.status="";}
+        if(item==Item.NetworkLan && online){online=false;joinCode="";party.status="";}
+        if(item==Item.NetworkOnline && !online)
+        {
+            if(party.OnlineAvailable){online=true;joinCode="";party.status="";}
+            else party.status="Online rooms require a linked Unity project.";
+        }
         if(item==Item.Nick || item==Item.Invite) typing=item;
         if(item!=Item.HostRoom && item!=Item.JoinRoom) return;
         Application.runInBackground=true;
@@ -119,15 +124,21 @@ public partial class VillageWalk
         Fill(x,y+72,932,1,new Color(1,.86f,.69f,.32f));
         if(!party.live)
         {
-            Choice(Item.Network,x,y+85,920,48,online?"ONLINE     /     Switch to local network":party.OnlineAvailable?"LOCAL NETWORK     /     Switch to online":"LOCAL NETWORK     /     Join on the same LAN",20,Gold);
+            float half=460;
+            bool localHot=Hot(Item.NetworkLan,x,y+85,half,48);
+            bool onlineHot=Hot(Item.NetworkOnline,x+half,y+85,half,48);
+            Fill(x,y+85,920,48,new Color(.06f,.055f,.05f,.94f));
+            float activeX=online?x+half+2:x+2;
+            Fill(activeX,y+87,half-4,44,new Color(.46f,.15f,.055f,.94f));
+            Fill(activeX,y+131,half-4,3,Gold);
+            Caption(x,y+85,half,48,"LOCAL (LAN)",20,online?(localHot?Color.white:Mist):Color.white,true);
+            Caption(x+half,y+85,half,48,"ONLINE",20,online?Color.white:party.OnlineAvailable?(onlineHot?Color.white:Mist):new Color(1,1,1,.3f),true);
             Caption(x,y+156,230,45,"PLAYER NAME",17,Mist);
             Caption(x,y+225,230,45,"ROOM CODE",17,Mist);
             Fill(x+236,y+205,687,1,typing==Item.Nick?Gold:Mist);
             Fill(x+236,y+274,687,1,typing==Item.Invite?Gold:Mist);
             Choice(Item.Nick,x+236,y+153,687,52,party.nickname+(typing==Item.Nick?"|":""),21,typing==Item.Nick?Gold:Mist);
             Choice(Item.Invite,x+236,y+222,687,52,joinCode+(typing==Item.Invite?"|":""),21,typing==Item.Invite?Gold:Mist);
-            var stats=OplooSave.Current;
-            Caption(x,y+440,925,41,$"Best round {stats.coopRound}      Kills {stats.coopKills}      Headshots {stats.coopHeads}      Revives {stats.coopRevives}",18,Gold);
             if(party.CanRetry) Choice(Item.Rejoin,x,y+288,920,52,"REJOIN LAST MATCH",21,Gold,true);
             else Caption(x,y+293,910,37,"Host a room or paste a friend's code with Ctrl + V.",18,Mist);
             overlay.Wash(x,y+360,442,61,new Color(.7f,.13f,.06f),180,262);
@@ -152,8 +163,7 @@ public partial class VillageWalk
                 Choice(Item.Ready,x,y+434,440,55,party.host?"START MATCH":party.Local?.ready==true?"UNREADY":"READY",20,Color.white,true);
             }
         }
-        Caption(x+685,y+558,238,47,"Version "+Application.version,17,Mist);
         Caption(x,y+500,925,45,party.CanStart?"Everyone ready":party.status,18,Gold);
-        if(!party.busy) Choice(Item.Back,x,y+558,315,47,party.live?"Leave room":"Back",20,Mist);
+        if(!party.busy) Choice(Item.Back,x,y+545,210,55,party.live?"Leave room":"Back",19,Gold);
     }
 }

@@ -79,7 +79,7 @@ public partial class VillageWalk
             watch.Explosion=watchView.BlastAt;
             watch.FleshHit=watchView.BloodAt;
             watch.Players=party.playing?party.people.Count:1;
-            watch.Reset(startingRound);
+            watch.Reset(startingRound,preRound);
             stamina=1;
             exhausted=false;
             watch.RefreshRoutes();
@@ -280,7 +280,7 @@ public partial class VillageWalk
             overlay.End();
             return;
         }
-        overlay.Panel(0,0,w,h,new Color(.028f,.012f,.008f,.82f),false,true);
+        overlay.Panel(0,0,w,h,new Color(.028f,.012f,.008f,mode==Mode.Menu?.6f:.82f),false,true);
         if(page!=Page.Home)
         {
             DrawPage(w,h);
@@ -301,13 +301,14 @@ public partial class VillageWalk
             float x=.074f*w,y=h*.5f-246;
             if(enabled) x-=16*Mathf.Pow(1-Mathf.Clamp01((Time.unscaledTime-menuAt)/.18f),2);
             if(!menu) Fill(0,0,w,h,new Color(.025f,.02f,.017f,.6f));
-            overlay.Wash(0,0,w*.82f,h,new Color(.028f,.024f,.02f,.94f),w*.58f,w*.24f);
+            overlay.Wash(0,0,w*.68f,h,new Color(.028f,.024f,.02f,.94f),w*.33f,w*.35f);
             Fill(x,y,45,4,Ember);
             Caption(x+57,y-14,480,32,"OPLOO     /     NORTH BRABANT",16,Gold);
             Caption(x,y+30,600,74,menu?"CALL OF OPLOO":walk?"EXPLORE OPLOO":"OPLOO   /   ROUND "+watch.Round,menu?56:42,Mist);
-            Caption(x-3,y+87,650,115,menu?"ZOMBIES":paused?"PAUSED":"OVERRUN",91,Ember);
-            if(menu || walk)
-                Caption(x,y+219,590,34,menu?"OPLOO QUARANTINE":WalkPlace(),19,Mist);
+            Caption(x-3,y+87,650,115,menu?"ZOMBIES":paused?"PAUSED":"GAME OVER",menu?91:paused?91:76,Ember);
+            if(walk)
+                Caption(x,y+219,590,34,WalkPlace(),19,Mist);
+            else if(menu) {}
             else if(paused)
                 Caption(x,y+219,620,40,$"{watch.Cleared:N0} KILLS      /      {watch.Points:N0} POINTS",23,Mist);
             else
@@ -320,11 +321,16 @@ public partial class VillageWalk
                 Choice(Item.Party,x,buttons+70,490,64,"MULTIPLAYER",27,Mist);
                 Fill(x,buttons+149,410,1,new Color(1,.86f,.69f,.28f));
                 buttons+=48;
-            }else{
+            }else if(paused){
                 overlay.Wash(x,buttons,463,61,new Color(.69f,.155f,.062f),180,283);
-                Choice(Item.Primary,x,buttons,463,61,paused?"RESUME":"PLAY AGAIN",23,Color.white);
+                Fill(x,buttons+5,3,55,Gold);
+                Choice(Item.Primary,x,buttons,463,61,"RESUME",23,Color.white);
                 Choice(Item.Secondary,x,buttons+69,463,41,"Main menu",19,Mist);
-                if(!paused && personalBest) Caption(x+446,y+42,265,50,"NEW PERSONAL BEST",20,Gold);
+            }else{
+                // Game over: retry reads like any other plain menu action, not a primary button.
+                Choice(Item.Primary,x,buttons,463,46,"Play again",20,Gold);
+                Choice(Item.Secondary,x,buttons+54,463,41,"Main menu",19,Mist);
+                if(personalBest) Caption(x+446,y+42,265,50,"NEW PERSONAL BEST",20,Gold);
             }
             Choice(Item.Settings,x,buttons+117,174,50,"Settings",19,Gold);
             Choice(Item.Stats,x+180,buttons+117,153,50,"Stats",19,Gold);
@@ -811,7 +817,7 @@ public partial class VillageWalk
             if(close && fast>0) break;
         }
         Debug.Log($"Garden vault={hurdle} window={window} landed={landed} pursuit={close} runners={fast}");
-        ok &= NightWatch.VerifyScaling() && NightWatch.VerifyRunners() && hurdle && window && landed && close && fast>0;
+        ok &= NightWatch.VerifyScaling() && NightWatch.VerifyRunners() && NightWatch.VerifyCustomStart() && hurdle && window && landed && close && fast>0;
         Switch(Mode.Survive);
         bool profileCombat=menuPreview && System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-oplooCombatPerf")>=0;
         if(profileCombat)

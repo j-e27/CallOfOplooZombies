@@ -21,7 +21,7 @@ public partial class VillageWalk
         if(behind) Caption(x,y+382,925,42,"The host should wait for you before starting the match.",17,Mist);
         if(party.busy){Caption(x,y+494,900,46,"Leaving room...",18,Mist);return;}
         Caption(x,y+454,925,45,party.status.StartsWith("Update:")?party.status:"",17,Ember);
-        Choice(Item.Back,x,y+548,315,55,"BACK",20,Mist);
+        Choice(Item.Back,x,y+545,210,55,"Back",19,Gold);
         if(behind) Choice(Item.UpdateGame,x+478,y+548,444,55,"UPDATE NOW",21,Gold,true);
     }
     void StartRoomUpdate()
