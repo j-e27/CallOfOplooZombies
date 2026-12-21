@@ -149,13 +149,13 @@ internal sealed class Launcher : Form
     bool downloading;
     Label Line(string value,int y,int size,Color colour)
     {
-        var label = new Label {Text=value, Left=32, Top=y, Width=566, Height=62, ForeColor=colour,
+        var label = new Label {Text=value, Left=32, Top=y, Width=566, Height=54, ForeColor=colour,
             Font=new Font("Segoe UI",size,FontStyle.Bold),UseMnemonic=false};
         Controls.Add(label);return label;
     }
     Button ActionButton(string text,int x,int width,Color background)
     {
-        var b = new Button {Text=text,Left=x,Top=238,Width=width,Height=50,FlatStyle=FlatStyle.Flat,
+        var b = new Button {Text=text,Left=x,Top=232,Width=width,Height=50,FlatStyle=FlatStyle.Flat,
             BackColor=background, ForeColor=Color.White,Font=new Font("Segoe UI",10,FontStyle.Bold)};
         b.FlatAppearance.BorderSize=0;Controls.Add(b);return b;
     }
@@ -166,23 +166,24 @@ internal sealed class Launcher : Form
         ClientSize=new Size(630,312);FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;
         Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         BackColor=Color.FromArgb(23,26,30);
-        Line("OPLOO    /    SURVIVAL",24,11,Gold).Width=390;
-        var version=Line("v"+Installed,24,11,Gold);
-        version.Left=428;version.Width=126;version.Height=30;
+        var header=Line("OPLOO    /    SURVIVAL",26,11,Gold);
+        header.Width=390;header.Height=26;
+        var version=Line("v"+Installed,26,11,Gold);
+        version.Left=428;version.Width=126;version.Height=26;
         version.TextAlign=ContentAlignment.TopRight;version.BringToFront();
-        Line("CALL OF OPLOO",56,26,Color.White);
-        Line("ZOMBIES",110,26,Color.FromArgb(237,78,59));
-        status=Line("Ready to play. Choose a source to enable update checks.",180,10,Color.Gainsboro);
+        Line("CALL OF OPLOO",58,25,Color.White);
+        Line("ZOMBIES",114,25,Color.FromArgb(237,78,59));
+        status=Line("Ready to play. Choose a source to enable update checks.",172,10,Color.Gainsboro);
         status.Height=44;
         play=ActionButton("PLAY",32,566,Color.FromArgb(175,46,34));
         check=ActionButton("Check for updates",32,276,Color.FromArgb(58,66,74));
         sourceButton=ActionButton("Change source location",318,280,Color.FromArgb(58,66,74));
         // Update tools live behind the gear so the main window is just PLAY.
-        update=ActionButton("UPDATE",318,238,Color.FromArgb(58,66,74));
+        update=ActionButton("UPDATE",318,232,Color.FromArgb(58,66,74));
         update.Width=280;update.ForeColor=Gold;update.Visible=false;
         update.Click+=delegate {if(pending!=null) Install();};
-        settings=ActionButton("⚙",566,22,BackColor);
-        settings.Width=32;settings.Height=32;settings.TabStop=false;
+        settings=ActionButton("⚙",566,34,BackColor);
+        settings.Top=20;settings.Width=34;settings.Height=34;settings.TabStop=false;
         settings.ForeColor=Color.Gainsboro;settings.Font=new Font("Segoe UI Symbol",13,FontStyle.Regular);
         settings.FlatAppearance.MouseOverBackColor=Color.FromArgb(40,44,50);
         settings.Click+=delegate

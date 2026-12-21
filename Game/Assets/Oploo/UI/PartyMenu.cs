@@ -26,7 +26,8 @@ public partial class VillageWalk
         party.closed=()=>{
             Application.runInBackground=previousBackground;
             if(mode==Mode.Survive) Switch(Mode.Menu);
-            page=Page.Party;
+            page=Page.Party;browsingRooms=online;
+            if(online && party.OnlineAvailable) party.Browse();
         };
     }
     void OnDestroy()
@@ -76,13 +77,14 @@ public partial class VillageWalk
         if(item==Item.Back)
         {
             if(party.live) party.Leave();
-            else if(browsingRooms){browsingRooms=false;party.status="";}
+            else if(online && party.OnlineAvailable && !browsingRooms){browsingRooms=true;party.status="";party.Browse();}
             else {page=Page.Home;party.status="";}
             return;
         }
         if(!party.live && online)
         {
             if(item==Item.BrowseRooms){browsingRooms=true;Application.runInBackground=true;party.Browse();return;}
+            if(item==Item.JoinRoom && browsingRooms){browsingRooms=false;joinCode="";typing=Item.Invite;return;}
             if(item==Item.RefreshRooms){party.Browse();return;}
             if(item==Item.Room)
             {
@@ -121,7 +123,7 @@ public partial class VillageWalk
         if(item==Item.NetworkLan && online){online=false;browsingRooms=false;joinCode="";party.status="";}
         if(item==Item.NetworkOnline && !online)
         {
-            if(party.OnlineAvailable){online=true;browsingRooms=false;joinCode="";party.status="";}
+            if(party.OnlineAvailable){online=true;browsingRooms=true;joinCode="";party.status="";Application.runInBackground=true;party.Browse();}
             else party.status="Online rooms require a linked Unity project.";
         }
         if(item==Item.Nick || item==Item.Invite) typing=item;
@@ -158,13 +160,12 @@ public partial class VillageWalk
             Choice(Item.Nick,x+236,y+153,687,52,party.nickname+(typing==Item.Nick?"|":""),21,typing==Item.Nick?Gold:Mist);
             Choice(Item.Invite,x+236,y+222,687,52,joinCode+(typing==Item.Invite?"|":""),21,typing==Item.Invite?Gold:Mist);
             if(party.CanRetry) Choice(Item.Rejoin,x,y+288,920,52,"REJOIN LAST MATCH",21,Gold,true);
-            else Caption(x,y+293,910,37,online?"Host a room, pick a public room, or paste a code.":"Host a room or paste a friend's code with Ctrl + V.",18,Mist);
+            else Caption(x,y+293,910,37,online?"Enter a room code from a friend.":"Host a room or paste a friend's code with Ctrl + V.",18,Mist);
             if(online)
             {
-                overlay.Wash(x,y+360,300,61,new Color(.7f,.13f,.06f),180,262);
-                Choice(Item.HostRoom,x,y+360,300,61,"HOST ROOM",20,Color.white,true);
-                Choice(Item.BrowseRooms,x+310,y+360,300,61,"PUBLIC ROOMS",20,Gold,true);
-                Choice(Item.JoinRoom,x+620,y+360,300,61,"JOIN WITH CODE",20,Gold,true);
+                overlay.Wash(x,y+360,442,61,new Color(.7f,.13f,.06f),180,262);
+                Choice(Item.JoinRoom,x,y+360,442,61,"JOIN ROOM",21,Color.white,true);
+                Choice(Item.BrowseRooms,x+463,y+360,462,61,"BACK TO PUBLIC ROOMS",20,Gold,true);
             }
             else
             {
@@ -213,10 +214,11 @@ public partial class VillageWalk
             Caption(x+540,row,180,50,(8-info.AvailableSlots)+" / 8",19,Mist);
             Caption(x+720,row,190,50,roundText,18,Mist);
         }
-        overlay.Wash(x,y+420,442,55,new Color(.7f,.13f,.06f),180,260);
-        Choice(Item.RefreshRooms,x,y+420,442,55,party.busy?"REFRESHING...":"REFRESH",20,Color.white,true);
-        Caption(x+460,y+426,470,45,"Rooms from players on your version",17,Mist);
-        Caption(x,y+492,925,45,party.status,18,Gold);
+        overlay.Wash(x,y+416,300,55,new Color(.7f,.13f,.06f),180,260);
+        Choice(Item.HostRoom,x,y+416,300,55,"HOST PUBLIC ROOM",20,Color.white,true);
+        Choice(Item.RefreshRooms,x+310,y+416,300,55,party.busy?"REFRESHING...":"REFRESH",20,Gold,true);
+        Choice(Item.JoinRoom,x+620,y+416,300,55,"JOIN WITH CODE",20,Gold,true);
+        Caption(x,y+486,925,45,party.status,18,Gold);
         if(!party.busy) Choice(Item.Back,x,y+545,210,55,"Back",19,Gold);
     }
 }
