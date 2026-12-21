@@ -37,6 +37,8 @@ internal sealed class OplooParty
         public WatchView.PartnerRig rig;
     }
     public readonly List<Member> people=new();
+    public readonly List<ISessionInfo> rooms=new();
+    public bool roomsLoaded;
     public string status="",code="",nickname="Survivor";
     public bool busy,live,host,playing;
     public int round=1;
@@ -49,6 +51,8 @@ internal sealed class OplooParty
     public int Ping(ulong id)=>id==0?0:(int)net.NetworkConfig.NetworkTransport.GetCurrentRtt(id);
     NetworkManager net;
     ISession session;
+    string joinById="";
+    int publishedRound=-1;
     readonly List<Member> reserved=new();
     public Action<Member> returned;
     public Action checkpoint;
@@ -102,11 +106,12 @@ internal sealed class OplooParty
         build??=new Version(Application.version);
         attemptedCode=entry.Trim();
         attemptedOnline=online;
+        string viaId=joinById;joinById="";
         host=create;
         bool retry=!create && entry==previousRoom && wasOnline==online && Time.realtimeSinceStartup<retryUntil;
         if(!retry){ticket=Guid.NewGuid().ToString("N");retryUntil=0;}
         if(create){matchId=Guid.NewGuid().ToString("N");previousRoom="";}
-        status=create?"Creating private room...":"Joining room...";
+        status=create?"Creating room...":"Joining room...";
         try
         {
             nickname=Clean(nickname);
@@ -131,16 +136,9 @@ internal sealed class OplooParty
             else
             {
                 if(!OnlineAvailable) throw new FormatException("Online rooms require a linked Unity project.");
-                if(!create && (string.IsNullOrWhiteSpace(entry) || entry.Contains("-")))
+                if(!create && viaId=="" && (string.IsNullOrWhiteSpace(entry) || entry.Contains("-")))
                     throw new FormatException("Enter an online room code, or switch to Local Network for LAN invitations.");
-                if(UnityServices.State!=ServicesInitializationState.Initialized)
-                {
-                    var args=Environment.GetCommandLineArgs();
-                    int test=Array.IndexOf(args,"-oplooSquadTest");
-                    string profile=test>=0?"oplootest"+args[test+1]:"oploo";
-                    await UnityServices.InitializeAsync(new InitializationOptions().SetProfile(profile));
-                }
-                if(!AuthenticationService.Instance.IsSignedIn) await AuthenticationService.Instance.SignInAnonymouslyAsync();
+                await EnsureOnline();
             }
             var go=new GameObject("Oploo co-op");
             net=go.AddComponent<NetworkManager>();
@@ -161,8 +159,17 @@ internal sealed class OplooParty
             }
             else
             {
-                if(create) session=await MultiplayerService.Instance.CreateSessionAsync(
-                    new SessionOptions{MaxPlayers=8,IsPrivate=true}.WithRelayNetwork());
+                if(create)
+                {
+                    // Public so the room shows up in the browser; the invite code still works.
+                    session=await MultiplayerService.Instance.CreateSessionAsync(
+                        new SessionOptions{Name=Clean(nickname),MaxPlayers=8,IsPrivate=false,
+                            SessionProperties=new Dictionary<string,SessionProperty>{
+                                ["v"]=new SessionProperty(Application.version),
+                                ["round"]=new SessionProperty(round.ToString())}}.WithRelayNetwork());
+                    publishedRound=round;
+                }
+                else if(viaId!="") session=await MultiplayerService.Instance.JoinSessionByIdAsync(viaId);
                 else
                 {
                     try {session=await MultiplayerService.Instance.JoinSessionByCodeAsync(entry.Trim().ToUpperInvariant());}
@@ -195,6 +202,57 @@ internal sealed class OplooParty
             }
             Leave(reason);
         }
+    }
+    System.Threading.Tasks.Task EnsureOnline()
+    {
+        if(UnityServices.State!=ServicesInitializationState.Initialized)
+        {
+            var args=Environment.GetCommandLineArgs();
+            int test=Array.IndexOf(args,"-oplooSquadTest");
+            string profile=test>=0?"oplootest"+args[test+1]:"oploo";
+            return InitializeThenSignIn(profile);
+        }
+        return AuthenticationService.Instance.IsSignedIn?System.Threading.Tasks.Task.CompletedTask:AuthenticationService.Instance.SignInAnonymouslyAsync();
+    }
+    async System.Threading.Tasks.Task InitializeThenSignIn(string profile)
+    {
+        await UnityServices.InitializeAsync(new InitializationOptions().SetProfile(profile));
+        if(!AuthenticationService.Instance.IsSignedIn) await AuthenticationService.Instance.SignInAnonymouslyAsync();
+    }
+    // Public room browser: sessions on the same game version with a free seat.
+    public async void Browse()
+    {
+        if(busy || live) return;
+        if(!OnlineAvailable){status="Online rooms require a linked Unity project.";return;}
+        busy=true;
+        status="Looking for public rooms...";
+        rooms.Clear();
+        try
+        {
+            await EnsureOnline();
+            var result=await MultiplayerService.Instance.QuerySessionsAsync(new QuerySessionsOptions{Count=60});
+            foreach(var info in result.Sessions)
+            {
+                if(info==null || info.MaxPlayers!=8 || info.IsLocked || info.AvailableSlots<=0) continue;
+                if(!info.Properties.TryGetValue("v",out var version) || version==null || version.Value!=Application.version) continue;
+                rooms.Add(info);
+            }
+            rooms.Sort((a,b)=>b.AvailableSlots!=a.AvailableSlots?b.AvailableSlots.CompareTo(a.AvailableSlots):b.LastUpdated.CompareTo(a.LastUpdated));
+            roomsLoaded=true;
+            status=rooms.Count==0?"No public rooms right now. Host one or join with a code.":"";
+        }
+        catch(Exception ex)
+        {
+            Debug.LogWarning("Room browser: "+ex.Message);
+            status="Could not load public rooms. Check your connection.";
+        }
+        busy=false;
+    }
+    public void JoinPublic(int index)
+    {
+        if(busy || live || index<0 || index>=rooms.Count) return;
+        joinById=rooms[index].Id;
+        Connect(false,true,rooms[index].Id);
     }
     static string Clean(string value)
     {
@@ -268,6 +326,7 @@ internal sealed class OplooParty
             if(!host) retryUntil=Time.realtimeSinceStartup+120;
         }
         reserved.Clear();
+        rooms.Clear();roomsLoaded=false;
         live=playing=false;
         busy=true;
         status=reason;
@@ -320,6 +379,7 @@ internal sealed class OplooParty
     }
     public void Roster()
     {
+        if(host && session!=null && publishedRound!=round){publishedRound=round;PublishRound();}
         using var w=Packet(3);
         w.WriteValueSafe(playing);w.WriteValueSafe(round);w.WriteValueSafe(matchId);w.WriteValueSafe(people.Count);
         foreach(var p in people)
@@ -327,6 +387,19 @@ internal sealed class OplooParty
             w.WriteValueSafe(p.id);w.WriteValueSafe(p.slot);w.WriteValueSafe(p.name);w.WriteValueSafe(p.ready);w.WriteValueSafe(p.position);w.WriteValueSafe(p.respawns);
         }
         foreach(var p in people) if(p.id!=0) Send(p.id,w);
+    }
+    async void PublishRound()
+    {
+        try
+        {
+            if(session==null || !session.IsHost) return;
+            var hostSession=session.AsHost();
+            hostSession.SetProperties(new Dictionary<string,SessionProperty>{
+                ["v"]=new SessionProperty(Application.version),
+                ["round"]=new SessionProperty(round.ToString())});
+            await hostSession.SavePropertiesAsync();
+        }
+        catch(Exception e){Debug.LogWarning("Room details: "+e.Message);}
     }
     public static FastBufferWriter Packet(byte kind)
     {

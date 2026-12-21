@@ -6,7 +6,7 @@ public partial class VillageWalk
     readonly OplooParty party=new();
     float copiedUntil;
     string joinCode="";
-    bool online;
+    bool online,browsingRooms;
     Item typing;
     Keyboard textKeys;
     bool previousBackground;
@@ -63,7 +63,7 @@ public partial class VillageWalk
         }
         if(enter && typing==Item.Invite) PartyAction(Item.JoinRoom);
     }
-    void PartyAction(Item item)
+    void PartyAction(Item item,int index=-1)
     {
         if(party.busy) return;
         typing=Item.None;
@@ -76,8 +76,25 @@ public partial class VillageWalk
         if(item==Item.Back)
         {
             if(party.live) party.Leave();
+            else if(browsingRooms){browsingRooms=false;party.status="";}
             else {page=Page.Home;party.status="";}
             return;
+        }
+        if(!party.live && online)
+        {
+            if(item==Item.BrowseRooms){browsingRooms=true;Application.runInBackground=true;party.Browse();return;}
+            if(item==Item.RefreshRooms){party.Browse();return;}
+            if(item==Item.Room)
+            {
+                if(index>=0 && index<party.rooms.Count)
+                {
+                    Application.runInBackground=true;
+                    PlayerPrefs.SetString("Oploo.Nickname",party.nickname);
+                    browsingRooms=false;party.status="";
+                    party.JoinPublic(index);
+                }
+                return;
+            }
         }
         if(party.live)
         {
@@ -101,10 +118,10 @@ public partial class VillageWalk
             party.Retry();
             return;
         }
-        if(item==Item.NetworkLan && online){online=false;joinCode="";party.status="";}
+        if(item==Item.NetworkLan && online){online=false;browsingRooms=false;joinCode="";party.status="";}
         if(item==Item.NetworkOnline && !online)
         {
-            if(party.OnlineAvailable){online=true;joinCode="";party.status="";}
+            if(party.OnlineAvailable){online=true;browsingRooms=false;joinCode="";party.status="";}
             else party.status="Online rooms require a linked Unity project.";
         }
         if(item==Item.Nick || item==Item.Invite) typing=item;
@@ -118,6 +135,7 @@ public partial class VillageWalk
         overlay.Wash(0,0,x*2+932,y*2+600,new Color(.024f,.02f,.02f,.97f),x+871,x+61);
         Fill(x,y+5,5,45,Ember);
         if(party.Mismatch){VersionPanel(x,y);return;}
+        if(!party.live && online && browsingRooms){RoomsPage(x,y);return;}
         Caption(x+18,y,600,56,"MULTIPLAYER",42,Mist);
         string network=online?"ONLINE":"LAN";
         Caption(x+670,y,260,56,network+"    /    "+(party.live?party.people.Count+" of 8":"2-8 players"),18,Gold);
@@ -140,10 +158,20 @@ public partial class VillageWalk
             Choice(Item.Nick,x+236,y+153,687,52,party.nickname+(typing==Item.Nick?"|":""),21,typing==Item.Nick?Gold:Mist);
             Choice(Item.Invite,x+236,y+222,687,52,joinCode+(typing==Item.Invite?"|":""),21,typing==Item.Invite?Gold:Mist);
             if(party.CanRetry) Choice(Item.Rejoin,x,y+288,920,52,"REJOIN LAST MATCH",21,Gold,true);
-            else Caption(x,y+293,910,37,"Host a room or paste a friend's code with Ctrl + V.",18,Mist);
-            overlay.Wash(x,y+360,442,61,new Color(.7f,.13f,.06f),180,262);
-            Choice(Item.HostRoom,x,y+360,442,61,"HOST ROOM",21,Color.white,true);
-            Choice(Item.JoinRoom,x+463,y+360,462,61,"JOIN WITH CODE",21,Gold,true);
+            else Caption(x,y+293,910,37,online?"Host a room, pick a public room, or paste a code.":"Host a room or paste a friend's code with Ctrl + V.",18,Mist);
+            if(online)
+            {
+                overlay.Wash(x,y+360,300,61,new Color(.7f,.13f,.06f),180,262);
+                Choice(Item.HostRoom,x,y+360,300,61,"HOST ROOM",20,Color.white,true);
+                Choice(Item.BrowseRooms,x+310,y+360,300,61,"PUBLIC ROOMS",20,Gold,true);
+                Choice(Item.JoinRoom,x+620,y+360,300,61,"JOIN WITH CODE",20,Gold,true);
+            }
+            else
+            {
+                overlay.Wash(x,y+360,442,61,new Color(.7f,.13f,.06f),180,262);
+                Choice(Item.HostRoom,x,y+360,442,61,"HOST ROOM",21,Color.white,true);
+                Choice(Item.JoinRoom,x+463,y+360,462,61,"JOIN WITH CODE",21,Gold,true);
+            }
         }
         else
         {
@@ -165,5 +193,30 @@ public partial class VillageWalk
         }
         Caption(x,y+500,925,45,party.CanStart?"Everyone ready":party.status,18,Gold);
         if(!party.busy) Choice(Item.Back,x,y+545,210,55,party.live?"Leave room":"Back",19,Gold);
+    }
+    void RoomsPage(float x,float y)
+    {
+        Caption(x+18,y,600,56,"PUBLIC ROOMS",42,Mist);
+        Caption(x+670,y,260,56,"ONLINE    /    v"+Application.version,18,Gold);
+        Fill(x,y+72,932,1,new Color(1,.86f,.69f,.32f));
+        if(party.rooms.Count==0)
+            Caption(x+14,y+150,900,48,party.busy?"Looking for public rooms...":"No public rooms right now. Host one or join with a code.",20,Mist);
+        int rows=Mathf.Min(5,party.rooms.Count);
+        for(int i=0;i<rows;i++)
+        {
+            var info=party.rooms[i];
+            float row=y+136+i*54;
+            Fill(x,row,925,50,new Color(.055f,.06f,.065f,.94f));
+            bool over=Hot(Item.Room,x,row,925,50,i);
+            string roundText=info.Properties.TryGetValue("round",out var r)&&r!=null&&!string.IsNullOrEmpty(r.Value)?"ROUND "+r.Value:"";
+            Caption(x+16,row,520,50,info.Name,21,over?Color.white:Mist);
+            Caption(x+540,row,180,50,(8-info.AvailableSlots)+" / 8",19,Mist);
+            Caption(x+720,row,190,50,roundText,18,Mist);
+        }
+        overlay.Wash(x,y+420,442,55,new Color(.7f,.13f,.06f),180,260);
+        Choice(Item.RefreshRooms,x,y+420,442,55,party.busy?"REFRESHING...":"REFRESH",20,Color.white,true);
+        Caption(x+460,y+426,470,45,"Rooms from players on your version",17,Mist);
+        Caption(x,y+492,925,45,party.status,18,Gold);
+        if(!party.busy) Choice(Item.Back,x,y+545,210,55,"Back",19,Gold);
     }
 }
