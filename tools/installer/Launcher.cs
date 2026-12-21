@@ -141,7 +141,8 @@ internal sealed class Launcher : Form
     static readonly Version Installed = new Version(Release.Number);
     static readonly Color Gold = Color.FromArgb(245,182,89);
     readonly Label status;
-    readonly Button play, check, sourceButton;
+    readonly Button play, check, sourceButton, settings;
+    bool settingsOpen;
     string source = Registry.GetValue(Key, "UpdateSource", Release.Source) as string ?? Release.Source;
     Update pending;
     volatile bool cancelDownload;
@@ -165,16 +166,30 @@ internal sealed class Launcher : Form
         ClientSize=new Size(630,312);FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;
         Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         BackColor=Color.FromArgb(23,26,30);
-        Line("OPLOO    /    SURVIVAL",27,11,Gold).Width=405;
+        Line("OPLOO    /    SURVIVAL",27,11,Gold).Width=390;
         var version=Line("v"+Installed,27,11,Gold);
-        version.Left=472;version.Width=126;version.Height=30;
+        version.Left=428;version.Width=126;version.Height=30;
         version.TextAlign=ContentAlignment.TopRight;version.BringToFront();
         Line("CALL OF OPLOO",61,27,Color.White);
         Line("ZOMBIES",107,27,Color.FromArgb(237,78,59));
         status=Line("Ready to play. Choose a source to enable update checks.",166,10,Color.Gainsboro);
-        play=ActionButton("PLAY",32,150,Color.FromArgb(175,46,34));
-        check=ActionButton("Check for updates",194,176,Color.FromArgb(58,66,74));
-        sourceButton=ActionButton("Change source location",382,216,Color.FromArgb(58,66,74));
+        play=ActionButton("PLAY",32,566,Color.FromArgb(175,46,34));
+        check=ActionButton("Check for updates",32,276,Color.FromArgb(58,66,74));
+        sourceButton=ActionButton("Change source location",318,280,Color.FromArgb(58,66,74));
+        // Update tools live behind the gear so the main window is just PLAY.
+        settings=ActionButton("⚙",566,24,BackColor);
+        settings.Width=32;settings.Height=32;settings.TabStop=false;
+        settings.ForeColor=Color.Gainsboro;settings.Font=new Font("Segoe UI Symbol",13,FontStyle.Regular);
+        settings.FlatAppearance.MouseOverBackColor=Color.FromArgb(40,44,50);
+        settings.Click+=delegate
+        {
+            settingsOpen=!settingsOpen;
+            play.Visible=!settingsOpen;check.Visible=sourceButton.Visible=settingsOpen;
+            settings.ForeColor=settingsOpen?Gold:Color.Gainsboro;
+            if(settingsOpen) status.Text=source==""?"Automatic update checks are off.":"Update source: "+source;
+        };
+        new ToolTip().SetToolTip(settings,"Settings");
+        check.Visible=sourceButton.Visible=false;
         play.Click+=delegate
         {
             try
