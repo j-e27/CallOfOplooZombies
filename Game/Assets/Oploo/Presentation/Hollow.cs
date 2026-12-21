@@ -41,6 +41,8 @@ internal sealed class Hollow
         clothes=wardrobe;
         body=new GameObject("Hollow").transform;
         body.SetParent(parent,false);
+        var ankles=new Transform[2];
+        var wrists=new Transform[2];
         var bones=new List<Transform>();
         var bind=new List<Matrix4x4>();
         var m=wardrobe.meshes[style]==null?new WeatheredMesh():null;
@@ -68,75 +70,10 @@ internal sealed class Hollow
         }
 
         spine=Joint(body,"Spine",new(0,.88f,0));
-        m?.Loft(5,Vector3.zero,20,new(-.14f,0,0,0),new(-.13f,.209f*sw,.152f*belly,0),
-            new(-.07f,.21f*sw,.15f*belly,0),new(.09f,.159f*sw,.12f*belly,0),new(.25f,.19f*sw,.14f*belly,0),
-            new(.38f,.226f*sw,.148f*belly,0),new(.48f,.205f*sw,.121f*belly,0),new(.535f,.094f,.095f,0),new(.54f,0,0,0));
-        m?.Oval(1,new(0,.534f,.047f),.064f,.122f,.064f);
-        m?.Oval(6,new(0,.514f,.018f),.104f,.047f,.101f);
-        m?.Oval(6,new(0,.238f,.13f),.048f,.255f,.019f);
-        for(int i=0;i<5;i++)
-            m?.Oval(10,new(.013f,.04f+i*.078f,.15f),.009f,.009f,.006f);
-        for(int i=-1;i<=1;i+=2)
-        {
-            m?.Oval(8,new(i*.069f*sw,.442f,.113f),.035f,.09f,.016f,-i*23);
-            m?.Oval(5,new(i*.122f*sw,.283f,.112f),.062f,.068f,.026f,-6);
-            m?.Oval(6,new(i*.122f*sw,.32f,.133f),.061f,.01f,.009f,-6);
-            m?.Oval(5,new(i*.122f*sw,-.11f,.083f),.059f,.073f+i*.03f,.025f,i*28);
-        }
-
         if(m!=null)
         {
-            // Belt and gathered jacket hem.
-            m.Loft(9,Vector3.zero,20,new(-.025f,.202f,.146f,0),new(.018f,.196f,.144f,0));
-            m.roundness=.36f;
-            m.Oval(10,new(0,-.004f,.148f),.041f,.024f,.008f);
-            for(int side=-1;side<=1;side+=2)
-            {
-                m.Oval(5,new(side*.077f*sw,.454f,.118f),.044f,.093f,.02f,side*27);
-                m.Oval(9,new(side*.15f,-.044f,.106f),.049f,.068f,.034f,side*6);
-                if(style==0)
-                    m.Oval(14,new(side*.13f*sw,.365f,.132f),.024f,.135f,.008f,side*6);
-                if(style==2)
-                {
-                    m.Oval(7,new(side*.106f*sw,.256f,.144f),.028f,.246f,.012f,-side*5);
-                    m.Oval(10,new(side*.11f*sw,.312f,.16f),.017f,.022f,.005f);
-                }
-            }
-            if(style==1) m.Oval(8,new(.016f,.446f,.143f),.024f,.071f,.01f,19);
-            if(style==2) m.Oval(7,new(0,.141f,.144f),.146f*sw,.128f,.021f);
-            m.roundness=1;
-
-            // Hunched upper back and deltoid caps: forward head and uneven shoulders live in Pose too.
-            m.Oval(5,new(0,.40f,-.105f),.15f*sw,.13f,.07f);
-            for(int side=-1;side<=1;side+=2)
-            {
-                m.Oval(5,new(side*(.19f*sw+.012f),.424f,.012f),.072f*sw+.02f,.075f+.006f*style,.09f);
-                // Ragged hem flaps, torn side vents and grime gathered at the coat bottom.
-                float hem=side>0 ? .046f+.01f*style : .062f-.008f*style;
-                m.Oval(5,new(side*.085f,-.105f,.116f*belly),.036f,hem,.015f,side*13);
-                m.Oval(5,new(side*.152f*sw,-.09f,.052f*belly),.022f,.052f,.016f,side*7);
-                m.Oval(13,new(side*.095f,-.06f,.126f*belly),.042f,.022f,.011f,-side*16);
-            }
-            // Dried blood on chest and belly, mud at the waist.
-            m.Oval(11,new(.022f,.315f,.142f*belly),.046f,.075f,.012f,14);
-            m.Oval(11,new(-.058f,.135f,.122f*belly),.026f,.04f,.01f,-22);
-            m.Oval(13,new(.04f,.03f,.142f*belly),.05f,.03f,.011f,8);
-            if(style==0)
-            {
-                m.Oval(12,new(.055f,.30f,.142f*belly),.03f,.042f,.009f,-14);
-                m.Oval(14,new(-.04f,.468f,.105f),.052f,.028f,.02f,-18);
-            }
-            if(style==1)
-            {
-                m.Oval(12,new(-.075f,.24f,.142f*belly),.036f,.045f,.01f,12);
-                m.Oval(11,new(.02f,.12f,.148f*belly),.04f,.05f,.011f,-8);
-            }
-            if(style==2)
-            {
-                m.Oval(11,new(.03f,.19f,.158f),.04f,.055f,.011f,10);
-                m.Oval(13,new(-.03f,.045f,.152f),.055f,.026f,.012f,-12);
-                m.Oval(7,new(.096f*sw,-.005f,.13f),.02f,.04f,.012f,18);
-            }
+            if(style==2) Workman.Jacket(m);
+            else Coat(m,style,sw,belly);
         }
         head=Joint(spine,"Skull",new(0,.694f,.091f));
         m?.Head(wardrobe.head,style);
@@ -144,11 +81,12 @@ internal sealed class Hollow
         {
             float eye=s*(.038f-style*.0016f);
             m?.Oval(3,new(eye,0,.088f),.018f,.012f,.011f);
-            m?.Eye(new(eye,.001f,.105f),s);
+            m?.Eye(new(eye,.001f,.105f),s,style==2?.69f:1);
         }
         for(int s=-1;s<=1;s+=2)
         {
             m?.Oval(1,new(.091f*s,-.013f,-.005f),.017f,.035f,.023f,s*9);
+            if(style==2) continue;
             m?.Oval(2,new(s*.044f,.024f,.087f),.035f,.008f,.009f,s*14);
             // Recessed sockets, exposed cheek ridge and asymmetric torn cheek.
             m?.Oval(1,new(s*(.038f-style*.0016f),-.017f,.089f),.027f,.009f,.009f,-s*12);
@@ -166,14 +104,10 @@ internal sealed class Hollow
             m?.Oval(6,new(0,.06f,0),.104f,.025f,.123f);
             m?.Oval(9,new(0,.05f,.097f),.094f,.008f,.088f);
         }
-        if(style==2)
-        {
-            m?.Oval(7,new(0,.088f,-.004f),.096f,.078f,.114f);
-            m?.Oval(6,new(0,.052f,-.003f),.1f,.027f,.119f);
-        }
+        if(style==2 && m!=null) Workman.Cap(m);
         m?.Oval(3,new(0,-.078f,.087f),.031f,.013f,.009f);
         for(int j=-3;j<=3;j++)
-            if(j!=style-1) m?.Oval(4,new(j*.007f,-.072f,.104f-j*j*.0007f),.0035f,.005f,.003f);
+            if(j!=style-1) m?.Oval(4,new(j*.007f,-.072f,(style==2?.108f:.104f)-j*j*.0007f),.0035f,.005f,.003f);
         // Dried blood running from the mouth.
         m?.Oval(11,new(-.006f,-.099f,.082f),.016f,.028f,.008f,7);
         jaw=Joint(head,"Jaw",new(0,-.045f,.03f));
@@ -196,16 +130,23 @@ internal sealed class Hollow
             m?.Oval(8,new(0,-.01f,.067f*legW),.048f,.05f,.015f);
             m?.Loft(7,Vector3.zero,12,new(-.389f,0,0,0),new(-.371f,.069f*legW,.075f*legW,0),
                 new(-.29f,.062f*legW,.061f*legW,0),new(-.13f,.073f*legW,.083f*legW,-.015f),new(0,.071f*legW,.073f*legW,0));
-            m?.Oval(9,new(0,-.374f,0),.074f*legW,.09f,.084f*legW);
-            m?.Oval(9,new(0,-.414f,.05f),.082f*legW,.063f,.15f);
-            m?.Oval(6,new(0,-.455f,.05f),.084f*legW,.028f,.154f);
-            m?.Oval(13,new(0,-.392f,.088f*legW),.042f,.02f,.012f,6);
+            if(style!=2)
+            {
+                m?.Oval(9,new(0,-.374f,0),.074f*legW,.09f,.084f*legW);
+                m?.Oval(9,new(0,-.414f,.05f),.082f*legW,.063f,.15f);
+                m?.Oval(6,new(0,-.455f,.05f),.084f*legW,.028f,.154f);
+                m?.Oval(13,new(0,-.392f,.088f*legW),.042f,.02f,.012f,6);
+            }
+            // All three shared meshes must have the same bind order for pooled actors.
+            ankles[i]=Joint(shin[i],"Ankle",new(0,-.379f,0));
+            if(style==2 && m!=null) Workman.Boot(m);
             arm[i]=Joint(spine,"Shoulder",new(.215f*s,.416f,.009f));
             m?.Loft(5,Vector3.zero,12,new(-.336f,0,0,0),new(-.325f,.073f*armW,.079f*armW,0),
                 new(-.26f,.071f*armW,.075f*armW,0),new(-.123f,.083f*armW,.09f*armW,0),new(0,.087f*armW,.094f*armW,0),
                 new(.058f,.067f*armW,.075f*armW,0),new(.09f,0,0,0));
             m?.Oval(style==0?14:6,new(0,-.189f,0),.084f*armW,.022f,.088f*armW,-s*6);
             m?.Oval(5,new(0,-.26f,0),.078f*armW,.033f,.081f*armW,s*9);
+            if(style==2) m?.Loft(12,Vector3.zero,16,new(-.211f,.083f,.089f,0),new(-.176f,.085f,.092f,0));
             fore[i]=Joint(arm[i],"Elbow",new(0,-.308f,0));
             // Torn sleeve above an exposed forearm and a human hand.
             m?.Oval(1,new(0,-.112f*armLen,0),.055f*armW,.195f*armLen,.063f*armW);
@@ -216,7 +157,8 @@ internal sealed class Hollow
             m?.Loft(5,Vector3.zero,12,new(cuff,0,0,0),new(cuff,.071f*armW,.074f*armW,0),
                 new(cuff+.03f,.076f*armW,.08f*armW,0),new(0,.071f*armW,.076f*armW,0),new(.046f,0,0,0));
             if(style!=1) m?.Oval(1,new(s*.018f,cuff+.06f,.07f*armW),.02f,.026f,.009f,s*12);
-            float handY=-.335f-.06f*(armLen-1f);
+            wrists[i]=Joint(fore[i],"Wrist",new(0,-.292f,0));
+            float handY=-.043f-.06f*(armLen-1f);
             m?.Loft(0,new(0,handY,0),10,new(-.055f,.036f,.014f,0),
                 new(-.034f,.044f*palm,.019f,0),new(.012f,.038f,.022f,0),new(.055f,.029f,.024f,0));
             m?.Oval(0,new(-s*.041f,handY-.009f,.013f),.014f,.033f,.014f,-s*35);
@@ -242,7 +184,66 @@ internal sealed class Hollow
         skin.rootBone=body;
         skin.bones=bones.ToArray();
         skin.localBounds=new Bounds(Vector3.up*.92f,new Vector3(2,2.2f,2.6f));
-        anim=new HollowAnim(body,spine,head,jaw,thigh,shin,arm,fore);
+        anim=new HollowAnim(body,spine,head,jaw,thigh,shin,arm,fore,ankles,wrists);
+    }
+
+    static void Coat(WeatheredMesh m,int style,float sw,float belly)
+    {
+        m.Loft(5,Vector3.zero,20,new(-.14f,0,0,0),new(-.13f,.209f*sw,.152f*belly,0),
+            new(-.07f,.21f*sw,.15f*belly,0),new(.09f,.159f*sw,.12f*belly,0),new(.25f,.19f*sw,.14f*belly,0),
+            new(.38f,.226f*sw,.148f*belly,0),new(.48f,.205f*sw,.121f*belly,0),new(.535f,.094f,.095f,0),new(.54f,0,0,0));
+        m.Oval(1,new(0,.534f,.047f),.064f,.122f,.064f);
+        m.Oval(6,new(0,.514f,.018f),.104f,.047f,.101f);
+        m.Oval(6,new(0,.238f,.13f),.048f,.255f,.019f);
+        for(int i=0;i<5;i++)
+            m.Oval(10,new(.013f,.04f+i*.078f,.15f),.009f,.009f,.006f);
+        for(int i=-1;i<=1;i+=2)
+        {
+            m.Oval(8,new(i*.069f*sw,.442f,.113f),.035f,.09f,.016f,-i*23);
+            m.Oval(5,new(i*.122f*sw,.283f,.112f),.062f,.068f,.026f,-6);
+            m.Oval(6,new(i*.122f*sw,.32f,.133f),.061f,.01f,.009f,-6);
+            m.Oval(5,new(i*.122f*sw,-.11f,.083f),.059f,.073f+i*.03f,.025f,i*28);
+        }
+
+        // Belt and gathered jacket hem.
+        m.Loft(9,Vector3.zero,20,new(-.025f,.202f,.146f,0),new(.018f,.196f,.144f,0));
+        m.roundness=.36f;
+        m.Oval(10,new(0,-.004f,.148f),.041f,.024f,.008f);
+        for(int side=-1;side<=1;side+=2)
+        {
+            m.Oval(5,new(side*.077f*sw,.454f,.118f),.044f,.093f,.02f,side*27);
+            m.Oval(9,new(side*.15f,-.044f,.106f),.049f,.068f,.034f,side*6);
+            if(style==0)
+                m.Oval(14,new(side*.13f*sw,.365f,.132f),.024f,.135f,.008f,side*6);
+        }
+        if(style==1) m.Oval(8,new(.016f,.446f,.143f),.024f,.071f,.01f,19);
+        m.roundness=1;
+
+        // Hunched upper back and deltoid caps: forward head and uneven shoulders live in Pose too.
+        m.Oval(5,new(0,.40f,-.105f),.15f*sw,.13f,.07f);
+        for(int side=-1;side<=1;side+=2)
+        {
+            m.Oval(5,new(side*(.19f*sw+.012f),.424f,.012f),.072f*sw+.02f,.075f+.006f*style,.09f);
+            // Ragged hem flaps, torn side vents and grime gathered at the coat bottom.
+            float hem=side>0 ? .046f+.01f*style : .062f-.008f*style;
+            m.Oval(5,new(side*.085f,-.105f,.116f*belly),.036f,hem,.015f,side*13);
+            m.Oval(5,new(side*.152f*sw,-.09f,.052f*belly),.022f,.052f,.016f,side*7);
+            m.Oval(13,new(side*.095f,-.06f,.126f*belly),.042f,.022f,.011f,-side*16);
+        }
+        // Dried blood on chest and belly, mud at the waist.
+        m.Oval(11,new(.022f,.315f,.142f*belly),.046f,.075f,.012f,14);
+        m.Oval(11,new(-.058f,.135f,.122f*belly),.026f,.04f,.01f,-22);
+        m.Oval(13,new(.04f,.03f,.142f*belly),.05f,.03f,.011f,8);
+        if(style==0)
+        {
+            m.Oval(12,new(.055f,.30f,.142f*belly),.03f,.042f,.009f,-14);
+            m.Oval(14,new(-.04f,.468f,.105f),.052f,.028f,.02f,-18);
+        }
+        if(style==1)
+        {
+            m.Oval(12,new(-.075f,.24f,.142f*belly),.036f,.045f,.01f,12);
+            m.Oval(11,new(.02f,.12f,.148f*belly),.04f,.05f,.011f,-8);
+        }
     }
 
     public void Pose(NightWatch.Walker e,int round,float distance)

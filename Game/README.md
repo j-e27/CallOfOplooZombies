@@ -67,9 +67,9 @@ Run `python package_windows.py` to create `Build/Call of Oploo Zombies.zip` from
 
 ## Performance checks
 
-Add `-oplooCombatPerf` to the survival test to sample 360 offscreen 1440p frames after 60 warm-up frames. This stationary House check includes the HUD, enemies and one simulation tick per frame. It excludes screen presentation and is a short rendering check only.
+Add `-oplooCombatPerf` to the survival test to check boot contact over 64 poses and save `Resident*.png` in the capture folder. Compare the walk, face, turn, strike, hit and fall with the live vault views in `Hurdle.png`, `Breach.png` and `Infected.png`.
 
-The combat performance sample starts on round ten. Footsteps follow distance travelled, and the nearest active villager emits positional groans. Listen for changes in direction while turning between the two doors in House.
+The same flag runs two offscreen 1440p samples of 360 frames each after 60 warm-up frames. The garden sample animates 24 active villagers in fixed positions using the normal outfit mix, without pathfinding or damage. The stationary House sample starts on round 20 and includes the HUD, enemies and one simulation tick per frame. Neither sample includes screen presentation. Footsteps follow distance travelled, and the nearest active villager emits positional groans. Listen for changes in direction while turning between the two doors in House.
 
 The optional benchmark takes the player through House and the garden, along Grotestraat and past the community hall to the church. It uses an uncapped 2560 × 1440 offscreen camera in the Windows player. It excludes screen presentation, HUD, multiplayer and enemies. The default player limit is 144 FPS. Players can change this in Settings → Display.
 

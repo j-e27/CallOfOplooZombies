@@ -8,15 +8,16 @@ internal sealed class HollowAnim
     const float L1=.394f,L2=.483f,LegReach=.873f;
     const float Deg=Mathf.Rad2Deg;
     readonly Transform body,spine,head,jaw;
-    readonly Transform[] thigh,shin,arm,fore;
+    readonly Transform[] thigh,shin,arm,fore,ankles,wrists;
     int lastSlot=-1;
     float lastYaw,turnRate,lastAge,pace;
 
     public HollowAnim(Transform body,Transform spine,Transform head,Transform jaw,
-        Transform[] thigh,Transform[] shin,Transform[] arm,Transform[] fore)
+        Transform[] thigh,Transform[] shin,Transform[] arm,Transform[] fore,Transform[] ankles,Transform[] wrists)
     {
         this.body=body; this.spine=spine; this.head=head; this.jaw=jaw;
         this.thigh=thigh; this.shin=shin; this.arm=arm; this.fore=fore;
+        this.ankles=ankles; this.wrists=wrists;
     }
 
     public void Pose(NightWatch.Walker e,int round,float distance)
@@ -139,6 +140,9 @@ internal sealed class HollowAnim
         float stumbleOff=-.054f*stumble;
         float rise=1f-Mathf.SmoothStep(0f,1f,age/.65f);
         float deathLift=(.14f+.02f*b1)*b2;
+        // Clear the paving with the workman's shoulder and cap when he rolls
+        // onto his side. Fade the offset with the existing corpse removal.
+        if(slot%3==2) deathLift+=.085f*b2*(1-sink);
         float bodyDy=legBob+stumbleOff-.225f*vault-rise*1.8f+deathLift-.57f*sink;
         float swayAmp=(.02f+.016f*run)*live;
         float idleSway=Mathf.Sin(age*1.1f+slot*1.3f)*.012f*(1f-gait)*live;
@@ -206,6 +210,22 @@ internal sealed class HollowAnim
 
             thigh[i].localRotation=Quaternion.Euler(thighX,0f,thighZ);
             shin[i].localRotation=Quaternion.Euler(shinX,0f,0f);
+
+            // Only the workman's boots pivot independently. The simulation still
+            // samples the original knee and shin, even when the sole is planted.
+            if(slot%3==2)
+            {
+                var ankle=ankles[i];
+                ankle.localPosition=new(0,-.379f,0);
+                float contact=e.crawler?0:(1-vault)*(1-b1)*(1-rise);
+                float roll=Mathf.Clamp01(lift/.09f)*17;
+                ankle.rotation=Quaternion.Slerp(shin[i].rotation,
+                    face*Quaternion.Euler(roll,5*s,0),contact);
+                var point=ankle.position;
+                float sole=e.PoseOrigin.y+lift+.104f*body.localScale.y;
+                point.y=Mathf.Lerp(point.y,sole,contact);
+                ankle.position=point;
+            }
         }
 
         // ---- Spine: hunch, stumble, turn lean, attack twist, flinch ----
@@ -346,6 +366,11 @@ internal sealed class HollowAnim
 
             arm[i].localRotation=Quaternion.Euler(x,y,z);
             fore[i].localRotation=Quaternion.Euler(f,-s*13f,0f);
+            // The hand follows through after the swipe and relaxes on collapse.
+            wrists[i].localRotation=slot%3==2
+                ?Quaternion.Euler(Mathf.Lerp(13+7*armFwd-17*reachW+Aat*(32*S2-14*S1),24,b2),
+                    s*(8+9*reachW),s*(5+flinch*9))
+                :Quaternion.identity;
         }
         if(e.crawler)
         {
