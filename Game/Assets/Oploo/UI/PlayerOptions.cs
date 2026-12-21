@@ -24,6 +24,7 @@ public partial class VillageWalk
     bool toggledAim,toggledSprint;
     int Value(Pref p)=>values[(int)p];
     bool On(Pref p)=>Value(p)!=0;
+    float optionCellLeft,optionCellWidth;
     AudioClip click;
     float initialFov,initialShadow,initialScale;
     void ResetLook()
@@ -80,6 +81,7 @@ public partial class VillageWalk
     }
     void OptionRows(float x,float y,int section)
     {
+        optionCellLeft=x+590;optionCellWidth=325;
         int start=section==0?0:section==4?5:8;
         int end=section==0?5:section==4?8:12;
         float top=y+(section==0?318:172);

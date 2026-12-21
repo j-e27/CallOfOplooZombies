@@ -35,6 +35,7 @@ public partial class VillageWalk : MonoBehaviour
         lamps=System.Array.FindAll(FindObjectsByType<Light>(),lamp=>lamp.name=="Porch light");
         start = transform.position;
         SetupParty();
+        ApplyWindowTitle();
         QualitySettings.vSyncCount = 0;
         Application.targetFrameRate = 144;
         LoadOptions();
@@ -558,7 +559,8 @@ public partial class VillageWalk : MonoBehaviour
         if(mode==Mode.Menu && (enabled || menuPreview))
         {
             view.transform.position=new Vector3(-1,1.44f,138);
-            view.transform.LookAt(new Vector3(36,5,148));
+            // Frame the full Sint Matthias tower and spire above the portrait line.
+            view.transform.LookAt(new Vector3(36,14,148));
             watchView.Title(view.transform);
             aftermath.Animate(view.transform,Time.time);
             WatchHud();

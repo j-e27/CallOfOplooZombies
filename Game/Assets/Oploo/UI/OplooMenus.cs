@@ -11,7 +11,8 @@ public partial class VillageWalk
     bool draggingLook,showFps;
     const float TrackStart=353,TrackWidth=412;
     static int SliderValue(float offset)=>Mathf.RoundToInt(Mathf.Lerp(2,30,offset/TrackWidth));
-    static readonly int[] Starts={1,3,5,10};
+    static readonly int[] Starts={1,3,5,10,15};
+    bool preRound;
     static readonly string[] Tabs={"LOOK","MOVEMENT","COMBAT","INTERFACE","DISPLAY","AUDIO"};
 
     void LoadLook()
@@ -36,7 +37,7 @@ public partial class VillageWalk
     }
 
     enum Item { None, Primary, Secondary, Custom, Settings, Stats, Fullscreen, Quit, Back, Previous, Next, Start,
-        Slider, Reset, Tab0, Tab1, Tab2, Tab3, Tab4, Binding, ResetRecords, ShowFps, Party, HostRoom, JoinRoom, Nick, Invite, Network, Ready, CopyCode, Rejoin, UpdateGame, Confirm, Cancel, Option, Tab5, Solo }
+        Slider, Reset, Tab0, Tab1, Tab2, Tab3, Tab4, Binding, ResetRecords, ShowFps, Party, HostRoom, JoinRoom, Nick, Invite, Network, Ready, CopyCode, Rejoin, UpdateGame, Confirm, Cancel, Option, Tab5, Solo, NetworkLan, NetworkOnline }
     readonly System.Collections.Generic.List<(Rect bounds,Item item,int index)> targets=new();
     Vector2 pointer;
     bool Hot(Item item,float x,float y,float width,float height,int index=-1)
@@ -72,7 +73,14 @@ public partial class VillageWalk
         if(uiSound && click) uiSound.PlayOneShot(click,Value(Pref.Menu)*.01f);
         if(item==Item.Cancel){page=returnPage; ResetFocus();return;}
         if(item==Item.Confirm){ConfirmAction();return;}
-        if(item==Item.Option){AdjustOption(index,1);return;}
+        // Clicking the left chevron side of the value cell lowers it, the right side raises it.
+        if(item==Item.Option)
+        {
+            float mid=optionCellLeft+optionCellWidth*.5f;
+            bool cell=pointer.x>=optionCellLeft && pointer.x<=optionCellLeft+optionCellWidth;
+            AdjustOption(index,cell && pointer.x<mid?-1:1);
+            return;
+        }
         if(item==Item.Party){page=Page.Party;typing=Item.None;return;}
         if(page==Page.Party){PartyAction(item);return;}
         if(item==Item.Quit || item==Item.ResetRecords || item==Item.Secondary && (party.playing || paused && mode==Mode.Survive) ||
@@ -89,7 +97,7 @@ public partial class VillageWalk
             case Item.Primary:
                 if(squadMenu) CloseSquadMenu();
                 else if(paused) SetPaused(false);
-                else {if(mode==Mode.Menu) startingRound=1; Switch(Mode.Survive);}
+                else {if(mode==Mode.Menu){startingRound=1;preRound=false;} Switch(Mode.Survive);}
                 break;
             case Item.Secondary: Switch(mode==Mode.Menu?Mode.Walk:Mode.Menu);break;
             case Item.Custom: page=Page.Custom;break;
@@ -100,7 +108,7 @@ public partial class VillageWalk
             case Item.Back: page=page==Page.Custom?Page.Solo:Page.Home;notice="";break;
             case Item.Previous: roundChoice=(roundChoice+Starts.Length-1)%Starts.Length;break;
             case Item.Next: roundChoice=(roundChoice+1)%Starts.Length;break;
-            case Item.Start: startingRound=Starts[roundChoice];Switch(Mode.Survive);break;
+            case Item.Start: startingRound=Starts[roundChoice];preRound=startingRound>1;Switch(Mode.Survive);break;
             case Item.Tab0: case Item.Tab1: case Item.Tab2: case Item.Tab3: case Item.Tab4:
                 SelectTab((int)item-(int)Item.Tab0);break;
             case Item.Reset:
@@ -180,7 +188,8 @@ public partial class VillageWalk
             return;
         }
         if(key.tabKey.wasPressedThisFrame) dir=1;
-        if(dir!=0) SelectTab(tab+dir);
+        // On the Settings pages the arrows only adjust the selected row; Tab still changes tabs.
+        if(dir!=0 && (page!=Page.Settings || key.tabKey.wasPressedThisFrame)) SelectTab(tab+dir);
         if(tab<4 && key.rKey.wasPressedThisFrame) Activate(Item.Reset);
         else if(tab==0)
         {
@@ -228,7 +237,9 @@ public partial class VillageWalk
             Fill(x+272,y+218,76,44,new Color(.11f,.095f,.08f,.92f));
             Caption(x+272,y+209,76,62,Starts[roundChoice].ToString(),26,Color.white,true);
             Choice(Item.Next,x+352,y+209,58,62,">",28,Gold,true);
-            Caption(x,y+282,430,33,"Use the arrows to change the opening round",17,Mist);
+            Caption(x,y+276,430,26,"Use the arrows to change the opening round",17,Mist);
+            if(Starts[roundChoice]>1)
+                Caption(x,y+303,440,26,$"{NightWatch.StartingPoints(Starts[roundChoice]):N0} starting points  /  {NightWatch.StartingBuyTime(Starts[roundChoice]):0} s to buy first",17,Gold);
             overlay.Wash(x,y+345,440,62,new Color(.66f,.156f,.06f),174,266);
             Fill(x,y+345,4,62,Gold);
             Choice(Item.Start,x,y+345,440,62,"START MATCH",23,Color.white);

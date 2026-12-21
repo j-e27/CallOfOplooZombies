@@ -204,7 +204,11 @@ public sealed partial class NightWatch
         this.paths=paths;
         Reset();
     }
-    public void Reset(int firstRound=1)
+    // A custom match that opens on a later round starts with shopping money and a
+    // pre-round buying window (no walkers) instead of dropping the player straight in.
+    public static int StartingPoints(int round)=>round<=1?0:500*(round-1);
+    public static float StartingBuyTime(int round)=>round<=1?0:Mathf.Ceil((BetweenRounds+2f*(round-1))/5f)*5f;
+    public void Reset(int firstRound=1,bool preRound=false)
     {
         squad=null;Down=Out=false;Bleed=0;Downs=0;
         ResetGunplay();
@@ -220,9 +224,19 @@ public sealed partial class NightWatch
         awards.Clear();
         Round=firstRound;
         serial=Cleared=0;
-        StartWave();
+        if(preRound && firstRound>1)
+        {
+            // Break before the opening wave: the next tick past Timer opens firstRound.
+            Round=firstRound-1;
+            State=Phase.Break;
+            Timer=StartingBuyTime(firstRound);
+            pending=0;
+            wavePlayers=Players;spawned=0;
+        }
+        else StartWave();
         Ammo=Capacity;
-        Points=Shots=0;
+        Shots=0;
+        Points=preRound?StartingPoints(firstRound):0;
         MeleeTime=Hit=Reload=Cooldown=Hurt=0;
         aimHold=motionGrace=0;
         moving=false;
@@ -256,6 +270,25 @@ public sealed partial class NightWatch
         }
         Debug.Log($"BO2 scale health={health} totals={totals} HP1/9/10/20={ZombieHealth(1)}/{ZombieHealth(9)}/{ZombieHealth(10)}/{ZombieHealth(20)} round20 squad={SquadTotal(20,1)}/{SquadTotal(20,4)} cap={ActiveCap}");
         return health && totals;
+    }
+
+    internal static bool VerifyCustomStart()
+    {
+        var watch=new NightWatch(new HousePaths());
+        var spot=new Vector3(1,.08f,-18.5f);
+        watch.Reset(15,true);
+        bool ok=watch.Round==14 && watch.State==Phase.Break && watch.Points==StartingPoints(15) &&
+            watch.Timer==StartingBuyTime(15) && watch.Enemies.Count==0 && watch.Remaining==0;
+        float buy=watch.Timer;
+        for(int i=0;i<60;i++) watch.Tick(1f/60,spot,Vector3.forward,false);
+        ok &= watch.Round==14 && watch.State==Phase.Break && watch.Points==StartingPoints(15) && Mathf.Abs(watch.Timer-(buy-1))<.05f;
+        for(int i=0;i<2600;i++) watch.Tick(1f/60,spot,Vector3.forward,false);
+        ok &= watch.Round==15 && watch.State==Phase.Wave && watch.Points==StartingPoints(15) && watch.Enemies.Count<=ActiveCap;
+        var plain=new NightWatch(new HousePaths());
+        plain.Reset(15);
+        ok &= plain.Round==15 && plain.State==Phase.Wave && plain.Points==0 && plain.Timer==0;
+        Debug.Log($"Custom start round15 points={StartingPoints(15)} buy={StartingBuyTime(15)} round={watch.Round} state={watch.State} passed={ok}");
+        return ok;
     }
 
     internal static bool VerifyRunners()

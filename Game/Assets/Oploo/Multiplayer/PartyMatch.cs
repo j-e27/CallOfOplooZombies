@@ -9,6 +9,7 @@ public partial class VillageWalk
     void BeginSquad()
     {
         startingRound=party.round;
+        preRound=startingRound>1;
         Switch(Mode.Survive);
         lastSpawn=watchSlot=0;nextPing=nextFrame=nextInput=0;
         frameAt=Time.realtimeSinceStartup;

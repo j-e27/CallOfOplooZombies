@@ -104,7 +104,7 @@ public sealed partial class WatchView
         ink.Attach(lookRoot,"Letter print and enamel hob",Surface("Graphite"));
 
         // Reading lamp on the bookcase, with tapered linen shade and turned foot.
-        Vector3 axis=new(10.21f,0,-23.85f);
+        Vector3 axis=new(9.93f,0,-23.85f);
         Vector3 Ring(int k,float y,float radius)
         {
             float a=k*Mathf.PI/16;
@@ -121,7 +121,7 @@ public sealed partial class WatchView
         Band(bulbs,2.21f,.226f,2.48f,.139f);
         Band(edges,2.2f,.23f,2.218f,.226f);
         Band(edges,2.469f,.144f,2.485f,.14f);
-        Lamp(new(10.26f,2.3f,-23.85f),4.6f,1.55f);
+        Lamp(new(9.98f,2.3f,-23.85f),4.6f,1.55f);
         // Use the existing ceramic pot as a candle holder.
         axis=new(13.45f,0,-22.2f);
         Band(bulbs,.864f,.092f,.872f,0);
