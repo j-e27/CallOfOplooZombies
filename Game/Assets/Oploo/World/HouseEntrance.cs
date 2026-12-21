@@ -5,13 +5,13 @@ public sealed partial class WatchView
 {
     // Extrude rectangular profiles along the face normal. Separate vertices at each
     // change of slope keep the bevel highlights crisp. UVs follow metres like VillageDetails.
-    sealed class PorchMesh
+    sealed class HouseMesh
     {
         readonly List<Vector3> vertices=new();
         readonly List<Vector2> uv=new();
         readonly List<int> triangles=new();
 
-        void Quad(Vector3 a,Vector3 b,Vector3 c,Vector3 d)
+        public void Quad(Vector3 a,Vector3 b,Vector3 c,Vector3 d)
         {
             int i=vertices.Count;
             Vector3 n=Vector3.Cross(b-a,d-a);
@@ -67,8 +67,8 @@ public sealed partial class WatchView
         Material Surface(string name) => detail.Find(name).GetComponent<MeshRenderer>().sharedMaterial;
         var wood=Tint(Surface("Oak"),new Color(.52f,.87f,.88f));
         wood.SetFloat("_Smoothness",.56f);
-        var leaf=new PorchMesh();
-        var fittings=new PorchMesh();
+        var leaf=new HouseMesh();
+        var fittings=new HouseMesh();
         var west=Vector3.left;
         // Both faces meet at the hinge plane. All heights scale with PorchDoor.SetAccess.
         foreach(var face in new[]{west,Vector3.right})
@@ -93,10 +93,10 @@ public sealed partial class WatchView
         leaf.Attach(porch.transform,"Painted oak panels",wood);
         fittings.Attach(porch.transform,"Brass lever and letter flap",Surface("Brass"));
 
-        var trim=new PorchMesh();
-        var stone=new PorchMesh();
-        var brick=new PorchMesh();
-        var baseCourse=new PorchMesh();
+        var trim=new HouseMesh();
+        var stone=new HouseMesh();
+        var brick=new HouseMesh();
+        var baseCourse=new HouseMesh();
         const float doorZ=-18.77f;
         foreach(float side in new[]{-1f,1f})
         {

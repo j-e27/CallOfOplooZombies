@@ -80,6 +80,7 @@ public sealed partial class WatchView
         BuildWreckLook(detail.transform);
         BuildHouseWindows();
         BuildEntrance(detail.transform);
+        BuildInterior(detail.transform);
         HouseVerge.Build(lookRoot,detail.transform);
         DressStreets();
         BuildStreamLook(detail.transform);
