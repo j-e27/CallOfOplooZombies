@@ -12,7 +12,7 @@ internal sealed class StreetRoofFit
 
     internal float Fit(Vector3 centre,Vector3 normal,float width,float height)
     {
-        if(centre.y<3 || !StreetWindows.CrossStreet(centre,normal)) return height;
+        if(centre.y<3) return height;
         var sill=centre-Vector3.up*(height/2);
         var edge=Vector3.Cross(Vector3.up,normal)*(width/2+.025f);
         bool Wall(Vector3 p) => Physics.Raycast(p+normal*.2f,-normal,out var hit,.24f) &&

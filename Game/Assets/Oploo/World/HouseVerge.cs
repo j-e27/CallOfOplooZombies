@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // The two surveyed planting pits beside House remain fixed in both map layouts.
-internal sealed class HouseVerge
+internal sealed partial class HouseVerge
 {
     static readonly Vector3 south=new(7.121f,0,-31.423f), north=new(2.6135f,0,-15.256f);
 
@@ -55,6 +55,7 @@ internal sealed class HouseVerge
         verge.Tree(north,canopy);
         verge.Hedge();
         verge.Kerb();
+        verge.Residential(canopy);
     }
 
     sealed class Batch
@@ -63,7 +64,7 @@ internal sealed class HouseVerge
         readonly List<Vector2> uv=new();
         readonly List<int> indices=new();
 
-        void Quad(Vector3 a,Vector3 b,Vector3 c,Vector3 d,Vector3 n,Vector3 next,float w=1,float h=1)
+        public void Quad(Vector3 a,Vector3 b,Vector3 c,Vector3 d,Vector3 n,Vector3 next,float w=1,float h=1)
         {
             int i=vertices.Count;
             vertices.Add(a); vertices.Add(b); vertices.Add(c); vertices.Add(d);
@@ -141,7 +142,7 @@ internal sealed class HouseVerge
         bark.Branch(fork-up*.08f,waist,.14f,.086f,11);
         bark.Branch(waist-up*.07f,peak,.094f,.026f,9);
         for(int i=0;i<7;i++)
-            bark.Branch(p+up*.37f,p+Radial(i*.898f)*Range(.32f,.58f)+up*.05f,.115f,.025f);
+            bark.Branch(p+up*.21f,p+Radial(i*.898f)*Range(.28f,.47f)-up*.025f,.115f,.018f);
 
         // Spiralling scaffold limbs split into smaller fans. Both levels follow the same tips.
         for(int i=0;i<15;i++)
