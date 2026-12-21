@@ -81,7 +81,13 @@ public partial class VillageWalk
             AdjustOption(index,cell && pointer.x<mid?-1:1);
             return;
         }
-        if(item==Item.Party){page=Page.Party;typing=Item.None;return;}
+        if(item==Item.Party)
+        {
+            page=Page.Party;typing=Item.None;
+            // Online players land on the public room list straight away.
+            if(online && party.OnlineAvailable && !party.live){browsingRooms=true;Application.runInBackground=true;party.Browse();}
+            return;
+        }
         if(page==Page.Party){PartyAction(item,index);return;}
         if(item==Item.Quit || item==Item.ResetRecords || item==Item.Secondary && (party.playing || paused && mode==Mode.Survive) ||
            item==Item.Reset && tab>0 && tab<4)
