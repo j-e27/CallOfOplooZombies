@@ -428,21 +428,21 @@ public sealed class WeatheredMesh
         rotation=saved;
     }
 
-    // The source is in decimetres. Bind the lower face progressively to the next joint (jaw).
-    public void Eye(Vector3 centre,float sign)
+    public void Eye(Vector3 centre,float sign,float scale=1)
     {
         int start=vertices.Count;
         for(int i=0;i<4;i++)
         {
             Vector2 corner=new(i%2,i/2);
             var p=corner-Vector2.one*.5f;
-            vertices.Add(pivot+centre+new Vector3(p.x*.122f,p.y*.099f+p.x*.013f*sign,0));
+            vertices.Add(pivot+centre+scale*new Vector3(p.x*.122f,p.y*.099f+p.x*.013f*sign,0));
             weights.Add(new BoneWeight{boneIndex0=bone,weight0=1});
             uv.Add(corner);
         }
         light.AddRange(new[]{start,start+1,start+2,start+2,start+1,start+3});
     }
 
+    // The source is in decimetres. Bind the lower face progressively to the next joint (jaw).
     public void Head(TextAsset data,int style)
     {
         using var reader=new System.IO.BinaryReader(new System.IO.MemoryStream(data.bytes));
@@ -453,6 +453,22 @@ public sealed class WeatheredMesh
             float cheek=Mathf.Clamp01(1-10*(y-6.87f)*(y-6.87f))*Mathf.Clamp01((Mathf.Abs(x)-.24f)*4);
             var p=new Vector3(x*(.119f-.005f*style)-.014f*cheek*Mathf.Sign(x),
                 (y-7.26f)*.109f,(z-.54f)*.113f-.009f*cheek);
+            if(style==2)
+            {
+                // Shape the brow, sockets and open lips directly in the existing
+                // surface, keeping the atlas markings attached through jaw motion.
+                float Ridge(float centre,float radius)
+                {
+                    float d=(p.y-centre)/radius;
+                    return Mathf.Max(0,1-d*d);
+                }
+                float side=Mathf.Abs(p.x);
+                float orbit=Mathf.Clamp01(1-Mathf.Pow((side-.036f)/.03f,2));
+                float lips=Mathf.Clamp01(1-Mathf.Pow(side/.034f,2));
+                float depth=orbit*(.006f*Ridge(.018f,.012f)-.012f*Ridge(0,.016f))
+                    -.023f*lips*Ridge(-.076f,.016f);
+                p.z+=depth*Mathf.InverseLerp(.054f,.09f,p.z);
+            }
             vertices.Add(pivot+p);
             float lower=Mathf.InverseLerp(6.65f,6.615f,y)*Mathf.InverseLerp(.25f,1.21f,z);
             weights.Add(new BoneWeight{boneIndex0=bone,weight0=1-lower,boneIndex1=bone+1,weight1=lower});
