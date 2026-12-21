@@ -223,7 +223,7 @@ public sealed partial class WatchView
             cast[used++].Pose(fallen,state.Round,Vector3.Distance(actor.position,fallen.position));
         }
         for(int i=used;i<cast.Count;i++) cast[i].body.gameObject.SetActive(false);
-        blaster.gameObject.SetActive(true);
+        blaster.gameObject.SetActive(!state.Scoped(aim));
         DrawAudio(state,closest,Time.deltaTime);
         float kick=Mathf.Clamp01(state.Cooldown/state.FireDelay);
         float dip=Mathf.Sin(Mathf.PI*state.Reload/state.ReloadDuration);

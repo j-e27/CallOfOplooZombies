@@ -167,8 +167,9 @@ public sealed partial class NightWatch
         pickups.Add(new Pickup{point=point,kind=NextPrize()});
     }
     // Every point earned feeds the drop threshold as well as the wallet.
-    void Earn(int amount)
+    void Earn(int amount,string label)
     {
+        NoteAward(amount,label);
         Points+=amount;
         Total+=amount;
         if(Total<=dropThreshold) return;
@@ -209,7 +210,8 @@ public sealed partial class NightWatch
                     foreach(var enemy in active){enemy.swing=0;fallen.Add(enemy);}
                     Cleared+=active.Count;
                     active.Clear();
-                    if(squad!=null) foreach(var m in squad) if(m.survivor!=this) m.survivor.Earn(400);
+                    if(squad!=null) foreach(var m in squad) if(m.survivor!=this) m.survivor.Earn(400,"NUKE");
+                    NoteAward(400,"NUKE");
                     Points+=400;
                     Total+=400;
                     break;
@@ -280,7 +282,7 @@ public sealed partial class NightWatch
         active.Add(new Walker{position=here+Vector3.forward*3});
         int score=Points;
         TickRewards(.01f,here);
-        bool collected=Double>0 && Instant>0 && Ammo==Capacity && active.Count==0 && Points==score+400 && pickups.Count==0;
+        bool collected=Double>0 && Instant>0 && Ammo==Capacity && active.Count==0 && Points==score+400 && Award==400 && KillLabel=="NUKE" && pickups.Count==0;
         TickSites(3);
         ok &= NameTime==0;
         Debug.Log($"Drops collected={collected} gear fade={NameTime} purchases={ok}");

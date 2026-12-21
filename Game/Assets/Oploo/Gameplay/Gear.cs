@@ -105,6 +105,7 @@ public sealed partial class NightWatch
     // brak rifle .70, peel rifle .70, donder shotgun .80, reiger sniper .45, msmc SMG .80.
     public static readonly float[] AimMoveScale={1.0f,.80f,.80f,.70f,.60f,1.0f,1.0f,.80f,.70f,.70f,.80f,.45f,.80f};
     public Gear Current {get;private set;}
+    public bool Scoped(float aim)=>Current.Class==WeaponClass.Sniper && aim>=.8f && !Out && !Finished;
     public Gear Spare {get;private set;}
     public Gear Offer {get;private set;}
     public Site Box {get;private set;}

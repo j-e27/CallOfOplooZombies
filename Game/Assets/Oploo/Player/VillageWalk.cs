@@ -345,7 +345,7 @@ public partial class VillageWalk : MonoBehaviour
         frame.ReadPixels(new Rect(0,0,width,height),0,0);
         frame.Apply();
         bool visible = System.Array.Exists(frame.GetPixels32(),pixel=>pixel.r>80);
-        RenderTexture.active = previous;
+        RenderTexture.active = previous==target?null:previous;
         RenderTexture.ReleaseTemporary(target);
         // A test launched at the repository root should not dirty the source tree.
         if(System.IO.Directory.Exists("Game/Assets/Oploo"))

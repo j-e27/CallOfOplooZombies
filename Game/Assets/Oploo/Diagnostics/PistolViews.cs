@@ -45,7 +45,7 @@ public sealed partial class WatchView
 
 public partial class VillageWalk
 {
-    bool PistolViews(NightWatch sample,Vector3 start)
+    System.Collections.IEnumerator PistolViews(NightWatch sample,Vector3 start,System.Action<bool> done)
     {
         bool ok=true;
         void Shot(string name,float aim=0,bool sprint=false)
@@ -61,26 +61,34 @@ public partial class VillageWalk
         }
         watchView.ClearPistolPose();
         Shot("Hip");
+        yield return null;
         Shot("Aim",1);
+        yield return null;
         for(int i=0;i<12;i++) watchView.PistolPose(sample,0,true,1f/60);
         Shot("Sprint",0,true);
+        yield return null;
         sample.Tick(TickTime,start,Vector3.forward,true);
         ok &= sample.Shots==1;
         watchView.PistolPose(sample,0,false,1f/60);
         sample.Tick(TickTime,start,Vector3.forward,false);
         Shot("Fire");
+        yield return null;
         watchView.ClearPistolPose();
         sample.Reset(1);
         sample.StagePistolReload(.46f,false);
         Shot("Reload");
+        yield return null;
         sample.StagePistolReload(.46f,true);
         Shot("Empty");
+        yield return null;
         sample.StagePistolReload(.77f,true);
         Shot("Insert");
+        yield return null;
         sample.StagePistolReload(.94f,true);
         Shot("Release");
+        yield return null;
         watchView.ClearPistolPose();
         Debug.Log($"Pistol views passed={ok}");
-        return ok;
+        done(ok);
     }
 }

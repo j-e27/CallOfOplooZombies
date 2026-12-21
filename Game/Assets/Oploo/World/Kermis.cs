@@ -402,7 +402,7 @@ public sealed partial class WatchView
             foreach(var target in targets) target.localRotation=Quaternion.identity;
             resetTargets=0;
         }
-        fairBulbs.SetFloat("_Glow",state.Powered?2.3f+.44f*Mathf.Sin(Time.time*5):.42f);
+        fairBulbs.SetFloat("_Glow",state.Powered?1.12f+.09f*Mathf.Sin(Time.time*5):0f);
         if(state.Powered){
             whirl.Rotate(0,Time.deltaTime*55,0);
             carousel.Rotate(0,-Time.deltaTime*22,0);
