@@ -145,26 +145,34 @@ public sealed partial class WatchView
             bases+=batch.plinths.Count;
             bool outer=index>1000;
             lintels+=batch.Build(root,detail,(outer || parent==cross) && index%3!=0?blue:paint,outer);
-            if(batch.windows.Count==0) continue;
-            if(outer)
+            if(outer || batch.windows.Count==0)
             {
-                BuildWindowBatch(root,batch.windows,unit,enamel,glass,true);
+                if(batch.windows.Count>0) BuildWindowBatch(root,batch.windows,unit,enamel,glass,true);
+                // The original opaque walls cast shadows behind the overlay.
+                // Include blocks containing only plinths in the distance cull.
+                var renderers=root.GetComponentsInChildren<Renderer>();
+                foreach(var renderer in renderers)
+                    renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
                 var lod=root.gameObject.AddComponent<LODGroup>();
-                lod.SetLODs(new[]{new LOD(.36f,root.GetComponentsInChildren<Renderer>())});
+                lod.SetLODs(new[]{new LOD(.44f,renderers)});
                 lod.RecalculateBounds();
                 lod.size=10;
                 continue;
             }
             BuildWindowBatch(root,batch.windows,unit,enamel,glass);
             // The pale door outlines are visible long after the panels disappear.
-            var close=System.Array.FindAll(root.GetComponentsInChildren<Renderer>(),r=>r.name!="Painted jambs");
+            var parts=root.GetComponentsInChildren<Renderer>();
+            foreach(var renderer in parts)
+                if(renderer.name is "Painted jambs" or "Levers and mail slots" or "Plinths and thresholds")
+                    renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+            var close=System.Array.FindAll(parts,r=>r.name!="Painted jambs");
             // At distance keep one reflective quad per opening behind the baked bars.
             var far=Group(root,"Distant panes",Vector3.zero);
             BuildWindowBatch(far,batch.windows,unit,enamel,glass,true);
             var group=root.gameObject.AddComponent<LODGroup>();
             // The cross street spans both sides of House. Keep its relief close
             // to the pavement and use the reflective panes across the district.
-            float threshold=parent==cross?.35f:.12f;
+            float threshold=parent==cross?.40f:.28f;
             group.SetLODs(new[]{new LOD(threshold,close),new LOD(0,far.GetComponentsInChildren<Renderer>())});
             group.RecalculateBounds();
             group.size=10;
