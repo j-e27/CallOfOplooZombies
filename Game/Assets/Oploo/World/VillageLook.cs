@@ -79,6 +79,7 @@ public sealed partial class WatchView
         }
         BuildWreckLook(detail.transform);
         BuildHouseWindows();
+        BuildEntrance(detail.transform);
         DressStreets();
         BuildStreamLook(detail.transform);
         BuildSandbagLook();

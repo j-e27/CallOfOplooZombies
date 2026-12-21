@@ -227,6 +227,15 @@ public partial class VillageWalk
             bool blockedFront=Physics.Linecast(new(10,.62f,-18.77f),new(8,.62f,-18.77f),1<<3);
             bool blockedGate=Physics.Linecast(new(39.4f,.62f,-26),new(39.4f,.62f,-29),1<<3);
             float angle=Quaternion.Angle(porch.transform.localRotation,Quaternion.identity);
+            if(!paid)
+            {
+                var walker=new NightWatch.Walker{position=new(9.2f,.08f,-18.77f)};
+                walker.ClearGate(false);
+                float top=0;
+                foreach(var part in porch.GetComponentsInChildren<MeshRenderer>())
+                    if(part.enabled) top=Mathf.Max(top,part.bounds.max.y);
+                if(top<.9f || top>=walker.PoseOrigin.y) return false;
+            }
             return blockedFront!=paid && blockedGate!=paid && (paid?angle>95:angle<1);
         }
         int score=watch.Points;
