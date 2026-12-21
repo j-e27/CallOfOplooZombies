@@ -46,7 +46,8 @@ public sealed partial class NightWatch
         healing-=gain;
         Health=Mathf.Min(MaxHealth,Health+gain);
     }
-    int rolls,moveAfter,roundDrops,dropIncrement;
+    int rolls,boxUse,roundDrops,dropIncrement;
+    bool firstBox=true;
     float dropThreshold;
     bool dropReady;
     readonly List<Prize> bag=new();
@@ -55,7 +56,6 @@ public sealed partial class NightWatch
     public int Total {get;private set;}
     public Site ActiveBox {get;private set;}
     public string BoxName=>ActiveBox switch {Site.GardenBox=>"Garden",Site.GraveBox=>"Graveyard",Site.StreetBox=>"Grotestraat",_=>"De Korenbloem"};
-    public int MovesIn=>moveAfter-rolls;
     void ResetRewards()
     {
         pickups.Clear();
@@ -69,13 +69,24 @@ public sealed partial class NightWatch
         dropThreshold=500*Players+dropIncrement;
         dropReady=false;
         ActiveBox=Site.GardenBox;
-        rolls=0;
-        moveAfter=loot.Next(3,6);
+        rolls=boxUse=0;
+        firstBox=true;
     }
     void CloseRoll()
     {
         OfferTime=0;
-        if(rolls<moveAfter) return;
+    }
+    // BO2 teddy bear: the starting box moves after eight rolls, every other
+    // location never before the fourth and then 15 / 30 / 50 percent.
+    bool TeddyRoll()
+    {
+        if(firstBox) return boxUse>=8;
+        if(boxUse<4) return false;
+        double chance=boxUse<=7?.15:boxUse<=12?.3:.5;
+        return loot.NextDouble()<chance;
+    }
+    void RelocateBox()
+    {
         var options=new List<Site>{Site.GardenBox};
         if(StreetOpen) options.Add(Site.StreetBox);
         if(ChurchOpen) options.Add(Site.GraveBox);
@@ -83,9 +94,8 @@ public sealed partial class NightWatch
         options.Remove(ActiveBox);
         if(options.Count==0) return;
         ActiveBox=options[loot.Next(options.Count)];
-        rolls=0;
-        moveAfter=loot.Next(3,6);
-        Notify("Weapon box moved   /   "+BoxName);
+        rolls=boxUse=0;
+        Notify("Teddy bear   /   Weapon box moved to "+BoxName);
     }
     public string PerkPrompt(Site site,string key)
     {
@@ -180,10 +190,10 @@ public sealed partial class NightWatch
     void RefillAll()
     {
         Frags=4;Lures=2;
-        Ammo=Capacity;Reserve=4*Capacity;
+        Ammo=Capacity;Reserve=Gear.ReserveCount(Capacity);
         Reload=0;
-        if(third.gun!=null){third.ammo=ThirdCapacity;third.stock=4*third.ammo;}
-        if(Spare!=null){stored=SpareCapacity;stock=4*stored;}
+        if(third.gun!=null){third.ammo=ThirdCapacity;third.stock=Gear.ReserveCount(third.ammo);}
+        if(Spare!=null){stored=SpareCapacity;stock=Gear.ReserveCount(stored);}
     }
     void TickRewards(float dt,Vector3 player)
     {
@@ -240,7 +250,7 @@ public sealed partial class NightWatch
         Tick(.02f,p,Vector3.up,false,true);
         transition &= Reload>0 && Timer<5;
         for(int i=0;i<100;i++) Tick(.016f,p,Vector3.up,false);
-        transition &= Ammo==12 && Reserve==47 && State==Phase.Break;
+        transition &= Ammo==12 && Reserve==71 && State==Phase.Break;
         shot(p,0,"Oranje");
         ok &= UseAt(Site.Oranje,p) && !UseAt(Site.Oranje,p) && Has(0);
         var front=new Vector3(11.45f,.1f,-18.77f);
@@ -249,12 +259,13 @@ public sealed partial class NightWatch
         ok &= UseAt(Site.Porch,front) && StreetOpen && !UseAt(Site.Porch,front) && Points==before-StreetCost;
         shot(front,-90,"PurchasedPorch");
         var garden=new Vector3(35.6f,.08f,-18.4f);
-        int count=moveAfter;
+        int count=8;
         for(int i=0;i<count;i++)
         {
+            if(ActiveBox!=Site.GardenBox) break;
             ok &= UseAt(Site.GardenBox,garden);
             TickSites(1.3f);
-            ok &= UseAt(Site.GardenBox,garden);
+            if(ActiveBox==Site.GardenBox) ok &= UseAt(Site.GardenBox,garden);
         }
         bool relocated=ActiveBox==Site.StreetBox && !UseAt(Site.GardenBox,garden);
         shot(new(5,.08f,-21),12,"MovingBox");

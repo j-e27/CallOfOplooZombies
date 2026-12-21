@@ -98,7 +98,8 @@ public partial class VillageWalk
         else if(scripted>=0) squadButtons=(squadButtons&OplooParty.Edges)|scripted;
         else
         {
-            squadButtons|=(fire?1:0)|(reload?2:0)|(Control(Bind.Interact).wasPressedThisFrame?4:0)|(Control(Bind.Swap).wasPressedThisFrame?8:0);
+            bool swap=Control(Bind.Swap).wasPressedThisFrame || (Mouse.current!=null && Mouse.current.scroll.ReadValue().y!=0);
+            squadButtons|=(fire?1:0)|(reload?2:0)|(Control(Bind.Interact).wasPressedThisFrame?4:0)|(swap?8:0);
             squadButtons=(squadButtons&OplooParty.Edges)|(Control(Bind.Fire).isPressed?16:0)|(aim?32:0)|
                 (Control(Bind.Interact).isPressed?64:0)|(low?128:0)|(Control(Bind.Repair).isPressed?256:0)|(Control(Bind.Melee).wasPressedThisFrame?512:0)|
                 (Control(Bind.Frag).wasPressedThisFrame?1024:0)|(Control(Bind.Frag).isPressed?2048:0)|

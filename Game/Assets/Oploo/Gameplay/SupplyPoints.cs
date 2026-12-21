@@ -191,7 +191,6 @@ public sealed partial class NightWatch
         }
         boards[0]=boards[1]=0;
         StreetOpen=true;
-        if(rolls>=moveAfter && OfferTime<=0) CloseRoll();
         return Notify("Grotestraat   /   Both exits open",true);
     }
 

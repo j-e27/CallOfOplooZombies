@@ -7,7 +7,7 @@ public partial class VillageWalk
     Page page;
     int tab, roundChoice, startingRound=1;
     int sensitivity=PlayerPrefsDefault;
-    const int PlayerPrefsDefault=12;
+    const int PlayerPrefsDefault=9;
     bool draggingLook,showFps;
     const float TrackStart=353,TrackWidth=412;
     static int SliderValue(float offset)=>Mathf.RoundToInt(Mathf.Lerp(2,30,offset/TrackWidth));

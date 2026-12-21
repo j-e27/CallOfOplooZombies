@@ -5,7 +5,7 @@ public sealed partial class WatchView
 {
     // Wrecks is shared with the bodywork in VillageLook. The fire stays aligned
     // with the engine bay, including when the survival map shortens the street.
-    static readonly int[] BurningCars={0,1,2,3,4,5,9,6};
+    static readonly int[] BurningCars={0,1,2,3,4,8,5};
     readonly Transform[] fires=new Transform[BurningCars.Length];
     readonly Light[] fireLights=new Light[BurningCars.Length];
 

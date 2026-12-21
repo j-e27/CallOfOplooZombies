@@ -7,7 +7,7 @@ public partial class VillageWalk
     readonly int[] values=new int[14];
     static readonly (string title,int min,int max,int step,int initial,string[] labels)[] options={
         ("Field of view",50,105,5,0,null),
-        ("Aim sensitivity (%)",25,150,5,100,null),
+        ("Aim sensitivity (%)",25,150,5,80,null),
         ("Invert vertical look",0,1,1,0,null),
         ("Aim",0,1,1,0,new[]{"Hold","Toggle"}),
         ("Sprint",0,1,1,0,new[]{"Hold","Toggle"}),

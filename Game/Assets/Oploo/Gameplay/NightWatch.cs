@@ -220,7 +220,7 @@ public sealed partial class NightWatch
         ResetSites();
         active.Clear();
         fallen.Clear();
-        Reserve=4*Capacity;
+        Reserve=Gear.ReserveCount(Capacity);
         awards.Clear();
         Round=firstRound;
         serial=Cleared=0;

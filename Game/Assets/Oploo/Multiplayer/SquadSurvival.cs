@@ -99,7 +99,7 @@ public sealed partial class NightWatch
                 else
                 {
                     s.LosePerks();s.ResetGear();s.Revives=0;
-                    s.Ammo=s.Capacity;s.Reserve=4*s.Capacity;
+                    s.Ammo=s.Capacity;s.Reserve=NightWatch.Gear.ReserveCount(s.Capacity);
                 }
                 s.Reload=0;
                 continue;
@@ -167,7 +167,7 @@ public sealed partial class NightWatch
     bool BoxBusy=>otherRoll || RollOwner!=this;
     void CopyWorld(NightWatch from)
     {
-        ActiveBox=from.ActiveBox;rolls=from.rolls;moveAfter=from.moveAfter;
+        ActiveBox=from.ActiveBox;rolls=from.rolls;boxUse=from.boxUse;firstBox=from.firstBox;
         StreetOpen=from.StreetOpen;ChurchOpen=from.ChurchOpen;MillOpen=from.MillOpen;
         ShortcutOpen=from.ShortcutOpen;Powered=from.Powered;Drained=from.Drained;HatchOpen=from.HatchOpen;
         System.Array.Copy(from.boards,boards,2);System.Array.Copy(from.fitted,fitted,fitted.Length);
@@ -181,7 +181,7 @@ public sealed partial class NightWatch
         s.Recover(dt);
         s.CopyWorld(this);
         s.TickSites(dt);
-        ActiveBox=s.ActiveBox;rolls=s.rolls;moveAfter=s.moveAfter;
+        ActiveBox=s.ActiveBox;rolls=s.rolls;boxUse=s.boxUse;firstBox=s.firstBox;
         s.Timers(dt);
         s.MeleeTime=Mathf.Max(0,s.MeleeTime-dt);
         s.Hit=Mathf.Max(0,s.Hit-dt);

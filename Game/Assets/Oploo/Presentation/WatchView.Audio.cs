@@ -267,7 +267,7 @@ public sealed partial class WatchView
         if(state.Shots>shots)
         {
             bool killed=state.Cleared>cleared;
-            AudioShot(killed);
+            AudioShot(killed,state.Packed);
             if(!killed && state.Hit>0) sound.PlayOneShot(bank.HitFlesh,.42f);
         }
 
@@ -436,12 +436,12 @@ public sealed partial class WatchView
     // --- SoundBank event points. DrawAudio already fires these; the WS-4 hooks in
     // WatchView.Hooks.cs may stay empty or call AudioShot / AudioReload (same frame is
     // de-duplicated, so wiring both is harmless).
-    void AudioShot(bool killed)
+    void AudioShot(bool killed,bool packed)
     {
         if(bank==null || shotFrame==Time.frameCount) return;
         shotFrame=Time.frameCount;
         int gun=gearIndex>=0 && gearIndex<bank.Guns.Length?gearIndex:0;
-        float pitch=SoundBank.GunPitch[gun];
+        float pitch=SoundBank.GunPitch[gun]*(packed?1.1f:1f);
         var clip=PickSpread(bank.GunSets[gun],bank.Guns[gun],ref gunLast[gun],ref gunPrev[gun]);
         // The sniper's own clip already carries a long tail; slap-back taps on top read as a second shot.
         bool sniper=SoundBank.IsSniper(gun);
