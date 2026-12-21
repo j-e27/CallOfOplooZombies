@@ -18,8 +18,17 @@ internal sealed class CompactVillage
             var copy=Object.Instantiate(original);
             var vertices=copy.vertices;
             var triangles=copy.triangles;
-            var kept=new List<int>(triangles.Length);
-            for(int i=0;i<triangles.Length;i+=3)
+            // House is outside the compacted strip. Remove its old tree visuals
+            // from both layouts while the readable triangle buffers are available.
+            int count=HouseVerge.PruneTrees(f.name,vertices,triangles);
+            if(count!=triangles.Length)
+            {
+                original=f.mesh;
+                original.SetTriangles(triangles,0,count,0,false);
+                original.UploadMeshData(true);
+            }
+            var kept=new List<int>(count);
+            for(int i=0;i<count;i+=3)
             {
                 float a=vertices[triangles[i]].z,b=vertices[triangles[i+1]].z,c=vertices[triangles[i+2]].z;
                 if(Mathf.Min(a,b,c)>-3 && Mathf.Max(a,b,c)<107) continue;
@@ -30,6 +39,7 @@ internal sealed class CompactVillage
             copy.vertices=vertices;
             copy.SetTriangles(kept,0);
             copy.RecalculateBounds();
+            if(count!=triangles.Length) copy.UploadMeshData(true);
             batches.Add((f,original,copy));
         }
         foreach(var collider in Object.FindObjectsByType<Collider>())

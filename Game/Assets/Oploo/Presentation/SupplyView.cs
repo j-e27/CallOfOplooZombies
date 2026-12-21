@@ -327,6 +327,7 @@ public partial class VillageWalk
             Preview(front,-90,"StreetLock");
             Preview(new(5.5f,.08f,-23.7f),112,"HouseBicycle");
             Preview(new(6,.08f,-19),99,"HouseEntry");
+            Preview(new(2.4f,.08f,-37),45,"SurvivalVerge");
             Preview(new(14,.08f,-35.3f),0,"CarWheels");
             Preview(kit,90,"FieldKit");
             Preview(new(20,.08f,-18.5f),90,"KitchenSightline");
