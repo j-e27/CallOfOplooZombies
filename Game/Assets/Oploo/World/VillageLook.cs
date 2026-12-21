@@ -65,7 +65,7 @@ public sealed partial class WatchView
 
     // Call once from the WatchView constructor (after the fields exist) and tick
     // DrawVillageLook(Time.time) from VillageWalk.LateUpdate every frame.
-    public void BuildVillageLook()
+    void BuildVillageLook(CompactVillage village)
     {
         if(lookRoot!=null) return;
         var detail=GameObject.Find("Village street detail");
@@ -78,7 +78,7 @@ public sealed partial class WatchView
             lookProbeMesh=lookProbe!=null?lookProbe.sharedMesh:null;
         }
         BuildWreckLook(detail.transform);
-        BuildHouseWindows();
+        BuildWindows(detail.transform,village);
         BuildEntrance(detail.transform);
         BuildInterior(detail.transform);
         HouseVerge.Build(lookRoot,detail.transform);
@@ -97,6 +97,8 @@ public sealed partial class WatchView
         if(compact!=lookCompact)
         {
             lookCompact=compact;
+            if(middleWindows) middleWindows.gameObject.SetActive(!compact);
+            if(northWindows) northWindows.localPosition=compact?CompactVillage.Shift:Vector3.zero;
             for(int i=0;i<wreckRoots.Count;i++)
             {
                 var shell=wreckRoots[i];

@@ -15,7 +15,7 @@ public partial class VillageWalk : MonoBehaviour
     Renderer[] avatar;
     Light[] lamps;
     NightFinish finish;
-    CompactVillage compactVillage;
+    internal CompactVillage compactVillage {get; private set;}
     Aftermath aftermath;
     Grade grade;
 
@@ -188,6 +188,34 @@ public partial class VillageWalk : MonoBehaviour
             passed &= map.Visible && Capture("Village-map.png",1600,900);
             map.Show(false);
             passed &= !map.Visible;
+            var street=GameObject.Find("Grotestraat middle");
+            var north=GameObject.Find("Grotestraat north");
+            if(street && north)
+            {
+                var blocks=street.GetComponentsInChildren<LODGroup>();
+                passed &= blocks.Length>0 && north.transform.childCount>0;
+                Shot("Grotestraat",new(1,1.66f,34),new(-3.2f,2.1f,32.6f));
+                Shot("GrotestraatFar",new(6,1.66f,12),new(-3.2f,3,33));
+                float bias=QualitySettings.lodBias;
+                QualitySettings.lodBias=.1f;
+                Shot("GrotestraatLowDetail",new(6,1.66f,12),new(-3.2f,3,33));
+                QualitySettings.lodBias=bias;
+                street.SetActive(false);
+                Shot("GrotestraatBaked",new(1,1.66f,34),new(-3.2f,2.1f,32.6f));
+                Shot("GrotestraatFarBaked",new(6,1.66f,12),new(-3.2f,3,33));
+                street.SetActive(true);
+                Vector3 eye=new(20.3f,1.66f,120),target=new(23,2.4f,119.5f);
+                Shot("GrotestraatNorth",eye,target);
+                compactVillage.Set(true);
+                watchView.DrawVillageLook(Time.time);
+                passed &= !street.activeSelf && north.transform.position==CompactVillage.Shift;
+                Shot("GrotestraatSeam",new(5,1.66f,1),new(11,2.2f,.6f));
+                Shot("GrotestraatCompact",eye+CompactVillage.Shift,target+CompactVillage.Shift);
+                compactVillage.Set(false);
+                watchView.DrawVillageLook(Time.time);
+                passed &= street.activeSelf && north.transform.position==Vector3.zero;
+            }
+            else passed=false;
             Shot("Hall",new(16,2.1f,160),new(1,4.1f,163));
             Shot("House",new(-3,2.45f,-21.2f),new(9,4.2f,-21.2f));
             Shot("HouseWindows",new(6.7f,1.72f,-19.8f),new(8.35f,1.9f,-21.66f));

@@ -146,7 +146,7 @@ public sealed partial class WatchView
         BuildViewModel();
         BuildDefences(Paint("345566"),aftermath);
         BuildFlames();
-        BuildVillageLook();
+        BuildVillageLook(player.compactVillage);
         DrapeAll();
         Hide();
     }

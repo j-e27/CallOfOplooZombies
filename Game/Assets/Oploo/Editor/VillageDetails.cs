@@ -156,11 +156,11 @@ public static partial class OplooBuild
                     if(id==1702100000003912 && Vector3.Distance(bayCentre,new Vector3(33.02f,0,-135.97f))<3.6f)
                         continue;
                     var basePoint=bayCentre+up*(row*2.88f);
-                    float height=door?2.23f:1.55f;
-                    float width=door?1.04f:1.34f;
+                    float height=door?2.23f:StreetWindows.Height;
+                    float width=door?1.04f:StreetWindows.Width;
                     var c=basePoint+up*(height/2+(door?.025f:.79f));
                     Panel("Frame",c+normal*.035f,axis*width,up*height);
-                    Panel(door?"Door":"Glass",c+normal*.05f,axis*(width-.14f),up*(height-.15f));
+                    Panel(door?"Door":"Glass",c+normal*StreetWindows.Depth,axis*(width-StreetWindows.WidthTrim),up*(height-StreetWindows.HeightTrim));
                     Panel("Frame",c+normal*.065f+up*(height*.22f),axis*width,up*.065f);
                     if(!door) Panel("Frame",c+normal*.066f,axis*.055f,up*height);
                     Box("Sill",c-up*(height*.5f)+normal*.09f,axis*(width+.17f),up*.08f,normal*.2f);

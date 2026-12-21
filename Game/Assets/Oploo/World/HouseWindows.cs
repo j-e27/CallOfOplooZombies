@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using Opening = System.ValueTuple<UnityEngine.Vector3,UnityEngine.Vector3,float,float,int>;
 
 // Only sealed street windows. The garden openings are used for combat and vaulting.
 public static class HouseWindows
@@ -23,9 +24,37 @@ public static class HouseWindows
     }
 }
 
+// Shared with OplooBuild.Facade. Read the actual surveyed panel positions
+// from the baked Glass batch, so regeneration needs no second address list.
+public static class StreetWindows
+{
+    public const float Width=1.34f,Height=1.55f,Depth=.05f,WidthTrim=.14f,HeightTrim=.15f;
+
+    internal static IEnumerable<Opening> Grotestraat(Vector3[] vertices)
+    {
+        // Panel writes two triangles in order: lower left, lower right, upper right.
+        for(int i=0;i+5<vertices.Length;i+=6)
+        {
+            Vector3 a=vertices[i],b=vertices[i+1],c=vertices[i+2];
+            if(Mathf.Abs((b-a).magnitude-(Width-WidthTrim))>.001f ||
+                Vector3.Distance(c-b,Vector3.up*(Height-HeightTrim))>.001f ||
+                vertices[i+3]!=a || vertices[i+4]!=c) continue;
+            Vector3 normal=Vector3.Cross(b-a,c-b).normalized;
+            Vector3 centre=(a+c)*.5f-normal*Depth;
+            // Grotestraat bends east on the approach to the church.
+            float across=centre.x-Mathf.Clamp(centre.z*.1f,0,12);
+            if(centre.z< -55 || centre.z>125 || Mathf.Abs(across)>15 ||
+                Mathf.Abs(normal.x)<.85f || normal.x*across>=0) continue;
+            yield return (centre,normal,Width,Height,2);
+        }
+    }
+}
+
 public sealed partial class WatchView
 {
-    void BuildHouseWindows()
+    Transform middleWindows,northWindows;
+
+    void BuildWindows(Transform detail,CompactVillage village)
     {
         var shader=Resources.Load<Shader>("OplooWindow");
         if(shader==null || !shader.isSupported) return; // Baked panes remain as fallback.
@@ -34,15 +63,49 @@ public sealed partial class WatchView
         if(clouds!=null) glass.SetTexture("_Clouds",clouds);
         var enamel=Tint(boots,new Color(.89f,.855f,.755f));
         enamel.SetFloat("_Smoothness",.42f);
-        var vertices=new List<Vector3>();
-        var uv=new List<Vector4>();
-        var indices=new List<int>();
-        var rails=new List<CombineInstance>();
         var cube=GameObject.CreatePrimitive(PrimitiveType.Cube);
         cube.SetActive(false);
         var unit=cube.GetComponent<MeshFilter>().sharedMesh;
         Object.Destroy(cube);
-        foreach(var (centre,normal,w,h,panes) in HouseWindows.Layout())
+        BuildWindowBatch(lookRoot,HouseWindows.Layout(),unit,enamel,glass);
+
+        var source=detail.Find("Glass")?.GetComponent<MeshFilter>();
+        if(!source || !source.sharedMesh.isReadable) return;
+        var south=Group(lookRoot,"Grotestraat south",Vector3.zero);
+        middleWindows=Group(lookRoot,"Grotestraat middle",Vector3.zero);
+        northWindows=Group(lookRoot,"Grotestraat north",Vector3.zero);
+        var blocks=new Dictionary<int,List<Opening>>();
+        int count=0;
+        foreach(var opening in StreetWindows.Grotestraat(source.sharedMesh.vertices))
+        {
+            // Split exactly at the two edges of the Survival cut.
+            int block=Mathf.FloorToInt((opening.Item1.z+3)/22);
+            if((block<0 || block>=5) && village.OnCutBuilding(opening.Item1)) block=block<0?0:4;
+            if(!blocks.TryGetValue(block,out var list)) blocks.Add(block,list=new());
+            list.Add(opening);
+            count++;
+        }
+        foreach(var pair in blocks)
+        {
+            var parent=pair.Key<0?south:pair.Key<5?middleWindows:northWindows;
+            var root=Group(parent,"Window block "+pair.Key,Vector3.zero);
+            BuildWindowBatch(root,pair.Value,unit,enamel,glass);
+            // The original panels remain visible beyond the detailed casings.
+            var group=root.gameObject.AddComponent<LODGroup>();
+            group.SetLODs(new[]{new LOD(.12f,root.GetComponentsInChildren<Renderer>())});
+            group.RecalculateBounds();
+            group.size=10;
+        }
+        Debug.Log($"Grotestraat windows={count} blocks={blocks.Count}");
+    }
+
+    static void BuildWindowBatch(Transform root,IEnumerable<Opening> layout,Mesh unit,Material enamel,Material glass)
+    {
+        var vertices=new List<Vector3>();
+        var uv=new List<Vector4>();
+        var indices=new List<int>();
+        var rails=new List<CombineInstance>();
+        foreach(var (centre,normal,w,h,panes) in layout)
         {
             var rotation=Quaternion.LookRotation(normal);
             Vector3 Point(float x,float y,float depth) => centre+rotation*new Vector3(x,y,depth);
@@ -76,7 +139,7 @@ public sealed partial class WatchView
         }
         void Attach(Mesh mesh,Material material)
         {
-            var node=Group(lookRoot,mesh.name,Vector3.zero);
+            var node=Group(root,mesh.name,Vector3.zero);
             node.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;
             node.gameObject.AddComponent<MeshRenderer>().sharedMaterial=material;
             mesh.UploadMeshData(true);
