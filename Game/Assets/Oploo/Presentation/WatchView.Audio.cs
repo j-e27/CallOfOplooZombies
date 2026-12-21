@@ -443,8 +443,10 @@ public sealed partial class WatchView
         int gun=gearIndex>=0 && gearIndex<bank.Guns.Length?gearIndex:0;
         float pitch=SoundBank.GunPitch[gun];
         var clip=PickSpread(bank.GunSets[gun],bank.Guns[gun],ref gunLast[gun],ref gunPrev[gun]);
+        // The sniper's own clip already carries a long tail; slap-back taps on top read as a second shot.
+        bool sniper=SoundBank.IsSniper(gun);
         PlayFlat(clip,GunLevel*SoundBank.GunGain[gun]*(indoors?.86f:1f),pitch+Random.Range(-.02f,.02f),indoors?14500f:22000f);
-        if(indoors && clip!=null) ScheduleEcho(clip,.037f,.075f,pitch*.98f,3400f);
+        if(indoors && clip!=null && !sniper) ScheduleEcho(clip,.037f,.075f,pitch*.98f,3400f);
         if(killed)
         {
             sound.PlayOneShot(bank.HitFlesh,.5f);
@@ -452,7 +454,7 @@ public sealed partial class WatchView
         }
         // Outdoor slap-back / diffuse tail only outside: delay grows, level and
         // brightness fall as the shooter gets farther from nearby reflecting walls.
-        if(!indoors && clip!=null)
+        if(!indoors && clip!=null && !sniper)
         {
             float reach=ReflectorDistance(actor.position);
             float far=Mathf.Clamp01((reach-2.5f)/22f);

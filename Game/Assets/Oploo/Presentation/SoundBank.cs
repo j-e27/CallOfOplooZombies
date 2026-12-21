@@ -38,6 +38,7 @@ public sealed class SoundBank
         GunClass.Rifle, GunClass.Rifle, GunClass.Shotgun, GunClass.Sniper, GunClass.Smg
     };
 
+    public static bool IsSniper(int gun)=>gun>=0 && gun<Roster.Length && Roster[gun]==GunClass.Sniper;
     public readonly AudioClip[] Guns=new AudioClip[Roster.Length];
     public readonly AudioClip[] Voices=new AudioClip[4];
     public readonly AudioClip[] Steps=new AudioClip[4];
