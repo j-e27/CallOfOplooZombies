@@ -106,7 +106,6 @@ public static partial class OplooBuild
         Roadblock(-25,-65,30);
         Car(new(-1.6f,.04f,-22.3f),-12,"SlateTrim",true);
         Car(new(14,.05f,-32.2f),78,"MillRed",false);
-        Car(new(-1,.03f,22),17,"MillGreen",false);
         Car(new(9,.03f,54),-7,"Sill",true);
         Car(new(7,.03f,94),14,"SlateTrim",false);
         Car(new(20,.03f,124),-22,"MillRed",false);

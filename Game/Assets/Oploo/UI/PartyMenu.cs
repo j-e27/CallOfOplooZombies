@@ -6,7 +6,8 @@ public partial class VillageWalk
     readonly OplooParty party=new();
     float copiedUntil;
     string joinCode="";
-    bool online,browsingRooms;
+    bool online,browsingRooms,chatting;
+    string chatText="";
     Item typing;
     Keyboard textKeys;
     bool previousBackground;
@@ -26,7 +27,7 @@ public partial class VillageWalk
         party.closed=()=>{
             Application.runInBackground=previousBackground;
             if(mode==Mode.Survive) Switch(Mode.Menu);
-            page=Page.Party;browsingRooms=online;
+            page=Page.Party;browsingRooms=online;chatting=false;chatText="";
             if(online && party.OnlineAvailable) party.Browse();
         };
     }
@@ -38,9 +39,54 @@ public partial class VillageWalk
     }
     void PartyChar(char c)
     {
+        if(chatting){if(chatText.Length<120 && !char.IsControl(c)) chatText+=c;return;}
         if(page!=Page.Party || party.live || party.busy || char.IsControl(c)) return;
         if(typing==Item.Nick && party.nickname.Length<16 && (char.IsLetterOrDigit(c) || c==' ' || c=='_')) party.nickname+=c;
         if(typing==Item.Invite && joinCode.Length<40 && (char.IsLetterOrDigit(c) || c=='.' || c=='-')) joinCode+=char.ToUpperInvariant(c);
+    }
+    // Enter opens the chat line; while typing, movement and weapon input are muted.
+    bool HandleChat(Keyboard key)
+    {
+        if(!chatting)
+        {
+            if(!(key.enterKey.wasPressedThisFrame || key.numpadEnterKey.wasPressedThisFrame)) return false;
+            if(paused || squadMenu || map.Visible || listening>=0) return false;
+            if(page!=Page.Home && page!=Page.Party) return false;
+            chatting=true;chatText="";typing=Item.None;
+            return true;
+        }
+        if(key.escapeKey.wasPressedThisFrame){chatting=false;chatText="";return true;}
+        if(key.enterKey.wasPressedThisFrame || key.numpadEnterKey.wasPressedThisFrame)
+        {
+            if(chatText.Trim().Length>0) party.Say(chatText);
+            chatting=false;chatText="";return true;
+        }
+        if(key.backspaceKey.wasPressedThisFrame && chatText.Length>0) chatText=chatText[..^1];
+        if(mode==Mode.Survive && page==Page.Home && party.playing && !watch.Finished) SquadFrame(false,false,false,0);
+        return true;
+    }
+    void ChatHud(float w,float h)
+    {
+        if(!party.live) return;
+        float now=Time.unscaledTime;
+        float y=h-172;
+        int first=Mathf.Max(0,party.chat.Count-5);
+        for(int i=party.chat.Count-1;i>=first;i--)
+        {
+            var c=party.chat[i];
+            float age=now-c.time;
+            if(age>10 && !chatting) continue;
+            float a=Mathf.Clamp01(1-(age-8)/2);
+            Caption(24,y,760,26,c.name+":  "+c.text,17,new Color(1,1,1,.25f+.75f*a));
+            y-=26;
+        }
+        if(chatting)
+        {
+            Fill(24,h-128,620,40,new Color(.02f,.02f,.02f,.78f));
+            Fill(24,h-88,620,2,Gold);
+            Caption(34,h-128,600,40,"SAY  /  "+(chatText.Length>0?chatText:"...")+"|",19,Gold);
+            Caption(660,h-128,320,40,"Enter send   /   Esc cancel",16,Mist);
+        }
     }
     void PartyKeys(Keyboard key,bool enter)
     {
@@ -62,6 +108,7 @@ public partial class VillageWalk
             typing=Item.Invite;joinCode="";
             foreach(char c in GUIUtility.systemCopyBuffer.Trim()) PartyChar(c);
         }
+        if(enter && typing==Item.Nick){typing=Item.Invite;return;}
         if(enter && typing==Item.Invite) PartyAction(Item.JoinRoom);
     }
     void PartyAction(Item item,int index=-1)
@@ -84,7 +131,7 @@ public partial class VillageWalk
         if(!party.live && online)
         {
             if(item==Item.BrowseRooms){browsingRooms=true;Application.runInBackground=true;party.Browse();return;}
-            if(item==Item.JoinRoom && browsingRooms){browsingRooms=false;joinCode="";typing=Item.Invite;return;}
+            if(item==Item.JoinRoom && browsingRooms){browsingRooms=false;joinCode="";typing=Item.Nick;return;}
             if(item==Item.RefreshRooms){party.Browse();return;}
             if(item==Item.Room)
             {

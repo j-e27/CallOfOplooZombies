@@ -342,10 +342,11 @@ internal sealed class NightOverlay
         Glyph(right,y,620,size*1.3f,value,size,tint,TextAnchor.MiddleRight,new Vector2(1,1),false);
     }
 
-    public void Threat(float x,float y,float angle)
+    public void Threat(float x,float y,float angle)=>Threat(x,y,angle,new Color(1,.92f,.83f,.83f));
+    public void Threat(float x,float y,float angle,Color tint)
     {
         for(int i=-1;i<=1;i+=2)
-            Stamp(Texture2D.whiteTexture,x,y,18,3,angle+i*44,new Color(1,.92f,.83f,.83f));
+            Stamp(Texture2D.whiteTexture,x,y,18,3,angle+i*44,tint);
     }
 
     public void Photo(Texture texture,float x,float y,float w,float h)

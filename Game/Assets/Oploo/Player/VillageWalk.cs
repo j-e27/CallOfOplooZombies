@@ -408,6 +408,7 @@ public partial class VillageWalk : MonoBehaviour
         if (mouse==null) return;
         if(!mouse.leftButton.isPressed) suppressClick=false;
         if(listening>=0){Listen(key);if(squadMenu && !watch.Finished) SquadFrame(false,false,false,0);return;}
+        if(party.live && HandleChat(key)) return;
         if (key.f11Key.wasPressedThisFrame) SetDisplay(!Screen.fullScreen);
         if(key.f10Key.wasPressedThisFrame && !map.Visible && page!=Page.Party){
             if(party.playing){squadMenu=true;Cursor.lockState=CursorLockMode.None;}

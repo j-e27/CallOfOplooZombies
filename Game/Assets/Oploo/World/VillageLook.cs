@@ -12,7 +12,6 @@ public sealed partial class WatchView
     {
         (new Vector3(-1.6f,.04f,-22.3f),-12,"SlateTrim"),
         (new Vector3(14,.05f,-32.2f),78,"MillRed"),
-        (new Vector3(-1,.03f,22),17,"MillGreen"),
         (new Vector3(9,.03f,54),-7,"Sill"),
         (new Vector3(7,.03f,94),14,"SlateTrim"),
         (new Vector3(20,.03f,124),-22,"MillRed"),
@@ -32,15 +31,13 @@ public sealed partial class WatchView
         (0,.30f,2.66f,4,new[]{2,1}),
         (1,-1.25f,-.35f,90,new[]{3,2}),
         (1,-.20f,2.66f,-4,new[]{3,2,1}),
-        (2,1.25f,.15f,90,new[]{4,3}),
-        (2,.20f,-2.66f,0,new[]{2,1}),
-        (3,1.25f,.10f,90,new[]{3,2}),
-        (3,-.25f,2.66f,4,new[]{3,2,1}),
-        (4,-1.25f,-.10f,90,new[]{4,3}),
-        (4,.20f,2.66f,-4,new[]{2,1}),
-        (5,1.25f,.05f,90,new[]{3,2}),
-        (5,.20f,-2.66f,0,new[]{2,1}),
-        (6,1.25f,0,90,new[]{3,2})
+        (2,1.25f,.10f,90,new[]{3,2}),
+        (2,-.25f,2.66f,4,new[]{3,2,1}),
+        (3,-1.25f,-.10f,90,new[]{4,3}),
+        (3,.20f,2.66f,-4,new[]{2,1}),
+        (4,1.25f,.05f,90,new[]{3,2}),
+        (4,.20f,-2.66f,0,new[]{2,1}),
+        (5,1.25f,0,90,new[]{3,2})
     };
     // Fixed piles: a cordon emplacement on the street edge and floodline sacks by the mill.
     // None of them carries a collider, so walking routes and pathing grids are unchanged.
@@ -356,7 +353,7 @@ public sealed partial class WatchView
             var car=Wrecks[i];
             var frame=Group(wreckRoots[i],"Reclaimed by ivy",car.p);
             frame.localRotation=Quaternion.Euler(0,car.yaw,0);
-            float roof=i==0 || i==3 || i==8?2.23f:1.62f;
+            float roof=i==0 || i==2 || i==7?2.23f:1.62f;
             for(int side=-1;side<=1;side+=2)
             {
                 for(int vine=0;vine<7;vine++)

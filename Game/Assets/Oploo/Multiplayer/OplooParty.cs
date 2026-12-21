@@ -38,6 +38,8 @@ internal sealed class OplooParty
     }
     public readonly List<Member> people=new();
     public readonly List<ISessionInfo> rooms=new();
+    public struct Chat { public string name,text; public float time; }
+    public readonly List<Chat> chat=new();
     public bool roomsLoaded;
     public string status="",code="",nickname="Survivor";
     public bool busy,live,host,playing;
@@ -326,7 +328,7 @@ internal sealed class OplooParty
             if(!host) retryUntil=Time.realtimeSinceStartup+120;
         }
         reserved.Clear();
-        rooms.Clear();roomsLoaded=false;
+        rooms.Clear();roomsLoaded=false;chat.Clear();
         live=playing=false;
         busy=true;
         status=reason;
@@ -401,6 +403,35 @@ internal sealed class OplooParty
         }
         catch(Exception e){Debug.LogWarning("Room details: "+e.Message);}
     }
+    // Text chat: clients send to the host, the host relays to everyone else.
+    public void Say(string text)
+    {
+        text=CleanLine(text,120);
+        if(!live || text.Length==0) return;
+        var line=new Chat{name=Local?.name??Clean(nickname),text=text,time=Time.unscaledTime};
+        PushChat(line);
+        using var w=Packet(9);
+        w.WriteValueSafe(line.name);w.WriteValueSafe(line.text);
+        if(host){foreach(var m in people) if(m.id!=0) Send(m.id,w);}
+        else Send(0,w);
+    }
+    static string CleanLine(string value,int max)
+    {
+        if(string.IsNullOrEmpty(value)) return "";
+        var text=new System.Text.StringBuilder(max);
+        foreach(char c in value.Trim())
+        {
+            if(text.Length>=max) break;
+            if(!char.IsControl(c)) text.Append(c);
+        }
+        return text.ToString().Trim();
+    }
+    void PushChat(Chat line)
+    {
+        if(line.text.Length==0) return;
+        chat.Add(line);
+        if(chat.Count>40) chat.RemoveAt(0);
+    }
     public static FastBufferWriter Packet(byte kind)
     {
         var w=new FastBufferWriter(1200,Allocator.Temp,8192);
@@ -446,6 +477,17 @@ internal sealed class OplooParty
                 people.Add(new Member{id=sender,name=Clean(title),slot=slot,ticket=key});
                 Roster();
             }
+            else if(kind==9 && p!=null)
+            {
+                r.ReadValueSafe(out string ignored);r.ReadValueSafe(out string text);
+                text=CleanLine(text,120);
+                if(text.Length==0) return;
+                var line=new Chat{name=p.name,text=text,time=Time.unscaledTime};
+                PushChat(line);
+                using var relay=Packet(9);
+                relay.WriteValueSafe(line.name);relay.WriteValueSafe(line.text);
+                foreach(var m in people) if(m.id!=sender && m.id!=0) Send(m.id,relay);
+            }
             else if(kind==2 && !playing && p!=null){r.ReadValueSafe(out p.ready);Roster();}
             else if(kind==4 && playing && p!=null)
             {
@@ -459,6 +501,12 @@ internal sealed class OplooParty
                 p.yaw=yaw;p.pitch=Mathf.Clamp(pitch,-85,66);
                 p.buttons=(p.buttons&Edges)|keys;p.inputAt=now;
             }
+            return;
+        }
+        if(kind==9)
+        {
+            r.ReadValueSafe(out string name);r.ReadValueSafe(out string text);
+            PushChat(new Chat{name=Clean(name),text=CleanLine(text,120),time=Time.unscaledTime});
             return;
         }
         if(kind==6 && playing){detail?.Invoke(r);return;}

@@ -104,23 +104,6 @@ public sealed partial class WatchView
         Box(dark,new(0,1.54f,-2.224f),new(.022f,1.20f,.02f));
         Box(rim,new(.14f,1.21f,-2.236f),new(.18f,.057f,.044f));
 
-        // Abandoned patrol car near the bend.
-        Frame(new(-1,.03f,22),17);
-        Box(dark,new(0,1.667f,.35f),new(1.34f,.09f,.27f));
-        for(int s=-1;s<=1;s+=2)
-        {
-            Box(navy,new(.45f*s,1.756f,.35f),new(.44f,.13f,.24f));
-            Box(paper,new(.981f*s,.845f,-.2f),new(.022f,.43f,3.8f));
-            for(int i=0;i<6;i++) Box(i%2==0?navy:red,new(.997f*s,.83f,.18f+.23f*i),new(.018f,.4f,.13f),0,0,31);
-            for(int k=0;k<7;k++)
-            {
-                float angle=k*51.43f;
-                float r=R(.045f,.16f);
-                Box(rim,new(.88f*s,1.285f+r*Mathf.Cos(angle*Mathf.Deg2Rad),.43f+r*Mathf.Sin(angle*Mathf.Deg2Rad)),new(.005f,2*r,.005f),0,0,angle);
-            }
-            Letter("POLITIE",new(1.007f*s,.86f,-1.1f),.033f,-90*s);
-        }
-
         void Notice(Vector3 p,float angle,bool missing)
         {
             Frame(p,angle);
@@ -148,7 +131,6 @@ public sealed partial class WatchView
         }
         // Evacuation notice sits west of the abandoned car so it stays visible at the entrance.
         Notice(new(-16.5f,0,-49),163,false);
-        Notice(new(55.2f,0,44),-92,true);
         Notice(new(5.1f,0,8),70,false);
 
         // A discarded meal on the western standing table at Kom Thai.
