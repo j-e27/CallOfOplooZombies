@@ -10,8 +10,6 @@ public static partial class OplooBuild
 
     static void HouseStreet(Transform rooms,Transform garden)
     {
-        var west=Vector3.left;
-        var south=Vector3.back;
         var east=Vector3.right;
         var north=Vector3.forward;
         void Window(Vector3 pos,Vector3 n,float w,float h,int panes)
@@ -29,19 +27,14 @@ public static partial class OplooBuild
             Box("Sill",pos-up*h/2+n*.024f,r*(w+.06f),up*.08f,n*.21f);
         }
         // West is Grotestraat. The bay projects from the ground floor only.
-        foreach(float z in new[]{-17.15f,-21.65f,-25.15f})
-            Window(new(9.01f,4.96f,z),west,1.04f,1.65f,2);
-        foreach(float x in new[]{14.4f,17.42f}) Window(new(x,4.9f,-27.68f),south,1.08f,1.72f,2);
+        foreach(var window in HouseWindows.Layout())
+            Window(window.centre,window.normal,window.width,window.height,window.panes);
         Block("Rose",new(9.09f,4.58f,-21.23f),new(.11f,3.04f,12.58f));
         Block("Rose",new(14.24f,3.04f,-27.61f),new(10.24f,6.08f,.1f));
-        foreach(float x in new[]{10.83f,14.4f,17.38f}) Window(new(x,1.78f,-27.72f),south,1.17f,1.93f,2);
         foreach(var span in new[]{new Vector2(-27.51f,-19.44f),new Vector2(-18.1f,-14.92f)})
             Block("Rose",new(9.09f,1.56f,(span.x+span.y)/2),new(.15f,3.12f,span.y-span.x));
         Block("Rose",new(9.09f,2.9f,-18.77f),new(.15f,.44f,1.6f));
-        Window(new(8.95f,1.82f,-16.53f),west,1.98f,1.96f,3);
-        Window(new(8.95f,1.82f,-25.15f),west,1.09f,1.96f,2);
         Solid(rooms,"Rose",new(8.79f,1.92f,-21.66f),new(.77f,3.84f,1.94f));
-        Window(new(8.34f,1.83f,-21.66f),west,1.23f,2.02f,2);
         for(int i=0;i<2;i++)
         {
             float s=i==0?-1:1;
@@ -49,7 +42,6 @@ public static partial class OplooBuild
             var b=new Vector3(9.1f,0,-21.66f+s*1.57f);
             var n=new Vector3(-.69f,0,s*.73f);
             Box("Rose",(a+b)*.5f+up*1.9f,(b-a)*s,up*3.8f,n*.18f);
-            Window((a+b)/2+up*1.83f+n*.125f,n,.64f,2.02f,1);
         }
         Block("Rose",new(8.72f,3.92f,-21.66f),new(.92f,.12f,2.13f));
         for(int i=0;i<8;i++) Block("Plinth",new(8.36f,3.72f,-22.56f+i*.26f),new(.14f,.22f,.13f));
