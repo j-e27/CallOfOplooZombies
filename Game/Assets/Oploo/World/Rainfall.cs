@@ -52,6 +52,9 @@ internal sealed class Rainfall
         Quad(new(29.8f,.12f,-19.8f),1.24f,.56f,0,.4f);
         Quad(new(36.8f,.131f,-18.45f),1.3f,.5f,0,.2f);
         Quad(new(39.1f,.132f,-24.4f),.68f,1.3f,0,.6f);
+        // Water collecting on the low side of the Grotestraat gully.
+        Quad(new(5.58f,.036f,-34.53f),.6f,.29f,0,.71f);
+        Quad(new(6.41f,.036f,-34.97f),.32f,.21f,0,.56f);
         for(int i=0;i<12;i++)
             Quad(new(2+i*1.1f,.58f,-41+16*i),8,1.5f,4,Rand());
         Quad(new(38,.61f,-22),6,.95f,4,.34f);

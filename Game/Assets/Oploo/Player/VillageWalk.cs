@@ -197,6 +197,18 @@ public partial class VillageWalk : MonoBehaviour
             Shot("HouseDoorOpen",new(11.9f,1.62f,-18.3f),new(9.2f,1.35f,-18.77f));
             door.Swing(start,.5f);
             Shot("Side",new(7,2,-37),new(20,3,-26));
+            Shot("HouseVerge",new(2.4f,1.66f,-37),new(8.7f,3.04f,-30.8f));
+            Shot("HouseHedge",new(16,1.65f,-30.64f),new(10.3f,1.26f,-28.8f));
+            Shot("HouseKerb",new(4.4f,1.66f,-36.6f),new(6,.52f,-33.95f));
+            Shot("HouseCanopy",new(11.9f,1.67f,-30.1f),new(7.12f,3.6f,-31.42f));
+            Shot("HouseTreesFar",new(-13,2,-41),new(6,3,-26));
+            Shot("HouseStreetWide",new(-4,2.6f,-44),new(6.6f,3.55f,-30.7f));
+            // Same view with the cheaper leaf meshes regardless of the quality preset's LOD bias.
+            var foliage=GameObject.Find("Village look").GetComponentsInChildren<LODGroup>();
+            foreach(var group in foliage) group.ForceLOD(1);
+            Shot("HouseStreetLowDetail",new(-4,2.6f,-44),new(6.6f,3.55f,-30.7f));
+            foreach(var group in foliage) group.ForceLOD(-1);
+            Shot("HouseHedgeInside",new(9.2f,1.66f,-28.02f),new(12,1.5f,-28.54f));
             Shot("Garage",new(50,2,-36),new(41,2,-25));
             Shot("ChurchSide",new(21,2.2f,159),new(35,10,148));
             Shot("ChurchSouth",new(17,2.4f,128),new(36,10,143));
@@ -218,6 +230,9 @@ public partial class VillageWalk : MonoBehaviour
             view.transform.position=new(6.4f,1.64f,-18.55f);
             view.transform.LookAt(new Vector3(9,1.48f,-18.77f));
             passed &= Capture("HouseDoorDusk.png");
+            view.transform.position=new(2.4f,1.66f,-37);
+            view.transform.LookAt(new Vector3(8.7f,3.04f,-30.8f));
+            passed &= Capture("HouseVergeDusk.png");
         }
         LateUpdate();
         yield return null;
