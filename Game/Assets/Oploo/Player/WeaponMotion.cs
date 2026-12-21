@@ -4,6 +4,7 @@ using System.Collections.Generic;
 public sealed partial class WatchView
 {
     readonly Transform[] magazines=new Transform[NightWatch.Catalogue.Length];
+    Transform classicSlide;
     Vector3 magTravel;
     // The exported models merge independent solids by material. Recover whole
     // welded islands once, so a moving magazine leaves no triangles in the gun.
@@ -50,21 +51,62 @@ public sealed partial class WatchView
             if(gun==10) return b.min.z>.055f && b.max.z<.15f && b.min.y<.01f;
             return b.min.z>.03f && b.max.z<.13f && b.min.y<-.11f;
         }
+        // The Classic's slide, sights, serrations and side plates are separate
+        // OBJ islands. Leave the hammer, safety, slide stop and barrel on the frame.
+        bool Slide(Bounds b)=>b.min.y>.025f && b.min.z>-.039f && b.max.z<.24f
+            && !(b.min.z>.017f && b.max.z<.07f && b.max.y<.044f);
+        var slide=gun==0?Object.Instantiate(mesh):null;
         var mag=Object.Instantiate(mesh);
         var node=magazines[gun]=Group(filter.transform,"Detachable feed",Vector3.zero);
         for(int s=0;s<mesh.subMeshCount;s++)
         {
-            var body=new List<int>();var feed=new List<int>();
+            var body=new List<int>();var feed=new List<int>();var upper=new List<int>();
             foreach(int i in mesh.GetTriangles(s))
-                (Feed(bounds[Find(i)])?feed:body).Add(i);
+            {
+                var b=bounds[Find(i)];
+                (Feed(b)?feed:slide && Slide(b)?upper:body).Add(i);
+            }
             mesh.SetTriangles(body,s,false);
             mag.SetTriangles(feed,s,false);
+            if(slide) slide.SetTriangles(upper,s,false);
         }
-        node.gameObject.AddComponent<MeshFilter>().sharedMesh=mag;
-        var renderer=node.gameObject.AddComponent<MeshRenderer>();
-        renderer.sharedMaterials=filter.GetComponent<MeshRenderer>().sharedMaterials;
-        renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
-        if(pistol) Shape(node,"Magazine body",new(0,-.105f,-.024f),new(.021f,.103f,.032f),steel).localRotation=Quaternion.Euler(-13,0,0);
+        void MountPart(Transform part,Mesh geometry)
+        {
+            part.gameObject.AddComponent<MeshFilter>().sharedMesh=geometry;
+            var renderer=part.gameObject.AddComponent<MeshRenderer>();
+            renderer.sharedMaterials=filter.GetComponent<MeshRenderer>().sharedMaterials;
+            renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.receiveShadows=false;
+        }
+        MountPart(node,mag);
+        if(slide)
+        {
+            classicSlide=Group(filter.transform,"Classic slide",Vector3.zero);
+            MountPart(classicSlide,slide);
+            Debug.Log($"Classic slide triangles={slide.triangles.Length/3}");
+        }
+        if(pistol)
+        {
+            var shell=Shape(node,"Magazine body",new(0,-.105f,-.024f),new(.021f,.103f,.032f),steel);
+            shell.localRotation=Quaternion.Euler(-13,0,0);
+            if(gun==0)
+            {
+                var atlas=OplooGunAtlas.GunMaterial(steel);
+                shell.GetComponent<MeshRenderer>().sharedMaterial=atlas;
+                RemapUv(shell.gameObject,OplooGunAtlas.Parked);
+                var ribs=new GunLimb();
+                foreach(int side in new[]{-1,1})
+                    foreach(float z in new[]{-.009f,.009f})
+                        ribs.Tube(new[]{new Vector3(side*.010f,-.042f,z),new(side*.010f,.033f,z)},
+                            new[]{.0017f,.0017f},null,8,OplooGunAtlas.WornSteel);
+                var rib=Group(node,"Pressed ribs",shell.localPosition);
+                rib.localRotation=shell.localRotation;
+                rib.gameObject.AddComponent<MeshFilter>().sharedMesh=ribs.Build("Magazine ribs");
+                var skinRenderer=rib.gameObject.AddComponent<MeshRenderer>();
+                skinRenderer.sharedMaterial=atlas;
+                skinRenderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+        }
         Debug.Log($"Detachable feed {gun} triangles={mag.triangles.Length/3}");
     }
 
@@ -77,6 +119,14 @@ public sealed partial class WatchView
         float drop=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.12f,.4f,t))*
             (1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.55f,.81f,t)));
         magTravel=new Vector3(-.052f*drop,-.22f,.025f)*drop;
+        if(gun==0)
+        {
+            // Withdraw along the grip, then sweep the cleared magazine to the left.
+            float clear=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.58f,1,drop));
+            feed.localPosition=new(-.072f*clear,-.178f*drop,.036f*drop);
+            feed.localRotation=Quaternion.Euler(7*clear,0,-12*clear);
+            return;
+        }
         feed.localPosition=magTravel;
         feed.localRotation=Quaternion.Euler(6*drop,0,-13*drop);
     }

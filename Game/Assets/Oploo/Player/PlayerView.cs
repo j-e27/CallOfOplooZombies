@@ -28,6 +28,7 @@ public sealed partial class WatchView
     sealed class Sleeve
     {
         internal Transform parent,lower,upper,cuff,trim;
+        internal Mesh standard;
         internal Vector3 wrist,anchor;
 
         internal void Pose(Transform camera)
@@ -82,6 +83,7 @@ public sealed partial class WatchView
             arm.wrist=wrist;
             arm.anchor=new Vector3(side*.115f,-.175f,.025f);
             arm.lower=Part(parent,name+" sleeve",wrist,new(shaft,.12f,shaft),Cloth,PrimitiveType.Capsule);
+            arm.standard=arm.lower.GetComponent<MeshFilter>().sharedMesh;
             arm.upper=Part(parent,name+" elbow",wrist,new(fold,.14f,fold),Fold,PrimitiveType.Capsule);
             arm.cuff=Part(parent,name+" cuff",wrist,new(ring,.021f,ring),Cuff,PrimitiveType.Cylinder);
             arm.trim=Part(parent,name+" trim",wrist,new(stripe,.0045f,stripe),0,PrimitiveType.Cylinder,0,0,trim);
@@ -92,6 +94,7 @@ public sealed partial class WatchView
         // visible left face, wrist and sleeve leaving down-right behind the grip.
         var grip=new GameObject("Grip hand").transform;
         grip.SetParent(viewmodel,false);
+        standardGrip=grip;
         Part(grip,"Glove back",new(.044f,-.070f,-.060f),new(.058f,.086f,.086f),Leather,PrimitiveType.Sphere,-12,8);
         Part(grip,"Knuckles",new(.030f,-.064f,.004f),new(.030f,.086f,.034f),Worn);
         Part(grip,"Webbing",new(.010f,-.020f,-.060f),new(.046f,.036f,.048f),Leather);
@@ -110,17 +113,19 @@ public sealed partial class WatchView
         // on its own pivot so it can drift towards the magazine while reloading.
         offHand=new GameObject("Support hand").transform;
         offHand.SetParent(armsRoot,false);
-        Part(offHand,"Palm",PalmLocal,new(.058f,.036f,.090f),Leather);
-        Part(offHand,"Thumb",new(-.028f,-.020f,.112f),new(.026f,.026f,.070f),Leather,PrimitiveType.Sphere,-6);
-        Part(offHand,"Thumb pad",new(-.036f,-.022f,.114f),new(.016f,.019f,.046f),Worn);
-        Part(offHand,"Wrist",new(0,-.060f,.060f),new(.070f,.062f,.070f),Leather);
+        standardPalm=Group(offHand,"Standard palm",Vector3.zero);
+        Part(standardPalm,"Palm",PalmLocal,new(.058f,.036f,.090f),Leather);
+        Part(standardPalm,"Thumb",new(-.028f,-.020f,.112f),new(.026f,.026f,.070f),Leather,PrimitiveType.Sphere,-6);
+        Part(standardPalm,"Thumb pad",new(-.036f,-.022f,.114f),new(.016f,.019f,.046f),Worn);
+        Part(standardPalm,"Wrist",new(0,-.060f,.060f),new(.070f,.062f,.070f),Leather);
         for(int i=0;i<4;i++)
         {
             float z=.140f-.024f*i;
-            Part(offHand,"Finger",new(.022f,-.026f,z),new(.026f,.056f,.026f),Leather);
-            Part(offHand,"Fingertip",new(.012f,-.008f,z),new(.028f,.020f,.024f),Worn);
+            Part(standardPalm,"Finger",new(.022f,-.026f,z),new(.026f,.056f,.026f),Leather);
+            Part(standardPalm,"Fingertip",new(.012f,-.008f,z),new(.028f,.020f,.024f),Worn);
         }
         Arm(leftSleeve,offHand,"Left",new(0,-.066f,.048f),-1,.098f,.124f,.110f,.108f);
+        BuildClassicHands(atlas);
         PlaceViewmodel(0);
     }
 
@@ -149,6 +154,15 @@ public sealed partial class WatchView
     {
         if(armsRoot==null) return;
         index=Mathf.Clamp(index,0,GripPoints.Length-1);
+        bool classic=index==0;
+        standardGrip.gameObject.SetActive(!classic);
+        standardPalm.gameObject.SetActive(!classic);
+        classicGrip.gameObject.SetActive(classic);
+        classicPalm.gameObject.SetActive(classic);
+        leftSleeve.lower.GetComponent<MeshFilter>().sharedMesh=classic?gatheredSleeve:leftSleeve.standard;
+        rightSleeve.lower.GetComponent<MeshFilter>().sharedMesh=classic?gatheredSleeve:rightSleeve.standard;
+        rightSleeve.wrist=classic?new(.056f,-.061f,-.104f):new(.060f,-.110f,-.128f);
+        leftSleeve.wrist=classic?new(-.086f,-.034f,-.075f):new(0,-.066f,.048f);
         armsRoot.localPosition=GunOffset+GunScale*GripPoints[index];
         offHandBase=GunScale*(PalmTarget(index)-GripPoints[index])-PalmLocal;
         if(offHand!=null) offHand.localPosition=offHandBase;

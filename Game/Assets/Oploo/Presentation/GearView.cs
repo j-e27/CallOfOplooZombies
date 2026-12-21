@@ -292,7 +292,18 @@ public sealed partial class WatchView
         float stroke=Mathf.Sin(Mathf.PI*cycleLeft/(gun==2 || gun==11?.40f:.105f));
         if(state.Reload>0 && state.Reload<.32f) stroke=Mathf.Sin(Mathf.PI*state.Reload/.32f);
         if(pistol && state.Ammo==0 && (state.Reload<=0 || state.Reload>.32f)) stroke=1;
-        slideSleeve.gameObject.SetActive(pistol);
+        actionHandle.gameObject.SetActive(gun!=0);
+        if(gun==0)
+        {
+            // A partial reload never racks the slide. On empty, release only
+            // after the magazine seats, including with the faster reload perk.
+            float progress=state.Reload>0?1-state.Reload/state.ReloadDuration:0;
+            float travel=state.Ammo==0
+                ?1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.83f,.93f,progress))
+                :Mathf.Sin(Mathf.PI*Mathf.Clamp01(cycleLeft/.105f));
+            classicSlide.localPosition=Vector3.back*(.046f*travel);
+        }
+        slideSleeve.gameObject.SetActive(gun==5);
         actionHandle.localPosition=breech-Vector3.forward*(stroke*(gun==2?.09f:.046f));
         if(mod==NightWatch.Mod.None) return;
         var mount=fittings[(int)mod];
