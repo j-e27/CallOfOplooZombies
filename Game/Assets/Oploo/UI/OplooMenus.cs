@@ -12,7 +12,7 @@ public partial class VillageWalk
     const float TrackStart=353,TrackWidth=412;
     static int SliderValue(float offset)=>Mathf.RoundToInt(Mathf.Lerp(2,30,offset/TrackWidth));
     static readonly int[] Starts={1,3,5,10,15};
-    bool preRound;
+    bool preRound,unlimitedMoney;
     static readonly string[] Tabs={"LOOK","MOVEMENT","COMBAT","INTERFACE","DISPLAY","AUDIO"};
 
     void LoadLook()
@@ -37,7 +37,7 @@ public partial class VillageWalk
     }
 
     enum Item { None, Primary, Secondary, Custom, Settings, Stats, Fullscreen, Quit, Back, Previous, Next, Start,
-        Slider, Reset, Tab0, Tab1, Tab2, Tab3, Tab4, Binding, ResetRecords, ShowFps, Party, HostRoom, JoinRoom, Nick, Invite, Network, Ready, CopyCode, Rejoin, UpdateGame, Confirm, Cancel, Option, Tab5, Solo, NetworkLan, NetworkOnline, BrowseRooms, RefreshRooms, Room }
+        Slider, Reset, Tab0, Tab1, Tab2, Tab3, Tab4, Binding, ResetRecords, ShowFps, Party, HostRoom, JoinRoom, Nick, Invite, Network, Ready, CopyCode, Rejoin, UpdateGame, Confirm, Cancel, Option, Tab5, Solo, NetworkLan, NetworkOnline, BrowseRooms, RefreshRooms, Room, Money }
     readonly System.Collections.Generic.List<(Rect bounds,Item item,int index)> targets=new();
     Vector2 pointer;
     bool Hot(Item item,float x,float y,float width,float height,int index=-1)
@@ -103,7 +103,7 @@ public partial class VillageWalk
             case Item.Primary:
                 if(squadMenu) CloseSquadMenu();
                 else if(paused) SetPaused(false);
-                else {if(mode==Mode.Menu){startingRound=1;preRound=false;} Switch(Mode.Survive);}
+                else {if(mode==Mode.Menu){startingRound=1;preRound=false;unlimitedMoney=false;} Switch(Mode.Survive);}
                 break;
             case Item.Secondary: Switch(mode==Mode.Menu?Mode.Walk:Mode.Menu);break;
             case Item.Custom: page=Page.Custom;break;
@@ -115,6 +115,7 @@ public partial class VillageWalk
             case Item.Previous: roundChoice=(roundChoice+Starts.Length-1)%Starts.Length;break;
             case Item.Next: roundChoice=(roundChoice+1)%Starts.Length;break;
             case Item.Start: startingRound=Starts[roundChoice];preRound=startingRound>1;Switch(Mode.Survive);break;
+            case Item.Money: unlimitedMoney=!unlimitedMoney;break;
             case Item.Tab0: case Item.Tab1: case Item.Tab2: case Item.Tab3: case Item.Tab4:
                 SelectTab((int)item-(int)Item.Tab0);break;
             case Item.Reset:
@@ -191,6 +192,7 @@ public partial class VillageWalk
         {
             if(dir!=0) Activate(dir<0?Item.Previous:Item.Next);
             if(enter) Activate(Item.Start);
+            else if(key.uKey.wasPressedThisFrame) Activate(Item.Money);
             return;
         }
         if(key.tabKey.wasPressedThisFrame) dir=1;
@@ -237,18 +239,18 @@ public partial class VillageWalk
         {
             Caption(x,y+107,400,34,"SINGLEPLAYER   /   ENDLESS",21,Gold);
             Caption(x,y+148,415,36,"One player    /    House and garden",18,Mist);
-            Fill(x,y+209,440,62,Ink);
-            Caption(x+16,y+209,190,62,"STARTING ROUND",19,Mist);
-            Choice(Item.Previous,x+210,y+209,58,62,"<",28,Gold,true);
-            Fill(x+272,y+218,76,44,new Color(.11f,.095f,.08f,.92f));
-            Caption(x+272,y+209,76,62,Starts[roundChoice].ToString(),26,Color.white,true);
-            Choice(Item.Next,x+352,y+209,58,62,">",28,Gold,true);
-            Caption(x,y+276,430,26,"Use the arrows to change the opening round",17,Mist);
-            if(Starts[roundChoice]>1)
-                Caption(x,y+303,440,26,$"{NightWatch.StartingPoints(Starts[roundChoice]):N0} starting points  /  {NightWatch.StartingBuyTime(Starts[roundChoice]):0} s to buy first",17,Gold);
-            overlay.Wash(x,y+345,440,62,new Color(.66f,.156f,.06f),174,266);
-            Fill(x,y+345,4,62,Gold);
-            Choice(Item.Start,x,y+345,440,62,"START MATCH",23,Color.white);
+            Fill(x,y+204,440,56,Ink);
+            Caption(x+16,y+204,190,56,"STARTING ROUND",19,Mist);
+            Choice(Item.Previous,x+210,y+204,58,56,"<",28,Gold,true);
+            Fill(x+272,y+214,76,36,new Color(.11f,.095f,.08f,.92f));
+            Caption(x+272,y+204,76,56,Starts[roundChoice].ToString(),26,Color.white,true);
+            Choice(Item.Next,x+352,y+204,58,56,">",28,Gold,true);
+            Fill(x,y+268,440,56,Ink);
+            Choice(Item.Money,x,y+268,440,56,unlimitedMoney?"UNLIMITED MONEY    ON":"UNLIMITED MONEY    OFF    (click or U)",19,unlimitedMoney?Gold:Mist);
+            Caption(x,y+330,440,26,Starts[roundChoice]>1?$"{NightWatch.StartingPoints(Starts[roundChoice]):N0} starting points  /  {NightWatch.StartingBuyTime(Starts[roundChoice]):0} s to buy first":"Use the arrows to change the opening round",17,Starts[roundChoice]>1?Gold:Mist);
+            overlay.Wash(x,y+364,440,62,new Color(.66f,.156f,.06f),174,266);
+            Fill(x,y+364,4,62,Gold);
+            Choice(Item.Start,x,y+364,440,62,"START MATCH",23,Color.white);
             Fill(x+464,y+106,468,338,Ink);
             overlay.Photo(map.aerial,x+472,y+112,452,254);
             Caption(x+478,y+374,440,44,"HOUSE    /    GROTESTRAAT",19,Mist);

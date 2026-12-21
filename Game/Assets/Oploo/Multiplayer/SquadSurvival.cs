@@ -5,6 +5,7 @@ using Unity.Netcode;
 public sealed partial class NightWatch
 {
     List<OplooParty.Member> squad;
+    public bool InSquad=>squad!=null;
     internal bool Down {get;private set;}
     internal bool Out {get;private set;}
     internal float Bleed {get;private set;}
@@ -99,7 +100,7 @@ public sealed partial class NightWatch
                 else
                 {
                     s.LosePerks();s.ResetGear();s.Revives=0;
-                    s.Ammo=s.Capacity;s.Reserve=NightWatch.Gear.ReserveCount(s.Capacity);
+                    s.Ammo=s.Capacity;s.Reserve=NightWatch.Gear.ReserveCount(s.Current,s.Packed,s.Capacity);
                 }
                 s.Reload=0;
                 continue;

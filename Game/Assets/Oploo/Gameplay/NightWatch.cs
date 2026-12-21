@@ -220,7 +220,7 @@ public sealed partial class NightWatch
         ResetSites();
         active.Clear();
         fallen.Clear();
-        Reserve=Gear.ReserveCount(Capacity);
+        Reserve=Gear.ReserveCount(Current,Packed,Capacity);
         awards.Clear();
         Round=firstRound;
         serial=Cleared=0;
@@ -237,6 +237,7 @@ public sealed partial class NightWatch
         Ammo=Capacity;
         Shots=0;
         Points=preRound?StartingPoints(firstRound):0;
+        if(UnlimitedMoney) Points=UnlimitedPoints;
         MeleeTime=Hit=Reload=Cooldown=Hurt=0;
         aimHold=motionGrace=0;
         moving=false;
@@ -553,6 +554,7 @@ public sealed partial class NightWatch
         MeleeTime=Mathf.Max(0,MeleeTime-dt);
         TickSites(dt);
         TickRewards(dt,player);
+        if(UnlimitedMoney && Points<UnlimitedPoints) Points=UnlimitedPoints;
         ReloadShock=Mathf.Max(0,ReloadShock-dt);
         if(!Down) TickRecovery(dt,player);
         TickHazards(dt,player);

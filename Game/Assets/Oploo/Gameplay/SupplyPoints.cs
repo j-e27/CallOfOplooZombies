@@ -13,6 +13,8 @@ public sealed partial class NightWatch
     public int RevivePurchases {get;private set;}
     public int Revives {get;private set;}
     public bool Ward=>Revives>0;
+    public bool UnlimitedMoney;
+    public const int UnlimitedPoints=999999;
     public bool ShortcutOpen {get;private set;}
     public bool ChurchOpen {get;private set;}
     public static readonly Vector3[] Sites={
@@ -147,7 +149,7 @@ public sealed partial class NightWatch
                 cost=ShortcutCost;
                 break;
             case Site.Shrine:
-                if(Ward || RevivePurchases>=ReviveCharges) return false;
+                if(Ward || RevivePurchases>=(InSquad?1:ReviveCharges)) return false;
                 cost=ShrineCost;
                 break;
             case Site.Mill:

@@ -102,7 +102,7 @@ It costs **3,250** to open both major routes from the House. The optional shortc
 | Kip Saté Speciaal | Kom Thai hatch | Halves reload time | 1,000 |
 | Tombstone Soda | East graveyard fence | Respawn at the House and recover your gear within 90 seconds | 2,000 |
 | Matthias Mint | Inside Sint Matthias, opposite the choir wall gun | Reloading shocks nearby zombies. A nearly empty magazine gives a stronger pulse. | 2,000 |
-| Quick Revive | Northeast graveyard shrine | One self-revive per purchase, up to three purchases per run. | 500 |
+| Quick Revive | Northeast graveyard shrine | Solo: one self-revive per purchase, up to three per run. Co-op: a perk that doubles the revive speed, lost when you bleed out. | 500 |
 | Double Tap II | Garage facade beside the garden exit (after the 750 door) | Double bullet damage and 33% faster fire. Explosives are exempt. | 2,000 |
 | Deadshot | North fence inside the churchyard | Tightens hip fire by 35%, reduces recoil and removes sniper idle sway. | 1,500 |
 
@@ -134,9 +134,9 @@ The bumper cars sit southwest of the mill, beyond the children's carousel and cl
 | MSMC | Random weapon box only | 950 per roll | No wall refill |
 | DSR-50 Sniper | Random weapon box only | 950 per roll | No wall refill |
 
-The blue beam and **?** map marker identify the weapon box. It starts by the north garden hedge. Each roll costs **950** and excludes weapons you carry, the wall-buy guns and guns you already took out of the box. Press **F** again within 10 seconds of the reveal to claim it. Letting it expire gives no refund. After 3–5 rolls the box moves if another location is unlocked. With all slots full, swap to the weapon you want to replace using **Q** or the wheel before claiming.
+The blue beam and **?** map marker identify the weapon box. It starts by the north garden hedge. Each roll costs **950** and excludes weapons you carry, the wall-buy guns and guns you already took out of the box. The box spins for about 4.5 seconds before the weapon rises. Press **F** again within 10 seconds of the reveal to claim it. Letting it expire gives no refund. A teddy bear relocates the box: never in the first 3 rolls, then 15% / 30% / 50%, and always on the 8th roll at the starting location. With all slots full, swap to the weapon you want to replace using **Q** or the wheel before claiming.
 
-Gun ammo carries over between rounds without a refill. Ammo comes from wall-buy reserve refills (half the weapon's price; a Pack-a-Punched copy pays full price) and the Max Ammo drop. The RPD Light Machine carries 100 rounds in the belt (125 packed) with a 600 (750) reserve and takes 4.8 seconds to reload with rounds left or 5.5 seconds when empty. Kip Saté Speciaal halves both times.
+Gun ammo carries over between rounds without a refill. Ammo comes from wall-buy reserve refills (half the weapon's price; a Pack-a-Punched copy pays full price) and the Max Ammo drop. Reserve counts follow the BO2 zombies table for each gun (RPD 100/400, 125/750 packed; AN-94 30/300, 50/600 packed). The RPD Light Machine carries 100 rounds in the belt (125 packed) and takes 4.8 seconds to reload with rounds left or 5.5 seconds when empty. Kip Saté Speciaal halves both times.
 
 Base damage per shot never scales with the round; each weapon has its own damage falloff and maximum range. M1911 Classic 75→40 (×2 on a headshot), MP5 Tactical 90→40 (×4), Remington 870 four pellets of 310→15 (no headshot bonus), AK-74 Rifle 150→80 (×5), RPD Light Machine 150→70 (×4), M9 Service Pistol 110→60 (×3), .44 Magnum 450→120 (×4), MP40 Classic 85→50 (×3), AN-94 Rifle 120→75 (×5), M16A1 Rifle 170→100 (×5), AA-12 Auto Shotgun four pellets of 150→20 (no headshot bonus), MSMC 85→36 (×4), DSR-50 Sniper 800→200 (×8). The knife deals 150.
 

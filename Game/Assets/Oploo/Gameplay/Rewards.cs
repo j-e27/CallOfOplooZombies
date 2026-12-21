@@ -190,10 +190,10 @@ public sealed partial class NightWatch
     void RefillAll()
     {
         Frags=4;Lures=2;
-        Ammo=Capacity;Reserve=Gear.ReserveCount(Capacity);
+        Ammo=Capacity;Reserve=Gear.ReserveCount(Current,Packed,Capacity);
         Reload=0;
-        if(third.gun!=null){third.ammo=ThirdCapacity;third.stock=Gear.ReserveCount(third.ammo);}
-        if(Spare!=null){stored=SpareCapacity;stock=Gear.ReserveCount(stored);}
+        if(third.gun!=null){third.ammo=ThirdCapacity;third.stock=Gear.ReserveCount(third.gun,third.packed,third.ammo);}
+        if(Spare!=null){stored=SpareCapacity;stock=Gear.ReserveCount(Spare,SparePacked,stored);}
     }
     void TickRewards(float dt,Vector3 player)
     {
@@ -250,7 +250,7 @@ public sealed partial class NightWatch
         Tick(.02f,p,Vector3.up,false,true);
         transition &= Reload>0 && Timer<5;
         for(int i=0;i<100;i++) Tick(.016f,p,Vector3.up,false);
-        transition &= Ammo==12 && Reserve==71 && State==Phase.Break;
+        transition &= Ammo==12 && Reserve==47 && State==Phase.Break;
         shot(p,0,"Oranje");
         ok &= UseAt(Site.Oranje,p) && !UseAt(Site.Oranje,p) && Has(0);
         var front=new Vector3(11.45f,.1f,-18.77f);
@@ -264,7 +264,7 @@ public sealed partial class NightWatch
         {
             if(ActiveBox!=Site.GardenBox) break;
             ok &= UseAt(Site.GardenBox,garden);
-            TickSites(1.3f);
+            TickSites(4.6f);
             if(ActiveBox==Site.GardenBox) ok &= UseAt(Site.GardenBox,garden);
         }
         bool relocated=ActiveBox==Site.StreetBox && !UseAt(Site.GardenBox,garden);

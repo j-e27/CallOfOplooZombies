@@ -463,6 +463,7 @@ public partial class VillageWalk : MonoBehaviour
             stamina=Mathf.Clamp01(stamina+Time.deltaTime*(sprinting?(watch.Has(0)?-.125f:-.25f):.33f));
             if(stamina<=0) exhausted=true;
         }
+        if(mode==Mode.Walk && body.isGrounded && diveTime<=0 && Control(Bind.Jump).wasPressedThisFrame) fallSpeed=-4.2f;
         if(party.playing && watch.Out) {move=Vector3.zero;sprinting=false;}
         squadSprint=sprinting;
         Walk(move,sprinting,Time.deltaTime);
@@ -562,7 +563,6 @@ public partial class VillageWalk : MonoBehaviour
             view.transform.position=new Vector3(-1,1.44f,138);
             // Frame the full Sint Matthias tower and spire above the portrait line.
             view.transform.LookAt(new Vector3(36,14,148));
-            watchView.Title(view.transform);
             aftermath.Animate(view.transform,Time.time);
             WatchHud();
             return;

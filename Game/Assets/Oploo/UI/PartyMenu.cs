@@ -265,7 +265,7 @@ public partial class VillageWalk
         Choice(Item.HostRoom,x,y+416,300,55,"HOST PUBLIC ROOM",20,Color.white,true);
         Choice(Item.RefreshRooms,x+310,y+416,300,55,party.busy?"REFRESHING...":"REFRESH",20,Gold,true);
         Choice(Item.JoinRoom,x+620,y+416,300,55,"JOIN WITH CODE",20,Gold,true);
-        Caption(x,y+486,925,45,party.status,18,Gold);
+        if(!(party.rooms.Count==0 && party.status.StartsWith("No public rooms"))) Caption(x,y+486,925,45,party.status,18,Gold);
         if(!party.busy) Choice(Item.Back,x,y+545,210,55,"Back",19,Gold);
     }
 }

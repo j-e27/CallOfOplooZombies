@@ -135,7 +135,7 @@ public partial class VillageWalk
         }
         if(watch.Instant>0) Effect($"INSTA-KILL    {Mathf.CeilToInt(watch.Instant)}s");
         if(watch.Double>0) Effect($"DOUBLE POINTS    {Mathf.CeilToInt(watch.Double)}s");
-        if(watch.Revives>0) Effect($"QUICK REVIVE    x{watch.Revives}");
+        if(watch.Revives>0) Effect(watch.InSquad?"QUICK REVIVE":$"QUICK REVIVE    x{watch.Revives}");
         if(watch.Tombstone) Effect("TOMBSTONE SODA");
         if(watch.MealPerk) Effect(NightWatch.MealName+"   /   QUICK RELOAD");
         int perk=0;
@@ -163,7 +163,7 @@ public partial class VillageWalk
             {
                 NightWatch.Site.Church=>$"[{key}]   Open   Sint Matthias    /    {NightWatch.ChurchCost} pts",
                 NightWatch.Site.Shortcut=>$"[{key}]   Open   Churchyard shortcut    /    {NightWatch.ShortcutCost} pts",
-                NightWatch.Site.Shrine=>watch.Ward?"Quick Revive ready":watch.RevivePurchases>=3?"Quick Revive sold out":$"[{key}]   Quick Revive   /   One rescue   /   {NightWatch.ShrineCost} pts",
+                NightWatch.Site.Shrine=>watch.Ward?(watch.InSquad?"Quick Revive active":"Quick Revive ready"):watch.RevivePurchases>=(watch.InSquad?1:3)?"Quick Revive sold out":watch.InSquad?$"[{key}]   Quick Revive   /   Faster revive   /   {NightWatch.ShrineCost} pts":$"[{key}]   Quick Revive   /   One rescue   /   {NightWatch.ShrineCost} pts",
                 NightWatch.Site.Mill=>$"[{key}]   Open   De Korenbloem    /    {NightWatch.MillCost} pts",
                 NightWatch.Site.Power=>watch.Powered?null:$"[{key}]   Restore village power",
                 NightWatch.Site.Cabinet=>watch.MaxHealth>NightWatch.PlayerHealth?"Juggernog active":$"[{key}]   Juggernog   /   250 HP    /    {NightWatch.CabinetCost} pts",
