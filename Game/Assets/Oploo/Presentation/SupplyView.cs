@@ -330,6 +330,9 @@ public partial class VillageWalk
             Preview(new(2.4f,.08f,-37),45,"SurvivalVerge");
             Preview(new(14,.08f,-35.3f),0,"CarWheels");
             Preview(kit,90,"FieldKit");
+            Preview(new(17,.08f,-19),-135,"LoungeCombat");
+            Preview(new(20,.08f,-20),51,"KitchenCombat");
+            Preview(new(34.1f,.114f,-18.45f),-89,"PatioInward");
             Preview(new(20,.08f,-18.5f),90,"KitchenSightline");
             watchView.PreviewNuke(new(21,.53f,-18.5f));
             Capture("NukeBurst.png",1600,900);
