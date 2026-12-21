@@ -172,9 +172,9 @@ internal sealed class Launcher : Form
         Line("CALL OF OPLOO",61,27,Color.White);
         Line("ZOMBIES",107,27,Color.FromArgb(237,78,59));
         status=Line("Ready to play. Choose a source to enable update checks.",166,10,Color.Gainsboro);
-        play=ActionButton("PLAY",32,163,Color.FromArgb(175,46,34));
-        check=ActionButton("Check for updates",207,194,Color.FromArgb(58,66,74));
-        sourceButton=ActionButton("Update source",413,185,Color.FromArgb(58,66,74));
+        play=ActionButton("PLAY",32,150,Color.FromArgb(175,46,34));
+        check=ActionButton("Check for updates",194,176,Color.FromArgb(58,66,74));
+        sourceButton=ActionButton("Change source location",382,216,Color.FromArgb(58,66,74));
         play.Click+=delegate
         {
             try
@@ -201,7 +201,7 @@ internal sealed class Launcher : Form
     }
     void Choose()
     {
-        using (var dialog=new Form {Text="Update source",StartPosition=FormStartPosition.CenterParent,
+        using (var dialog=new Form {Text="Change source location",StartPosition=FormStartPosition.CenterParent,
             ClientSize=new Size(540,154),FormBorderStyle=FormBorderStyle.FixedDialog,MaximizeBox=false,MinimizeBox=false})
         {
             var box=new TextBox {Left=18,Top=52,Width=500,Text=source};
