@@ -8,10 +8,6 @@ Survive endless rounds solo or with **2–8 players** online or over LAN. For a 
 
 ## Landmarks of Oploo
 
-The first wave starts inside the red-brick house on Grotestraat. Here’s how the village looks in daylight.
-
-![The starting house on the corner of Grotestraat, with two trees along the pavement](docs/screenshots/grotestraat.png)
-
 | De Korenbloem | Sint Matthias |
 | :---: | :---: |
 | ![The four sails of De Korenbloem windmill above the village green](docs/screenshots/de-korenbloem.png) | ![The brick tower and clock above the entrance to Sint Matthias church](docs/screenshots/sint-matthias.png) |
