@@ -236,7 +236,9 @@ public sealed class Fx
     {
         if(dt<0f) dt=0f;
         if(dt>.12f) dt=.12f;
-        if(cam==null || !cam.isActiveAndEnabled)
+        // Offscreen diagnostics explicitly render a disabled camera. Keep its
+        // orientation for billboards even when there is no active Camera.main.
+        if(cam==null || (!cam.isActiveAndEnabled && cam.targetTexture==null))
         {
             camRetry-=dt;
             if(camRetry<=0f){camRetry=.5f;cam=Camera.main;}
@@ -482,13 +484,18 @@ public sealed class Fx
     // ------------------------------------------------------------------ effect entry points
 
     // T7.2: muzzle star quad (2-frame HDR), warm smoke wisps and a short point-light pulse.
-    public void Muzzle(Vector3 pos,Vector3 forward,float scale,bool lastShot)
+    public void Muzzle(Vector3 pos,Vector3 forward,float scale,bool lastShot,Transform mount=null)
     {
+        if(!mount) mount=holder;
         var q=FreeFlash(FlashMuzzle);
         if(q!=null)
         {
-            q.on=true;q.age=0f;q.life=.052f;q.size0=.15f*scale;q.size1=q.size0*1.15f;
-            q.roll=Random.value*360f;q.boost=6.5f;
+            // Follow recoil and camera turns for the entire pulse. Smoke,
+            // tracers and the spill light stay at the original world position.
+            q.tr.SetParent(mount,false);
+            q.on=true;q.age=0f;q.life=.036f;
+            q.size0=.074f*scale/mount.lossyScale.x;q.size1=q.size0*1.15f;
+            q.roll=Random.value*360f;q.boost=3.1f;
             q.mr.enabled=true;
             q.mat.SetColor("_Tint",new Color(1f,.80f,.50f,1f));
             q.mat.SetFloat("_Boost",q.boost);
@@ -496,7 +503,7 @@ public sealed class Fx
             PlaceBillboard(q.tr,pos,q.size0,q.roll);
         }
         float heat=Mathf.Clamp01((scale-.72f)/.72f);
-        LightFlash(pos+forward*.12f,new Color(1f,.66f,.34f),6f+2f*heat,2.6f+2.6f*heat,.045f);
+        LightFlash(pos+forward*.12f,new Color(1f,.66f,.34f),4f+heat,.8f+.9f*heat,.038f);
         if(live>=MaxLiveParticles) return;
         int wisps=lastShot?3:2;
         for(int i=0;i<wisps;i++)
@@ -514,7 +521,7 @@ public sealed class Fx
         if(len<1.2f) return;
         var t=tracers[nextTracer];
         nextTracer=(nextTracer+1)%tracers.Length;
-        t.on=true;t.age=0f;t.life=.048f;t.from=from+d*(.18f/len);t.to=to;t.width=width;t.boost=3.4f;
+        t.on=true;t.age=0f;t.life=.031f;t.from=from+d*(.18f/len);t.to=to;t.width=width;t.boost=1.85f;
         t.mr.enabled=true;
         t.mat.SetColor("_Tint",new Color(1f,.82f,.52f,1f));
         t.mat.SetFloat("_Boost",t.boost);
@@ -525,16 +532,16 @@ public sealed class Fx
     public void Impact(Vector3 point,Vector3 normal,int surface,float scale)
     {
         Vector3 n=normal.sqrMagnitude>.001f?normal.normalized:Vector3.up;
-        if(surface!=Ground && surface!=Foliage && live<MaxLiveParticles)
+        if(surface==Masonry && live<MaxLiveParticles)
         {
-            int count=surface==Masonry?9:5;
+            int count=4;
             count=Mathf.RoundToInt(count*Mathf.Clamp(scale,.6f,1.6f));
             for(int i=0;i<count && live<MaxLiveParticles;i++)
             {
                 Vector3 d=(n*.75f+Random.insideUnitSphere).normalized;
                 if(d.y<0f) d.y*=.4f;
-                EmitSpark(point+n*.03f,d*(2.4f+Random.value*6.0f),.014f+Random.value*.022f,
-                    .10f+Random.value*.22f,new Color(1f,.72f,.34f,1f));
+                EmitSpark(point+n*.03f,d*(1.6f+Random.value*3.4f),.009f+Random.value*.013f,
+                    .06f+Random.value*.10f,new Color(1f,.72f,.34f,1f));
             }
         }
         if(live<MaxLiveParticles)
@@ -548,7 +555,7 @@ public sealed class Fx
             {
                 Vector3 d=n*.6f+Random.insideUnitSphere*.7f+Vector3.up*.22f;
                 EmitPuff(point+n*.05f,d*(.7f+Random.value*1.2f),.08f+Random.value*.10f,
-                    .45f+Random.value*.45f,dust);
+                    .24f+Random.value*.23f,dust);
             }
         }
         if(surface!=Foliage)

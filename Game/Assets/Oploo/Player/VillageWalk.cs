@@ -233,6 +233,12 @@ public partial class VillageWalk : MonoBehaviour
             view.transform.position=new(2.4f,1.66f,-37);
             view.transform.LookAt(new Vector3(8.7f,3.04f,-30.8f));
             passed &= Capture("HouseVergeDusk.png");
+            view.transform.position=new(4.4f,1.66f,-36.6f);
+            view.transform.LookAt(new Vector3(6,.52f,-33.95f));
+            passed &= Capture("HouseKerbDusk.png");
+            view.transform.position=new(29.1f,1.56f,-19.2f);
+            view.transform.LookAt(new Vector3(38,.74f,-18.48f));
+            passed &= Capture("GardenRain.png");
         }
         LateUpdate();
         yield return null;
@@ -254,6 +260,13 @@ public partial class VillageWalk : MonoBehaviour
             overlay?.CaptureCamera(null);
             map.CaptureCamera(null);
         }
+        view.targetTexture = null;
+        return SaveCapture(filename,target);
+    }
+
+    static bool SaveCapture(string filename,RenderTexture target)
+    {
+        int width=target.width,height=target.height;
         var previous = RenderTexture.active;
         RenderTexture.active = target;
         var frame = new Texture2D(width,height,TextureFormat.RGB24,false);
@@ -261,7 +274,6 @@ public partial class VillageWalk : MonoBehaviour
         frame.Apply();
         bool visible = System.Array.Exists(frame.GetPixels32(),pixel=>pixel.r>80);
         RenderTexture.active = previous;
-        view.targetTexture = null;
         RenderTexture.ReleaseTemporary(target);
         // A test launched at the repository root should not dirty the source tree.
         if(System.IO.Directory.Exists("Game/Assets/Oploo"))
@@ -281,7 +293,6 @@ public partial class VillageWalk : MonoBehaviour
     void SetLight(bool evening)
     {
         sunset=evening;
-        finish.Set(evening);
         aftermath.Show(evening);
         nightProgress=evening?1:0;
         ApplyLight(nightProgress);
@@ -299,19 +310,20 @@ public partial class VillageWalk : MonoBehaviour
 
     void ApplyLight(float dusk)
     {
+        finish.Set(dusk);
         aftermath.Dusk=dusk;
         grade?.Apply(dusk);
-        RenderSettings.fogStartDistance=Mathf.Lerp(100,4,dusk);
-        RenderSettings.fogEndDistance=Mathf.Lerp(270,94,dusk);
+        RenderSettings.fogStartDistance=Mathf.Lerp(78,9,dusk);
+        RenderSettings.fogEndDistance=Mathf.Lerp(250,108,dusk);
         foreach(var lamp in lamps) lamp.intensity=2.9f*dusk;
         sun.transform.rotation=Quaternion.Euler(Mathf.Lerp(52,8,dusk),-40,0);
-        sun.color=Color.Lerp(new(1,.93f,.82f),new(1,.55f,.29f),dusk);
-        sun.intensity=Mathf.Lerp(2.15f,1.3f,dusk);
+        sun.color=Color.Lerp(new(1,.93f,.82f),new(1,.63f,.41f),dusk);
+        sun.intensity=Mathf.Lerp(2.02f,1.12f,dusk);
         Shader.SetGlobalFloat("_OplooDusk",dusk);
         RenderSettings.fogColor=view.backgroundColor=Color.Lerp(new(.78f,.86f,.94f),new(.26f,.33f,.44f),dusk);
-        RenderSettings.ambientSkyColor=Color.Lerp(new(.60f,.66f,.78f),new(.50f,.60f,.78f),dusk);
-        RenderSettings.ambientEquatorColor=Color.Lerp(new(.60f,.58f,.54f),new(.44f,.49f,.60f),dusk);
-        RenderSettings.ambientGroundColor=Color.Lerp(new(.46f,.39f,.32f),new(.22f,.21f,.21f),dusk);
+        RenderSettings.ambientSkyColor=Color.Lerp(new(.65f,.71f,.81f),new(.53f,.62f,.76f),dusk);
+        RenderSettings.ambientEquatorColor=Color.Lerp(new(.65f,.63f,.60f),new(.51f,.55f,.63f),dusk);
+        RenderSettings.ambientGroundColor=Color.Lerp(new(.51f,.46f,.39f),new(.34f,.32f,.31f),dusk);
     }
 
     void Update()

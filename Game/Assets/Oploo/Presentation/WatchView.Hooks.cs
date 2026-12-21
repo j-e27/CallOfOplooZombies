@@ -6,15 +6,12 @@ using UnityEngine;
 // in WatchView.Fx.cs); OnShot / OnReloadEvent remain the SoundBank event points.
 public sealed partial class WatchView
 {
-    // World position of the active gun's muzzle (updated every frame in DrawHooks).
+    // World position of the active gun's muzzle (updated after recoil and aim).
     public Vector3 MuzzleWorld {get;private set;}
     float lastMelee,lastHit;
 
-    void DrawHooks(NightWatch state)
+    bool DrawHooks(NightWatch state)
     {
-        int selected=System.Array.IndexOf(NightWatch.Catalogue,state.Current);
-        if(selected<0) selected=0;
-        MuzzleWorld=blaster.TransformPoint(MuzzleLocal(state,selected));
         FxBegin(state);
         bool fired=state.Shots>shots;
         bool killed=state.Cleared>cleared;
@@ -24,8 +21,6 @@ public sealed partial class WatchView
         bool reloadDone=lastReload>.34f && state.Reload<=.34f;
         if(fired)
         {
-            bool lastShot=state.Ammo<=1 && state.Reserve>0;
-            FxShot(MuzzleWorld,lastShot);
             OnShot(killed);
         }
         if(hit || killed) FxHit(false,killed);
@@ -35,6 +30,7 @@ public sealed partial class WatchView
         if(state.MeleeTime>0 && lastMelee<=0) FxMeleeHit();
         lastMelee=state.MeleeTime;
         lastHit=state.Hit;
+        return fired;
 
     }
 

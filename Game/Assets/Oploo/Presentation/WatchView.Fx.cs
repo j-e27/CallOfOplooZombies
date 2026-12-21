@@ -63,7 +63,7 @@ public sealed partial class WatchView
         var dir=cam!=null?cam.transform.forward:actor.forward;
         var shot=fxState.FireShot();
         float scale=FxMuzzleScale[Mathf.Clamp(selected,0,FxMuzzleScale.Length-1)];
-        fx.Muzzle(muzzleWorld,dir,scale,lastShot);
+        fx.Muzzle(muzzleWorld,dir,scale,lastShot,blaster);
         Eject(selected);
 
         float width=shot.Pellets>1?.03f:selected==11?.04f:.02f;

@@ -73,6 +73,8 @@ Add `-oplooCombatPerf` to the survival test to check boot contact over 64 poses 
 
 The same flag runs two offscreen 1440p samples of 360 frames each after 60 warm-up frames. The garden sample animates 24 active villagers in fixed positions using the normal outfit mix, without pathfinding or damage. The stationary House sample starts on round 20 and includes the HUD, enemies and one simulation tick per frame. Neither sample includes screen presentation. Footsteps follow distance travelled, and the nearest active villager emits positional groans. Listen for changes in direction while turning between the two doors in House.
 
+With `-oplooCombatPerf`, the five-round Survival script also renders every tick of its first wave at 1920 × 1080 offscreen. The `Wave 1080p` line reports the 99th percentile, longest frame and count above 16.67 ms. The timer includes the frame boundary and excludes PNG encoding. Check `WaveShot1.png` through `WaveShot3.png` for muzzle alignment and enemy visibility. Compare `HouseImpactBefore.png` with `HouseImpact.png` for the masonry hit. Smoke adds `HouseKerbDusk.png` and `GardenRain.png` for the weather pass.
+
 The optional benchmark takes the player through House and the garden, along Grotestraat and past the community hall to the church. It uses an uncapped 2560 × 1440 offscreen camera in the Windows player. It excludes screen presentation, HUD, multiplayer and enemies. The default player limit is 144 FPS. Players can change this in Settings → Display.
 
 ```powershell

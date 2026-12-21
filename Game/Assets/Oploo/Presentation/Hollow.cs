@@ -30,7 +30,9 @@ internal sealed class Hollow
     public readonly Transform body;
     readonly Transform spine,head,jaw;
     readonly Transform[] thigh=new Transform[2],shin=new Transform[2],arm=new Transform[2],fore=new Transform[2];
-    readonly SkinnedMeshRenderer skin;
+    readonly SkinnedMeshRenderer[] outfits=new SkinnedMeshRenderer[3];
+    readonly Transform[] joints;
+    SkinnedMeshRenderer skin;
     readonly Wardrobe clothes;
     readonly HollowAnim anim;
     int slot=-1,lastStep;
@@ -174,17 +176,34 @@ internal sealed class Hollow
             }
         }
         if(m!=null) wardrobe.meshes[style]=m.FinishMesh("Hollow",bind.ToArray());
-        skin=body.gameObject.AddComponent<SkinnedMeshRenderer>();
-        skin.sharedMesh=wardrobe.meshes[style];
+        joints=bones.ToArray();
         if(style==0 && wardrobe.meshes[1]==null)
         {
             // Bake the other two outfits once with identical bone order.
             for(int k=1;k<3;k++) Object.Destroy(new Hollow(parent,wardrobe,k).body.gameObject);
         }
-        skin.rootBone=body;
-        skin.bones=bones.ToArray();
-        skin.localBounds=new Bounds(Vector3.up*.92f,new Vector3(2,2.2f,2.6f));
         anim=new HollowAnim(body,spine,head,jaw,thigh,shin,arm,fore,ankles,wrists);
+    }
+
+    // Pooled actors change slots as villagers fall. Keep each vertex buffer
+    // paired with its mesh, even across multiple draws in a single frame.
+    void Dress(int look)
+    {
+        if(skin!=null && skin==outfits[look]) return;
+        if(skin!=null) skin.enabled=false;
+        skin=outfits[look];
+        if(skin==null)
+        {
+            var garment=new GameObject("Outfit "+look);
+            garment.transform.SetParent(body,false);
+            skin=outfits[look]=garment.AddComponent<SkinnedMeshRenderer>();
+            skin.sharedMesh=clothes.meshes[look];
+            skin.sharedMaterials=clothes.sets[look];
+            skin.rootBone=body;
+            skin.bones=joints;
+            skin.localBounds=new Bounds(Vector3.up*.92f,new Vector3(2,2.2f,2.6f));
+        }
+        skin.enabled=true;
     }
 
     static void Coat(WeatheredMesh m,int style,float sw,float belly)
@@ -255,9 +274,7 @@ internal sealed class Hollow
         if(slot!=e.slot)
         {
             slot=e.slot;
-            int look=slot%3;
-            skin.sharedMesh=clothes.meshes[look];
-            skin.sharedMaterials=clothes.sets[look];
+            Dress(slot%3);
             float width=.93f+.05f*(slot%4);
             float height=.975f+.017f*(slot%3)+.012f*(slot%5==4?1:0);
             body.localScale=new Vector3(width,height,width*.6f+.4f);

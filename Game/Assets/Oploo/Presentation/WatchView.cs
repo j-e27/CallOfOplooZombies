@@ -192,7 +192,7 @@ public sealed partial class WatchView
 
     public void Draw(NightWatch state,float aim=0)
     {
-        DrawHooks(state);
+        bool fired=DrawHooks(state);
         root.gameObject.SetActive(true);
         for(int i=0;i<signals.Count;i++)
         {
@@ -245,6 +245,8 @@ public sealed partial class WatchView
         }
         PoseViewModel(state,aim,kick,dip,bob,resting,Time.deltaTime);
 
+        MuzzleWorld=flash.transform.position;
+        if(fired) FxShot(MuzzleWorld,state.Ammo<=1 && state.Reserve>0);
         DrawFlames(Time.time);
     }
 }
