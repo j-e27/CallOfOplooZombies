@@ -556,6 +556,14 @@ public sealed partial class NightWatch
         ReloadShock=Mathf.Max(0,ReloadShock-dt);
         if(!Down) TickRecovery(dt,player);
         TickHazards(dt,player);
+        // Walking up to the drain cabinet before mill power is on explains why it is dead.
+        if(Drained || Powered) pumpNoticed=false;
+        else if(!pumpNoticed && Vector3.Distance(player,Pump)<2.35f)
+        {
+            pumpNoticed=true;
+            Notify("Drain pump needs mill power");
+        }
+        else if(pumpNoticed && Vector3.Distance(player,Pump)>3.2f) pumpNoticed=false;
         if(Finished) return;
         if(player.y<.3f || !(MillOpen && player.z< -40 || ChurchOpen && player.z>20)) player.y=.08f;
         Hurt=Mathf.Max(0,Hurt-dt);

@@ -146,8 +146,8 @@ public sealed partial class WatchView
             var col=post.gameObject.AddComponent<BoxCollider>();
             col.center=new(0,1,0);col.size=new(1.2f,2,.14f);
         }
-        Notice(new(6.6f,0,-26),90,true);
-        Notice(new(-12,0,-49),163,false);
+        // Evacuation notice sits west of the abandoned car so it stays visible at the entrance.
+        Notice(new(-16.5f,0,-49),163,false);
         Notice(new(55.2f,0,44),-92,true);
         Notice(new(5.1f,0,8),70,false);
 

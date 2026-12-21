@@ -103,7 +103,6 @@ public sealed partial class WatchView
         Type("KERMIS   OPLOO",0,2.74f,-2.72f,.063f);
         Row(-4.9f,2.33f,-2.62f,50);
         Part(navy,0,1.46f,2.36f,4,1.8f,.05f);
-        Type("KERMIS  OPLOO",0,1.81f,2.29f,.062f);
         Block(3.35f,.51f,.7f,1.64f,1.02f,.88f);
         Part(wood,0,.55f,1.7f,4,1.1f,.68f);
         Block(0,.55f,1.7f,4,1.1f,.68f);
@@ -148,7 +147,7 @@ public sealed partial class WatchView
             for(int i=-12;i<=12;i++) Part(bulbs,s*4.19f,3.1f,i*.2f,.06f,.09f,.09f);
             Row(-4,3.33f+s*.32f,-2.79f,41);
         }
-        Type("AUTOSCOOTER",0,3.33f,-2.77f,.078f);
+        Type("BOTSAUTO'S",0,3.33f,-2.77f,.078f);
         // Ribbed ceiling, racing stripes and a chequered backboard.
         for(int j=-4;j<=4;j++)
         {
@@ -190,12 +189,12 @@ public sealed partial class WatchView
         // The west stalls follow the curve around the mill. Leave the stair foot
         // between the autoscooter and the claw machines clear for both routes.
         var stalls=new (string title,float x,float z,float yaw)[]{
-            ("LIJNTREK",-45.6f,-49.9f,-20),
-            ("GEBAK",-51.1f,-54.1f,-64),
+            ("TOUWTREKKEN",-45.6f,-49.9f,-20),
+            ("OLIEBOLLEN",-51.1f,-54.1f,-64),
             ("SCHIETTENT",-52.2f,-58.1f,-80),
             ("GRIJPKRANEN",-42.35f,-66.8f,210),
             ("SNOEP",-48.8f,-51.15f,-42),
-            ("VISKRAAM",-34.6f,-64.7f,53)
+            ("VISKRAAM",-14.8f,-43.6f,-95),
         };
         for(int i=0;i<stalls.Length;i++)
         {

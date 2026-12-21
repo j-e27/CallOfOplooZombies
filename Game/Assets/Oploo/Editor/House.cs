@@ -320,25 +320,10 @@ public static partial class OplooBuild
                 LeafCard(flower,centre,q2*Vector3.right*.095f,q2*Vector3.up*.095f,3,(dir+Vector3.forward*.4f+up*.45f).normalized);
             }
         }
-        for(int i=0;i<3;i++)
-        {
-            float x=31+i*1.95f;
-            Yard("Timber",x,.31f,-24.6f,1.5f,.5f,3);
-            Trim("Soil",x,.58f,-24.6f,1.35f,.05f,2.82f);
-            for(int j=0;j<5;j++)
-            {
-                var centre=new Vector3(x,.73f,-25.65f+j*.52f);
-                Crown(centre,.3f,"Leaf");
-                CrownCards("OplooFoliageGrass",centre,.34f,i*41+j*17+3,2,2);
-                if((i+j)%2==0)
-                {
-                    string flower=(i+j)%3==0?"OplooFlowersAmber":"OplooFlowersIvory";
-                    var q=Quaternion.Euler(-8f,i*37f+j*61f,0);
-                    var bloom=centre+up*.2f+Vector3.right*.09f;
-                    LeafCard(flower,bloom,q*Vector3.right*.1f,q*Vector3.up*.1f,3,(Vector3.back+up*.4f).normalized);
-                }
-            }
-        }
+        // Low shrubs and leaf cards where the three raised beds used to sit.
+        foreach(var bush in new[]{new Vector4(30.9f,-25.4f,.95f,21),new Vector4(32.6f,-25.9f,.72f,22),
+            new Vector4(34.2f,-25.2f,1.05f,23),new Vector4(35.6f,-24.2f,.84f,24),new Vector4(32.3f,-23.6f,.66f,25)})
+            Plant(new Vector3(bush.x,.06f,bush.y),bush.z,(int)bush.w,garden,true);
         HouseDressing();
     }
 

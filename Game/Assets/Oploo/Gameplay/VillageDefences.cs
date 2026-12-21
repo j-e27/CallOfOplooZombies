@@ -39,6 +39,7 @@ public sealed partial class NightWatch
     public const string MealName="Kip Saté Speciaal";
     public const int MealPrice=1000;
     public bool Drained,HatchOpen,MealPerk;
+    bool pumpNoticed;
     public float BellTime,BellCooldown;
     float shock;
     int repairRound,paid;
@@ -46,6 +47,7 @@ public sealed partial class NightWatch
     void ResetDefences()
     {
         Drained=HatchOpen=MealPerk=Tombstone=RespawnPending=false;
+        pumpNoticed=false;
         RecoveryTime=0;
         shock=BellTime=BellCooldown=0;
         repairRound=paid=0;
@@ -88,7 +90,12 @@ public sealed partial class NightWatch
     public bool ActivateDefence(int id)
     {
         if(id==5) return BuyTombstone();
-        if(id==0 && Powered && !Drained) Drained=true;
+        if(id==0)
+        {
+            if(!Powered) return Notify("Drain pump needs mill power");
+            if(Drained) return false;
+            Drained=true;
+        }
         else if(id==1 && ChurchOpen && BellCooldown<=0)
         {
             BellTime=8;
@@ -207,8 +214,9 @@ public sealed partial class NightWatch
         preview(new(-18,.08f,-64.5f),107,"KermisTent");
         preview(new(-11.38f,.08f,-66.55f),107,"KermisBar");
         preview(new(-9.85f,.08f,-67),17,"KermisExit");
-        preview(new(4,.08f,-23),-79,"Evacuation");
-        preview(new(3,.08f,-26),90,"Vermist");
+        preview(new(-18,.08f,-44.2f),-163,"Evacuation");
+        preview(new(-5,.08f,-45),-85,"Viskraam");
+        preview(new(59.2f,.08f,44.6f),-100,"Vermist");
         preview(new(-46,.08f,-65),-139,"KermisCars");
         preview(new(-48,.08f,-60),-26,"KermisStalls");
         preview(new(-46,.08f,-62),-102,"KermisCarousel");
