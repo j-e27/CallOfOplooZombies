@@ -256,7 +256,13 @@ public static partial class OplooBuild
     {
         EnsureReadableWeapons();
         string output=System.Environment.GetEnvironmentVariable("OPLOO_BUILD_DIR") ?? "../Build/Windows";
-        var report=BuildPipeline.BuildPlayer(new[]{ScenePath},Path.Combine(output,"Call of Oploo Zombies.exe"),BuildTarget.StandaloneWindows64,BuildOptions.None);
-        if(report.summary.result!=BuildResult.Succeeded) throw new Exception("Build failed");
+        bool timing=PlayerSettings.enableFrameTimingStats;
+        try
+        {
+            if(Environment.GetEnvironmentVariable("OPLOO_TIMING")=="1") PlayerSettings.enableFrameTimingStats=true;
+            var report=BuildPipeline.BuildPlayer(new[]{ScenePath},Path.Combine(output,"Call of Oploo Zombies.exe"),BuildTarget.StandaloneWindows64,BuildOptions.None);
+            if(report.summary.result!=BuildResult.Succeeded) throw new Exception("Build failed");
+        }
+        finally { PlayerSettings.enableFrameTimingStats=timing; }
     }
 }

@@ -120,8 +120,10 @@ internal sealed partial class HouseVerge
         group.transform.SetParent(root,false);
         var dense=near.Attach(group.transform,"Near sprays",material);
         var sparse=far.Attach(group.transform,"Distant sprays",material);
-        group.SetLODs(new[]{new LOD(.18f,new Renderer[]{dense}),new LOD(.008f,new Renderer[]{sparse})});
+        // Long hedges otherwise stay at maximum detail across the entire district.
+        group.SetLODs(new[]{new LOD(.28f,new Renderer[]{dense}),new LOD(.052f,new Renderer[]{sparse})});
         group.RecalculateBounds();
+        group.size=Mathf.Min(group.size,9f);
     }
 
     void Spray(Batch cards,Vector3 centre,Vector3 n,float radius)

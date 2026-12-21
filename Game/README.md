@@ -90,6 +90,18 @@ Select-String 'OPLOO' benchmark.log
 
 Each of three 90-second runs follows a five-second warmup. The test verifies render counts, scale, changed pixels and route accuracy. The 1% low is the reciprocal of the mean duration of the slowest 1% of frames. Add `-oplooQuick` for one ten-second accelerated route check. Use the full test when comparing performance.
 
+### Presented horde profile
+
+Set `$env:OPLOO_TIMING='1'` for the Windows build above, then remove that environment variable. The build method temporarily enables Unity frame timing statistics and restores the original editor setting. Run this test in a visible window, with other players closed.
+
+```powershell
+& ".\Build\Windows\Call of Oploo Zombies.exe" -screen-fullscreen 0 -screen-width 1920 -screen-height 1080 -oplooHorde -logFile "$PWD\Build\Horde.log"
+```
+
+The test starts a round-20 encounter in the garden, stages 24 active villagers and keeps player and enemy health replenished. It runs the simulation at 60 ticks per second with firing, attacks, navigation, reloads and the HUD. The normal display camera targets 144 FPS with VSync off. After three seconds of warmup, it samples 20 seconds. A passing run needs 24 enemies throughout, 1920 × 1080 camera renders, presentation timestamps, timing and drawing counters, an average of at least 60 FPS and a 99th percentile at or below 16.67 ms. Hidden windows can skip rendering. A hidden run with zero camera renders is invalid.
+
+The log reports mean main thread and GPU times, mean draw calls and the peak Unity allocation sampled every 60 frames. These are separate from total frame duration, process working set and VRAM. Check `overBudget` and the slowest frame even when the run passes. Rebuild normally afterward to refresh the single player without the timing instrumentation.
+
 ## Project history
 
 These documents record earlier decisions and test results. Their gameplay values and task lists describe the project at the time of writing.

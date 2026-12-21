@@ -40,6 +40,9 @@ internal sealed partial class HouseVerge
                 sparse.Card(point+up*.34f,along*.37f,up*.36f,up);
                 Spray(sparse,point+up*.34f,up,.34f);
             }
+            Leaves("Front gardens",hedge,sparse,Surface("OplooFoliageHedge"));
+            hedge=new Batch();
+            sparse=new Batch();
         }
         var a=new Vector3(17,0,-41.51f);
         var b=new Vector3(81,0,-34.85f);
@@ -68,7 +71,6 @@ internal sealed partial class HouseVerge
         var grass=new Material(Surface("OplooFoliageGrass"));
         grass.SetColor("_BaseColor",new Color(.44f,.49f,.41f));
         weeds.Attach(root,"Grass at paving",grass);
-        Leaves("Front gardens",hedge,sparse,Surface("OplooFoliageHedge"));
         foreach(var p in new[]{new Vector3(27,0,-43.7f),new Vector3(42,0,-42.2f),
             new Vector3(62,0,-40),new Vector3(50,0,-26),new Vector3(-39,0,-28)})
             Tree(p,canopy);

@@ -38,7 +38,12 @@ public partial class VillageWalk : MonoBehaviour
         QualitySettings.vSyncCount = 0;
         Application.targetFrameRate = 144;
         LoadOptions();
-        if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-oplooSquadTest") >= 0)
+        if(System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-oplooHorde")>=0)
+        {
+            enabled=false;
+            StartCoroutine(HordeProfile());
+        }
+        else if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-oplooSquadTest") >= 0)
         {
             enabled=false;
             StartCoroutine(SquadTest());
