@@ -55,6 +55,8 @@ python tools/audit_cadence.py
 | `-oplooSurvivalTest` | Look for `Survival passed=True`. Inspect `Nightfall.png`, `Singleplayer.png`, `MenuCompact.png`, `MenuWide.png`, `RoundStart.png`, `LiveWater.png` and `Stats.png`. |
 | [Cadence model](../tools/audit_cadence.py) | Compare automatic fire rates at 30, 45, 60 and 144 FPS. This is a separate model of the firing loop. |
 
+The graphics Survival test also saves `Pistol*.png` for the Classic at 4:3, 16:9 and 21:9. Inspect hip, aim, sprint, fire, partial and empty reloads, insertion and release. Look for `Pistol views passed=True` and the individual Classic sight, slide and magazine measurements in the log.
+
 ### Two-player LAN test
 
 Start the player with `-batchmode -oplooSquadTest 0 2 -oplooSquadCapture` and its own `-logFile`. When the host log prints **Host invite**, start a second instance with `-batchmode -oplooSquadTest 1 2 ROOM_CODE -oplooSquadCapture` and a different log file. Replace `ROOM_CODE` with the full invitation. Keep the code private.

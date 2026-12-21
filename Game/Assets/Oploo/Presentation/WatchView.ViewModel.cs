@@ -170,6 +170,8 @@ public sealed partial class WatchView
         Vector3 runPos=new Vector3(-.02f,-.10f,-.03f)*run;
         Vector3 runRot=new Vector3(27f,-21f,24f)*run;
 
+        if(selected==0) runPos.y+=.045f*run;
+
         // Breathing idle + stride bob.
         breath+=dt*1.55f;
         float calm=1f-.85f*eased;
@@ -195,7 +197,8 @@ public sealed partial class WatchView
             +springRot+lagRot+switchRot+reloadRot+runRot;
         blaster.localPosition=units*.36f;
         blaster.localRotation=Quaternion.Euler(turn);
-        DrawViewmodel(aim,phase,bob,kick,reloadDip);
+        if(selected==0) PoseClassicHands(state,kick);
+        else DrawViewmodel(aim,phase,bob,kick,reloadDip);
 
         // Muzzle flash v1: HDR additive quads + light pulse on a short timer.
         flashTimer=Mathf.Max(0f,flashTimer-dt);

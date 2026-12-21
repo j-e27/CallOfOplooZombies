@@ -656,6 +656,7 @@ public partial class VillageWalk
                 watchView.Draw(showcase);
                 watchView.SettlePreview();
                 watchView.Draw(showcase);
+                if(gun.Key=="op12") custom &= PistolViews(showcase,start);
                 if(gun.Key=="brak" || gun.Key=="msmc")
                 {
                     custom &= Capture(gun.Key+".png",1600,900);
