@@ -78,6 +78,7 @@ public sealed partial class WatchView
             lookProbeMesh=lookProbe!=null?lookProbe.sharedMesh:null;
         }
         BuildWreckLook(detail.transform);
+        BuildHouseWindows();
         DressStreets();
         BuildStreamLook(detail.transform);
         BuildSandbagLook();

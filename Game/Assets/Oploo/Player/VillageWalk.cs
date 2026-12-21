@@ -190,6 +190,7 @@ public partial class VillageWalk : MonoBehaviour
             passed &= !map.Visible;
             Shot("Hall",new(16,2.1f,160),new(1,4.1f,163));
             Shot("House",new(-3,2.45f,-21.2f),new(9,4.2f,-21.2f));
+            Shot("HouseWindows",new(6.7f,1.72f,-19.8f),new(8.35f,1.9f,-21.66f));
             Shot("Side",new(7,2,-37),new(20,3,-26));
             Shot("Garage",new(50,2,-36),new(41,2,-25));
             Shot("ChurchSide",new(21,2.2f,159),new(35,10,148));
