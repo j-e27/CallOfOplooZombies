@@ -28,7 +28,10 @@ public partial class VillageWalk
         aimProgress=Mathf.MoveTowards(aimProgress,held?1:0,dt/(watch?.AimTime??.15f));
         float ads=Mathf.SmoothStep(0f,1f,aimProgress);
         float kick=3.2f*Mathf.SmoothStep(0f,1f,sprintBlend)*(1f-ads);
-        view.fieldOfView=Mathf.Lerp(normalFov+kick,normalFov*.68f,ads);
+        float zoom=normalFov*.68f;
+        if(watch?.Current?.Class==NightWatch.WeaponClass.Sniper)
+            zoom=2*Mathf.Rad2Deg*Mathf.Atan(Mathf.Tan(normalFov*Mathf.Deg2Rad*.5f)/4);
+        view.fieldOfView=Mathf.Lerp(normalFov+kick,zoom,ads);
     }
     const float TickTime=1f/60;
 
@@ -329,6 +332,7 @@ public partial class VillageWalk
         }
         else
         {
+            if(watch.Scoped(AimBlend)) overlay.Scope(w,h);
             if(party.playing) SquadHud(w,h);
             float now=Time.unscaledTime;
             bool intermission=watch.State==NightWatch.Phase.Break;
@@ -384,7 +388,7 @@ public partial class VillageWalk
             overlay.HudAmmo(right,h-158,watch.Ammo,watch.Reserve,watch.Ammo<=2);
             string kit=watch.Cooking?$"FRAG   {watch.frag.fuse:0.0}s":$"{watch.FireMode}    FRAG {watch.Frags}    LURE {watch.Lures}";
             Caption(right-222,h-66,254,26,kit,18,watch.Cooking?Gold:Mist,true);
-            overlay.FeedStack(right,h-350,watch);
+            overlay.FeedStack(right,h-320,watch);
             if(watch.Reload>0)
             {
                 Fill(right-54,h-72,108,3,Ink);
@@ -416,7 +420,7 @@ public partial class VillageWalk
             bool showKill=killAge>=0f && killAge<.40f;
             bool showHit=hitAge>=0f && hitAge<.22f;
             float flash=showKill?Mathf.Clamp01(1-killAge/.28f):showHit?Mathf.Clamp01(1-hitAge/.16f)*.6f:0f;
-            if(watch.MeleeTime<=0f)
+            if(watch.MeleeTime<=0f && !watch.Scoped(AimBlend))
                 overlay.Reticle(x0,y0,gun,AimBlend,Mathf.Tan((party.playing && !party.host?watch.sharedCone:watch.CurrentSpread)*Mathf.Deg2Rad)*h*.5f/Mathf.Tan(view.fieldOfView*Mathf.Deg2Rad*.5f),Mathf.Lerp(.86f,.5f,AimBlend),flash);
             if(showKill) overlay.Hitmarker(x0,y0,killAge,killHead,true);
             else if(showHit) overlay.Hitmarker(x0,y0,hitAge,hitHead,false);
@@ -655,12 +659,32 @@ public partial class VillageWalk
                 watchView.Draw(showcase);
                 watchView.SettlePreview();
                 watchView.Draw(showcase);
-                if(gun.Key=="op12") custom &= PistolViews(showcase,start);
+                // Let D3D12 submit the previous views before queuing more captures.
+                yield return null;
+                if(gun.Key=="op12") yield return PistolViews(showcase,start,result=>custom &= result);
                 else
                 {
                     custom &= Capture(gun.Key+".png",1600,900);
                     watchView.Draw(showcase,1);
-                    custom &= Capture(gun.Key+"Aim.png",1600,900);
+                    if(gun.Class==NightWatch.WeaponClass.Sniper)
+                    {
+                        var live=watch;
+                        watch=showcase;
+                        AimView(true,1);
+                        menuPreview=true;
+                        custom &= watch.Scoped(AimBlend) && view.fieldOfView<normalFov*.4f;
+                        custom &= Capture(gun.Key+"Aim.png",1600,900);
+                        custom &= Capture("ScopeCompact.png",1024,768);
+                        custom &= Capture("ScopeWide.png",2520,1080);
+                        AimView(false,1);
+                        showcase.PreviewAwards();
+                        watchView.Draw(showcase);
+                        custom &= Capture("PointsStack.png",1600,900);
+                        menuPreview=false;
+                        overlay.Begin(false);
+                        watch=live;
+                    }
+                    else custom &= Capture(gun.Key+"Aim.png",1600,900);
                 }
                 showcase.SimulateReload();
                 custom &= showcase.Reload>0;

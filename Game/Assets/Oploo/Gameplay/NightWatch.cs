@@ -88,6 +88,17 @@ public sealed partial class NightWatch
     public int Award=>awards.Count>0?awards[awards.Count-1].Award:0;
     public float AwardTime=>awards.Count>0?awards[awards.Count-1].Time:0f;
     public string KillLabel=>awards.Count>0?awards[awards.Count-1].Label:"";
+    void AgeAwards(float dt)
+    {
+        for(int i=awards.Count-1;i>=0;i--)
+        {
+            var note=awards[i];
+            float left=note.Time-dt;
+            if(left<=0){awards.RemoveAt(i);continue;}
+            awards[i]=new AwardNote(note.Award,note.Label,left);
+        }
+    }
+
     void NoteAward(int award,string label)
     {
         if(awards.Count>=AwardCap) awards.RemoveAt(0);
@@ -343,8 +354,7 @@ public sealed partial class NightWatch
         }
 
         if(Double>0) award*=2;
-        Earn(award);
-        NoteAward(award,label);
+        Earn(award,label);
     }
 
     internal bool VerifyTally(Vector3 player)
@@ -389,6 +399,15 @@ public sealed partial class NightWatch
 
     // The right-HUD feed keeps every hit/kill note still inside its lifetime, so a
     // shotgun spread or a burst of kills stacks rows instead of overwriting one.
+    internal void PreviewAwards()
+    {
+        foreach(int value in new[]{10,10,10,60,100,10,400})
+        {
+            AgeAwards(.045f);
+            Earn(value,"PREVIEW");
+        }
+    }
+
     internal bool VerifyFeed(Vector3 player)
     {
         player.y=.08f;
@@ -512,13 +531,7 @@ public sealed partial class NightWatch
         TickEquipment(dt);
         if(Finished || RespawnPending) return;
         Hit=Mathf.Max(0,Hit-dt);
-        for(int i=awards.Count-1;i>=0;i--)
-        {
-            var note=awards[i];
-            float left=note.Time-dt;
-            if(left<=0){awards.RemoveAt(i);continue;}
-            awards[i]=new AwardNote(note.Award,note.Label,left);
-        }
+        AgeAwards(dt);
         for(int i=fallen.Count-1;i>=0;i--)
         {
             fallen[i].fall+=dt;

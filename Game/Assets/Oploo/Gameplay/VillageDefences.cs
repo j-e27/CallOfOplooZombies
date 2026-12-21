@@ -61,7 +61,7 @@ public sealed partial class NightWatch
         if(repairRound!=Round){repairRound=Round;paid=0;}
         if(paid>=RepairLimit) return Notify("Board fitted / round payout limit",true);
         paid++;
-        Earn(10);
+        Earn(10,"REPAIR");
         return Notify("Board fitted   +10",true);
     }
     public int RepairTarget(Vector3 p,Vector3 facing)
@@ -215,10 +215,12 @@ public sealed partial class NightWatch
         preview(new(-38,.08f,-54),61,"KermisWhirl");
         preview(new(71,.08f,51),64,"Tombstone");
         preview(new(-15,.08f,-56),-106,"LiveWater");
+        preview(new(-18,.08f,-60),-18,"DrainPump");
         preview(new(-1.8f,.08f,-51.8f),180,"KomThai");
         ok &= !HousePaths.WalkerClear(new(-20,.08f,-66)) && !HousePaths.WalkerClear(new(-1,.08f,-61));
         ok &= ActivateDefence(0) && ActivateDefence(2);
         view.SyncDistrict(this);
+        preview(new(-19,.08f,-54),180,"DrainIsolated");
         preview(new(-25,26,-60),0,"KermisPlan");
         ok &= HousePaths.WalkerClear(new(-20,.08f,-66)) && HousePaths.WalkerClear(new(-1,.08f,-61));
         Points=MealPrice-1;
@@ -272,7 +274,7 @@ public sealed partial class NightWatch
             elapsed+=1;
             ok &= Mend(i);
         }
-        ok &= Points==RepairLimit*10;
+        ok &= Points==RepairLimit*10 && Award==10 && KillLabel=="REPAIR" && Awards.Count==Mathf.Min(RepairLimit,AwardCap);
         pickups.Add(new Pickup{kind=Prize.Carpenter,point=pool});
         TickRewards(.01f,pool);
         ok &= System.Array.TrueForAll(fitted,n=>n==3);

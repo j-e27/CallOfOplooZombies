@@ -17,9 +17,60 @@ internal sealed class NightOverlay
     readonly Texture2D scratch,stain,skull;
     int cards,lines;
     const float FeedTime=NightWatch.AwardLife;
-    const int FeedRows=4;
-    const float FeedRowStep=54;
+    const int FeedRows=5;
+    const float FeedRowStep=34;
     static string Scored(int value)=>value.ToString("N0",CultureInfo.InvariantCulture);
+
+    // Transparent centre shows the same camera and recoil used by the shot.
+    readonly Texture2D lens=ScopeLens();
+    static Texture2D ScopeLens()
+    {
+        const int n=512;
+        var lens=new Texture2D(n,n,TextureFormat.RGBA32,false){wrapMode=TextureWrapMode.Clamp};
+        var pixels=new Color32[n*n];
+        for(int y=0;y<n;y++)
+        for(int x=0;x<n;x++)
+        {
+            float dx=(2*x+1f)/n-1,dy=(2*y+1f)/n-1;
+            float r=Mathf.Sqrt(dx*dx+dy*dy);
+            pixels[y*n+x]=r>.96f?Color.black:r>.95f?new Color(.14f,.15f,.15f):
+                r>.92f?new Color(.025f,.03f,.035f):new Color(0,0,0,.68f*Mathf.Pow(r/.92f,12));
+        }
+        lens.SetPixels32(pixels);
+        lens.Apply(false,true);
+        return lens;
+    }
+
+    public void Scope(float w,float h)
+    {
+        float x=w*.5f,y=h*.5f,d=Mathf.Min(w,h),r=d*.46f;
+        Stamp(lens,x-d*.5f,y-d*.5f,d,d,0,Color.white);
+        if(w>d)
+        {
+            Panel(0,0,x-d*.5f+1,h,Color.black);
+            Panel(x+d*.5f-1,0,x-d*.5f+1,h,Color.black);
+        }
+        if(h>d)
+        {
+            Panel(0,0,w,y-d*.5f+1,Color.black);
+            Panel(0,y+d*.5f-1,w,y-d*.5f+1,Color.black);
+        }
+        float hair=1.4f/canvas.scaleFactor;
+        Stroke(x,y,2*r,hair,0,Color.black);
+        Stroke(x,y,hair,2*r,0,Color.black);
+        for(int s=-1;s<=1;s+=2)
+        {
+            Stroke(x+s*r*.69f,y,r*.64f,4*hair,0,Color.black);
+            if(s>0) Stroke(x,y+r*.69f,4*hair,r*.64f,0,Color.black);
+            for(int i=1;i<=5;i++)
+            {
+                float offset=s*i*r*.06f,tick=r*(i%2==0?.04f:.023f);
+                Stroke(x+offset,y,hair,tick,0,Color.black);
+                Stroke(x,y+offset,tick,hair,0,Color.black);
+            }
+        }
+        Stroke(x,y,3*hair,3*hair,0,new Color(1,.31f,.12f));
+    }
 
     public NightOverlay()
     {
@@ -427,43 +478,24 @@ internal sealed class NightOverlay
         DigitsRight(right-74,top+14,ammo.ToString(),48,body);
     }
 
-    // Kill / headshot / melee / explosive feedback: a tag pill over the rising award.
-    public void Feed(float right,float top,int award,string label,float awardTime)
-        =>DrawFeedRow(right,top,award,label,awardTime);
-
-    // Stacked feed: the newest note sits in the bottom slot and older still-alive
-    // notes stack upward, each fading on its own clock. Four visible rows keep the
-    // stack clear of the score block on the 800-tall minimum view.
+    // Keep individual recent hits and fold overflow into the oldest visible slot.
     public void FeedStack(float right,float top,NightWatch watch)
     {
-        if(watch==null) return;
         var awards=watch.Awards;
-        for(int i=awards.Count-1,row=0;i>=0 && row<FeedRows;i--)
+        for(int i=awards.Count-1,row=0;i>=0 && row<FeedRows;i--,row++)
         {
             var note=awards[i];
-            if(note.Time<=0) continue;
-            DrawFeedRow(right,top-row*FeedRowStep,note.Award,note.Label,note.Time);
-            row++;
+            int value=note.Award;
+            if(row==FeedRows-1)
+                for(int j=0;j<i;j++) value+=awards[j].Award;
+            float age=FeedTime-note.Time;
+            float fade=Mathf.Clamp01(note.Time/.18f)*(1-row*.11f);
+            float enter=Mathf.Clamp01(1-age/.12f);
+            float y=top-row*FeedRowStep+enter*5;
+            int size=row==0?30:24;
+            var tint=row==0?new Color(1,.79f,.36f,fade):new Color(1,.91f,.72f,fade);
+            DigitsRight(right+enter*8,y,"+"+Scored(value),size,tint);
         }
-    }
-
-    void DrawFeedRow(float right,float top,int award,string label,float awardTime)
-    {
-        if(awardTime<=0) return;
-        float s=Mathf.Clamp01(awardTime/FeedTime);
-        float fade=Mathf.Clamp01(awardTime*5);
-        float rise=s*18;
-        string kind=label;
-        Color accent=kind=="HEADSHOT"?new Color(1,.86f,.46f):
-            kind=="MELEE"?new Color(1,.48f,.24f):
-            kind=="EXPLOSIVE"?new Color(1,.62f,.2f):new Color(1,.72f,.32f);
-        float pillW=kind=="HEADSHOT"||kind=="EXPLOSIVE"?124:kind=="MELEE"?84:64;
-        float pillY=top+rise;
-        Panel(right-pillW,pillY,pillW,23,new Color(.035f,.03f,.026f,.86f*fade),true);
-        Panel(right-pillW,pillY,3,23,new Color(accent.r,accent.g,accent.b,fade));
-        Glyph(right-pillW+4,pillY,pillW-8,23,kind,13,new Color(accent.r,accent.g,accent.b,fade),TextAnchor.MiddleCenter,new Vector2(0,1),false);
-        int size=Mathf.RoundToInt(25+8*s*s);
-        DigitsRight(right,top+28+rise,"+"+Scored(award),size,new Color(1,.79f,.36f,fade));
     }
 
     // Dynamic crosshair: one style per weapon class (Pistol, Smg, Rifle, Lmg,

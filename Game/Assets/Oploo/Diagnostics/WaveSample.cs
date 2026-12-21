@@ -44,7 +44,9 @@ public partial class VillageWalk
             if(state.Shots==lastShots) return;
             lastShots=state.Shots;
             if(state.Cleared<captures*2 || captures>=shots.Length) return;
+            var previous=RenderTexture.active;
             Graphics.Blit(target,shots[captures++]);
+            RenderTexture.active=previous;
         }
 
         public bool Complete(NightWatch state)

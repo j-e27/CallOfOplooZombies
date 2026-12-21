@@ -185,6 +185,7 @@ public sealed partial class NightWatch
         s.Timers(dt);
         s.MeleeTime=Mathf.Max(0,s.MeleeTime-dt);
         s.Hit=Mathf.Max(0,s.Hit-dt);
+        s.AgeAwards(dt);
         s.Instant=Instant;s.Double=Double;
         if(s.Round<Round) s.Frags=Mathf.Min(4,s.Frags+2);
         s.Round=Round;
@@ -300,6 +301,13 @@ public sealed partial class NightWatch
             w.WriteValueSafe((short)(e.gateLift*100));w.WriteValueSafe((byte)(e.vault*100));
             w.WriteValueSafe(e.travel);w.WriteValueSafe((byte)(e.gait*100));
         }
+        // Optional snapshot tail. Replacing the list avoids replaying points after a lost frame.
+        w.WriteValueSafe((byte)self.awards.Count);
+        foreach(var note in self.awards)
+        {
+            w.WriteValueSafe((ushort)note.Award);
+            w.WriteValueSafe((byte)Mathf.CeilToInt(note.Time*100));
+        }
     }
     readonly List<Walker> incoming=new(ActiveCap);
     internal float sharedCone;
@@ -371,9 +379,21 @@ public sealed partial class NightWatch
         }
         foreach(var old in active) if(!incoming.Contains(old)){old.hp=0;fallen.Add(old);}
         active.Clear();active.AddRange(incoming);
+        if(r.Position<r.Length)
+        {
+            r.ReadValueSafe(out byte awardCount);
+            awards.Clear();
+            for(int i=0;i<awardCount;i++)
+            {
+                r.ReadValueSafe(out ushort amount);
+                r.ReadValueSafe(out byte remaining);
+                awards.Add(new AwardNote(amount,"",remaining*.01f));
+            }
+        }
     }
     internal void AgeBodies(float dt)
     {
+        AgeAwards(dt);
         for(int i=fallen.Count-1;i>=0;i--) if((fallen[i].fall+=dt)>2) fallen.RemoveAt(i);
     }
 }

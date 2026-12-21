@@ -259,14 +259,7 @@ public sealed partial class WatchView
         var block=floodGate.AddComponent<MeshCollider>();
         block.convex=true;
         block.sharedMesh=new Mesh{name="Drainage cut",vertices=hull,triangles=faces.ToArray()};
-        Solid("Drain control",NightWatch.Pump,new(.65f,2,.7f),steel);
-        foreach(int s in new[]{-1,1})
-        {
-            Label(NightWatch.Pump+new Vector3(0,.78f,.36f*s),"DRAIN",s==1?180:0);
-            Shape(district,"Pump indicator",NightWatch.Pump+new Vector3(0,.5f,.36f*s),new(.43f,.07f,.06f),blue);
-        }
-        pumpWheel=Group(district,"Impeller",NightWatch.Pump+Vector3.back*.44f);
-        for(int j=0;j<4;j++) Shape(pumpWheel,"Spoke",Vector3.zero,new(.86f,.056f,.08f),brass).localRotation=Quaternion.Euler(0,0,45*j);
+        BuildPump(steel,brass,black,silver);
         liveWire=Group(district,"Live discharge",new(-25,.21f,-58)).gameObject;
         for(int j=0;j<16;j++)
             Shape(liveWire.transform,"Arc",new((j%4-1.5f)*2.4f,0,(j/4-1.5f)*2),new(2.58f,.038f,.04f),blue)
@@ -283,10 +276,14 @@ public sealed partial class WatchView
             Solid("Stone kerb",p,new(.52f,.96f,3.1f),steel);
             Shape(district,"Coping",p+Vector3.up*.5f,new(.59f,.09f,3.16f),brass);
         }
-        BuildFair(Finish(new Color(.96f,.95f,.89f),"Graphite",.45f),
-            Finish(new Color(.025f,.24f,.56f),"Graphite",.42f),
-            Finish(new Color(.94f,.035f,.24f),"Graphite",.6f),
-            Finish(new Color(1,.7f,.26f),"Graphite",1.3f),black,silver,red,gold,blue,oak);
+        // Only the lamps emit light. Use separate enamel finishes so the arcade
+        // cabinets and pickup indicators keep their own colours.
+        BuildFair(Finish(new(.81f,.77f,.65f),"Graphite"),
+            Finish(new(.17f,.29f,.37f),"Graphite"),
+            Finish(new(.66f,.22f,.19f),"Graphite"),
+            Finish(new(1,.74f,.39f),"Graphite"),black,Finish(new(.55f,.55f,.49f),"Graphite"),
+            Finish(new(.48f,.12f,.09f),"Graphite"),Finish(new(.8f,.55f,.23f),"Timber"),
+            Finish(new(.28f,.52f,.52f),"Graphite"),oak);
         DressVillage(black,silver,oak,Finish(new(.82f,.79f,.68f),"Oak",.17f),gold,red,
             Finish(new(.025f,.14f,.38f),"Graphite",.38f),Finish(new(.17f,.27f,.065f),"Oak",.14f),
             Finish(new(.34f,.39f,.12f),"Oak",.1f),Finish(new(.17f,.108f,.064f),"Oak"),water);
@@ -361,7 +358,10 @@ public sealed partial class WatchView
         float slide=state.HatchOpen?1.64f:.54f;
         doorLeft.localPosition=Vector3.MoveTowards(doorLeft.localPosition,new(-1-slide,1.3f,-61),Time.deltaTime*3);
         doorRight.localPosition=Vector3.MoveTowards(doorRight.localPosition,new(-1+slide,1.3f,-61),Time.deltaTime*3);
-        if(state.Powered) pumpWheel.Rotate(0,0,Time.deltaTime*180);
+        bool pumping=state.Powered && !state.Drained;
+        if(pumping) pumpWheel.Rotate(0,0,Time.deltaTime*64);
+        pumpSignal.SetColor("_Tint",state.Drained?new Color(.31f,.9f,.56f):new Color(1,.51f,.11f));
+        pumpSignal.SetFloat("_Glow",pumping || state.Drained?1.2f:0);
         liveWire.SetActive(state.Powered && !state.Drained);
         liveWire.transform.localPosition=new(-25,.21f+.035f*Mathf.Sin(Time.time*42),-58);
         if(liveWire.activeSelf && Time.time>=sparkAt && (actor.position-liveWire.transform.position).sqrMagnitude<625)
