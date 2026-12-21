@@ -298,20 +298,17 @@ internal sealed class Launcher : Form
         if(Process.GetProcessesByName(Text).Length!=0){status.Text="Close the game first.";return;}
         try
         {
-            string folder;
+            // Updates download to a fixed local folder; no folder prompt for the player.
+            string folder=null;
             if(resume)
             {
                 folder=Registry.GetValue(Key,"DownloadFolder",null) as string;
                 if(String.IsNullOrWhiteSpace(folder) || !Directory.Exists(folder)) folder=null;
             }
-            else using(var picker=new FolderBrowserDialog())
+            if(folder==null)
             {
-                picker.Description="Choose where to download the update installer. Setup will ask separately where to install the game.";
-                picker.SelectedPath=Registry.GetValue(Key,"DownloadFolder",null) as string ??
-                    Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
-                if(picker.ShowDialog(this)!=DialogResult.OK) return;
-                folder=picker.SelectedPath;
-                Registry.SetValue(Key,"DownloadFolder",folder);
+                folder=Path.Combine(Path.GetTempPath(),"OplooUpdate");
+                Directory.CreateDirectory(folder);
             }
             downloading=true;play.Enabled=check.Enabled=sourceButton.Enabled=false;
             IProgress<int> progress=new Progress<int>(p=>status.Text="Downloading and verifying   /   "+p+"%");
