@@ -12,7 +12,7 @@ public sealed partial class WatchView
     readonly Quaternion[,] restAngle=new Quaternion[NightWatch.Windows.Length,3];
     readonly float[,] fit=new float[NightWatch.Windows.Length,3];
 
-    float sparkAt,lastShock;
+    float sparkAt;
     static Material Finish(Color tint,string surface,float glow=0)
     {
         var mat=new Material(Resources.Load<Shader>("OplooDefence"));
@@ -349,9 +349,6 @@ public sealed partial class WatchView
             part.localScale=new(Mathf.Max(.01f,t),1,1);
             part.localRotation=restAngle[i,j]*Quaternion.Euler(0,0,55*(1-t));
         }
-        if(state.ReloadShock>lastShock)
-            for(int i=0;i<8;i++) fx.PowerSpark(actor.position+Quaternion.Euler(0,45*i,0)*new Vector3(0,.5f,1.3f));
-        lastShock=state.ReloadShock;
         TickBrass(Time.deltaTime);
         DrawFair(state);
         mealTray.gameObject.SetActive(!state.MealPerk);

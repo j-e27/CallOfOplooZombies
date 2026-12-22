@@ -224,14 +224,16 @@ public sealed partial class NightWatch
                 RelocateBox();
                 return true;
             }
-            // Wall-buy guns (indices 1-3) never come out of the box.
+            // Like BO2 the box can also hand out the wall-buy guns; a gun already taken
+            // from the box is skipped while a fresh one remains.
+            const int First=1;
             bool fresh=false;
-            for(int i=4;i<Catalogue.Length && !fresh;i++) if(!Own(Catalogue[i]) && !boxTaken.Contains(Catalogue[i])) fresh=true;
+            for(int i=First;i<Catalogue.Length && !fresh;i++) if(!Own(Catalogue[i]) && !boxTaken.Contains(Catalogue[i])) fresh=true;
             int available=0;
-            for(int i=4;i<Catalogue.Length;i++) if(!Own(Catalogue[i]) && (!fresh || !boxTaken.Contains(Catalogue[i]))) available++;
+            for(int i=First;i<Catalogue.Length;i++) if(!Own(Catalogue[i]) && (!fresh || !boxTaken.Contains(Catalogue[i]))) available++;
             if(available==0) return Notify("Weapon box has nothing left");
             int choice=loot.Next(available);
-            for(int i=4;i<Catalogue.Length;i++)
+            for(int i=First;i<Catalogue.Length;i++)
                 if(!Own(Catalogue[i]) && (!fresh || !boxTaken.Contains(Catalogue[i])) && choice--==0){Offer=Catalogue[i];break;}
             rolls++;
             Box=site;
@@ -297,8 +299,8 @@ public sealed partial class NightWatch
             Ammo=Capacity;
             Reserve=Gear.ReserveCount(Current,true,Capacity);
         }
-        if(doubleTap) perks[3]=true;
-        if(deadshot) perks[4]=true;
+        if(doubleTap) perks[2]=true;
+        if(deadshot) perks[3]=true;
         Health=MaxHealth=FieldKitHealth;
         Points=6000;
         otherRoll=false;
@@ -523,14 +525,14 @@ public sealed partial class NightWatch
         var tapOK=Approach(Site.DoubleTap,out spot,out aim);
         facing=Mathf.Atan2(aim.x,aim.z)*Mathf.Rad2Deg;
         Points=20000;
-        bool doubleTap=tapOK && Use(Site.DoubleTap,spot,aim,false) && Has(3) &&
+        bool doubleTap=tapOK && Use(Site.DoubleTap,spot,aim,false) && Has(2) &&
             Blast(FireShot(),1,false)==bullets*2 && FireDelay<cadence;
         shot(spot,facing,"DoubleTap");
         int head=Blast(FireShot(),1,true);
         var markOK=Approach(Site.Deadshot,out spot,out aim);
         if(!markOK) Debug.Log("Deadshot unreachable: "+Probe(Site.Deadshot));
         facing=Mathf.Atan2(aim.x,aim.z)*Mathf.Rad2Deg;
-        bool deadshot=markOK && Use(Site.Deadshot,spot,aim,false) && Has(4) && Blast(FireShot(),1,true)==head && CurrentSpread<Current.HipSpread;
+        bool deadshot=markOK && Use(Site.Deadshot,spot,aim,false) && Has(3) && Blast(FireShot(),1,true)==head && CurrentSpread<Current.HipSpread;
         shot(spot,facing,"Deadshot");
         bool exempt=Blast(Catalogue[0].Fire(true),1,false)==explosive;
         Debug.Log($"Double Tap={doubleTap} body {bullets}->{Blast(FireShot(),1,false)} deadshot={deadshot} head {head}->{Blast(FireShot(),1,true)} explosive exempt={exempt}");

@@ -393,7 +393,7 @@ public partial class VillageWalk
             float right=w-62;
             overlay.Splash(right-198,h-278,179,128,.48f);
             overlay.Splash(right-206,h-180,184,147,.82f);
-            overlay.HudScore(right,h-258,watch.Points,pop);
+            overlay.HudScore(right,h-258,watch.Points,pop,watch.UnlimitedMoney);
             overlay.HudAmmo(right,h-158,watch.Ammo,watch.Reserve,watch.Ammo<=2);
             string kit=watch.Cooking?$"FRAG   {watch.frag.fuse:0.0}s":$"{watch.FireMode}    FRAG {watch.Frags}    LURE {watch.Lures}";
             Caption(right-222,h-66,254,26,kit,18,watch.Cooking?Gold:Mist,true);

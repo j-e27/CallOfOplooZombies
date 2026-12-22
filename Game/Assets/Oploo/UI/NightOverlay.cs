@@ -14,7 +14,8 @@ internal sealed class NightOverlay
     internal static Font Body => Resources.Load<Font>("Barlow-SemiBold") ?? Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
     readonly Font font=Body,head=Resources.Load<Font>("BarlowCondensed-Bold");
     readonly Texture2D shade,grit,ramp;
-    readonly Texture2D scratch,stain,skull;
+    readonly Texture2D scratch,stain,skull,infinity;
+    readonly Texture2D[] perkIcons;
     int cards,lines;
     const float FeedTime=NightWatch.AwardLife;
     const int FeedRows=5;
@@ -116,6 +117,105 @@ internal sealed class NightOverlay
             skull.SetPixel(x,y,bone && !socket && !nose && !teeth?Color.white:Color.clear);
         }
         skull.Apply(true,true);
+        infinity=InfinityInk();
+        perkIcons=new Texture2D[6];
+        for(int i=0;i<perkIcons.Length;i++) perkIcons[i]=PerkInk(i);
+    }
+
+    public void PerkIcon(int kind,float x,float y,float size,Color tint)
+        =>Stamp(perkIcons[kind],x,y,size,size,0,tint);
+
+    // HUD perk badges: 0 Juggernog, 1 Oploo Oranje, 2 Mule Kick, 3 Double Tap II,
+    // 4 Deadshot, 5 Quick Revive.
+    static Texture2D PerkInk(int kind)
+    {
+        const int S=48,SS=3;
+        var tex=new Texture2D(S,S,TextureFormat.RGBA32,false){wrapMode=TextureWrapMode.Clamp};
+        for(int y=0;y<S;y++)
+        for(int x=0;x<S;x++)
+        {
+            int hits=0;
+            for(int sy=0;sy<SS;sy++)
+            for(int sx=0;sx<SS;sx++)
+            {
+                float u=(x+(sx+.5f)/SS)/S*2-1,v=(y+(sy+.5f)/SS)/S*2-1;
+                if(PerkShape(kind,u,v)) hits++;
+            }
+            tex.SetPixel(x,y,new Color(1,1,1,hits/(float)(SS*SS)));
+        }
+        tex.Apply(true,true);
+        return tex;
+    }
+    static readonly float[] Bolt={.20f,.90f,.62f,.90f,.36f,.22f,.62f,.22f,-.18f,-.90f,.02f,-.16f,-.28f,-.16f};
+    static bool PerkShape(int kind,float u,float v)
+    {
+        switch(kind)
+        {
+            case 0:
+                return Mathf.Abs(u)<.21f && Mathf.Abs(v)<.78f || Mathf.Abs(v)<.21f && Mathf.Abs(u)<.78f;
+            case 1:
+                return InPoly(u,v,Bolt);
+            case 2:
+                return Round(u+.54f,v) || Round(u,v) || Round(u-.54f,v);
+            case 3:
+                return Bar(u+.28f,v) || Bar(u-.28f,v);
+            case 4:
+            {
+                float r=Mathf.Sqrt(u*u+v*v);
+                return r>.50f && r<.63f || (Mathf.Abs(u)<.07f || Mathf.Abs(v)<.07f) && r<.96f;
+            }
+            default:
+            {
+                float r=Mathf.Sqrt(u*u+v*v);
+                return r>.56f && r<.70f || Mathf.Abs(u)<.14f && Mathf.Abs(v)<.40f || Mathf.Abs(v)<.14f && Mathf.Abs(u)<.40f;
+            }
+        }
+    }
+    static bool Bar(float u,float v)
+        =>Mathf.Abs(u)<.16f && Mathf.Abs(v)<.62f || Mathf.Abs(v)>.68f && Mathf.Abs(v)<.80f && Mathf.Abs(u)<.36f;
+    static bool Round(float u,float v)
+    {
+        bool body=Mathf.Abs(u)<.15f && v>-.70f && v<.34f;
+        bool tip=v>=.34f && v<.86f && Mathf.Abs(u)<(.86f-v)*.29f;
+        return body || tip;
+    }
+    static bool InPoly(float x,float y,float[] p)
+    {
+        bool inside=false;
+        for(int i=0,j=p.Length-2;i<p.Length;j=i,i+=2)
+        {
+            float xi=p[i],yi=p[i+1],xj=p[j],yj=p[j+1];
+            if((yi>y)!=(yj>y) && x<(xj-xi)*(y-yi)/(yj-yi)+xi) inside=!inside;
+        }
+        return inside;
+    }
+
+    static Texture2D InfinityInk()
+    {
+        const int W=96,H=64,N=240;
+        var tex=new Texture2D(W,H,TextureFormat.RGBA32,false){wrapMode=TextureWrapMode.Clamp};
+        var pts=new Vector2[N];
+        for(int i=0;i<N;i++)
+        {
+            float t=i/(float)N*Mathf.PI*2f,s=Mathf.Sin(t),c=Mathf.Cos(t),d=1f+s*s;
+            pts[i]=new Vector2(31f*c/d,-13f*s*c/d);
+        }
+        for(int y=0;y<H;y++)
+        for(int x=0;x<W;x++)
+        {
+            var p=new Vector2(x-W*.5f+.5f,y-H*.5f+.5f);
+            float best=1e9f;
+            for(int i=0;i<N;i++)
+            {
+                Vector2 q=pts[i],e=pts[(i+1)%N]-q;
+                float k=Mathf.Clamp01(Vector2.Dot(p-q,e)/Mathf.Max(.0001f,e.sqrMagnitude));
+                float dist=(p-(q+e*k)).sqrMagnitude;
+                if(dist<best) best=dist;
+            }
+            tex.SetPixel(x,y,new Color(1,1,1,Mathf.Clamp01((4.1f-Mathf.Sqrt(best))/1.2f)));
+        }
+        tex.Apply(true,true);
+        return tex;
     }
 
     RectTransform Layer(string name)
@@ -459,14 +559,19 @@ internal sealed class NightOverlay
     }
 
     // Score block: small caps label over the cyan counter, right aligned at `right`.
-    public void HudScore(float right,float top,int points,float pulse)
+    public void HudScore(float right,float top,int points,float pulse,bool infinite=false)
     {
         var cyan=new Color(.51f,.88f,1);
         Right(right,top,16,"POINTS",13,new Color(.62f,.78f,.84f,.78f));
         float pop=Mathf.Clamp01(pulse);
         int size=Mathf.RoundToInt(44+13*pop*pop);
         var tint=Color.Lerp(cyan,Color.white,pop*.85f);
-        DigitsRight(right,top+22-(size-44)*.5f,Scored(points),size,tint);
+        if(infinite)
+        {
+            float h=size*1.12f,w=h*1.5f;
+            Stamp(infinity,right-w*.5f,top+22+22f,w,h,0,tint);
+        }
+        else DigitsRight(right,top+22-(size-44)*.5f,Scored(points),size,tint);
     }
 
     // Ammunition block: magazine large, reserve smaller, sharing the right edge.

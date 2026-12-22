@@ -13,11 +13,11 @@ public sealed partial class NightWatch
     readonly List<Pickup> pickups=new();
     public IReadOnlyList<Pickup> Pickups=>pickups;
     public static readonly string[] PrizeNames={"INSTA-KILL","DOUBLE POINTS","NUKE","MAX AMMO","CARPENTER"};
-    public static readonly string[] Brands={"OPLOO ORANJE","MULE KICK","MATTHIAS MINT","DOUBLE TAP II","DEADSHOT"};
-    static readonly string[] Benefits={"Longer, faster sprint","Third weapon","Reload shocks nearby zombies","Double bullets, faster fire","Tighter hip fire, less recoil"};
+    public static readonly string[] Brands={"OPLOO ORANJE","MULE KICK","DOUBLE TAP II","DEADSHOT"};
+    static readonly string[] Benefits={"Longer, faster sprint","Third weapon","Double bullets, faster fire","Tighter hip fire, less recoil"};
     // Perk-a-cola prices in BO2: Stamin-Up 2000, Mule Kick 4000, Double Tap II 2000,
-    // Deadshot Daiquiri 1500. Matthias Mint uses Electric Cherry.
-    public static readonly int[] Prices={2000,4000,2000,2000,1500};
+    // Deadshot Daiquiri 1500.
+    public static readonly int[] Prices={2000,4000,2000,1500};
     readonly bool[] perks=new bool[Brands.Length];
     public bool Has(int index)=>perks[index];
     public float Instant {get;private set;}
@@ -32,16 +32,19 @@ public sealed partial class NightWatch
         Hurt=1.1f;
     }
 
-    // BO2: regeneration starts 2.4 seconds after the last hit and restores 100 a second.
-    public const float RegenDelay=2.4f;
+    // BO2: 100 health (250 with Juggernog); regeneration starts 2.4 seconds after the last hit,
+    // 5 seconds while at 50 health or less, and refills in half a second. Quick Revive cuts
+    // the wait by a quarter.
+    public const float RegenDelay=2.4f,LowRegenDelay=5f;
     void Recover(float dt)
     {
         if(Health==MaxHealth){fullTime=Mathf.Min(2,fullTime+dt);return;}
         if(Health<=0) return;
         recovery+=dt;
-        float delay=RegenDelay;
+        float delay=Health<=50?LowRegenDelay:RegenDelay;
+        if(Ward) delay*=.75f;
         if(recovery<=delay) return;
-        healing+=Mathf.Min(dt,recovery-delay)*100f;
+        healing+=Mathf.Min(dt,recovery-delay)*MaxHealth*2f;
         int gain=Mathf.FloorToInt(healing);
         healing-=gain;
         Health=Mathf.Min(MaxHealth,Health+gain);
@@ -271,8 +274,8 @@ public sealed partial class NightWatch
         shot(new(5,.08f,-21),12,"MovingBox");
         MillOpen=ChurchOpen=true;
         bool west=UseAt(Site.Mout,MachineApproach(Site.Mout));
-        bool north=UseAt(Site.Mint,MachineApproach(Site.Mint));
-        bool perksPassed=west && north && Has(1) && Has(2);
+        bool north=UseAt(Site.Deadshot,MachineApproach(Site.Deadshot));
+        bool perksPassed=west && north && Has(1) && Has(3) && !Has(2);
         Debug.Log($"Perks oranje={Has(0)} mill={west} church={north} transition={transition} box moved={relocated} rolls={count}");
         var here=new Vector3(14,.08f,-18.5f);
         dropReady=true;
@@ -298,31 +301,25 @@ public sealed partial class NightWatch
         ok &= NameTime==0;
         Debug.Log($"Drops collected={collected} gear fade={NameTime} purchases={ok}");
         Reset();
-        // 150 health, 100 a second of healing once the 2.4 second delay passes.
+        // 100 health: 2.4 second wait, 5 seconds under 50, then a half-second refill.
         bool regen=HealthAlpha==0 && MaxHealth==PlayerHealth;
-        Damage(80);
+        Damage(40);
         Recover(RegenDelay-.05f);
-        regen &= Health==70 && HealthAlpha==1;
-        Recover(.8f);
-        regen &= Health==145;
-        Damage(10);
-        Recover(RegenDelay-.05f);
-        regen &= Health==135;
-        Recover(1.6f);
-        regen &= Health==150 && HealthAlpha==1;
+        regen &= Health==60 && HealthAlpha==1;
+        Recover(.5f);
+        regen &= Health==100 && HealthAlpha==1;
+        Damage(70);
+        Recover(LowRegenDelay-.05f);
+        regen &= Health==30;
+        Recover(.6f);
+        regen &= Health==100 && HealthAlpha==1;
         Recover(1.4f);
         regen &= HealthAlpha>0 && HealthAlpha<1;
         Recover(.5f);
         regen &= HealthAlpha==0;
-        perks[2]=true;
-        var close=new Walker{position=lastPlayer+Vector3.right*2,hp=500};
-        active.Add(close);
-        Ammo=0;
-        BeginReload();
-        regen &= close.stagger>0 && close.hp<500;
-        Debug.Log($"Regeneration, interruption, Mint and HUD fade={regen}");
+        Debug.Log($"Regeneration and HUD fade={regen}");
         Reset();
         return regen && ok && transition && relocated && perksPassed && collected && !Has(0) && !Has(1) && !Has(2) &&
-            !Has(3) && !Has(4) && ActiveBox==Site.GardenBox && Instant==0 && Double==0;
+            !Has(3) && ActiveBox==Site.GardenBox && Instant==0 && Double==0;
     }
 }
