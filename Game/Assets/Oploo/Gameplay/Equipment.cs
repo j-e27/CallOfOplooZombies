@@ -111,7 +111,7 @@ public sealed partial class NightWatch
         {
             var e=active[i];
             if(e.age<.5f || gun && damageByWalker.ContainsKey(e)) continue;
-            var centre=e.PoseOrigin+Vector3.up*(e.crawler?.34f:.88f);
+            var centre=e.PoseOrigin+Vector3.up*(e.hound?.45f:e.crawler?.34f:.88f);
             float strength=Exposure(centre);
             if(strength<=0) continue;
             e.hp-=Instant>0?e.hp:Mathf.CeilToInt(strength*damage);
@@ -119,10 +119,10 @@ public sealed partial class NightWatch
             e.MarkHit(centre,false,e.hp<=0);
             FleshHit?.Invoke(centre,false,e.hp<=0,false);
             Hit=.12f;
-            if(e.hp>0){if(strength>.55f)e.crawler=true;continue;}
+            if(e.hp>0){if(!e.hound && strength>.55f)e.crawler=true;continue;}
             active.RemoveAt(i);fallen.Add(e);Cleared++;
             if(gun) RecordKill(Current,false);
-            Drop(e.position);
+            if(e.hound) HoundDown(e); else Drop(e.position);
             int award=Double>0?100:50;
             Earn(award,"EXPLOSIVE");
         }

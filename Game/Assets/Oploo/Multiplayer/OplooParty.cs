@@ -60,8 +60,9 @@ internal sealed class OplooParty
     public Action checkpoint;
     public string matchId;
     string ticket,previousRoom="",previousSession="";
-    // Protocol 43 carries the lobby handshake. Change the release independently
-    // so incompatible players can still receive a human-readable refusal.
+    // Protocol 44 carries the lobby handshake and the hound-round frame flags.
+    // Change the release independently so incompatible players can still receive
+    // a human-readable refusal.
     internal Version build;
     internal Version required;
     internal bool versionUnknown;
@@ -146,7 +147,7 @@ internal sealed class OplooParty
             net=go.AddComponent<NetworkManager>();
             var transport=go.AddComponent<UnityTransport>();
             net.NetworkConfig=new NetworkConfig{NetworkTransport=transport,EnableSceneManagement=false,
-                AutoSpawnPlayerPrefabClientSide=false,TickRate=30,ProtocolVersion=43,ConnectionApproval=!online};
+                AutoSpawnPlayerPrefabClientSide=false,TickRate=30,ProtocolVersion=44,ConnectionApproval=!online};
             if(!online)
             {
                 net.NetworkConfig.ConnectionData=Encoding.ASCII.GetBytes(pin);

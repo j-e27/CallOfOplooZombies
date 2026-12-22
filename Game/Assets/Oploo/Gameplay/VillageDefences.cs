@@ -316,6 +316,7 @@ public sealed partial class NightWatch
             w.stagger=.18f;
             if(w.hp>0) continue;
             w.MarkHit(w.PoseOrigin,false,true);
+            if(w.hound) HoundDown(w);
             active.RemoveAt(i);
             fallen.Add(w);
             Cleared++;

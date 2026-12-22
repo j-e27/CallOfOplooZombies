@@ -583,12 +583,12 @@ internal sealed class NightOverlay
     }
 
     // Round-start / intermission banner: red round heading over a gold sub-line.
-    public void Banner(float cx,float top,int round,string sub,float alpha)
+    public void Banner(float cx,float top,int round,string sub,float alpha,string title=null)
     {
         float a=Mathf.Clamp01(alpha);
         if(a<=.01f) return;
         Stamp(stain,cx-190,top-12,380,118,0,new Color(.44f,.012f,.02f,.62f*a));
-        Glyph(cx-420,top,840,76,"ROUND "+round,60,new Color(.98f,.17f,.08f,a),TextAnchor.MiddleCenter,new Vector2(0,1),true);
+        Glyph(cx-420,top,840,76,title ?? "ROUND "+round,60,new Color(.98f,.17f,.08f,a),TextAnchor.MiddleCenter,new Vector2(0,1),true);
         Panel(cx-64,top+72,128,2,new Color(1,.69f,.32f,.7f*a));
         Glyph(cx-300,top+80,600,28,sub,17,new Color(1,.74f,.36f,a),TextAnchor.MiddleCenter,new Vector2(0,1),true);
     }

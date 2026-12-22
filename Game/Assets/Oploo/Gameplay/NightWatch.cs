@@ -20,7 +20,7 @@ public sealed partial class NightWatch
         public float entryTime,rise;
         public Vector3 position,heading;
         public float age,stagger,travel,gait,swing,fall;
-        public bool critical,runner,breaching;
+        public bool critical,runner,breaching,hound;
         public float vault;
         public float gateLift;
         // Read-only display fields for animation flinch/death (set in ResolveHit / Splash).
@@ -32,7 +32,8 @@ public sealed partial class NightWatch
         {
             LastHitPoint=point;LastHitHead=head;LastHitKilled=killed;LastHitTime=Time.time;
         }
-        public Vector3 Skull=>PoseOrigin+(pose!=null && poseCrawl==crawler?(pose[0].a+pose[0].b)*.5f:Vector3.up*(crawler?.48f:1.59f));
+        public Vector3 Skull=>PoseOrigin+(hound?Flat*0.44f+Vector3.up*.62f:pose!=null && poseCrawl==crawler?(pose[0].a+pose[0].b)*.5f:Vector3.up*(crawler?.48f:1.59f));
+        public Vector3 Flat{get{var h=new Vector3(heading.x,0,heading.z);return h.sqrMagnitude<1e-4f?Vector3.forward:h.normalized;}}
         public Vector3 PoseOrigin=>position+Vector3.up*gateLift;
 
         public void ClearGate(bool open)
@@ -47,9 +48,11 @@ public sealed partial class NightWatch
             vault=1-Mathf.SmoothStep(0,1,span/1.1f);
             gateLift=.98f*vault;
         }
-        public float Stride=>travel*(runner?2.89f:4.65f+.17f*(slot%3))+slot*2.7f;
-        public float Stumble=>Mathf.Pow(Mathf.Max(0,Mathf.Sin(Stride*.34f+slot)),10)*(runner?.44f:1);
-        public float Speed(int round)=>crawler?.63f:(runner?Mathf.Min(4.35f,2.88f+.14f*round):Mathf.Min(2.16f,1.43f+.089f*round))
+        public float Stride=>travel*(hound?3.1f:runner?2.89f:4.65f+.17f*(slot%3))+slot*2.7f;
+        public float Stumble=>Mathf.Pow(Mathf.Max(0,Mathf.Sin(Stride*.34f+slot)),10)*(hound?.2f:runner?.44f:1f);
+        // Hounds sprint the whole round (T6: zombie_move_speed "sprint") and stay a touch
+        // quicker than runners, capped below the player's sprint.
+        public float Speed(int round)=>(crawler?.63f:hound?Mathf.Min(4.9f,3.15f+.15f*round):runner?Mathf.Min(4.35f,2.88f+.14f*round):Mathf.Min(2.16f,1.43f+.089f*round))
             *(.95f+.025f*(slot%5))*(1-.38f*Stumble);
 
         // A single, authored one-way link. Stay on the floor between the two jumps.
@@ -218,6 +221,7 @@ public sealed partial class NightWatch
         ResetGear();
         ResetRewards();
         ResetSites();
+        ResetHounds(firstRound);
         active.Clear();
         fallen.Clear();
         Reserve=Gear.ReserveCount(Current,Packed,Capacity);
@@ -314,9 +318,20 @@ public sealed partial class NightWatch
         State=Phase.Wave;
         Timer=0;
         roundDrops=0;
+        wavePlayers=Players;spawned=0;
+        HoundRound=Round==NextHoundRound;
+        if(HoundRound)
+        {
+            // T6: dog_round_start announces, waits 6 s, then the pack comes in.
+            HoundCount++;
+            houndTotal=pending=HoundTotal(HoundCount,Players);
+            houndDropped=false;
+            houndLastDown=Vector3.zero;
+            spawnTime=HoundOpenDelay;
+            return;
+        }
         // BO2 waits two seconds before the first arrival; the opening round still starts at once.
         spawnTime=Round>1?RoundStartDelay:0;
-        wavePlayers=Players;spawned=0;
         pending=SquadTotal(Round,Players);
     }
 
@@ -380,7 +395,8 @@ public sealed partial class NightWatch
         {
             active.Remove(target);
             Cleared++;
-            Drop(target.position);
+            // T6: a hound round rolls no random drops; the last hound down leaves the Max Ammo.
+            if(target.hound) HoundDown(target); else Drop(target.position);
             award=melee?130:critical?100:60;
             label=melee?"MELEE":critical?"HEADSHOT":"KILL";
             if(!melee) RecordKill(Current,critical);
@@ -595,7 +611,11 @@ public sealed partial class NightWatch
         spawnTime-=dt;
         // 24 walkers at once; the rest of the round waits in reserve and feeds in as
         // the herd thins, so a lone survivor lets the player breathe.
-        if(State==Phase.Wave && pending>0 && spawnTime<=0 && active.Count<ActiveCap)
+        // T6: two hounds alive a player; the pack waits until one of the pair falls.
+        int houndCap=Mathf.CeilToInt(Players*HoundCapPerPlayer);
+        if(State==Phase.Wave && pending>0 && spawnTime<=0 && HoundRound && active.Count>=houndCap)
+            spawnTime=.4f;
+        if(State==Phase.Wave && pending>0 && spawnTime<=0 && active.Count<ActiveCap && !(HoundRound && active.Count>=houndCap))
         {
             if(squad!=null)
             {
@@ -621,11 +641,13 @@ public sealed partial class NightWatch
                 if(entries==RoadEntries && Mathf.Abs(spawn.z-player.z)>44) continue;
                 if((spawn-player).sqrMagnitude<(entries==Entries?25:81) || Physics.CheckCapsule(spawn+Vector3.up*.39f,spawn+Vector3.up*1.39f,.31f,1) || !paths.Connected(spawn)) continue;
                 int ordinal=spawned;
-                bool breach=entries==Entries && Round>=2 && ordinal%4==2 && player.x<26 &&
+                bool hound=HoundRound;
+                bool breach=!hound && entries==Entries && Round>=2 && ordinal%4==2 && player.x<26 &&
                     !active.Exists(w=>w.breaching);
                 if(breach) spawn=new Vector3(35.6f,.08f,-21);
-                var arrival=new Walker{position=spawn,runner=Runner(Round,ordinal,wavePlayers),breaching=breach,hp=ZombieHealth(Round),slot=serial++,heading=Vector3.ProjectOnPlane(player-spawn,Vector3.up).normalized};
-                if(!breach) RouteArrival(arrival,player,ordinal);
+                var arrival=new Walker{position=spawn,runner=hound || Runner(Round,ordinal,wavePlayers),hound=hound,breaching=breach,
+                    hp=hound?HoundHealth(HoundCount):ZombieHealth(Round),slot=serial++,heading=Vector3.ProjectOnPlane(player-spawn,Vector3.up).normalized};
+                if(!breach && !hound) RouteArrival(arrival,player,ordinal);
                 if(squad!=null)
                 {
                     bool exposed=false;
@@ -638,8 +660,8 @@ public sealed partial class NightWatch
                 active.Add(arrival);
                 pending--;
                 // BO2 pacing: one spawn every two seconds on Round 1, tightening by 5%
-                // a round until it reaches the floor.
-                spawnTime=SpawnSpacing(Round,Players);
+                // a round until it reaches the floor. Hounds use the T6 dog cadence.
+                spawnTime=hound?Mathf.Max(.35f,HoundSpacing(HoundCount)-(float)spawned/Mathf.Max(1,houndTotal)):SpawnSpacing(Round,Players);
                 break;
             }
         }
@@ -659,7 +681,7 @@ public sealed partial class NightWatch
             if(EntryStep(enemy,dt,player)){if(Finished) return;continue;}
             if(enemy.breaching){enemy.CrossGarden(dt,Round);continue;}
             var victim=Victim(enemy,lead,ref player);
-            if(AtBoards(enemy,dt))
+            if(!enemy.hound && AtBoards(enemy,dt))
             {
                 enemy.attack=Attack.Board;
                 continue;
@@ -703,7 +725,14 @@ public sealed partial class NightWatch
         if(State!=Phase.Wave || Remaining>0) return;
         // No free resupply between rounds: ammo only comes from wall buys and MAX AMMO.
         Reload=0;
+        if(HoundRound && !houndDropped)
+        {
+            // T6 dog_round_aftermath: the last hound down drops full ammo, then 2 + 6 s.
+            houndDropped=true;
+            MaxAmmoDrop(houndLastDown==Vector3.zero?ownerPosition:houndLastDown);
+            NextHoundRound=Round+houndRoll.Next(4,6);
+        }
         State=Phase.Break;
-        Timer=BetweenRounds;
+        Timer=HoundRound?HoundBreak:BetweenRounds;
     }
 }
