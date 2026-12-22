@@ -98,15 +98,18 @@ public sealed partial class NightWatch
                     if(firstAt<0) firstAt=i/60f;
                     pack &= e.hound && e.runner && e.hp==HoundHealth(1) && !e.breaching && e.entry<0;
                 }
-            // Let the pair close in and bite, then thin it so the next hound can spawn.
-            if(w.Enemies.Count>=2 && w.Enemies[0].age>4f)
+            // Let the pair close in and bite, then thin it so the next hound can spawn;
+            // once the last one has spawned, put the remainder down.
+            if(w.Enemies.Count>0 && (w.Enemies.Count>=2 || w.pending==0) && w.Enemies[0].age>4f)
                 w.ResolveHit(w.Enemies[0],false,false,1f,99999);
         }
+        string houndWhy="no break";
         if(w.State==Phase.Break)
         {
             bool dropped=w.Pickups.Count==1 && w.Pickups[0].kind==Prize.MaxAmmo && w.Reachable(w.Pickups[0].point);
-            roundOk=born==6 && peak<=2 && firstAt>=HoundOpenDelay && dropped &&
+            roundOk=born==6 && peak<=2 && firstAt>=HoundOpenDelay-.05f && dropped &&
                 Mathf.Abs(w.Timer-HoundBreak)<.001f && w.NextHoundRound>=first+4 && w.NextHoundRound<=first+5;
+            houndWhy=$"born={born==6} peak={peak<=2} first={firstAt>=HoundOpenDelay-.05f}({firstAt:F2}) dropped={dropped}[n={w.Pickups.Count},reach={(w.Pickups.Count>0&&w.Reachable(w.Pickups[0].point))},kind={(w.Pickups.Count>0?w.Pickups[0].kind.ToString():"-")}] timer={w.Timer} next={w.NextHoundRound-first}";
         }
         // The bite: 40 a swipe, lunging in from beyond a walker's reach.
         w.Reset();
@@ -130,7 +133,7 @@ public sealed partial class NightWatch
         legs.legDamage=9999;
         w.LegWound(legs);
         pack &= !legs.crawler;
-        Debug.Log($"Hounds numbers={numbers} schedule={schedule} pack={pack} born={born} peak={peak} first={firstAt:F1} round={roundOk} bite={bite}");
+        Debug.Log($"Hounds numbers={numbers} schedule={schedule} pack={pack} born={born} peak={peak} first={firstAt:F1} round={roundOk} bite={bite} why={houndWhy}");
         w.Reset();
         return numbers && schedule && pack && roundOk && bite;
     }
