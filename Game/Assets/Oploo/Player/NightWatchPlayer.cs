@@ -371,7 +371,9 @@ public partial class VillageWalk
             {
                 hudRound=watch.Round;
                 int countdown=Mathf.CeilToInt(Mathf.Max(0,watch.Timer));
-                overlay.Banner(w*.5f,h*.225f,watch.Round+1,countdown>0?$"INCOMING   /   {countdown}":"INCOMING",.84f+.16f*(1-throb));
+                overlay.Banner(w*.5f,h*.225f,watch.Round+1,
+                    watch.IncomingHound?"THE PACK IS COMING":countdown>0?$"INCOMING   /   {countdown}":"INCOMING",
+                    .84f+.16f*(1-throb));
             }
             else if(watch.Round!=hudRound || hudPhase!=NightWatch.Phase.Wave)
             {
@@ -381,11 +383,18 @@ public partial class VillageWalk
             if(watch.State==NightWatch.Phase.Wave && now-bannerAt<2.4f)
             {
                 float age=now-bannerAt;
-                overlay.Banner(w*.5f,h*.225f,watch.Round,"SURVIVE",Mathf.Clamp01(age/.12f)*Mathf.Clamp01((2.4f-age)/.4f));
+                overlay.Banner(w*.5f,h*.225f,watch.Round,watch.HoundRound?"THE PACK IS COMING":"SURVIVE",
+                    Mathf.Clamp01(age/.12f)*Mathf.Clamp01((2.4f-age)/.4f),watch.HoundRound?"HOUND ROUND":null);
             }
             hudPhase=watch.State;
             bool showTally=watch.Timer<=0 || watch.Timer>1.8f || Mathf.FloorToInt(watch.Timer/.3f)%2==0;
-            if(showTally)
+            if(showTally && watch.HoundRound && watch.State==NightWatch.Phase.Wave)
+            {
+                // T6 dog round: the tally counts the hounds still to put down.
+                overlay.Digits(w*.055f,h-142,watch.Remaining.ToString(),82,new Color(.9f,.075f,.035f));
+                overlay.Label(w*.055f,h-170,160,20,"HOUNDS LEFT",14,new Color(Mist.r,Mist.g,Mist.b,.82f),false);
+            }
+            else if(showTally)
             {
                 overlay.Tally(w*.055f,h-142,watch.Round+(intermission?1:0));
                 overlay.Label(w*.055f,h-170,140,20,"ROUND",14,new Color(Mist.r,Mist.g,Mist.b,.82f),false);
@@ -607,7 +616,7 @@ public partial class VillageWalk
         Debug.Log($"Movement jump={jumpPeak-floor} dive={diveDistance} passed={movement}");
         gunChecks &= movement;
         bool payouts=supply.VerifyBodyBlock() && gunChecks && supply.VerifyBonuses(start) && new NightWatch(new HousePaths()).VerifyTally(start)
-            && new NightWatch(new HousePaths()).VerifyFeed(start);
+            && new NightWatch(new HousePaths()).VerifyFeed(start) && NightWatch.VerifyHounds();
         for(int i=0;i<5;i++) supply.Tick(TickTime,start,Vector3.up,false);
         supply.Tick(TickTime,start,Vector3.up,true);
         for(int i=0;i<90;i++) supply.Tick(TickTime,start,Vector3.up,false,i==0);

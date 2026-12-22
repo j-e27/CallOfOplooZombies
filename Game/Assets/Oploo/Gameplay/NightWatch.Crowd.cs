@@ -138,9 +138,10 @@ public sealed partial class NightWatch
     internal enum Attack { Board, Left, Right, Lunge, Grab }
     bool BeginAttack(Walker w,Vector3 player,float range)
     {
-        if(range>1.68f) return false;
+        // Hounds leap from further out: T6 dogs close a gap before the bite lands.
+        if(range>(w.hound?2.5f:1.68f)) return false;
         int choice=(w.slot+w.strikes)%4;
-        bool lunge=!w.crawler && w.runner && range>1.1f && w.position.y<=.09f && player.y<=.09f;
+        bool lunge=w.hound || (!w.crawler && w.runner && range>1.1f && w.position.y<=.09f && player.y<=.09f);
         if((!lunge && range>=1.17f) || !CrowdRoom(w)) return false;
         var toward=player-w.position;
         toward.y=0;
@@ -164,7 +165,7 @@ public sealed partial class NightWatch
             float advance=Mathf.Min(before,.64f)-Mathf.Max(w.swing,.45f);
             if(advance>0)
             {
-                var dest=w.position+w.commit*(advance*2.85f);
+                var dest=w.position+w.commit*(advance*(w.hound?5.2f:2.85f));
                 if(!CrowdTouchPlayer(dest,player) && !CrowdStepBlocked(w,dest) && paths.CanPass(w.position,dest))
                 {
                     w.travel+=Vector3.Distance(w.position,dest);
@@ -175,12 +176,12 @@ public sealed partial class NightWatch
         }
         if(before<=.45f || w.swing>.45f || victim.Hurt>0 || victim.Down) return;
         var delta=player-w.position;
-        float reach=w.attack==Attack.Grab?1.22f:1.32f;
+        float reach=w.attack==Attack.Grab?1.22f:w.hound?1.85f:1.32f;
         if(delta.sqrMagnitude>reach*reach) return;
         delta.y=0;
         if(Vector3.Dot(delta.normalized,w.commit)<(w.attack==Attack.Lunge?.76f:.38f)) return;
-        if(Physics.Linecast(w.position+Vector3.up*(w.crawler?.45f:1),player+Vector3.up*(victim.EyeHeight*.65f),1,QueryTriggerInteraction.Ignore)) return;
-        victim.StrikePlayer(w.weakArm?35:ZombieSwipe);
+        if(Physics.Linecast(w.position+Vector3.up*(w.hound?.55f:w.crawler?.45f:1),player+Vector3.up*(victim.EyeHeight*.65f),1,QueryTriggerInteraction.Ignore)) return;
+        victim.StrikePlayer(w.hound?HoundSwipe:w.weakArm?35:ZombieSwipe);
         if(w.attack==Attack.Grab && !victim.Finished && !victim.RespawnPending && victim.Hurt<2)
         {
             victim.GrabTime=.48f;
