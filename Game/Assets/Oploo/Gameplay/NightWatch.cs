@@ -310,6 +310,57 @@ public sealed partial class NightWatch
     static float SpawnSpacing(int round,int players)=>
         Mathf.Max(.08f,2*Mathf.Pow(.95f,round-1))/(1+.22f*(players-1));
 
+    // A walker appearing in plain sight a few metres ahead reads as a pop-in, so
+    // close spawn points inside the player's view cone are passed over. Only the
+    // near band is checked: a spawn 20 m away down the street is not a pop-in, and
+    // leaving far entries alone keeps a full courtyard from starving the wave.
+    public const float SpawnClearDistance=12f,SpawnClearDot=.42f;
+    bool InViewClose(Vector3 spawn,Vector3 eye,Vector3 aim)
+    {
+        Vector3 d=spawn-eye;
+        if(d.x*d.x+d.z*d.z>SpawnClearDistance*SpawnClearDistance) return false;
+        Vector3 facing=new(aim.x,0,aim.z);
+        if(facing.sqrMagnitude<.0004f) return false;
+        return Vector3.Dot(new Vector3(d.x,0,d.z).normalized,facing.normalized)>SpawnClearDot;
+    }
+    // Scripted check for the close-view rule: the geometry helper itself, that a
+    // player staring at the only open near entry still gets a walker (the pass-1
+    // fallback), and that a far entry straight ahead is not treated as a pop-in.
+    internal static bool VerifySpawnView()
+    {
+        int SpawnedAt(Vector3 spot,Vector3 aim)
+        {
+            var watch=new NightWatch(new HousePaths());
+            watch.Reset();
+            watch.Tick(1f/60,spot,aim,false);
+            if(watch.Enemies.Count==0) return -1;
+            var p=watch.Enemies[0].position;
+            int best=-1;float bestD=float.MaxValue;
+            for(int i=0;i<Entries.Length;i++)
+            {
+                float d=(Entries[i]-p).sqrMagnitude;
+                if(d<bestD){bestD=d;best=i;}
+            }
+            return bestD<.25f?best:-1;
+        }
+        var probe=new NightWatch(new HousePaths());
+        var near=new Vector3(10,.08f,-22f);
+        var eye=near+Vector3.up*probe.EyeHeight;
+        var far=new Vector3(25,.08f,-24f);
+        var toNear=(Entries[0]-new Vector3(near.x,eye.y,near.z));
+        var toFar=(Entries[0]-new Vector3(far.x,eye.y,far.z));
+        bool geometry=probe.InViewClose(Entries[0],eye,toNear) && !probe.InViewClose(Entries[0],eye,-toNear) &&
+            !probe.InViewClose(Entries[0],eye+Vector3.right*15,toFar);
+        int facing=SpawnedAt(near,toNear);
+        int turned=SpawnedAt(near,-toNear);
+        int distant=SpawnedAt(far,toFar);
+        bool notStarved=facing>=0;
+        bool nearClear=turned==0 && facing!=0;
+        bool farKept=distant==0;
+        Debug.Log($"Spawn view clear geometry={geometry} notStarved={notStarved} nearClear={nearClear} farKept={farKept} facing={facing} turned={turned} distant={distant} band={SpawnClearDistance} dot={SpawnClearDot}");
+        return geometry && notStarved && nearClear && farKept;
+    }
+
     int wavePlayers,spawned;
     void StartWave()
     {
@@ -616,11 +667,17 @@ public sealed partial class NightWatch
             else if(StreetOpen && (player.x<8.6f || player.z< -28)) entries=StreetEntries;
             if(entries!=Entries) entrances=entries.Length;
             int index=serial%entrances;
+            Vector3 eye=player+Vector3.up*EyeHeight;
+            bool placed=false;
+            // Pass 0 skips close entries in the player's view; pass 1 drops that rule
+            // so a player staring at the only open entry still gets walkers.
+            for(int pass=0;pass<2 && !placed;pass++)
             for(int i=0;i<entrances;i++)
             {
                 var spawn=entries[(index+i)%entrances];
                 if(entries==RoadEntries && Mathf.Abs(spawn.z-player.z)>44) continue;
                 if((spawn-player).sqrMagnitude<(entries==Entries?25:81) || Physics.CheckCapsule(spawn+Vector3.up*.39f,spawn+Vector3.up*1.39f,.31f,1) || !paths.Connected(spawn)) continue;
+                if(pass==0 && InViewClose(spawn,eye,aim)) continue;
                 int ordinal=spawned;
                 bool breach=entries==Entries && Round>=2 && ordinal%4==2 && player.x<26 &&
                     !active.Exists(w=>w.breaching);
@@ -641,6 +698,7 @@ public sealed partial class NightWatch
                 // BO2 pacing: one spawn every two seconds on Round 1, tightening by 5%
                 // a round until it reaches the floor.
                 spawnTime=SpawnSpacing(Round,Players);
+                placed=true;
                 break;
             }
         }
