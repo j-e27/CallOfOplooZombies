@@ -169,6 +169,8 @@ public sealed partial class NightWatch
     }
     void Drop(Vector3 position)
     {
+        // T6: a hound round rolls no random drops; the last hound down leaves the Max Ammo.
+        if(HoundRound) return;
         if(roundDrops>=4) return;
         // BO2 rolls a 3% chance per kill; otherwise the score flag has to be armed.
         bool lucky=loot.Next(100)<3;
@@ -220,7 +222,7 @@ public sealed partial class NightWatch
                 case Prize.InstaKill:Instant=30;break;
                 case Prize.DoublePoints:Double=30;break;
                 case Prize.Nuke:
-                    foreach(var enemy in active){enemy.swing=0;fallen.Add(enemy);}
+                    foreach(var enemy in active){if(enemy.hound) houndLastDown=enemy.position;enemy.swing=0;fallen.Add(enemy);}
                     Cleared+=active.Count;
                     active.Clear();
                     if(squad!=null) foreach(var m in squad) if(m.survivor!=this) m.survivor.Earn(400,"NUKE");

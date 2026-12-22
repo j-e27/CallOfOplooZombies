@@ -9,6 +9,8 @@ public sealed partial class WatchView
     readonly Hollow.Wardrobe wardrobe;
     readonly Transform actor;
     readonly List<Hollow> cast=new();
+    readonly List<Hound> hounds=new();
+    Material houndFur,houndDark,houndBone,houndEye;
     readonly Transform blaster,slash;
     readonly GameObject flash;
     int shots;
@@ -101,6 +103,10 @@ public sealed partial class WatchView
         boots=Paint("252633");
 
         trim=Paint("E5A94A");
+        houndFur=Paint("241C17");
+        houndDark=Paint("120F0D");
+        houndBone=Paint("C9BFA6");
+        houndEye=Paint("FF3E12",true);
         wardrobe=new Hollow.Wardrobe(source,Paint("80D9FF",true));
         var amber=Paint("FFA43C",true);
         root=new GameObject("Night watch").transform;
@@ -188,6 +194,7 @@ public sealed partial class WatchView
         ResetViewModel();
         lastPosition=actor.position;
         foreach(var f in cast) f.body.gameObject.SetActive(false);
+        foreach(var h in hounds) h.Deactivate();
     }
 
     public void Draw(NightWatch state,float aim=0)
@@ -205,24 +212,38 @@ public sealed partial class WatchView
         DrawRewards(state);
         NightWatch.Walker closest=null;
         float closestSq=121;
+        int used=0,houndUsed=0;
         for(int i=0;i<state.Enemies.Count;i++)
         {
-            if(cast.Count==i) cast.Add(new Hollow(root,wardrobe));
             var e=state.Enemies[i];
             float sq=(actor.position-e.position).sqrMagnitude;
-            cast[i].Pose(e,state.Round,Mathf.Sqrt(sq));
+            if(e.hound)
+            {
+                if(houndUsed==hounds.Count) hounds.Add(new Hound(root,houndFur,houndDark,houndBone,houndEye));
+                hounds[houndUsed++].Pose(e,Mathf.Sqrt(sq));
+                continue;
+            }
+            if(used==cast.Count) cast.Add(new Hollow(root,wardrobe));
+            cast[used].Pose(e,state.Round,Mathf.Sqrt(sq));
             if(sq<closestSq && e.age>.65f){closestSq=sq;closest=e;}
-            if(cast[i].Stepped && sq<144)   // audio: zombie steps audible within ~12 m
+            if(cast[used].Stepped && sq<144)   // audio: zombie steps audible within ~12 m
                 AudioFootstep(e.position,e.slot,e.runner);
+            used++;
         }
-        int used=state.Enemies.Count;
         for(int i=0;i<state.Fallen.Count;i++)
         {
             var fallen=state.Fallen[i];
+            if(fallen.hound)
+            {
+                if(houndUsed==hounds.Count) hounds.Add(new Hound(root,houndFur,houndDark,houndBone,houndEye));
+                hounds[houndUsed++].Pose(fallen,Vector3.Distance(actor.position,fallen.position));
+                continue;
+            }
             if(used==cast.Count) cast.Add(new Hollow(root,wardrobe));
             cast[used++].Pose(fallen,state.Round,Vector3.Distance(actor.position,fallen.position));
         }
         for(int i=used;i<cast.Count;i++) cast[i].body.gameObject.SetActive(false);
+        for(int i=houndUsed;i<hounds.Count;i++) hounds[i].Deactivate();
         blaster.gameObject.SetActive(!state.Scoped(aim));
         DrawAudio(state,closest,Time.deltaTime);
         float kick=Mathf.Clamp01(state.Cooldown/state.FireDelay);
