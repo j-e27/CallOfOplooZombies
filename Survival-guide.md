@@ -164,6 +164,10 @@ Zombies carry 150 health on round 1 and 100 more each round to 950 on round 9, t
 
 Each nonlethal hit earns 10. A regular kill earns 60, a headshot kill 100, a melee kill 130 and an explosive kill 50.
 
+## Hound rounds
+
+From the sixth or seventh round on, a hound round replaces the walkers every four or five rounds. The banner reads **HOUND ROUND** and the tally counts the hounds left. The pack arrives from the usual spawn points after a six-second wait, two at a time, sprinting the whole way. Hounds take 400 health to put down in the first hound round, then 900, 1,300 and 1,600; each hound round sends six hounds a player, or eight from the third. A bite costs 40 health, but a hound never boards a window. Hound rounds drop no random power-ups. Put down the last hound and it leaves a guaranteed **Max Ammo** where it fell before the next round begins.
+
 ## Defending windows
 
 Face a board frame from inside and hold **B**. Each opening takes three boards. The two starting exits stop accepting boards when you open Grotestraat. Twelve other frames stay active throughout the run.

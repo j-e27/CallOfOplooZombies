@@ -261,6 +261,22 @@ public sealed partial class NightWatch
                 if(t<nearest){nearest=t;zone=s.zone;}
             }
         }
+        else if(e.hound)
+        {
+            // A hound is a low body capsule, a forward skull and four legs: headshots aim
+            // at the running head, and the flat body is a wider torso target.
+            var f=e.Flat;
+            float torso=Entry(start,dir,Vector3.up*.42f-f*.30f,Vector3.up*.50f+f*.30f,.20f);
+            if(torso<nearest){nearest=torso;zone=ZoneHit.Torso;}
+            float skull=Entry(start,dir,Vector3.up*.60f+f*.44f,Vector3.up*.64f+f*.50f,.14f);
+            if(skull<nearest){nearest=skull;zone=ZoneHit.Head;}
+            for(int side=-1;side<=1;side+=2)
+            {
+                var foot=f*(side*.28f)+Vector3.Cross(Vector3.up,f)*(side*.15f);
+                float t=Entry(start,dir,foot+Vector3.up*.06f,foot+Vector3.up*.42f,.09f);
+                if(t<nearest){nearest=t;zone=ZoneHit.Leg;}
+            }
+        }
         else
         {
             // Before the first rendered pose, and in headless simulations.
@@ -338,7 +354,7 @@ public sealed partial class NightWatch
             ResolveHit(e,sum.head,false,(sum.point-eye).magnitude,sum.total);
             e.MarkHit(sum.point,sum.head,e.hp<=0);
             FleshHit?.Invoke(sum.point,sum.head,e.hp<=0,false);
-            if(e.hp>0 && e.legDamage>=Mathf.Min(185,ZombieHealth(Round)*.34f)) e.crawler=true;
+            LegWound(e);
         }
         if(shot.Explosive && Traces[0].explosive)
             Detonate(Traces[0].end+(Traces[0].wall!=null?Traces[0].normal:-aim)*.04f,shot.Splash,Mathf.RoundToInt(shot.Close*.6f),true);

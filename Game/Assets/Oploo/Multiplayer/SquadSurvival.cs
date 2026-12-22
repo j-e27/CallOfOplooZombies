@@ -134,7 +134,7 @@ public sealed partial class NightWatch
             var from=lastPlayer+Vector3.up*(EyeHeight-.24f);
             foreach(var e in active)
             {
-                var delta=e.position+Vector3.up*(e.crawler?.45f:1.25f)-from;
+                var delta=e.position+Vector3.up*(e.hound?.5f:e.crawler?.45f:1.25f)-from;
                 float distance=delta.magnitude;
                 if(e.age<.5f || distance>=best || Vector3.Dot(delta,aim)<.65f*distance ||
                     Physics.Linecast(from,from+delta,1,QueryTriggerInteraction.Ignore)) continue;
@@ -171,6 +171,7 @@ public sealed partial class NightWatch
         ActiveBox=from.ActiveBox;rolls=from.rolls;boxUse=from.boxUse;firstBox=from.firstBox;
         StreetOpen=from.StreetOpen;ChurchOpen=from.ChurchOpen;MillOpen=from.MillOpen;
         ShortcutOpen=from.ShortcutOpen;Powered=from.Powered;Drained=from.Drained;HatchOpen=from.HatchOpen;
+        HoundRound=from.HoundRound;
         System.Array.Copy(from.boards,boards,2);System.Array.Copy(from.fitted,fitted,fitted.Length);
     }
     internal void GuestStep(OplooParty.Member member,float dt)
@@ -256,7 +257,7 @@ public sealed partial class NightWatch
     internal void Frame(FastBufferWriter w,NightWatch self)
     {
         w.WriteValueSafe(Round);w.WriteValueSafe((byte)State);w.WriteValueSafe(Timer);w.WriteValueSafe(pending);
-        w.WriteValueSafe((byte)((StreetOpen?1:0)|(MillOpen?2:0)|(ChurchOpen?4:0)|(Powered?8:0)|(ShortcutOpen?16:0)|(Drained?32:0)|(HatchOpen?64:0)));
+        w.WriteValueSafe((byte)((StreetOpen?1:0)|(MillOpen?2:0)|(ChurchOpen?4:0)|(Powered?8:0)|(ShortcutOpen?16:0)|(Drained?32:0)|(HatchOpen?64:0)|(HoundRound?128:0)));
         foreach(int b in boards) w.WriteValueSafe((byte)b);
         foreach(int b in fitted) w.WriteValueSafe((byte)b);
         w.WriteValueSafe(Instant);w.WriteValueSafe(Double);
@@ -297,7 +298,7 @@ public sealed partial class NightWatch
         {
             w.WriteValueSafe(e.slot);Put(w,e.position);
             w.WriteValueSafe((short)(Mathf.Atan2(e.heading.x,e.heading.z)*10000));
-            w.WriteValueSafe((byte)((e.runner?1:0)|(e.crawler?2:0)|((int)e.attack<<2)));
+            w.WriteValueSafe((byte)((e.runner?1:0)|(e.crawler?2:0)|((int)e.attack<<2)|(e.hound?32:0)));
             w.WriteValueSafe((byte)(e.swing*100));w.WriteValueSafe((byte)Mathf.Min(255,e.age*100));
             w.WriteValueSafe((short)(e.gateLift*100));w.WriteValueSafe((byte)(e.vault*100));
             w.WriteValueSafe(e.travel);w.WriteValueSafe((byte)(e.gait*100));
@@ -318,7 +319,7 @@ public sealed partial class NightWatch
         r.ReadValueSafe(out float time);Timer=time;r.ReadValueSafe(out pending);
         r.ReadValueSafe(out byte gates);
         StreetOpen=(gates&1)!=0;MillOpen=(gates&2)!=0;ChurchOpen=(gates&4)!=0;Powered=(gates&8)!=0;
-        ShortcutOpen=(gates&16)!=0;Drained=(gates&32)!=0;HatchOpen=(gates&64)!=0;
+        ShortcutOpen=(gates&16)!=0;Drained=(gates&32)!=0;HatchOpen=(gates&64)!=0;HoundRound=(gates&128)!=0;
         for(int i=0;i<boards.Length;i++){r.ReadValueSafe(out byte v);boards[i]=v;}
         for(int i=0;i<fitted.Length;i++){r.ReadValueSafe(out byte v);fitted[i]=v;}
         r.ReadValueSafe(out float insta);Instant=insta;r.ReadValueSafe(out float dbl);Double=dbl;
@@ -373,7 +374,7 @@ public sealed partial class NightWatch
             e??=new Walker{slot=id,hp=1};
             incoming.Add(e);e.position=Get(r);r.ReadValueSafe(out short heading);
             e.heading=new Vector3(Mathf.Sin(heading*.0001f),0,Mathf.Cos(heading*.0001f));
-            r.ReadValueSafe(out byte flags);e.runner=(flags&1)!=0;e.crawler=(flags&2)!=0;e.attack=(Attack)(flags>>2);
+            r.ReadValueSafe(out byte flags);e.runner=(flags&1)!=0;e.crawler=(flags&2)!=0;e.hound=(flags&32)!=0;e.attack=(Attack)((flags>>2)&7);
             r.ReadValueSafe(out byte swing);e.swing=swing*.01f;r.ReadValueSafe(out byte age);e.age=age*.01f;
             r.ReadValueSafe(out short lift);e.gateLift=lift*.01f;r.ReadValueSafe(out byte vault);e.vault=vault*.01f;
             r.ReadValueSafe(out e.travel);r.ReadValueSafe(out byte gait);e.gait=gait*.01f;

@@ -41,6 +41,10 @@ public sealed partial class WatchView
     int voiceLast=-1,voicePrev=-1,attackLast=-1,attackPrev=-1;
     int zombieHurtLast=-1,zombieHurtPrev=-1,hurtLast=-1,hurtPrev=-1;
     int chimeLast=-1,chimePrev=-1,crowLast=-1,crowPrev=-1,dogLast=-1,dogPrev=-1,bellLast=-1,bellPrev=-1;
+    // Hound round: recorded dog clips only (bark, growl, bite, yelp), pitched by role.
+    int houndVoiceLast=-1,houndVoicePrev=-1,houndBiteLast=-1,houndBitePrev=-1,houndYelpLast=-1,houndYelpPrev=-1;
+    float houndTimer=1.2f;
+    int houndAnnounced=-1;
     int flatNext;
 
     // Per-walker animation/audio edge detection (swing start, stagger rise, hurt cooldown).
@@ -130,6 +134,8 @@ public sealed partial class WatchView
         voiceLast=voicePrev=attackLast=attackPrev=-1;
         zombieHurtLast=zombieHurtPrev=hurtLast=hurtPrev=-1;
         chimeLast=chimePrev=crowLast=crowPrev=dogLast=dogPrev=bellLast=bellPrev=-1;
+        houndVoiceLast=houndVoicePrev=houndBiteLast=houndBitePrev=houndYelpLast=houndYelpPrev=-1;
+        houndAnnounced=-1;
         for(int i=0;i<SlotTable;i++)
         {
             swingSlot[i]=staggerSlot[i]=-1;
@@ -142,6 +148,7 @@ public sealed partial class WatchView
     void ResetAmbientTimers()
     {
         ambientTimer=Random.Range(9f,15f);
+        houndTimer=Random.Range(1.0f,1.8f);
         dogTimer=Random.Range(16f,30f);
         bellTimer=Random.Range(42f,72f);
         dogAgainTimer=bellAgainTimer=-1f;
@@ -282,14 +289,22 @@ public sealed partial class WatchView
             sound.PlayOneShot(PickSpread(bank.HurtSets,bank.Heartbeat,ref hurtLast,ref hurtPrev),.7f);
         previousHurt=state.Hurt;
 
+        // --- hound round: the pack howls in the distance once, then growls, bites and yelps ---
+        if(state.HoundRound && state.State==NightWatch.Phase.Wave && houndAnnounced!=state.Round)
+        {
+            houndAnnounced=state.Round;
+            PlayFlat(PickSpread(bank.DogSets,bank.Dog,ref houndVoiceLast,ref houndVoicePrev),
+                .24f*(inside?.7f:1f),Random.Range(.72f,.78f),inside?2200f:4200f);
+        }
+
         // --- walker events: swing-start snarls, stagger hurt grunts, closest groan ---
-        NightWatch.Walker near=null;
-        float nearSq=16f*16f;
+        NightWatch.Walker near=null,nearHound=null;
+        float nearSq=16f*16f,nearHoundSq=324f;
         for(int i=0;i<state.Enemies.Count;i++)
         {
             var e=state.Enemies[i];
             float sq=(actor.position-e.position).sqrMagnitude;
-            if(sq<nearSq && e.age>.65f){ nearSq=sq; near=e; }
+            if(!e.hound && sq<nearSq && e.age>.65f){ nearSq=sq; near=e; }
             int at=e.slot&(SlotTable-1);
             if(swingSlot[at]!=e.slot)
             {
@@ -298,9 +313,34 @@ public sealed partial class WatchView
                 swingPrev[at]=0f;
                 staggerPrev[at]=0f;
                 hurtCool[at]=0f;
+                // A hound arriving in the dark announces itself.
+                if(e.hound && sq<400f)
+                    PlayNearby(PickSpread(bank.DogSets,bank.Dog,ref houndVoiceLast,ref houndVoicePrev),
+                        e.position+Vector3.up*.5f,.5f*VoiceGain(Mathf.Sqrt(sq)),Random.Range(.92f,1.04f));
             }
             if(hurtCool[at]>0f) hurtCool[at]-=dt;
             float sw=e.swing;
+            if(e.hound)
+            {
+                if(sq<nearHoundSq && e.age>.65f){ nearHoundSq=sq; nearHound=e; }
+                if(sw>swingPrev[at] && swingPrev[at]<=.001f && sw>=.55f && sq<225f)
+                {
+                    float d=Mathf.Sqrt(sq);
+                    threatDuck=.8f;
+                    PlayNearby(PickSpread(bank.DogSets,bank.Dog,ref houndBiteLast,ref houndBitePrev),
+                        e.position+Vector3.up*.55f,.85f*VoiceGain(d),Random.Range(1.04f,1.16f));
+                }
+                swingPrev[at]=sw;
+                float hs=e.stagger;
+                if(hs>staggerPrev[at]+.02f && hurtCool[at]<=0f && sq<225f)
+                {
+                    hurtCool[at]=.35f;
+                    PlayNearby(PickSpread(bank.DogSets,bank.Dog,ref houndYelpLast,ref houndYelpPrev),
+                        e.position+Vector3.up*.5f,.62f*VoiceGain(Mathf.Sqrt(sq)),Random.Range(1.22f,1.38f));
+                }
+                staggerPrev[at]=hs;
+                continue;
+            }
             // NightWatch starts a swing by setting swing=.84 from zero; the first draw
             // frame sees that rising edge. Snarl only in hearing range (~16 m).
             if(sw>swingPrev[at] && swingPrev[at]<=.001f && sw>=.55f && sq<256f)
@@ -338,6 +378,19 @@ public sealed partial class WatchView
                 PitchForSlot(near.slot,near.runner)*(near.runner?1.08f:1f)+Random.Range(-.04f,.04f));
             voiceTimer=Random.Range(1.45f,2.35f)*(near.runner?.85f:1f);
         }
+        // --- hound growl: the nearest hound in 18 m pants and growls on a short cadence ---
+        if(nearHound!=null)
+        {
+            houndTimer-=dt;
+            if(houndTimer<=0)
+            {
+                float d=Mathf.Sqrt(nearHoundSq);
+                PlayNearby(PickSpread(bank.DogSets,bank.Dog,ref houndVoiceLast,ref houndVoicePrev),
+                    nearHound.position+Vector3.up*.5f,.62f*VoiceGain(d),
+                    Random.Range(.82f,.94f)+.02f*(nearHound.slot%3));
+                houndTimer=Random.Range(1.1f,2.0f);
+            }
+        }
 
         // --- T8.4: player footsteps at VillageWalk's stride rate (stride += step*2.4),
         // subtle against the gunshots ---
@@ -363,7 +416,7 @@ public sealed partial class WatchView
                 Random.Range(.055f,.085f)*(inside?.65f:1f),Random.Range(.94f,1.08f),inside?2200f:9000f);
             ambientTimer=Random.Range(9f,22f);
         }
-        if(dogTimer>0f)
+        if(dogTimer>0f && !state.HoundRound)
         {
             dogTimer-=dt;
             if(dogTimer<=0f)
