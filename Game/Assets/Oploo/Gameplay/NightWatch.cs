@@ -49,7 +49,9 @@ public sealed partial class NightWatch
         }
         public float Stride=>travel*(runner?2.89f:4.65f+.17f*(slot%3))+slot*2.7f;
         public float Stumble=>Mathf.Pow(Mathf.Max(0,Mathf.Sin(Stride*.34f+slot)),10)*(runner?.44f:1);
-        public float Speed(int round)=>crawler?.63f:(runner?Mathf.Min(4.35f,2.88f+.14f*round):Mathf.Min(2.16f,1.43f+.089f*round))
+        // Scaled to BO2's relation to the 3.6 walk / 7.0 sprint: shamblers fall behind a walk,
+        // runners nearly match a sprint until the late rounds.
+        public float Speed(int round)=>crawler?.63f:(runner?Mathf.Min(6.8f,4.6f+.22f*round):Mathf.Min(3.45f,2.3f+.14f*round))
             *(.95f+.025f*(slot%5))*(1-.38f*Stumble);
 
         // A single, authored one-way link. Stay on the floor between the two jumps.
@@ -115,7 +117,7 @@ public sealed partial class NightWatch
     public const float Delay=.16f;
     // BO2 numbers. Health climbs by a flat 100 to Round 9, then by 10% a round.
     // Base damage never scales with the round, so guns drop off on their own.
-    public const int ActiveCap=24,PlayerHealth=150,MeleeDamage=150,ZombieSwipe=50;
+    public const int ActiveCap=24,PlayerHealth=100,MeleeDamage=150,ZombieSwipe=50;
     public const float DropStart=8,DropEnd=28;
     // Deterministic spread stream: a fixed-seed xorshift, never UnityEngine.Random,
     // so the scripted survival run resolves the same pellet offsets every time.
@@ -136,8 +138,8 @@ public sealed partial class NightWatch
     }
     // Fuzz harness probe (`-oplooFuzz`): read-only view of the walker flow field.
     internal bool FuzzPathConnected(Vector3 p)=>paths.Connected(p);
-    public bool DoubleTap=>Has(3);
-    public bool Deadshot=>Has(4);
+    public bool DoubleTap=>Has(2);
+    public bool Deadshot=>Has(3);
     public static int ZombieHealth(int round)=>
         round<10?150+100*(round-1):Mathf.RoundToInt(950*Mathf.Pow(1.1f,round-9));
     // Solo totals observed in play to Round 9, then the community fit for round 10+.
@@ -555,7 +557,6 @@ public sealed partial class NightWatch
         TickSites(dt);
         TickRewards(dt,player);
         if(UnlimitedMoney && Points<UnlimitedPoints) Points=UnlimitedPoints;
-        ReloadShock=Mathf.Max(0,ReloadShock-dt);
         if(!Down) TickRecovery(dt,player);
         TickHazards(dt,player);
         // Walking up to the drain cabinet before mill power is on explains why it is dead.

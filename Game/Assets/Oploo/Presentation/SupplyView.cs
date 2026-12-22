@@ -123,6 +123,11 @@ public partial class VillageWalk
         var site=watch.Nearby(transform.position,Facing);
         if(watch.Use(site,transform.position,Facing,repair:!open)) watchView.ConfirmPurchase();
     }
+    void PerkBadge(float left,float h,int kind,Color tint)
+    {
+        Fill(left,h-212,36,31,tint);
+        overlay.PerkIcon(kind,left+18,h-196.5f,23,Ink);
+    }
     void SupplyHud(float w,float h)
     {
         float leftEdge=w*.055f,effectY=h-251;
@@ -135,17 +140,14 @@ public partial class VillageWalk
         }
         if(watch.Instant>0) Effect($"INSTA-KILL    {Mathf.CeilToInt(watch.Instant)}s");
         if(watch.Double>0) Effect($"DOUBLE POINTS    {Mathf.CeilToInt(watch.Double)}s");
-        if(watch.Revives>0) Effect(watch.InSquad?"QUICK REVIVE":$"QUICK REVIVE    x{watch.Revives}");
         if(watch.Tombstone) Effect("TOMBSTONE SODA");
         if(watch.MealPerk) Effect(NightWatch.MealName+"   /   QUICK RELOAD");
         int perk=0;
-        var perkTint=new[]{Ember,Gold,new Color(.37f,.95f,.71f),new Color(1,.61f,.24f),new Color(.49f,1,.61f)};
+        var perkTint=new[]{Ember,Gold,new Color(1,.61f,.24f),new Color(.49f,1,.61f)};
+        if(watch.MaxHealth>NightWatch.PlayerHealth) PerkBadge(leftEdge+42*perk++,h,0,Ember);
         for(int i=0;i<NightWatch.Brands.Length;i++) if(watch.Has(i))
-        {
-            float left=leftEdge+42*perk++;
-            Fill(left,h-212,36,31,perkTint[i]);
-            Caption(left,h-212,36,31,new[]{"OO","MK","+","DT","DS"}[i],16,Ink,true);
-        }
+            PerkBadge(leftEdge+42*perk++,h,1+i,perkTint[i]);
+        if(watch.Revives>0) PerkBadge(leftEdge+42*perk++,h,5,Mist);
 
         if(watch.MessageLeft>0)
         {
@@ -354,7 +356,7 @@ public partial class VillageWalk
             SetLight(false);
             Preview(new(31,.08f,-24.3f),180,"GardenHedge");
             SetLight(true);
-            foreach(var site in new[]{NightWatch.Site.Mout,NightWatch.Site.Mint,NightWatch.Site.DoubleTap,NightWatch.Site.Deadshot})
+            foreach(var site in new[]{NightWatch.Site.Mout,NightWatch.Site.DoubleTap,NightWatch.Site.Deadshot})
             {
                 var back=NightWatch.MachineBack(site);
                 Preview(NightWatch.MachineApproach(site)-back*.8f,Mathf.Atan2(back.x,back.z)*Mathf.Rad2Deg,"Machine"+site);

@@ -2,7 +2,7 @@ using UnityEngine;
 
 public sealed partial class NightWatch
 {
-    public enum Site { Porch, Gate, Cabinet, Mill, Power, Church, Shortcut, Shrine, HouseWall, MillWall, ChoirWall, GardenBox, GraveBox, StreetBox, MillBox, Oranje, Mout, Mint, DoubleTap, Deadshot, Pack, None }
+    public enum Site { Porch, Gate, Cabinet, Mill, Power, Church, Shortcut, Shrine, HouseWall, MillWall, ChoirWall, GardenBox, GraveBox, StreetBox, MillBox, Oranje, Mout, DoubleTap, Deadshot, Pack, None }
     public static readonly Vector3 SurveyChurch=new(29.9f,0,143.02f);
     public static readonly Vector3 ChurchOrigin=SurveyChurch+CompactVillage.Shift;
     public static readonly Vector3 Nave=new Vector3(.936f,0,.352f).normalized;
@@ -23,7 +23,7 @@ public sealed partial class NightWatch
         new(1,1.3f,-12.85f),new(54,1.25f,48.5f),new(73.9f,1.25f,56.4f),
         new(18.86f,1.55f,-22.9f),MillPoint(3.43f,1.56f,0),ChurchPoint(6,1.38f,4.78f),
         new(35.6f,1.18f,-16),new(74.3f,1.18f,43),new(6.6f,1.18f,-13.6f),new(-24,1.18f,-49),
-        new(26.5f,1.26f,-23.18f),MillPoint(2.12f,1.26f,2.12f),ChurchPoint(6,1.26f,-4.24f),
+        new(26.5f,1.26f,-23.18f),MillPoint(2.12f,1.26f,2.12f),
         new(41.1f,1.26f,-28.2f),new(68,1.26f,58.1f),MillPoint(0,1.35f,-.9f)
     };
     public static readonly Quaternion MillRotation=Quaternion.Euler(0,-71,0);
@@ -33,7 +33,6 @@ public sealed partial class NightWatch
     public static Vector3 MachineBack(Site site)=>site switch {
         Site.Cabinet=>Vector3.right,
         Site.Mout=>MillRotation*new Vector3(1,0,1).normalized,
-        Site.Mint=>-Aisle,
         _=>Vector3.forward
     };
     public static Vector3 MachineApproach(Site site)=>Sites[(int)site]-MachineBack(site)*1.5f-Vector3.up*1.18f;
@@ -57,7 +56,6 @@ public sealed partial class NightWatch
         StreetOpen=MillOpen=Powered=false;
         paths.SetMill(false);
         ChurchOpen=ShortcutOpen=false;
-        ReloadShock=0;
         RevivePurchases=Revives=0;
         paths.SetNorth(false,false);
         MaxHealth=PlayerHealth;
@@ -96,7 +94,7 @@ public sealed partial class NightWatch
             if(i==(int)Site.MillWall && !MillOpen || (i==(int)Site.ChoirWall || i==(int)Site.GraveBox) && !ChurchOpen) continue;
             if(i>=(int)Site.GardenBox && i<=(int)Site.MillBox && i!=(int)ActiveBox) continue;
             if(i==(int)Site.Mout && !MillOpen) continue;
-            if((i==(int)Site.Mint || i==(int)Site.Deadshot) && !ChurchOpen) continue;
+            if(i==(int)Site.Deadshot && !ChurchOpen) continue;
             if((i==(int)Site.DoubleTap || i==(int)Site.Cabinet) && !StreetOpen) continue;
             if((i==(int)Site.Cabinet || i>=(int)Site.Oranje && i<=(int)Site.Deadshot)
                 && Vector3.Dot(Sites[i]-eye,MachineBack((Site)i))<.1f) continue;
@@ -220,27 +218,10 @@ public sealed partial class NightWatch
         return false;
     }
 
-    public float ReloadShock {get;private set;}
     void BeginReload()
     {
         if(MeleeTime>0) return;
         // Each gun brings its own reload time; Kip Sate Speciaal halves it.
         Reload=ReloadDuration=(Ammo==0?Empty[GunIndex]:Current.ReloadTime(Packed))*(MealPerk?.5f:1f);
-        if(!Has(2) || ReloadShock>0) return;
-        float empty=1f-(float)Ammo/Capacity;
-        float radius=1f+2.5f*empty;
-        ReloadShock=1;
-        for(int i=active.Count-1;i>=0;i--)
-        {
-            var enemy=active[i];
-            if((enemy.position-lastPlayer).sqrMagnitude>radius*radius) continue;
-            enemy.stagger=.45f+empty;
-            enemy.hp-=Mathf.RoundToInt(150*empty);
-            if(enemy.hp>0) continue;
-            enemy.MarkHit(enemy.PoseOrigin,false,true);
-            active.RemoveAt(i);
-            fallen.Add(enemy);
-            Cleared++;
-        }
     }
 }

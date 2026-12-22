@@ -4,7 +4,7 @@
 
 Choose **Singleplayer → Start Match** to begin at the House on round one. **Custom Match** lets you start on round 1, 3, 5 or 10. **Play Again** keeps that choice. Choose **Explore Oploo** to walk the original village layout without enemies.
 
-Spend the ten seconds between waves buying equipment or repairing windows. Your magazine and reserve carry over between rounds. After 2.4 seconds without damage, health recovers at 100 per second. The health bar hides when full.
+Spend the ten seconds between waves buying equipment or repairing windows. Your magazine and reserve carry over between rounds. You have 100 health. After 2.4 seconds without damage (5 seconds while at 50 or less) health refills in half a second; Quick Revive cuts the wait by a quarter. The health bar hides when full.
 
 | Default input | Action |
 | --- | --- |
@@ -96,12 +96,11 @@ It costs **3,250** to open both major routes from the House. The optional shortc
 
 | Purchase | Where to get it | Effect | Price |
 |---|---|---|---:|
-| Field kit (Juggernog) | Red cabinet against the House facade on Grotestraat (after the 750 door) | Raises maximum health from 150 to 250. | 2,500 |
+| Field kit (Juggernog) | Red cabinet against the House facade on Grotestraat (after the 750 door) | Raises maximum health from 100 to 250. | 2,500 |
 | Oploo Oranje | Kitchen garden wall, inside the start compound | Sprint 10% faster for eight seconds instead of four | 2,000 |
 | Mule Kick | Inside De Korenbloem, between the wall gun and power switch | Carry a third weapon. Cycle with **Q** or the wheel. | 4,000 |
 | Kip Saté Speciaal | Kom Thai hatch | Halves reload time | 1,000 |
 | Tombstone Soda | East graveyard fence | Respawn at the House and recover your gear within 90 seconds | 2,000 |
-| Matthias Mint | Inside Sint Matthias, opposite the choir wall gun | Reloading shocks nearby zombies. A nearly empty magazine gives a stronger pulse. | 2,000 |
 | Quick Revive | Northeast graveyard shrine | Solo: one self-revive per purchase, up to three per run. Co-op: a perk that doubles the revive speed, lost when you bleed out. | 500 |
 | Double Tap II | Garage facade beside the garden exit (after the 750 door) | Double bullet damage and 33% faster fire. Explosives are exempt. | 2,000 |
 | Deadshot | North fence inside the churchyard | Tightens hip fire by 35%, reduces recoil and removes sniper idle sway. | 1,500 |
@@ -134,7 +133,7 @@ The bumper cars sit southwest of the mill, beyond the children's carousel and cl
 | MSMC | Random weapon box only | 950 per roll | No wall refill |
 | DSR-50 Sniper | Random weapon box only | 950 per roll | No wall refill |
 
-The blue beam and **?** map marker identify the weapon box. It starts by the north garden hedge. Each roll costs **950** and excludes weapons you carry, the wall-buy guns and guns you already took out of the box. The box spins for about 4.5 seconds before the weapon rises. Press **F** again within 10 seconds of the reveal to claim it. Letting it expire gives no refund. A teddy bear relocates the box: never in the first 3 rolls, then 15% / 30% / 50%, and always on the 8th roll at the starting location. With all slots full, swap to the weapon you want to replace using **Q** or the wheel before claiming.
+The blue beam and **?** map marker identify the weapon box. It starts by the north garden hedge. Each roll costs **950** and excludes weapons you carry and guns you already took out of the box; the wall-buy guns can drop too. The box spins for about 4.5 seconds before the weapon rises. Press **F** again within 10 seconds of the reveal to claim it. Letting it expire gives no refund. A teddy bear relocates the box: never in the first 3 rolls, then 15% / 30% / 50%, and always on the 8th roll at the starting location. With all slots full, swap to the weapon you want to replace using **Q** or the wheel before claiming.
 
 Gun ammo carries over between rounds without a refill. Ammo comes from wall-buy reserve refills (half the weapon's price; a Pack-a-Punched copy pays full price) and the Max Ammo drop. Reserve counts follow the BO2 zombies table for each gun (RPD 100/400, 125/750 packed; AN-94 30/300, 50/600 packed). The RPD Light Machine carries 100 rounds in the belt (125 packed) and takes 4.8 seconds to reload with rounds left or 5.5 seconds when empty. Kip Saté Speciaal halves both times.
 
