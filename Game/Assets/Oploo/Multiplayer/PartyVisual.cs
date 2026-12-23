@@ -9,7 +9,7 @@ public sealed partial class WatchView
         var cloth=new Material(Resources.Load<Shader>("OplooFabric"));
         cloth.SetColor("_Tint",colour);
         cloth.SetFloat("_Glow",ambient);
-        cloth.SetTexture("_Grain",wardrobe.sets[0][0].GetTexture("_BaseMap"));
+        cloth.SetTexture("_Grain",Texture2D.grayTexture);
         return cloth;
     }
     internal sealed class PartnerRig

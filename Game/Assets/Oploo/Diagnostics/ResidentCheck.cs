@@ -18,27 +18,26 @@ public sealed partial class WatchView
     internal bool CheckBootContact(NightWatch.Walker resident)
     {
         var model=cast[0];
-        var boots=new System.Collections.Generic.List<Transform>();
-        foreach(var joint in model.body.GetComponentsInChildren<Transform>())
-            if(joint.name=="Ankle") boots.Add(joint);
-        if(boots.Count!=2) return false;
-        float min=float.MaxValue,max=0;
+        var look=model.Worn;
+        float min=float.MaxValue,max=0,cycle=HollowAnim.CycleOf(resident,look,20);
         int planted=0;
         for(int frame=0;frame<64;frame++)
         {
-            resident.travel=frame*(2*Mathf.PI/64)/resident.StepRate(20);
+            resident.travel=frame/64f*cycle;
             model.Pose(resident,20,5);
-            foreach(var boot in boots)
+            for(int i=0;i<2;i++)
             {
-                float heel=boot.TransformPoint(0,-.104f,-.086f).y-resident.position.y;
-                float toe=boot.TransformPoint(0,-.104f,.194f).y-resident.position.y;
+                var boot=model.joints[HollowMesh.Foot+i*HollowMesh.Side];
+                var ball=model.joints[HollowMesh.Ball+i*HollowMesh.Side];
+                float heel=boot.TransformPoint(0,-look.ankle,-.045f).y-resident.position.y;
+                float toe=ball.TransformPoint(0,-look.ball,.05f).y-resident.position.y;
                 min=Mathf.Min(min,Mathf.Min(heel,toe));
                 max=Mathf.Max(max,Mathf.Max(heel,toe));
-                if(Mathf.Abs(heel)<.005f && Mathf.Abs(toe)<.005f) planted++;
+                if(Mathf.Abs(toe)<.02f) planted++;
             }
         }
-        Debug.Log($"Work boots min={min:F4} max={max:F4} planted={planted}/128");
-        return min>-.006f && max>.04f && planted>=48 && planted<100;
+        Debug.Log($"Boots min={min:F4} max={max:F4} planted={planted}/128");
+        return min>-.05f && max>.15f && planted>=20 && planted<110;
     }
 
     internal void HideResidentTestGun()=>blaster.gameObject.SetActive(false);

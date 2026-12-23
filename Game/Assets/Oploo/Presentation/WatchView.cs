@@ -107,7 +107,7 @@ public sealed partial class WatchView
         houndDark=Paint("120F0D");
         houndBone=Paint("C9BFA6");
         houndEye=Paint("FF3E12",true);
-        wardrobe=new Hollow.Wardrobe(source,Paint("80D9FF",true));
+        wardrobe=new Hollow.Wardrobe(Paint("80D9FF",true));
         var amber=Paint("FFA43C",true);
         root=new GameObject("Night watch").transform;
         sound=root.gameObject.AddComponent<AudioSource>();

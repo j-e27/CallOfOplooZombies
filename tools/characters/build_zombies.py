@@ -398,7 +398,9 @@ def build(index):
         write_meta(path, ROOT, linear=linear, cut=path.endswith("_hair.png"))
     save(atlas.colour ** (1 / 2.2), name + "_albedo.jpg", False, quality=91, subsampling=0)
     save(atlas.normals(3.2), name + "_normal.jpg", True, quality=91, subsampling=0)
-    save(atlas.mask, name + "_mask.jpg", True, (1024, 1024), quality=90, subsampling=0)
+    # URP Lit reads metalness from red, occlusion from green and smoothness from alpha.
+    metal = np.zeros_like(atlas.height)
+    save(np.dstack([metal, atlas.mask[..., 0], metal, atlas.mask[..., 1]]), name + "_mask.png", True, (1024, 1024))
     save(np.dstack([strands.colour ** (1 / 2.2), strands.alpha]), name + "_hair.png", False)
 
     # Two levels of detail.

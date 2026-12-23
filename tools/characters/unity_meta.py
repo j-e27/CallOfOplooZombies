@@ -50,6 +50,8 @@ def write_meta(path, root, linear=False, cut=False, repeat=False):
         body = "folderAsset: yes\nDefaultImporter:\n  externalObjects: {}\n"
     elif path.endswith((".png", ".jpg")):
         body = TEXTURE.format(srgb=int(not linear), cut=int(cut), wrap=0 if repeat else 1)
+    elif path.endswith(".mat"):
+        body = "NativeFormatImporter:\n  externalObjects: {}\n  mainObjectFileID: 2100000\n"
     else:
         body = "TextScriptImporter:\n  externalObjects: {}\n" if path.endswith((".bytes", ".txt", ".md")) else \
             "DefaultImporter:\n  externalObjects: {}\n"

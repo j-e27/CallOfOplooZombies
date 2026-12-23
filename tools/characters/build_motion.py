@@ -24,7 +24,7 @@ PARENT = {b: skeleton.PARENT[b] for b in BONES}
 # name, clip, first, last, forward bend added to the spine, share of head movement kept
 GAITS = [("walk", "120_22", 962, 1114, 16, .35), ("walk", "105_16", 485, 605, 8, .35),
          ("walk", "104_41", 1084, 1267, 0, .35), ("walk", "105_09", 1789, 2039, 12, .35),
-         ("jog", "104_57", 92, 188, 8, .35), ("jog", "104_53", 187, 262, 0, .3), ("jog", "16_35", 45, 141, 16, .3),
+         ("walk", "104_57", 92, 188, 10, .35), ("jog", "104_53", 187, 262, 0, .3), ("jog", "16_35", 45, 141, 16, .3),
          ("sprint", "127_07", 32, 111, 6, .3), ("sprint", "09_01", 33, 122, 20, .3), ("sprint", "104_53", 187, 262, 2, .3)]
 KINDS = ["walk", "jog", "sprint", "fall"]
 
@@ -130,6 +130,9 @@ def gait(name, a, b, lean, head):
     at["hips"][:, 1] -= sum(floor.values()) / 2
     for s in "lr":
         at["foot_" + s][:, 1] = np.maximum(at["foot_" + s][:, 1] - floor[s], 0)
+    # Less bounce than an athlete, which also keeps the head in reach of a steady aim.
+    y = at["hips"][:, 1]
+    y += (y[:-1].mean() - y) * .4
     reach = max(np.linalg.norm((at["hips"][i] - at["foot_" + s][i])[1:]) for i in range(FRAMES) for s in "lr")
     bend(rot, lean)
     for bone in ("neck_01", "head"):
@@ -195,7 +198,7 @@ def falls():
         x -= [low[0], low[1] - .17, low[2] - .55]
     lying = single(prone, where, 1)
 
-    def authored(spine, neck, thigh, calf, arm, fore, hip, pelvis=0, roll=0):
+    def authored(spine, neck, thigh, calf, arm, fore, hip, sole=0, pelvis=0, roll=0):
         rot = {}
         base = pitch(pelvis) @ skeleton.axis_angle(np.array([0, 0, 1.]), roll)
         for i, b in enumerate(("spine_01", "spine_02", "spine_03")):
@@ -210,18 +213,18 @@ def falls():
             rot["hand_" + s] = rot["lowerarm_" + s] @ pitch(20)
             rot["thigh_" + s] = base @ skeleton.axis_angle(np.array([0, 0, 1.]), side * 9) @ pitch(-thigh)
             rot["calf_" + s] = rot["thigh_" + s] @ pitch(calf)
-            rot["foot_" + s] = rot["calf_" + s] @ pitch(-min(20, calf * .2) + max(0, calf - 60) * 1.2)
+            rot["foot_" + s] = pitch(sole)
             feet.append(np.array(hip) + base @ [side * .11, 0, 0] + rot["thigh_" + s] @ [0, -.5, 0] + rot["calf_" + s] @ [0, -.5, 0])
         return ({b: quaternion(m[None])[0] for b, m in rot.items()}, np.array(hip, float), *feet)
     stand = authored(12, 0, 6, 14, 20, 25, (0, .985, 0))
-    buckle = authored(26, 24, 40, 82, 8, 20, (0, .76, -.02))
-    kneel = authored(22, 30, 6, 100, 5, 14, (0, .53, .06), pelvis=6)
+    buckle = authored(26, 24, 40, 82, 8, 20, (0, .80, -.02), sole=34)
+    kneel = authored(22, 30, 6, 100, 5, 14, (0, .57, .06), sole=138, pelvis=6)
     plan = [(0, *stand, 1), (.24, *buckle, 1), (.42, *kneel, 1), (.80, *lying, 1), (1, *lying, 0)]
     out.append((pack(*keyframes(plan, count), count), 1.25))
 
     # Spun round by the shot, down on one side.
     side = single(back, at, count - 1)
-    middle = authored(18, 26, 34, 88, 10, 35, (.05, .60, -.05), pelvis=-4, roll=16)
+    middle = authored(18, 26, 34, 88, 10, 35, (.05, .69, -.05), sole=48, pelvis=-4, roll=16)
     lie = turned(side, skeleton.axis_angle(np.array([0, 1., 0]), 62))
     lie = turned(lie, skeleton.axis_angle(np.array([0, 1., 0]), 0))
     plan = [(0, *stand, 1), (.30, *middle, 1), (.74, *lie, 1), (1, *lie, 0)]
