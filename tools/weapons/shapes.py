@@ -266,6 +266,7 @@ class Gun:
 
     def trigger(self, y=-16, z=0, length=24, width=7, finish="steel", curve=5):
         w, c = 5, curve
+        self.anchor["trigger"] = (0, y - length * .55, z + 3)
         return self.side([(z - w, y + 4), (z + 3, y + 4), (z + 2, y - length * .3), (z + 1 - c * .3, y - length * .6), (z + 5, y - length),
                           (z + 2, y - length - 1), (z - c - 1, y - length * .62), (z - c, y - length * .3)], width, 2, 1.4, finish=finish, part="trigger")
 

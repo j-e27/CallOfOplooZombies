@@ -223,21 +223,25 @@ def solve(gun, left, right):
     w, d = (s / 1000 for s in gun.anchor["gripsize"])
     bar = Bar(a["grip"], down, (1, 0, 0), w, d, 2.8)
     # Right hand: the back of the hand faces right, the thumb is up.
-    r0 = columns(down, (1, 0, 0), ahead)
-    r0 = turn(down, math.radians(28)) @ r0
+    # On a straight stock the hand lies across the wood at a slant.
+    slant = min(lean, .6)
+    low, front = np.array([0, -math.cos(slant), -math.sin(slant)]), np.array([0, -math.sin(slant), math.cos(slant)])
+    r0 = turn(low, math.radians(24)) @ columns(low, (1, 0, 0), front)
     middle = right.pivot[BONES.index("middle_01")]
-    t0 = a["grip"] + np.array([w + .017, 0, 0]) + ahead * (d * .25) - r0 @ middle
-    if lean < .8:
-        # The index finger lies level with the trigger.
-        index = r0 @ right.pivot[BONES.index("index_01")] + t0
-        t0 = t0 + down * ((index[1] + .031) / -down[1])
-    rr, rt, fingers = hold(right, bar, r0, t0, ["middle", "ring", "pinky"], free=(.3, .3, .3, .02, .006, .02))
-    trigger = np.array([0., -.030, .0075])
+    t0 = a["grip"] + np.array([w + .015, 0, 0]) - ahead * (d * .3) - r0 @ middle
+    # The index finger lies level with the trigger.
+    trigger = a["trigger"]
+    index = r0 @ right.pivot[BONES.index("index_01")] + t0
+    if slant < lean:
+        t0 = t0 + [0, trigger[1] - .001 - index[1], trigger[2] - .078 - index[2]]
+    else:
+        t0 = t0 + down * ((index[1] - trigger[1] + .003) / -down[1])
+    rr, rt, fingers = hold(right, bar, r0, t0, ["middle", "ring", "pinky"], free=(.12, .22, .12, .015, .005, .010) if slant == lean else (.01, .03, .01, .012, .004, .002))
 
     def pull(j):
         pad = j[3] * .8 + j[2] * .2
-        return ((pad - trigger - [.004, 0, .006]) ** 2).sum() * 2.5e4 + sum(max(0, RADIUS["index"] + .003 - p[0]) ** 2 for p in along((j[0], j[1]), 4)) * 4e4
-    fingers["index"] = reach(right, rr, rt, "index", pull)
+        return ((pad - trigger - [.005, 0, .008]) ** 2).sum() * 2.5e4 + sum(max(0, RADIUS["index"] + .003 - p[0]) ** 2 for p in along((j[0], j[1]), 4)) * 4e4
+    fingers["index"] = reach(right, rr, rt, "index", pull, low=(-.35, 0, 0, -.5), high=(1.3, 1.6, 1.1, .5))
 
     def wrap(shape, forward):
         def cost(j):
