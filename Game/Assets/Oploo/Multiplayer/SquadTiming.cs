@@ -48,6 +48,23 @@ public sealed partial class NightWatch
         guestClock.Advance(local,dt);
         foreach(var e in active) e.track?.Show(e,guestClock.View,dt);
     }
+    // Guest: the host reports a wound where the walker is now, but it is drawn a moment behind.
+    // Move the blood back with the walker it landed on.
+    internal Vector3 OnScreen(Vector3 point)
+    {
+        float best=1.5f*1.5f;
+        var shift=Vector3.zero;
+        foreach(var e in active)
+        {
+            if(e.track==null) continue;
+            var newest=e.track.Newest;
+            float x=newest.x-point.x,z=newest.z-point.z,d=x*x+z*z;
+            if(d>=best) continue;
+            best=d;
+            shift=e.position-newest;
+        }
+        return point+shift;
+    }
 
     // Everything a bullet needs to know about a walker at one moment.
     internal struct Body
@@ -161,6 +178,7 @@ public sealed partial class NightWatch
         readonly Sample[] samples=new Sample[Size];
         int count;
         bool shown;
+        public Vector3 Newest=>samples[count-1].position;
         public void Add(in Sample s)
         {
             if(count>0 && s.time<=samples[count-1].time) count=0;
@@ -227,7 +245,12 @@ public sealed partial class NightWatch
             }
             last=seen.position.x;
         }
-        bool smooth=forward && longest<speed*dt*1.5f && error<.01f && seen.age>4;
+        // Blood lands on the drawn walker, not on the host's newer position.
+        var viewer=new NightWatch(new HousePaths());
+        viewer.active.Clear();viewer.active.Add(seen);
+        bool wound=(viewer.OnScreen(seen.track.Newest)-seen.position).magnitude<.001f &&
+            (seen.track.Newest-seen.position).magnitude>.1f;
+        bool smooth=wound && forward && longest<speed*dt*1.5f && error<.01f && seen.age>4;
 
         // A walker crosses the view at a runner's pace. The guest aims where it was.
         NightWatch Room(out Walker walker)

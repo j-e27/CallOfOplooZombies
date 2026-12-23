@@ -61,22 +61,32 @@ public sealed partial class WatchView
         if(selected<0) selected=0;
         Camera cam=lens!=null?lens:Camera.main;
         var dir=cam!=null?cam.transform.forward:actor.forward;
-        var shot=fxState.FireShot();
         float scale=FxMuzzleScale[Mathf.Clamp(selected,0,FxMuzzleScale.Length-1)];
         fx.Muzzle(muzzleWorld,dir,scale,lastShot,blaster);
         Eject(selected);
 
-        float width=shot.Pellets>1?.03f:selected==11?.04f:.02f;
         bool audible=true;
         foreach(var trace in fxState.Traces)
         {
-            fx.Tracer(muzzleWorld,trace.end,width);
-            if(trace.wall==null || trace.explosive) continue;
-            int surface=FxSurface(trace.wall,trace.normal);
-            fx.Impact(trace.end,trace.normal,surface,shot.Pellets>1?1.2f:1);
-            if(audible) AudioImpact(trace.end,surface==Fx.Masonry);
-            audible=false;
+            int surface=TraceSurface(trace);
+            DrawTrace(muzzleWorld,trace.end,trace.normal,selected,surface,audible);
+            if(surface>=0) audible=false;
         }
+    }
+
+    // Surface id of the wall a bullet struck, or -1 for flesh, open air and explosive rounds.
+    internal static int TraceSurface(in NightWatch.Trace trace)=>
+        trace.wall==null || trace.explosive?-1:FxSurface(trace.wall,trace.normal);
+
+    // One bullet's trail and wall impact, for the local gun and for shots reported by the host.
+    internal void DrawTrace(Vector3 muzzle,Vector3 end,Vector3 normal,int gun,int surface,bool audible)
+    {
+        if(fx==null) return;
+        bool pellet=NightWatch.Catalogue[gun].Class==NightWatch.WeaponClass.Shotgun;
+        fx.Tracer(muzzle,end,pellet?.03f:gun==11?.04f:.02f);
+        if(surface<0) return;
+        fx.Impact(end,normal,surface,pellet?1.2f:1);
+        if(audible) AudioImpact(end,surface==Fx.Masonry);
     }
 
     void FxHitEvent(bool head,bool killed)

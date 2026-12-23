@@ -32,6 +32,7 @@ public sealed partial class WatchView
             if(colour) t.GetComponent<Renderer>().SetPropertyBlock(dye);
             return t;
         }
+        internal Vector3 Muzzle=>weapon.TransformPoint(v.muzzles[Mathf.Max(0,gun)]);
         internal PartnerRig(WatchView view,Transform root,Color colour)
         {
             v=view;

@@ -9,6 +9,7 @@ public sealed partial class NightWatch
     static readonly float[] Ads={.15f,.18f,.22f,.25f,.35f,.15f,.2f,.18f,.25f,.23f,.28f,.4f,.17f};
     static readonly float[] Rise={1.6f,.68f,3.5f,1.12f,1.05f,1.4f,4.1f,.84f,1.02f,.86f,2.6f,4.9f,.76f};
     int GunIndex=>System.Array.IndexOf(Catalogue,Current);
+    internal int GunSlot=>GunIndex;
     bool Tube=>Current==Catalogue[2];
     public bool Automatic=>Current.Repeat || Current==Catalogue[9] && Packed;
     public string FireMode=>Current==Catalogue[9] && !Packed?"3 BURST":Current==Catalogue[8]?"2 + AUTO":Automatic?"AUTO":"SEMI";
@@ -17,11 +18,20 @@ public sealed partial class NightWatch
     public float ReadyIn {get;private set;}
     float bloom,quiet,buffer,overrun;
     int burst,series;
+    // Hands occupied by a swap, dive or throw. Sprinting only delays the gun.
+    float handsBusy;
     public void LowerWeapon(float time)
+    {
+        CarryWeapon(time);
+        handsBusy=Mathf.Max(handsBusy,time);
+    }
+    // Sprint carry: the gun needs time to come up, but the knife and equipment stay usable.
+    public void CarryWeapon(float time)
     {
         ReadyIn=Mathf.Max(ReadyIn,time);
         burst=0;
     }
+    internal System.Action<NightWatch> Fired;
     void ChangeWeapon()
     {
         LowerWeapon(.12f+Ads[GunIndex]*.55f);
@@ -33,7 +43,7 @@ public sealed partial class NightWatch
     {
         EyeHeight=1.52f;
         StanceSpread=1;
-        ReadyIn=bloom=quiet=buffer=overrun=0;
+        ReadyIn=handsBusy=bloom=quiet=buffer=overrun=0;
         burst=series=0;
         Kick=Vector2.zero;
         Traces.Clear();
@@ -153,6 +163,7 @@ public sealed partial class NightWatch
     void Timers(float dt)
     {
         ReadyIn=Mathf.Max(0,ReadyIn-dt);
+        handsBusy=Mathf.Max(0,handsBusy-dt);
         overrun=Cooldown>0?Mathf.Clamp(dt-Cooldown,0,1f/60):0;
         Cooldown=Mathf.Max(0,Cooldown-dt);
         if(Cooldown<.00001f) Cooldown=0;
@@ -360,5 +371,6 @@ public sealed partial class NightWatch
         }
         if(shot.Explosive && Traces[0].explosive)
             Detonate(Traces[0].end+(Traces[0].wall!=null?Traces[0].normal:-aim)*.04f,shot.Splash,Mathf.RoundToInt(shot.Close*.6f),true);
+        Fired?.Invoke(this);
     }
 }
