@@ -134,6 +134,236 @@
     "bullet_whiz": [
       "bullet_whiz_1.wav",
       "bullet_whiz_2.wav"
+    ],
+    "gun_op12": [
+      "gun_op12_1.wav",
+      "gun_op12_2.wav",
+      "gun_op12_3.wav"
+    ],
+    "gun_spark": [
+      "gun_spark_1.wav",
+      "gun_spark_2.wav",
+      "gun_spark_3.wav"
+    ],
+    "gun_cinder": [
+      "gun_cinder_1.wav",
+      "gun_cinder_2.wav",
+      "gun_cinder_3.wav"
+    ],
+    "gun_vespers": [
+      "gun_vespers_1.wav",
+      "gun_vespers_2.wav",
+      "gun_vespers_3.wav"
+    ],
+    "gun_eclipse": [
+      "gun_eclipse_1.wav",
+      "gun_eclipse_2.wav",
+      "gun_eclipse_3.wav"
+    ],
+    "gun_k12": [
+      "gun_k12_1.wav",
+      "gun_k12_2.wav",
+      "gun_k12_3.wav"
+    ],
+    "gun_wolf": [
+      "gun_wolf_1.wav",
+      "gun_wolf_2.wav",
+      "gun_wolf_3.wav"
+    ],
+    "gun_duin": [
+      "gun_duin_1.wav",
+      "gun_duin_2.wav",
+      "gun_duin_3.wav"
+    ],
+    "gun_brak": [
+      "gun_brak_1.wav",
+      "gun_brak_2.wav",
+      "gun_brak_3.wav"
+    ],
+    "gun_peel": [
+      "gun_peel_1.wav",
+      "gun_peel_2.wav",
+      "gun_peel_3.wav"
+    ],
+    "gun_donder": [
+      "gun_donder_1.wav",
+      "gun_donder_2.wav",
+      "gun_donder_3.wav"
+    ],
+    "gun_reiger": [
+      "gun_reiger_1.wav",
+      "gun_reiger_2.wav",
+      "gun_reiger_3.wav"
+    ],
+    "gun_msmc": [
+      "gun_msmc_1.wav",
+      "gun_msmc_2.wav",
+      "gun_msmc_3.wav"
+    ],
+    "gun_packed": [
+      "gun_packed_1.wav"
+    ],
+    "explosion": [
+      "explosion_1.wav",
+      "explosion_2.wav",
+      "explosion_3.wav"
+    ],
+    "nuke": [
+      "nuke_1.wav"
+    ],
+    "nade_pin": [
+      "nade_pin_1.wav"
+    ],
+    "throw": [
+      "throw_1.wav",
+      "throw_2.wav"
+    ],
+    "nade_bounce": [
+      "nade_bounce_1.wav",
+      "nade_bounce_2.wav",
+      "nade_bounce_3.wav"
+    ],
+    "knife_swing": [
+      "knife_swing_1.wav",
+      "knife_swing_2.wav",
+      "knife_swing_3.wav"
+    ],
+    "knife_hit": [
+      "knife_hit_1.wav",
+      "knife_hit_2.wav",
+      "knife_hit_3.wav"
+    ],
+    "body_fall": [
+      "body_fall_1.wav",
+      "body_fall_2.wav",
+      "body_fall_3.wav"
+    ],
+    "land": [
+      "land_1.wav",
+      "land_2.wav"
+    ],
+    "gun_raise": [
+      "gun_raise_1.wav",
+      "gun_raise_2.wav"
+    ],
+    "dry_fire": [
+      "dry_fire_1.wav"
+    ],
+    "reload_shell": [
+      "reload_shell_1.wav",
+      "reload_shell_2.wav",
+      "reload_shell_3.wav"
+    ],
+    "board_break": [
+      "board_break_1.wav",
+      "board_break_2.wav",
+      "board_break_3.wav"
+    ],
+    "board_fit": [
+      "board_fit_1.wav",
+      "board_fit_2.wav",
+      "board_fit_3.wav"
+    ],
+    "gate_open": [
+      "gate_open_1.wav"
+    ],
+    "impact_wood": [
+      "impact_wood_1.wav",
+      "impact_wood_2.wav",
+      "impact_wood_3.wav"
+    ],
+    "impact_dirt": [
+      "impact_dirt_1.wav",
+      "impact_dirt_2.wav",
+      "impact_dirt_3.wav"
+    ],
+    "power_on": [
+      "power_on_1.wav"
+    ],
+    "electric": [
+      "electric_1.wav",
+      "electric_2.wav",
+      "electric_3.wav"
+    ],
+    "generator_loop": [
+      "generator_loop_1.wav"
+    ],
+    "rain_loop": [
+      "rain_loop_1.wav"
+    ],
+    "fire_loop": [
+      "fire_loop_1.wav"
+    ],
+    "prize_loop": [
+      "prize_loop_1.wav"
+    ],
+    "step_water": [
+      "step_water_1.wav",
+      "step_water_2.wav",
+      "step_water_3.wav",
+      "step_water_4.wav"
+    ],
+    "buy": [
+      "buy_1.wav"
+    ],
+    "deny": [
+      "deny_1.wav"
+    ],
+    "drink": [
+      "drink_1.wav"
+    ],
+    "box_open": [
+      "box_open_1.wav"
+    ],
+    "pack": [
+      "pack_1.wav"
+    ],
+    "down": [
+      "down_1.wav"
+    ],
+    "revive": [
+      "revive_1.wav"
+    ],
+    "hound_growl": [
+      "hound_growl_1.wav",
+      "hound_growl_2.wav",
+      "hound_growl_3.wav"
+    ],
+    "hound_bite": [
+      "hound_bite_1.wav",
+      "hound_bite_2.wav",
+      "hound_bite_3.wav"
+    ],
+    "hound_yelp": [
+      "hound_yelp_1.wav",
+      "hound_yelp_2.wav",
+      "hound_yelp_3.wav"
+    ],
+    "hound_howl": [
+      "hound_howl_1.wav",
+      "hound_howl_2.wav",
+      "hound_howl_3.wav"
+    ],
+    "hound_spawn": [
+      "hound_spawn_1.wav",
+      "hound_spawn_2.wav"
+    ],
+    "zombie_death": [
+      "zombie_death_1.wav",
+      "zombie_death_2.wav",
+      "zombie_death_3.wav",
+      "zombie_death_4.wav"
+    ],
+    "zombie_sprint": [
+      "zombie_sprint_1.wav",
+      "zombie_sprint_2.wav",
+      "zombie_sprint_3.wav"
+    ],
+    "ui_move": [
+      "ui_move_1.wav"
+    ],
+    "ui_select": [
+      "ui_select_1.wav"
     ]
   },
   "notes": "CC0 / public-domain recordings only. All files: mono, 44.1 kHz, PCM16 WAV, metadata stripped, DC removed, silence trimmed, short fades, peak-normalised (guns/voices -1 dBFS, hits/impacts/pickups -2 dBFS, reload/whiz -3 dBFS, footsteps/ambience -6 dBFS). Sliced clips are cut from longer free recordings (single footstep / single shot windows). Freesound sources were fetched as the public HQ preview MP3 (the original WAV download needs a login) and transcoded; Kenney sources are OGG Vorbis transcoded to PCM16 WAV. amb_wind_2.wav is a 20 s equal-power-crossfaded loop cut from a 43.5 s recording; amb_wind_1.wav is the author's 6 s loop untouched in length. Selection avoided low-frequency thump/drum-like material: each gunshot is a dry single shot, footsteps are short and non-tonal. Drum-like low tonal clips (step_wood_5/6 knock, step_gravel_2, gun_rifle_3 low hum, hit_flesh_4 punch) were dropped after RMS/spectral-centroid/tonality screening; zombie_attack_3 (CC0 pumpkins snarl) and zombie_hurt_1/2 (CC0 pain grunts) added for swing-start snarls and hit reactions."

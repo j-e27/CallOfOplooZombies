@@ -38,6 +38,15 @@ public sealed class SoundBank
         GunClass.Rifle, GunClass.Rifle, GunClass.Shotgun, GunClass.Sniper, GunClass.Smg
     };
 
+    static readonly string[] GunRoles={"gun_op12","gun_spark","gun_cinder","gun_vespers","gun_eclipse","gun_k12","gun_wolf",
+        "gun_duin","gun_brak","gun_peel","gun_donder","gun_reiger","gun_msmc"};
+    static readonly string[] EventRoles={"gun_packed","explosion","nuke","nade_pin","throw","nade_bounce","knife_swing","knife_hit",
+        "body_fall","land","gun_raise","dry_fire","reload_shell","board_break","board_fit","gate_open","impact_wood","impact_dirt",
+        "power_on","electric","generator_loop","rain_loop","fire_loop","prize_loop","step_water","buy","deny","drink","box_open",
+        "pack","down","revive","hound_growl","hound_bite","hound_yelp","hound_howl","hound_spawn","zombie_death","zombie_sprint"};
+    static readonly string[] MusicStings={"mus_over","mus_round_start","mus_round_end","mus_hound_start","mus_perk","mus_box_roll",
+        "mus_box_move","mus_prize_1","mus_prize_2","mus_prize_3","mus_prize_4","mus_prize_5"};
+
     public static bool IsSniper(int gun)=>gun>=0 && gun<Roster.Length && Roster[gun]==GunClass.Sniper;
     public readonly AudioClip[] Guns=new AudioClip[Roster.Length];
     public readonly AudioClip[] Voices=new AudioClip[4];
@@ -50,6 +59,19 @@ public sealed class SoundBank
     public AudioClip[][] GunSets=new AudioClip[Roster.Length][];
     public AudioClip[] VoiceSets,HurtSets,ZombieHurtSets,AttackSets,ChimeSets,CrowSets,DogSets,BellSets,WhizSets;
     public AudioClip[][] StepSets=new AudioClip[4][];
+    // Every role by name, for one-line events: Pick("board_break") returns a take that is
+    // not the one played last. Roles are loaded on first use of the bank, never mid-game.
+    sealed class Takes{public AudioClip[] clips;public int last=-1;}
+    readonly System.Collections.Generic.Dictionary<string,Takes> roles=new();
+    public AudioClip Pick(string role)
+    {
+        if(!roles.TryGetValue(role,out var takes)) return null;
+        int n=takes.clips.Length;
+        int i=n==1?0:Random.Range(0,n-1);
+        if(n>1 && i>=takes.last && takes.last>=0) i++;
+        takes.last=i;
+        return takes.clips[i];
+    }
     // Per-weapon shot trim (multiplier on WatchView.Audio.GunLevel) and pitch, indexed like
     // the frozen catalogue/Roster table: pistols crisp, shotguns/sniper heavy.
     public static readonly float[] GunGain={1.00f,.86f,1.32f,1.12f,1.14f,1.04f,1.28f,.88f,1.16f,1.08f,1.38f,1.44f,.91f};
@@ -149,13 +171,17 @@ public sealed class SoundBank
                 pos=wav+5;
             }
             if(names.Count==0) return null;
+            if(roles.TryGetValue(role,out var known)) return known.clips;
             var clips=new System.Collections.Generic.List<AudioClip>(names.Count);
             foreach(string path in names)
             {
                 var clip=Resources.Load<AudioClip>(path);
                 if(clip!=null){clips.Add(clip);SampleCount++;}
             }
-            return clips.Count>0?clips.ToArray():null;
+            if(clips.Count==0) return null;
+            var set=clips.ToArray();
+            roles[role]=new Takes{clips=set};
+            return set;
         }
 
         AudioClip First(AudioClip[] set)=>set!=null && set.Length>0?set[0]:null;
@@ -164,7 +190,8 @@ public sealed class SoundBank
         string[] gunRoles={"gun_pistol","gun_smg","gun_shotgun","gun_rifle","gun_lmg","gun_rifle","gun_sniper"};
         for(int i=0;i<Guns.Length;i++)
         {
-            var set=Role(gunRoles[(int)Roster[i]]);
+            // One voice per weapon (tools/make_sfx.py); the shared class recordings are the fallback.
+            var set=Role(GunRoles[i]) ?? Role(gunRoles[(int)Roster[i]]);
             GunSets[i]=set;
             if(set!=null && set.Length>0) Guns[i]=set[0];
         }
@@ -202,6 +229,14 @@ public sealed class SoundBank
         BellSets=Role("amb_bell");
         if(First(BellSets)!=null) Bell=First(BellSets);
         WhizSets=Role("bullet_whiz");
+        foreach(string role in EventRoles)
+            if(Role(role)==null) Debug.LogWarning("OPLOO audio missing "+role);
+        foreach(string role in MusicStings)
+        {
+            var clip=Resources.Load<AudioClip>("Audio/"+role);
+            if(clip!=null) roles[role]=new Takes{clips=new[]{clip}};
+            else Debug.LogWarning("OPLOO audio missing "+role);
+        }
         var wind=Role("amb_wind");
         if(wind!=null && wind.Length>0) Wind=wind[wind.Length-1]; // longest loop
     }

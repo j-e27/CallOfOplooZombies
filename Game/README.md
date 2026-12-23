@@ -14,6 +14,7 @@ The runtime lives in [Assets/Oploo](Assets/Oploo). Several classes use partial d
 | [Multiplayer](Assets/Oploo/Multiplayer) | `OplooParty` manages rooms. `PartyMatch` handles the match and scoreboard. `SquadSync` handles synchronization. |
 | [Presentation](Assets/Oploo/Presentation) | `WatchView` connects animation, audio and effects. `SupplyView` draws interaction prompts. |
 | [World](Assets/Oploo/World) | Village layout, lighting, weather, doors and landmarks. |
+| [Audio](Assets/Oploo/Resources/Audio) | Recordings, effects and music. `python tools/make_music.py` and `python tools/make_sfx.py` rebuild the generated files; see `CREDITS.md` there for sources. |
 | [Diagnostics](Assets/Oploo/Diagnostics) | Multiplayer tests, fuzzing, timing, audio and world checks. |
 | [Editor](Assets/Oploo/Editor) | Scene generation, asset import and Windows builds. |
 
