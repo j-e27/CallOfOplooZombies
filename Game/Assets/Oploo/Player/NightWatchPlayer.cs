@@ -42,6 +42,8 @@ public partial class VillageWalk
         ResetFocus();
         watchView.Hide();
         compactVillage.Set(destination==Mode.Survive);
+        // The wrecks and window frames follow the map at once, before the next LateUpdate.
+        watchView.DrawVillageLook(Time.time);
         mode=destination;
         watchView.StartDistrict(mode==Mode.Survive);
         AimView(false,1);
