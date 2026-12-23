@@ -50,6 +50,7 @@ internal sealed class OplooParty
     internal const int Edges=527|1024|4096;
     public Action<FastBufferReader> snapshot,detail;
     public Action<Vector3> blast;
+    public Action<FastBufferReader> marks;
     public int Ping(ulong id)=>id==0?0:(int)net.NetworkConfig.NetworkTransport.GetCurrentRtt(id);
     NetworkManager net;
     ISession session;
@@ -512,6 +513,7 @@ internal sealed class OplooParty
         }
         if(kind==6 && playing){detail?.Invoke(r);return;}
         if(kind==7 && playing){r.ReadValueSafe(out Vector3 point);blast?.Invoke(point);return;}
+        if(kind==10 && playing){marks?.Invoke(r);return;}
         if(kind==5 && playing){snapshot?.Invoke(r);return;}
         if(kind!=3) return;
         r.ReadValueSafe(out bool play);r.ReadValueSafe(out round);r.ReadValueSafe(out matchId);r.ReadValueSafe(out int count);
