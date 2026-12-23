@@ -57,7 +57,7 @@ When downed you have 30 seconds to crawl to safety and fire a temporary pistol. 
 | Hold Left Ctrl | Crouch for tighter groups and slower movement. |
 | Space | Jump from standing. Airborne shots spread more. |
 | C while sprinting | Dive in the current movement direction. The weapon stays down until recovery. |
-| G | Throw a frag. Hold to cook and release before the three-second fuse expires. |
+| G | Throw a frag, also while sprinting. Hold to cook and release before the three-second fuse expires. |
 | X | Throw a noise lure onto reachable ground to draw walkers for seven seconds. |
 
 Start with two frags and one lure. Each new round grants two frags up to four. Max Ammo restores four frags and two lures. Only one of each can be active at once. Walls shield you from blast damage. Firing Mustang & Sally at your feet can hurt you.
