@@ -18,21 +18,21 @@ Spend the ten seconds between waves buying equipment or repairing windows. Your 
 | Esc | Pause Singleplayer or open the live Multiplayer menu |
 | F11 | Switch between windowed and borderless fullscreen |
 
-**Settings → Look** controls sensitivity, field of view, inverted look and hold or toggle behaviour. Use **Display** for HUD scale and frame rate, and **Audio** for the mix. **Stats** shows separate Singleplayer and Multiplayer results. Resetting stats clears both after confirmation.
+**Settings → Look and aim** controls sensitivity, field of view, inverted look and hold or toggle behaviour. **Keys** changes the controls. Use **Display** for the window and frame rate, and **Audio** for the mix. **HUD and colours** sets the HUD size, colour-blind safe colours, the crosshair colour and the mark that shows where hits come from. **Stats** shows separate Singleplayer and Multiplayer results. Resetting stats clears both after confirmation.
 
-Face the highlighted object from a couple of steps away and press **F** once. Check the on-screen prompt if you changed your bindings under **Settings → Combat**. Prices are in points. Purchases reset on a new run.
+Face the highlighted object from a couple of steps away and press **F** once. Check the on-screen prompt if you changed your bindings under **Settings → Keys**. Prices are in points. Purchases reset on a new run.
 
 ## Multiplayer
 
 ### Host or join a room
 
-Private multiplayer supports two to eight players including the host. Use the same build on every PC. Press P or click MULTIPLAYER in the main menu.
+Private multiplayer supports two to eight players including the host. Use the same build on every PC. Press P or select **Multiplayer** in the main menu.
 
-The host checks your game version before you enter the room. When the host has a newer version, select Update Now to close the game and let the Windows launcher download and verify the matching release. Setup reopens the game with the room code filled in. Select Join With Code again. The host should wait to start the match. The invitation is remembered for 15 minutes.
+The host checks your game version before you enter the room. When the host has a newer version, select **Update now** to close the game and let the Windows launcher download and verify the matching release. Setup reopens the game with the room code filled in. Select **Join room** again. The host should wait to start the match. The invitation is remembered for 15 minutes.
 
 If the host is behind, ask them to update and create a new room. If the launcher offers a version newer than the room, both of you should install the latest release. Older clients without version checking must update through the launcher first. Portable copies without the launcher need the Windows installer.
 
-Online is selected by default. It uses anonymous sign-in and a relay connection. Friends can play from different networks without entering IP addresses or changing router settings. Choose a name and select Host Room. Click the room code to copy it. Guests paste the entire code with Ctrl + V, choose Join With Code and press Ready. The host chooses the starting round and starts once everyone is ready.
+Online is selected by default. It uses anonymous sign-in and a relay connection. Friends can play from different networks without entering IP addresses or changing router settings. Choose a name and select **Host a room**. Click the room code to copy it. Guests paste the entire code with Ctrl + V, select **Join room** and then **Ready**. Guests can also pick a room from the public list on the same page. The host chooses the starting round and starts once everyone is ready.
 
 ### Local network
 
@@ -42,7 +42,7 @@ For local play, everyone must switch from Online to Local Network before hosting
 
 Hold Tab to see points, kills, headshots, downs, revives and each guest's round-trip time to the host. Player colours match the helmets and name labels. Esc opens the match menu. The match continues while you adjust settings or confirm leaving. The host leaving ends the session. New players can join only before the match starts.
 
-If a guest loses connection, open MULTIPLAYER and choose REJOIN LAST MATCH within two minutes. Keep the game open and use the same PC. The host must still be playing. Your slot, weapons, score and health state are held while the match continues. Thrown and cooked equipment clears on disconnect. Quitting the application or joining another room discards the return ticket.
+If a guest loses connection, choose **Rejoin** in the main menu or on the Multiplayer page within two minutes. Keep the game open and use the same PC. The host must still be playing. Your slot, weapons, score and health state are held while the match continues. Thrown and cooked equipment clears on disconnect. Quitting the application or joining another room discards the return ticket.
 
 The Multiplayer menu shows your lifetime kills, headshots, revives and highest round on this PC. These totals use the local save and are tracked separately from solo runs.
 

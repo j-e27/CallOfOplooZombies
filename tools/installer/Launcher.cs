@@ -1,7 +1,11 @@
 using System;
 using System.IO;
 using System.Diagnostics;
+using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Drawing.Text;
 using System.Net;
 using System.Threading.Tasks;
 using System.Windows.Forms;
@@ -135,67 +139,154 @@ internal sealed class Update
     }
 }
 
+// The launcher shares the game's look: blue Oploo place-name signs over the church at
+// night. Sizes are in design units, so the window stays sharp at any display scaling.
+internal static class Look
+{
+    internal static readonly Color Night=Color.FromArgb(6,8,12), Chalk=Color.FromArgb(242,242,235),
+        Haze=Color.FromArgb(176,187,201), Sign=Color.FromArgb(19,68,158), SignInk=Color.FromArgb(13,43,107),
+        Lamp=Color.FromArgb(255,187,79), Red=Color.FromArgb(242,51,33), Quiet=Color.FromArgb(48,53,62);
+    internal static float Unit=1;
+    internal static readonly Image Backdrop=LoadBackdrop();
+    static readonly PrivateFontCollection fonts=new PrivateFontCollection();
+    static readonly FontFamily head=LoadFont("head.ttf"), body=LoadFont("body.ttf");
+    internal static int Px(float units){return (int)Math.Round(units*Unit);}
+    internal static Font Head(float size){return Make(head,size);}
+    internal static Font Body(float size){return Make(body,size);}
+    static Font Make(FontFamily family,float size)
+    {
+        if(family==null) return new Font("Segoe UI",size*Unit*.9f,FontStyle.Bold,GraphicsUnit.Pixel);
+        return new Font(family,size*Unit,family.IsStyleAvailable(FontStyle.Regular)?FontStyle.Regular:FontStyle.Bold,GraphicsUnit.Pixel);
+    }
+    // Artwork is optional: a launcher compiled without it still works on plain colours.
+    static Stream Open(string name){return Assembly.GetExecutingAssembly().GetManifestResourceStream(name);}
+    static Image LoadBackdrop()
+    {
+        Stream data=Open("backdrop.jpg");
+        return data==null?null:Image.FromStream(data);
+    }
+    static FontFamily LoadFont(string name)
+    {
+        using(Stream data=Open(name))
+        {
+            if(data==null) return null;
+            var bytes=new byte[data.Length];
+            for(int n=0,read;n<bytes.Length && (read=data.Read(bytes,n,bytes.Length-n))>0;n+=read){}
+            // GDI+ reads from this memory for as long as the font is used, so it is never freed.
+            IntPtr memory=Marshal.AllocCoTaskMem(bytes.Length);
+            Marshal.Copy(bytes,0,memory,bytes.Length);
+            int before=fonts.Families.Length;
+            fonts.AddMemoryFont(memory,bytes.Length);
+            string family=name=="head.ttf"?"Barlow Condensed":"Barlow SemiBold";
+            foreach(FontFamily f in fonts.Families) if(f.Name==family) return f;
+            return fonts.Families.Length>before?fonts.Families[fonts.Families.Length-1]:null;
+        }
+    }
+    internal static void Smooth(Graphics g)
+    {
+        g.SmoothingMode=SmoothingMode.AntiAlias;
+        g.TextRenderingHint=TextRenderingHint.AntiAlias;
+        g.InterpolationMode=InterpolationMode.HighQualityBicubic;
+        g.PixelOffsetMode=PixelOffsetMode.HighQuality;
+    }
+    internal static void Round(Graphics g,Color colour,float x,float y,float w,float h,float r)
+    {
+        using(var path=new GraphicsPath())
+        using(var brush=new SolidBrush(colour))
+        {
+            float d=Math.Min(r*2,Math.Min(w,h));
+            path.AddArc(x,y,d,d,180,90);path.AddArc(x+w-d,y,d,d,270,90);
+            path.AddArc(x+w-d,y+h-d,d,d,0,90);path.AddArc(x,y+h-d,d,d,90,90);
+            path.CloseFigure();g.FillPath(brush,path);
+        }
+    }
+    internal static void Write(Graphics g,string text,Font font,Color colour,RectangleF box,StringAlignment across,StringAlignment down)
+    {
+        using(var brush=new SolidBrush(colour))
+        using(var format=new StringFormat(StringFormat.GenericTypographic){Alignment=across,LineAlignment=down,Trimming=StringTrimming.EllipsisWord,FormatFlags=StringFormatFlags.NoClip})
+            g.DrawString(text,font,brush,box,format);
+    }
+}
+
+internal sealed class SignButton : Button
+{
+    internal enum Kind { Primary, Quiet, Link }
+    internal Kind Style;
+    bool over;
+    internal SignButton()
+    {
+        SetStyle(ControlStyles.UserPaint|ControlStyles.AllPaintingInWmPaint|ControlStyles.OptimizedDoubleBuffer,true);
+        FlatStyle=FlatStyle.Flat;FlatAppearance.BorderSize=0;UseMnemonic=false;
+        Cursor=Cursors.Hand;
+    }
+    protected override void OnMouseEnter(EventArgs e){over=true;Invalidate();base.OnMouseEnter(e);}
+    protected override void OnMouseLeave(EventArgs e){over=false;Invalidate();base.OnMouseLeave(e);}
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        Graphics g=e.Graphics;
+        Look.Smooth(g);
+        Launcher.PaintBackdrop(g,Parent.ClientSize,Left,Top);
+        bool hot=over && Enabled, link=Style==Kind.Link;
+        float r=6*Look.Unit;
+        Color ink=!Enabled?Color.FromArgb(120,Look.Haze):link?(hot?Color.White:Look.Haze):hot?Look.SignInk:Look.Chalk;
+        if(!link) Look.Round(g,!Enabled?Color.FromArgb(120,Look.Quiet):hot?Look.Chalk:Style==Kind.Primary?Look.Sign:Look.Quiet,0,0,Width,Height,r);
+        if(Focused && ShowFocusCues)
+            using(var pen=new Pen(hot&&!link?Look.SignInk:Look.Chalk,2*Look.Unit)) g.DrawRectangle(pen,4*Look.Unit,4*Look.Unit,Width-8*Look.Unit,Height-8*Look.Unit);
+        Look.Write(g,Text,Font,ink,new RectangleF(0,0,Width,Height),link?StringAlignment.Far:StringAlignment.Center,StringAlignment.Center);
+        if(link && hot) using(var brush=new SolidBrush(Look.Lamp))
+        {
+            float w=g.MeasureString(Text,Font,Width,StringFormat.GenericTypographic).Width;
+            g.FillRectangle(brush,Width-w,Height-4*Look.Unit,w,2*Look.Unit);
+        }
+    }
+}
+
 internal sealed class Launcher : Form
 {
     const string Key = @"HKEY_CURRENT_USER\Software\CallOfOplooZombies";
+    const int DesignWidth=760, DesignHeight=430, Edge=36, Column=330;
     static readonly Version Installed = new Version(Release.Number);
-    static readonly Color Gold = Color.FromArgb(245,182,89);
-    readonly Label status;
-    readonly Button play, check, sourceButton, settings, update;
-    bool settingsOpen;
+    readonly SignButton play, check, sourceButton, settings, update;
+    readonly Font title=Look.Head(58), small=Look.Head(24), headline=Look.Head(24), detail=Look.Body(14);
+    bool settingsOpen, failed, trouble;
+    string says="Ready to play", explains="Choose an update source to get new versions.";
+    int percent=-1;
     string source = Registry.GetValue(Key, "UpdateSource", Release.Source) as string ?? Release.Source;
     Update pending;
     volatile bool cancelDownload;
     bool downloading;
-    Label Line(string value,int y,int size,Color colour)
+    [DllImport("user32.dll")] static extern bool SetProcessDPIAware();
+    SignButton Make(string text,SignButton.Kind style)
     {
-        var label = new Label {Text=value, Left=32, Top=y, Width=566, Height=54, ForeColor=colour,
-            Font=new Font("Segoe UI",size,FontStyle.Bold),UseMnemonic=false};
-        Controls.Add(label);return label;
+        var b=new SignButton {Text=text,Style=style,Font=style==SignButton.Kind.Link?Look.Body(14):Look.Head(21)};
+        Controls.Add(b);return b;
     }
-    Button ActionButton(string text,int x,int width,Color background)
+    static void Place(Control c,float x,float y,float w,float h)
     {
-        var b = new Button {Text=text,Left=x,Top=232,Width=width,Height=50,FlatStyle=FlatStyle.Flat,
-            BackColor=background, ForeColor=Color.White,Font=new Font("Segoe UI",10,FontStyle.Bold)};
-        b.FlatAppearance.BorderSize=0;Controls.Add(b);return b;
+        c.SetBounds(Look.Px(x),Look.Px(y),Look.Px(w),Look.Px(h));c.Visible=true;
     }
     Launcher(Version requested)
     {
         Text="Call of Oploo Zombies"; StartPosition=FormStartPosition.CenterScreen;
-        AutoScaleMode=AutoScaleMode.Dpi;AutoScaleDimensions=new SizeF(96,96);
-        ClientSize=new Size(630,312);FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;
+        AutoScaleMode=AutoScaleMode.None;DoubleBuffered=true;
+        ClientSize=new Size(Look.Px(DesignWidth),Look.Px(DesignHeight));
+        FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;
         Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
-        BackColor=Color.FromArgb(23,26,30);
-        var header=Line("OPLOO    /    SURVIVAL",26,11,Gold);
-        header.Width=390;header.Height=26;
-        var version=Line("v"+Installed,26,11,Gold);
-        version.Left=428;version.Width=126;version.Height=26;
-        version.TextAlign=ContentAlignment.TopRight;version.BringToFront();
-        Line("CALL OF OPLOO",58,25,Color.White);
-        Line("ZOMBIES",114,25,Color.FromArgb(237,78,59));
-        status=Line("Ready to play. Choose a source to enable update checks.",172,10,Color.Gainsboro);
-        status.Height=44;
-        play=ActionButton("PLAY",32,566,Color.FromArgb(175,46,34));
-        check=ActionButton("Check for updates",32,276,Color.FromArgb(58,66,74));
-        sourceButton=ActionButton("Change source location",318,280,Color.FromArgb(58,66,74));
-        // Update tools live behind the gear so the main window is just PLAY.
-        update=ActionButton("UPDATE",318,232,Color.FromArgb(58,66,74));
-        update.Width=280;update.ForeColor=Gold;update.Visible=false;
+        BackColor=Look.Night;
+        update=Make("Update",SignButton.Kind.Primary);
+        play=Make("Play",SignButton.Kind.Primary);
+        check=Make("Check for updates",SignButton.Kind.Primary);
+        sourceButton=Make("Change source",SignButton.Kind.Quiet);
+        settings=Make("Update settings",SignButton.Kind.Link);
         update.Click+=delegate {if(pending!=null) Install();};
-        settings=ActionButton("⚙",566,34,BackColor);
-        settings.Top=20;settings.Width=34;settings.Height=34;settings.TabStop=false;
-        settings.ForeColor=Color.Gainsboro;settings.Font=new Font("Segoe UI Symbol",13,FontStyle.Regular);
-        settings.FlatAppearance.MouseOverBackColor=Color.FromArgb(40,44,50);
         settings.Click+=delegate
         {
             settingsOpen=!settingsOpen;
-            play.Visible=!settingsOpen;check.Visible=sourceButton.Visible=settingsOpen;
-            update.Visible=!settingsOpen && pending!=null;
-            settings.ForeColor=settingsOpen?Gold:Color.Gainsboro;
-            if(settingsOpen) status.Text=source==""?"Automatic update checks are off.":"Update source: "+source;
+            if(settingsOpen) ShowSource();
+            else if(pending!=null) ShowPending();
+            else if(failed) Say("Update check failed","You can still play. Try again when you are online.",true);
+            else Say("Ready to play",source==""?"Update checks are off.":"");
         };
-        new ToolTip().SetToolTip(settings,"Settings");
-        check.Visible=sourceButton.Visible=false;
         play.Click+=delegate
         {
             try
@@ -204,53 +295,145 @@ internal sealed class Launcher : Form
                 Process.Start(new ProcessStartInfo(Path.Combine(folder,Text+".exe")){WorkingDirectory=folder});
                 Close();
             }
-            catch(Exception e){status.Text=e.Message;}
+            catch(Exception e){Say("The game did not start",e.Message,true);}
         };
         check.Click+=delegate {if(pending!=null) Install();else if(source=="") Choose();else RefreshUpdate();};
         sourceButton.Click+=delegate {Choose();};
+        Arrange();
         Shown+=delegate
         {
             if(requested!=null)
             {
                 if(source=="") source=Release.Source;
-                if(source=="") status.Text="Choose an update source to continue.";
+                if(source=="") Say("This room needs version "+requested,"Choose an update source to continue.");
                 else RefreshUpdate(requested);
             }
             else if(source!="") RefreshUpdate();
         };
         FormClosing+=delegate(object sender,FormClosingEventArgs e){if(downloading) cancelDownload=true;};
     }
+    void Say(string headline,string detail="",bool trouble=false)
+    {
+        says=headline;explains=detail;this.trouble=trouble;
+        if(!IsDisposed) Arrange();
+    }
+    void ShowPending()
+    {
+        Say("Version "+pending.Version+" is ready",String.Format("{0:N0} MB. The game opens when it is done.",pending.Size/1000000.0));
+    }
+    void ShowSource()
+    {
+        if(source=="") Say("Update checks are off","Choose a source to turn them on.");
+        else Say("Updates come from",source);
+    }
+    // One place decides which actions fit the moment; the update leads when there is one.
+    void Arrange()
+    {
+        foreach(Control c in Controls) if(c!=settings) c.Visible=false;
+        settings.Text=settingsOpen?"Back":"Update settings";
+        play.Text="Play";play.Style=SignButton.Kind.Primary;
+        check.Text=pending!=null?"Update to "+pending.Version:settingsOpen?"Check for updates":"Try again";
+        check.Style=settingsOpen?SignButton.Kind.Primary:SignButton.Kind.Quiet;
+        if(!downloading)
+        {
+            if(settingsOpen){Place(check,Edge,326,180,50);Place(sourceButton,Edge+190,326,140,50);}
+            else if(pending!=null)
+            {
+                update.Text="Update to "+pending.Version;
+                play.Style=SignButton.Kind.Quiet;
+                Place(update,Edge,326,220,50);Place(play,Edge+230,326,100,50);
+            }
+            else if(failed){Place(play,Edge,326,220,50);Place(check,Edge+230,326,100,50);}
+            else Place(play,Edge,326,Column,50);
+        }
+        Place(settings,Edge+Column-150,DesignHeight-36,150,24);
+        settings.Visible=!downloading;
+        Invalidate(true);
+    }
+    internal static void PaintBackdrop(Graphics g,Size size,int left,int top)
+    {
+        g.Clear(Look.Night);
+        if(Look.Backdrop!=null) g.DrawImage(Look.Backdrop,-left,-top,size.Width,size.Height);
+    }
+    protected override void OnPaintBackground(PaintEventArgs e){}
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        Graphics g=e.Graphics;
+        Look.Smooth(g);
+        PaintBackdrop(g,ClientSize,0,0);
+        g.ScaleTransform(Look.Unit,Look.Unit);
+        // The place-name sign you pass when you leave the village.
+        const float x=Edge,y=56,w=176,h=66;
+        Look.Round(g,Look.Sign,x,y,w,h,9);
+        Look.Round(g,Look.Chalk,x+2.5f,y+2.5f,w-5,h-5,7);
+        Look.Round(g,Look.Sign,x+5,y+5,w-10,h-10,5);
+        using(var red=new Pen(Color.FromArgb(219,23,18),5.5f)) g.DrawLine(red,x+9,y+h-9,x+w-9,y+9);
+        g.ResetTransform();
+        float u=Look.Unit;
+        Look.Write(g,"Call of",small,Look.Chalk,new RectangleF(x*u,24*u,200*u,30*u),StringAlignment.Near,StringAlignment.Center);
+        using(Font name=Look.Head(52)) Look.Write(g,"Oploo",name,Look.Chalk,new RectangleF(x*u,(y-2)*u,w*u,h*u),StringAlignment.Center,StringAlignment.Center);
+        Look.Write(g,"Zombies",title,Look.Red,new RectangleF((x-1)*u,116*u,300*u,84*u),StringAlignment.Near,StringAlignment.Center);
+        if(trouble) Look.Round(g,Look.Red,(x-14)*u,219*u,4*u,24*u,2*u);
+        Look.Write(g,says,headline,Look.Chalk,new RectangleF(x*u,214*u,(Column+30)*u,34*u),StringAlignment.Near,StringAlignment.Center);
+        Look.Write(g,explains,detail,Look.Haze,new RectangleF(x*u,252*u,Column*u,62*u),StringAlignment.Near,StringAlignment.Near);
+        if(downloading && percent>=0)
+        {
+            float bar=Column*u;
+            Look.Round(g,Color.FromArgb(52,58,70),x*u,340*u,bar,10*u,5*u);
+            if(percent>0) Look.Round(g,Look.Lamp,x*u,340*u,Math.Max(10*u,bar*percent/100),10*u,5*u);
+            Look.Write(g,percent+"%",headline,Look.Lamp,new RectangleF(x*u,356*u,100*u,32*u),StringAlignment.Near,StringAlignment.Center);
+            Look.Write(g,String.Format("{0:N0} of {1:N0} MB",pending.Size/100000000.0*percent,pending.Size/1000000.0),detail,Look.Haze,
+                new RectangleF((x+100)*u,356*u,(Column-100)*u,32*u),StringAlignment.Far,StringAlignment.Center);
+        }
+        Look.Write(g,"Version "+Installed,detail,Look.Haze,new RectangleF(x*u,(DesignHeight-36)*u,200*u,24*u),StringAlignment.Near,StringAlignment.Center);
+    }
     void Choose()
     {
-        using (var dialog=new Form {Text="Change source location",StartPosition=FormStartPosition.CenterParent,
-            ClientSize=new Size(540,154),FormBorderStyle=FormBorderStyle.FixedDialog,MaximizeBox=false,MinimizeBox=false})
+        using(Font words=Look.Body(14)) using (var dialog=new Form {Text="Update source",StartPosition=FormStartPosition.CenterParent,AutoScaleMode=AutoScaleMode.None,
+            ClientSize=new Size(Look.Px(540),Look.Px(176)),FormBorderStyle=FormBorderStyle.FixedDialog,MaximizeBox=false,MinimizeBox=false,
+            ShowInTaskbar=false,BackColor=Color.FromArgb(18,22,31),ForeColor=Look.Chalk})
         {
-            var box=new TextBox {Left=18,Top=52,Width=500,Text=source};
-            var save=new Button {Left=391,Top=96,Width=128,Height=35,Text="Save",DialogResult=DialogResult.OK};
-            var browse=new Button {Left=18,Top=96,Width=115,Height=35,Text="Browse..."};
+            var box=new TextBox {Text=source,Font=new Font("Segoe UI",15*Look.Unit,GraphicsUnit.Pixel),BackColor=Look.Chalk,ForeColor=Look.SignInk,BorderStyle=BorderStyle.FixedSingle};
+            var save=new Button {Text="Save",DialogResult=DialogResult.OK,BackColor=Look.Sign};
+            var cancel=new Button {Text="Cancel",DialogResult=DialogResult.Cancel,BackColor=Look.Quiet};
+            var browse=new Button {Text="Browse...",BackColor=Look.Quiet};
+            foreach(Button b in new[]{browse,cancel,save})
+            {
+                b.FlatStyle=FlatStyle.Flat;b.FlatAppearance.BorderSize=0;b.ForeColor=Look.Chalk;
+                b.Font=words;b.UseCompatibleTextRendering=true;
+            }
+            var help=new Label {Text="Web address (https) or shared folder with the game's updates. Leave this empty to turn update checks off.",
+                Font=words,ForeColor=Look.Haze,UseCompatibleTextRendering=true};
             browse.Click+=delegate
             {
                 using(var file=new OpenFileDialog{Filter="Signed release|latest.oploo"})
                     if(file.ShowDialog(dialog)==DialogResult.OK) box.Text=file.FileName;
             };
-            dialog.Controls.Add(new Label {Left=16,Top=17,Width=510,Height=32,Text="HTTPS address or shared folder. Clear this field to disable automatic checks."});
-            dialog.Controls.AddRange(new Control[]{box,save,browse});dialog.AcceptButton=save;
+            dialog.Controls.AddRange(new Control[]{help,box,browse,cancel,save});
+            Place(help,20,16,500,42);Place(box,20,66,500,28);
+            Place(browse,20,120,110,36);Place(cancel,290,120,110,36);Place(save,410,120,110,36);
+            dialog.AcceptButton=save;dialog.CancelButton=cancel;
             if(dialog.ShowDialog(this)!=DialogResult.OK)return;
             try
             {
                 source=box.Text.Trim()==""?"":global::Update.Normalize(box.Text);
                 Registry.SetValue(Key,"UpdateSource",source);
-                pending=null;check.Text="Check for updates";
-                if(source!="") RefreshUpdate();else status.Text="Automatic checks are off. Ready to play.";
+                pending=null;failed=false;
+                if(source!="") RefreshUpdate();else ShowSource();
             }
-            catch(Exception e){status.Text=e.Message;}
+            catch(Exception e){Say("That source can't be used",e.Message,true);}
         }
+    }
+    static string Explain(Exception e)
+    {
+        return e is WebException?"Can't reach the update server. Check your internet connection.":e.Message;
     }
     async void RefreshUpdate(Version requested=null)
     {
         check.Enabled=sourceButton.Enabled=false;
         if(requested!=null) play.Enabled=false;
-        status.Text="Checking for updates...";
+        failed=false;
+        Say("Checking for updates",requested!=null?"This room needs version "+requested+".":"You can already play.");
         try
         {
             var update=await Task.Run(()=>global::Update.Check(source));
@@ -258,32 +441,28 @@ internal sealed class Launcher : Form
             if(requested!=null && update.Version==requested && update.Version>Installed)
             {
                 pending=update;
-                check.Text="Install "+update.Version;
                 await InstallUpdate(true);
                 return;
             }
             if(requested!=null && update.Version<requested)
             {
-                status.Text="The host requires v"+requested+". This update source only offers v"+update.Version+".";
+                Say("This room needs version "+requested,"Your update source only offers "+update.Version+" for now.",true);
                 return;
             }
             if(update.Version>Installed)
             {
                 pending=update;
-                check.Text="Install "+update.Version;
-                this.update.Text="UPDATE TO v"+update.Version;
-                this.update.Visible=!settingsOpen;play.Width=300;
-                status.Text=String.Format("Version {0} available   /   {1:N0} MB. Close the game before installing.",update.Version,update.Size/1000000.0);
+                ShowPending();
             }
             else
             {
-                pending=null;this.update.Visible=false;play.Width=566;check.Text="Check for updates";
-                status.Text="You have the latest version.";
+                pending=null;
+                Say("You have the latest version");
             }
             if(requested!=null && update.Version>requested)
-                status.Text="The latest release is v"+update.Version+". Ask the host to update too.";
+                Say("The latest version is "+update.Version,"This room still uses "+requested+". Ask the host to update too.",true);
         }
-        catch(Exception e){status.Text="Update check failed. You can still play.\n"+e.Message;}
+        catch(Exception e){failed=true;Say("Update check failed","You can still play. "+Explain(e),true);}
         finally {if(!IsDisposed) play.Enabled=check.Enabled=sourceButton.Enabled=true;}
     }
     async void Install(){await InstallUpdate(false);}
@@ -291,12 +470,12 @@ internal sealed class Launcher : Form
     {
         if(resume)
         {
-            status.Text="Waiting for the game to close...";
+            Say("Waiting for the game to close","The update starts by itself.");
             for(int i=0;i<100 && Process.GetProcessesByName(Text).Length!=0;i++)
                 await Task.Delay(150);
             if(IsDisposed || cancelDownload)return;
         }
-        if(Process.GetProcessesByName(Text).Length!=0){status.Text="Close the game first.";return;}
+        if(Process.GetProcessesByName(Text).Length!=0){Say("Close the game first","Then press Update again.",true);return;}
         try
         {
             // Updates download to a fixed local folder; no folder prompt for the player.
@@ -311,21 +490,23 @@ internal sealed class Launcher : Form
                 folder=Path.Combine(Path.GetTempPath(),"OplooUpdate");
                 Directory.CreateDirectory(folder);
             }
-            downloading=true;play.Enabled=check.Enabled=sourceButton.Enabled=false;
-            IProgress<int> progress=new Progress<int>(p=>status.Text="Downloading update "+pending.Version+"   /   "+p+"%");
+            downloading=true;settingsOpen=false;percent=0;
+            play.Enabled=check.Enabled=sourceButton.Enabled=false;
+            Say("Downloading version "+pending.Version,"The game opens by itself when the update is done. Closing this window cancels it.");
+            IProgress<int> progress=new Progress<int>(p=>{percent=p;Invalidate();});
             string path=await Task.Run(()=>pending.Download(p=>{if(cancelDownload)throw new OperationCanceledException();progress.Report(p);},folder));
             if(cancelDownload){File.Delete(path);return;}
-            // Only a locally verified release can reach this point. The setup runs silently
-            // into the existing folder so an update never looks like a fresh install, and the
-            // game opens by itself when it is done.
-            status.Text="Installing update "+pending.Version+"...";
+            // Only a locally verified release can reach this point. The setup runs without
+            // questions into the existing folder and shows just its progress, so an update never
+            // looks like a fresh install, and the game opens by itself when it is done.
+            Say("Installing version "+pending.Version);
             string installDir=AppDomain.CurrentDomain.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar);
-            string flags="/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /OPLOORESUME=1 /DIR=\""+installDir+"\"";
+            string flags="/SILENT /NOCANCEL /SUPPRESSMSGBOXES /NORESTART /SP- /OPLOORESUME=1 /DIR=\""+installDir+"\"";
             Process.Start(new ProcessStartInfo(path,flags){UseShellExecute=false});
             downloading=false;Close();
         }
-        catch(Exception e){status.Text="Update failed. Your game is unchanged.\n"+e.Message;}
-        finally {downloading=false;play.Enabled=check.Enabled=sourceButton.Enabled=true;}
+        catch(Exception e){downloading=false;Say("Update failed","Your game is unchanged. "+Explain(e),true);}
+        finally {downloading=false;percent=-1;if(!IsDisposed) play.Enabled=check.Enabled=sourceButton.Enabled=true;}
     }
     [STAThread] static int Main(string[] args)
     {
@@ -338,6 +519,8 @@ internal sealed class Launcher : Form
         global::Update.ClearInstalled(Installed);
         Version requested=null;
         if(args.Length==2 && args[0]=="--room-update") Version.TryParse(args[1],out requested);
+        SetProcessDPIAware();
+        using(var screen=Graphics.FromHwnd(IntPtr.Zero)) Look.Unit=screen.DpiX/96f;
         Application.EnableVisualStyles();Application.Run(new Launcher(requested));return 0;
     }
 }
