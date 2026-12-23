@@ -6,7 +6,7 @@ AppVersion={#Release}
 VersionInfoVersion={#Release}.0
 AppPublisher=Call of Oploo Zombies
 DefaultDirName={localappdata}\Programs\Call of Oploo Zombies
-DisableDirPage=no
+DisableDirPage=auto
 UsePreviousAppDir=yes
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
@@ -17,11 +17,31 @@ OutputBaseFilename=Oploo-Setup-{#Release}
 SetupIconFile={#Stage}\Game.ico
 Compression=zip/6
 SolidCompression=no
-WizardStyle=modern
+WizardStyle=modern dark hidebevels
+WizardBackColor=#0b1019
+WizardImageFile={#Art}\wizard.png
+WizardSmallImageFile={#Art}\sign.png
+WizardImageBackColor=#06080c
+WizardSmallImageBackColor=#0b1019
 DisableProgramGroupPage=yes
+DisableReadyPage=yes
 CloseApplications=yes
 RestartApplications=no
 CreateUninstallRegKey=not IsProbe
+[Messages]
+SetupWindowTitle=%1
+WizardSelectDir=Choose a folder
+SelectDirDesc=Where do you want to install the game?
+SelectDirLabel3=The standard folder works for most people. Updates always use the folder you choose here.
+SelectDirBrowseLabel=Use Browse to pick another folder.
+WizardSelectTasks=Shortcut
+SelectTasksDesc=The game is always added to the Start menu.
+SelectTasksLabel2=Do you also want an icon on your desktop?
+WizardInstalling=Installing version {#Release}
+InstallingLabel=Your save and settings stay as they are.
+FinishedHeadingLabel=Ready to play
+FinishedLabel=[name] is installed. You can start it from the Start menu.
+ClickFinish=
 [Tasks]
 Name: "desktop"; Description: "Create a desktop shortcut"; Flags: unchecked
 [Files]

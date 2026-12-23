@@ -22,8 +22,25 @@ public partial class VillageWalk
         var current=new System.Version(Application.version);
         var prior=new System.Version(current.Major,current.Minor,current.Build-1);
         if(mismatch && server==oldHost) party.build=prior;
-        party.Connect(server,internet,server?"":args[at+3]);
+        // Join from the public room list instead of the code, or return before the host sees the drop.
+        bool browse=!server && internet && System.Array.IndexOf(args,"-oplooPublicJoin")>=0;
+        bool lateDrop=System.Array.IndexOf(args,"-oplooLateDrop")>=0,dropArmed=false;
         float deadline=Time.realtimeSinceStartup+100;
+        if(browse)
+        {
+            int room=-1;
+            float listUntil=Time.realtimeSinceStartup+30;
+            while(room<0 && Time.realtimeSinceStartup<listUntil)
+            {
+                party.Browse();
+                while(party.busy) yield return null;
+                room=party.rooms.FindIndex(r=>r.Name=="Test0");
+                if(room<0) yield return new WaitForSecondsRealtime(3);
+            }
+            Debug.Log($"Public list found={room>=0}");
+            party.JoinPublic(room);
+        }
+        else party.Connect(server,internet,server?"":args[at+3]);
         while(party.busy && Time.realtimeSinceStartup<deadline) yield return null;
         if(server && party.live) Debug.Log("Host invite "+party.code);
         if(mismatch)
@@ -79,23 +96,31 @@ public partial class VillageWalk
         bool sent=false,shot=false,down=false,revived=false,advanced=false;
         bool returning=party.Local.slot==1,rejoined=!returning,kicked=false;
         bool interrupt=System.Array.IndexOf(args,"-oplooKickTest")>=0;
-        float duration=server?26:seat==7?22:24;
+        // Seat 7 leaves early to test departures. Everyone else stays for two hound rounds,
+        // and seat 1 reconnects during the first of them.
+        bool roundTwo=false,houndReturn=!returning,partnerLeft=false;
+        int houndStage=0;
+        float houndStageAt=0,houndsDoneAt=0;
+        var hounds=new HoundAudit();
+        float duration=server?77:seat==7?22:75;
         while(party.playing && Time.realtimeSinceStartup-began<duration)
         {
             bool fire=!sent && Time.realtimeSinceStartup-began>1;
             sent|=fire;
             if(server && !down && Time.realtimeSinceStartup-began>2) watch.TestDown();
             float elapsed=Time.realtimeSinceStartup-began;
+            if(lateDrop && server && !dropArmed && elapsed>6){dropArmed=true;party.missNextDrop=true;}
             if(interrupt && server && !kicked && elapsed>9.2f)
             {
                 kicked=true;
                 party.InterruptTestConnection();
             }
-            if(returning && !rejoined && elapsed>8 && expired)
+            bool midHounds=returning && rejoined && !houndReturn && watch.HoundRound && watch.State==NightWatch.Phase.Wave;
+            if(returning && !rejoined && elapsed>8 && expired || midHounds)
             {
                 string match=party.matchId;
                 int kills=watch.Cleared,points=watch.Points,shots=watch.Shots;
-                if(interrupt)
+                if(interrupt && !midHounds)
                 {
                     float waitUntil=Time.realtimeSinceStartup+5;
                     while(party.live && Time.realtimeSinceStartup<waitUntil){party.Pump();yield return null;}
@@ -104,6 +129,11 @@ public partial class VillageWalk
                 else party.Leave("Test reconnect");
                 while(party.busy) yield return null;
                 yield return new WaitForSecondsRealtime(1.2f);
+                if(capture && internet)
+                {
+                    menuPreview=true;LateUpdate();Capture("RejoinRooms.png",1280,720);
+                    menuPreview=false;
+                }
                 party.Retry();
                 float timeout=Time.realtimeSinceStartup+13;
                 while((party.busy || party.live && (!party.playing || framesReceived==0)) && Time.realtimeSinceStartup<timeout)
@@ -111,10 +141,11 @@ public partial class VillageWalk
                     party.Pump();
                     yield return null;
                 }
-                rejoined=party.playing && party.Local?.slot==1 && party.matchId==match && framesReceived>0 &&
+                bool restored=party.playing && party.Local?.slot==1 && party.matchId==match && framesReceived>0 &&
                     watch.Cleared==kills && watch.Points==points && watch.Shots==shots;
-                Debug.Log($"Rejoined seat={seat} restored={rejoined} status={party.status}");
-                if(!rejoined) break;
+                if(midHounds) houndReturn=restored;else rejoined=restored;
+                Debug.Log($"Rejoined seat={seat} hounds={midHounds} restored={restored} status={party.status}");
+                if(!restored) break;
             }
             if(!party.playing) break;
             bool launch=party.Local.slot==1 && elapsed>2.65f && !thrown;
@@ -129,6 +160,34 @@ public partial class VillageWalk
                 watch.TestRoundClear();
                 advanced=true;
             }
+            roundTwo|=watch.Round==2;
+            if(server && roundTwo)
+            {
+                watch.TestGuard();
+                var partner=party.people.Find(m=>m.slot==1);
+                if(houndStage==0 && elapsed>22.5f)
+                {
+                    watch.TestHoundBreak();
+                    houndStage=1;
+                }
+                else if(houndStage==1 && watch.HoundRound)
+                {
+                    // Hold the pack until seat 1 has left, returned and had time to see it.
+                    partnerLeft|=partner==null;
+                    if(!partnerLeft || partner==null || watch.Enemies.Count==0) houndStageAt=elapsed;
+                    else if(elapsed-houndStageAt>1.5f)
+                    {
+                        // A normal clear, so the host rolls the next hound round itself.
+                        watch.TestRoundClear();
+                        houndStage=2;houndStageAt=elapsed;
+                    }
+                }
+                else if(houndStage==2 && watch.State==NightWatch.Phase.Break && elapsed-houndStageAt>2)
+                {
+                    watch.TestHoundBreak();
+                    houndStage=3;
+                }
+            }
             bool toss=party.Local.slot==1 && !tossed && elapsed>1.5f;
             tossed|=toss;
             if(watch.Down && !watch.Out && party.Local.slot==1) fire=true;
@@ -140,9 +199,10 @@ public partial class VillageWalk
             }
             // Leaving the last client resets the district. Check persistence during round two.
             if(watch.Round==2) exitDamaged=watchView.TestExitDamaged;
-            if(capture && !photo && (server?watch.Round==2:watch.Out))
+            if(capture && !photo && (server?watch.Round==2 && party.people.Exists(m=>m.slot==1):watch.Out))
             {
                 photo=true;
+                if(!server) party.Say("Spectator chat check");
                 menuPreview=true;
                 LateUpdate();
                 if(server)
@@ -181,22 +241,80 @@ public partial class VillageWalk
             }
             seen=Mathf.Max(seen,watch.Enemies.Count);
             shot|=watch.Shots>0;
+            hounds.Observe(watch);
+            if(hounds.Passed)
+            {
+                // The host lingers so every guest receives the second pack.
+                if(houndsDoneAt==0) houndsDoneAt=elapsed;
+                if(elapsed-houndsDoneAt>(server?4:1)) break;
+            }
             yield return null;
         }
         bool left=size!=8 || seat==7 || party.people.Count<8;
+        if(server)
+        {
+            bool chatOk=!capture || party.chat.Exists(c=>c.text=="Spectator chat check");
+            bool dropOk=!lateDrop || party.takeovers==1;
+            Debug.Log($"Return checks chat={chatOk} takeovers={party.takeovers} late={lateDrop} passed={chatOk && dropOk}");
+            left&=chatOk && dropOk;
+        }
         Debug.Log($"Extended exit={exitDamaged} grenade={grenade} equipment={kit} pistol={sidearm} spectator={expired} respawn={returned}");
-        bool ok=rejoined && exitDamaged && grenade && kit && sidearm && returned && left && watch.Round==2 && seen>0 && shot && revived && (server || framesReceived>2);
+        bool houndsOk=seat==7 || hounds.Passed && houndReturn;
+        Debug.Log($"Hound sync seat={seat} passed={houndsOk} skipped={seat==7} rejoined={houndReturn} {hounds}");
+        bool ok=houndsOk && rejoined && exitDamaged && grenade && kit && sidearm && returned && left && roundTwo && seen>0 && shot && revived && (server || framesReceived>2);
         Debug.Log($"Squad test seat={seat} passed={ok} zombies={seen} shot={shot} revived={revived} wave={watch.Round} snapshots={framesReceived} remaining={party.people.Count}");
         if(party.live) party.Leave();
         while(party.busy) yield return null;
         yield return null;
         Application.Quit(ok?0:1);
     }
+
+    // What one seat saw of two hound rounds. The opening hound round comes from a fixed
+    // seed on every machine, so only the second warning proves that the schedule is shared.
+    sealed class HoundAudit
+    {
+        int firstWarning,firstPack,secondWarning,secondPack;
+        bool rescheduled;
+        internal bool Passed=>firstPack>0 && firstWarning==firstPack && rescheduled &&
+            secondPack>firstPack && secondWarning==secondPack;
+        internal void Observe(NightWatch watch)
+        {
+            int next=watch.Round+1;
+            if(watch.IncomingHound)
+            {
+                if(firstPack==0) firstWarning=next;
+                else if(next>firstPack) secondWarning=next;
+            }
+            if(watch.State==NightWatch.Phase.Break && watch.Round==firstPack)
+                rescheduled|=watch.NextHoundRound>next && !watch.IncomingHound;
+            if(watch.State!=NightWatch.Phase.Wave || !watch.HoundRound) return;
+            bool pack=false;
+            foreach(var e in watch.Enemies) pack|=e.hound;
+            if(!pack) return;
+            if(firstPack==0) firstPack=watch.Round;
+            else if(watch.Round>firstPack) secondPack=watch.Round;
+        }
+        public override string ToString()=>
+            $"warned={firstWarning}/{secondWarning} packs={firstPack}/{secondPack} rescheduled={rescheduled}";
+    }
 }
 
 public sealed partial class NightWatch
 {
     internal void TestRoundClear(){active.Clear();pending=0;}
+    // Jump to the end of the break before the scheduled hound round.
+    internal void TestHoundBreak()
+    {
+        TestRoundClear();
+        HoundRound=false;
+        Round=NextHoundRound-1;
+        State=Phase.Break;
+        Timer=4;
+    }
+    internal void TestGuard()
+    {
+        foreach(var p in squad) if(!p.survivor.Down) p.survivor.Health=p.survivor.MaxHealth;
+    }
     internal void TestBleed(){TestDown();Bleed=1.5f;}
     internal void TestDown()=>StrikePlayer(500);
 }

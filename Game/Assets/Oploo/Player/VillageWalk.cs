@@ -38,6 +38,8 @@ public partial class VillageWalk : MonoBehaviour
         ApplyWindowTitle();
         QualitySettings.vSyncCount = 0;
         Application.targetFrameRate = 144;
+        // Batch runs skip the player's options, so silence them here.
+        if(OplooSave.Silent) AudioListener.volume=0;
         LoadOptions();
         if(System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-oplooHorde")>=0)
         {
@@ -459,7 +461,7 @@ public partial class VillageWalk : MonoBehaviour
             }
             Stance(watch.Down || Held(Bind.Crouch),Time.deltaTime);
             sprinting &= !low;
-            if(sprinting) watch.LowerWeapon(.095f+watch.AimTime*.25f);
+            if(sprinting) watch.CarryWeapon(.095f+watch.AimTime*.25f);
             stamina=Mathf.Clamp01(stamina+Time.deltaTime*(sprinting?(watch.Has(0)?-.125f:-.25f):.33f));
             if(stamina<=0) exhausted=true;
         }
@@ -535,6 +537,7 @@ public partial class VillageWalk : MonoBehaviour
                 drop=snap;
         }
         var flags=body.Move(step+Vector3.down*drop);
+        if((flags & CollisionFlags.Below)!=0 && next>3.4f && mode==Mode.Survive) watchView.Landed(next);
         fallSpeed=(flags & CollisionFlags.Below)!=0 || next<0 && (flags & CollisionFlags.Above)!=0?0:next;
         stride += step.magnitude * 2.4f;
         for(int i=0;i<limbs.Length;i++)
@@ -556,6 +559,7 @@ public partial class VillageWalk : MonoBehaviour
     bool menuPreview;
     void LateUpdate()
     {
+        DriveMusic();
         watchView.DrawVillageLook(Time.time);
         if(grade!=null) grade.Tick(view.transform,mode==Mode.Survive && watch!=null?watch.Hurt:0f,Time.deltaTime);
         if(mode==Mode.Menu && (enabled || menuPreview))

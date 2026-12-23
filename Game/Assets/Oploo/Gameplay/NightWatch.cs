@@ -16,6 +16,7 @@ public sealed partial class NightWatch
         internal Attack attack;
         internal Segment[] pose;
         internal bool poseCrawl;
+        internal Track track;
         public int entry=-1;
         public float entryTime,rise;
         public Vector3 position,heading;
@@ -207,10 +208,10 @@ public sealed partial class NightWatch
     // The church blocks the way between its lawn and the graveyard, so each side has its own
     // entries. One shared list left walkers up to 100 m from the player.
     static readonly Vector3[] LawnEntries={new(14,.08f,29),new(4.5f,.08f,34),new(3,.08f,45),
-        new(8,.08f,55),new(17,.08f,58.5f),new(25,.08f,59),new(45,.08f,58.5f)};
+        new(12.5f,.08f,56),new(17,.08f,58.5f),new(25,.08f,59),new(45,.08f,58.5f)};
     static readonly Vector3[] GraveEntries={new(49,.08f,29),new(57,.08f,33),new(62.5f,.08f,33),
         new(71.5f,.08f,37),new(72,.08f,46),new(59,.08f,51),new(70,.08f,50),new(58,.08f,61)};
-    static bool GraveSide(Vector3 p)=>p.x>51 || p.x>40 && p.z<32;
+    static bool GraveSide(Vector3 p)=>p.x>54 || p.x>40 && p.z<36;
     static readonly Vector3[] RoadEntries={new(1,.08f,-9),new(3,.08f,7),new(4,.08f,20),new(5,.08f,28)};
     public NightWatch(HousePaths paths)
     {
@@ -227,6 +228,7 @@ public sealed partial class NightWatch
     {
         squad=null;Down=Out=false;Bleed=0;Downs=0;
         ResetGunplay();
+        ResetTiming();
         pursuitVelocity=Vector3.zero;
         GrabTime=0;
         ResetDefences();
@@ -485,6 +487,29 @@ public sealed partial class NightWatch
         Ammo--;
         ReloadTick(.01f,true,false);
         ok &= Reload==0 && MeleeTime>0;
+        // Sprinting holds the gun down, never the knife or the grenade hand.
+        Reset();
+        spawnTime=2;
+        CarryWeapon(.13f);
+        Tick(.01f,player,Vector3.forward,true,false,true);
+        ok &= Shots==0 && MeleeTime>0;
+        Reset();
+        CarryWeapon(.13f);
+        EquipmentInput(true,true,false,player,Vector3.forward);
+        ok &= Cooking && Frags==1;
+        Reset();
+        LowerWeapon(.13f);
+        Knife(Vector3.forward);
+        ok &= MeleeTime==0;
+        // Emptying the magazine on the last walker of a round still reloads.
+        Reset();
+        pending=0;
+        Ammo=1;
+        active.Add(new Walker{position=player+Vector3.forward,hp=1,age=1});
+        Tick(.01f,player,Vector3.forward,true);
+        ok &= State==Phase.Break && Ammo==0 && Reload>0;
+        ReloadTick(Reload,false,false);
+        ok &= Ammo==Capacity;
         Reset();
         Debug.Log($"Headshot and weapon tally={ok}");
         return ok;
@@ -773,7 +798,7 @@ public sealed partial class NightWatch
         CrowdSettle(dt,Out?lead:ownerPosition);
         if(State!=Phase.Wave || Remaining>0) return;
         // No free resupply between rounds: ammo only comes from wall buys and MAX AMMO.
-        Reload=0;
+        // A reload in progress carries on into the break.
         if(HoundRound && !houndDropped)
         {
             // T6 dog_round_aftermath: the last hound down drops full ammo, then 2 + 6 s.

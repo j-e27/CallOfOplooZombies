@@ -364,7 +364,9 @@ public sealed partial class WatchView
         if(liveWire.activeSelf && Time.time>=sparkAt && (actor.position-liveWire.transform.position).sqrMagnitude<625)
         {
             sparkAt=Time.time+.31f;
-            fx.PowerSpark(liveWire.transform.position+new Vector3(Mathf.Sin(Time.time*11)*4,0,Mathf.Cos(Time.time*5)*3));
+            var arc=liveWire.transform.position+new Vector3(Mathf.Sin(Time.time*11)*4,0,Mathf.Cos(Time.time*5)*3);
+            fx.PowerSpark(arc);
+            if(bank!=null && Random.value<.4f) Near("electric",arc,.4f,Random.Range(.9f,1.1f));
         }
         if(state.BellTime>lastBell) sound.PlayOneShot(bank.Bell,.9f);
         lastBell=state.BellTime;

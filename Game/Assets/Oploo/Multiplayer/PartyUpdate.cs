@@ -5,24 +5,21 @@ using UnityEngine;
 public partial class VillageWalk
 {
     const string ResumeKey="Oploo.UpdateRoom";
-    void VersionPanel(float x,float y)
+    void VersionPanel(float x,float y,float pw)
     {
         bool behind=party.required!=null && party.required>party.build;
-        string title=party.versionUnknown?"VERSION UNCONFIRMED":behind?"UPDATE REQUIRED":"HOST UPDATE REQUIRED";
-        Caption(x+18,y,914,56,title,38,Gold);
-        Fill(x,y+72,932,1,Mist);
-        Caption(x,y+102,925,52,party.versionUnknown?"The host did not answer the version check.":"You and the host need the same game version.",24,Mist);
-        Caption(x,y+186,450,42,"YOUR VERSION",17,Mist);
-        Caption(x+478,y+186,440,42,"HOST VERSION",17,Mist);
-        Caption(x,y+228,450,58,"v"+party.build,34,Gold);
-        Caption(x+478,y+228,440,58,party.required==null?"Unknown":"v"+party.required,34,Gold);
-        Caption(x,y+326,925,50,party.versionUnknown?"Check the connection and ask the host to update their game.":
-            behind?"The game will close, update and reopen with your room code.":"Ask the host to update their game and create a new room.",20,Mist);
-        if(behind) Caption(x,y+382,925,42,"The host should wait for you before starting the match.",17,Mist);
-        if(party.busy){Caption(x,y+494,900,46,"Leaving room...",18,Mist);return;}
-        Caption(x,y+454,925,45,party.status.StartsWith("Update:")?party.status:"",17,Ember);
-        Choice(Item.Back,x,y+545,210,55,"Back",19,Gold);
-        if(behind) Choice(Item.UpdateGame,x+478,y+548,444,55,"UPDATE NOW",21,Gold,true);
+        overlay.Round(x,y,pw,340,12,Theme.Panel);
+        Caption(x+32,y+22,pw-64,54,party.versionUnknown?"Couldn't check the host's version":behind?"Update to join this room":"The host needs to update",38,Theme.Chalk);
+        Caption(x+32,y+80,pw-64,34,party.versionUnknown?"The host did not answer. Check your connection and ask the host to update their game.":
+            behind?"The game closes, updates itself and opens again with your room code filled in.":"Ask the host to update their game and create a new room.",20,Theme.Haze);
+        Fill(x+32,y+134,pw-64,1,Theme.Line);
+        Caption(x+32,y+152,220,28,"Your version",18,Theme.Haze);
+        Caption(x+32,y+180,220,50,party.build.ToString(),36,behind?Gold:Theme.Chalk);
+        Caption(x+282,y+152,220,28,"Host's version",18,Theme.Haze);
+        Caption(x+282,y+180,220,50,party.required==null?"Unknown":party.required.ToString(),36,!behind && party.required!=null?Gold:Theme.Chalk);
+        if(party.busy){Caption(x+32,y+262,400,54,"Leaving room...",19,Theme.Haze);return;}
+        if(behind) Choice(Item.UpdateGame,x+32,y+262,280,54,"Update now",true);
+        if(party.status.StartsWith("Update:")) Caption(x+332,y+262,pw-364,54,party.status.Substring(7).Trim(),18,Theme.Danger);
     }
     void StartRoomUpdate()
     {
@@ -67,6 +64,6 @@ public partial class VillageWalk
         PlayerPrefs.DeleteKey(ResumeKey);PlayerPrefs.Save();
         if(!ReadRoom(saved,DateTimeOffset.UtcNow.ToUnixTimeSeconds(),out bool internet,out string code)) return;
         joinCode=code;online=internet;page=Page.Party;
-        party.status="Room code restored. Select Join With Code when ready.";
+        party.status="Room code restored. Select Join room when you are ready.";
     }
 }

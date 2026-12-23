@@ -10,10 +10,11 @@ The runtime lives in [Assets/Oploo](Assets/Oploo). Several classes use partial d
 | --- | --- |
 | [Gameplay](Assets/Oploo/Gameplay) | `NightWatch` runs the simulation. `Gear` and `Gunplay` define weapons. `SaveData` stores local stats. |
 | [Player](Assets/Oploo/Player) | `VillageWalk` handles movement. `NightWatchPlayer` connects the simulation to the HUD. `OplooBindings` maps input. |
-| [UI](Assets/Oploo/UI) | `OplooMenus`, `MenuNavigation` and `PlayerOptions` handle menus. `NightOverlay` draws the HUD. `VillageMap` draws the map. |
+| [UI](Assets/Oploo/UI) | `OplooMenus`, `PartyMenu`, `MenuNavigation` and `PlayerOptions` handle menus. `Hud`, `Prompts` and `SquadPanels` lay out the match HUD. `NightOverlay` draws the shapes and text, `Theme` holds every colour and `VillageMap` draws the map. |
 | [Multiplayer](Assets/Oploo/Multiplayer) | `OplooParty` manages rooms. `PartyMatch` handles the match and scoreboard. `SquadSync` handles synchronization. |
 | [Presentation](Assets/Oploo/Presentation) | `WatchView` connects animation, audio and effects. `SupplyView` draws interaction prompts. |
 | [World](Assets/Oploo/World) | Village layout, lighting, weather, doors and landmarks. |
+| [Audio](Assets/Oploo/Resources/Audio) | Recordings, effects and music. `python tools/make_music.py` and `python tools/make_sfx.py` rebuild the generated files; see `CREDITS.md` there for sources. |
 | [Diagnostics](Assets/Oploo/Diagnostics) | Multiplayer tests, fuzzing, timing, audio and world checks. |
 | [Editor](Assets/Oploo/Editor) | Scene generation, asset import and Windows builds. |
 
@@ -49,10 +50,12 @@ foreach ($test in 'Test','SurvivalTest') {
 python tools/audit_cadence.py
 ```
 
+Test runs are muted. The game still plays every sound, but at zero volume. Only `-oplooSurvivalTest -oplooAudioPass` stays audible, because it records and measures the mix.
+
 | Check | What to verify |
 | --- | --- |
 | `-oplooTest` | `OPLOO smoke passed=True` covers movement, doors, map zones, mill stairs and lighting. Open [the preview](../Oploo-preview.html) locally to inspect landmarks. |
-| `-oplooSurvivalTest` | Look for `Survival passed=True`. Inspect `Nightfall.png`, `Singleplayer.png`, `MenuCompact.png`, `MenuWide.png`, `RoundStart.png`, `LiveWater.png` and `Stats.png`. |
+| `-oplooSurvivalTest` | Look for `Survival passed=True`. Inspect `Nightfall.png`, `Singleplayer.png`, `MenuCompact.png`, `MenuWide.png`, `Keys.png`, `Colours.png`, `ColoursCompact.png`, `RoundStart.png`, `LiveWater.png` and `Stats.png`. |
 | [Cadence model](../tools/audit_cadence.py) | Compare automatic fire rates at 30, 45, 60 and 144 FPS. This is a separate model of the firing loop. |
 
 For Grotestraat, compare `Grotestraat.png` and `GrotestraatFar.png` with their `Baked` counterparts. The smoke test lowers the LOD bias for `GrotestraatLowDetail.png` to show the distant fallback from the same camera. Check that the windows line up with the same building in `GrotestraatNorth.png` and `GrotestraatCompact.png` after the Survival shift. Inspect `GrotestraatSeam.png` for detached panels where buildings are omitted.
@@ -63,7 +66,7 @@ The `CrossEast`, `CrossWest` and `CrossRow` captures cover the adjoining residen
 
 The graphics Survival test also saves `Pistol*.png` for the Classic at 4:3, 16:9 and 21:9. Inspect hip, aim, sprint, fire, partial and empty reloads, insertion and release. Look for `Pistol views passed=True` and the individual Classic sight, slide and magazine measurements in the log.
 
-Check the DSR-50 in `reigerAim.png`, `ScopeCompact.png` and `ScopeWide.png`. The round lens should show the room through the centre with no rifle or hands across the reticle. In `PointsStack.png`, seven awards should produce five rows. Read from top to bottom and expect +30, +60, +100, +10 and +400. The Survival checks also exercise the board payout cap and the nuke pickup.
+Check the DSR-50 in `reigerAim.png`, `ScopeCompact.png` and `ScopeWide.png`. The round lens should show the room through the centre with no rifle or hands across the reticle. In `PointsStack.png`, seven awards should produce five rows. Read from top to bottom and expect +30, +60, +100, +10 and +400. The Survival checks also exercise the board payout cap and the nuke pickup. Look for `Squad timing` with `passed=True` for guest smoothing and shot rewind.
 
 Compare `DrainPump.png` and `DrainIsolated.png` for the running and isolated crossing. Inspect the painted surfaces and powered bulbs in `KermisCarousel.png`, `KermisWhirl.png` and `KermisCars.png`.
 
@@ -71,7 +74,9 @@ Compare `DrainPump.png` and `DrainIsolated.png` for the running and isolated cro
 
 Start the player with `-batchmode -oplooSquadTest 0 2 -oplooSquadCapture` and its own `-logFile`. When the host log prints **Host invite**, start a second instance with `-batchmode -oplooSquadTest 1 2 ROOM_CODE -oplooSquadCapture` and a different log file. Replace `ROOM_CODE` with the full invitation. Keep the code private.
 
-Both logs should report `Squad test` with `passed=True`. Check the guest log for `restored=True` after rejoining. This exercises LAN play on the local network. The online service needs a separate test.
+Both logs should report `Squad test` with `passed=True`. Each run takes about a minute. The guest reconnects twice, once in round one and once during the first hound round, so its log should have two `Rejoined` lines with `restored=True`. In both logs, `Hound sync` should report `passed=True`. That line covers the warning and the pack for two hound rounds; the second warning depends on the schedule sent by the host. This exercises LAN play on the local network. The online service needs a separate test.
+
+To test the online service from one PC, add `-oplooOnline` to both commands. Add `-oplooPublicJoin` to the guest to join from the public room list; the room code argument is still required but unused. Add `-oplooLateDrop` to the host to check that a guest can return before the host notices the drop. The host log should report `Return checks` with `passed=True`. With `-oplooSquadCapture`, inspect `Spectator.png` for the chat line and, for online runs, `RejoinRooms.png` for the rejoin button. Close other copies of the online test first, because the guest picks the public room named `Test0`.
 
 ## Package for distribution
 

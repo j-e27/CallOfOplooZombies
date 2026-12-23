@@ -47,9 +47,9 @@ public sealed class VillageMap : MonoBehaviour
     RectTransform current;
     Texture2D tint,perimeter;
     Font font;
-    readonly Color ink=new(.065f,.058f,.052f,1);
-    readonly Color amber=new(1,.68f,.32f,1);
-    readonly Color muted=new(.83f,.77f,.68f,1);
+    readonly Color ink=new(.03f,.042f,.066f,1);
+    readonly Color amber=new(1,.735f,.31f);
+    readonly Color muted=new(.69f,.735f,.79f);
     static Vector2 Pixel(float east,float north) => new(240+2*east,400-2*north);
     public bool Visible => overlay && overlay.activeSelf;
 
@@ -66,7 +66,7 @@ public sealed class VillageMap : MonoBehaviour
     public bool CloseClicked(Vector2 pos,bool pressed)
     {
         bool over=RectTransformUtility.RectangleContainsScreenPoint(close.rectTransform,pos,null);
-        close.color=over?new Color(.65f,.24f,.06f):new Color(.18f,.15f,.12f);
+        close.color=over?Theme.Haze:Theme.Sign;
         return over && pressed;
     }
 
@@ -93,17 +93,17 @@ public sealed class VillageMap : MonoBehaviour
             var box=NightWatch.Sites[(int)run.ActiveBox];
             var pin=LocalPin(box.x,box.z);
             boxPin.anchoredPosition=new(pin.x,-pin.y);
-            boxCaption.text="WEAPON BOX   /   "+run.BoxName.ToUpperInvariant();
+            boxCaption.text="Weapon box: "+run.BoxName;
         }
         Locate();
         for(int i=0;i<zones.Length;i++)
         {
             status[i].text=run==null?"":i switch {
-                0=>"OPEN",
-                1=>run.StreetOpen?(run.ChurchOpen?"OPEN  /  FULL STREET":"OPEN  /  SOUTH LOOP"):"LOCKED  /  750 PTS",
-                2=>run.Powered?"POWER ONLINE":run.MillOpen?"OPEN  /  POWER OFF":"LOCKED  /  1,000 PTS",
-                3=>run.ShortcutOpen?"SHORTCUT OPEN":run.ChurchOpen?"OPEN  /  GRAVEYARD":"LOCKED  /  1,500 PTS",
-                _=>"EXPLORATION ONLY"
+                0=>"Open",
+                1=>run.StreetOpen?(run.ChurchOpen?"Open, full street":"Open, south loop"):"Locked, 750 points",
+                2=>run.Powered?"Power is on":run.MillOpen?"Open, power is off":"Locked, 1,000 points",
+                3=>run.ShortcutOpen?"Shortcut open":run.ChurchOpen?"Open, graveyard":"Locked, 1,500 points",
+                _=>"Only when exploring"
             };
             status[i].color=run!=null && (i==0 || i==1 && run.StreetOpen || i==2 && run.MillOpen || i==3 && run.ChurchOpen)?
                 new Color(.51f,.88f,.76f):muted;
@@ -111,9 +111,9 @@ public sealed class VillageMap : MonoBehaviour
         checkpoint.gameObject.SetActive(run!=null && run.StreetOpen && !run.MillOpen);
         north.gameObject.SetActive(run!=null && run.StreetOpen && !run.ChurchOpen);
         guidance.text=run==null?"Straight-line distances to the pins":
-            !run.StreetOpen?"Open the front door or garden gate":
-            !run.MillOpen?"South gate   /   De Korenbloem":
-            !run.Powered?"Find the switch inside the windmill":!run.ChurchOpen?"North gate   /   Sint Matthias":run.Revives>0?$"Quick Revive x{run.Revives}":"Churchyard exits   /   North + south";
+            !run.StreetOpen?"Next: open the front door or garden gate":
+            !run.MillOpen?"Next: south gate to De Korenbloem":
+            !run.Powered?"Find the switch inside the windmill":!run.ChurchOpen?"Next: north gate to Sint Matthias":run.Revives>0?$"Quick Revives left: {run.Revives}":"The churchyard has a north and a south exit";
     }
 
     public void Locate()
@@ -159,7 +159,8 @@ public sealed class VillageMap : MonoBehaviour
         var label=Rect(parent,caption,x,y,w,h).gameObject.AddComponent<Text>();
         label.font=font;
         label.fontSize=size;
-        label.fontStyle=bold?FontStyle.Bold:FontStyle.Normal;
+        // Strong labels use the condensed cut; Barlow SemiBold must not be emboldened again.
+        if(bold && size>=26 && NightOverlay.Head) label.font=NightOverlay.Head;
         label.text=caption;
         label.color=colour;
         label.alignment=anchor;
@@ -228,10 +229,13 @@ public sealed class VillageMap : MonoBehaviour
         status=new Text[zones.Length];
         distances=new Text[zones.Length];
         metres=new int[zones.Length];
-        current=Card(panel,535,218,404,70,new Color(.29f,.119f,.079f,1)).rectTransform;
-        Label(panel,"CALL OF OPLOO ZOMBIES",544,42,390,32,17,amber,bold:true);
-        Label(panel,"OPLOO",542,81,390,60,44,Color.white,bold:true);
-        Label(panel,"Village centre     /     North up",544,146,390,34,21,muted);
+        current=Card(panel,535,218,404,70,new Color(.075f,.2f,.45f)).rectTransform;
+        // The same place-name sign that heads every other page.
+        Card(panel,544,44,214,88,Theme.Sign);
+        Card(panel,547,47,208,82,Theme.Chalk);
+        Card(panel,550,50,202,76,Theme.Sign);
+        Label(panel,"Oploo",544,42,214,88,58,Theme.Chalk,TextAnchor.MiddleCenter,true);
+        Label(panel,"Village centre, north is up",544,150,390,34,20,muted);
         for(int i=0;i<zones.Length;i++)
         {
             var zone=zones[i];
@@ -249,7 +253,7 @@ public sealed class VillageMap : MonoBehaviour
             Card(map,badge.x-14,badge.y-14,28,28,colour);
             Label(map,(i+1).ToString(),badge.x-14,badge.y-14,28,28,19,ink,TextAnchor.MiddleCenter,true);
             float y=218+70*i;
-            Card(panel,544,y,386,1,new Color(.32f,.25f,.19f));
+            Card(panel,544,y,386,1,Theme.Line);
             Card(panel,544,y+19,32,32,colour);
             Label(panel,(i+1).ToString(),544,y+19,32,32,20,ink,TextAnchor.MiddleCenter,true);
             Label(panel,zone.name,590,y+4,262,36,22,colour,bold:true);
@@ -270,7 +274,7 @@ public sealed class VillageMap : MonoBehaviour
         checkpoint.localRotation=Quaternion.Euler(0,0,45);
         var flag=checkpoint.parent;
         checkpoint.anchoredPosition+=new Vector2(26,-30);
-        var marker=Label(flag,"MILL",pin.x+41,pin.y+19,65,24,16,amber,bold:true);
+        var marker=Label(flag,"Mill",pin.x+41,pin.y+19,65,24,16,amber,bold:true);
         marker.transform.SetParent(checkpoint,true);
         Line(checkpoint,Vector2.zero,new Vector2(3,-39),2,amber);
         gate=NightWatch.Sites[(int)NightWatch.Site.Church];
@@ -278,15 +282,15 @@ public sealed class VillageMap : MonoBehaviour
         north=Rect(map,"Church gate",pin.x,pin.y,0,0);
         Card(north,-37,-21,13,13,amber).rectTransform.localRotation=Quaternion.Euler(0,0,45);
         Line(north,Vector2.zero,new Vector2(-30,-20),2,amber);
-        Label(north,"NORTH",-108,-34,70,26,16,amber,bold:true);
+        Label(north,"North",-108,-34,70,26,16,amber,bold:true);
         guidance=Label(panel,"",544,641,390,38,18,muted);
-        close=Card(panel,544,692,386,56,new Color(.18f,.15f,.12f));
+        close=Card(panel,544,692,386,56,Theme.Sign);
         shortcut=Label(panel,"M",548,694,171,52,17,amber,TextAnchor.MiddleCenter,true);
         Label(panel,"Close map",722,694,205,52,21,Color.white,bold:true);
         Label(panel,"PDOK 2026 aerial and street survey",544,774,400,24,16,muted);
         Label(panel,"© 3DBAG by tudelft3d and 3DGI  /  CC BY 4.0",544,800,410,24,16,muted);
         plan=Card(map,0,0,480,800,new Color(.047f,.076f,.09f)).rectTransform;
-        Label(plan,"QUARANTINE   /   NORTH UP",22,12,440,48,21,amber,bold:true);
+        Label(plan,"Quarantine zone",22,12,440,48,21,amber,bold:true);
         // Two unscaled survey strips meet at the shortened street.
         void Strip(float top,float bottom,float dx,float dz)
         {
@@ -343,7 +347,7 @@ public sealed class VillageMap : MonoBehaviour
         Card(boxPin,-11,-11,22,22,new Color(.27f,.61f,1));
         Label(boxPin,"?",-11,-11,22,22,17,Color.white,TextAnchor.MiddleCenter,true);
         boxCaption=Label(plan,"",22,674,445,38,19,new Color(.47f,.79f,1),bold:true);
-        Label(plan,"+   PERK MACHINE          P   PACK-A-PUNCH",22,718,420,34,17,new Color(.58f,1,.72f),bold:true);
+        Label(plan,"+   Perk machine          P   Pack-a-Punch",22,718,420,34,17,new Color(.58f,1,.72f),bold:true);
         Label(plan,"Tinted areas mark the playable perimeter.",22,752,448,32,16,muted);
         pointer=Rect(map,"Your position",0,0,0,0);
         foreach(float side in new[]{-1f,1f})

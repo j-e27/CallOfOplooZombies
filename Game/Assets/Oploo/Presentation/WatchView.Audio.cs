@@ -29,7 +29,7 @@ public sealed partial class WatchView
     int shotFrame=-1,reloadFrame=-1;
     float ambientTimer=15f,dogTimer=24f,bellTimer=58f,dogAgainTimer=-1f,bellAgainTimer=-1f;
     int ambientCycle,groanCount,playerStep;
-    float playerStride,lastMessageLeft;
+    float playerStride;
     float windGain=1f;
     Vector3 audioAt;
 
@@ -41,10 +41,7 @@ public sealed partial class WatchView
     int voiceLast=-1,voicePrev=-1,attackLast=-1,attackPrev=-1;
     int zombieHurtLast=-1,zombieHurtPrev=-1,hurtLast=-1,hurtPrev=-1;
     int chimeLast=-1,chimePrev=-1,crowLast=-1,crowPrev=-1,dogLast=-1,dogPrev=-1,bellLast=-1,bellPrev=-1;
-    // Hound round: recorded dog clips only (bark, growl, bite, yelp), pitched by role.
-    int houndVoiceLast=-1,houndVoicePrev=-1,houndBiteLast=-1,houndBitePrev=-1,houndYelpLast=-1,houndYelpPrev=-1;
     float houndTimer=1.2f;
-    int houndAnnounced=-1;
     int flatNext;
 
     // Per-walker animation/audio edge detection (swing start, stagger rise, hurt cooldown).
@@ -134,8 +131,6 @@ public sealed partial class WatchView
         voiceLast=voicePrev=attackLast=attackPrev=-1;
         zombieHurtLast=zombieHurtPrev=hurtLast=hurtPrev=-1;
         chimeLast=chimePrev=crowLast=crowPrev=dogLast=dogPrev=bellLast=bellPrev=-1;
-        houndVoiceLast=houndVoicePrev=houndBiteLast=houndBitePrev=houndYelpLast=houndYelpPrev=-1;
-        houndAnnounced=-1;
         for(int i=0;i<SlotTable;i++)
         {
             swingSlot[i]=staggerSlot[i]=-1;
@@ -161,7 +156,6 @@ public sealed partial class WatchView
         ambientTimer=15f;
         ambientCycle=groanCount=playerStep=0;
         playerStride=0f;
-        lastMessageLeft=0f;
         windGain=1f;
         audioAt=actor.position;
         if(ambience!=null) ambience.Stop();
@@ -175,6 +169,7 @@ public sealed partial class WatchView
         if(ambience!=null) ambience.volume=windVolume*AmbienceLevel;
         ResetVariantHistory();
         ResetAmbientTimers();
+        ResetEvents();
     }
 
     // T8.3: PlayNearby calls this before starting a one-shot; the further the emitter
@@ -250,7 +245,7 @@ public sealed partial class WatchView
         }
         ambienceMuffle.cutoffFrequency=Mathf.Lerp(ambienceMuffle.cutoffFrequency,inside?1450f:21000f,1-Mathf.Exp(-8*dt));
         if(boltDelay>0 && (boltDelay-=dt)<=0)
-            PlayFlat(bank.Bolt,.29f,Random.Range(.97f,1.03f),16000);
+            PlayFlat(bank.Bolt,.29f,ReloadPitch(gearIndex)*Random.Range(.97f,1.03f),16000);
         threatDuck=Mathf.Max(0,threatDuck-dt);
         float windTarget=(inside?.55f:(sheltered?.72f:1f))*(1-.38f*Mathf.Clamp01(threatDuck*2));
         if(windGain!=windTarget)
@@ -275,7 +270,7 @@ public sealed partial class WatchView
         {
             bool killed=state.Cleared>cleared;
             AudioShot(killed,state.Packed);
-            if(!killed && state.Hit>0) sound.PlayOneShot(bank.HitFlesh,.42f);
+            if(!killed && state.Hit>0) Flat("hit_flesh",.42f);
         }
 
         // --- reload foley: magazine out on start, magazine in + bolt as it finishes ---
@@ -289,13 +284,8 @@ public sealed partial class WatchView
             sound.PlayOneShot(PickSpread(bank.HurtSets,bank.Heartbeat,ref hurtLast,ref hurtPrev),.7f);
         previousHurt=state.Hurt;
 
-        // --- hound round: the pack howls in the distance once, then growls, bites and yelps ---
-        if(state.HoundRound && state.State==NightWatch.Phase.Wave && houndAnnounced!=state.Round)
-        {
-            houndAnnounced=state.Round;
-            PlayFlat(PickSpread(bank.DogSets,bank.Dog,ref houndVoiceLast,ref houndVoicePrev),
-                .24f*(inside?.7f:1f),Random.Range(.72f,.78f),inside?2200f:4200f);
-        }
+        // --- rounds, doors, perks, boards, power-ups, equipment and the ambient loops ---
+        EventAudio(state,inside,dt);
 
         // --- walker events: swing-start snarls, stagger hurt grunts, closest groan ---
         NightWatch.Walker near=null,nearHound=null;
@@ -315,8 +305,10 @@ public sealed partial class WatchView
                 hurtCool[at]=0f;
                 // A hound arriving in the dark announces itself.
                 if(e.hound && sq<400f)
-                    PlayNearby(PickSpread(bank.DogSets,bank.Dog,ref houndVoiceLast,ref houndVoicePrev),
-                        e.position+Vector3.up*.5f,.5f*VoiceGain(Mathf.Sqrt(sq)),Random.Range(.92f,1.04f));
+                    Near("hound_spawn",e.position+Vector3.up*.5f,.7f*VoiceGain(Mathf.Sqrt(sq)),Random.Range(.92f,1.06f));
+                // Some of the sprinters scream as they break into a run.
+                else if(e.runner && sq<196f && e.slot%3==0)
+                    Near("zombie_sprint",e.position+Vector3.up*1.5f,.6f*VoiceGain(Mathf.Sqrt(sq)),Random.Range(.92f,1.05f));
             }
             if(hurtCool[at]>0f) hurtCool[at]-=dt;
             float sw=e.swing;
@@ -327,16 +319,14 @@ public sealed partial class WatchView
                 {
                     float d=Mathf.Sqrt(sq);
                     threatDuck=.8f;
-                    PlayNearby(PickSpread(bank.DogSets,bank.Dog,ref houndBiteLast,ref houndBitePrev),
-                        e.position+Vector3.up*.55f,.85f*VoiceGain(d),Random.Range(1.04f,1.16f));
+                    Near("hound_bite",e.position+Vector3.up*.55f,.85f*VoiceGain(d),Random.Range(.94f,1.06f));
                 }
                 swingPrev[at]=sw;
                 float hs=e.stagger;
                 if(hs>staggerPrev[at]+.02f && hurtCool[at]<=0f && sq<225f)
                 {
                     hurtCool[at]=.35f;
-                    PlayNearby(PickSpread(bank.DogSets,bank.Dog,ref houndYelpLast,ref houndYelpPrev),
-                        e.position+Vector3.up*.5f,.62f*VoiceGain(Mathf.Sqrt(sq)),Random.Range(1.22f,1.38f));
+                    Near("hound_yelp",e.position+Vector3.up*.5f,.62f*VoiceGain(Mathf.Sqrt(sq)),Random.Range(.95f,1.1f));
                 }
                 staggerPrev[at]=hs;
                 continue;
@@ -385,9 +375,8 @@ public sealed partial class WatchView
             if(houndTimer<=0)
             {
                 float d=Mathf.Sqrt(nearHoundSq);
-                PlayNearby(PickSpread(bank.DogSets,bank.Dog,ref houndVoiceLast,ref houndVoicePrev),
-                    nearHound.position+Vector3.up*.5f,.62f*VoiceGain(d),
-                    Random.Range(.82f,.94f)+.02f*(nearHound.slot%3));
+                Near("hound_growl",nearHound.position+Vector3.up*.5f,.62f*VoiceGain(d),
+                    Random.Range(.92f,1.04f)+.02f*(nearHound.slot%3));
                 houndTimer=Random.Range(1.1f,2.0f);
             }
         }
@@ -402,8 +391,9 @@ public sealed partial class WatchView
         if(step>playerStep)
         {
             int sf=SurfaceIndex(actor.position);
-            PlayNearby(PickSpread(bank.StepSets[sf],bank.Steps[sf],ref stepLast[sf],ref stepPrev[sf]),
-                actor.position,NightWatch.Shallows(actor.position)?.38f:.12f,.94f+.025f*(step%3)+Random.Range(-.02f,.02f));
+            bool wading=NightWatch.Shallows(actor.position);
+            PlayNearby(wading?bank.Pick("step_water"):PickSpread(bank.StepSets[sf],bank.Steps[sf],ref stepLast[sf],ref stepPrev[sf]),
+                actor.position,wading?.34f:.12f,.94f+.025f*(step%3)+Random.Range(-.02f,.02f));
         }
         playerStep=step;
 
@@ -453,12 +443,6 @@ public sealed partial class WatchView
                     Random.Range(.10f,.15f)*(inside?.5f:1f),Random.Range(.97f,1.03f),inside?1800f:4500f);
         }
 
-        // --- pickup chime: Rewards.Notify(PrizeNames[kind]) when a drop is collected ---
-        if(state.MessageLeft>lastMessageLeft && state.Message!=null
-            && System.Array.IndexOf(NightWatch.PrizeNames,state.Message)>=0)
-            sound.PlayOneShot(PickSpread(bank.ChimeSets,bank.Chime,ref chimeLast,ref chimePrev),.5f);
-        lastMessageLeft=state.MessageLeft;
-
         shots=state.Shots;
         cleared=state.Cleared;
         lastReload=state.Reload;
@@ -500,10 +484,13 @@ public sealed partial class WatchView
         bool sniper=SoundBank.IsSniper(gun);
         PlayFlat(clip,GunLevel*SoundBank.GunGain[gun]*(indoors?.86f:1f),pitch+Random.Range(-.02f,.02f),indoors?14500f:22000f);
         if(indoors && clip!=null && !sniper) ScheduleEcho(clip,.037f,.075f,pitch*.98f,3400f);
+        // Pack-a-Punched guns carry an electric discharge over the report.
+        if(packed) PlayFlat(bank.Pick("gun_packed"),GunLevel*.55f,Random.Range(.96f,1.05f),indoors?9000f:16000f);
         if(killed)
         {
-            sound.PlayOneShot(bank.HitFlesh,.5f);
-            sound.PlayOneShot(bank.Headshot,.36f);
+            Flat("hit_flesh",.5f);
+            // A guest only receives the award, and 100 (200 doubled) is always a headshot.
+            if(LastHitHead || fxState!=null && (fxState.Award==100 || fxState.Award==200)) Flat("headshot",.42f);
         }
         // Outdoor slap-back / diffuse tail only outside: delay grows, level and
         // brightness fall as the shooter gets farther from nearby reflecting walls.
@@ -523,13 +510,35 @@ public sealed partial class WatchView
     {
         if(bank==null || reloadFrame==Time.frameCount) return;
         reloadFrame=Time.frameCount;
+        // The Cinder feeds one shell at a time, so each start is a shell and nothing drops out.
+        bool tube=gearIndex==2;
+        float pitch=ReloadPitch(gearIndex)+Random.Range(-.015f,.015f);
         if(done)
         {
-            sound.PlayOneShot(bank.MagIn,.4f);
-            boltDelay=.13f;
+            if(!tube) PlayFlat(bank.MagIn,.4f,pitch,20000);
+            else if(fxState!=null && fxState.Ammo+1<fxState.Capacity && fxState.Reserve>1) return;
+            boltDelay=tube?.4f:.13f;
         }
-        else sound.PlayOneShot(bank.MagOut,.34f);
+        else if(tube) PlayFlat(bank.Pick("reload_shell"),.5f,pitch,20000);
+        else PlayFlat(bank.MagOut,.34f,pitch,20000);
     }
+
+    // Small guns click, big ones clunk.
+    static float ReloadPitch(int gun)=>SoundBank.RosterClass(gun) switch
+    {
+        SoundBank.GunClass.Pistol=>1.09f, SoundBank.GunClass.Smg=>1.04f, SoundBank.GunClass.Lmg=>.84f,
+        SoundBank.GunClass.Shotgun=>.94f, SoundBank.GunClass.Heavy=>.9f, SoundBank.GunClass.Sniper=>.88f, _=>1f
+    };
+
+    // Another survivor's gun: spatial up close, a dull report across the village.
+    internal void PartnerShot(int gun,Vector3 muzzle,bool packed)
+    {
+        if(bank==null || gun<0 || gun>=bank.GunSets.Length) return;
+        var clip=PickSpread(bank.GunSets[gun],bank.Guns[gun],ref partnerLast,ref partnerPrev);
+        Carry(clip,muzzle,.55f*SoundBank.GunGain[gun],SoundBank.GunPitch[gun]*Random.Range(.98f,1.02f),75);
+        if(packed) Near("gun_packed",muzzle,.3f);
+    }
+    int partnerLast=-1,partnerPrev=-1;
 
     // T8.4: zombie footsteps from Hollow.Stepped (called in the Draw enemy loop where
     // PlayNearby(scuff,...) was); runners are louder and higher. Audible only within
@@ -542,17 +551,17 @@ public sealed partial class WatchView
         float gain=Mathf.Lerp(1f,.18f,Mathf.Clamp01((distance-2f)/10f));
         float pitch=runner?.98f+.03f*(slot%3):.84f+.055f*(slot%6);
         int sf=SurfaceIndex(position);
-        PlayNearby(PickSpread(bank.StepSets[sf],bank.Steps[sf],ref zombieStepLast[sf],ref zombieStepPrev[sf]),
-            position,(runner?.32f:.20f)*gain*(NightWatch.Shallows(position)?1.8f:1f),pitch);
+        bool wading=NightWatch.Shallows(position);
+        PlayNearby(wading?bank.Pick("step_water"):PickSpread(bank.StepSets[sf],bank.Steps[sf],ref zombieStepLast[sf],ref zombieStepPrev[sf]),
+            position,(runner?.32f:.20f)*gain*(wading?1.5f:1f),pitch);
     }
 
-    // T8.1: bullet impacts on the world. Nothing calls this yet — the WS-4 hooks expose
-    // no wall-hit event — so the lead/WS-7 can call AudioImpact(point, stone) from Fx
-    // the frame a round strikes geometry.
+    // Bullet impacts on the world. Callers only know masonry from the rest, so anything
+    // else is soil at ground level and timber above it.
     void AudioImpact(Vector3 position,bool stone)
     {
         if(bank==null) return;
-        PlayNearby(stone?bank.ImpactStone:bank.ImpactSoft,position,.42f,.94f+.05f*(channel%3));
+        Near(stone?"impact_stone":position.y<.3f?"impact_dirt":"impact_wood",position,.42f,.94f+.05f*(channel%3));
     }
 
     // --- T8.3: indoor volumes. Copied from Aftermath.Indoor() in Aftermath.cs (WS-3),

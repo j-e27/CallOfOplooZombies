@@ -11,6 +11,7 @@ public sealed partial class NightWatch
     // BO2 Mustang & Sally: up to 1,200 at the centre of the blast on a 1,000 direct hit.
     const float SplashShare=1.2f;
     int GunIndex=>System.Array.IndexOf(Catalogue,Current);
+    internal int GunSlot=>GunIndex;
     bool Tube=>Current==Catalogue[2];
     public bool Automatic=>Current.Repeat || Current==Catalogue[9] && Packed;
     public string FireMode=>Current==Catalogue[9] && !Packed?"3 BURST":Current==Catalogue[8]?"2 + AUTO":Automatic?"AUTO":"SEMI";
@@ -19,11 +20,20 @@ public sealed partial class NightWatch
     public float ReadyIn {get;private set;}
     float bloom,quiet,buffer,overrun;
     int burst,series;
+    // Hands occupied by a swap, dive or throw. Sprinting only delays the gun.
+    float handsBusy;
     public void LowerWeapon(float time)
+    {
+        CarryWeapon(time);
+        handsBusy=Mathf.Max(handsBusy,time);
+    }
+    // Sprint carry: the gun needs time to come up, but the knife and equipment stay usable.
+    public void CarryWeapon(float time)
     {
         ReadyIn=Mathf.Max(ReadyIn,time);
         burst=0;
     }
+    internal System.Action<NightWatch> Fired;
     void ChangeWeapon()
     {
         LowerWeapon(.12f+Ads[GunIndex]*.55f);
@@ -35,7 +45,7 @@ public sealed partial class NightWatch
     {
         EyeHeight=1.52f;
         StanceSpread=1;
-        ReadyIn=bloom=quiet=buffer=overrun=0;
+        ReadyIn=handsBusy=bloom=quiet=buffer=overrun=0;
         burst=series=0;
         Kick=Vector2.zero;
         Traces.Clear();
@@ -155,6 +165,7 @@ public sealed partial class NightWatch
     void Timers(float dt)
     {
         ReadyIn=Mathf.Max(0,ReadyIn-dt);
+        handsBusy=Mathf.Max(0,handsBusy-dt);
         overrun=Cooldown>0?Mathf.Clamp(dt-Cooldown,0,1f/60):0;
         Cooldown=Mathf.Max(0,Cooldown-dt);
         if(Cooldown<.00001f) Cooldown=0;
@@ -249,13 +260,13 @@ public sealed partial class NightWatch
         }
         return Mathf.Min(Cap(a-origin),Cap(b-origin));
     }
-    static bool Intersect(Walker e,Vector3 eye,Vector3 dir,ref float nearest,out ZoneHit zone)
+    static bool Intersect(in Body e,Vector3 eye,Vector3 dir,ref float nearest,out ZoneHit zone)
     {
         zone=ZoneHit.Torso;
-        var start=eye-e.PoseOrigin;
+        var start=eye-e.origin;
         if(Vector3.Cross(start,dir).sqrMagnitude>6.25f) return false;
         float limit=nearest;
-        if(e.pose!=null && e.poseCrawl==e.crawler)
+        if(e.pose!=null)
         {
             foreach(var s in e.pose)
             {
@@ -267,7 +278,7 @@ public sealed partial class NightWatch
         {
             // A hound is a low body capsule, a forward skull and four legs: headshots aim
             // at the running head, and the flat body is a wider torso target.
-            var f=e.Flat;
+            var f=e.flat;
             float torso=Entry(start,dir,Vector3.up*.42f-f*.30f,Vector3.up*.50f+f*.30f,.20f);
             if(torso<nearest){nearest=torso;zone=ZoneHit.Torso;}
             float skull=Entry(start,dir,Vector3.up*.60f+f*.44f,Vector3.up*.64f+f*.50f,.14f);
@@ -323,7 +334,7 @@ public sealed partial class NightWatch
             foreach(var e in active)
             {
                 float t=stop;
-                if(e.age<.5f || !Intersect(e,eye,dir,ref t,out var zone)) continue;
+                if(e.age<.5f || !Intersect(Seen(e),eye,dir,ref t,out var zone)) continue;
                 contacts.Add(new Contact{walker=e,distance=t,zone=zone});
             }
             contacts.Sort((a,b)=>a.distance.CompareTo(b.distance));
@@ -354,11 +365,14 @@ public sealed partial class NightWatch
             e.legDamage+=sum.legs;
             if(sum.arms>0) e.weakArm=true;
             ResolveHit(e,sum.head,false,(sum.point-eye).magnitude,sum.total);
+            // A guest hit the walker where it was. Bleed where it is now.
+            if(sight!=null) sum.point+=e.PoseOrigin-Seen(e).origin;
             e.MarkHit(sum.point,sum.head,e.hp<=0);
             FleshHit?.Invoke(sum.point,sum.head,e.hp<=0,false);
             LegWound(e);
         }
         if(shot.Explosive && Traces[0].explosive)
             Detonate(Traces[0].end+(Traces[0].wall!=null?Traces[0].normal:-aim)*.04f,shot.Splash,Mathf.RoundToInt(shot.Close*SplashShare),true);
+        Fired?.Invoke(this);
     }
 }
