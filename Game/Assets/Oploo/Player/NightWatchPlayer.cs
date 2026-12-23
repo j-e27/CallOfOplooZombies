@@ -217,318 +217,6 @@ public partial class VillageWalk
         if(watch.Finished) Cursor.lockState=CursorLockMode.None;
     }
 
-    static readonly Color Ink=new(.046f,.039f,.034f,.88f);
-    static readonly Color Gold=new(1,.69f,.32f);
-    static readonly Color Ember=new(.96f,.245f,.114f);
-    static readonly Color Mist=new(.91f,.86f,.76f);
-    NightOverlay overlay;
-    int hudPoints=-1,hudRound=-1,hudCleared=-1;
-    float pointsPulseAt=-99f,bannerAt=-99f;
-    float lastHudHit,hitAt=-99f,killAt=-99f;
-    bool hitHead,killHead;
-    NightWatch.Phase hudPhase=NightWatch.Phase.Break;
-
-    // Visual-only low-health heartbeat: a silent two-beat "lub-dub" at ~88 bpm. No audio.
-    static float Heartbeat(float now)
-    {
-        const float Beat=60f/88f;
-        float p=now/Beat;
-        p-=Mathf.Floor(p);
-        float lub=Mathf.Exp(-Mathf.Pow((p-.10f)/.055f,2f));
-        float dub=Mathf.Exp(-Mathf.Pow((p-.27f)/.07f,2f));
-        return Mathf.Clamp01(lub+.55f*dub);
-    }
-    void Fill(float x,float y,float width,float height,Color colour)
-        =>overlay.Panel(x,y,width,height,colour);
-    void Caption(float x,float y,float w,float h,string label,int size,Color colour,bool centre=false)
-        =>overlay.Label(x,y,w,h,label,size,colour,centre);
-
-    // Optional frame-rate readout (Settings > Display). Smoothed so the number stays
-    // readable while frame times jitter.
-    float fpsSmooth;
-    void TrackFps()
-    {
-        float dt=Time.unscaledDeltaTime;
-        if(dt<=0f || dt>=1f) return;
-        float instant=1f/dt;
-        fpsSmooth=fpsSmooth<=0f?instant:Mathf.Lerp(fpsSmooth,instant,1f-Mathf.Exp(-dt*4f));
-    }
-    void DrawFps()
-    {
-        if(fpsSmooth<=0f) return;
-        Caption(44,82,130,24,$"{Mathf.RoundToInt(fpsSmooth)} FPS",15,new Color(Mist.r,Mist.g,Mist.b,.72f));
-    }
-
-    void WatchHud()
-    {
-        targets.Clear();
-        overlay??=new NightOverlay();
-        TrackFps();
-        bool show=!map.Visible && (paused || mode!=Mode.Walk || !hideLabels);
-        overlay.Begin(show);
-        if(!show) return;
-        float scale=Mathf.Min(view.pixelWidth/1080f,view.pixelHeight/800f);
-        if(page!=focusPage){ResetFocus();focusPage=page;}
-        bool gameplay=mode==Mode.Survive && !paused && !squadMenu && !watch.Finished && !watch.Out && Keyboard.current?.tabKey.isPressed!=true;
-        if(gameplay) scale=Mathf.Min(scale*Value(Pref.Scale)*.01f,view.pixelWidth/1080f,view.pixelHeight/700f);
-        overlay.Scale(scale);
-        float w=view.pixelWidth/scale,h=view.pixelHeight/scale;
-        if(mode==Mode.Walk && !paused)
-        {
-            overlay.Panel(24,22,438,53,Ink,true);
-            Caption(44,22,417,53,WalkPlace(),19,Gold);
-            if(showFps) DrawFps();
-            overlay.Panel(24,h-70,988,48,Ink,true);
-            Caption(40,h-70,953,48,$"Esc  Pause     {KeyName(Bind.Map)}  Map     {KeyName(Bind.Labels)}  Labels     {KeyName(Bind.Light)}  Light     {KeyName(Bind.Reload)}  Reset     Tab  Menu     F11  Fullscreen",16,Mist);
-            overlay.End();
-            return;
-        }
-        overlay.Panel(0,0,w,h,new Color(.028f,.012f,.008f,mode==Mode.Menu?.6f:.82f),false,true);
-        if(page!=Page.Home)
-        {
-            DrawPage(w,h);
-            ChatHud(w,h);
-            overlay.End();
-            return;
-        }
-        if(squadMenu){SquadMenu(w,h);overlay.End();return;}
-        if(party.playing && (testScores || Keyboard.current?.tabKey.isPressed==true || watch.Finished || watch.Out))
-        {
-            if(watch.Out && !watch.Finished && Keyboard.current?.tabKey.isPressed!=true)
-            {
-                SquadHud(w,h);
-                // Lift the chat above the spectator panel.
-                ChatHud(w,h-160);
-            }
-            else Scoreboard(w,h);
-            overlay.End();
-            return;
-        }
-        if(mode==Mode.Menu || paused || watch.Finished)
-        {
-            bool menu=mode==Mode.Menu,walk=mode==Mode.Walk;
-            float x=.074f*w,y=h*.5f-246;
-            if(enabled) x-=16*Mathf.Pow(1-Mathf.Clamp01((Time.unscaledTime-menuAt)/.18f),2);
-            if(!menu) Fill(0,0,w,h,new Color(.025f,.02f,.017f,.6f));
-            overlay.Wash(0,0,w*.68f,h,new Color(.028f,.024f,.02f,.94f),w*.33f,w*.35f);
-            Fill(x,y,45,4,Ember);
-            Caption(x+57,y-14,480,32,"OPLOO     /     NORTH BRABANT",16,Gold);
-            Caption(x,y+30,600,74,menu?"CALL OF OPLOO":walk?"EXPLORE OPLOO":"OPLOO   /   ROUND "+watch.Round,menu?56:42,Mist);
-            Caption(x-3,y+87,650,115,menu?"ZOMBIES":paused?"PAUSED":"GAME OVER",menu?91:paused?91:76,Ember);
-            if(walk)
-                Caption(x,y+219,590,34,WalkPlace(),19,Mist);
-            else if(menu) {}
-            else if(paused)
-                Caption(x,y+219,620,40,$"{watch.Cleared:N0} KILLS      /      {watch.Points:N0} POINTS",23,Mist);
-            else
-                RunSummary(x,y+219);
-            float buttons=y+282;
-            if(menu){
-                overlay.Wash(x,buttons,490,65,new Color(.72f,.125f,.055f),172,318);
-                Fill(x,buttons+5,3,55,Gold);
-                Choice(Item.Solo,x,buttons,490,65,"SINGLEPLAYER",27,Color.white);
-                Choice(Item.Party,x,buttons+70,490,64,"MULTIPLAYER",27,Mist);
-                Fill(x,buttons+149,410,1,new Color(1,.86f,.69f,.28f));
-                buttons+=48;
-            }else if(paused){
-                overlay.Wash(x,buttons,463,61,new Color(.69f,.155f,.062f),180,283);
-                Fill(x,buttons+5,3,55,Gold);
-                Choice(Item.Primary,x,buttons,463,61,"RESUME",23,Color.white);
-                Choice(Item.Secondary,x,buttons+69,463,41,"Main menu",19,Mist);
-            }else{
-                // Game over: retry reads like any other plain menu action, not a primary button.
-                Choice(Item.Primary,x,buttons,463,46,"Play again",20,Gold);
-                Choice(Item.Secondary,x,buttons+54,463,41,"Main menu",19,Mist);
-                if(personalBest) Caption(x+446,y+42,265,50,"NEW PERSONAL BEST",20,Gold);
-            }
-            Choice(Item.Settings,x,buttons+117,174,50,"Settings",19,Gold);
-            Choice(Item.Stats,x+180,buttons+117,153,50,"Stats",19,Gold);
-            Choice(Item.Quit,x+339,buttons+117,menu?191:140,50,"Quit game",19,Gold);
-        }
-        else
-        {
-            if(watch.Scoped(AimBlend)) overlay.Scope(w,h);
-            if(party.playing) SquadHud(w,h);
-            ChatHud(w,h);
-            float now=Time.unscaledTime;
-            bool intermission=watch.State==NightWatch.Phase.Break;
-            // Hit / kill confirmation, driven by state.Hit and state.Cleared.
-            if(hudCleared<0) hudCleared=watch.Cleared;
-            if(watch.Cleared!=hudCleared)
-            {
-                if(watch.Cleared>hudCleared){killAt=now;killHead=watch.KillLabel=="HEADSHOT";}
-                hudCleared=watch.Cleared;
-            }
-            if(watch.Hit>lastHudHit)
-            {
-                hitAt=now;
-                hitHead=(watchView!=null && watchView.LastHitHead) || watch.KillLabel=="HEADSHOT";
-            }
-            lastHudHit=watch.Hit;
-            if(hudPoints<0) hudPoints=watch.Points;
-            if(watch.Points!=hudPoints){hudPoints=watch.Points;pointsPulseAt=now;}
-            float pop=Mathf.Clamp01(1-(now-pointsPulseAt)/.3f);
-            float hurt=Mathf.Clamp01((watch.Hurt-.5f)/.6f);
-            float lowHealth=watch.Health<=watch.MaxHealth/4?Mathf.Clamp01(1-watch.Health/Mathf.Max(1,watch.MaxHealth/4f)):0;
-            float throb=.5f+.5f*Mathf.Sin(now*5.2f);
-            float beat=Heartbeat(now);
-            float edge=Mathf.Clamp01(hurt*.92f+lowHealth*(.10f+.26f*beat));
-            if(edge>.01f) overlay.Panel(0,0,w,h,new Color(.82f,.06f,.02f,edge),false,true);
-            if(intermission)
-            {
-                hudRound=watch.Round;
-                int countdown=Mathf.CeilToInt(Mathf.Max(0,watch.Timer));
-                overlay.Banner(w*.5f,h*.225f,watch.Round+1,
-                    watch.IncomingHound?"THE PACK IS COMING":countdown>0?$"INCOMING   /   {countdown}":"INCOMING",
-                    .84f+.16f*(1-throb));
-            }
-            else if(watch.Round!=hudRound || hudPhase!=NightWatch.Phase.Wave)
-            {
-                hudRound=watch.Round;
-                bannerAt=now-.2f;
-            }
-            if(watch.State==NightWatch.Phase.Wave && now-bannerAt<2.4f)
-            {
-                float age=now-bannerAt;
-                overlay.Banner(w*.5f,h*.225f,watch.Round,watch.HoundRound?"THE PACK IS COMING":"SURVIVE",
-                    Mathf.Clamp01(age/.12f)*Mathf.Clamp01((2.4f-age)/.4f),watch.HoundRound?"HOUND ROUND":null);
-            }
-            hudPhase=watch.State;
-            bool showTally=watch.Timer<=0 || watch.Timer>1.8f || Mathf.FloorToInt(watch.Timer/.3f)%2==0;
-            if(showTally && watch.HoundRound && watch.State==NightWatch.Phase.Wave)
-            {
-                // T6 dog round: the tally counts the hounds still to put down.
-                overlay.Digits(w*.055f,h-142,watch.Remaining.ToString(),82,new Color(.9f,.075f,.035f));
-                overlay.Label(w*.055f,h-170,160,20,"HOUNDS LEFT",14,new Color(Mist.r,Mist.g,Mist.b,.82f),false);
-            }
-            else if(showTally)
-            {
-                overlay.Tally(w*.055f,h-142,watch.Round+(intermission?1:0));
-                overlay.Label(w*.055f,h-170,140,20,"ROUND",14,new Color(Mist.r,Mist.g,Mist.b,.82f),false);
-            }
-            float right=w-62;
-            overlay.Splash(right-198,h-278,179,128,.48f);
-            overlay.Splash(right-206,h-180,184,147,.82f);
-            overlay.HudScore(right,h-258,watch.Points,pop,watch.UnlimitedMoney);
-            overlay.HudAmmo(right,h-158,watch.Ammo,watch.Reserve,watch.Ammo<=2);
-            string kit=watch.Cooking?$"FRAG   {watch.frag.fuse:0.0}s":$"{watch.FireMode}    FRAG {watch.Frags}    LURE {watch.Lures}";
-            Caption(right-222,h-66,254,26,kit,18,watch.Cooking?Gold:Mist,true);
-            overlay.FeedStack(right,h-320,watch);
-            if(watch.Reload>0)
-            {
-                Fill(right-54,h-72,108,3,Ink);
-                Fill(right-54,h-72,108*(1-watch.Reload/watch.ReloadDuration),3,Mist);
-            }
-            if(watch.Current!=null)
-            {
-                float fade=1;
-                var plate=watch.Packed?new Color(Gold.r,Gold.g,Gold.b,fade):new Color(Mist.r,Mist.g,Mist.b,fade);
-                string label=watch.Packed?watch.Current.Packed:watch.Current.Name;
-                if(watch.Fitted!=NightWatch.Mod.None) label+=" / "+watch.ModName;
-                Caption(right-222,h-40,254,26,label,17,plate,true);
-            }
-            SupplyHud(w,h);
-            if(watch.Health<watch.MaxHealth)
-            {
-                bool low=watch.Health<=watch.MaxHealth/4;
-                var bar=low?Color.Lerp(Ember,new Color(1,.52f,.34f),beat):Mist;
-                Fill(w*.055f,h-37,132,10,Ink);
-                Fill(w*.055f,h-37,132f*watch.Health/watch.MaxHealth,10,bar);
-                Fill(w*.055f+132*watch.MaxHealth/4/watch.MaxHealth,h-37,2,10,new Color(Mist.r,Mist.g,Mist.b,.4f));
-            }
-            float x0=w/2,y0=h/2;
-            // Per-gun reticle: tightens into the sights while aiming, opens with cadence
-            // bloom, and warms toward red on the hit / kill frame.
-            int gun=System.Array.IndexOf(NightWatch.Catalogue,watch.Current);
-            if(gun<0) gun=0;
-            float killAge=now-killAt,hitAge=now-hitAt;
-            bool showKill=killAge>=0f && killAge<.40f;
-            bool showHit=hitAge>=0f && hitAge<.22f;
-            float flash=showKill?Mathf.Clamp01(1-killAge/.28f):showHit?Mathf.Clamp01(1-hitAge/.16f)*.6f:0f;
-            if(watch.MeleeTime<=0f && !watch.Scoped(AimBlend))
-                overlay.Reticle(x0,y0,gun,AimBlend,Mathf.Tan((party.playing && !party.host?watch.sharedCone:watch.CurrentSpread)*Mathf.Deg2Rad)*h*.5f/Mathf.Tan(view.fieldOfView*Mathf.Deg2Rad*.5f),Mathf.Lerp(.86f,.5f,AimBlend),flash);
-            if(showKill) overlay.Hitmarker(x0,y0,killAge,killHead,true);
-            else if(showHit) overlay.Hitmarker(x0,y0,hitAge,hitHead,false);
-            foreach(var e in watch.Enemies)
-            {
-                Vector3 local=transform.InverseTransformPoint(e.position);
-                if(local.magnitude>5 || local.z>Mathf.Abs(local.x)) continue;
-                var dir=new Vector2(local.x,-local.z).normalized;
-                overlay.Threat(x0+dir.x*w*.43f,y0+dir.y*h*.29f,Mathf.Atan2(dir.y,-dir.x)*Mathf.Rad2Deg);
-            }
-            if(party.playing)
-                foreach(var mate in party.people)
-                {
-                    if(mate==party.Local || mate.outOfPlay) continue;
-                    Vector3 local=transform.InverseTransformPoint(mate.position+Vector3.up*1.2f);
-                    if(local.magnitude>30 || local.z>Mathf.Abs(local.x)) continue;
-                    var dir=new Vector2(local.x,-local.z).normalized;
-                    var tint=Colours[mate.slot];tint.a=.9f;
-                    overlay.Threat(x0+dir.x*w*.43f,y0+dir.y*h*.29f,Mathf.Atan2(dir.y,-dir.x)*Mathf.Rad2Deg,tint);
-                }
-            if(showFps) DrawFps();
-        }
-        overlay.End();
-    }
-
-    static string FormatPlayTime(float seconds)
-    {
-        int total=Mathf.Max(0,Mathf.FloorToInt(seconds));
-        int hours=total/3600,minutes=total/60%60;
-        return hours>0?$"{hours}h {minutes:00}m":$"{minutes}m {total%60:00}s";
-    }
-
-    // Death screen: the run that just ended, in place of the persistent records.
-    void RunSummary(float x,float y)
-    {
-        RunCell(x,y,150,"KILLS",Mathf.Max(0,lastRunKills).ToString("N0"));
-        RunCell(x+165,y,150,"POINTS",Mathf.Max(0,lastRunPoints).ToString("N0"));
-        RunCell(x+330,y,150,"HEADSHOTS",Mathf.Max(0,lastRunHeadshots).ToString("N0"));
-        RunCell(x+495,y,160,"RUN TIME",FormatPlayTime(lastRunSeconds));
-    }
-
-    void RunCell(float x,float y,float w,string label,string value)
-    {
-        Fill(x-4,y-2,w,57,Ink);
-        Caption(x,y,w,20,label,16,new Color(Mist.r,Mist.g,Mist.b,.62f));
-        Caption(x,y+18,w,34,value,26,Color.white);
-    }
-
-    void RecordRow(float x,float y,float width,string label,string value)
-    {
-        Caption(x+18,y,222,48,label,19,Mist);
-        Caption(x+249,y,width-255,48,value,22,Color.white);
-    }
-
-    // Full records page opened with the STATS button (start, pause and death menus).
-    void DrawRecordsPage(float x,float y)
-    {
-        var data=OplooSave.Current;
-        Caption(x+24,y+100,880,34,"SINGLEPLAYER",19,Mist);
-        float top=y+158;
-        for(int i=0;i<4;i++)
-        {
-            Fill(x,top+i*52,450,1,new Color(1,1,1,.13f));
-            Fill(x+466,top+i*52,466,1,new Color(1,1,1,.13f));
-        }
-        RecordRow(x,top,450,"HIGHEST ROUND",Mathf.Max(0,data.highestRound).ToString());
-        RecordRow(x,top+52,450,"BEST SCORE",Mathf.Max(0,data.bestScore).ToString("N0"));
-        RecordRow(x,top+104,450,"TOTAL KILLS",System.Math.Max(0L,data.totalKills).ToString("N0"));
-        RecordRow(x,top+156,450,"HEADSHOTS",System.Math.Max(0L,data.headshots).ToString("N0"));
-        RecordRow(x+466,top,466,"RUNS",Mathf.Max(0,data.totalRuns).ToString("N0"));
-        RecordRow(x+466,top+52,466,"FAVOURITE WEAPON",string.IsNullOrEmpty(data.favouriteWeapon)?"NONE":data.favouriteWeapon);
-        RecordRow(x+466,top+104,466,"TOTAL PLAY TIME",FormatPlayTime(data.totalPlaySeconds));
-        Fill(x,y+386,932,1,Gold);
-        int best=-1;
-        for(int i=0;i<data.weaponKills.Length && i<data.weaponNames.Length;i++)
-            if(best<0 || data.weaponKills[i]>data.weaponKills[best]) best=i;
-        RecordRow(x+466,top+156,466,"TOP WEAPON KILLS",best<0?"0":data.weaponKills[best].ToString("N0"));
-        Caption(x+18,y+397,900,38,"MULTIPLAYER",20,Gold);
-        Caption(x+18,y+438,900,38,$"Best round   {data.coopRound}          Kills   {data.coopKills:N0}          Headshots   {data.coopHeads:N0}          Revives   {data.coopRevives:N0}",20,Mist);
-        if(RecordNoticeActive) Caption(x+24,y+492,880,38,recordNotice,19,Gold,true);
-        Choice(Item.ResetRecords,x+644,y+545,288,55,"Reset stats",18,Gold,true);
-    }
-
     // Optional real-time mix capture using the game camera's listener.
     IEnumerator AudioPass()
     {
@@ -586,9 +274,12 @@ public partial class VillageWalk
             Capture("Multiplayer.png",1600,900);
             page=Page.Settings;
             Capture("Settings.png",1600,900);
-            Activate(Item.Tab4);
+            SelectTab(KeysTab);Capture("Keys.png",1600,900);
+            Activate(Item.Tab2);
             Capture("Display.png",1600,900);
-            SelectTab(5);Capture("Audio.png",1600,900);
+            SelectTab(4);Capture("Colours.png",1600,900);
+            Capture("ColoursCompact.png",1024,768);
+            SelectTab(3);Capture("Audio.png",1600,900);
             Capture("AudioCompact.png",1024,768);
             SelectTab(0);
         }
@@ -756,13 +447,10 @@ public partial class VillageWalk
             SetPaused(true);
             LateUpdate();
             var before=watch.Timer;
-            pointer=new Vector2(view.pixelWidth/Mathf.Min(view.pixelWidth/1080f,view.pixelHeight/800f)*.074f+60,
-                view.pixelHeight/Mathf.Min(view.pixelWidth/1080f,view.pixelHeight/800f)*.5f+174);
+            pointer=Centre(Item.Settings);
             var button=At(pointer);
             custom &= button.item==Item.Settings;
             Activate(button.item);
-            Activate(Item.Tab2);
-            Capture("RepairControls.png",1600,900);
             Activate(Item.Tab1);
             Capture("Bindings.png",1600,900);
             int original=bindings[0];
@@ -776,8 +464,7 @@ public partial class VillageWalk
             listening=-1;
             Activate(Item.Back);
             LateUpdate();
-            pointer=new Vector2(view.pixelWidth/Mathf.Min(view.pixelWidth/1080f,view.pixelHeight/800f)*.074f+186+65,
-                view.pixelHeight/Mathf.Min(view.pixelWidth/1080f,view.pixelHeight/800f)*.5f-246+282+117+25);
+            pointer=Centre(Item.Stats);
             var stats=At(pointer);
             custom &= stats.item==Item.Stats;
             if(stats.item==Item.Stats)

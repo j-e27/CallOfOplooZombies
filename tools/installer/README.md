@@ -4,13 +4,15 @@
 
 Download the Windows installer from [GitHub Releases](https://github.com/j-e27/CallOfOplooZombies/releases) and run the matching `Oploo-Setup-<version>.exe` and start **Call of Oploo Zombies** from the Start menu. Choose the installation folder during setup. The per-user x64 default is `%LOCALAPPDATA%\Programs\Call of Oploo Zombies`. Desktop shortcut creation is optional. The installed and portable versions share the same local save.
 
-The launcher defaults to the latest GitHub release. To switch feeds, open **Change source location** in the launcher. Select the provided `latest.oploo` in a stable shared folder, paste a UNC folder path or enter the HTTPS address of the release directory. Clearing the field disables checks. A launcher built without a default feed remembers a manifest beside the installer. A copied folder on a player's PC only sees new releases when its files change.
+The launcher defaults to the latest GitHub release. To switch feeds, open **Update settings** in the launcher and select **Change source**. Select the provided `latest.oploo` in a stable shared folder, paste a UNC folder path or enter the HTTPS address of the release directory. Clearing the field disables checks. A launcher built without a default feed remembers a manifest beside the installer. A copied folder on a player's PC only sees new releases when its files change.
 
-On opening, the launcher checks the selected location in the background. Press **Install** to download the verified installer into `%TEMP%\OplooUpdate` and start setup; no folder prompt is shown. From 0.1.10 on, the update installs silently over the current installation and then opens the game. Launchers up to 0.1.9 open the setup wizard instead. The wizard only asks for a folder when the game is not installed yet, and otherwise reuses the current folder. Uninstall first to move the game. Close the game before updating. You can play offline or run a newer installer directly. Windows Settings > Apps removes the game and launcher. The game save in `%APPDATA%\CallOfOplooZombies` and update source preference are retained.
+On opening, the launcher checks the selected location in the background. Press **Update** to download the verified installer into `%TEMP%\OplooUpdate` and start setup; no folder prompt is shown. From 0.1.10 on, the update installs over the current installation without questions and then opens the game. Launchers newer than 0.1.11 show the installation progress in between. Launchers up to 0.1.9 open the setup wizard instead. The wizard only asks for a folder when the game is not installed yet, and otherwise reuses the current folder. Uninstall first to move the game. Close the game before updating. You can play offline or run a newer installer directly. Windows Settings > Apps removes the game and launcher. The game save in `%APPDATA%\CallOfOplooZombies` and update source preference are retained.
 
 ## Build a new release
 
 Run the following from the repository root on Windows with .NET Framework 4.8 and Windows PowerShell. Use the same Windows account as the original release. The installer uses the existing Windows survival package. [Rebuild the Unity player](../../Game/README.md) first if the game changed.
+
+The launcher and setup artwork is in `tools/installer/art`. The launcher also embeds the two Barlow fonts from the game.
 
 The local compiler is in `Build\SetupTools\compiler\tools`. To restore it on a clean workspace, run these PowerShell commands.
 
@@ -45,4 +47,4 @@ powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File tools/installer/Te
 
 The test installs two previously built releases into a unique folder under Build/SetupTools. It skips shortcuts and uninstall registration, checks the update, rejects modified files, verifies the installed payload, launches the Unity movement smoke test, uninstalls and compares the existing save hash. Test logs remain under the unique folder.
 
-The in-game Update Now action requests a version number only. The launcher checks its configured signed feed. It installs automatically only when the latest verified release matches the requested version. A test-only launcher compiled against the older version exercises this path with the local feed and an isolated installation.
+The in-game **Update now** action requests a version number only. The launcher checks its configured signed feed. It installs automatically only when the latest verified release matches the requested version. A test-only launcher compiled against the older version exercises this path with the local feed and an isolated installation.
