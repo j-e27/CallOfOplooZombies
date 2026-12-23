@@ -10,7 +10,7 @@ The runtime lives in [Assets/Oploo](Assets/Oploo). Several classes use partial d
 | --- | --- |
 | [Gameplay](Assets/Oploo/Gameplay) | `NightWatch` runs the simulation. `Gear` and `Gunplay` define weapons. `SaveData` stores local stats. |
 | [Player](Assets/Oploo/Player) | `VillageWalk` handles movement. `NightWatchPlayer` connects the simulation to the HUD. `OplooBindings` maps input. |
-| [UI](Assets/Oploo/UI) | `OplooMenus`, `MenuNavigation` and `PlayerOptions` handle menus. `NightOverlay` draws the HUD. `VillageMap` draws the map. |
+| [UI](Assets/Oploo/UI) | `OplooMenus`, `PartyMenu`, `MenuNavigation` and `PlayerOptions` handle menus. `Hud`, `Prompts` and `SquadPanels` lay out the match HUD. `NightOverlay` draws the shapes and text, `Theme` holds every colour and `VillageMap` draws the map. |
 | [Multiplayer](Assets/Oploo/Multiplayer) | `OplooParty` manages rooms. `PartyMatch` handles the match and scoreboard. `SquadSync` handles synchronization. |
 | [Presentation](Assets/Oploo/Presentation) | `WatchView` connects animation, audio and effects. `SupplyView` draws interaction prompts. |
 | [World](Assets/Oploo/World) | Village layout, lighting, weather, doors and landmarks. |
@@ -52,7 +52,7 @@ python tools/audit_cadence.py
 | Check | What to verify |
 | --- | --- |
 | `-oplooTest` | `OPLOO smoke passed=True` covers movement, doors, map zones, mill stairs and lighting. Open [the preview](../Oploo-preview.html) locally to inspect landmarks. |
-| `-oplooSurvivalTest` | Look for `Survival passed=True`. Inspect `Nightfall.png`, `Singleplayer.png`, `MenuCompact.png`, `MenuWide.png`, `RoundStart.png`, `LiveWater.png` and `Stats.png`. |
+| `-oplooSurvivalTest` | Look for `Survival passed=True`. Inspect `Nightfall.png`, `Singleplayer.png`, `MenuCompact.png`, `MenuWide.png`, `Keys.png`, `Colours.png`, `ColoursCompact.png`, `RoundStart.png`, `LiveWater.png` and `Stats.png`. |
 | [Cadence model](../tools/audit_cadence.py) | Compare automatic fire rates at 30, 45, 60 and 144 FPS. This is a separate model of the firing loop. |
 
 For Grotestraat, compare `Grotestraat.png` and `GrotestraatFar.png` with their `Baked` counterparts. The smoke test lowers the LOD bias for `GrotestraatLowDetail.png` to show the distant fallback from the same camera. Check that the windows line up with the same building in `GrotestraatNorth.png` and `GrotestraatCompact.png` after the Survival shift. Inspect `GrotestraatSeam.png` for detached panels where buildings are omitted.
