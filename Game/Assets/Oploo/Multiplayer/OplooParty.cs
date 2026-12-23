@@ -140,7 +140,7 @@ internal sealed class OplooParty
             {
                 if(!OnlineAvailable) throw new FormatException("Online rooms require a linked Unity project.");
                 if(!create && viaId=="" && (string.IsNullOrWhiteSpace(entry) || entry.Contains("-")))
-                    throw new FormatException("Enter an online room code, or switch to Local Network for LAN invitations.");
+                    throw new FormatException("Enter an online room code, or choose Same network to use a LAN code.");
                 await EnsureOnline();
             }
             var go=new GameObject("Oploo co-op");

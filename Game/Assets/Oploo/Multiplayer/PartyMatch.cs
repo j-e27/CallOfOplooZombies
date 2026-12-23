@@ -200,9 +200,7 @@ public partial class VillageWalk
         if(watch.Out) watchView.HideHands();
         if(watch.Finished) Cursor.lockState=CursorLockMode.None;
     }
-    static readonly Color[] Colours={
-        new(.35f,.86f,1),new(1,.62f,.22f),new(.45f,1,.46f),new(1,.38f,.46f),
-        new(.78f,.56f,1),new(1,.93f,.34f),new(.21f,1,.8f),new(1,.55f,.84f)};
+    static Color[] Colours=>Theme.Team;
     OplooParty.Member Followed()
     {
         for(int i=0;i<8;i++)
@@ -221,77 +219,5 @@ public partial class VillageWalk
         offset=look*new Vector3(.43f,.24f,-2.5f);
         if(Physics.SphereCast(pivot,.14f,offset.normalized,out var wall,offset.magnitude,1,QueryTriggerInteraction.Ignore))
             offset=offset.normalized*Mathf.Max(.03f,wall.distance-.05f);
-    }
-    static string Condition(OplooParty.Member p)=>p.outOfPlay?"OUT":p.down?$"DOWN {Mathf.CeilToInt(p.bleed)}s":p.health<=NightWatch.PlayerHealth/4?"CRITICAL":p.health<NightWatch.PlayerHealth?"HURT":"ACTIVE";
-    void Latency(OplooParty.Member p,float x,float y)
-    {
-        Caption(x,y,95,25,p.id==0?"HOST":p.ping==0?"...":p.ping+" ms",15,p.ping>180?Ember:p.ping>95?Gold:Mist);
-    }
-    void Scoreboard(float w,float h)
-    {
-        float height=182+party.people.Count*44;
-        float x=w*.5f-480,y=(h-height)/2;
-        Fill(x,y,960,height,new Color(.025f,.03f,.04f,.95f));
-        Caption(x+24,y+18,900,48,(watch.Finished?"SQUAD LOST":"OPLOO")+"   /   ROUND "+watch.Round,30,Gold);
-        string[] labels={"SURVIVOR","STATUS","POINTS","KILLS","HEADSHOTS","DOWNS","REVIVES","PING"};
-        int[] left={28,244,360,464,548,670,760,868};
-        for(int i=0;i<labels.Length;i++) Caption(x+left[i],y+77,120,25,labels[i],15,Mist);
-        int row=0;
-        foreach(var p in party.people)
-        {
-            float top=y+115+row++*44;
-            Fill(x+10,top-5,940,36,p==party.Local?new Color(.23f,.44f,.56f,.5f):Ink);
-            var c=Colours[p.slot];
-            Fill(x+12,top,5,25,c);
-            Caption(x+28,top,208,25,p.name+(p==party.Local?"  (you)":""),18,c);
-            Caption(x+244,top,115,25,Condition(p),16,p.down?Ember:Mist);
-            int[] stats={p.score,p.kills,p.heads,p.downs,p.revives};
-            for(int i=0;i<stats.Length;i++) Caption(x+left[i+2],top,95,25,stats[i].ToString(),17,Mist);
-            Latency(p,x+868,top);
-        }
-        Caption(x+28,y+height-47,895,28,"Esc   Match menu",17,Gold);
-    }
-    void SquadHud(float w,float h)
-    {
-        int row=0;
-        foreach(var p in party.people)
-        {
-            bool expanded=party.people.Count<=4;
-            float y=35+row++*(expanded?39:28);
-            var c=Colours[p.slot];
-            Fill(w-424,y,398,expanded?36:26,Ink);
-            if(expanded && !p.outOfPlay && p.health<NightWatch.PlayerHealth){
-                Fill(w-411,y+27,363,4,new Color(1,1,1,.16f));
-                Fill(w-411,y+27,363*Mathf.Clamp01(p.health/(float)NightWatch.PlayerHealth),4,p.down?Ember:c);
-            }
-            Fill(w-424,y,4,25,c);
-            Caption(w-411,y,158,25,p.name+(p==party.Local?" (you)":""),16,c);
-            Caption(w-250,y,100,25,Condition(p),15,p.down?Ember:Mist);
-            Caption(w-151,y,71,25,p.score.ToString(),15,Mist);
-            Latency(p,w-84,y);
-            if(p==party.Local || p.outOfPlay) continue;
-            var screen=view.WorldToViewportPoint(p.position+Vector3.up*(p.down?1:2));
-            if(screen.z>0 && screen.x>0 && screen.x<1)
-                Caption(screen.x*w-125,(1-screen.y)*h,250,25,p.down?$"REVIVE   {p.revive:P0}":p.name,15,p.down?Gold:c,true);
-        }
-        if(watch.Out)
-        {
-            var followed=Followed();
-            Fill(w*.5f-370,h-151,740,117,Ink);
-            if(followed!=null){
-                var gun=NightWatch.Catalogue[Mathf.Clamp(followed.gun,0,NightWatch.Catalogue.Length-1)];
-                Fill(w*.5f-370,h-151,740,3,Colours[followed.slot]);
-                Caption(w*.5f-360,h-146,720,32,$"{Condition(followed)}     /     {(followed.packed?gun.Packed:gun.Name)}",18,Mist,true);
-            }
-            Caption(w*.5f-360,h-115,720,40,"SPECTATING   /   "+followed?.name,23,Gold,true);
-            Caption(w*.5f-360,h-75,720,32,"Fire to switch   /   "+(watch.State==NightWatch.Phase.Break?$"Return in {Mathf.CeilToInt(watch.Timer)}s":"Return next round")+"   /   Tab for scores",17,Mist,true);
-        }
-        else if(watch.Down) Caption(w*.5f-350,h*.4f,700,44,$"DOWN   /   {Mathf.CeilToInt(watch.Bleed)}s   /   Revive {party.Local.revive:P0}",23,Gold,true);
-        else foreach(var p in party.people) if(p.down && !p.outOfPlay && Vector3.Distance(p.position,transform.position)<2)
-        {
-            Fill(w*.5f-220,h*.6f+42,440*Mathf.Clamp01(p.revive),4,Gold);
-            Caption(w*.5f-310,h*.6f,620,42,"Hold "+KeyName(Bind.Interact)+" to revive "+p.name,20,Gold,true);
-            break;
-        }
     }
 }
