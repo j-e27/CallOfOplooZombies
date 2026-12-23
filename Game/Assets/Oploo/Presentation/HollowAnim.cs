@@ -23,11 +23,13 @@ internal sealed class HollowAnim
     public void Pose(NightWatch.Walker e,int round,float distance)
     {
         int slot=e.slot;
-        float age=e.age,t=e.Stride,swing=e.swing,fall=e.fall,vault=e.vault;
+        float age=e.age,t=e.Stride(round),swing=e.swing,fall=e.fall,vault=e.vault;
         bool isRunner=e.runner;
-        float run=isRunner?e.gait:0f;
+        var tempo=e.PaceAt(round);
+        float effort=tempo==NightWatch.Pace.Sprint?1f:tempo==NightWatch.Pace.Jog?.5f:0f;
+        float run;
         float gait=Mathf.Clamp01(e.gait);
-        float stumble=e.Stumble*gait;
+        float stumble=e.Stumble(round)*gait;
         float speed=e.Speed(round)*gait;
         bool alive=fall<=0f;
 
@@ -39,7 +41,7 @@ internal sealed class HollowAnim
         // Keep a little weight moving after a stop, but settle before the swipe.
         pace=Mathf.Lerp(pace,gait,1f-Mathf.Exp(-(swing>0?24f:13f)*dt));
         gait=pace;
-        run=isRunner?gait:0;
+        run=effort*gait;
         speed=e.Speed(round)*gait;
         float yawDelta=Mathf.DeltaAngle(lastYaw,headingYaw);
         turnRate=Mathf.Lerp(turnRate,Mathf.Clamp(yawDelta/Mathf.Max(.001f,dt),-170f,170f),1-Mathf.Exp(-16f*dt));
@@ -47,7 +49,7 @@ internal sealed class HollowAnim
         float lean=alive?Mathf.Clamp(-turnRate/130f,-1f,1f)*8f:0f;
 
         // ---- Locomotion phase: one cycle per stride length encoded by e.Stride ----
-        float stridePerMeter=isRunner?2.89f:4.65f+.17f*(slot%3);
+        float stridePerMeter=e.StepRate(round);
         float cycle=6.2831853f/stridePerMeter;
         float duty=Mathf.Lerp(.60f,.32f,Mathf.Clamp01((speed-.5f)/3.85f));
         float S=cycle*duty;
@@ -93,6 +95,18 @@ internal sealed class HollowAnim
             if(i==0){fz.x=z;fl.x=lift;} else {fz.y=z;fl.y=lift;}
         }
         float hipH=hasStance?Mathf.Lerp(LegReach*.997f,stanceH,gait):Mathf.Lerp(.862f,.845f+.035f*run,gait);
+
+        // Below half duty both feet leave the ground. Carry the hips through that gap on one
+        // smooth curve, or the head snaps up and down by several centimetres every step.
+        // Fully blended in by half duty, so a stumble cannot bring the snap back.
+        float airborne=Mathf.Clamp01((.56f-duty)/.06f);
+        if(airborne>0f)
+        {
+            float q=p%.5f,contact=Mathf.Min(duty,.499f),gap=.5f-contact;
+            float bounce=ZombieTuning.RunBounce*(q<contact?-Mathf.Sin(Mathf.PI*q/contact):gap/contact*Mathf.Sin(Mathf.PI*(q-contact)/gap));
+            float strike=Mathf.Sqrt(Mathf.Max(.08f,LegReach*LegReach-S*S*.25f));
+            hipH=Mathf.Lerp(hipH,Mathf.Lerp(LegReach*.997f,strike+bounce,gait),airborne);
+        }
 
         // ---- Death collapse: buckle 0-0.35 s, then fall to back/side by slot%3 ----
         float b1=Mathf.SmoothStep(0f,1f,fall/.35f);
@@ -238,11 +252,11 @@ internal sealed class HollowAnim
             +reachW*5f+twitch*1.2f
             -flinch*(7f+5f*Mathf.Max(0f,hitZ))
             +atkPitch+18f*b1*(1f-b2);
-        float spY=counter*5.5f*gait-sway*8f+Mathf.Sin(t*.5f+slot*2.1f)*3f*gait
+        float spY=counter*5.5f*gait-sway*8f*ZombieTuning.UpperSway+Mathf.Sin(t*.5f+slot*2.1f)*3f*gait
             +atkTwist+hitX*9f*flinch;
-        float spZ=9f*sway+3f*Mathf.Sin(age*3f+slot)*live
+        float spZ=9f*ZombieTuning.UpperSway*sway+3f*Mathf.Sin(age*3f+slot)*live
             +side*(10f*stumble+14f*vault)+hitX*14f*flinch
-            +droopSide*droopAmt*5f-sb*badLoad*(6f+4f*run)
+            +droopSide*droopAmt*5f-sb*badLoad*(6f+4f*run)*ZombieTuning.UpperSway
             +lean-hand*Aat*S1*(1f-S2)*8f;
         spX=Mathf.Lerp(spX,5f+6f*(slot%2),b2);
         spY=Mathf.Lerp(spY,side*11f,b2);

@@ -123,10 +123,10 @@ public sealed partial class NightWatch
             }
         }
         float range=Vector3.Distance(pos,goal);
-        if(direct && !LureActive && !w.crawler && active.Count>=3 && range<11 && w.slot%3!=0)
+        if(direct && !LureActive && !w.crawler && active.Count>=3 && range<11 && w.slot%ZombieTuning.FlankEvery==1)
         {
             float fan=Mathf.InverseLerp(1.3f,4.2f,range);
-            var offset=right*(side*1.95f)+Vector3.ClampMagnitude(pursuitVelocity*.42f,2.1f);
+            var offset=right*(side*ZombieTuning.FlankWidth)+Vector3.ClampMagnitude(pursuitVelocity*.42f,ZombieTuning.FlankLead);
             var flank=target+offset*fan;
             if(paths.CanPass(pos,flank) && paths.CanPass(flank,target)) goal=flank;
         }

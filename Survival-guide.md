@@ -64,7 +64,9 @@ Start with two frags and one lure. Each new round grants two frags up to four. M
 
 ## Breaking out of a horde
 
-In open areas, some walkers will head for your escape route while others chase directly. Check both shoulders before backing away. A doorway limits how many can approach at once, but walkers will look for space around a blocked lane.
+Zombies walk, jog or sprint, and each pace keeps the same speed all game. Round one only walks, joggers join from round two, sprinters from round six, and from round ten every zombie sprints. A sprinting player stays ahead of all of them, a walking player only of the walkers and joggers.
+
+In open areas, about one zombie in three will head for your escape route while the rest chase directly. Check both shoulders before backing away. A doorway limits how many can approach at once, but walkers will look for space around a blocked lane.
 
 Watch the arms. A single arm signals a swipe. A two-handed reach signals a grab that briefly slows movement and interrupts sprinting. Runners can commit to a short forward lunge. Step sideways during the wind-up to leave their attack line. You can still fire while grabbed.
 

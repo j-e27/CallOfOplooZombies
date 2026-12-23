@@ -810,7 +810,7 @@ public partial class VillageWalk
             fast=0;
             foreach(var e in watch.Enemies)
             {
-                if(e.runner) fast++;
+                if(e.PaceAt(5)!=NightWatch.Pace.Walk) fast++;
                 if(e.slot!=2) continue;
                 void Snapshot(string file,Vector3 camera)
                 {
@@ -839,8 +839,8 @@ public partial class VillageWalk
             }
             if(close && fast>0) break;
         }
-        Debug.Log($"Garden vault={hurdle} window={window} landed={landed} pursuit={close} runners={fast}");
-        ok &= NightWatch.VerifyScaling() && NightWatch.VerifyRunners() && NightWatch.VerifyCustomStart() && NightWatch.VerifySpawnView() && hurdle && window && landed && close && fast>0;
+        Debug.Log($"Garden vault={hurdle} window={window} landed={landed} pursuit={close} joggers={fast}");
+        ok &= NightWatch.VerifyScaling() && NightWatch.VerifyPaces() && NightWatch.VerifyCustomStart() && NightWatch.VerifySpawnView() && hurdle && window && landed && close && fast>0;
         Switch(Mode.Survive);
         bool profileCombat=menuPreview && System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-oplooCombatPerf")>=0;
         if(profileCombat)
