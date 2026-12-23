@@ -16,8 +16,10 @@ internal static class Theme
     public static readonly Color Haze=new(.69f,.735f,.79f);
     public static readonly Color Sign=new(.075f,.265f,.62f);
     public static readonly Color SignInk=new(.05f,.17f,.42f);
-    public static readonly Color Track=new(1,1,1,.17f);
-    public static readonly Color Line=new(1,1,1,.13f);
+    // The game blends in linear space, where thin white washes turn into pale grey.
+    // These are slate tints instead, so quiet buttons stay dark behind their labels.
+    public static readonly Color Track=new(.19f,.215f,.26f,.94f);
+    public static readonly Color Line=new(.33f,.36f,.42f,.6f);
     static readonly Color[] lamp={new(1,.735f,.31f),new(.98f,.89f,.3f),new(1,.74f,.78f)};
     static readonly Color[] danger={new(.95f,.2f,.13f),new(1,.45f,.02f),new(.96f,.16f,.16f)};
     static readonly Color[] good={new(.45f,.86f,.6f),new(.4f,.76f,1),new(.2f,.86f,.84f)};

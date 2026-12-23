@@ -664,7 +664,7 @@ internal sealed class NightOverlay
     // Where a hit came from: 0 is ahead, 90 is right.
     public void HurtArc(float cx,float cy,float bearing,float alpha)
     {
-        const float Size=310;
+        const float Size=206;
         void Ring(float grow,Color tint)
         {
             var image=Take(images,art,cards++,cx,cy,Size+grow,Size+grow,new Vector2(.5f,.5f));

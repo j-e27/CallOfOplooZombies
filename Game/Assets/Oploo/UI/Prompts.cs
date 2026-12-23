@@ -151,7 +151,7 @@ public partial class VillageWalk
         if(watch.Double>0) Timed("Double points",watch.Double);
 
         if(watch.Powered && !watch.Drained && NightWatch.LivePool(transform.position))
-            Caption(cx-260,h*.36f,520,40,"Live water! Get out",30,Theme.Danger,true);
+            Caption(cx-260,h*.5f-150,520,40,"Live water! Get out",30,Theme.Danger,true);
         if(watch.RecoveryTime>0)
         {
             Vector3 delta=watch.Grave-transform.position;
@@ -160,10 +160,10 @@ public partial class VillageWalk
             Caption(cx-280,h*.09f,560,32,$"Your gear is {delta.magnitude:F0} m {way}, {Mathf.CeilToInt(watch.RecoveryTime)}s left",19,Gold,true);
         }
         if(watch.MessageLeft>0)
-            Caption(cx-300,h*.61f,600,34,watch.Message.Replace("   /   ",": ").Replace(" / ",": "),20,Theme.Fade(Gold,Mathf.Clamp01(watch.MessageLeft/.25f)),true);
+            Caption(cx-300,Mathf.Max(h*.61f,h*.5f+104),600,34,watch.Message.Replace("   /   ",": ").Replace(" / ",": "),20,Theme.Fade(Gold,Mathf.Clamp01(watch.MessageLeft/.25f)),true);
 
         if(watch.Down) return;
-        float y=h*.67f;
+        float y=Mathf.Max(h*.67f,h*.5f+142);
         int action=LocalAction(),window=watch.RepairTarget(transform.position,Facing);
         if(action>=0){DrawPrompt(cx,y,ActionPrompt(action));return;}
         if(window>=0)

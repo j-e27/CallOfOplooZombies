@@ -86,7 +86,7 @@ public partial class VillageWalk
     void Unavailable(float x,float y,float w,float h,string title)
     {
         overlay.Round(x,y,w,h,9,Theme.Fade(Theme.Track,.5f));
-        Caption(x+8,y-1,w-16,h,title,20,Theme.Fade(Theme.Haze,.7f),true);
+        Caption(x+8,y-1,w-16,h,title,20,Theme.Fade(Theme.Haze,.4f),true);
     }
     void Switcher(float right,float cy,bool on)
     {
@@ -283,7 +283,7 @@ public partial class VillageWalk
             y+=70;
         }
         y+=16;
-        Way(Item.Primary,"Start match","Round 1 in the house, with a pistol and no points.",true);
+        Way(Item.Primary,"Start match",$"Round 1 in the house, with a pistol and {NightWatch.StartingPoints(1):N0} points.",true);
         Way(Item.Custom,"Custom match","Pick your starting round, or play with unlimited money.",false);
         Way(Item.Secondary,"Explore Oploo","Walk the village without zombies.",false);
     }
