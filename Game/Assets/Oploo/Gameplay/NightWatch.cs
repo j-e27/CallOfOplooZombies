@@ -496,6 +496,29 @@ public sealed partial class NightWatch
         Ammo--;
         ReloadTick(.01f,true,false);
         ok &= Reload==0 && MeleeTime>0;
+        // Sprinting holds the gun down, never the knife or the grenade hand.
+        Reset();
+        spawnTime=2;
+        CarryWeapon(.13f);
+        Tick(.01f,player,Vector3.forward,true,false,true);
+        ok &= Shots==0 && MeleeTime>0;
+        Reset();
+        CarryWeapon(.13f);
+        EquipmentInput(true,true,false,player,Vector3.forward);
+        ok &= Cooking && Frags==1;
+        Reset();
+        LowerWeapon(.13f);
+        Knife(Vector3.forward);
+        ok &= MeleeTime==0;
+        // Emptying the magazine on the last walker of a round still reloads.
+        Reset();
+        pending=0;
+        Ammo=1;
+        active.Add(new Walker{position=player+Vector3.forward,hp=1,age=1});
+        Tick(.01f,player,Vector3.forward,true);
+        ok &= State==Phase.Break && Ammo==0 && Reload>0;
+        ReloadTick(Reload,false,false);
+        ok &= Ammo==Capacity;
         Reset();
         Debug.Log($"Headshot and weapon tally={ok}");
         return ok;
@@ -784,7 +807,7 @@ public sealed partial class NightWatch
         CrowdSettle(dt,Out?lead:ownerPosition);
         if(State!=Phase.Wave || Remaining>0) return;
         // No free resupply between rounds: ammo only comes from wall buys and MAX AMMO.
-        Reload=0;
+        // A reload in progress carries on into the break.
         if(HoundRound && !houndDropped)
         {
             // T6 dog_round_aftermath: the last hound down drops full ammo, then 2 + 6 s.

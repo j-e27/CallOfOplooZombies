@@ -14,6 +14,7 @@ public partial class VillageWalk
         lastSpawn=watchSlot=0;nextPing=nextFrame=nextInput=0;
         frameAt=Time.realtimeSinceStartup;
         saveAt=0;squadButtons=framesReceived=0;
+        shotMarks.Clear();
         foreach(var p in party.people)
         {
             if(party.host) p.position=start+new Vector3(p.slot%4*.8f,0,p.slot/4*.88f);
@@ -35,6 +36,8 @@ public partial class VillageWalk
                 p.survivor.Team(party.people);
                 p.survivor.Explosion=BroadcastBlast;
                 p.survivor.SceneryHit=watchView.HitFairProp;
+                p.survivor.FleshHit=MarkBlood;
+                p.survivor.Fired=MarkShot;
             }
         }
         Debug.Log($"Squad started players={party.people.Count} round={watch.Round} slot={party.Local.slot}");
@@ -148,6 +151,7 @@ public partial class VillageWalk
                 using var details=OplooParty.Packet(6);
                 watch.WriteDetails(details);
                 watchView.WriteFair(details);
+                SendMarks();
                 foreach(var m in party.people)
                 {
                     if(m==local) continue;
