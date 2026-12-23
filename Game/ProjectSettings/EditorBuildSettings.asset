@@ -6,6 +6,9 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/Scenes/Startup.unity
+    guid: 67d9bd623a4c41feb53063d6cae4a8ed
+  - enabled: 1
     path: Assets/Scenes/Oploo.unity
     guid: 58de616aaf6a6364f907e385946b7c48
   m_configObjects:

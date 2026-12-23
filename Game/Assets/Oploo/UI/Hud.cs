@@ -51,7 +51,13 @@ public partial class VillageWalk
     void WatchHud()
     {
         targets.Clear();
-        overlay??=new NightOverlay();
+        if(overlay==null)
+        {
+            overlay=Startup.Take();
+            // The name is already in its place after loading, so the menu does not slide in.
+            if(overlay!=null) menuAt=-1;
+            else overlay=new NightOverlay();
+        }
         TrackFps();
         bool show=!map.Visible && (paused || mode!=Mode.Walk || !hideLabels);
         overlay.Begin(show);
@@ -62,6 +68,7 @@ public partial class VillageWalk
         bool gameplay=mode==Mode.Survive && !paused && !squadMenu && !watch.Finished && !watch.Out && !scores;
         if(gameplay) scale=Mathf.Min(scale*Value(Pref.Scale)*.01f,view.pixelWidth/1080f,view.pixelHeight/700f);
         overlay.Scale(scale);
+        drawnScale=scale;
         float w=view.pixelWidth/scale,h=view.pixelHeight/scale;
         if(mode==Mode.Walk && !paused) ExploreHud(w,h);
         else if(page!=Page.Home)
@@ -117,9 +124,10 @@ public partial class VillageWalk
     }
 
     const float MenuWidth=400;
+    internal const float MenuEdge=.074f;
     float MenuLeft(float w)
     {
-        float x=.074f*w;
+        float x=MenuEdge*w;
         if(enabled) x-=16*Mathf.Pow(1-Mathf.Clamp01((Time.unscaledTime-menuAt)/.18f),2);
         return x;
     }
@@ -133,10 +141,7 @@ public partial class VillageWalk
     {
         MenuShade(w,h);
         float x=MenuLeft(w),y=h*.5f-318;
-        // The name of the game on the sign you pass when you enter the village.
-        Caption(x+2,y,300,48,"Call of",40,Theme.Chalk);
-        overlay.Sign(x,y+52,overlay.SignWidth("Oploo",128),128,"Oploo");
-        Caption(x-2,y+178,500,128,"Zombies",104,Theme.Danger);
+        overlay.GameName(x,y);
         float row=y+334;
         MenuButton(Item.Solo,x,row,"Singleplayer",true);row+=66;
         MenuButton(Item.Party,x,row,"Multiplayer",false);row+=66;

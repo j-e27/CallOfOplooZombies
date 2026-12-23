@@ -121,6 +121,7 @@ public partial class VillageWalk
         // The settings tabs sit side by side, so left and right walk along them.
         if(step==0 && page==Page.Settings && focus>=0 && focus<Tabs.Length) step=side;
         if(step!=0){
+            typing=Item.None;
             focus=focus<0?(step>0?0:targets.Count-1):(focus+step+targets.Count)%targets.Count;
             return true;
         }

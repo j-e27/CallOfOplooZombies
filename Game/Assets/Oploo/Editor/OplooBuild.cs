@@ -11,6 +11,8 @@ using Object = UnityEngine.Object;
 [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public static partial class OplooBuild
 {
+    // Shows the name of the game while the village loads.
+    const string StartupPath = "Assets/Scenes/Startup.unity";
     const string ScenePath = "Assets/Scenes/Oploo.unity";
     const string Folder = "Assets/Oploo/";
     static Material Paint(string name, string color)
@@ -226,7 +228,7 @@ public static partial class OplooBuild
         PlayerSettings.defaultScreenWidth=2560;
         PlayerSettings.defaultScreenHeight=1440;
         if(!EditorSceneManager.SaveScene(scene,ScenePath)) throw new Exception("Save failed");
-        EditorBuildSettings.scenes=new[]{new EditorBuildSettingsScene(ScenePath,true)};
+        EditorBuildSettings.scenes=new[]{new EditorBuildSettingsScene(StartupPath,true),new EditorBuildSettingsScene(ScenePath,true)};
         AssetDatabase.SaveAssets();
         Debug.Log("OPLOO survey saved");
     }
@@ -260,7 +262,7 @@ public static partial class OplooBuild
         try
         {
             if(Environment.GetEnvironmentVariable("OPLOO_TIMING")=="1") PlayerSettings.enableFrameTimingStats=true;
-            var report=BuildPipeline.BuildPlayer(new[]{ScenePath},Path.Combine(output,"Call of Oploo Zombies.exe"),BuildTarget.StandaloneWindows64,BuildOptions.None);
+            var report=BuildPipeline.BuildPlayer(new[]{StartupPath,ScenePath},Path.Combine(output,"Call of Oploo Zombies.exe"),BuildTarget.StandaloneWindows64,BuildOptions.None);
             if(report.summary.result!=BuildResult.Succeeded) throw new Exception("Build failed");
         }
         finally { PlayerSettings.enableFrameTimingStats=timing; }

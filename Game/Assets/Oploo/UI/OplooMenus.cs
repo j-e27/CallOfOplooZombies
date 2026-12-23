@@ -42,7 +42,7 @@ public partial class VillageWalk
     }
 
     enum Item { None, Primary, Secondary, Custom, Settings, Stats, Fullscreen, Quit, Back, Previous, Next, Start,
-        Slider, Reset, Tab0, Tab1, Tab2, Tab3, Tab4, Binding, ResetRecords, ShowFps, Party, HostRoom, JoinRoom, Nick, Invite, Ready, CopyCode, Rejoin, UpdateGame, Confirm, Cancel, Option, Solo, NetworkLan, NetworkOnline, RefreshRooms, Room, Money, RoundPick }
+        Slider, Reset, Tab0, Tab1, Tab2, Tab3, Tab4, Binding, ResetRecords, ShowFps, Party, HostRoom, JoinRoom, Nick, Invite, Ready, CopyCode, Rejoin, UpdateGame, Confirm, Cancel, Option, Solo, NetworkLan, NetworkOnline, RefreshRooms, Room, Money, RoundPick, Chat }
     readonly List<(Rect bounds,Item item,int index)> targets=new();
     Vector2 pointer;
     (Item item,int index) heardTarget;
@@ -178,15 +178,23 @@ public partial class VillageWalk
     float recordNoticeUntil;
     bool RecordNoticeActive=>!string.IsNullOrEmpty(recordNotice) && Time.unscaledTime<recordNoticeUntil;
 
+    // The mouse in the coordinates of whatever is on the screen now.
+    float drawnScale=1;
+    void ReadPointer(Mouse mouse)
+    {
+        pointer=mouse.position.ReadValue()/drawnScale;
+        pointer.y=view.pixelHeight/drawnScale-pointer.y;
+        if(!mouse.leftButton.isPressed) dragText=false;
+    }
     void MenuInput(Keyboard key)
     {
         if(listening>=0){Listen(key);return;}
         bool enter=!key.leftAltKey.isPressed && !key.rightAltKey.isPressed &&
                    (key.enterKey.wasPressedThisFrame || key.numpadEnterKey.wasPressedThisFrame);
         var mouse=Mouse.current;
-        float scale=Mathf.Min(view.pixelWidth/1080f,view.pixelHeight/800f);
-        pointer=mouse.position.ReadValue()/scale;
-        pointer.y=view.pixelHeight/scale-pointer.y;
+        ReadPointer(mouse);
+        // Arrow keys move the text cursor while you type, and the menu focus otherwise.
+        if(EditKeys(key)) return;
         if(Navigate(key,enter,mouse)) return;
         if(mouse.leftButton.wasPressedThisFrame)
         {
@@ -196,9 +204,11 @@ public partial class VillageWalk
             else if(hit.item!=Item.None)
             {
                 Activate(hit.item,hit.index);
+                if((hit.item==Item.Nick || hit.item==Item.Invite) && typing==hit.item && CanType) PressText();
                 suppressClick=true;
                 return;
             }
+            else typing=Item.None;
         }
         if(draggingLook || draggingOption>=0)
         {

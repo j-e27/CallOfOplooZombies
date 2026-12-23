@@ -37,6 +37,8 @@ internal sealed class NightOverlay
     readonly RectTransform root,art,words;
     readonly Canvas canvas;
     public void Scale(float scale)=>canvas.scaleFactor=scale;
+    // Stays up while the next scene loads.
+    public void Keep()=>UnityEngine.Object.DontDestroyOnLoad(root.gameObject);
     readonly List<Plate> images=new();
     readonly List<Text> labels=new();
     internal static Font Body => Resources.Load<Font>("Barlow-SemiBold") ?? Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
@@ -704,6 +706,14 @@ internal sealed class NightOverlay
     }
     // The margins of the real sign, so "Oploo" comes out at its 94:34.
     public float SignWidth(string title,float h)=>Measure(title,SignSize(h),signFont)+h*1.092f;
+
+    // The name of the game on the sign you pass when you enter the village.
+    public void GameName(float x,float y)
+    {
+        Label(x+2,y,300,48,"Call of",40,Theme.Chalk,false);
+        Sign(x,y+52,SignWidth("Oploo",128),128,"Oploo");
+        Label(x-2,y+178,500,128,"Zombies",104,Theme.Danger,false);
+    }
 
     // Leaving a village, the same sign carries a red diagonal.
     public void SignStrike(float x,float y,float w,float h)
