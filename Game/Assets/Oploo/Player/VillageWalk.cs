@@ -537,6 +537,7 @@ public partial class VillageWalk : MonoBehaviour
                 drop=snap;
         }
         var flags=body.Move(step+Vector3.down*drop);
+        if((flags & CollisionFlags.Below)!=0 && next>3.4f && mode==Mode.Survive) watchView.Landed(next);
         fallSpeed=(flags & CollisionFlags.Below)!=0 || next<0 && (flags & CollisionFlags.Above)!=0?0:next;
         stride += step.magnitude * 2.4f;
         for(int i=0;i<limbs.Length;i++)
@@ -558,6 +559,7 @@ public partial class VillageWalk : MonoBehaviour
     bool menuPreview;
     void LateUpdate()
     {
+        DriveMusic();
         watchView.DrawVillageLook(Time.time);
         if(grade!=null) grade.Tick(view.transform,mode==Mode.Survive && watch!=null?watch.Hurt:0f,Time.deltaTime);
         if(mode==Mode.Menu && (enabled || menuPreview))

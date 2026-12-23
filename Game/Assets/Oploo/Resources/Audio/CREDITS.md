@@ -1,6 +1,6 @@
 # Oploo Audio — CC0 Source Credits
 
-Every clip in this folder is derived from a **CC0 1.0 Universal (public domain)** recording. No attribution is legally required; it is recorded here for provenance.
+Every recorded clip in this folder is derived from a **CC0 1.0 Universal (public domain)** recording. No attribution is legally required; it is recorded here for provenance.
 
 Processing applied to every file: decode -> mono 44.1 kHz -> trim leading/trailing silence -> remove DC -> short fade in/out -> peak normalise (guns & voices -1 dBFS, impacts/hits/pickups -2 dBFS, reload & bullet whiz -3 dBFS, footsteps & ambience -6 dBFS) -> PCM16 WAV, metadata stripped.
 
@@ -126,3 +126,31 @@ Licence statements verified on each source page / pack licence file:
 - `amb_dog` (4): amb_dog_1.wav, amb_dog_2.wav, amb_dog_3.wav, amb_dog_4.wav
 - `amb_bell` (2): amb_bell_1.wav, amb_bell_2.wav
 - `bullet_whiz` (2): bullet_whiz_1.wav, bullet_whiz_2.wav
+
+## Made for this project
+
+These files are original work rendered by scripts in this repository. They contain no third-party material beyond the CC0 recordings named below.
+
+- **Music and jingles** (`mus_*.ogg`): composed and synthesised by `tools/make_music.py`. No samples and no quoted melodies.
+- **Weapon shots** (`gun_op12` to `gun_msmc`): layered by `tools/make_sfx.py` from the CC0 class recordings above plus synthesised punch and tail. Sources: `gun_pistol_1` (op12), `gun_pistol_2` (wolf), `gun_pistol_3` (k12), `gun_smg_3` (spark, duin, msmc), `gun_shotgun_1` (cinder), `gun_shotgun_2` (donder), `gun_rifle_1` (vespers), `gun_rifle_2` (brak, peel), `gun_lmg_1` (eclipse), `gun_sniper_1` (reiger).
+- **Effects using a CC0 recording above**: `explosion` and `nuke` (`gun_shotgun_1`), `knife_hit` (`hit_flesh_1` to `3`), `land` (`step_gravel_3`, `4`), `reload_shell` (`reload_magin_1`), `hound_growl` (`zombie_voice_4`, `6`, `zombie_attack_3`), `hound_bite` (`amb_dog_1` to `3`, `zombie_attack_3`), `zombie_death` (`zombie_voice_1` to `3`, `zombie_hurt_2`), `zombie_sprint` (`zombie_attack_1`, `3`, `zombie_voice_6`).
+- **Effects using a recording from OpenGameArt or Freesound**: listed below. The trimmed mono recordings are in `tools/audio_sources`, which is not part of the game build.
+- **Everything else from `tools/make_sfx.py`** is synthesised: grenade and knife handling, electricity, shop sounds, dirt impacts and menu sounds.
+
+Each page below listed CC0 as its only licence when the files were downloaded on 2026-12-23.
+
+| Source | Author | Files in `tools/audio_sources` | Used in |
+|---|---|---|---|
+| [Zombie moans](https://opengameart.org/content/zombie-moans) | Darsycho | `moan_*` | `zombie_voice_7` to `9` |
+| [Hungry ghoul](https://opengameart.org/content/hungry-ghoul) | Darsycho | `ghoul_*` | `zombie_voice_10` to `12` |
+| [35 wooden cracks/hits/destructions](https://opengameart.org/content/35-wooden-crackshitsdestructions) | qubodup | `crack_*` | `board_break` |
+| [100 CC0 metal and wood SFX](https://opengameart.org/content/100-cc0-metal-and-wood-sfx) | rubberduck | `wood_*`, `metal_*`, `hammer_*` | `board_break`, `board_fit`, `gate_open`, `impact_wood`, `power_on` |
+| [100 CC0 SFX #2](https://opengameart.org/content/100-cc0-sfx-2) | rubberduck | `machine_*`, `thunder`, `step_wet_*` | `generator_loop`, `power_on`, `hound_spawn`, `nuke`, `step_water` |
+| [40 CC0 water / splash / slime SFX](https://opengameart.org/content/40-cc0-water-splash-slime-sfx) | rubberduck | `splash_*` | `step_water` |
+| [SFX: Circuit breaker](https://opengameart.org/content/sfx-circuit-breaker) | CleytonKauffman | `switch_on` | `power_on` |
+| [Rain (loopable)](https://opengameart.org/content/rain-loopable) | Ylmir | `rain` | `rain_loop` |
+| [Fire Crackling](https://opengameart.org/content/fire-crackling) | AntumDeluge | `fire` | `fire_loop` |
+| [Dog growl](https://opengameart.org/content/dog-growl) | bonebrah | `dog_growl` | `hound_growl` |
+| [Chunky Explosion](https://opengameart.org/content/chunky-explosion) | Joth | `explosion` | `explosion`, `nuke` |
+| [Cooper Creek solitary wolf howl](https://freesound.org/s/500646/) | betchkal | `howl_*` | `hound_howl` |
+| [bsperan and pete668, Jake the puppy (cut)](https://freesound.org/s/110817/), from [Jake the puppy](https://freesound.org/s/31243/) | bsperan, pete668 | `yelp_*` | `hound_yelp` |

@@ -45,14 +45,18 @@ public partial class VillageWalk
         Slider, Reset, Tab0, Tab1, Tab2, Tab3, Tab4, Binding, ResetRecords, ShowFps, Party, HostRoom, JoinRoom, Nick, Invite, Ready, CopyCode, Rejoin, UpdateGame, Confirm, Cancel, Option, Solo, NetworkLan, NetworkOnline, RefreshRooms, Room, Money, RoundPick }
     readonly List<(Rect bounds,Item item,int index)> targets=new();
     Vector2 pointer;
+    (Item item,int index) heardTarget;
     // Registers a clickable area and says whether it is the one under the mouse or in focus.
     bool Hot(Item item,float x,float y,float width,float height,int index=-1)
     {
         if(listening>=0) return false;
         Rect bounds=new(x,y,width,height);
         targets.Add((bounds,item,index));
-        return (focus>=0?focus==targets.Count-1:bounds.Contains(pointer)) || item==Item.Slider && draggingLook ||
-            item==Item.Option && draggingOption>=0 && draggingOption==index;
+        if(!((focus>=0?focus==targets.Count-1:bounds.Contains(pointer)) || item==Item.Slider && draggingLook ||
+            item==Item.Option && draggingOption>=0 && draggingOption==index)) return false;
+        if(uiSound && hover && heardTarget!=(item,index)) uiSound.PlayOneShot(hover,Value(Pref.Menu)*.01f);
+        heardTarget=(item,index);
+        return true;
     }
     // Selected things turn into a white direction sign with blue lettering, everywhere.
     void Selected(float x,float y,float w,float h,float radius=9)

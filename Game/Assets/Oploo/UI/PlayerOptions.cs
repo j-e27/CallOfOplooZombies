@@ -3,8 +3,8 @@ using UnityEngine.Rendering.Universal;
 
 public partial class VillageWalk
 {
-    enum Pref { Fov, Ads, Invert, Aim, Sprint, Sync, Limit, Shadows, Master, Effects, Wind, Menu, Scale, Resolution, Vision, Crosshair, Hits }
-    readonly int[] values=new int[17];
+    enum Pref { Fov, Ads, Invert, Aim, Sprint, Sync, Limit, Shadows, Master, Music, Effects, Wind, Menu, Scale, Resolution, Vision, Crosshair, Hits }
+    readonly int[] values=new int[18];
     static readonly (string title,int min,int max,int step,int initial,string[] labels,string help)[] options={
         ("Field of view",50,105,5,0,null,"How much of the scene you see. A wider view shows more to the sides but makes everything look smaller."),
         ("Aiming speed",25,150,5,80,null,"Mouse speed while you aim down sights, compared with your normal mouse speed."),
@@ -15,8 +15,9 @@ public partial class VillageWalk
         ("Frame rate limit",0,5,1,4,new[]{"Unlimited","30","60","120","144","240"},"A lower limit keeps the PC cooler and quieter."),
         ("Shadow distance",0,3,1,3,new[]{"Off","Short","Medium","Full"},"How far away shadows are drawn. Lower this first if the game runs slowly."),
         ("Master volume",0,100,10,100,null,"Volume of everything in the game."),
+        ("Music",0,100,10,80,null,"The score, in the menus and during the night."),
         ("Effects",0,100,10,100,null,"Guns, zombies, footsteps and everything else that happens around you."),
-        ("Wind",0,100,10,100,null,"The wind and night sounds of the village."),
+        ("Wind and rain",0,100,10,100,null,"The wind, rain and night sounds of the village."),
         ("Menu sounds",0,100,10,50,null,"Clicks in the menus."),
         ("HUD size",80,120,5,100,null,"Size of the points, ammo, round and other information during a match."),
         ("Render scale",60,120,10,100,null,"Resolution of the 3D scene. Below 100% runs faster but looks softer. Text stays sharp."),
@@ -30,13 +31,13 @@ public partial class VillageWalk
         new[]{LookRow,(int)Pref.Ads,(int)Pref.Fov,(int)Pref.Aim,(int)Pref.Sprint,(int)Pref.Invert},
         new int[0],
         new[]{WindowRow,(int)Pref.Resolution,(int)Pref.Shadows,(int)Pref.Limit,(int)Pref.Sync,FpsRow},
-        new[]{(int)Pref.Master,(int)Pref.Effects,(int)Pref.Wind,(int)Pref.Menu},
+        new[]{(int)Pref.Master,(int)Pref.Music,(int)Pref.Effects,(int)Pref.Wind,(int)Pref.Menu},
         new[]{(int)Pref.Scale,(int)Pref.Vision,(int)Pref.Crosshair,(int)Pref.Hits}};
     static bool Ranged(int i)=>options[i].labels==null && options[i].max>1;
     bool toggledAim,toggledSprint;
     int Value(Pref p)=>values[(int)p];
     bool On(Pref p)=>Value(p)!=0;
-    AudioClip click;
+    AudioClip click,hover;
     float initialFov,initialShadow,initialScale;
     void ResetOptions(int section)
     {
@@ -66,10 +67,9 @@ public partial class VillageWalk
         ApplyOptions();
         uiSound=gameObject.AddComponent<AudioSource>();
         uiSound.playOnAwake=false;
-        click=AudioClip.Create("Menu select",1920,1,48000,false);
-        var samples=new float[1920];
-        for(int i=0;i<samples.Length;i++) samples[i]=.08f*Mathf.Sin(.089f*i)*Mathf.Exp(-i/350f);
-        click.SetData(samples,0);
+        click=Resources.Load<AudioClip>("Audio/ui_select_1");
+        hover=Resources.Load<AudioClip>("Audio/ui_move_1");
+        BuildMusic();
     }
     void ApplyOptions()
     {

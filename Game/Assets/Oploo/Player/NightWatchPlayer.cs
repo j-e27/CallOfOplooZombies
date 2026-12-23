@@ -179,6 +179,7 @@ public partial class VillageWalk
     bool fireRequested,reloadRequested,meleeRequested;
     void Advance(bool fire,bool reload,bool aim)
     {
+        if(fire && watch.Ammo==0 && watch.Reserve==0 && watch.Reload<=0 && !watch.Out) watchView.DryFire();
         if(party.playing){SquadFrame(fire,reload,aim);return;}
         if((Control(Bind.Swap).wasPressedThisFrame || Mouse.current!=null && Mouse.current.scroll.ReadValue().y!=0) && watch.Swap())
             fireRequested=reloadRequested=meleeRequested=false;

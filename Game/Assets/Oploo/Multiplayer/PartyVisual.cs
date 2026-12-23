@@ -158,7 +158,7 @@ public sealed partial class WatchView
             if(!fired) return;
             var muzzle=weapon.TransformPoint(v.muzzles[gun]);
             v.fx?.Muzzle(muzzle,weapon.forward,1,false);
-            if(v.bank!=null) v.PlayNearby(v.bank.Guns[gun],muzzle,.55f,1);
+            v.PartnerShot(gun,muzzle,p.packed);
         }
     }
 }
