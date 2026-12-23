@@ -48,7 +48,7 @@ try {$icon.Save($stream)} finally {$stream.Dispose();$icon.Dispose()}
 [IO.File]::WriteAllText("$stage\version.txt",$Version)
 [IO.File]::WriteAllText("$stage\Release.cs","internal static class Release {public const string Number=""$Version"", PublicKey=""$xml"", Source=""$Source"";}")
 $fonts="$root\Game\Assets\Oploo\Resources"
-& "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /platform:x64 /optimize+ "/win32icon:$stage\Game.ico" "/out:$stage\Oploo Launcher.exe" /r:System.Windows.Forms.dll /r:System.Drawing.dll "/resource:$PSScriptRoot\art\backdrop.jpg,backdrop.jpg" "/resource:$fonts\BarlowCondensed-Bold.ttf,head.ttf" "/resource:$fonts\Barlow-SemiBold.ttf,body.ttf" "$stage\Release.cs" "$PSScriptRoot\Launcher.cs"
+& "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /platform:x64 /optimize+ "/win32icon:$stage\Game.ico" "/out:$stage\Oploo Launcher.exe" /r:System.Windows.Forms.dll /r:System.Drawing.dll "/resource:$PSScriptRoot\art\backdrop.jpg,backdrop.jpg" "/resource:$fonts\BarlowCondensed-Bold.ttf,head.ttf" "/resource:$fonts\Barlow-SemiBold.ttf,body.ttf" "/resource:$fonts\SignLettering.ttf,sign.ttf" "$stage\Release.cs" "$PSScriptRoot\Launcher.cs"
 if ($LASTEXITCODE) {throw 'Launcher compile failed'}
 [IO.File]::WriteAllLines("$stage\release.iss",@("#define WithFeed $([int][bool]$Source)","#define Release ""$Version""","#define Stage ""$stage""","#define ReleaseDir ""$out""","#define Art ""$PSScriptRoot\art"""))
 Copy-Item "$PSScriptRoot\Oploo.iss" "$stage\Oploo.iss"

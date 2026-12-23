@@ -54,4 +54,4 @@ To regenerate from the repository root, run `python extract_hollow_head.py path/
 - [Weapon meshes](../tools/make_guns.py) export to `Game/Assets/Resources/Weapons`. Run `blender --background --python tools/make_guns.py` after editing the parts.
 - [Street props](../tools/make_props.py) and [foliage](../tools/make_leaves.py) have separate generators.
 - [Surface credits](../Game/Assets/Oploo/Surfaces/CREDITS.md) and [audio credits](../Game/Assets/Oploo/Resources/Audio/CREDITS.md) accompany the source assets.
-- The UI uses Barlow and Barlow Condensed under the [SIL Open Font License](../Game/Assets/Oploo/Resources/OFL.txt).
+- The UI uses Barlow and Barlow Condensed under the [SIL Open Font License](../Game/Assets/Oploo/Resources/OFL.txt). The place-name signs use a modified Overpass Bold under the [same licence](../Game/Assets/Oploo/Resources/SignLettering-OFL.txt).

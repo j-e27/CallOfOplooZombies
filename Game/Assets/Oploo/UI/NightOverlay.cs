@@ -41,7 +41,8 @@ internal sealed class NightOverlay
     readonly List<Text> labels=new();
     internal static Font Body => Resources.Load<Font>("Barlow-SemiBold") ?? Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
     internal static Font Head => Resources.Load<Font>("BarlowCondensed-Bold");
-    readonly Font font=Body,head=Head;
+    internal static Font Lettering => Resources.Load<Font>("SignLettering");
+    readonly Font font=Body,head=Head,signFont=Lettering;
     readonly Texture2D shade,grit,ramp;
     readonly Texture2D scratch,stain,infinity,disc,arc;
     readonly Texture2D[] perkIcons;
@@ -687,22 +688,27 @@ internal sealed class NightOverlay
         image.Radius=radius;
     }
 
-    // The Dutch place-name sign: blue plate, white keyline, white lettering.
-    public void Sign(float x,float y,float w,float h,string title,int size)
+    // The Dutch place-name sign as it stands at Oploo: a 94 by 34 cm blue plate, a white
+    // border on its very edge and open road lettering with capitals 43% of the plate high.
+    const float SignCap=.43f,SignEdge=.05f,CapPerEm=.7f;
+    static int SignSize(float h)=>Mathf.RoundToInt(h*SignCap/CapPerEm);
+    public void Sign(float x,float y,float w,float h,string title)
     {
-        float edge=Mathf.Max(2,h*.035f),radius=h*.14f;
+        float edge=Mathf.Max(2,h*SignEdge),radius=h*.075f;
         Round(x-2,y-1,w+4,h+5,radius+2,new Color(0,0,0,.5f));
-        Round(x,y,w,h,radius,Theme.Sign);
-        Round(x+edge,y+edge,w-2*edge,h-2*edge,radius-edge*.6f,Theme.Chalk);
-        Round(x+2*edge,y+2*edge,w-4*edge,h-4*edge,Mathf.Max(1,radius-edge*1.3f),Theme.Sign);
-        Glyph(x,y-h*.02f,w,h,title,size,Theme.Chalk,TextAnchor.MiddleCenter,new Vector2(0,1),false);
+        Round(x,y,w,h,radius,Theme.Chalk);
+        Round(x+edge,y+edge,w-2*edge,h-2*edge,Mathf.Max(1,radius-edge*.6f),Theme.Sign);
+        // The capitals stand slightly high, which leaves room for the tail of the p.
+        var text=Glyph(x,y-h*.045f,w,h,title,SignSize(h),Theme.Chalk,TextAnchor.MiddleCenter,new Vector2(0,1),false);
+        if(signFont) text.font=signFont;
     }
-    public float SignWidth(string title,int size)=>Measure(title,size)+size*.95f;
+    // The margins of the real sign, so "Oploo" comes out at its 94:34.
+    public float SignWidth(string title,float h)=>Measure(title,SignSize(h),signFont)+h*1.092f;
 
     // Leaving a village, the same sign carries a red diagonal.
     public void SignStrike(float x,float y,float w,float h)
     {
-        float edge=Mathf.Max(2,h*.035f)*2,iw=w-2*edge-2,ih=h-2*edge-2;
+        float edge=Mathf.Max(2,h*SignEdge),iw=w-2*edge-2,ih=h-2*edge-2;
         float angle=Mathf.Atan2(ih,iw)*Mathf.Rad2Deg,thick=h*.085f;
         Stroke(x+w*.5f,y+h*.5f,Mathf.Sqrt(iw*iw+ih*ih)-thick*1.4f,thick,angle,new Color(.86f,.09f,.07f));
     }
@@ -735,11 +741,11 @@ internal sealed class NightOverlay
     }
 
     Text ruler;
-    readonly Dictionary<(string,int),float> widths=new();
-    public float Measure(string title,int size)
+    readonly Dictionary<(string,int,Font),float> widths=new();
+    public float Measure(string title,int size,Font face=null)
     {
         if(string.IsNullOrEmpty(title)) return 0;
-        if(widths.TryGetValue((title,size),out float width)) return width;
+        if(widths.TryGetValue((title,size,face),out float width)) return width;
         if(widths.Count>400) widths.Clear();
         if(!ruler)
         {
@@ -748,10 +754,10 @@ internal sealed class NightOverlay
             ruler.raycastTarget=false;
             ruler.enabled=false;
         }
-        ruler.font=size>=26 && head?head:font;
+        ruler.font=face?face:size>=26 && head?head:font;
         ruler.fontSize=Mathf.Max(16,size);
         ruler.horizontalOverflow=HorizontalWrapMode.Overflow;
         ruler.text=title;
-        return widths[(title,size)]=ruler.preferredWidth;
+        return widths[(title,size,face)]=ruler.preferredWidth;
     }
 }

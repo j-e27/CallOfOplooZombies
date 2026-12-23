@@ -262,7 +262,7 @@ public partial class VillageWalk
         footer=h*.5f+286;
         if(page==Page.Confirm){DrawConfirm(w,h);return;}
         string title=page switch{Page.Solo=>"Singleplayer",Page.Custom=>"Custom match",Page.Stats=>"Stats",Page.Settings=>"Settings",_=>party.live?"Your room":"Multiplayer"};
-        overlay.Sign(x,y,overlay.SignWidth(title,42),66,title,42);
+        overlay.Sign(x,y,overlay.SignWidth(title,66),66,title);
         y+=92;
         switch(page)
         {
