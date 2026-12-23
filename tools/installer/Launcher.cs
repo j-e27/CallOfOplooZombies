@@ -362,12 +362,11 @@ internal sealed class Launcher : Form
         Look.Smooth(g);
         PaintBackdrop(g,ClientSize,0,0);
         g.ScaleTransform(Look.Unit,Look.Unit);
-        // The place-name sign you pass when you leave the village.
+        // The place-name sign you pass when you enter the village.
         const float x=Edge,y=56,w=176,h=66;
         Look.Round(g,Look.Sign,x,y,w,h,9);
         Look.Round(g,Look.Chalk,x+2.5f,y+2.5f,w-5,h-5,7);
         Look.Round(g,Look.Sign,x+5,y+5,w-10,h-10,5);
-        using(var red=new Pen(Color.FromArgb(219,23,18),5.5f)) g.DrawLine(red,x+9,y+h-9,x+w-9,y+9);
         g.ResetTransform();
         float u=Look.Unit;
         Look.Write(g,"Call of",small,Look.Chalk,new RectangleF(x*u,24*u,200*u,30*u),StringAlignment.Near,StringAlignment.Center);

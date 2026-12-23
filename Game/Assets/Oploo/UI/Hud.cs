@@ -133,10 +133,9 @@ public partial class VillageWalk
     {
         MenuShade(w,h);
         float x=MenuLeft(w),y=h*.5f-318;
-        // The name of the game as you would pass it on the road out of the village.
+        // The name of the game on the sign you pass when you enter the village.
         Caption(x+2,y,300,48,"Call of",40,Theme.Chalk);
         overlay.Sign(x,y+52,352,132,"Oploo",108);
-        overlay.SignStrike(x,y+52,352,132);
         Caption(x-2,y+178,500,128,"Zombies",104,Theme.Danger);
         float row=y+334;
         MenuButton(Item.Solo,x,row,"Singleplayer",true);row+=66;
