@@ -112,7 +112,7 @@ public sealed partial class NightWatch
             var e=active[i];
             if(e.age<.5f || gun && damageByWalker.ContainsKey(e)) continue;
             var centre=e.PoseOrigin+Vector3.up*(e.hound?.45f:e.crawler?.34f:.88f);
-            float strength=Exposure(centre);
+            float strength=Exposure(sight==null?centre:centre+Seen(e).origin-e.PoseOrigin);
             if(strength<=0) continue;
             e.hp-=Instant>0?e.hp:Mathf.CeilToInt(strength*damage);
             e.stagger=.32f;e.swing=0;e.critical=false;

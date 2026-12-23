@@ -26,6 +26,7 @@ internal sealed class OplooParty
         public float yaw,pitch;
         public int buttons;
         public float inputAt;
+        public double view=-1;
         public NightWatch survivor;
         public Transform model;
         public int kills,revives,health,score,shots;
@@ -495,6 +496,8 @@ internal sealed class OplooParty
             {
                 r.ReadValueSafe(out Vector3 pos);r.ReadValueSafe(out float yaw);r.ReadValueSafe(out float pitch);r.ReadValueSafe(out int keys);
                 r.ReadValueSafe(out ushort life);
+                double view=-1;
+                if(r.Position<r.Length) r.ReadValueSafe(out view);
                 if(p.survivor.Out || life!=p.respawns) return;
                 if(!float.IsFinite(yaw) || !float.IsFinite(pitch) || !(pos.sqrMagnitude<100000)) return;
                 float now=Time.realtimeSinceStartup;
@@ -502,6 +505,7 @@ internal sealed class OplooParty
                     p.position=pos;
                 p.yaw=yaw;p.pitch=Mathf.Clamp(pitch,-85,66);
                 p.buttons=(p.buttons&Edges)|keys;p.inputAt=now;
+                p.view=double.IsFinite(view)?view:-1;
             }
             return;
         }
