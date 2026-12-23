@@ -22,8 +22,25 @@ public partial class VillageWalk
         var current=new System.Version(Application.version);
         var prior=new System.Version(current.Major,current.Minor,current.Build-1);
         if(mismatch && server==oldHost) party.build=prior;
-        party.Connect(server,internet,server?"":args[at+3]);
+        // Join from the public room list instead of the code, or return before the host sees the drop.
+        bool browse=!server && internet && System.Array.IndexOf(args,"-oplooPublicJoin")>=0;
+        bool lateDrop=System.Array.IndexOf(args,"-oplooLateDrop")>=0,dropArmed=false;
         float deadline=Time.realtimeSinceStartup+100;
+        if(browse)
+        {
+            int room=-1;
+            float listUntil=Time.realtimeSinceStartup+30;
+            while(room<0 && Time.realtimeSinceStartup<listUntil)
+            {
+                party.Browse();
+                while(party.busy) yield return null;
+                room=party.rooms.FindIndex(r=>r.Name=="Test0");
+                if(room<0) yield return new WaitForSecondsRealtime(3);
+            }
+            Debug.Log($"Public list found={room>=0}");
+            party.JoinPublic(room);
+        }
+        else party.Connect(server,internet,server?"":args[at+3]);
         while(party.busy && Time.realtimeSinceStartup<deadline) yield return null;
         if(server && party.live) Debug.Log("Host invite "+party.code);
         if(mismatch)
@@ -86,6 +103,7 @@ public partial class VillageWalk
             sent|=fire;
             if(server && !down && Time.realtimeSinceStartup-began>2) watch.TestDown();
             float elapsed=Time.realtimeSinceStartup-began;
+            if(lateDrop && server && !dropArmed && elapsed>6){dropArmed=true;party.missNextDrop=true;}
             if(interrupt && server && !kicked && elapsed>9.2f)
             {
                 kicked=true;
@@ -104,6 +122,11 @@ public partial class VillageWalk
                 else party.Leave("Test reconnect");
                 while(party.busy) yield return null;
                 yield return new WaitForSecondsRealtime(1.2f);
+                if(capture && internet)
+                {
+                    menuPreview=true;LateUpdate();Capture("RejoinRooms.png",1280,720);
+                    menuPreview=false;
+                }
                 party.Retry();
                 float timeout=Time.realtimeSinceStartup+13;
                 while((party.busy || party.live && (!party.playing || framesReceived==0)) && Time.realtimeSinceStartup<timeout)
@@ -143,6 +166,7 @@ public partial class VillageWalk
             if(capture && !photo && (server?watch.Round==2:watch.Out))
             {
                 photo=true;
+                if(!server) party.Say("Spectator chat check");
                 menuPreview=true;
                 LateUpdate();
                 if(server)
@@ -184,6 +208,13 @@ public partial class VillageWalk
             yield return null;
         }
         bool left=size!=8 || seat==7 || party.people.Count<8;
+        if(server)
+        {
+            bool chatOk=!capture || party.chat.Exists(c=>c.text=="Spectator chat check");
+            bool dropOk=!lateDrop || party.takeovers==1;
+            Debug.Log($"Return checks chat={chatOk} takeovers={party.takeovers} late={lateDrop} passed={chatOk && dropOk}");
+            left&=chatOk && dropOk;
+        }
         Debug.Log($"Extended exit={exitDamaged} grenade={grenade} equipment={kit} pistol={sidearm} spectator={expired} respawn={returned}");
         bool ok=rejoined && exitDamaged && grenade && kit && sidearm && returned && left && watch.Round==2 && seen>0 && shot && revived && (server || framesReceived>2);
         Debug.Log($"Squad test seat={seat} passed={ok} zombies={seen} shot={shot} revived={revived} wave={watch.Round} snapshots={framesReceived} remaining={party.people.Count}");

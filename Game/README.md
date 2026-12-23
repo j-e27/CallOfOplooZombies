@@ -73,6 +73,8 @@ Start the player with `-batchmode -oplooSquadTest 0 2 -oplooSquadCapture` and it
 
 Both logs should report `Squad test` with `passed=True`. Check the guest log for `restored=True` after rejoining. This exercises LAN play on the local network. The online service needs a separate test.
 
+To test the online service from one PC, add `-oplooOnline` to both commands. Add `-oplooPublicJoin` to the guest to join from the public room list; the room code argument is still required but unused. Add `-oplooLateDrop` to the host to check that a guest can return before the host notices the drop. The host log should report `Return checks` with `passed=True`. With `-oplooSquadCapture`, inspect `Spectator.png` for the chat line and, for online runs, `RejoinRooms.png` for the rejoin button. Close other copies of the online test first, because the guest picks the public room named `Test0`.
+
 ## Package for distribution
 
 Run `python package_windows.py` to create `Build/Call of Oploo Zombies.zip` from the Windows player. The packager includes the runtime, player notes, survival guide and font license. It checks the archive before replacing the previous ZIP. See [installer and update instructions](../tools/installer/README.md) for signing, release versions and upgrade tests.

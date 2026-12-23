@@ -164,6 +164,7 @@ public partial class VillageWalk
         if(item==Item.Rejoin && party.CanRetry)
         {
             Application.runInBackground=true;
+            browsingRooms=false;
             party.Retry();
             return;
         }
@@ -248,7 +249,7 @@ public partial class VillageWalk
         Caption(x+670,y,260,56,"ONLINE    /    v"+Application.version,18,Gold);
         Fill(x,y+72,932,1,new Color(1,.86f,.69f,.32f));
         if(party.rooms.Count==0)
-            Caption(x+14,y+150,900,48,party.busy?"Looking for public rooms...":"No public rooms right now. Host one or join with a code.",20,Mist);
+            Caption(x+14,y+150,900,48,party.busy?"Looking for public rooms...":party.roomsLoaded?"No public rooms right now. Host one or join with a code.":"Select Refresh to look for public rooms.",20,Mist);
         int rows=Mathf.Min(5,party.rooms.Count);
         for(int i=0;i<rows;i++)
         {
@@ -266,6 +267,7 @@ public partial class VillageWalk
         Choice(Item.RefreshRooms,x+310,y+416,300,55,party.busy?"REFRESHING...":"REFRESH",20,Gold,true);
         Choice(Item.JoinRoom,x+620,y+416,300,55,"JOIN WITH CODE",20,Gold,true);
         if(!(party.rooms.Count==0 && party.status.StartsWith("No public rooms"))) Caption(x,y+486,925,45,party.status,18,Gold);
+        if(party.CanRetry) Choice(Item.Rejoin,x+310,y+545,610,55,"REJOIN LAST MATCH",21,Gold,true);
         if(!party.busy) Choice(Item.Back,x,y+545,210,55,"Back",19,Gold);
     }
 }
