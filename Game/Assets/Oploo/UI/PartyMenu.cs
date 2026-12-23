@@ -24,6 +24,7 @@ public partial class VillageWalk
         party.snapshot=ReadFrame;
         party.detail=r=>{watch.ReadDetails(r,party);watchView.ReadFair(r);};
         party.blast=point=>watchView.BlastAt(point);
+        party.marks=ReadMarks;
         party.closed=()=>{
             Application.runInBackground=previousBackground;
             if(mode==Mode.Survive) Switch(Mode.Menu);
