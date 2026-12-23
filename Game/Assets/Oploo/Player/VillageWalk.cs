@@ -459,7 +459,7 @@ public partial class VillageWalk : MonoBehaviour
             }
             Stance(watch.Down || Held(Bind.Crouch),Time.deltaTime);
             sprinting &= !low;
-            if(sprinting) watch.LowerWeapon(.095f+watch.AimTime*.25f);
+            if(sprinting) watch.CarryWeapon(.095f+watch.AimTime*.25f);
             stamina=Mathf.Clamp01(stamina+Time.deltaTime*(sprinting?(watch.Has(0)?-.125f:-.25f):.33f));
             if(stamina<=0) exhausted=true;
         }
