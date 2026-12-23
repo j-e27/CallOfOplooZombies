@@ -48,13 +48,17 @@ public sealed partial class NightWatch
             vault=1-Mathf.SmoothStep(0,1,span/1.1f);
             gateLift=.98f*vault;
         }
-        public float Stride=>travel*(hound?3.1f:runner?2.89f:4.65f+.17f*(slot%3))+slot*2.7f;
-        public float Stumble=>Mathf.Pow(Mathf.Max(0,Mathf.Sin(Stride*.34f+slot)),10)*(hound?.2f:runner?.44f:1f);
-        // Scaled to BO2's relation to the 3.6 walk / 7.0 sprint: shamblers fall behind a walk,
-        // runners nearly match a sprint until the late rounds. Hounds sprint the whole round
-        // (T6: zombie_move_speed "sprint"), a touch ahead of runners.
-        public float Speed(int round)=>(crawler?.63f:hound?Mathf.Min(7f,4.8f+.24f*round):runner?Mathf.Min(6.8f,4.6f+.22f*round):Mathf.Min(3.45f,2.3f+.14f*round))
-            *(.95f+.025f*(slot%5))*(1-.38f*Stumble);
+        public Pace PaceAt(int round)=>hound || runner?Pace.Sprint:PaceOf(round,slot)==Pace.Walk?Pace.Walk:Pace.Jog;
+        // Leg phase per metre, shared by the simulation and the animated legs.
+        public float StepRate(int round)=>hound?3.1f:PaceAt(round) switch {
+            Pace.Sprint=>ZombieTuning.SprintStride,Pace.Jog=>ZombieTuning.JogStride,
+            _=>ZombieTuning.WalkStride+.17f*(slot%3)};
+        public float Stride(int round)=>travel*StepRate(round)+slot*2.7f;
+        public float Stumble(int round)=>Mathf.Pow(Mathf.Max(0,Mathf.Sin(Stride(round)*.34f+slot)),10)*(hound?.2f:runner?.44f:1f);
+        // Zombies keep one speed per pace (see ZombieTuning). Hounds sprint the whole round
+        // (T6: zombie_move_speed "sprint"), a touch ahead of the sprinters.
+        public float Speed(int round)=>(crawler?.63f:hound?Mathf.Min(7f,4.8f+.24f*round):PaceSpeed(PaceAt(round)))
+            *(.95f+.025f*(slot%5))*(1-.38f*Stumble(round));
 
         // A single, authored one-way link. Stay on the floor between the two jumps.
         public void CrossGarden(float dt,int round)
@@ -236,7 +240,7 @@ public sealed partial class NightWatch
             State=Phase.Break;
             Timer=StartingBuyTime(firstRound);
             pending=0;
-            wavePlayers=Players;spawned=0;
+            spawned=0;
         }
         else StartWave();
         Ammo=Capacity;
@@ -251,13 +255,6 @@ public sealed partial class NightWatch
         Health=PlayerHealth;
         Headshots=0;
         runWeaponKills.Clear();
-    }
-
-    static bool Runner(int round,int ordinal,int players)
-    {
-        int count=SquadTotal(round,players);
-        int fast=Mathf.RoundToInt(count*Mathf.Clamp((round-2)*.09f,0,.8f));
-        return (ordinal+1)*fast/count!=ordinal*fast/count;
     }
 
     internal static bool VerifyScaling()
@@ -295,19 +292,6 @@ public sealed partial class NightWatch
         ok &= plain.Round==15 && plain.State==Phase.Wave && plain.Points==0 && plain.Timer==0;
         Debug.Log($"Custom start round15 points={StartingPoints(15)} buy={StartingBuyTime(15)} round={watch.Round} state={watch.State} passed={ok}");
         return ok;
-    }
-
-    internal static bool VerifyRunners()
-    {
-        int prior=0;
-        for(int round=1;round<=15;round++)
-        {
-            int fast=0;
-            for(int i=0;i<SquadTotal(round,1);i++) if(Runner(round,i,1)) fast++;
-            if(round<=2?fast!=0:fast<=prior) return false;
-            prior=fast;
-        }
-        return true;
     }
 
     static float SpawnSpacing(int round,int players)=>
@@ -364,13 +348,13 @@ public sealed partial class NightWatch
         return geometry && notStarved && nearClear && farKept;
     }
 
-    int wavePlayers,spawned;
+    int spawned;
     void StartWave()
     {
         State=Phase.Wave;
         Timer=0;
         roundDrops=0;
-        wavePlayers=Players;spawned=0;
+        spawned=0;
         HoundRound=Round==NextHoundRound;
         if(HoundRound)
         {
@@ -702,7 +686,7 @@ public sealed partial class NightWatch
                 bool breach=!hound && entries==Entries && Round>=2 && ordinal%4==2 && player.x<26 &&
                     !active.Exists(w=>w.breaching);
                 if(breach) spawn=new Vector3(35.6f,.08f,-21);
-                var arrival=new Walker{position=spawn,runner=hound || Runner(Round,ordinal,wavePlayers),hound=hound,breaching=breach,
+                var arrival=new Walker{position=spawn,runner=hound || PaceOf(Round,serial)==Pace.Sprint,hound=hound,breaching=breach,
                     hp=hound?HoundHealth(HoundCount):ZombieHealth(Round),slot=serial++,heading=Vector3.ProjectOnPlane(player-spawn,Vector3.up).normalized};
                 if(!breach && !hound) RouteArrival(arrival,player,ordinal);
                 if(squad!=null)
