@@ -197,8 +197,8 @@ public sealed partial class NightWatch
             if(OfferTime<=0) return $"[{key}]   Weapon box   /   {RollCost} pts";
             if(site!=Box) return "Collect your other roll first";
             if(OfferTime>10) return "Rolling...";
-            string action=FreeSlot?"Take":"Replace "+Current.Name+" with";
-            return $"[{key}]   {action} {Offer.Name}   /   {Mathf.CeilToInt(OfferTime)}s";
+            string swap=FreeSlot?"":"Replace "+Current.Name+"   /   ";
+            return $"[{key}]   Take {Offer.Name}   /   {swap}{Mathf.CeilToInt(OfferTime)}s left";
         }
         var item=Wall(site);
         if(Own(item)) return $"[{key}]   {item.Name} ammo   /   {AmmoCost(item)} pts";

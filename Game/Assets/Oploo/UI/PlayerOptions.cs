@@ -174,7 +174,7 @@ public partial class VillageWalk
     {
         overlay.Round(x,y,w,98,9,new Color(.13f,.16f,.2f));
         overlay.Reticle(x+w*.5f,y+49,0,0,10,1,0);
-        if(On(Pref.Hits)) overlay.HurtArc(x+w*.5f,y+49+112,0,.95f);
+        if(On(Pref.Hits)) overlay.HurtArc(x+w*.5f,y+49+66,0,.95f);
         Caption(x,y+106,w*.5f,28,"Danger",18,Theme.Danger);
         Caption(x+w*.5f,y+106,w*.5f,28,"1,500 points",18,Gold);
         float dot=(w-7*6)/8;
