@@ -1,12 +1,14 @@
-"""Build the layered sound effects from synthesis plus the CC0 recordings already in Resources/Audio.
+"""Build the layered sound effects from synthesis, the CC0 recordings in Resources/Audio and
+the CC0 field recordings in tools/audio_sources (not shipped with the game).
 
 Outputs mono 44.1 kHz PCM16 WAVs next to the recordings and adds their roles to manifest.json.
 Recorded sources are only read, never changed; CREDITS.md lists which ones each output uses.
 
     pip install numpy scipy
-    python tools/make_sfx.py
+    python tools/make_sfx.py       (ffmpeg on PATH)
 """
 import json
+import subprocess
 from pathlib import Path
 
 import numpy as np
@@ -17,6 +19,7 @@ from make_music import OUT, SR, anvil, band, shape, tick, times
 
 RNG = np.random.default_rng(20261223)
 ROLES = {}
+SOURCES = Path(__file__).resolve().parent / "audio_sources"
 
 
 # -------------------------------------------------------------------- helpers
@@ -29,6 +32,21 @@ def load(name, pitch=1.0, trim=True):
         first = np.argmax(np.abs(x) > .16 * np.abs(x).max())
         x = x[max(0, first - 60):]
     return x if pitch == 1 else resample_poly(x, 1000, int(1000 * pitch))
+
+
+def rec(name, pitch=1.0, seconds=None, low=None, high=None):
+    """A field recording at unit loudness, starting on its first sound."""
+    raw = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", str(SOURCES / f"{name}.ogg"), "-f", "f32le", "-ac", "1", "-ar", str(SR), "-"],
+                         capture_output=True, check=True).stdout
+    x = np.frombuffer(raw, "<f4").astype(float)
+    x = x[max(0, np.argmax(np.abs(x) > .1 * np.abs(x).max()) - 60):]
+    if pitch != 1:
+        x = resample_poly(x, 1000, int(1000 * pitch))
+    if low or high:
+        x = band(x, low, high)
+    if seconds and len(x) > seconds * SR:
+        x = x[:int(seconds * SR)] * shape(int(seconds * SR), .0002, seconds * .3)
+    return x / loudest(x)
 
 
 def noise(n):
@@ -51,10 +69,10 @@ def loudest(x):
     return np.sqrt(power.max())
 
 
-def save(role, *variants, level=-14, loop=False):
+def save(role, *variants, level=-14, loop=False, first=1):
     """Match the loudest 50 ms across variants so no take jumps out, then limit softly."""
-    ROLES[role] = []
-    for i, x in enumerate(variants, 1):
+    ROLES[role] = [f"{role}_{i}.wav" for i in range(1, first) if (OUT / f"{role}_{i}.wav").exists()]
+    for i, x in enumerate(variants, first):
         x = np.asarray(x, float)
         x = x * 10 ** (level / 20) / loudest(x)
         x = np.where(np.abs(x) > .6, np.sign(x) * (.6 + .34 * np.tanh((np.abs(x) - .6) / .34)), x)
@@ -163,6 +181,18 @@ def growl(source, pitch, seconds, rough=31):
     return (x + band(x, 70, 300) * .8) * shape(len(x), .08, .22)
 
 
+def snarl(pitch, seconds):
+    """The recorded dog growl is half a second long: chain overlapping, slightly retuned passes."""
+    n = int(seconds * SR)
+    out, at = np.zeros(n + SR), 0
+    while at < n:
+        x = rec("dog_growl", pitch * RNG.uniform(.95, 1.05))
+        x = x * shape(len(x), .06, .1)
+        out[at:at + len(x)] += x[:len(out) - at]
+        at += int(len(x) - .09 * SR)
+    return out[:n] * shape(n, .05, .25)
+
+
 def howl(low, high, seconds):
     """Glottal pulse through dog-like formants, rising and sagging."""
     t = times(seconds)
@@ -198,11 +228,12 @@ def build():
                   (burst(.08, .01, 1800), .5, 0)]
         for _ in range(14):
             layers.append((burst(.06, RNG.uniform(.004, .02), 700, 6000), RNG.uniform(.03, .12), RNG.uniform(.25, 1.3)))
-        return np.tanh(mix(*layers) * 1.7)
+        real = rec("explosion", k, 2.8)
+        return np.tanh(mix((mix(*layers), 1, 0), (real, .42, 0)) * 1.5)
     save("explosion", boom(1), boom(1.08), boom(.94), level=-6)
     t = times(4.2)
     nuke = mix((whoosh(1.0, 90, 2200, .9, .3), 1.4, 0), (boom(.7), 1.6, .8), (thunder(3.4, 1.4), .9, .8),
-               (ring([1870, 2412], [.9, .7], 3), .03, .85))
+               (ring([1870, 2412], [.9, .7], 3), .03, .85), (rec("explosion", .74), .5, .8), (rec("thunder", .8, 3.2), .3, 1.1))
     save("nuke", nuke[:len(t)], level=-7)
 
     # Grenade and lure handling
@@ -223,12 +254,15 @@ def build():
     save("reload_shell", *[mix((shell[:int(.16 * SR)] / loudest(shell), .25, 0), (burst(.05, .006, 700 * k, 4200), .5, .03), (ring([1230 * k], [.02], .1), .15, .05)) for k in (1, 1.1, .92)], level=-20)
 
     # Boards, doors, impacts
-    save("board_break", splinter(1), splinter(.88), splinter(1.14), level=-13)
+    def snapped(crack, debris, k):
+        return mix((rec(crack, k, .75), .3, 0), (splinter(k), .28, 0), (rec(debris, k), .13, .2))
+    save("board_break", snapped("crack_1", "wood_falling_1", 1), snapped("crack_4", "wood_falling_3", .92),
+         snapped("crack_5", "wood_falling_4", 1.05), snapped("crack_6", "wood_falling_1", .96), level=-13)
 
     def nailed(k):
-        layers = [(wood(1.1 * k, .03), 1, 0)]
+        layers = [(rec("wood_slam_01", k), .26, 0)]
         for i, at in enumerate((.12, .27)):
-            layers += [(wood(1.5 * k + .1 * i, .02), .7, at), (ring([2480 * k, 3910 * k], [.05, .03], .2), .16, at)]
+            layers += [(rec(f"wood_hammer_0{i + 1}", k), .26, at), (rec("hammer_04", k * 1.05), .09, at)]
         return mix(*layers)
     save("board_fit", nailed(1), nailed(1.08), nailed(.93), level=-16)
     rattle = [(anvil(RNG, RNG.uniform(240, 420), .5), RNG.uniform(.2, .5), RNG.uniform(.3, 1.0)) for _ in range(6)]
@@ -236,32 +270,24 @@ def build():
     f = 170 + 60 * np.sin(2 * np.pi * .8 * creak_t) + 25 * np.sin(2 * np.pi * 3.1 * creak_t)
     stick = np.maximum(0, np.sin(2 * np.pi * np.cumsum(f) / SR)) ** 9
     creak = band(stick * (1 + .5 * noise(len(stick))), 400, 3200) * shape(len(stick), .1, .3)
-    save("gate_open", mix((creak, .9, .1), (wood(.6, .07), 1.1, 0), (burst(.4, .07, 60, 380), .9, .95), (wood(.5, .08), .9, .97), *rattle), level=-13)
-    save("impact_wood", *[mix((wood(k, .03), .9, 0), (burst(.06, .008, 1500, 8000), .7, 0)) for k in (1.2, 1.4, 1.05)], level=-16)
+    save("gate_open", mix((rec("metal_open_01"), .24, 0), (rec("wood_squeak_01", .72), .15, .25), (creak, .25, .3), (rec("wood_slam_03", .85), .3, 1.0), (rec("metal_slam_01", .9), .22, 1.02), *[(x, g * .3, at) for x, g, at in rattle]), level=-13)
+    save("impact_wood", *[mix((rec(f"wood_cracking_{i}", k), .2, 0), (wood(k, .03), .35, 0), (rec("wood_hammer_02", k), .12, 0)) for i, k in ((2, 1.1), (4, 1), (2, .9))], level=-16)
     save("impact_dirt", *[mix((burst(.14, .02 * k, 120, 900), 1, 0), (burst(.3, .06, 1500, 6000, .004), .12, .02)) for k in (1, 1.3, .8)], level=-17)
 
     # Power, loops, water
     hum_t = times(2.8)
     spin = np.cumsum(np.interp(hum_t, [0, 1.6, 2.8], [18, 100, 100])) / SR
     hum = sum(np.sin(2 * np.pi * spin * k) / k for k in (1, 2, 3, 5, 7)) * np.interp(hum_t, [0, .5, 2, 2.8], [0, .5, 1, 0])
-    save("power_on", mix((anvil(RNG, 180, .8), 1.4, 0), (burst(.2, .03, 100, 900), 1.6, 0), (band(hum, 60, 1800), .3, .15), (arc(.5), .5, .22), (arc(.3), .4, .9)), level=-11)
+    save("power_on", mix((rec("switch_on", .7), .5, 0), (rec("metal_slam_01", .8), .25, 0), (band(hum, 60, 1800), .22, .15), (arc(.5), .3, .22), (rec("machine_1") * np.minimum(1, times(20)[:len(rec("machine_1"))] / 1.6), .1, .3))[:int(3.4 * SR)] * shape(int(3.4 * SR), .0005, 1.2), level=-11)
     save("electric", arc(.32), arc(.22), arc(.42), level=-17)
 
     def generator(seconds):
-        t = times(seconds)
-        body = sum(np.sin(2 * np.pi * 50 * k * t + k) / k ** .8 for k in (1, 2, 3, 4, 6, 8))
-        chug = .7 + .3 * np.sin(2 * np.pi * 12.5 * t) ** 3
-        return body * chug * .3 + band(noise(len(t)), 200, 1400) * chug * .22
+        n = int(seconds * SR)
+        return rec("machine_1")[:n] * .2 + rec("machine_4", .9)[:n] * .08
     save("generator_loop", loopable(generator, 4), level=-20, loop=True)
 
     def rain(seconds):
-        n = int(seconds * SR)
-        x = band(noise(n), 700, 7500) * .1 + band(noise(n), 250, 900) * .05
-        for _ in range(int(seconds * 95)):  # drops on leaves, paving and puddles
-            i, k = RNG.integers(0, n - 2600), RNG.uniform(900, 4800)
-            t = np.arange(2500) / SR
-            x[i:i + 2500] += np.sin(2 * np.pi * (k + 9000 * t) * t) * np.exp(-t / RNG.uniform(.002, .009)) * RNG.exponential(.09)
-        return x
+        return rec("rain", low=160)[:int(seconds * SR)]
     save("rain_loop", loopable(rain, 14, 1.2), level=-24, loop=True)
 
     def fire(seconds):
@@ -269,7 +295,15 @@ def build():
         t = np.arange(n) / SR
         flicker = 1 + .5 * band(noise(n), high=6) / .012
         x = band(noise(n), 60, 420) * .22 * np.clip(flicker, .3, 2.5) + band(noise(n), 900, 5000) * .02
-        for _ in range(int(seconds * 13)):
+        # The fireplace recording is short, so overlap random stretches of it.
+        real = rec("fire", low=110)
+        size = int(1.6 * SR)
+        window = np.sin(np.linspace(0, np.pi, size)) ** 2
+        for i in range(-size // 2, n, size // 2):
+            k = RNG.integers(0, len(real) - size)
+            a, b = max(0, i), min(n, i + size)
+            x[a:b] += (real[k:k + size] * window)[a - i:b - i] * .16
+        for _ in range(int(seconds * 5)):
             i = RNG.integers(0, n - 3000)
             pop = burst(.05, RNG.uniform(.001, .006), RNG.uniform(700, 2500), 9000)
             x[i:i + len(pop)] += pop * RNG.exponential(.32)
@@ -281,7 +315,8 @@ def build():
         return sum(np.sin(2 * np.pi * f * t) * (1 + .5 * np.sin(2 * np.pi * r * t)) for f, r in ((587.5, .5), (880, .75), (1174.75, 1), (293.75, .25))) * .1
     x = glow(4)
     save("prize_loop", x, level=-24, loop=True)
-    save("step_water", *[mix((burst(.3, .05, 350 * k, 2600, .012), 1, 0), *[(ring([RNG.uniform(500, 1500)], [.02], .1), .12, RNG.uniform(.03, .24)) for _ in range(6)]) for k in (1, 1.2, .85, 1.1)], level=-19)
+    save("step_water", *[mix((rec(f"step_wet_{i}", k), .2, 0), (rec(f"splash_{9 + i % 2}", k), .12, .03), (burst(.25, .04, 350, 2200, .012), .3, 0))
+                         for i, k in ((1, 1), (2, .95), (3, 1), (1, .88))], level=-19)
 
     # Shopping
     save("buy", mix((ring([2093, 4186, 6300], [.12, .06, .03], .4), .3, 0), (burst(.03, .003, 2500), .5, 0), (ring([2794, 5588, 8300], [.22, .1, .05], .6), .3, .085), (burst(.12, .02, 300, 2500), .3, .02)), level=-19)
@@ -307,7 +342,7 @@ def build():
 
     # Hounds and the dead
     bark = lambda i, k: load(f"amb_dog_{i}", k)
-    save("hound_growl", growl("zombie_voice_4", .78, 1.2), growl("zombie_voice_6", .82, 1.5, 27), growl("zombie_attack_3", .7, 1.1, 36), level=-14)
+    save("hound_growl", *[mix((snarl(k, len(x) / SR), .3, 0), (x, .32, 0)) for k, x in ((.8, growl("zombie_voice_4", .78, 1.2)), (.7, growl("zombie_voice_6", .82, 1.5, 27)), (.9, growl("zombie_attack_3", .7, 1.1, 36)))], level=-14)
     save("hound_bite", *[mix((np.tanh(bark(i, k) / loudest(bark(i, k)) * .5), 1, 0), (growl("zombie_attack_3", .95, .5, 40), .6, .02), (burst(.03, .003, 1500), .7, .16), (burst(.03, .003, 1700), .6, .2)) for i, k in ((1, .8), (2, .78), (3, .84))], level=-11)
 
     def yelp(k):
@@ -317,10 +352,15 @@ def build():
         return (sum(np.sin(ph * j) / j for j in range(1, 7)) + band(noise(len(t)), 900, 4000) * .3) * np.exp(-t / .13) * shape(len(t), .012, .08)
     save("hound_yelp", yelp(1), yelp(1.12), yelp(.9), level=-15)
     save("hound_howl", howl(210, 420, 3.2), howl(180, 365, 3.8), howl(230, 470, 2.7), level=-14)
-    strike = mix((arc(.35), 1.2, 0), (burst(.2, .02, 800), 1.6, 0), (thunder(2.6, 1.3), .9, .03))
-    save("hound_spawn", strike, mix((arc(.25), 1.1, 0), (burst(.2, .03, 600), 1.4, .01), (thunder(2.2, 1.4), .9, .04)), level=-11)
+    bolt = rec("thunder", 1.1)
+    bolt = bolt[max(0, np.argmax(np.abs(bolt)) - 900):][:int(2.6 * SR)] * shape(int(2.6 * SR), .004, 1.4)
+    strike = mix((arc(.35), .7, 0), (burst(.2, .02, 800), 1.0, 0), (bolt, .4, .02))
+    save("hound_spawn", strike, mix((arc(.25), .6, 0), (burst(.2, .03, 600), .9, .01), (resample_poly(bolt, 1000, 880), .4, .03)), level=-11)
     save("zombie_death", zombie_death("zombie_voice_1", .86), zombie_death("zombie_voice_2", .82), zombie_death("zombie_voice_3", .9), zombie_death("zombie_hurt_2", .74), level=-13)
     save("zombie_sprint", *[np.tanh(load(s, k, False) / loudest(load(s, k, False)) * .8) for s, k in (("zombie_attack_1", 1.14), ("zombie_attack_3", 1.1), ("zombie_voice_6", 1.24))], level=-12)
+
+    # Extra groans, numbered after the original recordings (5 never existed)
+    save("zombie_voice", *[rec(n, k, low=75) * .3 for n, k in (("moan_1", 1), ("moan_2", 1), ("moan_4", .96), ("ghoul_1", 1), ("ghoul_3", .97), ("ghoul_4", 1))], level=-12, first=7)
 
     # Menu
     save("ui_move", mix((ring([1320], [.012], .07), .5, 0), (burst(.02, .002, 2000), .4, 0)), level=-30)

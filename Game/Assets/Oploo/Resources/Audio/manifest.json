@@ -34,7 +34,13 @@
       "zombie_voice_2.wav",
       "zombie_voice_3.wav",
       "zombie_voice_4.wav",
-      "zombie_voice_6.wav"
+      "zombie_voice_6.wav",
+      "zombie_voice_7.wav",
+      "zombie_voice_8.wav",
+      "zombie_voice_9.wav",
+      "zombie_voice_10.wav",
+      "zombie_voice_11.wav",
+      "zombie_voice_12.wav"
     ],
     "zombie_attack": [
       "zombie_attack_1.wav",
@@ -257,7 +263,8 @@
     "board_break": [
       "board_break_1.wav",
       "board_break_2.wav",
-      "board_break_3.wav"
+      "board_break_3.wav",
+      "board_break_4.wav"
     ],
     "board_fit": [
       "board_fit_1.wav",
