@@ -1,6 +1,6 @@
 # Oploo Audio — CC0 Source Credits
 
-Every clip in this folder is derived from a **CC0 1.0 Universal (public domain)** recording. No attribution is legally required; it is recorded here for provenance.
+Every recorded clip in this folder is derived from a **CC0 1.0 Universal (public domain)** recording. No attribution is legally required; it is recorded here for provenance.
 
 Processing applied to every file: decode -> mono 44.1 kHz -> trim leading/trailing silence -> remove DC -> short fade in/out -> peak normalise (guns & voices -1 dBFS, impacts/hits/pickups -2 dBFS, reload & bullet whiz -3 dBFS, footsteps & ambience -6 dBFS) -> PCM16 WAV, metadata stripped.
 
@@ -126,3 +126,12 @@ Licence statements verified on each source page / pack licence file:
 - `amb_dog` (4): amb_dog_1.wav, amb_dog_2.wav, amb_dog_3.wav, amb_dog_4.wav
 - `amb_bell` (2): amb_bell_1.wav, amb_bell_2.wav
 - `bullet_whiz` (2): bullet_whiz_1.wav, bullet_whiz_2.wav
+
+## Made for this project
+
+These files are original work rendered by scripts in this repository. They contain no third-party material beyond the CC0 recordings named below.
+
+- **Music and jingles** (`mus_*.ogg`): composed and synthesised by `tools/make_music.py`. No samples and no quoted melodies.
+- **Weapon shots** (`gun_op12` to `gun_msmc`): layered by `tools/make_sfx.py` from the CC0 class recordings above plus synthesised punch and tail. Sources: `gun_pistol_1` (op12), `gun_pistol_2` (wolf), `gun_pistol_3` (k12), `gun_smg_3` (spark, duin, msmc), `gun_shotgun_1` (cinder), `gun_shotgun_2` (donder), `gun_rifle_1` (vespers), `gun_rifle_2` (brak, peel), `gun_lmg_1` (eclipse), `gun_sniper_1` (reiger).
+- **Effects using a CC0 recording above**: `explosion` and `nuke` (`gun_shotgun_1`), `knife_hit` (`hit_flesh_1` to `3`), `land` (`step_gravel_3`, `4`), `reload_shell` (`reload_magin_1`), `hound_growl` (`zombie_voice_4`, `6`, `zombie_attack_3`), `hound_bite` (`amb_dog_1` to `3`, `zombie_attack_3`), `zombie_death` (`zombie_voice_1` to `3`, `zombie_hurt_2`), `zombie_sprint` (`zombie_attack_1`, `3`, `zombie_voice_6`).
+- **Everything else from `tools/make_sfx.py`** is synthesised: boards, gates, grenade and knife handling, power, rain, fire, water steps, shop sounds, hound howls and yelps, impacts and menu sounds.

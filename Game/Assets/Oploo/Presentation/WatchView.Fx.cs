@@ -45,11 +45,12 @@ public sealed partial class WatchView
     internal void BlastAt(Vector3 p)
     {
         fx?.Explosion(p);
-        if(bank!=null) PlayNearby(bank.Guns[11],p,.84f,.58f);
+        if(bank!=null) Carry(bank.Pick("explosion"),p,1,Random.Range(.94f,1.06f),80);
     }
 
     internal void BloodAt(Vector3 p,bool head,bool killed,bool melee)
     {
+        if(melee && bank!=null) Near("knife_hit",p,.7f,Random.Range(.95f,1.06f));
         if(fx==null) return;
         fx.BloodHit(p,(p-actor.position).normalized,head,killed,melee);
     }

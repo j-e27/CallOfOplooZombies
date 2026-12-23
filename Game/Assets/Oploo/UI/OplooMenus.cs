@@ -40,6 +40,7 @@ public partial class VillageWalk
         Slider, Reset, Tab0, Tab1, Tab2, Tab3, Tab4, Binding, ResetRecords, ShowFps, Party, HostRoom, JoinRoom, Nick, Invite, Network, Ready, CopyCode, Rejoin, UpdateGame, Confirm, Cancel, Option, Tab5, Solo, NetworkLan, NetworkOnline, BrowseRooms, RefreshRooms, Room, Money }
     readonly System.Collections.Generic.List<(Rect bounds,Item item,int index)> targets=new();
     Vector2 pointer;
+    (Item item,int index) heardTarget;
     bool Hot(Item item,float x,float y,float width,float height,int index=-1)
     {
         if(listening>=0) return false;
@@ -48,6 +49,8 @@ public partial class VillageWalk
         if(!(focus>=0?focus==targets.Count-1:bounds.Contains(pointer)) && !(item==Item.Slider && draggingLook)) return false;
         overlay.Wash(x,y,width,height,new Color(.88f,.28f,.06f,.34f),width*.27f,width*.73f);
         Fill(x,y+5,3,height-10,Gold);
+        if(uiSound && hover && heardTarget!=(item,index)) uiSound.PlayOneShot(hover,Value(Pref.Menu)*.01f);
+        heardTarget=(item,index);
         return true;
     }
     void Choice(Item item,float x,float y,float w,float h,string title,int size,Color colour,bool center=false)
