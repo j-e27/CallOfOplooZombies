@@ -6,7 +6,7 @@ Download the Windows installer from [GitHub Releases](https://github.com/j-e27/C
 
 The launcher defaults to the latest GitHub release. To switch feeds, open **Change source location** in the launcher. Select the provided `latest.oploo` in a stable shared folder, paste a UNC folder path or enter the HTTPS address of the release directory. Clearing the field disables checks. A launcher built without a default feed remembers a manifest beside the installer. A copied folder on a player's PC only sees new releases when its files change.
 
-On opening, the launcher checks the selected location in the background. Press **Install** to download the verified installer into `%TEMP%\OplooUpdate` and start setup; no folder prompt is shown. Setup itself still asks where to install the game. Close the game first. You can play offline or run a newer installer directly. Windows Settings > Apps removes the game and launcher. The game save in `%APPDATA%\CallOfOplooZombies` and update source preference are retained.
+On opening, the launcher checks the selected location in the background. Press **Install** to download the verified installer into `%TEMP%\OplooUpdate` and start setup; no folder prompt is shown. From 0.1.10 on, the update installs silently over the current installation and then opens the game. Launchers up to 0.1.9 open the setup wizard instead. The wizard only asks for a folder when the game is not installed yet, and otherwise reuses the current folder. Uninstall first to move the game. Close the game before updating. You can play offline or run a newer installer directly. Windows Settings > Apps removes the game and launcher. The game save in `%APPDATA%\CallOfOplooZombies` and update source preference are retained.
 
 ## Build a new release
 
