@@ -207,10 +207,10 @@ public sealed partial class NightWatch
     // The church blocks the way between its lawn and the graveyard, so each side has its own
     // entries. One shared list left walkers up to 100 m from the player.
     static readonly Vector3[] LawnEntries={new(14,.08f,29),new(4.5f,.08f,34),new(3,.08f,45),
-        new(8,.08f,55),new(17,.08f,58.5f),new(25,.08f,59),new(45,.08f,58.5f)};
+        new(12.5f,.08f,56),new(17,.08f,58.5f),new(25,.08f,59),new(45,.08f,58.5f)};
     static readonly Vector3[] GraveEntries={new(49,.08f,29),new(57,.08f,33),new(62.5f,.08f,33),
         new(71.5f,.08f,37),new(72,.08f,46),new(59,.08f,51),new(70,.08f,50),new(58,.08f,61)};
-    static bool GraveSide(Vector3 p)=>p.x>51 || p.x>40 && p.z<32;
+    static bool GraveSide(Vector3 p)=>p.x>54 || p.x>40 && p.z<36;
     static readonly Vector3[] RoadEntries={new(1,.08f,-9),new(3,.08f,7),new(4,.08f,20),new(5,.08f,28)};
     public NightWatch(HousePaths paths)
     {
