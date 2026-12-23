@@ -36,7 +36,7 @@ Write-Output 'Modified manifest and truncated installer rejected'
 $cs=Get-Content "$PSScriptRoot\Launcher.cs" -Raw
 $cs=$cs.Replace('Registry.GetValue(Key, "UpdateSource", Release.Source) as string ?? Release.Source','Release.Source')
 $cs=$cs.Replace('Registry.GetValue(Key,"DownloadFolder",null) as string','null')
-$cs=$cs.Replace('/SILENT /NORESTART /OPLOORESUME=1','/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /OPLOOTEST=1 /OPLOORESUME=1')
+$cs=$cs.Replace('/SP- /OPLOORESUME=1','/SP- /OPLOOTEST=1 /OPLOORESUME=1')
 if (!$cs.Contains('/OPLOOTEST=1')){throw 'Missing installer isolation'}
 [IO.File]::WriteAllText("$work\Probe.cs",$cs)
 $pub=[IO.File]::ReadAllText("$PSScriptRoot\update-public.xml").Trim()
