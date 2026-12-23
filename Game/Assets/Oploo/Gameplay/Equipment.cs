@@ -39,7 +39,7 @@ public sealed partial class NightWatch
     {
         if(Finished || RespawnPending) return;
         var origin=feet+Vector3.up*(EyeHeight-.14f);
-        if(!Cooking && ReadyIn<=0 && Reload<=0 && MeleeTime<=0)
+        if(!Cooking && handsBusy<=0 && Reload<=0 && MeleeTime<=0)
         {
             if(press && Frags>0 && !frag.active)
             {
@@ -112,7 +112,7 @@ public sealed partial class NightWatch
             var e=active[i];
             if(e.age<.5f || gun && damageByWalker.ContainsKey(e)) continue;
             var centre=e.PoseOrigin+Vector3.up*(e.hound?.45f:e.crawler?.34f:.88f);
-            float strength=Exposure(centre);
+            float strength=Exposure(sight==null?centre:centre+Seen(e).origin-e.PoseOrigin);
             if(strength<=0) continue;
             e.hp-=Instant>0?e.hp:Mathf.CeilToInt(strength*damage);
             e.stagger=.32f;e.swing=0;e.critical=false;

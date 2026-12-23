@@ -312,7 +312,7 @@ internal sealed class Hollow
     public void Pose(NightWatch.Walker e,int round,float distance)
     {
         body.gameObject.SetActive(true);
-        int step=Mathf.FloorToInt(e.Stride/Mathf.PI);
+        int step=Mathf.FloorToInt(e.Stride(round)/Mathf.PI);
         Stepped=slot==e.slot && step>lastStep && e.vault<.1f;
         lastStep=step;
         if(slot!=e.slot)
