@@ -82,7 +82,7 @@ public partial class VillageWalk
             UniversalRenderPipeline.asset.shadowDistance=initialShadow*Value(Pref.Shadows)/3f;
             UniversalRenderPipeline.asset.renderScale=Mathf.Clamp(initialScale*Value(Pref.Resolution)*.01f,.1f,2);
         }
-        AudioListener.volume=Value(Pref.Master)*.01f;
+        AudioListener.volume=OplooSave.Silent?0:Value(Pref.Master)*.01f;
         watchView.SetMix(Value(Pref.Effects)*.01f,Value(Pref.Wind)*.01f);
     }
     void AdjustOption(int i,int delta)

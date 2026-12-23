@@ -140,6 +140,15 @@ public static class OplooSave
         return false;
     });
     public static bool Scripted=>scripted.Value;
+    // Test runs play every sound at zero volume, so the audio code still runs but nobody
+    // hears it. The audio pass stays audible because it records and measures the mix.
+    static readonly Lazy<bool> silent=new(() =>
+    {
+        var args=Environment.GetCommandLineArgs();
+        bool Has(string flag)=>Array.Exists(args,arg=>string.Equals(arg,flag,StringComparison.OrdinalIgnoreCase));
+        return (Scripted || Has("-oplooHorde") || Has("-oplooFuzz")) && !Has("-oplooAudioPass");
+    });
+    public static bool Silent=>silent.Value;
 
     static SaveData current;
     static string overridePath;
