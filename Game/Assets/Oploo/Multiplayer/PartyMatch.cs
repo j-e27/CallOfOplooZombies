@@ -14,6 +14,7 @@ public partial class VillageWalk
         lastSpawn=watchSlot=0;nextPing=nextFrame=nextInput=0;
         frameAt=Time.realtimeSinceStartup;
         saveAt=0;squadButtons=framesReceived=0;
+        shotMarks.Clear();
         foreach(var p in party.people)
         {
             if(party.host) p.position=start+new Vector3(p.slot%4*.8f,0,p.slot/4*.88f);
@@ -35,6 +36,8 @@ public partial class VillageWalk
                 p.survivor.Team(party.people);
                 p.survivor.Explosion=BroadcastBlast;
                 p.survivor.SceneryHit=watchView.HitFairProp;
+                p.survivor.FleshHit=MarkBlood;
+                p.survivor.Fired=MarkShot;
             }
         }
         Debug.Log($"Squad started players={party.people.Count} round={watch.Round} slot={party.Local.slot}");
@@ -85,7 +88,7 @@ public partial class VillageWalk
     void ReadFrame(FastBufferReader r)
     {
         frameAt=Time.realtimeSinceStartup;
-        watch.ReceiveFrame(r,party);
+        watch.ReceiveFrame(r,party,Time.unscaledTimeAsDouble);
         PlaceAfterRespawn(party.Local);
         framesReceived++;
     }
@@ -133,6 +136,7 @@ public partial class VillageWalk
                 }
                 watch.Tick(TickTime,transform.position,direction,(squadButtons&1)!=0,(squadButtons&2)!=0,meleeRequested,aim,(squadButtons&16)!=0);
                 watch.ReviveTick(TickTime);
+                watch.RecordTick(TickTime);
                 PlaceAfterRespawn(local);
                 meleeRequested=false;squadButtons&=~OplooParty.Edges;
             }
@@ -147,6 +151,7 @@ public partial class VillageWalk
                 using var details=OplooParty.Packet(6);
                 watch.WriteDetails(details);
                 watchView.WriteFair(details);
+                SendMarks();
                 foreach(var m in party.people)
                 {
                     if(m==local) continue;
@@ -172,9 +177,11 @@ public partial class VillageWalk
             {
                 using var msg=OplooParty.Packet(4);
                 msg.WriteValueSafe(transform.position);msg.WriteValueSafe(yaw);msg.WriteValueSafe(pitch);msg.WriteValueSafe(squadButtons);msg.WriteValueSafe((ushort)local.respawns);
+                msg.WriteValueSafe(watch.ViewTime);
                 party.Send(0,msg,(squadButtons&OplooParty.Edges)==0);
                 squadButtons&=~OplooParty.Edges;nextInput=now+1f/30;
             }
+            watch.ShowEnemies(Time.unscaledTimeAsDouble,Time.unscaledDeltaTime);
             watch.AgeBodies(Time.deltaTime);
         }
         foreach(var p in party.people)

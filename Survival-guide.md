@@ -57,14 +57,16 @@ When downed you have 30 seconds to crawl to safety and fire a temporary pistol. 
 | Hold Left Ctrl | Crouch for tighter groups and slower movement. |
 | Space | Jump from standing. Airborne shots spread more. |
 | C while sprinting | Dive in the current movement direction. The weapon stays down until recovery. |
-| G | Throw a frag. Hold to cook and release before the three-second fuse expires. |
+| G | Throw a frag, also while sprinting. Hold to cook and release before the three-second fuse expires. |
 | X | Throw a noise lure onto reachable ground to draw walkers for seven seconds. |
 
 Start with two frags and one lure. Each new round grants two frags up to four. Max Ammo restores four frags and two lures. Only one of each can be active at once. Walls shield you from blast damage. Firing Mustang & Sally at your feet can hurt you.
 
 ## Breaking out of a horde
 
-In open areas, some walkers will head for your escape route while others chase directly. Check both shoulders before backing away. A doorway limits how many can approach at once, but walkers will look for space around a blocked lane.
+Zombies walk, jog or sprint, and each pace keeps the same speed all game. Round one only walks, joggers join from round two, sprinters from round six, and from round ten every zombie sprints. A sprinting player stays ahead of all of them, a walking player only of the walkers and joggers.
+
+In open areas, about one zombie in three will head for your escape route while the rest chase directly. Check both shoulders before backing away. A doorway limits how many can approach at once, but walkers will look for space around a blocked lane.
 
 Watch the arms. A single arm signals a swipe. A two-handed reach signals a grab that briefly slows movement and interrupts sprinting. Runners can commit to a short forward lunge. Step sideways during the wind-up to leave their attack line. You can still fire while grabbed.
 
@@ -94,16 +96,20 @@ It costs **3,250** to open both major routes from the House. The optional shortc
 
 ## Perks and health
 
+You can carry **four perks** at a time. Every row in this table counts as one, so choose before you spend.
+
 | Purchase | Where to get it | Effect | Price |
 |---|---|---|---:|
 | Field kit (Juggernog) | Red cabinet against the House facade on Grotestraat (after the 750 door) | Raises maximum health from 100 to 250. | 2,500 |
 | Oploo Oranje | Kitchen garden wall, inside the start compound | Sprint 10% faster for eight seconds instead of four | 2,000 |
 | Mule Kick | Inside De Korenbloem, between the wall gun and power switch | Carry a third weapon. Cycle with **Q** or the wheel. | 4,000 |
-| Kip Saté Speciaal | Kom Thai hatch | Halves reload time | 1,000 |
+| Kip Saté Speciaal | Kom Thai hatch | Halves reload time | 3,000 |
 | Tombstone Soda | East graveyard fence | Respawn at the House and recover your gear within 90 seconds | 2,000 |
-| Quick Revive | Northeast graveyard shrine | Solo: one self-revive per purchase, up to three per run. Co-op: a perk that doubles the revive speed, lost when you bleed out. | 500 |
+| Quick Revive | Northeast graveyard shrine | Solo: one self-revive per purchase, up to three per run. Co-op: a perk that speeds up reviving, lost when you go down. | 500 |
 | Double Tap II | Garage facade beside the garden exit (after the 750 door) | Double bullet damage and 33% faster fire. Explosives are exempt. | 2,000 |
 | Deadshot | North fence inside the churchyard | Tightens hip fire by 35%, reduces recoil and removes sniper idle sway. | 1,500 |
+
+**Co-op downs** — Going down costs you every perk, even when a teammate revives you. You keep your weapons except the extra Mule Kick gun. Bleeding out with Tombstone still lets you recover your gear.
 
 **Solo recovery** — Tombstone triggers first on lethal damage. Follow the direction and distance on the HUD back to the blue cross. Walk over it to restore your saved weapons, ammo, upgrades and perks, including any unused Quick Revive. Recovery replaces what you picked up along the way and consumes Tombstone. If the timer expires, the old loadout is lost. Quick Revive alone brings you back in place and strips your perks and Mule Kick weapon.
 
@@ -135,9 +141,9 @@ The bumper cars sit southwest of the mill, beyond the children's carousel and cl
 
 The blue beam and **?** map marker identify the weapon box. It starts by the north garden hedge. Each roll costs **950** and excludes weapons you carry and guns you already took out of the box; the wall-buy guns can drop too. The box spins for about 4.5 seconds before the weapon rises. Press **F** again within 10 seconds of the reveal to claim it. Letting it expire gives no refund. A teddy bear relocates the box: never in the first 3 rolls, then 15% / 30% / 50%, and always on the 8th roll at the starting location. With all slots full, swap to the weapon you want to replace using **Q** or the wheel before claiming.
 
-Gun ammo carries over between rounds without a refill. Ammo comes from wall-buy reserve refills (half the weapon's price; a Pack-a-Punched copy pays full price) and the Max Ammo drop. Reserve counts follow the BO2 zombies table for each gun (RPD 100/400, 125/750 packed; AN-94 30/300, 50/600 packed). The RPD Light Machine carries 100 rounds in the belt (125 packed) and takes 4.8 seconds to reload with rounds left or 5.5 seconds when empty. Kip Saté Speciaal halves both times.
+Gun ammo carries over between rounds without a refill. Ammo comes from wall-buy reserve refills (half the weapon's price; a Pack-a-Punched copy pays full price) and the Max Ammo drop. Reserve counts follow the BO2 zombies table for each gun (M1911 8/80; AK-74 20/160, 40/280 packed; RPD 100/400, 125/750 packed; AN-94 30/300, 50/600 packed). The RPD Light Machine carries 100 rounds in the belt (125 packed) and takes 4.8 seconds to reload with rounds left or 5.5 seconds when empty. Kip Saté Speciaal halves both times.
 
-Base damage per shot never scales with the round; each weapon has its own damage falloff and maximum range. M1911 Classic 75→40 (×2 on a headshot), MP5 Tactical 90→40 (×4), Remington 870 four pellets of 310→15 (no headshot bonus), AK-74 Rifle 150→80 (×5), RPD Light Machine 150→70 (×4), M9 Service Pistol 110→60 (×3), .44 Magnum 450→120 (×4), MP40 Classic 85→50 (×3), AN-94 Rifle 120→75 (×5), M16A1 Rifle 170→100 (×5), AA-12 Auto Shotgun four pellets of 150→20 (no headshot bonus), MSMC 85→36 (×4), DSR-50 Sniper 800→200 (×8). The knife deals 150.
+Base damage per shot never scales with the round; each weapon has its own damage falloff and maximum range. M1911 Classic 20→11 (×3.5 on a headshot), MP5 Tactical 90→40 (×4), Remington 870 four pellets of 310→15 (no headshot bonus), AK-74 Rifle 120→80 (×5), RPD Light Machine 140→100 (×4), M9 Service Pistol 110→60 (×3), .44 Magnum 450→120 (×4), MP40 Classic 110→60 (×3), AN-94 Rifle 120→75 (×5), M16A1 Rifle 170→100 (×5), AA-12 Auto Shotgun four pellets of 150→20 (no headshot bonus), MSMC 85→36 (×4), DSR-50 Sniper 800→550 (×8). The knife deals 150.
 
 ## Pack-a-Punch and attachments
 
@@ -157,6 +163,8 @@ Each **2,000-point re-pack** replaces the current attachment with the next one i
 After the drum, the cycle returns to the grip. Extra loaded rounds return to your reserve when the drum comes off.
 
 ## Free drops and earning points
+
+You start with **500 points**. A Round 1 zombie takes eight body shots or three headshots from the M1911, and every hit pays.
 
 Walk over a glowing zombie drop within **26.5 seconds**. A drop is armed when earned points pass 2,500 in solo and each arm raises the next threshold by 2,000 growing 14%; every kill also has a 3% random chance. At most four drops a round and only on ground you can walk to. Insta-Kill lasts 30 seconds. Double Points lasts 30 seconds. Nuke clears active zombies and awards 400 points. Max Ammo refills all carried weapons.
 
@@ -182,7 +190,7 @@ Walkers tear away boards one at a time. Step back once a board breaks because th
 
 Follow the mill road to the flooded crossing. Shallow water slows you and makes footsteps louder. The buoy line marks deep water that blocks passage. Once the generator runs, blue arcs mark the live western half. Electric shocks hurt you and walkers. Use the dry route around the edge or press **F** at the drain control on the eastern half. Draining opens a southern shortcut and disconnects the live water for the rest of the run.
 
-The red **Kom Thai** Vietnamese food truck stands southeast of the crossing. Look for its yellow slats and rooftop banner. Press **F** at the serving hatch to slide the panels open and enter the covered prep area. The counter provides cover with a route around either end. Watch both rear windows. After opening the hatch, stand outside by the bowl on the right-hand ledge. Press **F** to buy **Kip Saté Speciaal** for **1,000 points**. The meal halves reload time for every weapon.
+The red **Kom Thai** Vietnamese food truck stands southeast of the crossing. Look for its yellow slats and rooftop banner. Press **F** at the serving hatch to slide the panels open and enter the covered prep area. The counter provides cover with a route around either end. Watch both rear windows. After opening the hatch, stand outside by the bowl on the right-hand ledge. Press **F** to buy **Kip Saté Speciaal** for **3,000 points**. The meal halves reload time for every weapon.
 
 ## Church and graveyard
 

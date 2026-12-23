@@ -166,10 +166,10 @@ public partial class VillageWalk
             {
                 NightWatch.Site.Church=>$"[{key}]   Open   Sint Matthias    /    {NightWatch.ChurchCost} pts",
                 NightWatch.Site.Shortcut=>$"[{key}]   Open   Churchyard shortcut    /    {NightWatch.ShortcutCost} pts",
-                NightWatch.Site.Shrine=>watch.Ward?(watch.InSquad?"Quick Revive active":"Quick Revive ready"):watch.RevivePurchases>=(watch.InSquad?1:3)?"Quick Revive sold out":watch.InSquad?$"[{key}]   Quick Revive   /   Faster revive   /   {NightWatch.ShrineCost} pts":$"[{key}]   Quick Revive   /   One rescue   /   {NightWatch.ShrineCost} pts",
+                NightWatch.Site.Shrine=>watch.Ward?(watch.InSquad?"Quick Revive active":"Quick Revive ready"):watch.ReviveSoldOut?"Quick Revive sold out":watch.PerksFull?NightWatch.FullPrompt("Quick Revive"):watch.InSquad?$"[{key}]   Quick Revive   /   Faster revive   /   {NightWatch.ShrineCost} pts":$"[{key}]   Quick Revive   /   One rescue   /   {NightWatch.ShrineCost} pts",
                 NightWatch.Site.Mill=>$"[{key}]   Open   De Korenbloem    /    {NightWatch.MillCost} pts",
                 NightWatch.Site.Power=>watch.Powered?null:$"[{key}]   Restore village power",
-                NightWatch.Site.Cabinet=>watch.MaxHealth>NightWatch.PlayerHealth?"Juggernog active":$"[{key}]   Juggernog   /   250 HP    /    {NightWatch.CabinetCost} pts",
+                NightWatch.Site.Cabinet=>watch.MaxHealth>NightWatch.PlayerHealth?"Juggernog active":watch.PerksFull?NightWatch.FullPrompt("Juggernog"):$"[{key}]   Juggernog   /   250 HP    /    {NightWatch.CabinetCost} pts",
                 _=>$"[{key}] Open Grotestraat  /  {NightWatch.StreetCost} pts      {(watch.Boards((int)site)>=3?"Boarded 3/3":$"Hold [{KeyName(Bind.Repair)}] Repair {watch.Boards((int)site)}/3")}"
             };
         }
@@ -185,8 +185,8 @@ public partial class VillageWalk
                 0=>watch.Powered?$"[{key}] Drain crossing / isolate live water":"Drain pump needs mill power",
                 1=>watch.BellCooldown>0?$"Bell cooling down  {Mathf.CeilToInt(watch.BellCooldown)}s":$"[{key}] Ring defensive bell / 8s",
                 2=>$"[{key}] Open Kom Thai serving hatch",
-                3=>$"[{key}] Buy {NightWatch.MealName} / quick reload / {NightWatch.MealPrice} pts",
-                5=>watch.Tombstone?"Tombstone Soda ready":watch.RecoveryTime>0?"Recover your gear first":$"[{key}] Tombstone Soda / {NightWatch.TombPrice} pts",
+                3=>watch.PerksFull?NightWatch.FullPrompt(NightWatch.MealName):$"[{key}] Buy {NightWatch.MealName} / quick reload / {NightWatch.MealPrice} pts",
+                5=>watch.Tombstone?"Tombstone Soda ready":watch.RecoveryTime>0?"Recover your gear first":watch.PerksFull?NightWatch.FullPrompt("Tombstone Soda"):$"[{key}] Tombstone Soda / {NightWatch.TombPrice} pts",
                 _=>$"[{key}] Emergency drop / one way"
             };
         }
@@ -286,7 +286,7 @@ public partial class VillageWalk
         Debug.Log($"Street test {transform.position} health={watch.Health} score={watch.Points} passed={ok}");
         Switch(Mode.Survive);
         ok &= AccessMatches(false) && !watch.ChurchOpen && !watch.ShortcutOpen && !watch.Ward && !watch.StreetOpen && !watch.MillOpen && !watch.Powered && watch.MaxHealth==NightWatch.PlayerHealth &&
-            !UseAt(NightWatch.Site.Porch,front) && watch.Points==0;
+            !UseAt(NightWatch.Site.Porch,front) && watch.Points==NightWatch.StartingPoints(1);
         if(SystemInfo.graphicsDeviceType!=UnityEngine.Rendering.GraphicsDeviceType.Null)
         {
             menuPreview=true;
