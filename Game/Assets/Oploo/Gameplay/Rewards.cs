@@ -20,6 +20,20 @@ public sealed partial class NightWatch
     public static readonly int[] Prices={2000,4000,2000,1500};
     readonly bool[] perks=new bool[Brands.Length];
     public bool Has(int index)=>perks[index];
+    // BO2 carries four perks at a time. Juggernog, Quick Revive, Tombstone and the Kom Thai
+    // meal count as well as the four branded machines.
+    public const int PerkLimit=4;
+    public int PerkCount
+    {
+        get
+        {
+            int count=(MaxHealth>PlayerHealth?1:0)+(Ward?1:0)+(Tombstone?1:0)+(MealPerk?1:0);
+            foreach(bool owned in perks) if(owned) count++;
+            return count;
+        }
+    }
+    public bool PerksFull=>PerkCount>=PerkLimit;
+    public static string FullPrompt(string name)=>$"{name}   /   {PerkLimit} perks is the limit";
     public float Instant {get;private set;}
     public float Double {get;private set;}
     float recovery,healing,fullTime;
@@ -103,12 +117,14 @@ public sealed partial class NightWatch
     public string PerkPrompt(Site site,string key)
     {
         int i=site-Site.Oranje;
+        if(!Has(i) && PerksFull) return FullPrompt(Brands[i]);
         return Brands[i]+"   /   "+Benefits[i]+(Has(i)?"   ✓":$"   /   [{key}] {Prices[i]} pts");
     }
     bool BuyPerk(Site site)
     {
         int i=site-Site.Oranje;
         if(perks[i]) return false;
+        if(PerksFull) return Notify(FullPrompt(Brands[i]));
         if(Points<Prices[i]) return Notify($"Need {Prices[i]-Points} more points");
         Points-=Prices[i];
         perks[i]=true;
@@ -251,11 +267,11 @@ public sealed partial class NightWatch
         State=Phase.Break;
         Timer=5;
         Tick(.02f,p,Vector3.up,true);
-        bool transition=Shots==1 && Ammo==11 && State==Phase.Break;
+        bool transition=Shots==1 && Ammo==Capacity-1 && State==Phase.Break;
         Tick(.02f,p,Vector3.up,false,true);
         transition &= Reload>0 && Timer<5;
         for(int i=0;i<100;i++) Tick(.016f,p,Vector3.up,false);
-        transition &= Ammo==12 && Reserve==47 && State==Phase.Break;
+        transition &= Ammo==Capacity && Reserve==Gear.ReserveCount(Current,false,Capacity)-1 && State==Phase.Break;
         shot(p,0,"Oranje");
         ok &= UseAt(Site.Oranje,p) && !UseAt(Site.Oranje,p) && Has(0);
         var front=new Vector3(11.45f,.1f,-18.77f);

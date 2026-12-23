@@ -37,7 +37,7 @@ public sealed partial class NightWatch
     public static Vector3 DropExit=>ChurchPoint(.3f,5.46f,.5f);
     public readonly int[] fitted=new int[Windows.Length];
     public const string MealName="Kip Saté Speciaal";
-    public const int MealPrice=1000;
+    public const int MealPrice=3000;
     public bool Drained,HatchOpen,MealPerk;
     bool pumpNoticed;
     public float BellTime,BellCooldown;
@@ -104,6 +104,7 @@ public sealed partial class NightWatch
         else if(id==2 && !HatchOpen && MillOpen) HatchOpen=true;
         else if(id==3 && HatchOpen && !MealPerk)
         {
+            if(PerksFull) return Notify(FullPrompt(MealName));
             if(Points<MealPrice) return Notify($"{MealName} / short {MealPrice-Points} pts");
             Points-=MealPrice;
             MealPerk=true;

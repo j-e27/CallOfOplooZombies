@@ -8,6 +8,8 @@ public sealed partial class NightWatch
     static readonly float[] Empty={1.65f,2.35f,.55f,2.7f,5.5f,1.75f,3.2f,2.5f,2.6f,2.4f,3.4f,3.6f,2.24f};
     static readonly float[] Ads={.15f,.18f,.22f,.25f,.35f,.15f,.2f,.18f,.25f,.23f,.28f,.4f,.17f};
     static readonly float[] Rise={1.6f,.68f,3.5f,1.12f,1.05f,1.4f,4.1f,.84f,1.02f,.86f,2.6f,4.9f,.76f};
+    // BO2 Mustang & Sally: up to 1,200 at the centre of the blast on a 1,000 direct hit.
+    const float SplashShare=1.2f;
     int GunIndex=>System.Array.IndexOf(Catalogue,Current);
     internal int GunSlot=>GunIndex;
     bool Tube=>Current==Catalogue[2];
@@ -258,13 +260,13 @@ public sealed partial class NightWatch
         }
         return Mathf.Min(Cap(a-origin),Cap(b-origin));
     }
-    static bool Intersect(Walker e,Vector3 eye,Vector3 dir,ref float nearest,out ZoneHit zone)
+    static bool Intersect(in Body e,Vector3 eye,Vector3 dir,ref float nearest,out ZoneHit zone)
     {
         zone=ZoneHit.Torso;
-        var start=eye-e.PoseOrigin;
+        var start=eye-e.origin;
         if(Vector3.Cross(start,dir).sqrMagnitude>6.25f) return false;
         float limit=nearest;
-        if(e.pose!=null && e.poseCrawl==e.crawler)
+        if(e.pose!=null)
         {
             foreach(var s in e.pose)
             {
@@ -276,7 +278,7 @@ public sealed partial class NightWatch
         {
             // A hound is a low body capsule, a forward skull and four legs: headshots aim
             // at the running head, and the flat body is a wider torso target.
-            var f=e.Flat;
+            var f=e.flat;
             float torso=Entry(start,dir,Vector3.up*.42f-f*.30f,Vector3.up*.50f+f*.30f,.20f);
             if(torso<nearest){nearest=torso;zone=ZoneHit.Torso;}
             float skull=Entry(start,dir,Vector3.up*.60f+f*.44f,Vector3.up*.64f+f*.50f,.14f);
@@ -332,7 +334,7 @@ public sealed partial class NightWatch
             foreach(var e in active)
             {
                 float t=stop;
-                if(e.age<.5f || !Intersect(e,eye,dir,ref t,out var zone)) continue;
+                if(e.age<.5f || !Intersect(Seen(e),eye,dir,ref t,out var zone)) continue;
                 contacts.Add(new Contact{walker=e,distance=t,zone=zone});
             }
             contacts.Sort((a,b)=>a.distance.CompareTo(b.distance));
@@ -363,12 +365,14 @@ public sealed partial class NightWatch
             e.legDamage+=sum.legs;
             if(sum.arms>0) e.weakArm=true;
             ResolveHit(e,sum.head,false,(sum.point-eye).magnitude,sum.total);
+            // A guest hit the walker where it was. Bleed where it is now.
+            if(sight!=null) sum.point+=e.PoseOrigin-Seen(e).origin;
             e.MarkHit(sum.point,sum.head,e.hp<=0);
             FleshHit?.Invoke(sum.point,sum.head,e.hp<=0,false);
             LegWound(e);
         }
         if(shot.Explosive && Traces[0].explosive)
-            Detonate(Traces[0].end+(Traces[0].wall!=null?Traces[0].normal:-aim)*.04f,shot.Splash,Mathf.RoundToInt(shot.Close*.6f),true);
+            Detonate(Traces[0].end+(Traces[0].wall!=null?Traces[0].normal:-aim)*.04f,shot.Splash,Mathf.RoundToInt(shot.Close*SplashShare),true);
         Fired?.Invoke(this);
     }
 }
