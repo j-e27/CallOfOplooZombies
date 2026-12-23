@@ -193,18 +193,11 @@ def snarl(pitch, seconds):
     return out[:n] * shape(n, .05, .25)
 
 
-def howl(low, high, seconds):
-    """Glottal pulse through dog-like formants, rising and sagging."""
-    t = times(seconds)
-    u = t / seconds
-    f = low + (high - low) * np.interp(u, [0, .18, .6, 1], [0, 1, .92, .25]) + 5 * np.sin(2 * np.pi * 5.1 * t) * u
-    phase = 2 * np.pi * np.cumsum(f * (1 + .006 * band(noise(len(t)), high=30) * 20)) / SR
-    source = sum(np.sin(phase * k) / k ** 1.25 for k in range(1, 15)) + band(noise(len(t)), 500, 3500) * .14
-    voice = band(source, 330, 760) + band(source, 900, 1500) * .5 + source * .12
-    e = shape(len(t), .22, seconds * .38)
-    dry = voice * e
-    far = mix((dry, 1, 0), (band(dry, high=1400), .35, .19), (band(dry, high=900), .22, .43), (band(dry, high=600), .12, .74))
-    return far
+def howl(i, pitch):
+    """A lone wolf, tuned down, with the valley answering."""
+    x = rec(f"howl_{i}", pitch, low=180)
+    x = x * shape(len(x), .05, .4)
+    return mix((x, 1, 0), (band(x, high=1400), .3, .19), (band(x, high=900), .18, .43), (band(x, high=600), .1, .74)) * .25
 
 
 def zombie_death(source, pitch):
@@ -345,13 +338,8 @@ def build():
     save("hound_growl", *[mix((snarl(k, len(x) / SR), .3, 0), (x, .32, 0)) for k, x in ((.8, growl("zombie_voice_4", .78, 1.2)), (.7, growl("zombie_voice_6", .82, 1.5, 27)), (.9, growl("zombie_attack_3", .7, 1.1, 36)))], level=-14)
     save("hound_bite", *[mix((np.tanh(bark(i, k) / loudest(bark(i, k)) * .5), 1, 0), (growl("zombie_attack_3", .95, .5, 40), .6, .02), (burst(.03, .003, 1500), .7, .16), (burst(.03, .003, 1700), .6, .2)) for i, k in ((1, .8), (2, .78), (3, .84))], level=-11)
 
-    def yelp(k):
-        t = times(.42)
-        f = (620 + 900 * np.exp(-((t - .07) / .05) ** 2)) * k * np.exp(-t * .8)
-        ph = 2 * np.pi * np.cumsum(f) / SR
-        return (sum(np.sin(ph * j) / j for j in range(1, 7)) + band(noise(len(t)), 900, 4000) * .3) * np.exp(-t / .13) * shape(len(t), .012, .08)
-    save("hound_yelp", yelp(1), yelp(1.12), yelp(.9), level=-15)
-    save("hound_howl", howl(210, 420, 3.2), howl(180, 365, 3.8), howl(230, 470, 2.7), level=-14)
+    save("hound_yelp", *[rec(f"yelp_{i}", k, low=250) * shape(len(rec(f"yelp_{i}", k)), .004, .08) * .25 for i, k in ((1, .66), (2, .72), (3, .62))], level=-15)
+    save("hound_howl", howl(1, .9), howl(2, .84), howl(3, .95), level=-14)
     bolt = rec("thunder", 1.1)
     bolt = bolt[max(0, np.argmax(np.abs(bolt)) - 900):][:int(2.6 * SR)] * shape(int(2.6 * SR), .004, 1.4)
     strike = mix((arc(.35), .7, 0), (burst(.2, .02, 800), 1.0, 0), (bolt, .4, .02))
