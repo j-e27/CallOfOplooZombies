@@ -191,7 +191,7 @@ public partial class VillageWalk
         Debug.Log($"Street test {transform.position} health={watch.Health} score={watch.Points} passed={ok}");
         Switch(Mode.Survive);
         ok &= AccessMatches(false) && !watch.ChurchOpen && !watch.ShortcutOpen && !watch.Ward && !watch.StreetOpen && !watch.MillOpen && !watch.Powered && watch.MaxHealth==NightWatch.PlayerHealth &&
-            !UseAt(NightWatch.Site.Porch,front) && watch.Points==0;
+            !UseAt(NightWatch.Site.Porch,front) && watch.Points==NightWatch.StartingPoints(1);
         if(SystemInfo.graphicsDeviceType!=UnityEngine.Rendering.GraphicsDeviceType.Null)
         {
             menuPreview=true;

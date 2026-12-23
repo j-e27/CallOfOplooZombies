@@ -67,7 +67,7 @@ public partial class VillageWalk
             var normal=wall?NightWatch.Get(r):Vector3.zero;
             if((flags&FleshMark)!=0)
             {
-                watchView.BloodAt(point,(flags&HeadMark)!=0,(flags&KillMark)!=0,(flags&MeleeMark)!=0);
+                watchView.BloodAt(watch.OnScreen(point),(flags&HeadMark)!=0,(flags&KillMark)!=0,(flags&MeleeMark)!=0);
                 continue;
             }
             var p=party.people.Find(m=>m.slot==slot);

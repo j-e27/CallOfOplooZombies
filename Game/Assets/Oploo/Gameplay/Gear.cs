@@ -7,10 +7,11 @@ public sealed partial class NightWatch
     // weapon class (shotguns carry no headshot bonus). Pellet damage is per pellet.
     public struct Shot
     {
-        public readonly int Close,Far,Pellets,Head;
+        public readonly int Close,Far,Pellets;
+        public readonly float Head;
         public readonly float Splash;
         public readonly bool Explosive;
-        public Shot(int close,int far,int pellets,int head,bool explosive=false,float splash=0)
+        public Shot(int close,int far,int pellets,float head,bool explosive=false,float splash=0)
         { Close=close;Far=far;Pellets=pellets;Head=head;Explosive=explosive;Splash=splash; }
     }
     // Crosshair family / real-weapon handling class, indexed like Catalogue.
@@ -47,11 +48,12 @@ public sealed partial class NightWatch
         public Shot Fire(bool packed)=>packed?Upgraded:Base;
         public int Magazine(bool packed)=>packed?PackedSize:Size;
         public float Cadence(bool packed)=>packed?PackedInterval:Interval;
-        // BO2 zombie reserves per gun, as a multiple of the magazine: M1911 8/32, MP5 30/120,
-        // AK74u 20/160, RPD 100/400, Python 6/84, MP40 32/160, AN-94 30/300, MSMC 30/120.
-        // Packed: RPD 125/750, AN-94 50/600, DSR-50 8/96, M16 30/270.
-        public static readonly int[] BaseReserve={4,4,4,8,4,4,14,5,10,4,4,6,4};
-        public static readonly int[] PackedReserve={4,4,4,8,6,4,14,5,12,9,4,12,4};
+        // BO2 zombie reserves per gun, as a multiple of the magazine: M1911 8/80, MP5 30/120,
+        // Remington 6/48, AK74u 20/160, RPD 100/400, Python 6/84, MP40 32/192, AN-94 30/300,
+        // DSR-50 4/48, MSMC 30/120. Packed: Mustang & Sally 12/50 (48 here), Remington 10/70,
+        // AK74u 40/280, RPD 125/750, MP40 64/256, AN-94 50/600, DSR-50 8/96, M16 30/270.
+        public static readonly int[] BaseReserve={10,4,8,8,4,4,14,6,10,4,4,12,4};
+        public static readonly int[] PackedReserve={4,4,7,7,6,4,14,4,12,9,4,12,4};
         public static int ReserveCount(Gear gun,bool packed,int magazine)
         {
             int i=System.Array.IndexOf(Catalogue,gun);
@@ -61,39 +63,39 @@ public sealed partial class NightWatch
         // A packed gun keeps the same belt-change animation in BO2.
         public float ReloadTime(bool packed)=>ReloadSeconds;
     }
-    // Black Ops II class numbers: pistols ~75-450, SMGs 85-90, rifles 120-170,
-    // shotgun 4 pellets of 150-310, LMG 150, sniper 800 with a x8 head. The first
+    // Black Ops II class numbers: pistols 20-450, SMGs 85-110, rifles 120-170,
+    // shotgun 4 pellets of 150-310, LMG 140, sniper 800 with a x8 head. The first
     // four after the starter are the three wall buys and the box LMG.
     public static readonly Gear[] Catalogue={
         // key, name, packed, size, packedSize, interval, packedInterval, repeat, price, aimScale,
         // class, maxRange, falloffStart, falloffEnd, hipSpread, adsSpread, base, upgraded[, reload]
-        new("op12","M1911 CLASSIC","MUSTANG & SALLY",12,18,.16f,.14f,false,0,.78f,
+        new("op12","M1911 CLASSIC","MUSTANG & SALLY",8,12,.10f,.20f,false,0,.78f,
             WeaponClass.Pistol,25,8,25,2.2f,.15f,
-            new Shot(75,40,1,2),new Shot(1000,700,1,1,true,2.2f),1.25f),
+            new Shot(20,11,1,3.5f),new Shot(1000,700,1,1,true,2.2f),1.25f),
         new("spark","MP5 TACTICAL","MP5 K RAPID",24,36,.10f,.075f,true,1000,.72f,
             WeaponClass.Smg,25,8,25,3.0f,.15f,
             new Shot(90,40,1,4),new Shot(140,80,1,5),1.85f),
-        new("cinder","REMINGTON 870","REMINGTON 870 STRIKER",8,12,.55f,.47f,false,1500,.65f,
+        new("cinder","REMINGTON 870","REMINGTON 870 STRIKER",6,10,.75f,.75f,false,1500,.65f,
             WeaponClass.Shotgun,15,3,14,7.0f,.20f,
-            new Shot(310,15,4,1),new Shot(975,80,4,1),0.55f),
-        new("vespers","AK-74 RIFLE","AK-74FU2",15,22,.112f,.09f,true,1200,.55f,
+            new Shot(310,15,4,1),new Shot(600,30,4,1),0.55f),
+        new("vespers","AK-74 RIFLE","AK-74FU2",20,40,.08f,.08f,true,1200,.55f,
             WeaponClass.Rifle,40,8,28,2.4f,.12f,
-            new Shot(150,80,1,5),new Shot(250,200,1,5),2.1f),
+            new Shot(120,80,1,5),new Shot(190,140,1,5),2.1f),
         // BO2 RPD: a 100-round belt (125 packed), the game's ReserveCount rule
         // gives 600/750, and its belt change is the slowest in the class (4.8 s, 2.4 s
         // with Speed Cola) so the extra bullets are paid for with a long reload.
-        new("eclipse","RPD LIGHT MACHINE","RPD HEAVY",100,125,.13f,.10f,true,0,.62f,
+        new("eclipse","RPD LIGHT MACHINE","RPD HEAVY",100,125,.08f,.08f,true,0,.62f,
             WeaponClass.Lmg,35,8,28,4.0f,.15f,
-            new Shot(150,70,1,4),new Shot(200,120,1,5),4.8f),
+            new Shot(140,100,1,4),new Shot(180,140,1,5),4.8f),
         new("k12","M9 SERVICE PISTOL","M9 TACTICAL",9,15,.13f,.11f,false,0,.78f,
             WeaponClass.Pistol,25,8,25,2.0f,.15f,
             new Shot(110,60,1,3),new Shot(260,170,1,4),1.3f),
         new("wolf",".44 MAGNUM",".44 COBRA",6,9,.5f,.44f,false,0,.72f,
             WeaponClass.Pistol,25,8,25,2.8f,.12f,
             new Shot(450,120,1,4),new Shot(900,300,1,5),2.8f),
-        new("duin","MP40 CLASSIC","MP40 TWIN",32,48,.095f,.08f,true,0,.74f,
+        new("duin","MP40 CLASSIC","MP40 TWIN",32,64,.112f,.10f,true,0,.74f,
             WeaponClass.Smg,25,8,25,3.2f,.15f,
-            new Shot(85,50,1,3),new Shot(150,95,1,4),2.1f),
+            new Shot(110,60,1,3),new Shot(200,120,1,4),2.1f),
         new("brak","AN-94 RIFLE","AN-94 HYPERBURST",30,45,.11f,.095f,true,0,.55f,
             WeaponClass.Rifle,40,8,28,2.2f,.12f,
             new Shot(120,75,1,5),new Shot(200,160,1,5),2.5f),
@@ -103,9 +105,9 @@ public sealed partial class NightWatch
         new("donder","AA-12 AUTO SHOTGUN","AA-12 STRIKER",12,18,.21f,.17f,true,0,.66f,
             WeaponClass.Shotgun,15,3,14,8.0f,.22f,
             new Shot(150,20,4,1),new Shot(560,80,4,1),2.8f),
-        new("reiger","DSR-50 SNIPER","DSR-50 MASTER",5,8,1.05f,.95f,false,0,.32f,
+        new("reiger","DSR-50 SNIPER","DSR-50 MASTER",4,8,1.2f,.95f,false,0,.32f,
             WeaponClass.Sniper,65,20,60,5.0f,.01f,
-            new Shot(800,200,1,8),new Shot(1000,400,1,9),2.9f),
+            new Shot(800,550,1,8),new Shot(1000,690,1,9),2.9f),
         new("msmc","MSMC","MSMC NIGHT SHIFT",30,45,.083f,.067f,true,0,.74f,
             WeaponClass.Smg,24,7,23,3.3f,.14f,
             new Shot(85,36,1,4),new Shot(145,85,1,5),1.75f)
@@ -336,7 +338,7 @@ public sealed partial class NightWatch
         shot(home,90,"WallBuy");
         ok &= UseAt(Site.HouseWall,home) && Points==10000-Catalogue[1].Price && Capacity==24 && !UseAt(Site.HouseWall,home);
         Reserve-=3;
-        ok &= Swap() && Capacity==12 && UseAt(Site.HouseWall,home) && Points==10000-Catalogue[1].Price*3/2 && Swap() && Reserve==96;
+        ok &= Swap() && Capacity==Catalogue[0].Size && UseAt(Site.HouseWall,home) && Points==10000-Catalogue[1].Price*3/2 && Swap() && Reserve==96;
         Debug.Log($"Wall buy and swap={ok}");
         // A Pack-a-Punched wall gun loses the half-price ammo: prompt and charge agree on full price.
         bool halfPrompt=GearPrompt(Site.HouseWall,"E").Contains($"{Catalogue[1].Price/2} pts");
@@ -423,8 +425,8 @@ public sealed partial class NightWatch
         ok &= Blast(Catalogue[2].Fire(false),1,false)==310*4 &&
             Blast(Catalogue[2].Fire(false),1,true)==310*4 &&
             Blast(Catalogue[2].Fire(false),DropEnd+5,false)==15*4;
-        ok &= Blast(pistol,1,false)==75 && Blast(pistol,1,true)==150 && Blast(pistol,DropEnd+5,false)==40;
-        ok &= Blast(Catalogue[3].Fire(false),1,true)==150*5;
+        ok &= Blast(pistol,1,false)==20 && Blast(pistol,1,true)==70 && Blast(pistol,DropEnd+5,false)==11;
+        ok &= Blast(Catalogue[3].Fire(false),1,true)==120*5;
         ok &= Catalogue[3].Fire(false).Head==5;
         // The full armoury: twelve guns, unique keys, BO2 class numbers.
         var keys=new System.Collections.Generic.HashSet<string>();
@@ -466,8 +468,9 @@ public sealed partial class NightWatch
         spreadData &= spreadRepeat && SpreadAim(Vector3.forward,0f,ref s1)==Vector3.forward;
         Debug.Log($"Range and spread data ok={spreadData}");
         ok &= spreadData;
-        // Round 1 walkers have 150 health, so the pistol needs two body shots.
-        ok &= 75<ZombieHealth(1) && Blast(pistol,1,false)*2>=ZombieHealth(1) && Blast(pistol,1,true)>=ZombieHealth(1);
+        // Round 1 walkers have 150 health: eight body shots or three headshots, as in BO2.
+        ok &= Mathf.CeilToInt(ZombieHealth(1)/(float)Blast(pistol,1,false))==8 &&
+            Mathf.CeilToInt(ZombieHealth(1)/(float)Blast(pistol,1,true))==3;
         Debug.Log($"Damage model pistol={Blast(pistol,1,false)}/{Blast(pistol,1,true)} cinder={Blast(Catalogue[2].Fire(false),1,false)} vespers={Blast(Catalogue[3].Fire(false),1,true)}");
         Points=20000;
         bool locked=!Powered && !Use(Site.Pack,MillPoint(0,.08f,-2.25f),Vector3.forward,false);
@@ -479,7 +482,7 @@ public sealed partial class NightWatch
         float facing=Mathf.Atan2(aim.x,aim.z)*Mathf.Rad2Deg;
         int score=Points;
         bool pack=found && Use(Site.Pack,spot,aim,false) && Packed && Points==score-PackCost &&
-            Capacity==18 && Ammo==18 && Reserve==72;
+            Capacity==12 && Ammo==12 && Reserve==48;
         string name=Current.Packed;
         bool punch=Blast(FireShot(),1,false)==1000 && FireShot().Splash>0;
         shot(spot,facing,"PackAPunch");
@@ -504,15 +507,15 @@ public sealed partial class NightWatch
                 Mod.Barrel=>RangeScale>1 && PelletDamage(Current,FireShot(),20,false)>Blast(FireShot(),20,false),
                 Mod.Stock=>AimedSpeed>Current.AimMove,
                 Mod.Quickdraw=>AimTime<.15f,
-                Mod.Drum=>Capacity>Current.PackedSize && Ammo==18 && Reserve==72,
+                Mod.Drum=>Capacity>Current.PackedSize && Ammo==12 && Reserve==48,
                 _=>false
             };
             shot(spot,facing,"Mod"+mod);
             if(i<Attachments.Length){Points+=RepackCost;repack &= BuyPack();}
         }
-        repack &= Capacity==26;
+        repack &= Capacity==17;
         Equip(Catalogue[1]);
-        repack &= Fitted==Mod.None && Swap() && Fitted==Mod.Drum && Capacity==26;
+        repack &= Fitted==Mod.None && Swap() && Fitted==Mod.Drum && Capacity==17;
         Debug.Log($"Pack-a-Punch locked={locked} dark={dark} found={found} packed={pack} {name} splash={FireShot().Splash} re-pack={repack} punch={punch}");
         // Double Tap II doubles bullets and speeds the cadence, but never the
         // explosive round the packed pistol fires.
@@ -540,7 +543,7 @@ public sealed partial class NightWatch
         // A packed shotgun keeps its four pellets and its missing headshot bonus.
         Equip(Catalogue[2]);
         Packed=true;
-        bool pellets=Blast(FireShot(),1,false)==975*4 && Blast(FireShot(),1,true)==975*4;
+        bool pellets=Blast(FireShot(),1,false)==600*4 && Blast(FireShot(),1,true)==600*4;
         Reset();
         // A reload lasts the current gun's own time; Speed Cola halves it, and the HUD
         // bar reads the same ReloadDuration.

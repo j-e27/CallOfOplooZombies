@@ -26,7 +26,7 @@ public sealed partial class WatchView
         int planted=0;
         for(int frame=0;frame<64;frame++)
         {
-            resident.travel=frame*(2*Mathf.PI/64)/(4.65f+.17f*(resident.slot%3));
+            resident.travel=frame*(2*Mathf.PI/64)/resident.StepRate(20);
             model.Pose(resident,20,5);
             foreach(var boot in boots)
             {

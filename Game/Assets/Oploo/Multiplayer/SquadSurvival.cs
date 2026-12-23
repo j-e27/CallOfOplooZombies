@@ -16,7 +16,7 @@ public sealed partial class NightWatch
     {
         Down=true;Downs++;Bleed=RescueWindow;
         savedBeforeDown=HeldGun;
-        HeldGun=(Catalogue[0],false,Mod.None,12,24);
+        HeldGun=(Catalogue[0],false,Mod.None,Catalogue[0].Size,24);
         if(Cooking){Cooking=false;frag.velocity=Vector3.zero;}
         MeleeTime=Reload=Cooldown=0;
         ChangeWeapon();
@@ -50,7 +50,8 @@ public sealed partial class NightWatch
             ChangeWeapon();
         }
     }
-    internal NightWatch Partner()=>new NightWatch(paths);
+    // Every survivor opens with the host's starting points.
+    internal NightWatch Partner()=>new NightWatch(paths){Points=Points};
     internal void Team(List<OplooParty.Member> members)
     {
         squad=members;
@@ -117,6 +118,8 @@ public sealed partial class NightWatch
             if(p.revive<1) continue;
             p.revive=0;helper.revives++;
             s.HeldGun=s.savedBeforeDown;
+            // BO2: a down costs every perk, also when a teammate gets you up.
+            s.LosePerks();s.Revives=0;
             s.Bleed=s.Reload=s.Cooldown=0;
             s.ChangeWeapon();
             if(s.Ammo==0 && s.Reserve>0) s.BeginReload();
@@ -238,7 +241,7 @@ public sealed partial class NightWatch
         bool shot=(keys&1)!=0;
         if(!s.Out) s.ReloadTick(dt,(keys&2)!=0,shot);
         if((keys&512)!=0) s.Knife(dir);
-        if(!s.Out) s.Trigger(pos+Vector3.up*s.EyeHeight,dir,shot,(keys&16)!=0);
+        if(!s.Out) GuestTrigger(s,member.view,pos+Vector3.up*s.EyeHeight,dir,shot,(keys&16)!=0);
         active.Clear();active.AddRange(s.active);
         fallen.AddRange(s.fallen);
         if(s.pickups.Count>0){pickups.AddRange(s.pickups);s.pickups.Clear();}
@@ -317,10 +320,12 @@ public sealed partial class NightWatch
         // Only the host rolls the schedule. Every frame repeats it, so a lost frame or a
         // rejoining guest catches up. Kept in the tail so protocol 44 can still read it.
         w.WriteValueSafe((ushort)NextHoundRound);
+        w.WriteValueSafe(clock);
     }
     readonly List<Walker> incoming=new(ActiveCap);
+    readonly List<Sample> latest=new(ActiveCap);
     internal float sharedCone;
-    internal void ReceiveFrame(FastBufferReader r,OplooParty party)
+    internal void ReceiveFrame(FastBufferReader r,OplooParty party,double local)
     {
         r.ReadValueSafe(out int wave);Round=wave;r.ReadValueSafe(out byte phase);State=(Phase)phase;
         r.ReadValueSafe(out float time);Timer=time;r.ReadValueSafe(out pending);
@@ -371,7 +376,7 @@ public sealed partial class NightWatch
                 if(p==party.Local){Out=spectator;Bleed=p.bleed;Health=hp;Down=p.down;Points=score;Cleared=kills;Shots=shots;}
             }
         }
-        incoming.Clear();
+        incoming.Clear();latest.Clear();
         r.ReadValueSafe(out byte n);
         for(int i=0;i<n;i++)
         {
@@ -379,12 +384,14 @@ public sealed partial class NightWatch
             Walker e=null;
             foreach(var old in active) if(old.slot==id){e=old;break;}
             e??=new Walker{slot=id,hp=1};
-            incoming.Add(e);e.position=Get(r);r.ReadValueSafe(out short heading);
-            e.heading=new Vector3(Mathf.Sin(heading*.0001f),0,Mathf.Cos(heading*.0001f));
-            r.ReadValueSafe(out byte flags);e.runner=(flags&1)!=0;e.crawler=(flags&2)!=0;e.hound=(flags&32)!=0;e.attack=(Attack)((flags>>2)&7);
-            r.ReadValueSafe(out byte swing);e.swing=swing*.01f;r.ReadValueSafe(out byte age);e.age=age*.01f;
-            r.ReadValueSafe(out short lift);e.gateLift=lift*.01f;r.ReadValueSafe(out byte vault);e.vault=vault*.01f;
-            r.ReadValueSafe(out e.travel);r.ReadValueSafe(out byte gait);e.gait=gait*.01f;
+            incoming.Add(e);
+            var s=new Sample{position=Get(r)};
+            r.ReadValueSafe(out short heading);s.heading=heading*.0001f;
+            r.ReadValueSafe(out byte flags);s.runner=(flags&1)!=0;s.crawler=(flags&2)!=0;s.hound=(flags&32)!=0;s.attack=(Attack)((flags>>2)&7);
+            r.ReadValueSafe(out byte swing);s.swing=swing*.01f;r.ReadValueSafe(out byte age);s.age=age*.01f;
+            r.ReadValueSafe(out short lift);s.gateLift=lift*.01f;r.ReadValueSafe(out byte vault);s.vault=vault*.01f;
+            r.ReadValueSafe(out s.travel);r.ReadValueSafe(out byte gait);s.gait=gait*.01f;
+            latest.Add(s);
         }
         foreach(var old in active) if(!incoming.Contains(old)){old.hp=0;fallen.Add(old);}
         active.Clear();active.AddRange(incoming);
@@ -400,6 +407,19 @@ public sealed partial class NightWatch
             }
         }
         if(r.Position<r.Length){r.ReadValueSafe(out ushort hounds);NextHoundRound=hounds;}
+        // Without the host clock, arrival time still gives a usable timeline.
+        double sent=local;
+        if(r.Position<r.Length) r.ReadValueSafe(out sent);
+        guestClock.Receive(sent,local);
+        for(int i=0;i<incoming.Count;i++)
+        {
+            var e=incoming[i];
+            var s=latest[i];
+            s.time=sent;
+            bool arrived=e.track==null;
+            (e.track??=new Track()).Add(s);
+            if(arrived) e.track.Show(e,sent,0);
+        }
     }
     internal void AgeBodies(float dt)
     {
