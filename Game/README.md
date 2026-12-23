@@ -49,6 +49,8 @@ foreach ($test in 'Test','SurvivalTest') {
 python tools/audit_cadence.py
 ```
 
+Test runs are muted. The game still plays every sound, but at zero volume. Only `-oplooSurvivalTest -oplooAudioPass` stays audible, because it records and measures the mix.
+
 | Check | What to verify |
 | --- | --- |
 | `-oplooTest` | `OPLOO smoke passed=True` covers movement, doors, map zones, mill stairs and lighting. Open [the preview](../Oploo-preview.html) locally to inspect landmarks. |

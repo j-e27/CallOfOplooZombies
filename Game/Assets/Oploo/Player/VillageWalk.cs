@@ -38,6 +38,8 @@ public partial class VillageWalk : MonoBehaviour
         ApplyWindowTitle();
         QualitySettings.vSyncCount = 0;
         Application.targetFrameRate = 144;
+        // Batch runs skip the player's options, so silence them here.
+        if(OplooSave.Silent) AudioListener.volume=0;
         LoadOptions();
         if(System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-oplooHorde")>=0)
         {
