@@ -310,6 +310,9 @@ public sealed partial class NightWatch
             w.WriteValueSafe((ushort)note.Award);
             w.WriteValueSafe((byte)Mathf.CeilToInt(note.Time*100));
         }
+        // Only the host rolls the schedule. Every frame repeats it, so a lost frame or a
+        // rejoining guest catches up. Kept in the tail so protocol 44 can still read it.
+        w.WriteValueSafe((ushort)NextHoundRound);
     }
     readonly List<Walker> incoming=new(ActiveCap);
     internal float sharedCone;
@@ -392,6 +395,7 @@ public sealed partial class NightWatch
                 awards.Add(new AwardNote(amount,"",remaining*.01f));
             }
         }
+        if(r.Position<r.Length){r.ReadValueSafe(out ushort hounds);NextHoundRound=hounds;}
     }
     internal void AgeBodies(float dt)
     {
