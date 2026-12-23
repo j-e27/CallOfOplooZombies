@@ -16,7 +16,7 @@ public sealed partial class NightWatch
     {
         Down=true;Downs++;Bleed=RescueWindow;
         savedBeforeDown=HeldGun;
-        HeldGun=(Catalogue[0],false,Mod.None,12,24);
+        HeldGun=(Catalogue[0],false,Mod.None,Catalogue[0].Size,24);
         if(Cooking){Cooking=false;frag.velocity=Vector3.zero;}
         MeleeTime=Reload=Cooldown=0;
         ChangeWeapon();
@@ -50,7 +50,8 @@ public sealed partial class NightWatch
             ChangeWeapon();
         }
     }
-    internal NightWatch Partner()=>new NightWatch(paths);
+    // Every survivor opens with the host's starting points.
+    internal NightWatch Partner()=>new NightWatch(paths){Points=Points};
     internal void Team(List<OplooParty.Member> members)
     {
         squad=members;
@@ -117,6 +118,8 @@ public sealed partial class NightWatch
             if(p.revive<1) continue;
             p.revive=0;helper.revives++;
             s.HeldGun=s.savedBeforeDown;
+            // BO2: a down costs every perk, also when a teammate gets you up.
+            s.LosePerks();s.Revives=0;
             s.Bleed=s.Reload=s.Cooldown=0;
             s.ChangeWeapon();
             if(s.Ammo==0 && s.Reserve>0) s.BeginReload();

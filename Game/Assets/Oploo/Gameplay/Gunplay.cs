@@ -8,6 +8,8 @@ public sealed partial class NightWatch
     static readonly float[] Empty={1.65f,2.35f,.55f,2.7f,5.5f,1.75f,3.2f,2.5f,2.6f,2.4f,3.4f,3.6f,2.24f};
     static readonly float[] Ads={.15f,.18f,.22f,.25f,.35f,.15f,.2f,.18f,.25f,.23f,.28f,.4f,.17f};
     static readonly float[] Rise={1.6f,.68f,3.5f,1.12f,1.05f,1.4f,4.1f,.84f,1.02f,.86f,2.6f,4.9f,.76f};
+    // BO2 Mustang & Sally: up to 1,200 at the centre of the blast on a 1,000 direct hit.
+    const float SplashShare=1.2f;
     int GunIndex=>System.Array.IndexOf(Catalogue,Current);
     bool Tube=>Current==Catalogue[2];
     public bool Automatic=>Current.Repeat || Current==Catalogue[9] && Packed;
@@ -357,6 +359,6 @@ public sealed partial class NightWatch
             LegWound(e);
         }
         if(shot.Explosive && Traces[0].explosive)
-            Detonate(Traces[0].end+(Traces[0].wall!=null?Traces[0].normal:-aim)*.04f,shot.Splash,Mathf.RoundToInt(shot.Close*.6f),true);
+            Detonate(Traces[0].end+(Traces[0].wall!=null?Traces[0].normal:-aim)*.04f,shot.Splash,Mathf.RoundToInt(shot.Close*SplashShare),true);
     }
 }
