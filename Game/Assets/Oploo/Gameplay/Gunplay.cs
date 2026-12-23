@@ -258,13 +258,13 @@ public sealed partial class NightWatch
         }
         return Mathf.Min(Cap(a-origin),Cap(b-origin));
     }
-    static bool Intersect(Walker e,Vector3 eye,Vector3 dir,ref float nearest,out ZoneHit zone)
+    static bool Intersect(in Body e,Vector3 eye,Vector3 dir,ref float nearest,out ZoneHit zone)
     {
         zone=ZoneHit.Torso;
-        var start=eye-e.PoseOrigin;
+        var start=eye-e.origin;
         if(Vector3.Cross(start,dir).sqrMagnitude>6.25f) return false;
         float limit=nearest;
-        if(e.pose!=null && e.poseCrawl==e.crawler)
+        if(e.pose!=null)
         {
             foreach(var s in e.pose)
             {
@@ -276,7 +276,7 @@ public sealed partial class NightWatch
         {
             // A hound is a low body capsule, a forward skull and four legs: headshots aim
             // at the running head, and the flat body is a wider torso target.
-            var f=e.Flat;
+            var f=e.flat;
             float torso=Entry(start,dir,Vector3.up*.42f-f*.30f,Vector3.up*.50f+f*.30f,.20f);
             if(torso<nearest){nearest=torso;zone=ZoneHit.Torso;}
             float skull=Entry(start,dir,Vector3.up*.60f+f*.44f,Vector3.up*.64f+f*.50f,.14f);
@@ -332,7 +332,7 @@ public sealed partial class NightWatch
             foreach(var e in active)
             {
                 float t=stop;
-                if(e.age<.5f || !Intersect(e,eye,dir,ref t,out var zone)) continue;
+                if(e.age<.5f || !Intersect(Seen(e),eye,dir,ref t,out var zone)) continue;
                 contacts.Add(new Contact{walker=e,distance=t,zone=zone});
             }
             contacts.Sort((a,b)=>a.distance.CompareTo(b.distance));
@@ -363,6 +363,8 @@ public sealed partial class NightWatch
             e.legDamage+=sum.legs;
             if(sum.arms>0) e.weakArm=true;
             ResolveHit(e,sum.head,false,(sum.point-eye).magnitude,sum.total);
+            // A guest hit the walker where it was. Bleed where it is now.
+            if(sight!=null) sum.point+=e.PoseOrigin-Seen(e).origin;
             e.MarkHit(sum.point,sum.head,e.hp<=0);
             FleshHit?.Invoke(sum.point,sum.head,e.hp<=0,false);
             LegWound(e);

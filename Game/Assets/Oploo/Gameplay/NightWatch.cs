@@ -16,6 +16,7 @@ public sealed partial class NightWatch
         internal Attack attack;
         internal Segment[] pose;
         internal bool poseCrawl;
+        internal Track track;
         public int entry=-1;
         public float entryTime,rise;
         public Vector3 position,heading;
@@ -216,6 +217,7 @@ public sealed partial class NightWatch
     {
         squad=null;Down=Out=false;Bleed=0;Downs=0;
         ResetGunplay();
+        ResetTiming();
         pursuitVelocity=Vector3.zero;
         GrabTime=0;
         ResetDefences();
