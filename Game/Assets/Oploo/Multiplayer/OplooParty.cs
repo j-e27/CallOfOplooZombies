@@ -113,7 +113,7 @@ internal sealed class OplooParty
         attemptedOnline=online;
         string viaId=joinById;joinById="";
         host=create;
-        bool retry=!create && entry==previousRoom && wasOnline==online && Time.realtimeSinceStartup<retryUntil;
+        bool retry=!create && (entry==previousRoom || online && entry==previousSession) && wasOnline==online && Time.realtimeSinceStartup<retryUntil;
         if(!retry){ticket=Guid.NewGuid().ToString("N");retryUntil=0;}
         if(create){matchId=Guid.NewGuid().ToString("N");previousRoom="";}
         status=create?"Creating room...":"Joining room...";
@@ -154,10 +154,12 @@ internal sealed class OplooParty
             {
                 net.NetworkConfig.ConnectionData=Encoding.ASCII.GetBytes(pin);
                 if(host) net.ConnectionApprovalCallback=(request,response)=>{
-                    response.Approved=(!playing || reserved.Count>0) && net.ConnectedClientsIds.Count<8 && Encoding.ASCII.GetString(request.Payload)==pin;
+                    // During a match the ticket decides who gets in. A returning guest's dead connection
+                    // may still count here, so leave room for it until the transport times out.
+                    response.Approved=net.ConnectedClientsIds.Count<(playing?16:8) && Encoding.ASCII.GetString(request.Payload)==pin;
                     response.CreatePlayerObject=false;
                     response.Pending=false;
-                    if(!response.Approved) response.Reason="Code incorrect, match started or room full.";
+                    if(!response.Approved) response.Reason="Code incorrect or room full.";
                 };
                 transport.SetConnectionData(create?"127.0.0.1":address,Port,"0.0.0.0");
                 if(!(create?net.StartHost():net.StartClient())) throw new InvalidOperationException("Network unavailable");
@@ -174,10 +176,13 @@ internal sealed class OplooParty
                                 ["round"]=new SessionProperty(round.ToString())}}.WithRelayNetwork());
                     publishedRound=round;
                 }
-                else if(viaId!="") session=await MultiplayerService.Instance.JoinSessionByIdAsync(viaId);
                 else
                 {
-                    try {session=await MultiplayerService.Instance.JoinSessionByCodeAsync(entry.Trim().ToUpperInvariant());}
+                    try
+                    {
+                        session=viaId!=""?await MultiplayerService.Instance.JoinSessionByIdAsync(viaId):
+                            await MultiplayerService.Instance.JoinSessionByCodeAsync(entry.Trim().ToUpperInvariant());
+                    }
                     catch(SessionException) when(retry && !string.IsNullOrEmpty(previousSession))
                     {
                         session=await MultiplayerService.Instance.ReconnectToSessionAsync(previousSession);
@@ -187,7 +192,9 @@ internal sealed class OplooParty
             }
             net.CustomMessagingManager.RegisterNamedMessageHandler(Channel,Receive);
             net.OnClientDisconnectCallback+=Disconnected;
-            if(!host){previousRoom=entry;wasOnline=online;previousSession=session?.Id;}
+            // A room picked from the browser arrives as a session id. Keep its code, which
+            // still works after this player has left the session.
+            if(!host){previousRoom=online?session.Code:entry;wasOnline=online;previousSession=session?.Id;}
             live=true;announced=false;
             deadline=Time.realtimeSinceStartup+15;
             if(host) people.Add(new Member{id=0,name=nickname,ready=true});
@@ -293,9 +300,13 @@ internal sealed class OplooParty
     {
         if(host && OplooSave.Scripted) net.DisconnectClient(people.Find(m=>m.slot==1).id);
     }
+    // Scripted check: the host misses one drop, as it does until the transport times out.
+    internal bool missNextDrop;
+    internal int takeovers;
     void Disconnected(ulong id)
     {
         if(!live) return;
+        if(missNextDrop && host && OplooSave.Scripted){missNextDrop=false;return;}
         if(!host)
         {
             if(id==net.LocalClientId || !net.IsConnectedClient)
@@ -464,6 +475,16 @@ internal sealed class OplooParty
                 if(playing)
                 {
                     ExpireSeats();
+                    // A guest can return before the transport notices the old connection is dead.
+                    // The private ticket proves it is the same player, so free the seat now.
+                    var stale=people.Find(m=>m.id!=0 && m.ticket==key);
+                    if(stale!=null && !people[0].survivor.Finished)
+                    {
+                        takeovers++;missNextDrop=false;
+                        ulong old=stale.id;
+                        Disconnected(old);
+                        if(net.ConnectedClients.ContainsKey(old)) net.DisconnectClient(old);
+                    }
                     var seat=reserved.Find(m=>m.ticket==key);
                     if(seat==null || people[0].survivor.Finished){net.DisconnectClient(sender,"No reserved seat for this player.");return;}
                     reserved.Remove(seat);

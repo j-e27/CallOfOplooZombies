@@ -293,7 +293,12 @@ public partial class VillageWalk
         if(squadMenu){SquadMenu(w,h);overlay.End();return;}
         if(party.playing && (testScores || Keyboard.current?.tabKey.isPressed==true || watch.Finished || watch.Out))
         {
-            if(watch.Out && !watch.Finished && Keyboard.current?.tabKey.isPressed!=true) SquadHud(w,h);
+            if(watch.Out && !watch.Finished && Keyboard.current?.tabKey.isPressed!=true)
+            {
+                SquadHud(w,h);
+                // Lift the chat above the spectator panel.
+                ChatHud(w,h-160);
+            }
             else Scoreboard(w,h);
             overlay.End();
             return;
