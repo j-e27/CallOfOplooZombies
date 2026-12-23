@@ -134,10 +134,10 @@ These files are original work rendered by scripts in this repository. They conta
 - **Music and jingles** (`mus_*.ogg`): composed and synthesised by `tools/make_music.py`. No samples and no quoted melodies.
 - **Weapon shots** (`gun_op12` to `gun_msmc`): layered by `tools/make_sfx.py` from the CC0 class recordings above plus synthesised punch and tail. Sources: `gun_pistol_1` (op12), `gun_pistol_2` (wolf), `gun_pistol_3` (k12), `gun_smg_3` (spark, duin, msmc), `gun_shotgun_1` (cinder), `gun_shotgun_2` (donder), `gun_rifle_1` (vespers), `gun_rifle_2` (brak, peel), `gun_lmg_1` (eclipse), `gun_sniper_1` (reiger).
 - **Effects using a CC0 recording above**: `explosion` and `nuke` (`gun_shotgun_1`), `knife_hit` (`hit_flesh_1` to `3`), `land` (`step_gravel_3`, `4`), `reload_shell` (`reload_magin_1`), `hound_growl` (`zombie_voice_4`, `6`, `zombie_attack_3`), `hound_bite` (`amb_dog_1` to `3`, `zombie_attack_3`), `zombie_death` (`zombie_voice_1` to `3`, `zombie_hurt_2`), `zombie_sprint` (`zombie_attack_1`, `3`, `zombie_voice_6`).
-- **Effects using a recording from OpenGameArt**: listed below. The trimmed mono recordings are in `tools/audio_sources`, which is not part of the game build.
-- **Everything else from `tools/make_sfx.py`** is synthesised: grenade and knife handling, electricity, shop sounds, hound howls and yelps, dirt impacts and menu sounds.
+- **Effects using a recording from OpenGameArt or Freesound**: listed below. The trimmed mono recordings are in `tools/audio_sources`, which is not part of the game build.
+- **Everything else from `tools/make_sfx.py`** is synthesised: grenade and knife handling, electricity, shop sounds, dirt impacts and menu sounds.
 
-Each OpenGameArt page below listed CC0 as its only licence when the files were downloaded on 2026-12-23.
+Each page below listed CC0 as its only licence when the files were downloaded on 2026-12-23.
 
 | Source | Author | Files in `tools/audio_sources` | Used in |
 |---|---|---|---|
@@ -152,3 +152,5 @@ Each OpenGameArt page below listed CC0 as its only licence when the files were d
 | [Fire Crackling](https://opengameart.org/content/fire-crackling) | AntumDeluge | `fire` | `fire_loop` |
 | [Dog growl](https://opengameart.org/content/dog-growl) | bonebrah | `dog_growl` | `hound_growl` |
 | [Chunky Explosion](https://opengameart.org/content/chunky-explosion) | Joth | `explosion` | `explosion`, `nuke` |
+| [Cooper Creek solitary wolf howl](https://freesound.org/s/500646/) | betchkal | `howl_*` | `hound_howl` |
+| [bsperan and pete668, Jake the puppy (cut)](https://freesound.org/s/110817/), from [Jake the puppy](https://freesound.org/s/31243/) | bsperan, pete668 | `yelp_*` | `hound_yelp` |
