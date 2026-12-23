@@ -11,6 +11,8 @@ public sealed partial class NightWatch
     // BO2 prices: doors and debris 750 to 3000, Quick Revive 500 solo.
     public const int ChurchCost=1500,ShortcutCost=750,ShrineCost=500,ReviveCharges=3;
     public int RevivePurchases {get;private set;}
+    // Solo sells three rescues a run. In a squad it is a normal perk: lost on a down, bought again.
+    public bool ReviveSoldOut=>!InSquad && RevivePurchases>=ReviveCharges;
     public int Revives {get;private set;}
     public bool Ward=>Revives>0;
     public bool UnlimitedMoney;
@@ -147,7 +149,8 @@ public sealed partial class NightWatch
                 cost=ShortcutCost;
                 break;
             case Site.Shrine:
-                if(Ward || RevivePurchases>=(InSquad?1:ReviveCharges)) return false;
+                if(Ward || ReviveSoldOut) return false;
+                if(PerksFull) return Notify(FullPrompt("Quick Revive"));
                 cost=ShrineCost;
                 break;
             case Site.Mill:
@@ -159,6 +162,7 @@ public sealed partial class NightWatch
                 return Notify("Power restored   /   Pack-a-Punch online",true);
             case Site.Cabinet:
                 if(MaxHealth>PlayerHealth) return false;
+                if(PerksFull) return Notify(FullPrompt("Juggernog"));
                 cost=CabinetCost;
                 break;
             default:return false;

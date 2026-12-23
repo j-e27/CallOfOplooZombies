@@ -197,24 +197,31 @@ public sealed partial class NightWatch
     float spawnTime;
     public static readonly Vector3[] Entries={
         new(5,.08f,-18.8f), new(39.6f,.08f,-31),
-        new(43.6f,.08f,-17), new(12,.08f,-16.2f)
+        new(41,.08f,-17), new(12,.08f,-16.2f)
     };
 
     static readonly Vector3[] StreetEntries={new(3,.08f,-33),new(32,.08f,-35),new(-2,.08f,-16),new(5,.08f,-26)};
     static readonly Vector3[] MillEntries={new(1,.08f,-43),new(-28,.08f,-56),new(-40,.08f,-65),
-        new(-49.8f,.08f,-59),new(-43,.08f,-52),new(-14,.08f,-64),new(-37,.08f,-52),new(-36,.08f,-65.5f)};
+        new(-49.8f,.08f,-59),new(-43,.08f,-52),new(-14,.08f,-64),new(-36.5f,.08f,-55.5f),new(-36,.08f,-65.5f)};
 
-    static readonly Vector3[] ChurchEntries={new(14,.08f,29),new(10,.08f,43),new(31,.08f,29),
-        new(49,.08f,29),new(61,.08f,38),new(66,.08f,44),new(59,.08f,51),new(70,.08f,50)};
+    // The church blocks the way between its lawn and the graveyard, so each side has its own
+    // entries. One shared list left walkers up to 100 m from the player.
+    static readonly Vector3[] LawnEntries={new(14,.08f,29),new(4.5f,.08f,34),new(3,.08f,45),
+        new(8,.08f,55),new(17,.08f,58.5f),new(25,.08f,59),new(45,.08f,58.5f)};
+    static readonly Vector3[] GraveEntries={new(49,.08f,29),new(57,.08f,33),new(62.5f,.08f,33),
+        new(71.5f,.08f,37),new(72,.08f,46),new(59,.08f,51),new(70,.08f,50),new(58,.08f,61)};
+    static bool GraveSide(Vector3 p)=>p.x>51 || p.x>40 && p.z<32;
     static readonly Vector3[] RoadEntries={new(1,.08f,-9),new(3,.08f,7),new(4,.08f,20),new(5,.08f,28)};
     public NightWatch(HousePaths paths)
     {
         this.paths=paths;
         Reset();
     }
-    // A custom match that opens on a later round starts with shopping money and a
-    // pre-round buying window (no walkers) instead of dropping the player straight in.
-    public static int StartingPoints(int round)=>round<=1?0:500*(round-1);
+    // BO2 opens every run with 500 points. A custom match that opens on a later round adds
+    // shopping money and a pre-round buying window (no walkers) instead of dropping the
+    // player straight in.
+    public const int OpeningPoints=500;
+    public static int StartingPoints(int round)=>OpeningPoints+500*Mathf.Max(0,round-1);
     public static float StartingBuyTime(int round)=>round<=1?0:Mathf.Ceil((BetweenRounds+2f*(round-1))/5f)*5f;
     public void Reset(int firstRound=1,bool preRound=false)
     {
@@ -446,17 +453,17 @@ public sealed partial class NightWatch
     internal bool VerifyTally(Vector3 player)
     {
         player.y=.08f;
-        // Headshot kill with the starter pistol.
+        // Headshot kill with the starter pistol: three rounds on a Round 1 walker.
         Reset();
         spawnTime=2;
         active.Add(new Walker{position=player+Vector3.forward,hp=ZombieHealth(1),age=1});
-        Tick(.22f,player,Vector3.forward,true);
+        for(int i=0;i<3;i++) Tick(.22f,player,Vector3.forward,true);
         bool ok=Headshots==1 && Cleared==1 && runWeaponKills.TryGetValue(Current,out int heads) && heads==1;
         // Body shots are not headshots.
         Reset();
         spawnTime=2;
         active.Add(new Walker{position=player+Vector3.forward,hp=ZombieHealth(1),age=1});
-        for(int i=0;i<2;i++) Tick(.22f,player,new Vector3(0,-.45f,1).normalized,true);
+        for(int i=0;i<8;i++) Tick(.22f,player,new Vector3(0,-.45f,1).normalized,true);
         ok &= Headshots==0 && Cleared==1 && runWeaponKills.TryGetValue(Current,out int body) && body==1;
         // Melee counts as a kill but not toward a weapon.
         Reset();
@@ -568,8 +575,8 @@ public sealed partial class NightWatch
     internal bool VerifyBonuses(Vector3 player)
     {
         player.y=.08f;
-        // Round 1 walkers carry 150 health, so the OP-12 needs two body shots, one
-        // headshot, and the knife is worth exactly one walker.
+        // Round 1 walkers carry 150 health, so the OP-12 needs eight body shots, three
+        // headshots, and the knife is worth exactly one walker. Each hit before the kill adds 10.
         bool Check(bool melee,bool head,bool doubled,int expected,int hits,float distance=1)
         {
             Reset();
@@ -580,8 +587,8 @@ public sealed partial class NightWatch
             for(int i=0;i<hits;i++) Tick(.22f,player,aim,true,false,melee);
             return Points==expected && Cleared==(expected>0?1:0) && Ammo==Capacity-(melee?0:hits);
         }
-        bool ok=Check(false,false,false,70,2) && Check(false,true,false,100,1) && Check(true,false,false,130,1)
-            && Check(false,false,true,140,2) && Check(true,false,true,260,1) && Check(false,true,true,200,1)
+        bool ok=Check(false,false,false,130,8) && Check(false,true,false,120,3) && Check(true,false,false,130,1)
+            && Check(false,false,true,260,8) && Check(true,false,true,260,1) && Check(false,true,true,240,3)
             && Check(true,false,false,0,1,3);
         Reset();
         Debug.Log($"Melee, headshot and bonus payouts={ok}");
@@ -665,7 +672,7 @@ public sealed partial class NightWatch
             }
             int entrances=Mathf.Min(4,(Round<3?2:Round<4?3:4)+(Players-1)/3);
             var entries=Entries;
-            if(ChurchOpen && player.z> -12.6f) entries=player.z>26?ChurchEntries:RoadEntries;
+            if(ChurchOpen && player.z> -12.6f) entries=player.z<=26?RoadEntries:GraveSide(player)?GraveEntries:LawnEntries;
             else if(MillOpen && player.z< -37.4f) entries=MillEntries;
             else if(StreetOpen && (player.x<8.6f || player.z< -28)) entries=StreetEntries;
             if(entries!=Entries) entrances=entries.Length;

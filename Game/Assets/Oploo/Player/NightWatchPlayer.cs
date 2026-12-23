@@ -80,7 +80,8 @@ public partial class VillageWalk
             watch.FleshHit=watchView.BloodAt;
             watch.Players=party.playing?party.people.Count:1;
             watch.UnlimitedMoney=unlimitedMoney && !party.playing;
-            watch.Reset(startingRound,preRound);
+            // Round one has no buying window, but it opens with the starting points too.
+            watch.Reset(startingRound,preRound || startingRound<=1);
             stamina=1;
             exhausted=false;
             watch.RefreshRoutes();
@@ -620,10 +621,11 @@ public partial class VillageWalk
         for(int i=0;i<5;i++) supply.Tick(TickTime,start,Vector3.up,false);
         supply.Tick(TickTime,start,Vector3.up,true);
         for(int i=0;i<90;i++) supply.Tick(TickTime,start,Vector3.up,false,i==0);
-        bool r1=supply.Ammo==12 && supply.Reserve==47;
+        int pistolMag=NightWatch.Catalogue[0].Size,pistolPool=NightWatch.Gear.ReserveCount(NightWatch.Catalogue[0],false,pistolMag);
+        bool r1=supply.Ammo==pistolMag && supply.Reserve==pistolPool-1;
         // Keep the test player outside contact range of the spawns.
         var remote=start+Vector3.right*100;
-        for(int i=0;i<1600 && (supply.Ammo>0 || supply.Reserve>0 || supply.Reload>0);i++) supply.Tick(TickTime,remote,Vector3.up,supply.Reload<=0);
+        for(int i=0;i<3200 && (supply.Ammo>0 || supply.Reserve>0 || supply.Reload>0);i++) supply.Tick(TickTime,remote,Vector3.up,supply.Reload<=0);
         bool r2=supply.Ammo==0 && supply.Reserve==0 && supply.Reload<=0;
         // BO2: no free resupply. An empty gun with an empty reserve stays empty (no
         // auto-reload, no refill, no shot) while the trigger is held.
@@ -648,7 +650,7 @@ public partial class VillageWalk
             cleared.Tick(TickTime,start,cleared.Compensate(aim),aim!=Vector3.zero,false,false,true);
         }
         int left=cleared.Ammo+cleared.Reserve;
-        bool r4=cleared.State==NightWatch.Phase.Break && cleared.Cleared==NightWatch.SquadTotal(1,1) && left<12+NightWatch.Gear.ReserveCount(NightWatch.Catalogue[0],false,12);
+        bool r4=cleared.State==NightWatch.Phase.Break && cleared.Cleared==NightWatch.SquadTotal(1,1) && left<pistolMag+pistolPool;
         for(int i=0;i<120;i++) cleared.Tick(TickTime,start,Vector3.up,false);
         bool r5=cleared.Ammo+cleared.Reserve==left;
         bool ammoOk=r1 && r2 && r3 && r4 && r5;

@@ -29,6 +29,7 @@ public sealed partial class NightWatch
     bool BuyTombstone()
     {
         if(!ChurchOpen || Tombstone || RecoveryTime>0) return false;
+        if(PerksFull) return Notify(FullPrompt("Tombstone Soda"));
         if(Points<TombPrice) return Notify($"Need {TombPrice-Points} more points");
         Points-=TombPrice;
         Tombstone=true;

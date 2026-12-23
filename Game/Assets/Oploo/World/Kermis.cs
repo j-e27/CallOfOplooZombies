@@ -360,7 +360,8 @@ public sealed partial class WatchView
                 Part(gold,0,3.17f,0,.41f,.41f,.41f,45);
             }
         }
-        root=Group(district,"Trampoline",new(-40.7f,0,-51));
+        // Set back so the path around the mill stays wide enough to run with a horde behind.
+        root=Group(district,"Trampoline",new(-41,0,-49.4f));
         Block(0,.66f,0,2.95f,1.32f,2.95f);
         Part(blue,0,.73f,0,3.18f,.18f,3.18f,0,true);
         Part(ink,0,.82f,0,2.75f,.07f,2.75f,0,true);
