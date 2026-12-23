@@ -71,7 +71,7 @@ Compare `DrainPump.png` and `DrainIsolated.png` for the running and isolated cro
 
 Start the player with `-batchmode -oplooSquadTest 0 2 -oplooSquadCapture` and its own `-logFile`. When the host log prints **Host invite**, start a second instance with `-batchmode -oplooSquadTest 1 2 ROOM_CODE -oplooSquadCapture` and a different log file. Replace `ROOM_CODE` with the full invitation. Keep the code private.
 
-Both logs should report `Squad test` with `passed=True`. Check the guest log for `restored=True` after rejoining. This exercises LAN play on the local network. The online service needs a separate test.
+Both logs should report `Squad test` with `passed=True`. Each run takes about a minute. The guest reconnects twice, once in round one and once during the first hound round, so its log should have two `Rejoined` lines with `restored=True`. In both logs, `Hound sync` should report `passed=True`. That line covers the warning and the pack for two hound rounds; the second warning depends on the schedule sent by the host. This exercises LAN play on the local network. The online service needs a separate test.
 
 ## Package for distribution
 

@@ -310,6 +310,9 @@ public sealed partial class NightWatch
             w.WriteValueSafe((ushort)note.Award);
             w.WriteValueSafe((byte)Mathf.CeilToInt(note.Time*100));
         }
+        // Only the host rolls the schedule. Every frame repeats it, so a lost frame or a
+        // rejoining guest catches up. Kept in the tail so protocol 44 can still read it.
+        w.WriteValueSafe((ushort)NextHoundRound);
         w.WriteValueSafe(clock);
     }
     readonly List<Walker> incoming=new(ActiveCap);
@@ -396,6 +399,7 @@ public sealed partial class NightWatch
                 awards.Add(new AwardNote(amount,"",remaining*.01f));
             }
         }
+        if(r.Position<r.Length){r.ReadValueSafe(out ushort hounds);NextHoundRound=hounds;}
         // Without the host clock, arrival time still gives a usable timeline.
         double sent=local;
         if(r.Position<r.Length) r.ReadValueSafe(out sent);
