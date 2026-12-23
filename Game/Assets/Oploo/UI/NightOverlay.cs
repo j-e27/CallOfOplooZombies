@@ -3,18 +3,47 @@ using UnityEngine.UI;
 using System.Collections.Generic;
 using System.Globalization;
 
+// A RawImage that can round its corners. One disc texture is stretched nine ways, so a
+// plate of any size costs one quad batch and keeps its place in the drawing order.
+internal sealed class Plate : RawImage
+{
+    float radius;
+    public float Radius
+    {
+        set { if(radius==value) return; radius=value; SetVerticesDirty(); }
+    }
+    protected override void OnPopulateMesh(VertexHelper vh)
+    {
+        if(radius<=0){base.OnPopulateMesh(vh);return;}
+        vh.Clear();
+        var r=GetPixelAdjustedRect();
+        float c=Mathf.Min(radius,Mathf.Min(r.width,r.height)*.5f);
+        float[] x={r.xMin,r.xMin+c,r.xMax-c,r.xMax},y={r.yMin,r.yMin+c,r.yMax-c,r.yMax},t={0,.5f,.5f,1};
+        for(int j=0;j<4;j++)
+        for(int i=0;i<4;i++) vh.AddVert(new Vector3(x[i],y[j]),color,new Vector2(t[i],t[j]));
+        for(int j=0;j<3;j++)
+        for(int i=0;i<3;i++)
+        {
+            int k=j*4+i;
+            vh.AddTriangle(k,k+4,k+5);
+            vh.AddTriangle(k+5,k+1,k);
+        }
+    }
+}
+
 // Fixed design coordinates. Cards and labels are recycled as menu states change.
 internal sealed class NightOverlay
 {
     readonly RectTransform root,art,words;
     readonly Canvas canvas;
     public void Scale(float scale)=>canvas.scaleFactor=scale;
-    readonly List<RawImage> images=new();
+    readonly List<Plate> images=new();
     readonly List<Text> labels=new();
     internal static Font Body => Resources.Load<Font>("Barlow-SemiBold") ?? Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-    readonly Font font=Body,head=Resources.Load<Font>("BarlowCondensed-Bold");
+    internal static Font Head => Resources.Load<Font>("BarlowCondensed-Bold");
+    readonly Font font=Body,head=Head;
     readonly Texture2D shade,grit,ramp;
-    readonly Texture2D scratch,stain,skull,infinity;
+    readonly Texture2D scratch,stain,infinity,disc,arc;
     readonly Texture2D[] perkIcons;
     int cards,lines;
     const float FeedTime=NightWatch.AwardLife;
@@ -105,25 +134,15 @@ internal sealed class NightOverlay
         scratch.wrapMode=TextureWrapMode.Clamp;
         scratch.Apply(false,true);
         stain=BloodInk();
-        skull=new Texture2D(96,96,TextureFormat.RGBA32,true){wrapMode=TextureWrapMode.Clamp};
-        for(int y=0;y<96;y++)
-        for(int x=0;x<96;x++)
-        {
-            float u=Mathf.Abs(x-47.5f),v=y-53;
-            bool bone=u*u+v*v<40*40 || u<31 && y>24 && y<50 || u<21 && y>5 && y<33;
-            bool socket=(u-17)*(u-17)+(v+5-u*.27f)*(v+5-u*.27f)<119;
-            bool nose=y>24 && y<39 && u<(39-y)*.47f;
-            bool teeth=y<16 && (u<1.6f || Mathf.Abs(u-10)<1.6f);
-            skull.SetPixel(x,y,bone && !socket && !nose && !teeth?Color.white:Color.clear);
-        }
-        skull.Apply(true,true);
+        disc=Disc();
+        arc=ArcInk();
         infinity=InfinityInk();
         perkIcons=new Texture2D[6];
         for(int i=0;i<perkIcons.Length;i++) perkIcons[i]=PerkInk(i);
     }
 
     public void PerkIcon(int kind,float x,float y,float size,Color tint)
-        =>Stamp(perkIcons[kind],x,y,size,size,0,tint);
+        =>Stamp(perkIcons[kind],x-size*.5f,y-size*.5f,size,size,0,tint);
 
     // HUD perk badges: 0 Juggernog, 1 Oploo Oranje, 2 Mule Kick, 3 Double Tap II,
     // 4 Deadshot, 5 Quick Revive.
@@ -333,7 +352,7 @@ internal sealed class NightOverlay
         float thick=ReticleWidth[gun]*Mathf.Lerp(1f,.85f,ads);
         float dot=ReticleDot[gun];
         float heat=Mathf.Clamp01(flash);
-        var line=Color.Lerp(new Color(1,1,1,alpha),new Color(1f,.42f,.22f,alpha),heat);
+        var line=Color.Lerp(Theme.Fade(Theme.Crosshair,alpha),Theme.Fade(Theme.Danger,alpha),heat);
         var ink=new Color(0f,0f,0f,alpha*.58f);
         if(ReticleRing[gun])
         {
@@ -374,7 +393,7 @@ internal sealed class NightOverlay
         float t=age/life;
         float fade=1f-t*t;
         float snap=kill?1f+.4f*(1f-Mathf.SmoothStep(0f,1f,Mathf.Clamp01(age/.06f))):1f;
-        var tint=kill?new Color(1f,.12f,.07f,1f):new Color(1f,1f,1f,1f);
+        var tint=kill?Theme.Danger:Color.white;
         tint.a=fade*(kill?.98f:.88f);
         var ink=new Color(0f,0f,0f,tint.a*.6f);
         float radius=(kill?13.5f:10.5f)*snap;
@@ -399,18 +418,9 @@ internal sealed class NightOverlay
         }
     }
 
-    // Kills / points tally on the pause and defeat pages: skull, count, then score.
-    public void Kills(float x,float y,int count,int points,Color tint)
-    {
-        Stamp(skull,x,y+1,31,31,0,tint);
-        Glyph(x+42,y,76,34,count.ToString(),23,tint,TextAnchor.MiddleRight,new Vector2(0,1),true);
-        Glyph(x+124,y,22,34,"/",23,new Color(1,.69f,.32f,.85f),TextAnchor.MiddleCenter,new Vector2(0,1),true);
-        Glyph(x+150,y,360,34,Scored(points)+" points",23,tint,TextAnchor.MiddleLeft,new Vector2(0,1),true);
-    }
-
     public void Tally(float x,float y,int round)
     {
-        var red=new Color(.9f,.075f,.035f);
+        var red=Theme.Scheme==0?new Color(.9f,.075f,.035f):Theme.Danger;
         var ink=new Color(.05f,0,0,.96f);
         if(round>10){Digits(x,y-7,round.ToString(),82,red);return;}
         for(int i=0;i<round;i++)
@@ -442,7 +452,7 @@ internal sealed class NightOverlay
         Glyph(right,y,620,size*1.3f,value,size,tint,TextAnchor.MiddleRight,new Vector2(1,1),false);
     }
 
-    public void Threat(float x,float y,float angle)=>Threat(x,y,angle,new Color(1,.92f,.83f,.83f));
+    public void Threat(float x,float y,float angle)=>Threat(x,y,angle,Theme.Fade(Theme.Chalk,.8f));
     public void Threat(float x,float y,float angle,Color tint)
     {
         for(int i=-1;i<=1;i+=2)
@@ -478,6 +488,7 @@ internal sealed class NightOverlay
         }
         var item=pool[index];
         item.enabled=true;
+        if(item is Plate plate) plate.Radius=0;
         item.rectTransform.localRotation=Quaternion.identity;
         item.rectTransform.localScale=Vector3.one;
         // Anchors stay at the parent's top-left; only the pivot moves, so x/y always
@@ -530,11 +541,16 @@ internal sealed class NightOverlay
     public void Right(float right,float y,float h,string title,int size,Color c)
         =>Glyph(right,y,640,h,title,size,c,TextAnchor.MiddleRight,new Vector2(1,1),true);
 
+    // Running text: wraps inside its box and starts at the top.
+    public void Paragraph(float x,float y,float w,float h,string body,int size,Color c)
+        =>Glyph(x,y,w,h,body,size,c,TextAnchor.UpperLeft,new Vector2(0,1),true);
+
     Text Glyph(float x,float y,float w,float h,string title,int size,Color c,TextAnchor align,Vector2 pivot,bool shadow)
     {
         if(shadow && c.a>.02f)
         {
-            float shadeAlpha=Mathf.Clamp01(c.a)*(size>=24?.86f:.58f);
+            // Dark lettering sits on a light plate and needs no shadow.
+            float shadeAlpha=Mathf.Clamp01(c.a)*(c.grayscale<.3f?0:size>=24?.86f:.58f);
             float offset=1f/canvas.scaleFactor;
             var back=Take(labels,words,lines++,x+offset,y+offset,w,h,pivot);
             Style(back,title,size,new Color(0,0,0,shadeAlpha*.8f),align);
@@ -558,30 +574,27 @@ internal sealed class NightOverlay
         text.text=title;
     }
 
-    // Score block: small caps label over the cyan counter, right aligned at `right`.
+    // Points: right aligned at `right`, swelling for a moment when they change.
     public void HudScore(float right,float top,int points,float pulse,bool infinite=false)
     {
-        var cyan=new Color(.51f,.88f,1);
-        Right(right,top,16,"POINTS",13,new Color(.62f,.78f,.84f,.78f));
         float pop=Mathf.Clamp01(pulse);
-        int size=Mathf.RoundToInt(44+13*pop*pop);
-        var tint=Color.Lerp(cyan,Color.white,pop*.85f);
+        int size=Mathf.RoundToInt(46+9*pop*pop);
+        var tint=Color.Lerp(Theme.Chalk,Theme.Lamp,pop);
         if(infinite)
         {
             float h=size*1.12f,w=h*1.5f;
-            Stamp(infinity,right-w*.5f,top+22+22f,w,h,0,tint);
+            Stamp(infinity,right-w,top,w,h,0,tint);
         }
-        else DigitsRight(right,top+22-(size-44)*.5f,Scored(points),size,tint);
+        else DigitsRight(right,top-(size-46)*.5f,Scored(points),size,tint);
     }
 
-    // Ammunition block: magazine large, reserve smaller, sharing the right edge.
-    public void HudAmmo(float right,float top,int ammo,int reserve,bool warn)
+    // The magazine is the number you glance at; the reserve hangs off its right side.
+    public void HudAmmo(float right,float top,int ammo,int reserve,Color body)
     {
-        Right(right,top,16,"AMMO",13,new Color(.88f,.84f,.78f,.78f));
-        var body=warn?new Color(1,.69f,.32f):Color.white;
-        var faint=new Color(body.r,body.g,body.b,.76f);
-        DigitsRight(right,top+35,"/"+reserve.ToString(),27,faint);
-        DigitsRight(right-74,top+14,ammo.ToString(),48,body);
+        float tail=Mathf.Max(46,Measure(reserve.ToString(),30)+4);
+        DigitsRight(right,top+28,reserve.ToString(),30,Theme.Fade(Theme.Haze,.95f));
+        Stroke(right-tail-8,top+47,2.5f,30,-18,Theme.Fade(Theme.Haze,.55f));
+        DigitsRight(right-tail-20,top,ammo.ToString(),66,body);
     }
 
     // Keep individual recent hits and fold overflow into the oldest visible slot.
@@ -599,102 +612,146 @@ internal sealed class NightOverlay
             float enter=Mathf.Clamp01(1-age/.12f);
             float y=top-row*FeedRowStep+enter*5;
             int size=row==0?30:24;
-            var tint=row==0?new Color(1,.79f,.36f,fade):new Color(1,.91f,.72f,fade);
+            var tint=Theme.Fade(row==0?Theme.Lamp:Color.Lerp(Theme.Lamp,Theme.Chalk,.55f),fade);
             DigitsRight(right+enter*8,y,"+"+Scored(value),size,tint);
         }
     }
 
-    // Dynamic crosshair: one style per weapon class (Pistol, Smg, Rifle, Lmg,
-    // Shotgun, Sniper) with a gap/arm scale driven by the weapon's current spread
-    // in degrees plus a short firing bloom. Ink backing keeps it readable over
-    // bright scenes, matching the HUD's existing look.
-    public void Crosshair(float cx,float cy,float spreadDeg,int weaponClass,Color colour,float bloom)
-    {
-        if(colour.a<=.01f) return;
-        float gap=Mathf.Clamp(7f+spreadDeg*5.2f+bloom*30f,6f,74f);
-        float ink=Mathf.Clamp01(colour.a)*.88f;
-        void Bar(float x,float y,float w,float h)
-        {
-            Panel(x-1.3f,y-1.3f,w+2.6f,h+2.6f,new Color(.046f,.039f,.034f,ink));
-            Panel(x,y,w,h,colour);
-        }
-        switch(weaponClass)
-        {
-            case 0: // Pistol: four short ticks
-            {
-                const float len=7,th=1.6f;
-                Bar(cx-gap-len,cy-th*.5f,len,th);
-                Bar(cx+gap,cy-th*.5f,len,th);
-                Bar(cx-th*.5f,cy-gap-len,th,len);
-                Bar(cx-th*.5f,cy+gap,th,len);
-                break;
-            }
-            case 1: // SMG: four tight ticks + centre dot
-            {
-                const float len=5,th=1.8f;
-                Bar(cx-gap-len,cy-th*.5f,len,th);
-                Bar(cx+gap,cy-th*.5f,len,th);
-                Bar(cx-th*.5f,cy-gap-len,th,len);
-                Bar(cx-th*.5f,cy+gap,th,len);
-                Bar(cx-1,cy-1,2,2);
-                break;
-            }
-            case 2: // Rifle: crisp four ticks, longer arms
-            {
-                const float len=9,th=1.4f;
-                Bar(cx-gap-len,cy-th*.5f,len,th);
-                Bar(cx+gap,cy-th*.5f,len,th);
-                Bar(cx-th*.5f,cy-gap-len,th,len);
-                Bar(cx-th*.5f,cy+gap,th,len);
-                break;
-            }
-            case 3: // LMG: heavy double ticks
-            {
-                const float len=11,th=1.8f;
-                for(int s=-1;s<=1;s+=2)
-                {
-                    float off=s*3f;
-                    Bar(cx-gap-len,cy+off-th*.5f,len,th);
-                    Bar(cx+gap,cy+off-th*.5f,len,th);
-                    Bar(cx+off-th*.5f,cy-gap-len,th,len);
-                    Bar(cx+off-th*.5f,cy+gap,th,len);
-                }
-                break;
-            }
-            case 4: // Shotgun: four open corner brackets around the spread
-            {
-                const float arm=6,th=1.8f;
-                for(int sx=-1;sx<=1;sx+=2)
-                for(int sy=-1;sy<=1;sy+=2)
-                {
-                    float x=sx<0?cx-gap-arm:cx+gap;
-                    float y=sy<0?cy-gap-arm:cy+gap;
-                    Bar(x,sy<0?y+arm-th*.5f:y,arm,th);
-                    Bar(sx<0?x+arm-th*.5f:x,y,th,arm);
-                }
-                break;
-            }
-            default: // Sniper: long thin cross + centre pip
-            {
-                const float len=13,th=1.1f;
-                Bar(cx-gap-len,cy-th*.5f,len,th);
-                Bar(cx+gap,cy-th*.5f,len,th);
-                Bar(cx-th*.5f,cy-gap-len,th,len);
-                Bar(cx-th*.5f,cy+gap,th,len);
-                Bar(cx-1f,cy-1f,2f,2f);
-                break;
-            }
-        }
-    }
-
-    // Round-start / intermission banner: red round heading over a gold sub-line.
+    // Round-start / intermission banner: blood-red round heading over one quiet line.
     public void Banner(float cx,float top,int round,string sub,float alpha,string title=null)
     {
         float a=Mathf.Clamp01(alpha);
         if(a<=.01f) return;
-        Stamp(stain,cx-190,top-12,380,118,0,new Color(.44f,.012f,.02f,.62f*a));
-        Glyph(cx-420,top,840,76,title ?? "ROUND "+round,60,new Color(.98f,.17f,.08f,a),TextAnchor.MiddleCenter,new Vector2(0,1),true);
-        Panel(cx-64,top+72,128,2,new Color(1,.69f,.32f,.7f*a));
-        Glyph(cx-300,top+80,600,28,sub,17,new Color(1,.74f,.36f,a),TextAnchor.MiddleCenter,new Vector2(0,1),true);
+        Stamp(stain,cx-215,top-22,430,136,0,new Color(.36f,.008f,.016f,.62f*a));
+        Glyph(cx-420,top-3,840,90,title ?? "Round "+round,72,Theme.Fade(Color.Lerp(Theme.Danger,Theme.Chalk,.08f),a),TextAnchor.MiddleCenter,new Vector2(0,1),true);
+        if(!string.IsNullOrEmpty(sub))
+            Glyph(cx-300,top+84,600,30,sub,20,Theme.Fade(Theme.Chalk,a),TextAnchor.MiddleCenter,new Vector2(0,1),true);
+    }
+
+    static Texture2D Disc()
+    {
+        const int n=64;
+        var tex=new Texture2D(n,n,TextureFormat.RGBA32,true){wrapMode=TextureWrapMode.Clamp};
+        for(int y=0;y<n;y++)
+        for(int x=0;x<n;x++)
+        {
+            float dx=x-31.5f,dy=y-31.5f;
+            tex.SetPixel(x,y,new Color(1,1,1,Mathf.Clamp01(32-Mathf.Sqrt(dx*dx+dy*dy))));
+        }
+        tex.Apply(true,true);
+        return tex;
+    }
+
+    // Sixty degrees of a ring, thickest in the middle, pointing up.
+    static Texture2D ArcInk()
+    {
+        const int n=256;
+        var tex=new Texture2D(n,n,TextureFormat.RGBA32,false){wrapMode=TextureWrapMode.Clamp};
+        var pixels=new Color32[n*n];
+        for(int y=0;y<n;y++)
+        for(int x=0;x<n;x++)
+        {
+            float dx=x-127.5f,dy=y-127.5f,r=Mathf.Sqrt(dx*dx+dy*dy);
+            float off=Mathf.Abs(Mathf.Atan2(dx,dy)*Mathf.Rad2Deg)/30;
+            float half=off<1?6*Mathf.Sqrt(1-off*off):-1;
+            pixels[y*n+x]=new Color(1,1,1,Mathf.Clamp01(half-Mathf.Abs(r-115)+.5f));
+        }
+        tex.SetPixels32(pixels);
+        tex.Apply(false,true);
+        return tex;
+    }
+
+    // Where a hit came from: 0 is ahead, 90 is right.
+    public void HurtArc(float cx,float cy,float bearing,float alpha)
+    {
+        const float Size=206;
+        void Ring(float grow,Color tint)
+        {
+            var image=Take(images,art,cards++,cx,cy,Size+grow,Size+grow,new Vector2(.5f,.5f));
+            image.texture=arc;
+            image.uvRect=new Rect(0,0,1,1);
+            image.color=tint;
+            image.rectTransform.localRotation=Quaternion.Euler(0,0,-bearing);
+        }
+        Ring(5,new Color(0,0,0,.45f*alpha));
+        Ring(0,Theme.Fade(Theme.Danger,alpha));
+    }
+
+    public void Round(float x,float y,float w,float h,float radius,Color c)
+    {
+        if(w<=0 || h<=0) return;
+        var image=Take(images,art,cards++,x,y,w,h);
+        image.texture=disc;
+        image.uvRect=new Rect(0,0,1,1);
+        image.color=c;
+        image.Radius=radius;
+    }
+
+    // The Dutch place-name sign: blue plate, white keyline, white lettering.
+    public void Sign(float x,float y,float w,float h,string title,int size)
+    {
+        float edge=Mathf.Max(2,h*.035f),radius=h*.14f;
+        Round(x-2,y-1,w+4,h+5,radius+2,new Color(0,0,0,.5f));
+        Round(x,y,w,h,radius,Theme.Sign);
+        Round(x+edge,y+edge,w-2*edge,h-2*edge,radius-edge*.6f,Theme.Chalk);
+        Round(x+2*edge,y+2*edge,w-4*edge,h-4*edge,Mathf.Max(1,radius-edge*1.3f),Theme.Sign);
+        Glyph(x,y-h*.02f,w,h,title,size,Theme.Chalk,TextAnchor.MiddleCenter,new Vector2(0,1),false);
+    }
+    public float SignWidth(string title,int size)=>Measure(title,size)+size*.95f;
+
+    // Leaving a village, the same sign carries a red diagonal.
+    public void SignStrike(float x,float y,float w,float h)
+    {
+        float edge=Mathf.Max(2,h*.035f)*2,iw=w-2*edge-2,ih=h-2*edge-2;
+        float angle=Mathf.Atan2(ih,iw)*Mathf.Rad2Deg,thick=h*.085f;
+        Stroke(x+w*.5f,y+h*.5f,Mathf.Sqrt(iw*iw+ih*ih)-thick*1.4f,thick,angle,new Color(.86f,.09f,.07f));
+    }
+
+    // Keyboard key drawn as a cap; returns its width so text can follow it.
+    public float Key(float x,float y,float h,string label,bool lit=false)
+    {
+        int size=Mathf.RoundToInt(h*.58f);
+        float w=Mathf.Max(h,Measure(label,Mathf.Max(16,size))+h*.55f);
+        Round(x,y,w,h+2,h*.2f,new Color(.3f,.34f,.4f));
+        Round(x,y,w,h-1,h*.2f,lit?Theme.Lamp:Theme.Chalk);
+        Glyph(x,y-1,w,h-1,label,size,Theme.SignInk,TextAnchor.MiddleCenter,new Vector2(0,1),false);
+        return w;
+    }
+    public float KeyWidth(string label,float h)=>Mathf.Max(h,Measure(label,Mathf.Max(16,Mathf.RoundToInt(h*.58f)))+h*.55f);
+
+    // Small arrow as painted on direction signs.
+    public void Arrow(float x,float cy,float size,Color c,bool left=false)
+    {
+        float way=left?-1:1,t=size*.17f;
+        Stroke(x+way*size*.2f,cy-size*.2f,size*.64f,t,-45*way,c);
+        Stroke(x+way*size*.2f,cy+size*.2f,size*.64f,t,45*way,c);
+    }
+
+    // Count of throwables as pips: filled while carried, hollow once spent.
+    public void Pips(float right,float y,int count,int full,Color c)
+    {
+        for(int i=0;i<full;i++)
+            Round(right-9-i*13,y,9,9,4.5f,full-i<=count?c:Theme.Track);
+    }
+
+    Text ruler;
+    readonly Dictionary<(string,int),float> widths=new();
+    public float Measure(string title,int size)
+    {
+        if(string.IsNullOrEmpty(title)) return 0;
+        if(widths.TryGetValue((title,size),out float width)) return width;
+        if(widths.Count>400) widths.Clear();
+        if(!ruler)
+        {
+            ruler=new GameObject("Ruler",typeof(RectTransform)).AddComponent<Text>();
+            ruler.transform.SetParent(root,false);
+            ruler.raycastTarget=false;
+            ruler.enabled=false;
+        }
+        ruler.font=size>=26 && head?head:font;
+        ruler.fontSize=Mathf.Max(16,size);
+        ruler.horizontalOverflow=HorizontalWrapMode.Overflow;
+        ruler.text=title;
+        return widths[(title,size)]=ruler.preferredWidth;
     }
 }

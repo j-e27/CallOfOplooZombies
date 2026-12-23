@@ -50,25 +50,25 @@ public partial class VillageWalk
             case Item.Quit: Application.Quit();break;
         }
     }
-    void DrawConfirm(float x,float y)
+    void DrawConfirm(float w,float h)
     {
         string action=pending switch {
-            Item.ResetRecords=>"Reset stats", Item.Reset=>"Reset controls",
+            Item.ResetRecords=>"Reset stats", Item.Reset=>"Reset all keys",
             Item.Quit=>"Quit game", _=>party.playing && party.host?"End match":"Leave match"};
         string detail=pending switch {
-            Item.ResetRecords=>"All Singleplayer and Multiplayer stats on this PC will be erased.",
-            Item.Reset=>"This replaces all custom keyboard and mouse bindings.",
-            _ when party.playing && party.host=>"You are hosting. This will end the match for everyone.",
-            _ when party.playing=>"You will disconnect from the current match.",
-            _ when paused && mode==Mode.Survive=>"Your current run will end.",
-            _=>"Return to the desktop?"};
-        Fill(0,0,x*2+932,y*2+600,new Color(0,0,0,.78f));
-        Fill(x+66,y+146,800,308,new Color(.052f,.06f,.07f));
-        Fill(x+66,y+146,800,4,Ember);
-        Caption(x+106,y+177,720,70,action.ToUpperInvariant()+"?",43,Mist);
-        Caption(x+106,y+255,720,40,detail,20,Mist);
-        Choice(Item.Cancel,x+106,y+351,345,60,"Cancel",21,Gold,true);
-        Choice(Item.Confirm,x+481,y+351,345,60,action,21,new Color(1,.48f,.36f),true);
+            Item.ResetRecords=>"This erases all singleplayer and multiplayer stats on this PC. You can't undo it.",
+            Item.Reset=>"Every action goes back to its original key.",
+            _ when party.playing && party.host=>"You are the host, so this ends the match for everyone.",
+            _ when party.playing=>"You leave your squad. You can rejoin for a short while.",
+            _ when paused && mode==Mode.Survive=>"This ends your current run.",
+            _=>"See you next time."};
+        const float Width=640,Height=250;
+        float x=(w-Width)*.5f,y=(h-Height)*.5f;
+        overlay.Round(x,y,Width,Height,14,new Color(.045f,.06f,.092f,.98f));
+        Caption(x+32,y+26,Width-64,52,action+"?",40,Theme.Chalk);
+        Caption(x+32,y+82,Width-64,54,detail,20,Theme.Haze);
+        Choice(Item.Cancel,x+32,y+164,280,56,pending==Item.Quit || pending==Item.Secondary?"Stay":"Cancel");
+        Choice(Item.Confirm,x+328,y+164,280,56,action,danger:true);
     }
     void CloseSquadMenu()
     {
@@ -79,16 +79,17 @@ public partial class VillageWalk
     }
     void SquadMenu(float w,float h)
     {
-        float x=w/2-268,y=h/2-190;
-        Fill(0,0,w,h,new Color(0,0,0,.68f));
-        Fill(x-32,y-25,600,430,Ink);
-        Caption(x,y,536,58,"MULTIPLAYER",44,Mist);
-        Caption(x,y+64,536,38,watch.Finished?"Match complete":"Match in progress   /   You are still in play",19,Gold);
-        overlay.Wash(x,y+123,536,60,Ember,210,326);
-        Choice(Item.Primary,x,y+123,536,60,watch.Finished?"View results":"Return to match",22,Color.white);
-        Choice(Item.Settings,x,y+194,536,54,"Settings",20,Mist);
-        Choice(Item.Stats,x,y+258,536,54,"Stats",20,Mist);
-        Choice(Item.Secondary,x,y+322,536,54,party.host?"End match for everyone":"Leave match",20,Gold);
+        MenuShade(w,h);
+        float x=MenuLeft(w),y=h*.5f-262;
+        overlay.Sign(x,y,overlay.SignWidth("Oploo",46),66,"Oploo",46);
+        Caption(x-2,y+82,700,100,watch.Finished?"Match over":"Match menu",80,Theme.Chalk);
+        Caption(x,y+194,640,34,watch.Finished?"Your squad was overrun.":"The game keeps running. Your survivor is still out there.",20,watch.Finished?Theme.Haze:Gold);
+        float row=y+262;
+        MenuButton(Item.Primary,x,row,watch.Finished?"View results":"Back to the match",true);
+        MenuButton(Item.Secondary,x,row+66,party.host?"End match for everyone":"Leave match",false);
+        SmallButton(Item.Settings,x,row+144,"Settings");
+        SmallButton(Item.Stats,x+134,row+144,"Stats");
+        if(party.playing && !watch.Finished && !watch.Out) SquadHud(w,h);
     }
 
     bool Navigate(Keyboard key,bool enter,Mouse mouse)
@@ -117,6 +118,8 @@ public partial class VillageWalk
             if(t.item==Item.Option){AdjustOption(t.index,side);return true;}
         }
         if(step==0 && page!=Page.Settings && page!=Page.Custom) step=side;
+        // The settings tabs sit side by side, so left and right walk along them.
+        if(step==0 && page==Page.Settings && focus>=0 && focus<Tabs.Length) step=side;
         if(step!=0){
             focus=focus<0?(step>0?0:targets.Count-1):(focus+step+targets.Count)%targets.Count;
             return true;

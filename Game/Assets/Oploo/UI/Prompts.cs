@@ -1,0 +1,183 @@
+using UnityEngine;
+
+// What you can do where you stand: perks and power-ups, messages, and the interaction
+// prompt. Prompts are laid out as key, action, price, so the cost is always in one place.
+public partial class VillageWalk
+{
+    void PerkBadge(float x,float y,int kind,Color tint)
+    {
+        overlay.Round(x-2,y-2,40,40,10,Theme.Fade(Theme.Night,.75f));
+        overlay.Round(x,y,36,36,8,tint);
+        overlay.PerkIcon(kind,x+18,y+18,25,Theme.Night);
+    }
+
+    struct Prompt
+    {
+        public string key,title,detail;
+        public int cost;
+        public bool hold;
+    }
+    // The simulation words its offers as "[F]   Name   /   detail   /   1000 pts".
+    static Prompt ReadPrompt(string text)
+    {
+        var prompt=new Prompt();
+        foreach(string raw in text.Split('/'))
+        {
+            string part=raw.Trim();
+            int open=part.IndexOf('['),close=part.IndexOf(']');
+            if(open>=0 && close>open)
+            {
+                prompt.key=part.Substring(open+1,close-open-1);
+                part=(part.Substring(0,open)+part.Substring(close+1)).Trim();
+            }
+            if(part.EndsWith(" pts") && int.TryParse(part.Substring(0,part.Length-4),out int cost)){prompt.cost=cost;continue;}
+            part=part.Replace("   "," ");
+            if(part.Length==0) continue;
+            if(prompt.title==null) prompt.title=part;
+            else prompt.detail=prompt.detail==null?part:prompt.detail+", "+part;
+        }
+        return prompt;
+    }
+
+    static Prompt PerksFull(string name)=>ReadPrompt(NightWatch.FullPrompt(name));
+    Prompt? SitePrompt(NightWatch.Site site)
+    {
+        string key=KeyName(Bind.Interact);
+        if(site==NightWatch.Site.None) return null;
+        if(site==NightWatch.Site.Pack) return ReadPrompt(watch.PackPrompt(key));
+        if(site>=NightWatch.Site.Oranje && site<=NightWatch.Site.Deadshot) return ReadPrompt(watch.PerkPrompt(site,key));
+        if(site>=NightWatch.Site.HouseWall && site<=NightWatch.Site.MillBox) return ReadPrompt(watch.GearPrompt(site,key));
+        switch(site)
+        {
+            case NightWatch.Site.Church: return new Prompt{key=key,title="Open Sint Matthias",cost=NightWatch.ChurchCost};
+            case NightWatch.Site.Shortcut: return new Prompt{key=key,title="Open churchyard shortcut",cost=NightWatch.ShortcutCost};
+            case NightWatch.Site.Mill: return new Prompt{key=key,title="Open De Korenbloem",cost=NightWatch.MillCost};
+            case NightWatch.Site.Power: return watch.Powered?null:new Prompt{key=key,title="Restore village power"};
+            case NightWatch.Site.Shrine:
+                if(watch.Ward) return new Prompt{title="Quick Revive",detail=watch.InSquad?"Active":"Ready"};
+                if(watch.ReviveSoldOut) return new Prompt{title="Quick Revive",detail="Sold out"};
+                if(watch.PerksFull) return PerksFull("Quick Revive");
+                return new Prompt{key=key,title="Quick Revive",detail=watch.InSquad?"Revive teammates faster":"Get back up once",cost=NightWatch.ShrineCost};
+            case NightWatch.Site.Cabinet:
+                return watch.MaxHealth>NightWatch.PlayerHealth?new Prompt{title="Juggernog",detail="Active"}:watch.PerksFull?PerksFull("Juggernog"):
+                    new Prompt{key=key,title="Juggernog",detail="250 health",cost=NightWatch.CabinetCost};
+            default: return new Prompt{key=key,title="Open Grotestraat",cost=NightWatch.StreetCost};
+        }
+    }
+    Prompt ActionPrompt(int action)
+    {
+        string key=KeyName(Bind.Interact);
+        switch(action)
+        {
+            case 0: return watch.Powered?new Prompt{key=key,title="Drain the crossing",detail="Makes the water safe"}:
+                new Prompt{title="Drain pump",detail="Needs power from the mill"};
+            case 1: return watch.BellCooldown>0?new Prompt{title="Bell",detail=$"Ready in {Mathf.CeilToInt(watch.BellCooldown)}s"}:
+                new Prompt{key=key,title="Ring the bell",detail="Hurts zombies near the rope for 8s"};
+            case 2: return new Prompt{key=key,title="Open Kom Thai hatch"};
+            case 3: return watch.PerksFull?PerksFull(NightWatch.MealName):new Prompt{key=key,title=NightWatch.MealName,detail="Quicker reloads",cost=NightWatch.MealPrice};
+            case 5: return watch.Tombstone?new Prompt{title="Tombstone Soda",detail="Ready"}:
+                watch.RecoveryTime>0?new Prompt{title="Tombstone Soda",detail="Recover your gear first"}:watch.PerksFull?PerksFull("Tombstone Soda"):
+                new Prompt{key=key,title="Tombstone Soda",detail="Recover your gear after death",cost=NightWatch.TombPrice};
+            default: return new Prompt{key=key,title="Drop down",detail="No way back up"};
+        }
+    }
+
+    void DrawPrompt(float cx,float y,Prompt p,float fraction=-1)
+    {
+        const int Title=24;
+        bool shortfall=p.cost>watch.Points && !watch.UnlimitedMoney;
+        string price=p.cost>0?p.cost.ToString("N0"):null;
+        string detail=shortfall?$"You need {p.cost-watch.Points:N0} more":p.detail;
+        float cap=p.key==null?0:overlay.KeyWidth(p.key,34)+14;
+        float hold=p.hold?overlay.Measure("Hold",18)+10:0;
+        float text=Mathf.Max(overlay.Measure(p.title,Title),overlay.Measure(detail,17));
+        float cost=price==null?0:overlay.Measure(price,30)+34;
+        float width=Mathf.Min(620,hold+cap+text+cost+44),x=cx-width*.5f,height=detail==null?58:74;
+        overlay.Round(x,y,width,height,12,Theme.Panel);
+        float at=x+20,mid=y+height*.5f;
+        if(p.hold) Caption(at,mid-20,hold+20,40,"Hold",18,Theme.Haze);
+        at+=hold;
+        if(p.key!=null) overlay.Key(at,mid-18,34,p.key);
+        at+=cap;
+        float room=x+width-20-cost-at+4;
+        Caption(at,detail==null?mid-20:y+9,room,38,p.title,Title,Theme.Chalk);
+        if(detail!=null) Caption(at,y+41,room,24,detail,17,shortfall?Theme.Danger:Theme.Haze);
+        if(price!=null)
+        {
+            Fill(x+width-cost-6,y+14,1,height-28,Theme.Line);
+            overlay.DigitsRight(x+width-20,mid-20,price,30,shortfall?Theme.Danger:Gold);
+        }
+        if(fraction>=0)
+        {
+            overlay.Round(x+20,y+height-9,width-40,4,2,Theme.Track);
+            overlay.Round(x+20,y+height-9,(width-40)*fraction,4,2,Gold);
+        }
+    }
+
+    void SupplyHud(float w,float h)
+    {
+        float left=48,cx=w*.5f;
+        int perk=0;
+        void Perk(int kind,Color tint)=>PerkBadge(left+44*perk++,h-206,kind,tint);
+        if(watch.MaxHealth>NightWatch.PlayerHealth) Perk(0,new Color(.95f,.36f,.27f));
+        if(watch.Has(0)) Perk(1,new Color(1,.73f,.31f));
+        if(watch.Has(1)) Perk(2,new Color(.85f,.65f,1));
+        if(watch.Has(2)) Perk(3,new Color(1,.95f,.6f));
+        if(watch.Has(3)) Perk(4,new Color(.49f,1,.61f));
+        if(watch.Revives>0) Perk(5,new Color(.55f,.85f,1));
+        float note=h-(perk>0?238:200);
+        void Carry(string title)
+        {
+            Caption(left,note,300,24,title,17,Gold);
+            note-=24;
+        }
+        if(watch.Tombstone) Carry("Tombstone Soda");
+        if(watch.MealPerk) Carry(NightWatch.MealName);
+
+        // Timed power-ups sit bottom centre and drain, so the time left reads at a glance.
+        int running=(watch.Instant>0?1:0)+(watch.Double>0?1:0);
+        float chip=cx-(running*186-10)*.5f;
+        void Timed(string title,float time)
+        {
+            var tint=time<5 && Mathf.Repeat(time,.5f)<.2f?Theme.Haze:Gold;
+            overlay.Round(chip,h-82,176,42,10,Theme.Panel);
+            Caption(chip+14,h-82,124,36,title,18,tint);
+            overlay.Right(chip+162,h-82,36,Mathf.CeilToInt(time).ToString(),18,Theme.Chalk);
+            overlay.Round(chip+14,h-49,148,4,2,Theme.Track);
+            overlay.Round(chip+14,h-49,148*Mathf.Clamp01(time/30),4,2,tint);
+            chip+=186;
+        }
+        if(watch.Instant>0) Timed("Insta-kill",watch.Instant);
+        if(watch.Double>0) Timed("Double points",watch.Double);
+
+        if(watch.Powered && !watch.Drained && NightWatch.LivePool(transform.position))
+            Caption(cx-260,h*.5f-150,520,40,"Live water! Get out",30,Theme.Danger,true);
+        if(watch.RecoveryTime>0)
+        {
+            Vector3 delta=watch.Grave-transform.position;
+            float angle=Vector3.SignedAngle(transform.forward,delta,Vector3.up);
+            string way=Mathf.Abs(angle)<15?"ahead":Mathf.Abs(angle)>140?"behind you":angle<0?"to the left":"to the right";
+            Caption(cx-280,h*.09f,560,32,$"Your gear is {delta.magnitude:F0} m {way}, {Mathf.CeilToInt(watch.RecoveryTime)}s left",19,Gold,true);
+        }
+        if(watch.MessageLeft>0)
+            Caption(cx-300,Mathf.Max(h*.61f,h*.5f+104),600,34,watch.Message.Replace("   /   ",": ").Replace(" / ",": "),20,Theme.Fade(Gold,Mathf.Clamp01(watch.MessageLeft/.25f)),true);
+
+        if(watch.Down) return;
+        float y=Mathf.Max(h*.67f,h*.5f+142);
+        int action=LocalAction(),window=watch.RepairTarget(transform.position,Facing);
+        if(action>=0){DrawPrompt(cx,y,ActionPrompt(action));return;}
+        if(window>=0)
+        {
+            DrawPrompt(cx,y,new Prompt{key=KeyName(Bind.Repair),hold=true,title="Repair window",
+                detail=$"{watch.fitted[window]} of 3 boards"},watch.fitted[window]/3f);
+            return;
+        }
+        var site=watch.Nearby(transform.position,Facing);
+        var offer=SitePrompt(site);
+        if(offer==null) return;
+        DrawPrompt(cx,y,offer.Value);
+        if((site==NightWatch.Site.Porch || site==NightWatch.Site.Gate) && watch.Boards((int)site)<3)
+            DrawPrompt(cx,y+84,new Prompt{key=KeyName(Bind.Repair),hold=true,title="Board it up",
+                detail=$"{watch.Boards((int)site)} of 3 boards"},watch.Boards((int)site)/3f);
+    }
+}
