@@ -85,7 +85,7 @@ public partial class VillageWalk
     void ReadFrame(FastBufferReader r)
     {
         frameAt=Time.realtimeSinceStartup;
-        watch.ReceiveFrame(r,party);
+        watch.ReceiveFrame(r,party,Time.unscaledTimeAsDouble);
         PlaceAfterRespawn(party.Local);
         framesReceived++;
     }
@@ -133,6 +133,7 @@ public partial class VillageWalk
                 }
                 watch.Tick(TickTime,transform.position,direction,(squadButtons&1)!=0,(squadButtons&2)!=0,meleeRequested,aim,(squadButtons&16)!=0);
                 watch.ReviveTick(TickTime);
+                watch.RecordTick(TickTime);
                 PlaceAfterRespawn(local);
                 meleeRequested=false;squadButtons&=~OplooParty.Edges;
             }
@@ -172,9 +173,11 @@ public partial class VillageWalk
             {
                 using var msg=OplooParty.Packet(4);
                 msg.WriteValueSafe(transform.position);msg.WriteValueSafe(yaw);msg.WriteValueSafe(pitch);msg.WriteValueSafe(squadButtons);msg.WriteValueSafe((ushort)local.respawns);
+                msg.WriteValueSafe(watch.ViewTime);
                 party.Send(0,msg,(squadButtons&OplooParty.Edges)==0);
                 squadButtons&=~OplooParty.Edges;nextInput=now+1f/30;
             }
+            watch.ShowEnemies(Time.unscaledTimeAsDouble,Time.unscaledDeltaTime);
             watch.AgeBodies(Time.deltaTime);
         }
         foreach(var p in party.people)
