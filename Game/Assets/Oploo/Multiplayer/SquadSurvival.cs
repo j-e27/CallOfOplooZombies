@@ -129,7 +129,7 @@ public sealed partial class NightWatch
     }
     void Knife(Vector3 aim)
     {
-        if(!Down && Reload<=0 && MeleeTime<=0 && ReadyIn<=0)
+        if(!Down && Reload<=0 && MeleeTime<=0 && handsBusy<=0)
         {
             MeleeTime=.52f;
             Walker nearest=null;
@@ -200,14 +200,18 @@ public sealed partial class NightWatch
         var pos=member.position;
         var dir=Quaternion.Euler(member.pitch,member.yaw,0)*Vector3.forward;
         int keys=member.buttons;
-        s.moving=(pos-s.lastPlayer).sqrMagnitude>.0001f;
+        // Positions arrive about 30 times a second, so most ticks see no movement. Bridge
+        // the gaps, or a walking guest's cone flickers between standing and moving.
+        var walked=pos-s.lastPlayer;walked.y=0;
+        s.motionGrace=walked.sqrMagnitude>.0001f?.12f:Mathf.Max(0,s.motionGrace-dt);
+        s.moving=s.motionGrace>0;
         s.lastPlayer=pos;
         s.EyeHeight=s.Down?.56f:(keys&128)!=0?.92f:1.52f;
         s.StanceSpread=(keys&8192)!=0?1.75f:(keys&128)!=0?.72f:1;
         if(!s.Down)
         {
             s.TickRecovery(dt,pos);
-            if((keys&16384)!=0) s.LowerWeapon(.095f+s.AimTime*.25f);
+            if((keys&16384)!=0) s.CarryWeapon(.095f+s.AimTime*.25f);
             s.EquipmentInput((keys&1024)!=0,(keys&2048)!=0,(keys&4096)!=0,pos,s.Recoiled(dir));
         }
         else keys&=1|2|16|32;
@@ -246,13 +250,13 @@ public sealed partial class NightWatch
 
     // One bounded, unreliable snapshot per recipient. Player and enemy positions
     // are centimetres relative to the village origin.
-    static void Put(FastBufferWriter w,Vector3 v)
+    internal static void Put(FastBufferWriter w,Vector3 v)
     {
         w.WriteValueSafe((short)Mathf.RoundToInt(v.x*100));
         w.WriteValueSafe((short)Mathf.RoundToInt(v.y*100));
         w.WriteValueSafe((short)Mathf.RoundToInt(v.z*100));
     }
-    static Vector3 Get(FastBufferReader r)
+    internal static Vector3 Get(FastBufferReader r)
     {
         r.ReadValueSafe(out short x);r.ReadValueSafe(out short y);r.ReadValueSafe(out short z);
         return new Vector3(x,y,z)*.01f;
@@ -313,6 +317,9 @@ public sealed partial class NightWatch
             w.WriteValueSafe((ushort)note.Award);
             w.WriteValueSafe((byte)Mathf.CeilToInt(note.Time*100));
         }
+        // Only the host rolls the schedule. Every frame repeats it, so a lost frame or a
+        // rejoining guest catches up. Kept in the tail so protocol 44 can still read it.
+        w.WriteValueSafe((ushort)NextHoundRound);
     }
     readonly List<Walker> incoming=new(ActiveCap);
     internal float sharedCone;
@@ -395,6 +402,7 @@ public sealed partial class NightWatch
                 awards.Add(new AwardNote(amount,"",remaining*.01f));
             }
         }
+        if(r.Position<r.Length){r.ReadValueSafe(out ushort hounds);NextHoundRound=hounds;}
     }
     internal void AgeBodies(float dt)
     {

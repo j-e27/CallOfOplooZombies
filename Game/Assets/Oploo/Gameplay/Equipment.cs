@@ -39,7 +39,7 @@ public sealed partial class NightWatch
     {
         if(Finished || RespawnPending) return;
         var origin=feet+Vector3.up*(EyeHeight-.14f);
-        if(!Cooking && ReadyIn<=0 && Reload<=0 && MeleeTime<=0)
+        if(!Cooking && handsBusy<=0 && Reload<=0 && MeleeTime<=0)
         {
             if(press && Frags>0 && !frag.active)
             {
