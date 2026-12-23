@@ -199,7 +199,7 @@ public partial class VillageWalk
             }
             // Leaving the last client resets the district. Check persistence during round two.
             if(watch.Round==2) exitDamaged=watchView.TestExitDamaged;
-            if(capture && !photo && (server?watch.Round==2:watch.Out))
+            if(capture && !photo && (server?watch.Round==2 && party.people.Exists(m=>m.slot==1):watch.Out))
             {
                 photo=true;
                 if(!server) party.Say("Spectator chat check");

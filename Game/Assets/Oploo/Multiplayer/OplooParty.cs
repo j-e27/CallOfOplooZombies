@@ -153,10 +153,12 @@ internal sealed class OplooParty
             {
                 net.NetworkConfig.ConnectionData=Encoding.ASCII.GetBytes(pin);
                 if(host) net.ConnectionApprovalCallback=(request,response)=>{
-                    response.Approved=(!playing || reserved.Count>0) && net.ConnectedClientsIds.Count<8 && Encoding.ASCII.GetString(request.Payload)==pin;
+                    // During a match the ticket decides who gets in. A returning guest's dead connection
+                    // may still count here, so leave room for it until the transport times out.
+                    response.Approved=net.ConnectedClientsIds.Count<(playing?16:8) && Encoding.ASCII.GetString(request.Payload)==pin;
                     response.CreatePlayerObject=false;
                     response.Pending=false;
-                    if(!response.Approved) response.Reason="Code incorrect, match started or room full.";
+                    if(!response.Approved) response.Reason="Code incorrect or room full.";
                 };
                 transport.SetConnectionData(create?"127.0.0.1":address,Port,"0.0.0.0");
                 if(!(create?net.StartHost():net.StartClient())) throw new InvalidOperationException("Network unavailable");
