@@ -66,14 +66,17 @@ internal sealed class CompactVillage
             int count=HouseVerge.PruneTrees(f.name,vertices,triangles);
             bool fitted=f.name is "Frame" or "Glass" or "Sill";
             if(fitted) count=roofs.Apply(vertices,triangles,count);
+            int pruned=count;
+            count=WatchView.PruneMill(f.name,vertices,triangles,count);
+            count=WatchView.StripHouse(f.name,vertices,triangles,count);
             bool replaced=ChurchExterior.Strip(f.name,vertices,triangles,count);
             if(fitted || replaced || count!=triangles.Length)
             {
                 original=f.mesh;
                 if(fitted) original.vertices=vertices;
                 original.SetTriangles(triangles,0,count,0,false);
-                // VillageLook still reads the Sill batch to dress the convoy, and the windows read Plinth and Door.
-                if(f.name!="Sill" && !replaced) original.UploadMeshData(true);
+                // VillageLook still reads the Sill batch, the car batches and the others that only lost parts of the mill or house. The windows read Plinth and Door, which lost parts of the church.
+                if(f.name!="Sill" && !replaced && (fitted || pruned!=triangles.Length)) original.UploadMeshData(true);
             }
             var kept=new List<int>(count);
             bool facade=f.name is "Glass" or "Frame" or "Door" or "Plinth" or "Sill";
@@ -94,7 +97,7 @@ internal sealed class CompactVillage
             copy.vertices=vertices;
             copy.SetTriangles(kept,0);
             copy.RecalculateBounds();
-            if(fitted || count!=triangles.Length) copy.UploadMeshData(true);
+            if(fitted || pruned!=triangles.Length) copy.UploadMeshData(true);
             batches.Add((f,original,copy));
         }
     }

@@ -22,12 +22,13 @@ public sealed partial class WatchView
     static readonly Vector3 GunOffset=new(0,-.004f,.07f);
     static Vector3 Units(Vector3 metres)=>GunOffset+metres*GunScale;
     // Where a weapon is carried, metres from the eye to the trigger.
-    static readonly Vector3 PistolCarry=new(.078f,-.083f,.32f),SmallCarry=new(.100f,-.113f,.36f),LongCarry=new(.105f,-.120f,.38f),SniperCarry=new(.112f,-.128f,.48f),StaffCarry=new(.125f,-.135f,.47f);
+    static readonly Vector3 PistolCarry=new(.078f,-.083f,.32f),SmallCarry=new(.100f,-.113f,.36f),LongCarry=new(.105f,-.120f,.38f),SniperCarry=new(.112f,-.128f,.48f),StaffCarry=new(.125f,-.135f,.47f),HeavyCarry=new(.112f,-.128f,.50f);
     static Vector3 Carry(int gun)=>IsWindGun(gun)?StaffCarry:gun switch
     {
-        0 or 5 or 6 or 13=>PistolCarry,
-        1 or 7 or 12=>SmallCarry,
+        0 or 5 or 6 or 13 or 15=>PistolCarry,
+        1 or 7 or 12 or 16=>SmallCarry,
         11=>SniperCarry,
+        22=>HeavyCarry,
         _=>LongCarry
     };
     const float DotHeight=.0274f;          // window centre of the reflex sight above its rail
@@ -83,7 +84,7 @@ public sealed partial class WatchView
         {
             var item=NightWatch.Catalogue[i];
             if(i>0)
-                voices[i]=Tone(item.Name,new[]{0,325,76,185,470,235,150,262,196,392,110,494,346,620,130}[i],item.Interval+.1f,.42f);
+                voices[i]=Tone(item.Name,new[]{0,325,76,185,470,235,150,262,196,392,110,494,346,620,130,250,290,180,140,155,84,440,520}[i],item.Interval+.1f,.42f);
             Mount(i);
             if(i>0) skins[i].SetActive(false);
         }
@@ -179,13 +180,14 @@ public sealed partial class WatchView
 
     // Where a foregrip fits under each handguard: height and distance ahead of the trigger.
     static readonly Vector2[] GripMount={new(-.024f,.062f),new(-.033f,.222f),new(-.055f,.285f),new(-.031f,.255f),new(-.038f,.285f),
-        new(-.024f,.062f),new(-.024f,.062f),new(-.021f,.200f),new(-.035f,.285f),new(-.029f,.300f),new(-.057f,.222f),new(-.045f,.265f),new(-.018f,.235f),new(-.024f,.062f),new(-.045f,.200f)};
+        new(-.024f,.062f),new(-.024f,.062f),new(-.021f,.200f),new(-.035f,.285f),new(-.029f,.300f),new(-.057f,.222f),new(-.045f,.265f),new(-.018f,.235f),new(-.024f,.062f),new(-.045f,.200f),
+        new(-.029f,.062f),new(-.017f,.215f),new(-.031f,.250f),new(-.027f,.285f),new(-.027f,.270f),new(-.032f,.255f),new(-.026f,.290f),new(-.043f,.275f)};
 
     // Hangs an attachment on a weapon. It goes on the part that carries it, so a sight rides the
     // slide of a pistol and a drum leaves with the magazine. Returns false where nothing shows.
     internal static bool Attach(Transform fitting,Transform model,GunMesh gun,int index,NightWatch.Mod mod)
     {
-        bool pistol=index==0 || index==5 || index==6 || index==13;
+        bool pistol=index==0 || index==5 || index==6 || index==13 || index==15;
         var mag=model.Find("mag");
         var carrier=mod==NightWatch.Mod.Reflex && model.Find("slide")?model.Find("slide"):
             (mod==NightWatch.Mod.Drum || mod==NightWatch.Mod.Quickdraw) && mag?mag:
@@ -249,6 +251,7 @@ public sealed partial class WatchView
         switchTimer=0;
         lagRot=lagVel=lagTarget=Vector3.zero;
         hasPose=false;
+        foreach(var action in actions) action.StopSails();
     }
 
     void DrawGear(NightWatch state)
@@ -269,14 +272,18 @@ public sealed partial class WatchView
             if(!live) continue;
             var owner=state.RollOwner;
             float left=(int)owner.Box==(int)NightWatch.Site.GardenBox+i?owner.OfferTime:0;
-            float open=left<=0?0:Mathf.Clamp01((11.2f-left)*3);
+            // The lid flies open as soon as the roll is paid for, with the weapons already changing.
+            float spun=NightWatch.BoxRoll+NightWatch.BoxWait-left;
+            float open=left<=0?0:Mathf.Clamp01(spun*3);
             lids[i].localRotation=Quaternion.Euler(81*open,0,0);
             var prize=reveals[i];
             prize.gameObject.SetActive(open>0);
             if(open==0) continue;
-            prize.localPosition=Vector3.up*(.45f*open+.04f*Mathf.Sin(left*5));
+            prize.localPosition=Vector3.up*(-.3f*(1-open)+.45f*Mathf.SmoothStep(0,1,spun/NightWatch.BoxRoll)+.04f*Mathf.Sin(left*5));
             prize.localRotation=Quaternion.Euler(-9,90+32*Mathf.Sin(left*1.8f),14);
-            int next=left>10?1+(int)(left*12)%(NightWatch.Catalogue.Length-1):System.Array.IndexOf(NightWatch.Catalogue,owner.Offer);
+            int next=System.Array.IndexOf(NightWatch.Catalogue,owner.Offer);
+            // Fourteen weapons a second at first, four just before the prize stays.
+            if(left>NightWatch.BoxWait) next=1+(next+(int)(spun*(14-1.11f*spun)))%(NightWatch.Catalogue.Length-1);
             if(displayed[i]==next) continue;
             if(displayed[i]!=0) previews[i,displayed[i]].SetActive(false);
             previews[i,next].SetActive(true);

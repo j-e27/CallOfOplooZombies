@@ -23,21 +23,6 @@ public sealed partial class WatchView
         BuildWindowBatch(Group(north,"Hall windows",Vector3.zero),bays,unit,enamel,glass);
         sills.Attach(north,"Hall stone aprons",Surface("Sill"));
 
-        var iron=new HouseMesh();
-        var boards=new HouseMesh();
-        // The sealed leaf is on the local east face, away from the playable entrance.
-        var mill=GameObject.Find("De Korenbloem • stairs and gallery").transform;
-        var gate=mill.TransformPoint(4.13f,0,0);
-        for(int i=-4;i<=4;i++)
-            boards.Profile(gate+mill.forward*(i*.16f)+up*1.1f,mill.right,.155f,2.1f,(0,0),(0,.024f),(.006f,.03f));
-        foreach(float side in new[]{-1f,1f})
-        {
-            foreach(float y in new[]{.38f,1.82f})
-                iron.Profile(gate+up*y+mill.forward*(side*.51f),mill.right,.44f,.064f,(0,.03f),(0,.059f),(.009f,.065f));
-            iron.Profile(gate+up*1.06f+mill.forward*(side*.14f),mill.right,.052f,.22f,(0,.03f),(0,.088f));
-        }
-        boards.Attach(south,"Mill board and batten doors",Surface("MillGreen"));
-        iron.Attach(south,"Mill strap hinges",Surface("Graphite"));
         var hub=new HouseMesh();
         var bolts=new HouseMesh();
         var axle=new Vector3(.72f,0,.694f).normalized;

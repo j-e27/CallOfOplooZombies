@@ -77,9 +77,11 @@ public sealed partial class WatchView
         BuildWreckLook(detail.transform);
         BuildWindows(detail.transform,village);
         BuildEntrance(detail.transform);
+        BuildFacade(detail.transform);
         BuildInterior(detail.transform);
         HouseVerge.Build(lookRoot,detail.transform);
         DressStreets(detail.transform);
+        BuildKorenbloem(detail.transform);
         BuildStreamLook(detail.transform);
         BuildSandbagLook();
         DrawVillageLook(Time.time);

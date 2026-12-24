@@ -37,7 +37,6 @@ NEW_SETS = {
 
 # Already present in the repository before this pass; recorded for completeness.
 EXISTING_SETS = {
-    "brick_wall_001": "brick walls and facades (Brick, House, Sand, Clay, MillBase, Rose, Plinth)",
     "wood_floor_worn": "wood floors and decking (Oak, Deck)",
     "grey_roof_tiles": "grey slate roofs (Slate, MillRoof)",
     "worn_asphalt": "asphalt road (Asphalt)",
@@ -48,7 +47,6 @@ EXISTING_SETS = {
 
 # Fallback table if the info API is unavailable on a rerun.
 AUTHORS = {
-    "brick_wall_001": ("Brick Wall 001", "Rob Tuytel, Dimitrios Savva"),
     "wood_floor_worn": ("Wood Floor Worn", "Dimitrios Savva"),
     "grey_roof_tiles": ("Grey Roof Tiles", "Rob Tuytel"),
     "worn_asphalt": ("Worn Asphalt", "Amal Kumar"),

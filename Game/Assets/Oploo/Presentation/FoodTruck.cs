@@ -13,10 +13,14 @@ public sealed partial class WatchView
     static readonly Rect BannerArt=new(0,0,1536,400),MenuArt=new(1536,0,512,860),
         ChalkArt=new(0,400,420,600),WrapArt=new(420,400,1116,300);
 
-    void BuildFoodTruck(Material red,Material silver,Material black,Material steel,Material glass,Material lamp)
+    void BuildFoodTruck(Material red,Material silver,Material steel,Material glass,Material lamp)
     {
         var truck=Group(district,"Kom Thai / street food",TruckFoot);
-        var gold=Finish(new Color(.98f,.66f,.05f),"Graphite",.3f);
+        // Lighter than real black, so the cab and tabletops keep their shape at night.
+        var black=Finish(new Color(.115f,.125f,.15f),"Graphite",.16f);
+        var seam=Finish(new Color(.02f,.022f,.026f),"Graphite");
+        // The lamps are orange, so a greener yellow ends up right.
+        var gold=Finish(new Color(.95f,.78f,.03f),"Graphite",.34f);
         var white=Finish(new Color(.86f,.87f,.85f),"Graphite",.12f);
         var inside=Finish(new Color(.62f,.58f,.5f),"Graphite",.2f);
         var green=Finish(new Color(.42f,.68f,.09f),"Graphite",.25f);
@@ -194,6 +198,9 @@ public sealed partial class WatchView
             Drum(gold,x,1.755f,.2f,.04f,.03f);
         }
 
+        Box(black,-.75f,1.33f,.468f,.86f,.13f,.02f);
+        Box(white,-.75f,1.33f,.463f,.89f,.16f,.02f);
+
         // Scaffold tube frame with the banner tied into it.
         const float low=3.55f,high=4.42f,reach=2.2f;
         foreach(float y in new[]{low,high}) Tube(silver,new(-reach,y,-.05f),new(reach,y,-.05f),.05f);
@@ -247,12 +254,12 @@ public sealed partial class WatchView
             float outer=s==0?-.17f:-2.05f,step=s==0?1:-1;
             void Side(Material m,float proud,params Vector2[] p)
                 =>Extrude(m,Mathf.Min(outer-.03f*step,outer+proud*step),Mathf.Max(outer-.03f*step,outer+proud*step),p);
-            Side(steel,.004f,new(-3.42f,1.5f),new(-2.4f,1.5f),new(-2.4f,2.24f),new(-3.05f,2.24f));
+            Side(seam,.004f,new(-3.42f,1.5f),new(-2.4f,1.5f),new(-2.4f,2.24f),new(-3.05f,2.24f));
             Side(glass,.012f,new(-3.34f,1.54f),new(-2.45f,1.54f),new(-2.45f,2.2f),new(-3.03f,2.2f));
             float door=s==0?-.097f:-2.123f;
-            foreach(float x in new[]{-2.33f,-3.45f}) Box(steel,x,1.08f,door,.014f,.76f,.014f);
-            Box(steel,-2.89f,.7f,door,1.12f,.014f,.014f);
-            Box(steel,-2.5f,1.33f,door+.015f*step,.17f,.045f,.04f);
+            foreach(float x in new[]{-2.33f,-3.45f}) Box(seam,x,1.08f,door,.014f,.76f,.014f);
+            Box(seam,-2.89f,.7f,door,1.12f,.014f,.014f);
+            Box(silver,-2.5f,1.33f,door+.015f*step,.17f,.045f,.04f);
             Box(lamp,-3.86f,.93f,door,.1f,.11f,.05f);
             Tube(steel,new(-3.3f,1.56f,outer),new(-3.42f,1.66f,outer+.2f*step),.025f);
             Box(black,-3.43f,1.74f,outer+.22f*step,.06f,.3f,.17f);
@@ -299,7 +306,7 @@ public sealed partial class WatchView
         {
             var lean=turned*Quaternion.Euler(-13*s,0,0);
             var centre=board+turned*new Vector3(0,.56f,.13f*s);
-            Put(s==1?white:steel,cube,Matrix4x4.TRS(centre,lean,new(.66f,1.12f,.03f)));
+            Put(white,cube,Matrix4x4.TRS(centre,lean,new(.66f,1.12f,.03f)));
             if(s==1) Printed(MenuArt,centre+lean*new Vector3(0,.02f,.018f),.59f,.99f,lean);
         }
         Solid("Menu board",board.x,.55f,board.z,.62f,1.1f,.42f);
@@ -333,7 +340,7 @@ public sealed partial class WatchView
         foreach(int s in new[]{-1,1})
             Shape(mealTray,"Chopstick",new(.1f+s*.022f,.2f,0),new(.012f,.36f,.012f),gold)
                 .localRotation=Quaternion.Euler(0,0,-24+s*6);
-        var tag=Sign(truck,new(-.75f,1.37f,.475f),NightWatch.MealName+" / "+NightWatch.MealPrice,.015f,new Color(1,.94f,.78f));
+        var tag=Sign(truck,new(-.75f,1.33f,.483f),NightWatch.MealName+" / "+NightWatch.MealPrice,.011f,new Color(1,.94f,.78f));
         tag.transform.localRotation=Quaternion.Euler(0,180,0);
 
         void Lamp(string name,Vector3 at,float range,float power)

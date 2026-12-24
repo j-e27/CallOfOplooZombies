@@ -5,7 +5,7 @@ public sealed partial class WatchView
 {
     // Extrude rectangular profiles along the face normal. Separate vertices at each
     // change of slope keep the bevel highlights crisp. UVs follow metres like VillageDetails.
-    sealed class HouseMesh
+    sealed partial class HouseMesh
     {
         readonly List<Vector3> vertices=new();
         readonly List<Vector2> uv=new();
@@ -47,6 +47,13 @@ public sealed partial class WatchView
             Quad(Corner(last,0),Corner(last,1),Corner(last,2),Corner(last,3));
         }
 
+        // Printed by tools/make_brick.py.
+        static readonly Vector2[] faces={
+            new(.166f,.975f),new(.208f,.925f),new(.250f,.874f),new(.376f,.825f),new(.499f,.775f),new(.625f,.726f),
+            new(.584f,.676f),new(.624f,.625f),new(.501f,.575f),new(.874f,.525f),new(.833f,.476f),new(.334f,.375f),
+            new(.292f,.324f),new(.500f,.274f),new(.251f,.175f),new(.126f,.124f),new(.543f,.026f)
+        };
+
         public void Lintel(Vector3 bottom,Vector3 normal,float span)
         {
             int count=Mathf.RoundToInt(span/.086f);
@@ -58,15 +65,12 @@ public sealed partial class WatchView
                 var centre=bottom+Vector3.up*.105f+right*(pitch*(i+.5f)-span/2);
                 int start=vertices.Count;
                 Profile(centre,normal,pitch-.006f,.21f,(0,0),(0,depth),(.004f,depth+.004f));
-                // Rose uses brick_wall_001 with five bricks per row, fourteen
-                // staggered courses and 1.75 tiling. Turn one clean face upright.
-                int row=(i*3+2)%14;
-                float u=(i%5+(row%2==0?.9f:.42f))/5;
-                float v=1-(row+.62f)/14;
+                // Rose wears village_brick with 1.6 tiling. Turn one of its bricks upright.
+                var face=faces[(i*5+2)%faces.Length];
                 for(int j=start;j<vertices.Count;j++)
                 {
                     Vector3 local=vertices[j]-centre;
-                    uv[j]=new Vector2(u+local.y*.68f,v-Vector3.Dot(local,right)*.48f)/1.75f;
+                    uv[j]=new Vector2(face.x+local.y*.72f,face.y-Vector3.Dot(local,right)*.45f)/1.6f;
                 }
             }
         }
@@ -90,8 +94,10 @@ public sealed partial class WatchView
     void BuildEntrance(Transform detail)
     {
         Material Surface(string name) => detail.Find(name).GetComponent<MeshRenderer>().sharedMaterial;
-        var wood=Tint(Surface("Oak"),new Color(.52f,.87f,.88f));
-        wood.SetFloat("_Smoothness",.56f);
+        var grey=Tint(Surface("Ivory"),new Color(.17f,.175f,.19f));
+        grey.SetFloat("_Smoothness",.5f);
+        var white=Tint(Surface("Ivory"),new Color(.93f,.93f,.91f));
+        var pane=new HouseMesh();
         var leaf=new HouseMesh();
         var fittings=new HouseMesh();
         var west=Vector3.left;
@@ -99,49 +105,39 @@ public sealed partial class WatchView
         foreach(var face in new[]{west,Vector3.right})
         {
             leaf.Profile(new(0,1.14f,.635f),face,1.27f,2.2f,(0,0),(0,.045f),(.005f,.05f));
-            foreach(float z in new[]{.365f,.905f})
-                foreach(var (y,h) in new[]{(.61f,.72f),(1.36f,.61f),(1.975f,.28f)})
-                    leaf.Profile(new(0,y,z),face,.455f,h,(0,.049f),(.012f,.068f),(.025f,.068f),
-                        (.036f,.054f),(.052f,.054f),(.075f,.066f));
+            // Two flat panels with a narrow light in the upper one.
+            foreach(var (y,h) in new[]{(.5f,.56f),(1.46f,1.14f)})
+                leaf.Profile(new(0,y,.6f),face,.86f,h,(0,.049f),(.012f,.066f),(.03f,.066f),(.042f,.052f));
+            leaf.Profile(new(0,1.5f,.635f),face,.25f,.66f,(0,.049f),(0,.068f),(.012f,.074f),(.03f,.074f),(.036f,.06f));
+            pane.Profile(new(0,1.5f,.635f),face,.178f,.588f,(0,.06f),(0,.062f));
             fittings.Profile(new(0,1.03f,1.177f),face,.061f,.22f,(0,.049f),(0,.058f),(.005f,.063f));
             fittings.Profile(new(0,1.08f,1.177f),face,.037f,.037f,(0,.06f),(0,.116f));
             fittings.Profile(new(0,1.08f,1.11f),face,.17f,.033f,(0,.104f),(0,.126f),(.007f,.133f));
             fittings.Profile(new(0,1.08f,1.11f),-face,.17f,.033f,(0,-.104f));
-            fittings.Profile(new(0,1.75f,.635f),face,.344f,.095f,(0,.049f),(0,.058f),(.009f,.067f));
-            leaf.Profile(new(0,1.75f,.635f),face,.3f,.048f,(0,.065f),(0,.071f));
-            fittings.Profile(new(0,1.756f,.635f),face,.29f,.032f,(0,.069f),(0,.077f),(.004f,.081f));
+            fittings.Profile(new(0,.95f,.6f),face,.31f,.06f,(0,.049f),(0,.064f),(.007f,.07f));
         }
         // Replace only the generator's four cube renderers. Leave the hinge and access logic intact.
         foreach(Transform child in porch.transform)
             if(child.name=="Cube" && child.TryGetComponent<MeshRenderer>(out var renderer))
                 renderer.enabled=false;
-        leaf.Attach(porch.transform,"Painted oak panels",wood);
-        fittings.Attach(porch.transform,"Brass lever and letter flap",Surface("Brass"));
+        leaf.Attach(porch.transform,"Painted door leaf",grey);
+        pane.Attach(porch.transform,"Door light",Surface("Pane"));
+        fittings.Attach(porch.transform,"Steel lever and letter flap",Tint(Surface("Brass"),new Color(.74f,.75f,.77f)));
 
         var trim=new HouseMesh();
         var stone=new HouseMesh();
-        var brick=new HouseMesh();
         var baseCourse=new HouseMesh();
         const float doorZ=-18.77f;
         foreach(float side in new[]{-1f,1f})
         {
             float z=doorZ+side*.725f;
             trim.Profile(new(9.03f,1.445f,z),west,.114f,2.51f,(0,0),(0,.073f),(.015f,.088f),(.03f,.088f),(.042f,.08f));
-            stone.Profile(new(9.03f,.232f,z),west,.14f,.205f,(0,0),(0,.098f),(.012f,.11f));
-            trim.Profile(new(8.92f,2.44f,doorZ+side*.355f),west,.032f,.34f,(0,0),(0,.042f),(.005f,.047f));
         }
         trim.Profile(new(8.96f,2.24f,doorZ),west,1.38f,.072f,(0,0),(0,.085f),(.012f,.097f));
-        trim.Profile(new(9.03f,2.72f,doorZ),west,1.65f,.095f,(0,0),(0,.14f),(.018f,.158f));
+        trim.Profile(new(9.03f,2.735f,doorZ),west,1.564f,.114f,(0,0),(0,.073f),(.015f,.088f),(.03f,.088f),(.042f,.08f));
         stone.Profile(new(9.25f,.118f,doorZ),west,1.335f,.086f,(0,0),(0,.404f),(.015f,.419f));
-        trim.Attach(lookRoot,"Porch architrave",Surface("Ivory"));
+        trim.Attach(lookRoot,"Porch architrave",white);
         stone.Attach(lookRoot,"Stone threshold and jamb feet",Surface("Sill"));
-
-        // Upright brick courses over the transom and the two flat ground-floor windows.
-        brick.Lintel(new(9.04f,2.773f,doorZ),west,1.63f);
-        foreach(var window in HouseWindows.Layout())
-            if(window.normal==west && window.centre.y<3 && window.centre.x>8.9f)
-                brick.Lintel(new(9.04f,window.centre.y+window.height/2+.006f,window.centre.z),west,window.width+.16f);
-        brick.Attach(lookRoot,"Soldier courses",Surface("Rose"));
 
         void Plinth(Vector3 a,Vector3 b)
         {
@@ -155,6 +151,6 @@ public sealed partial class WatchView
         Plinth(new(8.365f,0,-20.65f),new(9.015f,0,-20.04f));
         Plinth(new(9.015f,0,-20.04f),new(9.015f,0,-19.5f));
         Plinth(new(9.015f,0,-18.04f),new(9.015f,0,-14.92f));
-        baseCourse.Attach(lookRoot,"Dark brick splash course",Surface("Plinth"));
+        baseCourse.Attach(lookRoot,"Brick splash course",Surface("Rose"));
     }
 }
