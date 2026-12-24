@@ -51,11 +51,13 @@ internal sealed class CompactVillage
         var glass=detail.transform.Find("Glass").GetComponent<MeshFilter>().sharedMesh;
         foreach(var (centre,n,w,h,panes) in StreetWindows.Panels(glass.vertices,StreetWindows.Width,StreetWindows.Height))
         {
+            if(Watermill.Replaces(centre)) continue;
             float height=roofs.Fit(centre,n,w,h);
             if(height>0) SurveyWindows.Add((centre-Vector3.up*((h-height)/2),n,w,height,panes));
         }
         Debug.Log($"Street roof fit shortened={roofs.Shortened} omitted={roofs.Omitted}");
         HouseVerge.Survey();
+        HouseVerge.MoveTrees();
         foreach(var f in detail.GetComponentsInChildren<MeshFilter>())
         {
             var original=f.sharedMesh;
@@ -69,12 +71,13 @@ internal sealed class CompactVillage
             int pruned=count;
             count=WatchView.PruneMill(f.name,vertices,triangles,count);
             count=WatchView.StripHouse(f.name,vertices,triangles,count);
+            count=Watermill.Prune(f.name,vertices,triangles,count);
             if(fitted || count!=triangles.Length)
             {
                 original=f.mesh;
                 if(fitted) original.vertices=vertices;
                 original.SetTriangles(triangles,0,count,0,false);
-                // VillageLook still reads the Sill batch, the car batches and the others that only lost parts of the mill or house.
+                // VillageLook still reads the Sill batch, the car batches and the others that only lost parts of a rebuilt landmark.
                 if(f.name!="Sill" && (fitted || pruned!=triangles.Length)) original.UploadMeshData(true);
             }
             var kept=new List<int>(count);
