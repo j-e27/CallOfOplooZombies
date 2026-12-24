@@ -62,7 +62,7 @@ public partial class VillageWalk
         fireRequested=reloadRequested=meleeRequested=false;
         accumulated=0;
         fallSpeed=stride=0;
-        view.nearClipPlane=.045f;
+        view.nearClipPlane=.02f;
         pitch=mode==Mode.Survive?3:9;
         yaw=mode==Mode.Survive?-90:90;
         low=false;
