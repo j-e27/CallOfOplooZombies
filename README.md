@@ -2,7 +2,7 @@
 
 Fight through the night in Oploo, a Dutch village rebuilt from real survey data. Start in a house under siege, earn points to open the streets, and reach the windmill to restore power and upgrade your weapons.
 
-Survive endless rounds solo or with **2–8 players** online or over LAN. For a quieter visit, explore the village in daylight or at dusk.
+Survive endless rounds solo or with **2–8 players** online or over LAN. Or fight each other in team deathmatch, free for all and gun game. For a quieter visit, explore the village in daylight or at dusk.
 
 **[Download for Windows](https://github.com/j-e27/CallOfOplooZombies/releases/latest)** · [How to install](#install-the-game) · [Survival guide](Survival-guide.md) · [Build from source](Game/README.md) · [Village and credits](Survey/README.md)
 

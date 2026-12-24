@@ -17,6 +17,8 @@ Online is selected by default. It uses anonymous sign-in and a relay connection.
 
 Hold Tab to see points, kills, headshots, downs, revives and each guest's round-trip time to the host. Player colours match the helmets and name labels. Esc opens the match menu. The match continues while you adjust settings or confirm leaving. The host leaving ends the session. New players can join only before the match starts.
 
+The host can also choose Team deathmatch, Free for all or Gun game in the room. In those modes players fight each other instead of zombies. The survival guide explains the rules.
+
 If a guest loses connection, open MULTIPLAYER and choose REJOIN LAST MATCH within two minutes. Keep the game open and use the same PC. The host must still be playing. Your slot, weapons, score and health state are held while the match continues. Thrown and cooked equipment clears on disconnect. Quitting the application or joining another room discards the return ticket.
 
 The Multiplayer menu shows your lifetime kills, headshots, revives and highest round on this PC. These totals use the local save and are tracked separately from solo runs. Reset stats asks before clearing both modes.

@@ -9,6 +9,7 @@ public partial class VillageWalk
 
     void Scoreboard(float w,float h)
     {
+        if(watch.Versus){VersusBoard(w,h);return;}
         const float Width=984,Row=44;
         float height=170+Mathf.Max(2,party.people.Count)*Row+52;
         float x=(w-Width)*.5f,y=(h-height)*.5f;
@@ -17,7 +18,7 @@ public partial class VillageWalk
         float sign=overlay.SignWidth("Oploo",52);
         overlay.Sign(x+28,y+24,sign,52,"Oploo");
         if(watch.Finished) overlay.SignStrike(x+28,y+24,sign,52);
-        Caption(x+sign+48,y+22,600,56,watch.Finished?$"Overrun in round {watch.Round}":"Round "+watch.Round,34,watch.Finished?Theme.Danger:Theme.Chalk);
+        Caption(x+sign+48,y+22,600,56,(watch.Finished?$"Overrun in round {watch.Round}":"Round "+watch.Round)+", "+NightWatch.LevelName(watch.Level).ToLowerInvariant(),34,watch.Finished?Theme.Danger:Theme.Chalk);
         string[] labels={"Points","Kills","Headshots","Downs","Revives","Ping"};
         float[] edge={506,592,702,782,868,956};
         float head=y+94;
@@ -45,6 +46,7 @@ public partial class VillageWalk
 
     void SquadHud(float w,float h)
     {
+        if(watch.Versus){VersusHud(w,h);return;}
         const float Width=286;
         float left=w-Width-28,y=24;
         bool roomy=party.people.Count<=4;

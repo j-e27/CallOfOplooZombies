@@ -29,7 +29,7 @@ public sealed partial class NightWatch
     internal void RecordTick(float dt)
     {
         clock+=dt;
-        rewind.Record(clock,active);
+        rewind.Record(clock,Versus?bodies:active);
         bus.Record(clock);
         giant.Record(clock);
     }
@@ -49,6 +49,7 @@ public sealed partial class NightWatch
     {
         guestClock.Advance(local,dt);
         foreach(var e in active) e.track?.Show(e,guestClock.View,dt);
+        foreach(var e in bodies) e.track?.Show(e,guestClock.View,dt);
         bus.ShowAt(guestClock.View);
         giant.Show(guestClock.View,dt);
         foreach(var e in fallen) e.position=bus.Along(e.position);
@@ -59,7 +60,7 @@ public sealed partial class NightWatch
     {
         float best=1.5f*1.5f;
         var shift=Vector3.zero;
-        foreach(var e in active)
+        foreach(var e in Versus?bodies:active)
         {
             if(e.track==null) continue;
             var newest=e.track.Newest;
@@ -76,9 +77,10 @@ public sealed partial class NightWatch
     {
         public Vector3 origin,flat;
         public bool crawler,hound;
+        public float stoop;
         public Segment[] pose;
     }
-    static Body Present(Walker e)=>new Body{origin=e.PoseOrigin,flat=e.Flat,crawler=e.crawler,hound=e.hound,
+    static Body Present(Walker e)=>new Body{origin=e.PoseOrigin,flat=e.Flat,crawler=e.crawler,hound=e.hound,stoop=e.stoop,
         pose=e.pose!=null && e.poseCrawl==e.crawler?e.pose:null};
     Body Seen(Walker e)=>sight==null?Present(e):sight.At(e,sightTime);
 

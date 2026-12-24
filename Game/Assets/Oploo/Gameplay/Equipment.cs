@@ -108,7 +108,7 @@ public sealed partial class NightWatch
         if(distance>=radius || Physics.Linecast(point,to,1,QueryTriggerInteraction.Ignore)) return 0;
         return Mathf.Clamp01((radius-distance)/(.77f*radius));
     }
-    static Vector3 BlastCentre(Walker e)=>e.PoseOrigin+Vector3.up*(e.hound?.45f:e.crawler?.34f:.88f);
+    static Vector3 BlastCentre(Walker e)=>e.PoseOrigin+Vector3.up*(e.hound?.45f:e.crawler?.34f:.88f-e.stoop);
     Vector3 SeenAt(Walker e,Vector3 centre)=>sight==null?centre:centre+Seen(e).origin-e.PoseOrigin;
     void Detonate(Vector3 point,float radius,int damage,bool gun)
     {
@@ -127,6 +127,14 @@ public sealed partial class NightWatch
     // One walker's share of a blast. `weapon` gets the kill, if a gun caused it.
     void BlastWound(Walker e,Vector3 centre,int damage,float strength,Gear weapon)
     {
+        if(e.rival!=null)
+        {
+            // A bolt that struck them has no blast strength of its own when they stand in cover.
+            Wound(e.rival,Mathf.CeilToInt(strength*(weapon==null?FragDamage:BoltDamage)),false,
+                weapon==null?GrenadeKill:System.Array.IndexOf(Catalogue,weapon));
+            FleshHit?.Invoke(centre,false,e.hp<=0,false);
+            return;
+        }
         e.hp-=Instant>0?e.hp:damage;
         e.stagger=.32f;e.swing=0;e.critical=false;
         e.MarkHit(centre,false,e.hp<=0);
@@ -141,6 +149,6 @@ public sealed partial class NightWatch
     void BlastSelf(Vector3 point,float radius,int damage)
     {
         float self=Exposure(point,lastPlayer+Vector3.up*(EyeHeight*.72f),radius);
-        if(self>0 && Hurt<=0) StrikePlayer(Mathf.CeilToInt(damage*self));
+        if(self>0 && (Hurt<=0 || Versus)) StrikePlayer(Mathf.CeilToInt(damage*self));
     }
 }

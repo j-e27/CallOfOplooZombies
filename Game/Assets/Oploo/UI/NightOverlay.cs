@@ -491,11 +491,14 @@ internal sealed class NightOverlay
             Stamp(Texture2D.whiteTexture,x,y,18,3,angle+i*44,tint);
     }
 
+    // Fills the frame and trims whatever sticks out, so the picture keeps its proportions.
     public void Photo(Texture texture,float x,float y,float w,float h)
     {
         var image=Take(images,art,cards++,x,y,w,h);
         image.texture=texture;
-        image.uvRect=new Rect(0,0,1,1);
+        float shape=texture?w/h*texture.height/texture.width:1;
+        float across=Mathf.Min(1,shape),down=Mathf.Min(1,1/shape);
+        image.uvRect=new Rect((1-across)*.5f,(1-down)*.5f,across,down);
         image.color=Color.white;
     }
 

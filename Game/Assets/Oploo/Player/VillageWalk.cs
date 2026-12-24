@@ -25,6 +25,7 @@ public partial class VillageWalk : MonoBehaviour
         normalFov=view.fieldOfView;
         LoadLook();
         LoadDisplaySettings();
+        LoadDifficulty();
         LoadBindings();
         finish=new NightFinish();
         // The compact layout moves every collider it finds, so the church has to stand before it.
@@ -409,7 +410,8 @@ public partial class VillageWalk : MonoBehaviour
     void FadeRoundLight(float dt)
     {
         if(paused || watch.Finished) return;
-        sunset=watch.State!=NightWatch.Phase.Break;
+        // Players hunt each other by daylight, where nobody can hide in the dark.
+        sunset=watch.State!=NightWatch.Phase.Break && !watch.Versus;
         float next=Mathf.MoveTowards(nightProgress,sunset?1:0,dt/(sunset?DuskSeconds:DawnSeconds));
         if(next==nightProgress) return;
         nightProgress=next;
@@ -512,7 +514,7 @@ public partial class VillageWalk : MonoBehaviour
         {
             if(stamina>=.5f) exhausted=false;
             sprinting &= !exhausted && move.sqrMagnitude>.01f && !Held(Bind.Fire) && !watch.Cooking && watch.GrabTime<=0;
-            if(!watch.Down && body.isGrounded && diveTime<=0 && !low)
+            if(!watch.Down && !watch.Waiting && body.isGrounded && diveTime<=0 && !low)
             {
                 if(sprinting && Control(Bind.Dive).wasPressedThisFrame) Dive(move);
                 else if(Control(Bind.Jump).wasPressedThisFrame) fallSpeed=-4.5f;
@@ -524,7 +526,7 @@ public partial class VillageWalk : MonoBehaviour
             if(stamina<=0) exhausted=true;
         }
         if(mode==Mode.Walk && body.isGrounded && diveTime<=0 && Control(Bind.Jump).wasPressedThisFrame) fallSpeed=-4.2f;
-        if(party.playing && watch.Out) {move=Vector3.zero;sprinting=false;}
+        if(party.playing && (watch.Out || watch.Waiting)) {move=Vector3.zero;sprinting=false;}
         squadSprint=sprinting;
         Walk(move,sprinting,Time.deltaTime);
         if(mode==Mode.Survive) Advance(Control(Bind.Fire).wasPressedThisFrame,Control(Bind.Reload).wasPressedThisFrame,
@@ -639,7 +641,7 @@ public partial class VillageWalk : MonoBehaviour
         if (mode!=Mode.Survive && Physics.SphereCast(pivot,.18f,offset.normalized,out var hit,offset.magnitude,1))
             offset = offset.normalized * Mathf.Max(.04f,hit.distance-.06f);
         foreach(var part in avatar) part.enabled=offset.sqrMagnitude>.8f;
-        if(party.playing && watch.Out) FollowPartner(ref pivot,ref offset,ref look);
+        if(party.playing && watch.Out && !watch.Versus) FollowPartner(ref pivot,ref offset,ref look);
         float tremor=mode==Mode.Survive?watchView.Tremor*watchView.Tremor:0;
         if(tremor>0)
         {

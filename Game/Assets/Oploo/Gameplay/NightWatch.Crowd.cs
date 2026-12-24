@@ -224,7 +224,7 @@ public sealed partial class NightWatch
         if(Vector3.Dot(delta.normalized,w.commit)<(w.attack==Attack.Lunge?.76f:.38f)) return;
         float arm=(w.hound?.55f:w.crawler?.45f:1)+(victim.Perch>0?PerchLean:0);
         if(Physics.Linecast(w.position+Vector3.up*arm,player+Vector3.up*(victim.EyeHeight*.65f+victim.Perch),1,QueryTriggerInteraction.Ignore)) return;
-        victim.StrikePlayer(w.hound?HoundSwipe:w.weakArm?35:ZombieSwipe);
+        victim.StrikePlayer(Strength(w.hound?HoundSwipe:w.weakArm?35:ZombieSwipe));
         if(w.attack==Attack.Grab && !victim.Finished && !victim.RespawnPending && victim.Hurt<2)
         {
             victim.GrabTime=.48f;

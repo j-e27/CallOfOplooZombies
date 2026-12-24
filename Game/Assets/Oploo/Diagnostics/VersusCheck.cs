@@ -1,0 +1,240 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+// The rules of the matches between players, without a network. High above the village, so no wall is in the way.
+public sealed partial class NightWatch
+{
+    sealed class Duel
+    {
+        internal readonly List<OplooParty.Member> people=new();
+        internal readonly NightWatch host=new(new HousePaths());
+        internal int kills,last=-1,lastWeapon;
+        const float Dt=1f/60;
+        internal static readonly Vector3 Sky=new(0,300,0);
+        internal Duel(Contest mode,int size)
+        {
+            for(int i=0;i<size;i++) people.Add(new OplooParty.Member{id=(ulong)i,slot=i,name="P"+i,team=i%2});
+            foreach(var p in people) p.survivor=p.slot==0?host:host.Partner();
+            foreach(var p in people) p.survivor.Team(people);
+            host.StartVersus(mode);
+            host.Killed=(by,of,weapon,head)=>{kills++;last=by;lastWeapon=weapon;};
+        }
+        internal OplooParty.Member this[int i]=>people[i];
+        // Everyone in one row, ten metres apart and looking along it.
+        internal void Line(float gap=10)
+        {
+            foreach(var p in people){p.position=Sky+Vector3.forward*gap*p.slot;p.yaw=p.pitch=0;}
+        }
+        internal void Step(float seconds)
+        {
+            for(int i=Mathf.RoundToInt(seconds/Dt);i>0;i--){host.VersusTick(Dt);host.RecordTick(Dt);}
+        }
+        internal void Begin()
+        {
+            Step(Countdown+.1f);
+            foreach(var p in people) p.survivor.shield=0;
+            Line();
+            Step(1);
+        }
+        // Aim for the chest and hold the trigger until somebody falls.
+        internal bool Shoot(int by,int at,float limit=6)
+        {
+            int before=kills;
+            for(float t=0;t<limit && kills==before && !host.Finished;t+=Dt)
+            {
+                var a=people[by];var b=people[at];
+                Aim(a,b.position);
+                a.buttons|=1|16|32;
+                a.view=-1;
+                Step(Dt);
+            }
+            people[by].buttons=0;
+            return kills==before+1 && last==people[by].slot;
+        }
+        internal static void Aim(OplooParty.Member a,Vector3 feet)
+        {
+            var to=feet+Vector3.up*1.1f-(a.position+Vector3.up*1.52f);
+            // The gun climbs while it fires.
+            to=a.survivor.Compensate(to);
+            a.yaw=Mathf.Atan2(to.x,to.z)*Mathf.Rad2Deg;
+            a.pitch=-Mathf.Atan2(to.y,new Vector2(to.x,to.z).magnitude)*Mathf.Rad2Deg;
+        }
+        internal bool Stab(int by,int at)
+        {
+            int before=kills;
+            people[at].survivor.shield=0;
+            people[by].position=people[at].position-Vector3.forward*1.2f;
+            Step(1);
+            Aim(people[by],people[at].position);
+            people[by].buttons|=512;
+            Step(Dt);
+            return kills==before+1 && lastWeapon==KnifeKill;
+        }
+    }
+
+    internal static bool VerifyVersus()
+    {
+        // Every gun has a place in the numbers, and the lists only name guns that exist.
+        bool tables=Ladder.Length>=20 && new HashSet<Gear>(Ladder).Count==Ladder.Length && Ladder[^1]==Catalogue[0];
+        foreach(var set in Kits) tables &= set.Main!=null && set.Side!=null;
+        var probe=new NightWatch(new HousePaths());
+        var slow=new System.Text.StringBuilder();
+        foreach(var gun in Catalogue)
+        {
+            int pellets=gun.Base.Pellets,close=probe.RivalDamage(gun,3,ZoneHit.Torso,1)*pellets;
+            float time=(Mathf.CeilToInt(PlayerHealth/(float)close)-1)*gun.Interval;
+            // Between one shot and a second of steady fire.
+            tables &= close>0 && time<=1;
+            slow.Append(gun.Key).Append('=').Append(time.ToString("F2")).Append(' ');
+        }
+
+        // Enough places to come back in both sizes of the battlefield.
+        int near=new Duel(Contest.Everyone,2).host.spawns.Count,far=new Duel(Contest.Everyone,8).host.spawns.Count;
+        bool places=near>=9 && far>=near+8;
+
+        // The countdown holds fire, and nobody moves off with a head start.
+        var duel=new Duel(Contest.Everyone,2);
+        duel.Line();
+        foreach(var p in duel.people) p.survivor.shield=0;
+        duel[1].buttons=1|16;
+        duel.Step(2);
+        bool start=duel.host.Waiting && duel[1].survivor.Shots==0 && duel[0].survivor.Health==PlayerHealth && duel[1].respawns==1;
+        duel.Begin();
+        start &= duel.host.State==Phase.Wave && !duel.host.Waiting && duel.host.Timer>VersusTime-5;
+
+        // Three hits from the rifle, a point, and back after three seconds with a full gun.
+        int shots=duel[0].survivor.Shots;
+        bool kill=duel.Shoot(0,1) && duel[0].survivor.Cleared==1 && duel[1].survivor.Out && duel[1].survivor.Downs==1 && duel[1].survivor.HitFrom==0;
+        shots=duel[0].survivor.Shots-shots;
+        kill &= shots>=3 && shots<=6;
+        duel.Step(RespawnTime-.3f);
+        bool respawn=duel[1].survivor.Out && duel[1].respawns==1;
+        duel.Step(.5f);
+        var back=duel[1].survivor;
+        respawn &= !back.Out && !back.Down && back.Health==PlayerHealth && back.Ammo==back.Capacity && duel[1].respawns==2 && back.Shielded && duel[1].position.y<10;
+        // Safe at first, but not while attacking.
+        duel.Line();
+        int had=duel.kills;
+        duel.Shoot(0,1,.8f);
+        respawn &= back.Health==PlayerHealth && duel.kills==had;
+        bool guest=duel.Shoot(1,0) && !back.Shielded;
+        duel.Step(RespawnTime+SpawnShield+.2f);
+        duel.Line();
+        duel.Step(.2f);
+        bool knife=duel.Stab(1,0);
+
+        // A grenade that lands next to somebody, and one that is held for too long.
+        duel.Step(RespawnTime+SpawnShield+.2f);
+        duel.Line();
+        duel.Step(.2f);
+        var thrower=duel[1].survivor;
+        int own=thrower.Downs,frags=thrower.Frags;
+        duel[1].buttons=1024|2048;
+        duel.Step(.1f);
+        duel[1].buttons=2048;
+        duel.Step(3.2f);
+        bool blast=thrower.Downs==own+1 && thrower.Out && duel.last==Nobody && thrower.Frags==frags-1;
+        duel.Step(RespawnTime+SpawnShield+.2f);
+        duel.Line();
+        duel.Step(.2f);
+        had=duel.kills;
+        duel[1].buttons=0;
+        duel[1].survivor.frag.active=true;duel[1].survivor.frag.landed=true;duel[1].survivor.frag.fuse=.1f;
+        duel[1].survivor.frag.position=duel[0].position+new Vector3(.5f,.5f,0);
+        duel.Step(.3f);
+        blast &= duel.kills==had+1 && duel.last==1 && duel.lastWeapon==GrenadeKill;
+
+        // A guest who sees the target a moment ago hits it there, and not where it is now.
+        bool Chase(float claimed)
+        {
+            var d=new Duel(Contest.Everyone,2);
+            d.Begin();
+            d[1].buttons=32;
+            for(int i=0;i<40;i++){d[0].position+=Vector3.right*.1f;d.Step(1f/60);}
+            Duel.Aim(d[1],d[0].position-Vector3.right*1.5f);
+            d[1].buttons=1|32;
+            d[1].view=claimed<0?-1:d.host.clock-claimed;
+            d.Step(1f/60);
+            return d[0].survivor.Health<PlayerHealth;
+        }
+        bool rewound=Chase(.25f) && !Chase(-1);
+        // A crouching player is smaller.
+        bool Over(int keys)
+        {
+            var d=new Duel(Contest.Everyone,2);
+            d.Begin();
+            var high=new Vector3(0,1.6f,0);
+            d[0].buttons=keys;d[1].buttons=32;
+            d.Step(.5f);
+            Duel.Aim(d[1],d[0].position+high-Vector3.up*1.1f);
+            d[1].buttons=1|32;d[1].view=-1;
+            d.Step(1f/60);
+            return d[0].survivor.Health<PlayerHealth;
+        }
+        bool crouch=Over(0) && !Over(128);
+
+        // First to the limit wins the free for all.
+        var race=new Duel(Contest.Everyone,3);
+        race.Begin();
+        race[2].survivor.Cleared=race.host.Limit-1;
+        bool everyone=race.Shoot(2,1) && race.host.Finished && race.host.Limit==20;
+        foreach(var p in race.people){p.kills=p.survivor.Cleared;p.downs=p.survivor.Downs;}
+        everyone &= race.host.Outcome(race[2],race.people)==1 && race.host.Outcome(race[0],race.people)==-1;
+
+        // Shots pass through a teammate and count for the team.
+        var squads=new Duel(Contest.Teams,4);
+        squads.Begin();
+        bool teams=!squads.Shoot(0,2,1) || squads.last==0 && squads[2].survivor.Health==PlayerHealth;
+        teams &= squads[2].survivor.Health==PlayerHealth;
+        squads.Step(RespawnTime+SpawnShield+.2f);
+        squads.Line();
+        squads.Step(.2f);
+        int scored=squads.host.TeamScore[1];
+        teams &= squads.Shoot(3,2) && squads.host.TeamScore[1]==scored+1 && squads.host.Limit==40;
+        squads.host.TeamScore[0]=39;
+        squads.Step(RespawnTime+SpawnShield+.2f);
+        squads.Line();
+        squads.Step(.2f);
+        teams &= squads.Shoot(0,1) && squads.host.Finished && squads.host.TeamScore[0]==40 && squads.host.Outcome(squads[2],squads.people)==1 && squads.host.Outcome(squads[3],squads.people)==-1;
+
+        // Up one gun for a kill, down one for being stabbed, and the last gun wins.
+        var climb=new Duel(Contest.GunGame,2);
+        climb.Begin();
+        bool ladder=climb[0].survivor.Current==Ladder[0] && climb[0].survivor.Spare==null && climb[0].survivor.Frags==0;
+        ladder &= climb.Shoot(0,1) && climb[0].tier==1 && climb[0].survivor.Current==Ladder[1] && climb[1].tier==0;
+        climb.Step(RespawnTime+SpawnShield+.2f);
+        climb.Line();
+        climb.Step(.2f);
+        ladder &= climb.Stab(1,0) && climb[0].tier==0 && climb[1].tier==0;
+        climb.Step(RespawnTime+SpawnShield+.2f);
+        ladder &= climb[0].survivor.Current==Ladder[0];
+        var stuck=new System.Text.StringBuilder();
+        for(int step=0;step<Ladder.Length && !climb.host.Finished;step++)
+        {
+            // Close enough for the shotguns, and out of the blast of the Ray Gun.
+            climb.Line(4.5f);
+            climb[1].survivor.shield=0;
+            climb.Step(1);
+            bool won=climb.Shoot(0,1);
+            if(!won) stuck.Append(Ladder[step].Key).Append(' ');
+            ladder &= won;
+            climb.Step(climb.host.Finished?0:RespawnTime+.2f);
+        }
+        ladder &= climb.host.Finished && climb[0].done && climb.host.Outcome(climb[0],climb.people)==1;
+
+        // Time runs out.
+        var late=new Duel(Contest.Everyone,2);
+        late.Begin();
+        late.host.Timer=.5f;
+        late.Step(1);
+        bool timed=late.host.Finished && late[1].survivor.Finished && late.host.Outcome(late[0],late.people)==0;
+        // Nothing of it remains in a game against zombies.
+        late.host.Reset();
+        timed &= !late.host.Versus && late.host.Limit==0 && late.host.Remaining==SquadTotal(1,late.host.Players) && !late.host.StreetOpen;
+
+        bool ok=tables && places && start && kill && respawn && guest && knife && blast && rewound && crouch && everyone && teams && ladder && timed;
+        Debug.Log($"Versus time to kill {slow}");
+        Debug.Log($"Versus tables={tables} spawns={near}/{far} start={start} kill={kill} shots={shots} respawn={respawn} guest={guest} knife={knife} blast={blast} rewound={rewound} crouch={crouch} everyone={everyone} teams={teams} ladder={ladder} stuck={stuck} timed={timed} passed={ok}");
+        return ok;
+    }
+}

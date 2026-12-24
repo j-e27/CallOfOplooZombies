@@ -94,9 +94,11 @@ public sealed partial class NightWatch
             if(strength<=0 && e!=struck) continue;
             float damage=strength>0?Mathf.Lerp(shot.BlastEdge,shot.BlastCentre,strength):0;
             if(e==struck) damage+=shot.Close;
+            // A direct hit on a player always kills.
+            if(e==struck && e.rival!=null){Wound(e.rival,PlayerHealth,false,System.Array.IndexOf(Catalogue,gun));continue;}
             BlastWound(e,centre,Mathf.CeilToInt(damage),strength,gun);
             // Black Ops pays 10 points for every zombie a blast wounds.
-            if(e.hp>0) Earn(Double>0?20:10,"HIT");
+            if(e.hp>0 && e.rival==null) Earn(Double>0?20:10,"HIT");
         }
         BlastSelf(point,shot.Splash,BoltSelfDamage);
     }

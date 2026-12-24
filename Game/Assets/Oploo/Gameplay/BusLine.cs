@@ -218,7 +218,7 @@ public sealed partial class NightWatch
             Walker w=null;
             if(pending>0 && active.Count<ActiveCap)
             {
-                w=new Walker{runner=PaceOf(Round,serial)==Pace.Sprint,hp=ZombieHealth(Round),slot=serial++};
+                w=new Walker{runner=PaceOf(Round,serial,Level)==Pace.Sprint,level=Level,hp=Toughness(ZombieHealth(Round)),slot=serial++};
                 active.Add(w);
                 pending--;
                 spawned++;

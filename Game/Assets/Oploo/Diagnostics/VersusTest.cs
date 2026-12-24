@@ -1,0 +1,201 @@
+using UnityEngine;
+using System.Collections;
+
+public sealed partial class NightWatch
+{
+    internal void TestUnshield()=>shield=0;
+    // Leaves one kill to go for this player, so a test does not have to play a whole match.
+    internal void TestMatchPoint(OplooParty.Member p)
+    {
+        TeamScore[p.team]=Limit-1;
+        p.survivor.Cleared=Limit-1;
+        p.tier=Ladder.Length-1;
+        if(Mode==Contest.GunGame) p.survivor.Arm();
+    }
+}
+
+// All three modes over a real connection, one after the other in the same room. Seat 1 shoots the host
+// twice in each: once for a normal kill and respawn, once to win.
+public partial class VillageWalk
+{
+    IEnumerator VersusTest(int size,bool capture)
+    {
+        bool ok=true;
+        float until=Time.realtimeSinceStartup+240;
+        for(int mode=1;mode<=3 && ok;mode++)
+        {
+            bool passed=false;
+            if(party.host) yield return VersusHost((NightWatch.Contest)mode,size,capture,r=>passed=r);
+            else yield return VersusGuest((NightWatch.Contest)mode,capture,r=>passed=r);
+            Debug.Log($"Versus test mode={(NightWatch.Contest)mode} slot={party.Local?.slot} passed={passed}");
+            ok&=passed && Time.realtimeSinceStartup<until;
+        }
+        Debug.Log($"Versus test finished passed={ok}");
+        // The guests leave first, so nobody sees a lost connection as a failure.
+        if(party.host && ok) yield return new WaitForSecondsRealtime(3);
+        if(party.live) party.Leave();
+        while(party.busy) yield return null;
+        yield return null;
+        Application.Quit(ok?0:1);
+    }
+    void VersusShot(string name)
+    {
+        menuPreview=true;
+        LateUpdate();
+        Capture("Versus"+name+".png",1280,720);
+        menuPreview=false;
+    }
+    // The most open direction from a place in the street.
+    static Vector3 OpenWay(Vector3 spot,out float free)
+    {
+        free=0;
+        var chosen=Vector3.forward;
+        for(int i=0;i<24;i++)
+        {
+            var way=Quaternion.Euler(0,i*15,0)*Vector3.forward;
+            float reach=Physics.SphereCast(spot+Vector3.up*.9f,.4f,way,out var hit,14,1,QueryTriggerInteraction.Ignore)?hit.distance:14;
+            if(reach>free){free=reach;chosen=way;}
+        }
+        return chosen;
+    }
+
+    IEnumerator VersusHost(NightWatch.Contest contest,int size,bool capture,System.Action<bool> done)
+    {
+        float limit=Time.realtimeSinceStartup+70;
+        party.mode=contest;
+        party.Roster();
+        bool lobby=false;
+        while(!party.playing && party.live && Time.realtimeSinceStartup<limit)
+        {
+            party.Pump();
+            if(party.people.Count==size && party.CanStart)
+            {
+                if(capture){page=Page.Party;VersusShot("Lobby"+contest);page=Page.Home;}
+                lobby=true;
+                party.Launch();
+            }
+            yield return null;
+        }
+        if(!party.playing){done(false);yield break;}
+        var guest=party.people.Find(m=>m.slot==1);
+        var spot=new Vector3(3,.15f,-33);
+        var way=OpenWay(spot,out float free);
+        // Side by side on one line of fire, the shooter at the far end.
+        void Place(OplooParty.Member p,Vector3 at)
+        {
+            p.position=at;p.respawns++;
+            p.survivor.TestUnshield();
+        }
+        void FaceOff()
+        {
+            Place(party.Local,spot);
+            PlaceAfterRespawn(party.Local);
+            Place(guest,spot+way*Mathf.Min(8,free-1));
+            yaw=Quaternion.LookRotation(way).eulerAngles.y;
+        }
+        float started=Time.realtimeSinceStartup,placed=0,died=0,ended=0;
+        int stage=0,deaths=0;
+        bool frozen=true,point=false,respawned=false,board=false;
+        var begin=transform.position;
+        while(party.playing && Time.realtimeSinceStartup<limit)
+        {
+            float now=Time.realtimeSinceStartup;
+            transform.rotation=Quaternion.Euler(0,yaw,0);
+            if(!watch.Finished)
+            {
+                Stance(watch.Down,Time.deltaTime);
+                Walk(Vector3.zero,false,Time.deltaTime);
+                // Fire held from the start: the countdown has to stop it.
+                SquadFrame(false,false,false,watch.Waiting?1|16:0);
+            }
+            if(watch.Waiting)
+            {
+                frozen&=watch.Shots==0 && guest.survivor.Shots==0;
+                if(capture && stage==0 && now-started>2){stage=1;VersusShot("Countdown"+contest);}
+            }
+            else if(stage<2){stage=2;FaceOff();placed=now;}
+            else if(stage==2)
+            {
+                if(capture && now-placed>.6f && placed>0 && !watch.Out){placed=-1;watchView.Draw(watch);VersusShot("Live"+contest);}
+                if(watch.Out){stage=3;deaths++;died=now;point=guest.survivor.Cleared==1;}
+            }
+            else if(stage==3)
+            {
+                if(capture && died>0 && now-died>1){died=-1;VersusShot("Death"+contest);}
+                if(!watch.Out)
+                {
+                    respawned=watch.Health==NightWatch.PlayerHealth && (transform.position-spot).magnitude>2;
+                    watch.TestMatchPoint(guest);
+                    stage=4;
+                    FaceOff();
+                }
+            }
+            if(watch.Finished)
+            {
+                if(ended==0) ended=now;
+                if(capture && !board && now-ended>.3f){board=true;VersusShot("Board"+contest);}
+                if(now-ended>2) break;
+            }
+            yield return null;
+        }
+        int result=party.playing?watch.Outcome(party.Local,party.people):0;
+        bool ok=lobby && frozen && point && respawned && watch.Finished && result==-1 && party.people.Count==size;
+        Debug.Log($"Versus host mode={contest} open={free:F1} frozen={frozen} point={point} respawned={respawned} finished={watch.Finished} result={result} kills={guest.survivor?.Cleared} stage={stage}");
+        if(party.playing && watch.Finished) party.Reopen();
+        ok&=party.live && !party.playing && mode==Mode.Menu && page==Page.Party;
+        done(ok);
+    }
+
+    IEnumerator VersusGuest(NightWatch.Contest contest,bool capture,System.Action<bool> done)
+    {
+        float limit=Time.realtimeSinceStartup+70;
+        while(!party.playing && party.live && Time.realtimeSinceStartup<limit)
+        {
+            party.Pump();
+            if(party.Local!=null && !party.Local.ready){party.Ready();yield return new WaitForSecondsRealtime(.4f);}
+            yield return null;
+        }
+        bool started=party.playing && watch.Mode==contest && watch.Waiting;
+        bool shooter=party.Local?.slot==1,shot=false,board=false;
+        int most=0,result=0;
+        float swing=0,aimed=0;
+        kit=0;
+        while(party.live && party.playing && Time.realtimeSinceStartup<limit)
+        {
+            party.Pump();
+            int keys=0;
+            var target=party.people.Find(m=>m.slot==0);
+            bool near=target?.model!=null && !target.outOfPlay && (target.model.position-transform.position).magnitude<12;
+            aimed=near && !watch.Waiting?aimed+Time.deltaTime:0;
+            if(shooter && near)
+            {
+                var to=target.model.position+Vector3.up*1.1f-(transform.position+Vector3.up*1.52f);
+                yaw=Mathf.Atan2(to.x,to.z)*Mathf.Rad2Deg;
+                pitch=-Mathf.Atan2(to.y,new Vector2(to.x,to.z).magnitude)*Mathf.Rad2Deg;
+                keys=32;
+                // A click now and then, because pistols fire once for each. The host gets a photo first.
+                if(aimed>1.2f && (swing-=Time.deltaTime)<=0){keys|=1;swing=.2f;}
+            }
+            transform.rotation=Quaternion.Euler(0,yaw,0);
+            if(!watch.Finished)
+            {
+                Stance(watch.Down,Time.deltaTime);
+                Walk(Vector3.zero,false,Time.deltaTime);
+                SquadFrame(false,false,false,keys);
+            }
+            most=Mathf.Max(most,watch.Cleared);
+            if(capture && shooter && !shot && aimed>.8f){shot=true;VersusShot("Guest"+contest);}
+            if(watch.Finished)
+            {
+                if(result==0) result=watch.Outcome(party.Local,party.people);
+                if(capture && shooter && !board){board=true;VersusShot("GuestBoard"+contest);}
+            }
+            yield return null;
+        }
+        // The host brings everyone back to the room, and the connection stays up.
+        bool back=party.live && !party.playing && mode==Mode.Menu && page==Page.Party;
+        int wanted=shooter || contest==NightWatch.Contest.Teams && party.Local?.team==1?1:-1;
+        Debug.Log($"Versus guest mode={contest} started={started} kills={most} result={result} wanted={wanted} back={back}");
+        done(started && back && (!shooter || most>=2) && result==wanted);
+    }
+}

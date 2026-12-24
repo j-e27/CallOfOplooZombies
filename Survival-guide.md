@@ -31,6 +31,21 @@ Spend the ten seconds between waves buying equipment or repairing windows. Your 
 
 Face the highlighted object from a couple of steps away and press **F** once. Check the on-screen prompt if you changed your bindings under **Settings → Keys**. Prices are in points. Purchases reset on a new run.
 
+## Difficulty
+
+Pick **Easy**, **Medium** or **Hard** on the singleplayer page, in a custom match, or in a room you host. The host's choice counts for everyone. The number of zombies, the points and the prices stay the same.
+
+| | Easy | Medium | Hard |
+|---|---|---|---|
+| Zombie and hound health | 70% | 100% | 130% |
+| Damage of a zombie hit | 34 | 50 | 75 |
+| Damage of a hound bite | 27 | 40 | 60 |
+| Time between arrivals | 25% longer | Normal | 20% shorter |
+| First sprinters | Round 11 | Round 6 | Round 5 |
+| Every zombie sprints | Round 19 | Round 10 | Round 7 |
+
+The numbers in the rest of this guide are for medium.
+
 ## Multiplayer
 
 ### Host or join a room
@@ -41,7 +56,7 @@ The host checks your game version before you enter the room. When the host has a
 
 If the host is behind, ask them to update and create a new room. If the launcher offers a version newer than the room, both of you should install the latest release. Older clients without version checking must update through the launcher first. Portable copies without the launcher need the Windows installer.
 
-Online is selected by default. It uses anonymous sign-in and a relay connection. Friends can play from different networks without entering IP addresses or changing router settings. Choose a name and select **Host a room**. Click the room code to copy it. Guests paste the entire code with Ctrl + V, select **Join room** and then **Ready**. Guests can also pick a room from the public list on the same page. The host chooses the starting round and starts once everyone is ready.
+Online is selected by default. It uses anonymous sign-in and a relay connection. Friends can play from different networks without entering IP addresses or changing router settings. Choose a name and select **Host a room**. Click the room code to copy it. Guests paste the entire code with Ctrl + V, select **Join room** and then **Ready**. Guests can also pick a room from the public list on the same page. The host chooses the starting round and the difficulty, and starts once everyone is ready.
 
 ### Local network
 
@@ -58,6 +73,22 @@ The Multiplayer menu shows your lifetime kills, headshots, revives and highest r
 Larger squads get shorter gaps between spawns. When you split up, zombies can enter near different teammates across the village. Later waves taper the extra zombie count for players five through eight. The village still supports up to 24 active zombies at once.
 
 When downed you have 30 seconds to crawl to safety and fire a temporary pistol. Hold the interact key (F by default) within two metres of a teammate to revive them before the timer expires. A revive restores their loadout. If you bleed out, press Fire to switch between surviving teammates. You return at the start of the next round with a starter pistol. Tombstone gives you a chance to recover your gear. The whole team loses if everyone is down.
+
+### Play against each other
+
+The host picks the mode in the room with the arrows under the room code. **Zombies** is the normal game. The other three put two to eight players against each other in daylight, without zombies or shops.
+
+| Mode | How you win |
+| --- | --- |
+| Team deathmatch | Two teams. Every kill is a point for your team. The room shows how many points you need: ten for each player, from 20 to 60. Select **Switch to Team Mill** or **Switch to Team Church** in the room to change sides. You cannot hurt teammates. |
+| Free for all | Everyone for themselves. The first to reach the kill limit wins: 15 with two players and up to 30 with five or more. |
+| Gun game | Everyone starts with the same pistol. A kill with your current gun gives you the next one. A knife kill sets your victim back one gun, and so does blowing yourself up. A kill with the last gun wins. |
+
+If nobody gets there, the best score wins after 10 minutes, or 15 minutes in gun game.
+
+Everyone has 100 health and guns do different damage than against zombies. After you die you return in three seconds at a place away from your enemies. You are protected for two seconds, or until you attack. In team deathmatch and free for all, press 1 to 5 before the start or at any moment in the match to choose your weapons for the next life: rifle, fast, close, heavy or sniper. You also carry two grenades.
+
+With two to four players you fight in and around the house, the garden and the street. With five or more, the road north, the church lawn and the graveyard open too. After the match the host can take everyone back to the room for another one. These matches do not count towards your stats.
 
 ## Movement and equipment
 

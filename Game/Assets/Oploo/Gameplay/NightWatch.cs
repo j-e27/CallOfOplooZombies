@@ -9,6 +9,7 @@ public sealed partial class NightWatch
     public sealed partial class Walker
     {
         public int slot,hp,legDamage;
+        internal Difficulty level;
         public bool crawler,weakArm;
         internal Vector3 bypass,commit;
         internal float bypassTime,probeTime,stalled,stuck,trapped,leads,steer;
@@ -50,7 +51,7 @@ public sealed partial class NightWatch
             vault=1-Mathf.SmoothStep(0,1,span/1.1f);
             gateLift=.98f*vault;
         }
-        public Pace PaceAt(int round)=>hound || runner?Pace.Sprint:PaceOf(round,slot)==Pace.Walk?Pace.Walk:Pace.Jog;
+        public Pace PaceAt(int round)=>hound || runner?Pace.Sprint:PaceOf(round,slot,level)==Pace.Walk?Pace.Walk:Pace.Jog;
         // Leg phase per metre, shared by the simulation and the animated legs.
         public float StepRate(int round)=>hound?3.1f:PaceAt(round) switch {
             Pace.Sprint=>ZombieTuning.SprintStride,Pace.Jog=>ZombieTuning.JogStride,
@@ -231,6 +232,7 @@ public sealed partial class NightWatch
     public void Reset(int firstRound=1,bool preRound=false)
     {
         squad=null;Down=Out=false;Bleed=0;Downs=0;
+        ResetVersus();
         ResetGunplay();
         ResetTiming();
         pursuitVelocity=Vector3.zero;
@@ -434,6 +436,7 @@ public sealed partial class NightWatch
     public float FireDelay=>Current.Cadence(Packed)*(DoubleTap?.75f:1);
     void ResolveHit(Walker target,bool critical,bool melee,float distance,int damage)
     {
+        if(target.rival!=null){Wound(target.rival,damage,critical,melee?KnifeKill:GunIndex);if(melee) FleshHit?.Invoke(BlastCentre(target)+Vector3.up*.3f,false,target.hp<=0,true);return;}
         Hit=.12f;
         target.hp-=Instant>0?target.hp:damage;
         target.stagger=.19f;
@@ -732,8 +735,8 @@ public sealed partial class NightWatch
                 bool breach=!hound && entries==Entries && Round>=2 && ordinal%4==2 && player.x<26 &&
                     !active.Exists(w=>w.breaching);
                 if(breach) spawn=new Vector3(35.6f,.08f,-21);
-                var arrival=new Walker{position=spawn,runner=hound || PaceOf(Round,serial)==Pace.Sprint,hound=hound,breaching=breach,
-                    hp=hound?HoundHealth(HoundCount):ZombieHealth(Round),slot=serial++,heading=Vector3.ProjectOnPlane(player-spawn,Vector3.up).normalized};
+                var arrival=new Walker{position=spawn,runner=hound || PaceOf(Round,serial,Level)==Pace.Sprint,hound=hound,breaching=breach,level=Level,
+                    hp=Toughness(hound?HoundHealth(HoundCount):ZombieHealth(Round)),slot=serial++,heading=Vector3.ProjectOnPlane(player-spawn,Vector3.up).normalized};
                 if(!breach && !hound) RouteArrival(arrival,player,ordinal);
                 if(squad!=null)
                 {
@@ -748,7 +751,7 @@ public sealed partial class NightWatch
                 pending--;
                 // BO2 pacing: one spawn every two seconds on Round 1, tightening by 5%
                 // a round until it reaches the floor. Hounds use the T6 dog cadence.
-                spawnTime=hound?Mathf.Max(.35f,HoundSpacing(HoundCount)-(float)spawned/Mathf.Max(1,houndTotal)):SpawnSpacing(Round,Players);
+                spawnTime=hound?Mathf.Max(.35f,HoundSpacing(HoundCount)-(float)spawned/Mathf.Max(1,houndTotal)):SpawnSpacing(Round,Players)*SpawnPace;
                 placed=true;
                 break;
             }
