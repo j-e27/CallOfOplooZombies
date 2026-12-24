@@ -216,6 +216,10 @@ public sealed partial class WatchView
         // The chest hangs .24 below its site and its lid tops out near -.11, so the
         // beam has to start at the lid instead of floating a metre above the box.
         pillar.position=NightWatch.Sites[(int)state.ActiveBox]-Vector3.up*.10f;
+        // Over an open box it starts above the weapon, which would drown in it.
+        var sky=pillar.GetComponent<Renderer>().sharedMaterial;
+        sky.SetFloat("_Clear",.8f*boxOpen);
+        sky.SetFloat("_Alpha",1-.45f*boxOpen);
         for(int i=0;i<tokens.Length;i++)
         {
             var token=tokens[i];

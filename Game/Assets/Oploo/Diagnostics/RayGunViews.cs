@@ -9,6 +9,12 @@ public sealed partial class NightWatch
         Offer=gun;
         OfferTime=9;
     }
+    // The host has just paid for a roll.
+    internal void TestRoll(Gear gun)
+    {
+        StagePrize(gun);
+        OfferTime=BoxRoll+BoxWait;
+    }
 }
 
 public partial class VillageWalk

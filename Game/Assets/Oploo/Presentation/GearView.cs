@@ -14,6 +14,8 @@ public sealed partial class WatchView
     readonly Vector3[] aimTargets=new Vector3[NightWatch.Catalogue.Length],reflexTargets=new Vector3[NightWatch.Catalogue.Length];
     readonly GameObject[,] previews=new GameObject[4,NightWatch.Catalogue.Length];
     readonly int[] displayed=new int[4];
+    readonly Light[] prizeLamps=new Light[4];
+    float boxOpen;          // how far the lid of the live box is up, 0 to 1
     int gearIndex;
     // Weapons are modelled at true scale: muzzle +Z, up +Y, origin on the bore above the trigger.
     // The whole view model is drawn at about a third of that size, a third of the distance away,
@@ -144,6 +146,14 @@ public sealed partial class WatchView
             // Light spills through the gap under the lid.
             Shape(chest,"Luminous seam",new(0,-.074f,0),new(1.53f,.046f,.68f),light[1]);
             reveals[i]=Group(chest,"Prize",new(0,.35f,0));
+            // Shows the weapon off from the side of the player.
+            var lamp=prizeLamps[i]=new GameObject("Prize light").AddComponent<Light>();
+            lamp.transform.SetParent(chest,false);
+            lamp.transform.localPosition=new(0,1.05f,-.75f);
+            lamp.type=LightType.Point;
+            lamp.color=new Color(.93f,.96f,1f);
+            lamp.range=1.9f;
+            lamp.shadows=LightShadows.None;
             for(int j=1;j<skins.Length;j++)
             {
                 var preview=Object.Instantiate(skins[j],reveals[i],false);
@@ -254,6 +264,13 @@ public sealed partial class WatchView
         foreach(var action in actions) action.StopSails();
     }
 
+    // The weapon that shows in the open box, or 0.
+    internal int BoxWeapon(NightWatch state)
+    {
+        int i=(int)state.ActiveBox-(int)NightWatch.Site.GardenBox;
+        return boxOpen>.9f && reveals[i].gameObject.activeInHierarchy?displayed[i]:0;
+    }
+
     void DrawGear(NightWatch state)
     {
         int selected=System.Array.IndexOf(NightWatch.Catalogue,state.Current);
@@ -275,6 +292,8 @@ public sealed partial class WatchView
             // The lid flies open as soon as the roll is paid for, with the weapons already changing.
             float spun=NightWatch.BoxRoll+NightWatch.BoxWait-left;
             float open=left<=0?0:Mathf.Clamp01(spun*3);
+            boxOpen=open;
+            prizeLamps[i].intensity=1.5f*open;
             lids[i].localRotation=Quaternion.Euler(81*open,0,0);
             var prize=reveals[i];
             prize.gameObject.SetActive(open>0);
