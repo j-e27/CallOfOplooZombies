@@ -27,6 +27,20 @@ public partial class VillageWalk
         float dub=Mathf.Exp(-Mathf.Pow((p-.27f)/.07f,2f));
         return Mathf.Clamp01(lub+.55f*dub);
     }
+    // The key to throw with, then one icon for each one left. Returns the left edge.
+    float Throwables(float right,float y,string key,int icon,int count,Color tint)
+    {
+        const float Size=32,Step=33;
+        for(int i=0;i<Mathf.Max(1,count);i++)
+        {
+            float cx=right-Size*.5f-i*Step;
+            if(count>0) overlay.PerkIcon(icon,cx+1.5f,y+18,Size,new Color(0,0,0,.75f));
+            overlay.PerkIcon(icon,cx,y+16,Size,count>0?tint:Theme.Fade(Theme.Haze,.28f));
+        }
+        float left=right-Size-(Mathf.Max(1,count)-1)*Step-8-overlay.KeyWidth(key,24);
+        overlay.Key(left,y+4,24,key);
+        return left;
+    }
     void Fill(float x,float y,float width,float height,Color colour)
         =>overlay.Panel(x,y,width,height,colour);
     void Caption(float x,float y,float w,float h,string label,int size,Color colour,bool centre=false)
@@ -51,7 +65,13 @@ public partial class VillageWalk
     void WatchHud()
     {
         targets.Clear();
-        overlay??=new NightOverlay();
+        if(overlay==null)
+        {
+            overlay=Startup.Take();
+            // The name is already in its place after loading, so the menu does not slide in.
+            if(overlay!=null) menuAt=-1;
+            else overlay=new NightOverlay();
+        }
         TrackFps();
         bool show=!map.Visible && (paused || mode!=Mode.Walk || !hideLabels);
         overlay.Begin(show);
@@ -62,6 +82,7 @@ public partial class VillageWalk
         bool gameplay=mode==Mode.Survive && !paused && !squadMenu && !watch.Finished && !watch.Out && !scores;
         if(gameplay) scale=Mathf.Min(scale*Value(Pref.Scale)*.01f,view.pixelWidth/1080f,view.pixelHeight/700f);
         overlay.Scale(scale);
+        drawnScale=scale;
         float w=view.pixelWidth/scale,h=view.pixelHeight/scale;
         if(mode==Mode.Walk && !paused) ExploreHud(w,h);
         else if(page!=Page.Home)
@@ -117,9 +138,10 @@ public partial class VillageWalk
     }
 
     const float MenuWidth=400;
+    internal const float MenuEdge=.074f;
     float MenuLeft(float w)
     {
-        float x=.074f*w;
+        float x=MenuEdge*w;
         if(enabled) x-=16*Mathf.Pow(1-Mathf.Clamp01((Time.unscaledTime-menuAt)/.18f),2);
         return x;
     }
@@ -133,10 +155,7 @@ public partial class VillageWalk
     {
         MenuShade(w,h);
         float x=MenuLeft(w),y=h*.5f-318;
-        // The name of the game on the sign you pass when you enter the village.
-        Caption(x+2,y,300,48,"Call of",40,Theme.Chalk);
-        overlay.Sign(x,y+52,overlay.SignWidth("Oploo",128),128,"Oploo");
-        Caption(x-2,y+178,500,128,"Zombies",104,Theme.Danger);
+        overlay.GameName(x,y);
         float row=y+334;
         MenuButton(Item.Solo,x,row,"Singleplayer",true);row+=66;
         MenuButton(Item.Party,x,row,"Multiplayer",false);row+=66;
@@ -155,7 +174,7 @@ public partial class VillageWalk
         overlay.Sign(x,y,overlay.SignWidth("Oploo",66),66,"Oploo");
         Caption(x-2,y+82,600,112,"Paused",92,Theme.Chalk);
         if(walk) Caption(x,y+194,590,34,WalkPlace(),20,Theme.Haze);
-        else RunLine(x,y+200,("Round",watch.Round.ToString()),("Kills",watch.Cleared.ToString("N0")),("Points",watch.Points.ToString("N0")));
+        else RunLine(x,y+200,("Round",watch.Round.ToString()),("Kills",watch.Cleared.ToString("N0")),("Points",Money(watch.Points)));
         float row=y+278;
         MenuButton(Item.Primary,x,row,"Resume",true);
         MenuButton(Item.Secondary,x,row+66,walk?"Main menu":"End run and leave",false);
@@ -174,7 +193,7 @@ public partial class VillageWalk
         int lasted=Mathf.Max(0,watch.Round-1);
         Caption(x,y+180,640,38,lasted==0?"You fell in the first round":$"You survived {lasted} round{(lasted==1?"":"s")}",27,Theme.Chalk);
         RunLine(x,y+236,("Kills",Mathf.Max(0,lastRunKills).ToString("N0")),("Headshots",Mathf.Max(0,lastRunHeadshots).ToString("N0")),
-            ("Points",Mathf.Max(0,lastRunPoints).ToString("N0")),("Time",FormatPlayTime(lastRunSeconds)));
+            ("Points",Money(lastRunPoints)),("Time",FormatPlayTime(lastRunSeconds)));
         if(personalBest)
         {
             overlay.Round(x+sign+18,y+17,204,34,17,Gold);
@@ -187,13 +206,17 @@ public partial class VillageWalk
         SmallButton(Item.Stats,x+134,row+144,"Stats");
         SmallButton(Item.Quit,x+268,row+144,"Quit game");
     }
+    const string Endless="endless";
+    string Money(int points)=>watch.UnlimitedMoney?Endless:Mathf.Max(0,points).ToString("N0");
     void RunLine(float x,float y,params (string label,string value)[] cells)
     {
         foreach(var cell in cells)
         {
-            Caption(x,y-2,160,38,cell.value,30,Theme.Chalk);
+            float wide=30*1.4f;
+            if(cell.value==Endless) overlay.Infinite(x-1,y+3,30,Theme.Chalk);
+            else {Caption(x,y-2,160,38,cell.value,30,Theme.Chalk);wide=overlay.Measure(cell.value,30);}
             Caption(x,y+33,160,22,cell.label,16,Theme.Haze);
-            x+=Mathf.Max(overlay.Measure(cell.value,30),overlay.Measure(cell.label,16))+42;
+            x+=Mathf.Max(wide,overlay.Measure(cell.label,16))+42;
         }
     }
 
@@ -226,7 +249,13 @@ public partial class VillageWalk
         for(int i=0;i<data.weaponKills.Length && i<data.weaponNames.Length;i++)
             if(best<0 || data.weaponKills[i]>data.weaponKills[best]) best=i;
         Best(x,left,"Singleplayer",data.highestRound);
-        Row(x,y+140,left,"Best score",Mathf.Max(0,data.bestScore).ToString("N0"));
+        if(data.EndlessBest)
+        {
+            Row(x,y+140,left,"Best score","");
+            overlay.Infinite(x+left-24-44,y+146,30,Theme.Chalk);
+            if(data.bestEarned>0) overlay.Right(x+left-82,y+140,42,$"{data.bestEarned:N0} without endless money",17,Theme.Haze);
+        }
+        else Row(x,y+140,left,"Best score",Mathf.Max(0,data.bestScore).ToString("N0"));
         Row(x,y+178,left,"Kills",System.Math.Max(0L,data.totalKills).ToString("N0"));
         Row(x,y+216,left,"Headshots",System.Math.Max(0L,data.headshots).ToString("N0"));
         Row(x,y+254,left,"Runs",Mathf.Max(0,data.totalRuns).ToString("N0"));
@@ -344,7 +373,13 @@ public partial class VillageWalk
             Caption(Edge+overlay.Measure(watch.Remaining.ToString(),82)+14,h-106,160,24,"hounds left",18,Theme.Chalk);
         }
         else if(showTally) overlay.Tally(Edge,h-150,watch.Round+(intermission?1:0));
-        if(watch.Health<watch.MaxHealth)
+        if(watch.Rules.Health)
+        {
+            overlay.Round(Edge-2,h-42,172,13,6.5f,Theme.Fade(Theme.Night,.8f));
+            overlay.Round(Edge,h-40,168,9,4.5f,Theme.Chalk);
+            overlay.Infinite(Edge+180,h-47,22,Theme.Chalk);
+        }
+        else if(watch.Health<watch.MaxHealth)
         {
             float full=watch.MaxHealth>NightWatch.PlayerHealth?240:168;
             var bar=low?Color.Lerp(Theme.Danger,Theme.Chalk,beat*.45f):Theme.Chalk;
@@ -365,11 +400,10 @@ public partial class VillageWalk
             overlay.Right(right,h-172,26,label,18,watch.Packed?Gold:Theme.Chalk);
         }
         bool empty=watch.Ammo<=0,thin=watch.Ammo<=Mathf.Max(1,watch.Capacity/4);
-        overlay.HudAmmo(right,h-152,watch.Ammo,watch.Reserve,empty?Theme.Danger:thin?Gold:Theme.Chalk);
-        overlay.Right(right-134,h-54,24,watch.Cooking?$"Frag  {watch.frag.fuse:0.0}s":"Frag",16,watch.Cooking?Gold:Theme.Haze);
-        overlay.Pips(right-78,h-47,watch.Frags,4,Theme.Chalk);
-        overlay.Right(right-30,h-54,24,"Lure",16,Theme.Haze);
-        overlay.Pips(right,h-47,watch.Lures,2,Theme.Chalk);
+        overlay.HudAmmo(right,h-152,watch.Ammo,watch.Reserve,empty?Theme.Danger:thin?Gold:Theme.Chalk,watch.Rules.NoReloads,watch.Rules.Ammo);
+        float kit=Throwables(right,h-62,KeyName(Bind.Decoy),NightOverlay.LureIcon,watch.Lures,new Color(.55f,.85f,1));
+        kit=Throwables(kit-20,h-62,KeyName(Bind.Frag),NightOverlay.GrenadeIcon,watch.Frags,new Color(.73f,.88f,.55f));
+        if(watch.Cooking) overlay.Right(kit-12,h-62,32,$"{watch.frag.fuse:0.0}s",22,Gold);
         SupplyHud(w,h);
 
         // Per-gun reticle: tightens into the sights while aiming, opens with cadence

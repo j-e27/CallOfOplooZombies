@@ -43,7 +43,7 @@ internal sealed class OplooParty
     public readonly List<Chat> chat=new();
     public bool roomsLoaded;
     public string status="",code="",nickname="Survivor";
-    public bool busy,live,host,playing;
+    public bool busy,browsing,live,host,playing;
     public int round=1;
     public bool OnlineAvailable=>!string.IsNullOrEmpty(Application.cloudProjectId);
     public Member Local=>net==null?null:Find(net.LocalClientId);
@@ -236,7 +236,7 @@ internal sealed class OplooParty
     {
         if(busy || live) return;
         if(!OnlineAvailable){status="Online rooms require a linked Unity project.";return;}
-        busy=true;
+        busy=browsing=true;
         status="Looking for public rooms...";
         rooms.Clear();
         try
@@ -258,7 +258,7 @@ internal sealed class OplooParty
             Debug.LogWarning("Room browser: "+ex.Message);
             status="Could not load public rooms. Check your connection.";
         }
-        busy=false;
+        busy=browsing=false;
     }
     public void JoinPublic(int index)
     {

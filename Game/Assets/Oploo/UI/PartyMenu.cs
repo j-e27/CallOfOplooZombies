@@ -38,12 +38,22 @@ public partial class VillageWalk
         party.closed=null;
         if(party.live) party.Leave();
     }
-    void PartyChar(char c)
+    Rect chatBox;
+    bool chatFreedMouse;
+    void OpenChat()
     {
-        if(chatting){if(chatText.Length<120 && !char.IsControl(c)) chatText+=c;return;}
-        if(page!=Page.Party || party.live || party.busy || char.IsControl(c)) return;
-        if(typing==Item.Nick && party.nickname.Length<16 && (char.IsLetterOrDigit(c) || c==' ' || c=='_')) party.nickname+=c;
-        if(typing==Item.Invite && joinCode.Length<40 && (char.IsLetterOrDigit(c) || c=='.' || c=='-')) joinCode+=char.ToUpperInvariant(c);
+        chatting=true;
+        EditText(Item.None);
+        // During a match the mouse aims, so lend it to the chat line for a moment.
+        chatFreedMouse=Cursor.lockState==CursorLockMode.Locked;
+        if(chatFreedMouse) Cursor.lockState=CursorLockMode.None;
+    }
+    void CloseChat(bool clear=true)
+    {
+        chatting=dragText=pressText=false;
+        if(clear) chatText="";
+        if(chatFreedMouse && party.playing && !watch.Finished) Cursor.lockState=CursorLockMode.Locked;
+        chatFreedMouse=false;
     }
     // Enter opens the chat line; while typing, movement and weapon input are muted.
     bool HandleChat(Keyboard key)
@@ -53,16 +63,24 @@ public partial class VillageWalk
             if(!(key.enterKey.wasPressedThisFrame || key.numpadEnterKey.wasPressedThisFrame)) return false;
             if(paused || squadMenu || map.Visible || listening>=0) return false;
             if(page!=Page.Home && page!=Page.Party) return false;
-            chatting=true;chatText="";typing=Item.None;
+            OpenChat();
             return true;
         }
-        if(key.escapeKey.wasPressedThisFrame){chatting=false;chatText="";return true;}
+        var mouse=Mouse.current;
+        ReadPointer(mouse);
+        if(mouse.leftButton.wasPressedThisFrame)
+        {
+            if(chatBox.Contains(pointer)){PressText();suppressClick=true;}
+            // In the lobby a click elsewhere leaves the line and does what it points at.
+            else if(!party.playing){CloseChat(false);return false;}
+        }
+        if(key.escapeKey.wasPressedThisFrame){CloseChat();return true;}
         if(key.enterKey.wasPressedThisFrame || key.numpadEnterKey.wasPressedThisFrame)
         {
             if(chatText.Trim().Length>0) party.Say(chatText);
-            chatting=false;chatText="";return true;
+            CloseChat();return true;
         }
-        if(key.backspaceKey.wasPressedThisFrame && chatText.Length>0) chatText=chatText[..^1];
+        EditKeys(key);
         if(mode==Mode.Survive && page==Page.Home && party.playing && !watch.Finished) SquadFrame(false,false,false,0);
         return true;
     }
@@ -87,35 +105,37 @@ public partial class VillageWalk
     }
     void ChatBox(float x,float y,float w)
     {
+        chatBox=new Rect(x,y,w,42);
         overlay.Round(x,y,w,42,9,Theme.Panel);
-        Caption(x+14,y-1,w-210,42,chatText+"|",18,Theme.Chalk);
+        EditLine(x+14,y-1,w-232,42,18);
         overlay.Right(x+w-14,y-1,42,"Enter sends, Esc cancels",16,Theme.Haze);
     }
     void PartyKeys(Keyboard key,bool enter)
     {
         if(key.escapeKey.wasPressedThisFrame){PartyAction(Item.Back);return;}
-        if(party.busy || party.Mismatch) return;
+        if(party.busy && !party.browsing || party.Mismatch) return;
         if(party.live)
         {
             if(enter) PartyAction(Item.Ready);
             return;
         }
-        if(key.tabKey.wasPressedThisFrame) typing=typing==Item.Nick?Item.Invite:Item.Nick;
-        if(key.backspaceKey.wasPressedThisFrame)
+        if(key.tabKey.wasPressedThisFrame) EditText(typing==Item.Nick?Item.Invite:Item.Nick);
+        // With no field chosen, a pasted text can only be the room code.
+        if(typing==Item.None && key.ctrlKey.isPressed && key.vKey.wasPressedThisFrame)
         {
-            if(typing==Item.Nick && party.nickname.Length>0) party.nickname=party.nickname[..^1];
-            if(typing==Item.Invite && joinCode.Length>0) joinCode=joinCode[..^1];
+            EditText(Item.Invite);
+            Paste();
         }
-        if(key.ctrlKey.isPressed && key.vKey.wasPressedThisFrame)
-        {
-            typing=Item.Invite;joinCode="";
-            foreach(char c in GUIUtility.systemCopyBuffer.Trim()) PartyChar(c);
-        }
-        if(enter && typing==Item.Nick){typing=Item.Invite;return;}
+        if(enter && typing==Item.Nick){EditText(Item.Invite);return;}
         if(enter && typing==Item.Invite) PartyAction(Item.JoinRoom);
     }
     void PartyAction(Item item,int index=-1)
     {
+        if(item==Item.Nick || item==Item.Invite)
+        {
+            if(CanType && typing!=item) EditText(item);
+            return;
+        }
         if(party.busy) return;
         typing=Item.None;
         if(party.Mismatch)
@@ -147,6 +167,7 @@ public partial class VillageWalk
         }
         if(party.live)
         {
+            if(item==Item.Chat) OpenChat();
             if(item==Item.CopyCode)
             {
                 GUIUtility.systemCopyBuffer=party.code;
@@ -173,7 +194,6 @@ public partial class VillageWalk
             if(party.OnlineAvailable){online=true;joinCode="";party.status="";Application.runInBackground=true;party.Browse();}
             else party.status="Online rooms require a linked Unity project.";
         }
-        if(item==Item.Nick || item==Item.Invite) typing=item;
         if(item!=Item.HostRoom && item!=Item.JoinRoom) return;
         Application.runInBackground=true;
         PlayerPrefs.SetString("Oploo.Nickname",party.nickname);
@@ -188,12 +208,13 @@ public partial class VillageWalk
 
     void Field(Item item,float x,float y,float w,string label,string value,string hint)
     {
-        bool active=typing==item,over=Hot(item,x,y+26,w,50);
+        bool active=typing==item && CanType,over=Hot(item,x,y+26,w,50);
         Caption(x,y-4,w,28,label,18,Theme.Haze);
         overlay.Round(x,y+26,w,50,9,active?Theme.Chalk:over?Theme.Haze:Theme.Track);
         overlay.Round(x+2,y+28,w-4,46,7.5f,new Color(.035f,.05f,.08f));
-        bool blank=value.Length==0 && !active;
-        Caption(x+16,y+25,w-32,50,blank?hint:value+(active?"|":""),blank?18:22,blank?Theme.Fade(Theme.Haze,.75f):Theme.Chalk);
+        bool blank=value.Length==0;
+        if(active) EditLine(x+16,y+25,w-32,50,22);
+        else Caption(x+16,y+25,w-32,50,blank?hint:value,blank?18:22,blank?Theme.Fade(Theme.Haze,.75f):Theme.Chalk);
     }
 
     // Name, code, host and the room list on one page, so joining never takes a detour.
@@ -322,8 +343,11 @@ public partial class VillageWalk
         if(chatting) ChatBox(x,footer-54,left);
         else
         {
-            float cap=overlay.Key(x+4,footer-42,24,"Enter");
-            Caption(x+cap+14,footer-45,300,30,"Chat",17,Theme.Haze);
+            bool over=Hot(Item.Chat,x,footer-54,left,42);
+            overlay.Round(x,footer-54,left,42,9,over?Theme.Haze:Theme.Track);
+            overlay.Round(x+2,footer-52,left-4,38,7.5f,new Color(.035f,.05f,.08f));
+            float cap=overlay.Key(x+12,footer-45,24,"Enter");
+            Caption(x+cap+24,footer-55,left-cap-40,42,chatText.Length>0?chatText:"Chat with the room",17,chatText.Length>0?Theme.Chalk:Theme.Haze);
         }
         if(party.busy) Caption(x,footer,pw,46,party.status,18,Gold);
     }

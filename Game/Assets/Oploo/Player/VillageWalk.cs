@@ -78,14 +78,19 @@ public partial class VillageWalk : MonoBehaviour
             Switch(Mode.Menu);
             RestoreRoom();
             Cursor.lockState = CursorLockMode.None;
-#if UNITY_STANDALONE_WIN && !UNITY_EDITOR
-            // Ignore stale Unity window preferences, but respect explicit launch options.
-            if(!Application.isBatchMode && !System.Array.Exists(System.Environment.GetCommandLineArgs(),
-                arg=>arg.StartsWith("-screen-",System.StringComparison.OrdinalIgnoreCase)))
-                SetDisplay(true);
-#endif
+            OpenDisplay();
         }
         if(!enabled) SetLight(false);
+    }
+
+    internal static void OpenDisplay()
+    {
+#if UNITY_STANDALONE_WIN && !UNITY_EDITOR
+        // Ignore stale Unity window preferences, but respect explicit launch options.
+        if(!Application.isBatchMode && !System.Array.Exists(System.Environment.GetCommandLineArgs(),
+            arg=>arg.StartsWith("-screen-",System.StringComparison.OrdinalIgnoreCase)))
+            SetDisplay(true);
+#endif
     }
 
     static void SetDisplay(bool full)
@@ -93,7 +98,10 @@ public partial class VillageWalk : MonoBehaviour
         var desktop=Screen.currentResolution;
         int width=full?desktop.width:desktop.width*3/4;
         int height=full?desktop.height:desktop.height*3/4;
-        Screen.SetResolution(width,height,full?FullScreenMode.FullScreenWindow:FullScreenMode.Windowed);
+        var mode=full?FullScreenMode.FullScreenWindow:FullScreenMode.Windowed;
+        // The startup screen usually did this already.
+        if(Screen.width==width && Screen.height==height && Screen.fullScreenMode==mode) return;
+        Screen.SetResolution(width,height,mode);
     }
 
     System.Collections.IEnumerator SmokeTest()

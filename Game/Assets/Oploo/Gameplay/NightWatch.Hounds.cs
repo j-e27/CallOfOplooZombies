@@ -35,7 +35,11 @@ public sealed partial class NightWatch
         houndDropped=false;
         houndLastDown=Vector3.zero;
         houndRoll=new System.Random(HoundSeed);
-        NextHoundRound=openingRound+houndRoll.Next(5,7);
+        // Round zero never comes, so it stands for no hounds at all.
+        NextHoundRound=Rules.Hounds switch {
+            HoundRule.Off=>0,
+            HoundRule.Every=>openingRound,
+            _=>openingRound+houndRoll.Next(5,7)};
     }
 
     void HoundDown(Walker e)=>houndLastDown=e.position;

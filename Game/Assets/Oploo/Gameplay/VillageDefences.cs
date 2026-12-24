@@ -181,7 +181,7 @@ public sealed partial class NightWatch
 
     void StrikePlayer(int damage)
     {
-        if(Down) return;
+        if(Down || Rules.Health) return;
         Damage(damage);
         if(Health>0) return;
         if(squad!=null){FallInSquad();return;}

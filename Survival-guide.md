@@ -2,7 +2,14 @@
 
 ## Start a run
 
-Choose **Singleplayer → Start Match** to begin at the House on round one. **Custom Match** lets you start on round 1, 3, 5 or 10. **Play Again** keeps that choice. Choose **Explore Oploo** to walk the original village layout without enemies.
+Choose **Singleplayer → Start Match** to begin at the House on round one. **Custom Match** lets you start on any round up to 100 and has these options:
+
+- **Hounds:** off, normal, or a hound round every round.
+- **Unlimited money** and **Unlimited health.**
+- **No reloads:** your gun fires its spare ammo without stopping, until it runs out.
+- **Unlimited ammo:** your spare ammo never runs out, but you still reload. Grenades and lures stay limited.
+
+**Play Again** keeps your choices. They only apply to Singleplayer. Choose **Explore Oploo** to walk the original village layout without enemies.
 
 Spend the ten seconds between waves buying equipment or repairing windows. Your magazine and reserve carry over between rounds. You have 100 health. After 2.4 seconds without damage (5 seconds while at 50 or less) health refills in half a second; Quick Revive cuts the wait by a quarter. The health bar hides when full.
 

@@ -8,25 +8,33 @@ public partial class VillageWalk
     Page page;
     int tab, roundChoice, startingRound=1;
     int sensitivity=PlayerPrefsDefault;
-    const int PlayerPrefsDefault=9;
+    const int PlayerPrefsDefault=7,LookMin=2,LookMax=30;
     bool draggingLook,showFps;
     int draggingOption=-1;
     // Every slider on the settings pages shares one track.
     const float TrackWidth=196;
     float trackLeft;
-    static int SliderValue(float offset)=>Mathf.RoundToInt(Mathf.Lerp(2,30,offset/TrackWidth));
+    static int SliderValue(float offset)=>Mathf.RoundToInt(OffTrack(offset/TrackWidth,LookMin,PlayerPrefsDefault,LookMax));
     static readonly int[] Starts={1,3,5,10,15};
-    bool preRound,unlimitedMoney;
+    bool preRound;
+    // What the custom match page shows, and what the running match uses.
+    int customRound=1;
+    NightWatch.MatchRules custom=NightWatch.MatchRules.Default,rules=NightWatch.MatchRules.Default;
+    bool draggingRound;
+    float roundLeft,roundWidth=1;
+    void StepRound(int change)=>customRound=Mathf.Clamp(customRound+change,1,NightWatch.LastStart);
+    void SlideRound(float offset)
+        =>customRound=Mathf.RoundToInt(Mathf.Lerp(1,NightWatch.LastStart,offset/roundWidth));
     const int KeysTab=1;
-    static readonly string[] Tabs={"Look and aim","Keys","Display","Audio","HUD and colours"};
+    static readonly string[] Tabs={"Look and aim","Keys","Display","Audio","HUD"};
 
     void LoadLook()
     {
-        sensitivity=Mathf.Clamp(PlayerPrefs.GetInt("Oploo.Look",PlayerPrefsDefault),2,30);
+        sensitivity=Mathf.Clamp(PlayerPrefs.GetInt("Oploo.Look",PlayerPrefsDefault),LookMin,LookMax);
     }
     void ChangeLook(int change,bool reset=false)
     {
-        sensitivity=reset?PlayerPrefsDefault:Mathf.Clamp(sensitivity+change,2,30);
+        sensitivity=reset?PlayerPrefsDefault:Mathf.Clamp(sensitivity+change,LookMin,LookMax);
         PlayerPrefs.SetInt("Oploo.Look",sensitivity);
         if(!draggingLook) PlayerPrefs.Save();
     }
@@ -42,7 +50,7 @@ public partial class VillageWalk
     }
 
     enum Item { None, Primary, Secondary, Custom, Settings, Stats, Fullscreen, Quit, Back, Previous, Next, Start,
-        Slider, Reset, Tab0, Tab1, Tab2, Tab3, Tab4, Binding, ResetRecords, ShowFps, Party, HostRoom, JoinRoom, Nick, Invite, Ready, CopyCode, Rejoin, UpdateGame, Confirm, Cancel, Option, Solo, NetworkLan, NetworkOnline, RefreshRooms, Room, Money, RoundPick }
+        Slider, Reset, Tab0, Tab1, Tab2, Tab3, Tab4, Binding, ResetRecords, ShowFps, Party, HostRoom, JoinRoom, Nick, Invite, Ready, CopyCode, Rejoin, UpdateGame, Confirm, Cancel, Option, Solo, NetworkLan, NetworkOnline, RefreshRooms, Room, Rule, Hounds, RoundTrack, Chat }
     readonly List<(Rect bounds,Item item,int index)> targets=new();
     Vector2 pointer;
     (Item item,int index) heardTarget;
@@ -52,7 +60,7 @@ public partial class VillageWalk
         if(listening>=0) return false;
         Rect bounds=new(x,y,width,height);
         targets.Add((bounds,item,index));
-        if(!((focus>=0?focus==targets.Count-1:bounds.Contains(pointer)) || item==Item.Slider && draggingLook ||
+        if(!((focus>=0?focus==targets.Count-1:bounds.Contains(pointer)) || item==Item.Slider && draggingLook || item==Item.RoundTrack && draggingRound ||
             item==Item.Option && draggingOption>=0 && draggingOption==index)) return false;
         if(uiSound && hover && heardTarget!=(item,index)) uiSound.PlayOneShot(hover,Value(Pref.Menu)*.01f);
         heardTarget=(item,index);
@@ -150,7 +158,7 @@ public partial class VillageWalk
             case Item.Primary:
                 if(squadMenu) CloseSquadMenu();
                 else if(paused) SetPaused(false);
-                else {if(mode==Mode.Menu){startingRound=1;preRound=false;unlimitedMoney=false;} Switch(Mode.Survive);}
+                else {if(mode==Mode.Menu){startingRound=1;preRound=false;rules=NightWatch.MatchRules.Default;} Switch(Mode.Survive);}
                 break;
             case Item.Secondary: Switch(mode==Mode.Menu?Mode.Walk:Mode.Menu);break;
             case Item.Custom: page=Page.Custom;break;
@@ -159,11 +167,16 @@ public partial class VillageWalk
             case Item.Fullscreen: SetDisplay(!Screen.fullScreen);break;
             case Item.ShowFps: ToggleShowFps();break;
             case Item.Back: page=page==Page.Custom?Page.Solo:Page.Home;notice="";break;
-            case Item.Previous: roundChoice=(roundChoice+Starts.Length-1)%Starts.Length;break;
-            case Item.Next: roundChoice=(roundChoice+1)%Starts.Length;break;
-            case Item.Start: startingRound=Starts[roundChoice];preRound=startingRound>1;Switch(Mode.Survive);break;
-            case Item.RoundPick: roundChoice=index;break;
-            case Item.Money: unlimitedMoney=!unlimitedMoney;break;
+            case Item.Previous: StepRound(-1);break;
+            case Item.Next: StepRound(1);break;
+            case Item.Start: startingRound=customRound;rules=custom;preRound=startingRound>1;Switch(Mode.Survive);break;
+            case Item.Hounds: custom.Hounds=(NightWatch.HoundRule)index;break;
+            case Item.Rule:
+                if(index==0) custom.Money=!custom.Money;
+                else if(index==1) custom.Health=!custom.Health;
+                else if(index==2) custom.NoReloads=!custom.NoReloads;
+                else custom.Ammo=!custom.Ammo;
+                break;
             case Item.Tab0: case Item.Tab1: case Item.Tab2: case Item.Tab3: case Item.Tab4:
                 SelectTab((int)item-(int)Item.Tab0);break;
             case Item.Reset:
@@ -178,38 +191,56 @@ public partial class VillageWalk
     float recordNoticeUntil;
     bool RecordNoticeActive=>!string.IsNullOrEmpty(recordNotice) && Time.unscaledTime<recordNoticeUntil;
 
+    // The mouse in the coordinates of whatever is on the screen now.
+    float drawnScale=1;
+    void ReadPointer(Mouse mouse)
+    {
+        pointer=mouse.position.ReadValue()/drawnScale;
+        pointer.y=view.pixelHeight/drawnScale-pointer.y;
+        if(!mouse.leftButton.isPressed) dragText=false;
+    }
     void MenuInput(Keyboard key)
     {
         if(listening>=0){Listen(key);return;}
         bool enter=!key.leftAltKey.isPressed && !key.rightAltKey.isPressed &&
                    (key.enterKey.wasPressedThisFrame || key.numpadEnterKey.wasPressedThisFrame);
         var mouse=Mouse.current;
-        float scale=Mathf.Min(view.pixelWidth/1080f,view.pixelHeight/800f);
-        pointer=mouse.position.ReadValue()/scale;
-        pointer.y=view.pixelHeight/scale-pointer.y;
+        ReadPointer(mouse);
+        // Arrow keys move the text cursor while you type, and the menu focus otherwise.
+        if(EditKeys(key)) return;
+        // Holding an arrow key runs through the rounds. Navigate handles the hound choices.
+        if(page==Page.Custom && !(focus>=0 && focus<targets.Count && targets[focus].item==Item.Hounds))
+        {
+            int way=(Tap(key.rightArrowKey)?1:0)-(Tap(key.leftArrowKey)?1:0);
+            if(way!=0){StepRound(way);return;}
+        }
         if(Navigate(key,enter,mouse)) return;
         if(mouse.leftButton.wasPressedThisFrame)
         {
             var hit=At(pointer);
             if(hit.item==Item.Slider) draggingLook=true;
+            else if(hit.item==Item.RoundTrack) draggingRound=true;
             else if(hit.item==Item.Option && Ranged(hit.index) && pointer.x>=trackLeft-12) draggingOption=hit.index;
             else if(hit.item!=Item.None)
             {
                 Activate(hit.item,hit.index);
+                if((hit.item==Item.Nick || hit.item==Item.Invite) && typing==hit.item && CanType) PressText();
                 suppressClick=true;
                 return;
             }
+            else typing=Item.None;
         }
-        if(draggingLook || draggingOption>=0)
+        if(draggingLook || draggingOption>=0 || draggingRound)
         {
-            if(draggingLook)
+            if(draggingRound) SlideRound(pointer.x-roundLeft);
+            else if(draggingLook)
             {
                 int value=SliderValue(pointer.x-trackLeft);
                 if(value!=sensitivity) ChangeLook(value-sensitivity);
             }
             else SlideOption(draggingOption,(pointer.x-trackLeft)/TrackWidth);
             if(mouse.leftButton.isPressed && !key.escapeKey.wasPressedThisFrame) return;
-            draggingLook=false;draggingOption=-1;
+            draggingLook=draggingRound=false;draggingOption=-1;
             PlayerPrefs.Save();
         }
         if(page==Page.Confirm){if(key.escapeKey.wasPressedThisFrame) Activate(Item.Cancel);return;}
@@ -240,14 +271,13 @@ public partial class VillageWalk
             if(key.rKey.wasPressedThisFrame) Activate(Item.ResetRecords);
             return;
         }
-        int dir=(key.rightArrowKey.wasPressedThisFrame?1:0)-(key.leftArrowKey.wasPressedThisFrame?1:0);
         if(page==Page.Custom)
         {
-            if(dir!=0) Activate(dir<0?Item.Previous:Item.Next);
             if(enter) Activate(Item.Start);
-            else if(key.uKey.wasPressedThisFrame) Activate(Item.Money);
+            else if(key.uKey.wasPressedThisFrame) Activate(Item.Rule,0);
             return;
         }
+        int dir=(key.rightArrowKey.wasPressedThisFrame?1:0)-(key.leftArrowKey.wasPressedThisFrame?1:0);
         if(key.tabKey.wasPressedThisFrame) dir=1;
         // On the Settings pages the arrows only adjust the selected row; Tab still changes tabs.
         if(dir!=0 && (page!=Page.Settings || key.tabKey.wasPressedThisFrame)) SelectTab(tab+dir);
@@ -288,37 +318,73 @@ public partial class VillageWalk
         }
         y+=16;
         Way(Item.Primary,"Start match",$"Round 1 in the house, with a pistol and {NightWatch.StartingPoints(1):N0} points.",true);
-        Way(Item.Custom,"Custom match","Pick your starting round, or play with unlimited money.",false);
+        Way(Item.Custom,"Custom match","Pick any starting round, unlimited health or ammo, and more.",false);
         Way(Item.Secondary,"Explore Oploo","Walk the village without zombies.",false);
     }
 
+    Texture2D housePhoto;
     void CustomPage(float x,float y,float pw)
     {
         float left=pw*.5f-12,rx=x+left+24,rw=pw-left-24;
-        overlay.Round(x,y,left,412,12,Theme.Panel);
-        Caption(x+24,y+18,left-48,32,"Starting round",21,Theme.Chalk);
-        float cell=(left-48-4*8)/5;
-        for(int i=0;i<Starts.Length;i++)
+        const float Tall=512;
+        overlay.Round(x,y,left,Tall,12,Theme.Panel);
+        // The round: a slider for the big steps, buttons and arrow keys for the small ones.
+        Caption(x+24,y+16,left-250,44,"Starting round",21,Theme.Chalk);
+        for(int side=-1;side<=1;side+=2)
+        {
+            float bx=side<0?x+left-196:x+left-68;
+            bool over=Hot(side<0?Item.Previous:Item.Next,bx,y+16,44,44);
+            if(over) Selected(bx,y+16,44,44);
+            else overlay.Round(bx,y+16,44,44,9,Theme.Track);
+            overlay.Arrow(bx+22,y+38,17,over?Theme.SignInk:Theme.Chalk,side<0);
+        }
+        Caption(x+left-152,y+14,84,46,customRound.ToString(),36,Gold,true);
+        roundLeft=x+36;roundWidth=left-72;
+        if(Hot(Item.RoundTrack,x+12,y+68,left-24,36)) overlay.Round(x+12,y+68,left-24,36,9,Theme.Fade(Theme.Sign,.8f));
+        float reach=roundWidth*Mathf.InverseLerp(1,NightWatch.LastStart,customRound);
+        overlay.Round(roundLeft,y+83,roundWidth,6,3,Theme.Track);
+        overlay.Round(roundLeft,y+83,Mathf.Max(6,reach),6,3,Gold);
+        overlay.Round(roundLeft+reach-9,y+77,18,18,9,Theme.Chalk);
+        string shopping=$"{NightWatch.StartingBuyTime(customRound):0} seconds";
+        Caption(x+24,y+106,left-48,26,customRound==1?"A normal game from the beginning.":
+            custom.Money?$"You get {shopping} to go shopping first.":
+            $"You get {NightWatch.StartingPoints(customRound):N0} points and {shopping} to spend them.",17,Theme.Haze);
+        Fill(x+24,y+142,left-48,1,Theme.Line);
+
+        Caption(x+24,y+150,left-48,32,"Hounds",21,Theme.Chalk);
+        string[] packs={"Off","Normal","Every round"};
+        float cell=(left-48-2*8)/3;
+        for(int i=0;i<packs.Length;i++)
         {
             float cx=x+24+i*(cell+8);
-            bool over=Hot(Item.RoundPick,cx,y+58,cell,62,i),on=roundChoice==i;
-            if(over) Selected(cx,y+58,cell,62);
-            else overlay.Round(cx,y+58,cell,62,9,on?Theme.Sign:Theme.Track);
-            Caption(cx,y+57,cell,62,Starts[i].ToString(),30,over?Theme.SignInk:Theme.Chalk,true);
-            if(on) overlay.Round(cx+cell*.5f-12,y+126,24,4,2,Gold);
+            bool over=Hot(Item.Hounds,cx,y+186,cell,44,i),on=(int)custom.Hounds==i;
+            if(over) Selected(cx,y+186,cell,44);
+            else overlay.Round(cx,y+186,cell,44,9,on?Theme.Sign:Theme.Track);
+            Caption(cx+6,y+185,cell-12,44,packs[i],19,over?Theme.SignInk:on?Theme.Chalk:Theme.Haze,true);
+            if(on) overlay.Round(cx+cell*.5f-12,y+234,24,4,2,Gold);
         }
-        int round=Starts[roundChoice];
-        Caption(x+24,y+140,left-48,28,round>1?$"You get {NightWatch.StartingPoints(round):N0} points and {NightWatch.StartingBuyTime(round):0} seconds to spend them.":"A normal game from the beginning.",18,Theme.Haze);
-        Fill(x+24,y+188,left-48,1,Theme.Line);
-        if(Hot(Item.Money,x+12,y+200,left-24,76)) overlay.Round(x+12,y+200,left-24,76,9,Theme.Fade(Theme.Sign,.8f));
-        Caption(x+24,y+206,left-120,34,"Unlimited money",21,Theme.Chalk);
-        Caption(x+24,y+238,left-120,28,"You never run out of points.",18,Theme.Haze);
-        Switcher(x+left-24,y+238,unlimitedMoney);
-        Choice(Item.Start,x+24,y+326,left-48,62,"Start match",true);
-        overlay.Round(rx,y,rw,412,12,Theme.Panel);
-        overlay.Photo(map.aerial,rx+12,y+12,rw-24,(rw-24)*.56f);
+        Fill(x+24,y+250,left-48,1,Theme.Line);
+
+        float row=y+256;
+        void Rule(int index,string title,string detail,bool on)
+        {
+            if(Hot(Item.Rule,x+12,row,left-24,58,index)) overlay.Round(x+12,row,left-24,58,9,Theme.Fade(Theme.Sign,.8f));
+            Caption(x+24,row+3,left-120,30,title,21,Theme.Chalk);
+            Caption(x+24,row+30,left-120,24,detail,17,Theme.Haze);
+            Switcher(x+left-24,row+29,on);
+            row+=62;
+        }
+        Rule(0,"Unlimited money","You never run out of points.",custom.Money);
+        Rule(1,"Unlimited health","Nothing can hurt you.",custom.Health);
+        Rule(2,"No reloads","Your gun fires all its ammo without stopping.",custom.NoReloads);
+        Rule(3,"Unlimited ammo","Your spare ammo never runs out.",custom.Ammo);
+
+        overlay.Round(rx,y,rw,Tall,12,Theme.Panel);
+        if(!housePhoto) housePhoto=Resources.Load<Texture2D>("HouseAtNight");
+        overlay.Photo(housePhoto,rx+12,y+12,rw-24,(rw-24)*.56f);
         Caption(rx+24,y+rw*.56f+8,rw-48,34,"House on the Grotestraat",21,Theme.Chalk);
-        Caption(rx+24,y+rw*.56f+40,rw-48,26,"Aerial photo: PDOK 2026",16,Theme.Haze);
+        Caption(rx+24,y+rw*.56f+40,rw-48,26,"You start in this house.",16,Theme.Haze);
+        Choice(Item.Start,rx+24,y+Tall-86,rw-48,62,"Start match",true);
     }
 
     void SettingsPage(float x,float y,float pw)

@@ -15,7 +15,6 @@ public sealed partial class NightWatch
     public bool ReviveSoldOut=>!InSquad && RevivePurchases>=ReviveCharges;
     public int Revives {get;private set;}
     public bool Ward=>Revives>0;
-    public bool UnlimitedMoney;
     public const int UnlimitedPoints=999999;
     public bool ShortcutOpen {get;private set;}
     public bool ChurchOpen {get;private set;}
@@ -224,6 +223,7 @@ public sealed partial class NightWatch
 
     void BeginReload()
     {
+        if(Rules.NoReloads){FeedMagazine();return;}
         if(MeleeTime>0) return;
         // Each gun brings its own reload time; Kip Sate Speciaal halves it.
         Reload=ReloadDuration=(Ammo==0?Empty[GunIndex]:Current.ReloadTime(Packed))*(MealPerk?.5f:1f);

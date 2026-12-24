@@ -201,6 +201,7 @@ public sealed partial class NightWatch
             return $"[{key}]   Take {Offer.Name}   /   {swap}{Mathf.CeilToInt(OfferTime)}s left";
         }
         var item=Wall(site);
+        if(Own(item) && Rules.Ammo) return $"{item.Name}   /   Ammo is unlimited";
         if(Own(item)) return $"[{key}]   {item.Name} ammo   /   {AmmoCost(item)} pts";
         return $"[{key}]   {item.Name}   /   {item.Price} pts"+(FreeSlot?"":"   /   Replace "+Current.Name);
     }
@@ -245,6 +246,7 @@ public sealed partial class NightWatch
         }
         var item=Wall(site);
         int cost=AmmoCost(item);
+        if(Own(item) && Rules.Ammo) return Notify("Reserve full");
         if(Own(item) && (item==Current?Reserve:item==Spare?stock:third.stock)>=Gear.ReserveCount(item,item==Current?Packed:item==Spare?SparePacked:third.packed,item==Current?Capacity:item==Spare?SpareCapacity:ThirdCapacity)) return Notify("Reserve full");
         if(Points<cost) return Notify($"Need {cost-Points} more points");
         Points-=cost;
