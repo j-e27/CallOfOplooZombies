@@ -41,8 +41,7 @@ Browsers warn about files that few people have downloaded yet. If you see no war
 Open the downloaded file. If a blue **Windows protected your PC** window appears:
 
 1. Click **More info**.
-2. Check that the app name starts with **Oploo-Setup**. The publisher is shown as unknown.
-3. Click **Run anyway**.
+2. Check that the app name starts with **Oploo-Setup**, then click **Run anyway**. The publisher is shown as unknown.
 
 <img src="docs/install/3-windows-warning.png" width="460" alt="The blue Windows warning, with arrow 1 to More info and arrow 2 to the place where Run anyway appears">
 
