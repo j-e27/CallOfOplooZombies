@@ -75,29 +75,27 @@ internal sealed partial class HouseVerge
             new Vector3(62,0,-40),new Vector3(50,0,-26),new Vector3(-39,0,-28)})
             Tree(p,canopy);
 
-        // A shared pair of meshes follows the existing trunk colliders when
-        // Survival moves the north district or removes the central strip.
-        var leaves=new Batch();
-        var far=new Batch();
-        for(int j=0;j<7;j++)
+        // Three shared trees follow the existing trunk colliders when Survival moves the
+        // north district or removes the central strip.
+        var templates=new GameObject[3];
+        for(int k=0;k<templates.Length;k++)
         {
-            var axis=Radial(j*2.4f);
-            var centre=j==6?up*5.25f:axis*(1.2f-.072f*j)+up*(3.58f+.30f*j);
-            float radius=j==6?1.44f:.92f;
-            for(int i=0;i<32;i++)
-            {
-                var n=(Radial(i*2.4f)+up*Range(-1,1)).normalized;
-                Spray(leaves,centre+n*radius,n,.44f);
-                if(i%4==0) Spray(far,centre+n*radius,n,.61f);
-            }
+            Batch bark=new(),near=new(),far=new(),wide=new(),pole=new();
+            Grow(Vector3.zero,bark,near,far,wide);
+            pole.Branch(Vector3.zero,up*5.2f,.17f,.05f,5);
+            var tree=templates[k]=new GameObject("Village tree");
+            var wood=Surface("Bark");
+            var limbs=bark.Attach(tree.transform,"Limbs",wood);
+            var dense=near.Attach(tree.transform,"Leaf clusters",canopy);
+            var outer=far.Attach(tree.transform,"Outer leaves",canopy);
+            var trunk=pole.Attach(tree.transform,"Distant trunk",wood);
+            var distant=wide.Attach(tree.transform,"Distant leaves",canopy);
+            trunk.shadowCastingMode=distant.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+            var group=tree.AddComponent<LODGroup>();
+            group.SetLODs(new[]{new LOD(.42f,new Renderer[]{limbs,dense}),new LOD(.16f,new Renderer[]{limbs,outer}),
+                new LOD(.004f,new Renderer[]{trunk,distant})});
+            group.RecalculateBounds();
         }
-        var template=new GameObject("Village crown");
-        var group=template.AddComponent<LODGroup>();
-        var dense=leaves.Attach(template.transform,"Leaf clusters",canopy);
-        var distant=far.Attach(template.transform,"Outer leaves",canopy);
-        dense.shadowCastingMode=distant.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
-        group.SetLODs(new[]{new LOD(.27f,new Renderer[]{dense}),new LOD(.15f,new Renderer[]{distant})});
-        group.RecalculateBounds();
         int count=0;
         foreach(var trunk in Object.FindObjectsByType<CapsuleCollider>())
         {
@@ -105,13 +103,13 @@ internal sealed partial class HouseVerge
             var p=trunk.transform.position;
             p.y=0;
             if((p-north).sqrMagnitude<1 || (p-south).sqrMagnitude<1) continue;
-            var crown=Object.Instantiate(template,trunk.transform).transform;
-            crown.position=p;
-            crown.localScale=Vector3.one*(trunk.height/3.78f);
-            crown.localRotation=Quaternion.Euler(0,Range(0,360),0);
+            var tree=Object.Instantiate(templates[count%templates.Length],trunk.transform).transform;
+            tree.position=p;
+            tree.localScale=Vector3.one*(trunk.height/3.78f);
+            tree.localRotation=Quaternion.Euler(0,Range(0,360),0);
             count++;
         }
-        Object.Destroy(template);
-        Debug.Log($"Village tree crowns={count}");
+        foreach(var template in templates) Object.Destroy(template);
+        Debug.Log($"Village trees={count}");
     }
 }

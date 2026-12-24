@@ -55,14 +55,14 @@ internal sealed class CompactVillage
             if(height>0) SurveyWindows.Add((centre-Vector3.up*((h-height)/2),n,w,height,panes));
         }
         Debug.Log($"Street roof fit shortened={roofs.Shortened} omitted={roofs.Omitted}");
+        HouseVerge.Survey();
         foreach(var f in detail.GetComponentsInChildren<MeshFilter>())
         {
             var original=f.sharedMesh;
             var copy=Object.Instantiate(original);
             var vertices=copy.vertices;
             var triangles=copy.triangles;
-            // House is outside the compacted strip. Remove its old tree visuals
-            // from both layouts while the readable triangle buffers are available.
+            // Remove the baked tree crowns from both layouts while the triangle buffers are readable.
             int count=HouseVerge.PruneTrees(f.name,vertices,triangles);
             bool fitted=f.name is "Frame" or "Glass" or "Sill";
             if(fitted) count=roofs.Apply(vertices,triangles,count);
