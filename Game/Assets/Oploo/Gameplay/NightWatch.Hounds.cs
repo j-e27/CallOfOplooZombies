@@ -117,7 +117,7 @@ public sealed partial class NightWatch
         w.pending=0;
         var hound=new Walker{position=start+Vector3.forward*2.1f,hound=true,runner=true,hp=HoundHealth(1),age=1,slot=1,heading=Vector3.back};
         w.active.Add(hound);
-        bool bite=w.BeginAttack(hound,start,2.1f) && hound.attack==Attack.Lunge;
+        bool bite=w.BeginAttack(hound,start,2.1f,0) && hound.attack==Attack.Lunge;
         w.Health=w.MaxHealth;
         w.Hurt=0;
         for(int i=0;i<60 && hound.swing>.45f;i++) w.ResolveAttack(hound,start,1f/60,w);

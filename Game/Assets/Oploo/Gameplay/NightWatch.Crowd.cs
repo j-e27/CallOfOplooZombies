@@ -78,6 +78,44 @@ public sealed partial class NightWatch
         return pos.z<.51f && Mathf.Abs(stop.z-(1-PlayerClearance))<.001f && side.x>.99f && back.z<-.99f;
     }
     Vector3 pursuitVelocity;
+    // Height of the player's feet above the walkers' floor: on a bench, a grave or a car.
+    // Zero for anything lower than a jump, so jumping never changes who can hit whom.
+    internal float Perch;
+    const float PerchHeight=.8f;
+    // Walkers lean in and strike higher at a perched player.
+    const float PerchReach=.3f,PerchLean=.35f;
+
+    // Walkers only climb the mill stair and gallery, the choir stair and the loft. On top
+    // of anything else the player counts as standing on the ground right below, otherwise
+    // the horde would run to the nearest staircase.
+    internal static Vector3 Footing(Vector3 p,out float perch)
+    {
+        const float Ground=.08f;
+        float floor=Ground;
+        if(p.y>.3f && p.z>15)
+        {
+            var d=p-ChurchOrigin;
+            float x=Vector3.Dot(d,Nave),z=Vector3.Dot(d,Aisle);
+            floor=Raised(p.y,5.46f,x<1.1f && x>-3 && Mathf.Abs(z)<2.75f,
+                Mathf.Abs(z+1.79f)<.95f,Mathf.InverseLerp(9.26f,1,x));
+        }
+        else if(p.y>.3f && p.z< -40)
+        {
+            var d=Quaternion.Inverse(MillRotation)*(p-MillPoint(0,0,0));
+            floor=Raised(p.y,5.91f,d.x> -5.1f && d.x< -3.1f && Mathf.Abs(d.z)<2.75f,
+                Mathf.Abs(d.z)<1.1f && d.x< -4.8f,Mathf.InverseLerp(-10.83f,-4.9f,d.x));
+        }
+        perch=Mathf.Max(0,p.y-floor);
+        if(perch<PerchHeight) perch=0;
+        p.y=floor;
+        return p;
+        static float Raised(float y,float top,bool landing,bool stair,float climb)
+        {
+            float step=landing && y>top-1?top:stair && climb>0?Mathf.Lerp(Ground,top,climb):Ground;
+            if(step<.3f || y<step-.5f) return Ground;
+            return y-step<.45f?y:step;
+        }
+    }
     public float GrabTime {get;private set;}
 
     // Bias the front ranks toward interception, while leaving direct pursuers
@@ -136,16 +174,17 @@ public sealed partial class NightWatch
     }
 
     internal enum Attack { Board, Left, Right, Lunge, Grab }
-    bool BeginAttack(Walker w,Vector3 player,float range)
+    bool BeginAttack(Walker w,Vector3 player,float range,float perch)
     {
         // Hounds leap from further out: T6 dogs close a gap before the bite lands.
+        if(perch>0) range-=PerchReach;
         if(range>(w.hound?2.5f:1.68f)) return false;
         int choice=(w.slot+w.strikes)%4;
-        bool lunge=w.hound || (!w.crawler && w.runner && range>1.1f && w.position.y<=.09f && player.y<=.09f);
+        bool lunge=w.hound || (!w.crawler && w.runner && perch<=0 && range>1.1f && w.position.y<=.09f && player.y<=.09f);
         if((!lunge && range>=1.17f) || !CrowdRoom(w)) return false;
         var toward=player-w.position;
         toward.y=0;
-        if(toward.sqrMagnitude<.001f || Physics.Linecast(w.position+Vector3.up,player+Vector3.up,1)) return false;
+        if(toward.sqrMagnitude<.001f || Physics.Linecast(w.position+Vector3.up*(perch>0?1+PerchLean:1),player+Vector3.up*(1+perch),1)) return false;
         w.attack=lunge?Attack.Lunge:choice==2 && !w.crawler && !w.weakArm?Attack.Grab:
             choice%2==0?Attack.Left:Attack.Right;
         w.strikes++;
@@ -177,10 +216,12 @@ public sealed partial class NightWatch
         if(before<=.45f || w.swing>.45f || victim.Hurt>0 || victim.Down) return;
         var delta=player-w.position;
         float reach=w.attack==Attack.Grab?1.22f:w.hound?1.85f:1.32f;
+        if(victim.Perch>0) reach+=PerchReach;
         if(delta.sqrMagnitude>reach*reach) return;
         delta.y=0;
         if(Vector3.Dot(delta.normalized,w.commit)<(w.attack==Attack.Lunge?.76f:.38f)) return;
-        if(Physics.Linecast(w.position+Vector3.up*(w.hound?.55f:w.crawler?.45f:1),player+Vector3.up*(victim.EyeHeight*.65f),1,QueryTriggerInteraction.Ignore)) return;
+        float arm=(w.hound?.55f:w.crawler?.45f:1)+(victim.Perch>0?PerchLean:0);
+        if(Physics.Linecast(w.position+Vector3.up*arm,player+Vector3.up*(victim.EyeHeight*.65f+victim.Perch),1,QueryTriggerInteraction.Ignore)) return;
         victim.StrikePlayer(w.hound?HoundSwipe:w.weakArm?35:ZombieSwipe);
         if(w.attack==Attack.Grab && !victim.Finished && !victim.RespawnPending && victim.Hurt<2)
         {

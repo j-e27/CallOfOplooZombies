@@ -316,7 +316,14 @@ public partial class VillageWalk
                     return best>.5f;
                 }
                 bool OutRight()=>Route(N(27.65f),N(27.65f,-4.2f),N(31.1f,-3.2f),N(31.3f,2.42f),N(36.8f,2.38f));
-                bool Home()=>transform.position.y>3f?Route(P(-.5f,5.46f,-1.79f),P(10,0,-1.79f)):Route(N(10));
+                bool Home()
+                {
+                    if(transform.position.y>3f) return Route(P(-.5f,5.46f,-1.79f),P(10,0,-1.79f));
+                    // From below the stair, step out sideways before heading down the nave.
+                    var at=Rel(transform.position);
+                    bool under=at.x<7 && at.y< -.6f && at.y> -3;
+                    return (!under || Route(N(Mathf.Min(at.x,5),.3f))) && Route(N(10));
+                }
                 bool Excur(string name,params Vector3[] pts)
                 {
                     Place(N(10)+Vector3.up*.12f);
@@ -326,6 +333,12 @@ public partial class VillageWalk
                     return pass;
                 }
                 bool ok=pockets==0;
+                // The space under the stair is open to the player and to walkers.
+                Place(N(4,0)+Vector3.up*.12f);
+                bool below=Route(N(4,-1.8f),N(1.6f,-1.8f),N(1.6f,0));
+                bool shared=HousePaths.WalkerClear(N(4,-1.8f)+Vector3.up*.08f) && HousePaths.WalkerClear(N(1.6f,-1.8f)+Vector3.up*.08f);
+                Debug.Log($"Under choir stair player={below} walkers={shared}");
+                ok &= below && shared;
                 ok &= Excur("right side",N(10),N(10,-3f),N(9.1f,-1.79f),N(8,-1.7f),N(5.5f,-1.8f),N(2,-1.8f));
                 ok &= Excur("right aisle",N(10),N(10,-4.2f),N(4,-4.2f),N(3.6f,-1.9f));
                 ok &= Excur("tower foot",N(10),N(6,-1f),N(2.2f,-1.6f),N(.2f,-2.2f));

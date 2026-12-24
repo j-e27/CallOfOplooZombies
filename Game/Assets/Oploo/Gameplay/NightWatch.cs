@@ -650,7 +650,7 @@ public sealed partial class NightWatch
         }
         else if(pumpNoticed && Vector3.Distance(player,Pump)>3.2f) pumpNoticed=false;
         if(Finished) return;
-        if(player.y<.3f || !(MillOpen && player.z< -40 || ChurchOpen && player.z>20)) player.y=.08f;
+        player=Footing(player,out Perch);
         Hurt=Mathf.Max(0,Hurt-dt);
         GrabTime=Mathf.Max(0,GrabTime-dt);
         Timers(dt);
@@ -770,8 +770,8 @@ public sealed partial class NightWatch
             Vector3 target=LureActive?DecoyPosition:player;
             float distance=Vector3.Distance(enemy.position,target);
             if(LureActive && distance<1.17f) continue;
-            if(!LureActive && BeginAttack(enemy,player,distance)) continue;
-            var goal=paths.Aim(enemy.position,target);
+            if(!LureActive && BeginAttack(enemy,player,distance,victim.Perch)) continue;
+            var goal=paths.Aim(enemy.position,target,!LureActive && victim.Perch>0);
             bool direct=(goal-target).sqrMagnitude<.001f;
             if(CrowdMobile(enemy) && goal.y<=.09f && distance>1.18f)
                 goal=Steer(enemy,goal,target,direct,dt);

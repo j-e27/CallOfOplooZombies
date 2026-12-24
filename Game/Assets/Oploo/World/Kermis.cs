@@ -26,6 +26,9 @@ public sealed partial class WatchView
             var c=root.gameObject.AddComponent<BoxCollider>();
             c.center=new(x,y,z); c.size=new(w,h,d);
         }
+        // Roofs and tops within a jump from the mill stairs, where no walker can follow.
+        void KeepOff(float x,float y,float z,float w,float d,float top=PlayerCeiling)
+            =>PlayerBlock(root,new(x,(y+top)*.5f,z),new(w,top-y,d));
         void Type(string text,float x,float y,float z,float size)
             =>Sign(root,new(x,y,z),text,size,Color.white);
         void Row(float x,float y,float z,int n)
@@ -57,6 +60,7 @@ public sealed partial class WatchView
         root.localRotation=Quaternion.Euler(0,107,0);
         Part(wood,0,.04f,0,10,.08f,5);
         Block(0,1.35f,2.45f,10,2.7f,.1f);
+        KeepOff(0,2.7f,0,10.1f,5.1f);
         Part(canvas,0,1.35f,2.45f,10,2.7f,.1f);
         foreach(int s in new[]{-1,1})
         {
@@ -133,6 +137,9 @@ public sealed partial class WatchView
         Part(ink,0,3.3f,0,8.35f,.2f,5.25f);
         Part(navy,0,1.7f,2.44f,8,2.92f,.1f);
         Block(0,1.6f,2.44f,8,3.2f,.1f);
+        KeepOff(0,3.2f,0,8.8f,5.8f);
+        // The gaps between the parked cars can only be reached by climbing over them.
+        KeepOff(0,0,.3f,7.4f,4.2f,3.2f);
         foreach(int s in new[]{-1,1})
         {
             Part(rose,0,.24f,s*2.5f,8,.055f,.05f);
@@ -209,8 +216,10 @@ public sealed partial class WatchView
                 Block(0,.52f,0,3,1.04f,1.6f);
                 Block(0,1.62f,.74f,3,1.4f,.12f);
                 Block(0,2.47f,0,3.15f,.46f,1.88f);
+                KeepOff(0,1.04f,0,3,1.6f,2.5f);
             }
             else Block(0,1.25f,0,3,2.5f,1.6f);
+            KeepOff(0,2.5f,0,3.2f,1.9f);
             Part(trim,0,.48f,0,3,.96f,1.6f);
             Part(ink,0,1.62f,.74f,3,1.4f,.12f);
             Part(rail,0,1,-.53f,3.12f,.08f,.7f);
@@ -315,6 +324,7 @@ public sealed partial class WatchView
         {
             root=Group(district,i==0?"Kindermolen":"Snelheidsmolen",i==0?new(-51,0,-63):new(-33.7f,0,-51.6f));
             Block(0,.66f,0,4.24f,1.32f,4.24f);
+            KeepOff(0,1.32f,0,4.24f,4.24f);
             Part(navy,0,.22f,0,4.5f,.44f,4.5f,0,true);
             Part(gold,0,.41f,0,4.55f,.08f,4.55f,0,true);
             Part(red,0,1.5f,0,.71f,3,.71f,0,true);
@@ -363,6 +373,7 @@ public sealed partial class WatchView
         // Set back so the path around the mill stays wide enough to run with a horde behind.
         root=Group(district,"Trampoline",new(-41,0,-49.4f));
         Block(0,.66f,0,2.95f,1.32f,2.95f);
+        KeepOff(0,1.32f,0,2.95f,2.95f);
         Part(blue,0,.73f,0,3.18f,.18f,3.18f,0,true);
         Part(ink,0,.82f,0,2.75f,.07f,2.75f,0,true);
         for(int i=0;i<8;i++)
@@ -394,6 +405,33 @@ public sealed partial class WatchView
         }
         Object.Destroy(cube.gameObject);
         Object.Destroy(drum.gameObject);
+    }
+    // Highest point a jump from the mill gallery can reach, with room to spare.
+    const float PlayerCeiling=10;
+    // Layer 4 (Water) is in none of the shot, grenade, sight or path masks, so these boxes
+    // stop the player and nothing else.
+    const int PlayerOnly=4;
+    static void PlayerBlock(Transform parent,Vector3 centre,Vector3 size)
+    {
+        var g=new GameObject("Player block");
+        g.layer=PlayerOnly;
+        g.transform.SetParent(parent,false);
+        g.transform.localPosition=centre;
+        g.AddComponent<BoxCollider>().size=size;
+    }
+    // Other places a player could climb to and walkers could not reach.
+    void KeepPlayersDown()
+    {
+        void Above(float x,float y,float z,float w,float d,float top=5)
+            =>PlayerBlock(district,new(x,(y+top)*.5f,z),new(w,top-y,d));
+        Above(-5.4f,1.34f,-61.94f,2.42f,1.93f);     // Kom Thai cab, the way up to its roof
+        Above(-1,3.2f,-65,8.6f,8.6f);               // Kom Thai roof and canopy
+        Above(36.4f,1.9f,-13.25f,18,.44f);          // garden hedge
+        Above(75,1.4f,45,.16f,28.4f);               // graveyard fence, with a dead strip behind it
+        var chapel=new GameObject("Chapel ledge").transform;
+        chapel.SetParent(district,false);
+        chapel.SetPositionAndRotation(NightWatch.ChurchPoint(4.4f,0,3.7f),Quaternion.LookRotation(NightWatch.Aisle));
+        PlayerBlock(chapel,new(0,8.3f,0),new(2.4f,3.2f,3));
     }
     void DrawFair(NightWatch state)
     {
