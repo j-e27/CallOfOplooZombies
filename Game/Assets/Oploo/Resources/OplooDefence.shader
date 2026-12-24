@@ -12,6 +12,17 @@ Shader "Oploo/Defence" {
     }
     SubShader {
         Tags { "RenderType"="Opaque" "RenderPipeline"="UniversalPipeline" }
+        // All passes share one material buffer, so that Unity can draw in batches.
+        HLSLINCLUDE
+        #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+        CBUFFER_START(UnityPerMaterial)
+        half4 _Tint;
+        half _Glow;
+        float4 _Ride;
+        half _Cabin;
+        half _Printed;
+        CBUFFER_END
+        ENDHLSL
         Pass {
             Tags { "LightMode"="UniversalForward" }
             HLSLPROGRAM
@@ -28,13 +39,6 @@ Shader "Oploo/Defence" {
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             TEXTURE2D(_Grain); SAMPLER(sampler_Grain);
             TEXTURE2D(_Print); SAMPLER(sampler_Print);
-            CBUFFER_START(UnityPerMaterial)
-            half4 _Tint;
-            half _Glow;
-            float4 _Ride;
-            half _Cabin;
-            half _Printed;
-            CBUFFER_END
             struct V { float4 clip:SV_POSITION; float3 world:TEXCOORD0; half3 normal:TEXCOORD1; float2 uv:TEXCOORD2; };
             V Vert(float3 p:POSITION,float3 n:NORMAL,float2 uv:TEXCOORD0) {
                 V o;
@@ -86,9 +90,38 @@ Shader "Oploo/Defence" {
             }
             ENDHLSL
         }
-        UsePass "Universal Render Pipeline/Lit/ShadowCaster"
+        Pass {
+            Name "ShadowCaster"
+            Tags { "LightMode"="ShadowCaster" }
+            ColorMask 0
+            Cull Off
+            HLSLPROGRAM
+            #pragma vertex ShadowVert
+            #pragma fragment ShadowFrag
+            #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
+            #include "Assets/Oploo/OplooDepth.hlsl"
+            ENDHLSL
+        }
         // Without its depth and normals, fires and water would look straight through the object.
-        UsePass "Universal Render Pipeline/Lit/DepthOnly"
-        UsePass "Universal Render Pipeline/Lit/DepthNormals"
+        Pass {
+            Name "DepthOnly"
+            Tags { "LightMode"="DepthOnly" }
+            ColorMask R
+            HLSLPROGRAM
+            #pragma vertex DepthVert
+            #pragma fragment DepthFrag
+            #include "Assets/Oploo/OplooDepth.hlsl"
+            ENDHLSL
+        }
+        Pass {
+            Name "DepthNormals"
+            Tags { "LightMode"="DepthNormals" }
+            HLSLPROGRAM
+            #pragma vertex NormalsVert
+            #pragma fragment NormalsFrag
+            #pragma multi_compile_fragment _ _GBUFFER_NORMALS_OCT
+            #include "Assets/Oploo/OplooDepth.hlsl"
+            ENDHLSL
+        }
     }
 }

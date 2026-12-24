@@ -4,6 +4,13 @@ Shader "Oploo/Street glazing"
     SubShader
     {
         Tags { "RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" }
+        // All passes share one material buffer, so that Unity can draw in batches.
+        HLSLINCLUDE
+        #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+        CBUFFER_START(UnityPerMaterial)
+        float _Blinds;
+        CBUFFER_END
+        ENDHLSL
         Pass
         {
             Tags { "LightMode"="UniversalForward" }
@@ -15,7 +22,6 @@ Shader "Oploo/Street glazing"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DistanceFog.hlsl"
             TEXTURE2D(_Clouds); SAMPLER(sampler_Clouds);
             float _OplooDusk;
-            float _Blinds;
             struct Varyings
             {
                 float4 position:SV_POSITION;
@@ -79,7 +85,25 @@ Shader "Oploo/Street glazing"
             }
             ENDHLSL
         }
-        UsePass "Universal Render Pipeline/Lit/DepthOnly"
-        UsePass "Universal Render Pipeline/Lit/DepthNormals"
+        Pass {
+            Name "DepthOnly"
+            Tags { "LightMode"="DepthOnly" }
+            ColorMask R
+            HLSLPROGRAM
+            #pragma vertex DepthVert
+            #pragma fragment DepthFrag
+            #include "Assets/Oploo/OplooDepth.hlsl"
+            ENDHLSL
+        }
+        Pass {
+            Name "DepthNormals"
+            Tags { "LightMode"="DepthNormals" }
+            HLSLPROGRAM
+            #pragma vertex NormalsVert
+            #pragma fragment NormalsFrag
+            #pragma multi_compile_fragment _ _GBUFFER_NORMALS_OCT
+            #include "Assets/Oploo/OplooDepth.hlsl"
+            ENDHLSL
+        }
     }
 }

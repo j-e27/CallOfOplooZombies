@@ -21,7 +21,8 @@ public sealed partial class WatchView
         (new Vector3(-31,.04f,-69),-48,"MillRed"),
         (new Vector3(32,.04f,-29.65f),76,"SlateTrim")
     };
-    const int PaintSlot=0,GlassSlot=1,TrimSlot=2,RubberSlot=3,ChromeSlot=4,LampSlot=5,TailSlot=6,PlateSlot=7,Slots=8;
+    // The materials of a car, in the order of tools/vehicles and the tables in OplooWreck.
+    const int Slots=8;
     static readonly string[] WreckBatches={"Graphite","Ink","SlateTrim","MillRed","MillGreen","Sill","Ivory","Gold","Amber"};
     static bool Van(int car)=>car is 0 or 2 or 7;
     // Sandbag cover in car-local metres: side (x), along (z), turn added to the car heading,
@@ -154,73 +155,54 @@ public sealed partial class WatchView
         ?Mathf.Lerp(.94f,.75f,(y-1.09f)/.95f)
         :Mathf.Lerp(.915f,.57f,(y-.93f)/.48f);
 
-    static Mesh WreckModel(string name,out int[] slots)
+    // The whole car is one mesh. Every corner knows which material it belongs to.
+    static Mesh WreckModel(string name)
     {
         using var file=new System.IO.BinaryReader(new System.IO.MemoryStream(Resources.Load<TextAsset>("Vehicles/"+name).bytes));
         if(file.ReadInt32()!=1) throw new System.IO.InvalidDataException(name);
         var points=new Vector3[file.ReadInt32()];
         var normals=new Vector3[points.Length];
-        int total=file.ReadInt32();
+        var index=new int[file.ReadInt32()];
         var counts=new int[Slots];
         for(int i=0;i<Slots;i++) counts[i]=file.ReadInt32();
         for(int i=0;i<points.Length;i++) points[i]=new Vector3(file.ReadInt16(),file.ReadInt16(),file.ReadInt16())/8000f;
         for(int i=0;i<points.Length;i++) normals[i]=new Vector3(file.ReadSByte(),file.ReadSByte(),file.ReadSByte())/127f;
-        var index=new ushort[total];
-        for(int i=0;i<total;i++) index[i]=file.ReadUInt16();
-        var mesh=new Mesh{name="Oploo "+name};
-        mesh.SetVertices(points);
-        mesh.SetNormals(normals);
-        var used=new List<int>();
-        for(int s=0;s<Slots;s++) if(counts[s]>0) used.Add(s);
-        slots=used.ToArray();
-        mesh.subMeshCount=slots.Length;
-        int start=0;
-        for(int i=0;i<slots.Length;i++)
+        for(int i=0;i<index.Length;i++) index[i]=file.ReadUInt16();
+        // Corners on the border between two materials are split.
+        var at=new List<Vector3>();
+        var facing=new List<Vector3>();
+        var part=new List<Vector2>();
+        var moved=new int[points.Length];
+        for(int s=0,i=0;s<Slots;s++)
         {
-            mesh.SetIndices(index,start,counts[slots[i]],MeshTopology.Triangles,i,false);
-            start+=counts[slots[i]];
+            System.Array.Fill(moved,-1);
+            for(int end=i+counts[s];i<end;i++)
+            {
+                int k=index[i];
+                if(moved[k]<0)
+                {
+                    moved[k]=at.Count;
+                    at.Add(points[k]);
+                    facing.Add(normals[k]);
+                    part.Add(new(s,0));
+                }
+                index[i]=moved[k];
+            }
         }
-        mesh.RecalculateBounds();
+        var mesh=new Mesh{name="Oploo "+name,indexFormat=at.Count>65535?IndexFormat.UInt32:IndexFormat.UInt16};
+        mesh.SetVertices(at);
+        mesh.SetNormals(facing);
+        mesh.SetUVs(0,part);
+        mesh.SetTriangles(index,0);
         mesh.UploadMeshData(true);
         return mesh;
-    }
-
-    static Material WreckMaterial(Shader shader,Texture noise,int slot,Color paint,int car,System.Random rng)
-    {
-        var m=new Material(shader){name="Oploo wreck "+slot};
-        Color colour;
-        float sheen=.7f,metal=0,glass=0,dirt=.55f,rust=.5f;
-        switch(slot)
-        {
-            case PaintSlot: colour=paint;sheen=.82f;dirt=.62f;rust=.70f+.07f*(car%4);break;
-            case GlassSlot: colour=new Color(.02f,.026f,.033f);sheen=1;glass=1;dirt=.55f;rust=0;break;
-            case TrimSlot: colour=new Color(.05f,.052f,.056f);sheen=.32f;dirt=.5f;rust=.25f;break;
-            case RubberSlot: colour=new Color(.022f,.022f,.024f);sheen=.1f;dirt=.5f;rust=0;break;
-            case ChromeSlot: colour=new Color(.62f,.63f,.64f);sheen=.9f;metal=1;dirt=.35f;rust=.2f;break;
-            case LampSlot: colour=new Color(.56f,.55f,.47f);sheen=.9f;dirt=.6f;rust=.15f;break;
-            case PlateSlot: colour=new Color(.72f,.45f,.03f);sheen=.3f;dirt=.7f;rust=0;break;
-            default: colour=new Color(.34f,.035f,.025f);sheen=.85f;glass=.8f;dirt=.5f;rust=0;break;
-        }
-        m.SetColor("_Colour",colour);
-        m.SetFloat("_Sheen",sheen);
-        m.SetFloat("_Metal",metal);
-        m.SetFloat("_Glass",glass);
-        m.SetFloat("_Dirt",dirt);
-        m.SetFloat("_Rust",rust);
-        m.SetFloat("_Burnt",System.Array.IndexOf(BurningCars,car)>=0?1:0);
-        m.SetFloat("_Seed",car*3.17f+(float)rng.NextDouble()*4f);
-        if(noise!=null) m.SetTexture("_Clouds",noise);
-        return m;
     }
 
     void BuildWreckLook(Transform detail)
     {
         var shader=Resources.Load<Shader>("OplooWreck");
         var noise=LookClouds();
-        var car=WreckModel("car",out var carSlots);
-        var van=WreckModel("van",out var vanSlots);
-        var carFar=WreckModel("car_far",out var carFarSlots);
-        var vanFar=WreckModel("van_far",out var vanFarSlots);
+        Mesh car=WreckModel("car"),van=WreckModel("van"),carFar=WreckModel("car_far"),vanFar=WreckModel("van_far");
         var rng=new System.Random(7411);
         for(int i=0;i<Wrecks.Length;i++)
         {
@@ -229,22 +211,25 @@ public sealed partial class WatchView
             var shell=Group(lookRoot,"Wreck • "+wreck.paint,Vector3.zero);
             var body=Group(shell,Van(i)?"Van":"Hatchback",wreck.p);
             body.localRotation=Quaternion.Euler(0,wreck.yaw,0);
-            var palette=new Material[Slots];
-            for(int s=0;s<Slots;s++)
-                palette[s]=WreckMaterial(shader,noise,s,paint!=null?paint.sharedMaterial.color:new Color(.3f,.32f,.35f),i,rng);
-            Renderer Model(string name,Mesh mesh,int[] slots,ShadowCastingMode shadows)
+            var finish=new Material(shader){name="Oploo wreck"};
+            finish.SetColor("_Colour",paint!=null?paint.sharedMaterial.color:new Color(.3f,.32f,.35f));
+            finish.SetFloat("_Rust",.70f+.07f*(i%4));
+            finish.SetFloat("_Burnt",System.Array.IndexOf(BurningCars,i)>=0?1:0);
+            finish.SetFloat("_Seed",i*3.17f+(float)rng.NextDouble()*4f);
+            if(noise!=null) finish.SetTexture("_Clouds",noise);
+            Renderer Model(string name,Mesh mesh,ShadowCastingMode shadows)
             {
                 var node=Group(body,name,Vector3.zero).gameObject;
                 node.AddComponent<MeshFilter>().sharedMesh=mesh;
                 var painter=node.AddComponent<MeshRenderer>();
-                painter.sharedMaterials=System.Array.ConvertAll(slots,s=>palette[s]);
+                painter.sharedMaterial=finish;
                 painter.shadowCastingMode=shadows;
                 return painter;
             }
             // The simple model also casts the shadow of the full one.
-            var full=Model("Near",Van(i)?van:car,Van(i)?vanSlots:carSlots,ShadowCastingMode.Off);
-            var simple=Model("Far",Van(i)?vanFar:carFar,Van(i)?vanFarSlots:carFarSlots,ShadowCastingMode.Off);
-            Model("Shadow",Van(i)?vanFar:carFar,Van(i)?vanFarSlots:carFarSlots,ShadowCastingMode.ShadowsOnly);
+            var full=Model("Near",Van(i)?van:car,ShadowCastingMode.Off);
+            var simple=Model("Far",Van(i)?vanFar:carFar,ShadowCastingMode.Off);
+            Model("Shadow",Van(i)?vanFar:carFar,ShadowCastingMode.ShadowsOnly);
             var levels=body.gameObject.AddComponent<LODGroup>();
             levels.SetLODs(new[]{new LOD(.4f,new[]{full}),new LOD(.012f,new[]{simple})});
             levels.RecalculateBounds();

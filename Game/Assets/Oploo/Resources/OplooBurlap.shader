@@ -7,6 +7,15 @@ Shader "Oploo/Burlap" {
     }
     SubShader {
         Tags { "Queue"="Geometry" "RenderType"="Opaque" "RenderPipeline"="UniversalPipeline" }
+        // All passes share one material buffer, so that Unity can draw in batches.
+        HLSLINCLUDE
+        #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+        CBUFFER_START(UnityPerMaterial)
+        half4 _Colour;
+        half _Wet;
+        float _Seed;
+        CBUFFER_END
+        ENDHLSL
         Pass {
             Tags { "LightMode"="UniversalForward" }
             HLSLPROGRAM
@@ -18,11 +27,6 @@ Shader "Oploo/Burlap" {
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
             TEXTURE2D(_Clouds); SAMPLER(sampler_Clouds);
-            CBUFFER_START(UnityPerMaterial)
-            half4 _Colour;
-            half _Wet;
-            float _Seed;
-            CBUFFER_END
 
             struct VertOut { float4 position:SV_POSITION; float3 world:TEXCOORD0; float3 normal:TEXCOORD1; float2 uv:TEXCOORD2; float3 local:TEXCOORD3; };
 
@@ -67,7 +71,25 @@ Shader "Oploo/Burlap" {
             }
             ENDHLSL
         }
-        UsePass "Universal Render Pipeline/Lit/DepthOnly"
-        UsePass "Universal Render Pipeline/Lit/DepthNormals"
+        Pass {
+            Name "DepthOnly"
+            Tags { "LightMode"="DepthOnly" }
+            ColorMask R
+            HLSLPROGRAM
+            #pragma vertex DepthVert
+            #pragma fragment DepthFrag
+            #include "Assets/Oploo/OplooDepth.hlsl"
+            ENDHLSL
+        }
+        Pass {
+            Name "DepthNormals"
+            Tags { "LightMode"="DepthNormals" }
+            HLSLPROGRAM
+            #pragma vertex NormalsVert
+            #pragma fragment NormalsFrag
+            #pragma multi_compile_fragment _ _GBUFFER_NORMALS_OCT
+            #include "Assets/Oploo/OplooDepth.hlsl"
+            ENDHLSL
+        }
     }
 }
