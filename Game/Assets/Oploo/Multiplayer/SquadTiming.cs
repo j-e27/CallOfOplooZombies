@@ -30,6 +30,7 @@ public sealed partial class NightWatch
     {
         clock+=dt;
         rewind.Record(clock,active);
+        bus.Record(clock);
     }
     // A negative view time means the guest has not synchronised yet.
     void GuestTrigger(NightWatch guest,double view,Vector3 eye,Vector3 aim,bool shot,bool held)
@@ -47,6 +48,8 @@ public sealed partial class NightWatch
     {
         guestClock.Advance(local,dt);
         foreach(var e in active) e.track?.Show(e,guestClock.View,dt);
+        bus.ShowAt(guestClock.View);
+        foreach(var e in fallen) e.position=bus.Along(e.position);
     }
     // Guest: the host reports a wound where the walker is now, but it is drawn a moment behind.
     // Move the blood back with the walker it landed on.
@@ -191,6 +194,8 @@ public sealed partial class NightWatch
             while(i>0 && samples[i].time>time) i--;
             var a=samples[i];
             var b=i+1<count?samples[i+1]:a;
+            // Moved ahead to the road of the bus: do not slide across the village.
+            if((b.position-a.position).sqrMagnitude>64) b=a;
             float t=b.time>a.time?Mathf.Clamp01((float)((time-a.time)/(b.time-a.time))):0;
             e.runner=a.runner;e.crawler=a.crawler;e.hound=a.hound;e.attack=a.attack;
             e.position=Vector3.Lerp(a.position,b.position,t);

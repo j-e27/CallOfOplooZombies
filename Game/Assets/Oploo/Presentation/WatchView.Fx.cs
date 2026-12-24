@@ -272,6 +272,8 @@ public sealed partial class WatchView
     static int FxSurface(Collider c,Vector3 normal)
     {
         string n=c!=null?c.name:"";
+        // Chips would stay behind in the air when the bus drives off.
+        if(n=="Bus") return Fx.Foliage;
         if(n.StartsWith("BAG ") || n=="House" || n.IndexOf("Sint Matthias",System.StringComparison.Ordinal)>=0
             || n.IndexOf("Korenbloem",System.StringComparison.Ordinal)>=0) return Fx.Masonry;
         if(n=="Trunk" || n.IndexOf("Door",System.StringComparison.Ordinal)>=0) return Fx.Wood;

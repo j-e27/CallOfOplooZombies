@@ -94,6 +94,7 @@ public sealed partial class NightWatch
     public bool ActivateDefence(int id)
     {
         if(id==5) return BuyTombstone();
+        if(id==BusAction) return CallBus();
         if(id==0)
         {
             if(!Powered) return Notify("Drain pump needs mill power");

@@ -33,6 +33,9 @@ internal sealed class OplooParty
         public float revive;
         public bool down,outOfPlay,packed,thrown,decoy;
         public Vector3 spawn,fragPos,lurePos;
+        // On the bus, `seat` is the position within it.
+        public bool riding;
+        public Vector3 seat;
         public int respawns,gun,mod,pose,heads,downs,ping;
         public float bleed,reload,melee;
         public WatchView.PartnerRig rig;
@@ -63,6 +66,7 @@ internal sealed class OplooParty
     public string matchId;
     string ticket,previousRoom="",previousSession="";
     // Protocol 45 carries the lobby handshake, the hound-round frame flags and the kind of a blast.
+    // Protocol 46 adds the bus to the snapshots and the seat on it to the player input.
     // Change the release independently so incompatible players can still receive
     // a human-readable refusal.
     internal Version build;
@@ -149,7 +153,7 @@ internal sealed class OplooParty
             net=go.AddComponent<NetworkManager>();
             var transport=go.AddComponent<UnityTransport>();
             net.NetworkConfig=new NetworkConfig{NetworkTransport=transport,EnableSceneManagement=false,
-                AutoSpawnPlayerPrefabClientSide=false,TickRate=30,ProtocolVersion=45,ConnectionApproval=!online};
+                AutoSpawnPlayerPrefabClientSide=false,TickRate=30,ProtocolVersion=46,ConnectionApproval=!online};
             if(!online)
             {
                 net.NetworkConfig.ConnectionData=Encoding.ASCII.GetBytes(pin);
@@ -520,6 +524,16 @@ internal sealed class OplooParty
                 double view=-1;
                 if(r.Position<r.Length) r.ReadValueSafe(out view);
                 if(p.survivor.Out || life!=p.respawns) return;
+                if(r.Position<r.Length)
+                {
+                    r.ReadValueSafe(out bool riding);
+                    if(riding)
+                    {
+                        r.ReadValueSafe(out Vector3 seat);
+                        if(!Shuttle.Inside(seat)) return;
+                        pos=p.survivor.bus.Now.World(seat);
+                    }
+                }
                 if(!float.IsFinite(yaw) || !float.IsFinite(pitch) || !(pos.sqrMagnitude<100000)) return;
                 float now=Time.realtimeSinceStartup;
                 if((pos-p.position).magnitude<=.55f+9*Mathf.Clamp(now-p.inputAt,0,1))

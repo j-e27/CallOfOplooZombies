@@ -1,0 +1,266 @@
+using UnityEngine;
+
+// Scripted check of the bus: the road is wide enough, the fare, the ride, walkers climbing
+// aboard, braking for people, and that nobody ends up inside or on top of it.
+public partial class VillageWalk
+{
+    bool VerifyBus()
+    {
+        bool graphics=SystemInfo.graphicsDeviceType!=UnityEngine.Rendering.GraphicsDeviceType.Null;
+        Switch(Mode.Survive);
+        var bus=watch.bus;
+        void Place(Vector3 p,float heading=0)
+        {
+            body.enabled=false;
+            yaw=heading;pitch=4;fallSpeed=0;
+            transform.SetPositionAndRotation(p,Quaternion.Euler(0,heading,0));
+            body.enabled=true;
+            Physics.SyncTransforms();
+        }
+        // One frame of singleplayer. `way` is in world space.
+        void Frame(Vector3 way=default,bool sprint=false)
+        {
+            transform.rotation=Quaternion.Euler(0,yaw,0);
+            Walk(transform.InverseTransformDirection(way),sprint,TickTime);
+            TakeSeat();
+            watch.SettleRiders();
+            watch.Tick(TickTime,TickPosition,Quaternion.Euler(pitch,yaw,0)*Vector3.forward,false);
+            watch.ShowRiders(0);
+            MoveWithBus();
+            watchView.Draw(watch);
+            Physics.SyncTransforms();
+        }
+        void Shot(string name)
+        {
+            if(!graphics) return;
+            menuPreview=true;
+            watchView.Draw(watch);
+            LateUpdate();
+            Capture(name+".png",1600,900);
+        }
+        void Outside(string name,Vector3 from,Vector3 to)
+        {
+            if(!graphics) return;
+            menuPreview=false;
+            overlay.Begin(false);
+            watchView.Draw(watch);
+            LateUpdate();
+            view.transform.position=from;
+            view.transform.LookAt(to);
+            Capture(name+".png",1600,900);
+            menuPreview=true;
+        }
+        var stop=new Vector3[2];
+        for(int i=0;i<2;i++) stop[i]=Shuttle.Posts[i]+new Shuttle.Pose(i==0?-50:41).Turn(new Vector3(.75f,0,-1.1f))+Vector3.up*.15f;
+
+        // No service while a gate is shut.
+        watch.TestCalm();
+        watch.Grant(10000);
+        Place(stop[1],-90);
+        Frame();
+        bool closed=LocalAction()==NightWatch.BusAction && !watch.ActivateDefence(NightWatch.BusAction) && bus.Ready;
+        watch.TestOpenRoads();
+        watchView.Draw(watch);
+        Physics.SyncTransforms();
+
+        // The whole lane, with a hand's width to spare.
+        int tight=0;
+        float low=9,high=-9;
+        HousePaths.Vehicle.SetActive(false);
+        Physics.SyncTransforms();
+        string last="";
+        for(float z=-50;z<=41;z+=.25f)
+        {
+            var pose=new Shuttle.Pose(z);
+            var turn=Quaternion.Euler(0,pose.Degrees,0);
+            foreach(var hit in Physics.OverlapBox(pose.Position+Vector3.up*1.6f,new(Shuttle.HalfWidth+.1f,1.2f,Shuttle.HalfLength+.1f),turn,1|1<<3|1<<4,QueryTriggerInteraction.Ignore))
+            {
+                if(hit==body) continue;
+                tight++;
+                if(hit.name!=last) Debug.Log($"Bus lane z={z:F2} touches {hit.name} layer={hit.gameObject.layer} bounds={hit.bounds}");
+                last=hit.name;
+            }
+            foreach(int side in new[]{-1,1})
+                if(Physics.Raycast(pose.World(new Vector3(side*.95f,1.5f,0)),Vector3.down,out var road,3,1,QueryTriggerInteraction.Ignore))
+                {
+                    low=Mathf.Min(low,road.point.y);high=Mathf.Max(high,road.point.y);
+                }
+        }
+        HousePaths.Vehicle.SetActive(true);
+        Physics.SyncTransforms();
+        bool lane=tight==0 && low>-.12f && high<.2f;
+        Debug.Log($"Bus lane clear={tight==0} touches={tight} road={low:F3}..{high:F3}");
+
+        // Fare: refused when short, charged once, and the bus is already at this stop.
+        Place(stop[1],-90);
+        Frame();
+        Shot("BusStop");
+        int purse=watch.Points;
+        watch.Grant(Shuttle.Fare-1-purse);
+        bool fare=!watch.ActivateDefence(NightWatch.BusAction) && watch.Points==Shuttle.Fare-1 && bus.Ready;
+        watch.Grant(purse-Shuttle.Fare+1);
+        fare &= watch.ActivateDefence(NightWatch.BusAction) && watch.Points==purse-Shuttle.Fare &&
+            !watch.ActivateDefence(NightWatch.BusAction) && watch.Points==purse-Shuttle.Fare;
+        // Walk in over the ramp.
+        bool Board()
+        {
+            for(int i=0;i<420 && bus.State==Shuttle.Stage.Boarding;i++)
+            {
+                var l=bus.Shown.Local(transform.position);
+                bool lined=Mathf.Abs(l.z)<.2f || l.x<1.2f;
+                var aim=bus.Shown.World(lined?new Vector3(0,0,0):new Vector3(1.95f,0,0));
+                var way=aim-transform.position;
+                way.y=0;
+                if(lined && way.magnitude<.12f) return true;
+                Frame(way.normalized);
+            }
+            return false;
+        }
+        bool boarded=Board() && transform.position.y>.22f && transform.position.y<.5f;
+        Debug.Log($"Bus closed={closed} fare={fare} boarded={boarded} at={bus.Shown.Local(transform.position)}");
+        Shot("BusInside");
+
+        // The ride: a walker beside the road jumps aboard and strikes, the rider keeps their place.
+        bool leapt=false,struck=false,steady=true,shoot=false;
+        float drift=0,seconds=0;
+        int health=watch.Health;
+        NightWatch.Walker guest=null;
+        for(int i=0;i<60*40 && !(bus.State==Shuttle.Stage.Rest && bus.Target==0);i++)
+        {
+            if(guest==null && bus.State==Shuttle.Stage.Riding && bus.Now.Z<22 && bus.Now.Z>10)
+            {
+                var beside=new Shuttle.Pose(bus.Now.Z-6).World(new Vector3(-1.75f,.08f,0));
+                guest=watch.TestWalker(beside);
+            }
+            var seatBefore=bus.Shown.Local(transform.position);
+            Frame();
+            var seatNow=bus.Shown.Local(transform.position);
+            if(bus.State==Shuttle.Stage.Riding)
+            {
+                seconds+=TickTime;
+                drift=Mathf.Max(drift,new Vector2(seatNow.x-seatBefore.x,seatNow.z-seatBefore.z).magnitude);
+                steady &= bus.Shown.Holds(transform.position);
+            }
+            if(guest!=null && guest.aboard && !leapt){leapt=true;Shot("BusLeap");}
+            if(leapt && guest.leap<=0 && !shoot){shoot=true;yaw=bus.Shown.Degrees-90;Shot("BusRide");
+                Outside("BusDriving",bus.Shown.World(new Vector3(6,2,-7)),bus.Shown.World(new Vector3(0,1.2f,0)));}
+            if(watch.Health<health && guest!=null && guest.aboard) struck=true;
+            watch.TestHeal();
+        }
+        bool arrived=bus.State==Shuttle.Stage.Rest && bus.Target==0 && bus.Shown.Holds(transform.position) && bus.Wait>Shuttle.RestTime-1;
+        Debug.Log($"Bus ride seconds={seconds:F1} arrived={arrived} steady={steady} drift={drift:F3} leapt={leapt} struck={struck}");
+        // Get out, and the walker follows.
+        for(int i=0;i<150;i++) Frame(bus.Shown.Turn(Vector3.right));
+        bool left=!bus.Shown.Holds(transform.position) && transform.position.y<.25f;
+        for(int i=0;i<240 && guest!=null && guest.aboard;i++){watch.TestHeal();Frame();}
+        bool followed=guest!=null && !guest.aboard;
+        Place(stop[0],-90);
+        Shot("BusResting");
+        bool resting=LocalAction()==NightWatch.BusAction && !watch.ActivateDefence(NightWatch.BusAction);
+        Debug.Log($"Bus left={left} followed={followed} resting={resting}");
+
+        // Someone on the road: it stops in front of them and drives on once they step aside.
+        watch.TestCalm();
+        bus.Reset();
+        Place(stop[0],-90);
+        Frame();
+        bool called=watch.ActivateDefence(NightWatch.BusAction) && bus.State==Shuttle.Stage.Coming;
+        var middle=new Shuttle.Pose(-22).Position+Vector3.up*.15f;
+        Place(middle,0);
+        for(int i=0;i<60*16;i++) Frame();
+        float gap=bus.Now.Local(transform.position).z*-1-Shuttle.HalfLength;
+        bool braked=bus.Still && bus.Held && gap>.3f && gap<1.8f && (transform.position-middle).magnitude<.3f;
+        Outside("BusWaiting",middle+new Vector3(-3.4f,1.7f,-5),middle+Vector3.up*1.4f);
+        // A walker in its way has no such luck.
+        Place(new Vector3(6.5f,.15f,-27),0);
+        var unlucky=watch.TestWalker(new Shuttle.Pose(-34).Position+Vector3.up*.08f);
+        int points=watch.Points;
+        for(int i=0;i<60*30 && bus.State==Shuttle.Stage.Coming;i++)
+        {
+            unlucky.stagger=1;
+            watch.TestHeal();
+            Frame();
+        }
+        bool drove=bus.State==Shuttle.Stage.Boarding && bus.Target==0;
+        bool crushed=unlucky.hp<=0 && watch.Points==points;
+        Debug.Log($"Bus called={called} braked={braked} gap={gap:F2} drove={drove} crushed={crushed}");
+
+        // Pushed out of the side, never into it, and nobody stands on the roof.
+        Place(bus.Now.World(new Vector3(0,3.4f,0)));
+        for(int i=0;i<120;i++) Move(Vector3.zero,0,TickTime);
+        bool roof=transform.position.y<1 || transform.position.y>6;
+        Debug.Log($"Bus roof height={transform.position.y:F2}");
+        watch.RefreshRoutes();
+        bool restored=HousePaths.Vehicle.activeSelf;
+        menuPreview=graphics;
+        bool ok=closed && lane && fare && boarded && arrived && steady && drift<.03f && leapt && struck && left && followed &&
+            resting && called && braked && drove && crushed && roof && restored && NightWatch.VerifyBusSync();
+        Debug.Log($"Bus passed={ok}");
+        Switch(Mode.Survive);
+        return ok;
+    }
+}
+
+public sealed partial class NightWatch
+{
+    internal void TestOpenRoads()
+    {
+        StreetOpen=ChurchOpen=MillOpen=true;
+        paths.SetMill(true);
+        paths.SetNorth(true,ShortcutOpen);
+    }
+    // A break that lasts, without walkers.
+    internal void TestCalm()
+    {
+        active.Clear();
+        fallen.Clear();
+        pending=0;
+        State=Phase.Break;
+        Timer=9999;
+        Health=MaxHealth;
+    }
+    internal void TestHeal(){Health=MaxHealth;}
+    internal Walker TestWalker(Vector3 at)
+    {
+        var w=new Walker{slot=serial++,position=at,heading=Vector3.forward,hp=9999,age=1};
+        active.Add(w);
+        return w;
+    }
+
+    // A guest draws the bus and a walker in it from the same snapshots, so they stay together.
+    internal static bool VerifyBusSync()
+    {
+        const float dt=1f/60;
+        var host=new Shuttle();
+        var guest=new Shuttle();
+        host.Call(1);
+        double time=0;
+        float apart=0,back=0,rewound=0,last=host.Now.Z;
+        var spot=new Vector3(.4f,Shuttle.Floor,-1.1f);
+        var track=new Track();
+        var rider=new Walker{track=track};
+        for(int i=0;i<60*32;i++)
+        {
+            host.Step(dt,float.MaxValue);
+            time+=dt;
+            host.Record(time);
+            if(i%3==0 && i%31!=0)
+            {
+                guest.Receive(time,host.State,host.Target,host.Wait,host.Speed,host.Now.Z);
+                track.Add(new Sample{time=time,position=host.Now.World(spot)});
+            }
+            if(i<12) continue;
+            double seen=time-ViewDelay;
+            guest.ShowAt(seen);
+            track.Show(rider,seen,dt);
+            apart=Mathf.Max(apart,(guest.Shown.World(spot)-rider.position).magnitude);
+            if(host.State==Shuttle.Stage.Riding) back=Mathf.Max(back,guest.Shown.Z-last);
+            last=guest.Shown.Z;
+            // The host finds the same moment again for a guest's shot.
+            rewound=Mathf.Max(rewound,Mathf.Abs(host.At(seen).Z-guest.Shown.Z));
+        }
+        bool ok=apart<.02f && back<.001f && rewound<.05f && host.State==Shuttle.Stage.Rest && host.Target==0 && guest.Shown.Z==host.Now.Z;
+        Debug.Log($"Bus sync apart={apart:F4} back={back:F4} rewound={rewound:F4} passed={ok}");
+        return ok;
+    }
+}

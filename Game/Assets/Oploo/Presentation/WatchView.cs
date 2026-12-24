@@ -151,6 +151,7 @@ public sealed partial class WatchView
         BuildViewmodel();
         BuildViewModel();
         BuildDefences(Paint("345566"),aftermath);
+        BuildBus();
         BuildFlames();
         BuildVillageLook(player.compactVillage);
         DrapeAll();
@@ -209,6 +210,7 @@ public sealed partial class WatchView
         }
         DrawSites(state);
         DrawDefences(state);
+        DrawBus(state);
         DrawRewards(state);
         NightWatch.Walker closest=null;
         float closestSq=121;

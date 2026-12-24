@@ -343,11 +343,17 @@ public sealed class VillageMap : MonoBehaviour
         }
         var punch=LocalPin(NightWatch.Sites[(int)NightWatch.Site.Pack].x,NightWatch.Sites[(int)NightWatch.Site.Pack].z);
         Label(plan,"P",punch.x-13,punch.y-16,26,32,28,new Color(1,.78f,.4f),TextAnchor.MiddleCenter,true);
+        foreach(var stop in Shuttle.Posts)
+        {
+            var p=LocalPin(stop.x,stop.z);
+            Card(plan,p.x-11,p.y-11,22,22,new Color(1,.735f,.31f));
+            Label(plan,"B",p.x-11,p.y-11,22,22,16,ink,TextAnchor.MiddleCenter,true);
+        }
         boxPin=Rect(plan,"Weapon box",0,0,0,0);
         Card(boxPin,-11,-11,22,22,new Color(.27f,.61f,1));
         Label(boxPin,"?",-11,-11,22,22,17,Color.white,TextAnchor.MiddleCenter,true);
         boxCaption=Label(plan,"",22,674,445,38,19,new Color(.47f,.79f,1),bold:true);
-        Label(plan,"+   Perk machine          P   Pack-a-Punch",22,718,420,34,17,new Color(.58f,1,.72f),bold:true);
+        Label(plan,"+   Perk machine      P   Pack-a-Punch      B   Bus stop",22,718,420,34,17,new Color(.58f,1,.72f),bold:true);
         Label(plan,"Tinted areas mark the playable perimeter.",22,752,448,32,16,muted);
         pointer=Rect(map,"Your position",0,0,0,0);
         foreach(float side in new[]{-1f,1f})

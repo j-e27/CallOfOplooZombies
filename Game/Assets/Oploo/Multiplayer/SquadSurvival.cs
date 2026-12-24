@@ -51,7 +51,7 @@ public sealed partial class NightWatch
         }
     }
     // Every survivor opens with the host's starting points.
-    internal NightWatch Partner()=>new NightWatch(paths){Points=Points};
+    internal NightWatch Partner()=>new NightWatch(paths){Points=Points,bus=bus};
     internal void Team(List<OplooParty.Member> members)
     {
         squad=members;
@@ -71,7 +71,7 @@ public sealed partial class NightWatch
         foreach(var m in squad)
         {
             if(m.survivor.Down) continue;
-            var point=Footing(m.position,out m.survivor.Perch);
+            var point=Stand(m.position,out m.survivor.Perch);
             float d=(walker.position-point).sqrMagnitude;
             if(d>=best || (m.position-lead).sqrMagnitude>.04f && (d>196 || !(m.survivor.Perch>0?paths.CanReach(walker.position,point):paths.CanPass(walker.position,point)))) continue;
             best=d;target=point;chosen=m.survivor;
@@ -148,7 +148,9 @@ public sealed partial class NightWatch
     }
     internal int DefenceAt(Vector3 p)
     {
+        if(bus.Shown.Holds(p) || bus.Now.Holds(p)) return -1;
         if(!Drained && Vector3.Distance(p,NightWatch.Pump)<2.35f) return 0;
+        if(Shuttle.StopAt(p)>=0) return BusAction;
         if(Vector3.Distance(p,NightWatch.Rope)<1.9f) return 1;
         if(!HatchOpen && Vector3.Distance(p,NightWatch.Hatch)<2.5f) return 2;
         if(HatchOpen && !MealPerk && p.z> -61 &&
@@ -240,7 +242,13 @@ public sealed partial class NightWatch
         bool shot=(keys&1)!=0;
         if(!s.Out) s.ReloadTick(dt,(keys&2)!=0,shot);
         if((keys&512)!=0) s.Knife(dir);
-        if(!s.Out) GuestTrigger(s,member.view,pos+Vector3.up*s.EyeHeight,dir,shot,(keys&16)!=0);
+        if(!s.Out)
+        {
+            var eye=pos+Vector3.up*s.EyeHeight;
+            bool past=(shot || (keys&16)!=0) && RewindBus(member,ref eye);
+            GuestTrigger(s,member.view,eye,dir,shot,(keys&16)!=0);
+            if(past) PlaceHull?.Invoke(bus.Now);
+        }
         active.Clear();active.AddRange(s.active);
         fallen.AddRange(s.fallen);
         if(s.pickups.Count>0){pickups.AddRange(s.pickups);s.pickups.Clear();}
@@ -320,6 +328,8 @@ public sealed partial class NightWatch
         // rejoining guest catches up. Kept in the tail so protocol 44 can still read it.
         w.WriteValueSafe((ushort)NextHoundRound);
         w.WriteValueSafe(clock);
+        w.WriteValueSafe((byte)((int)bus.State|bus.Target<<2));
+        w.WriteValueSafe(bus.Wait);w.WriteValueSafe(bus.Speed);w.WriteValueSafe(bus.Now.Z);
     }
     readonly List<Walker> incoming=new(ActiveCap);
     readonly List<Sample> latest=new(ActiveCap);
@@ -410,6 +420,12 @@ public sealed partial class NightWatch
         double sent=local;
         if(r.Position<r.Length) r.ReadValueSafe(out sent);
         guestClock.Receive(sent,local);
+        if(r.Position<r.Length)
+        {
+            r.ReadValueSafe(out byte ride);r.ReadValueSafe(out float wait);
+            r.ReadValueSafe(out float speed);r.ReadValueSafe(out float place);
+            bus.Receive(sent,(Shuttle.Stage)(ride&3),ride>>2&1,wait,speed,place);
+        }
         for(int i=0;i<incoming.Count;i++)
         {
             var e=incoming[i];

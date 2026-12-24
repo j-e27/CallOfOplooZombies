@@ -6,7 +6,7 @@ using UnityEngine;
 public sealed partial class NightWatch
 {
     public enum Phase { Wave, Break, Lost }
-    public sealed class Walker
+    public sealed partial class Walker
     {
         public int slot,hp,legDamage;
         public bool crawler,weakArm;
@@ -237,6 +237,7 @@ public sealed partial class NightWatch
         ResetRewards();
         ResetSites();
         ResetHounds(firstRound);
+        ResetBus();
         active.Clear();
         fallen.Clear();
         Reserve=Gear.ReserveCount(Current,Packed,Capacity);
@@ -625,6 +626,7 @@ public sealed partial class NightWatch
     public void Tick(float dt,Vector3 player,Vector3 aim,bool fire,bool reload=false,bool melee=false,bool aimed=false,bool held=false)
     {
         if(Finished) return;
+        StepBus(dt,ref player);
         if(dt>0f && hasLastPlayer)
         {
             // Do not widen the cone from vertical motion or flicker on catch-up ticks.
@@ -652,7 +654,7 @@ public sealed partial class NightWatch
         }
         else if(pumpNoticed && Vector3.Distance(player,Pump)>3.2f) pumpNoticed=false;
         if(Finished) return;
-        player=Footing(player,out Perch);
+        player=Stand(player,out Perch);
         Hurt=Mathf.Max(0,Hurt-dt);
         GrabTime=Mathf.Max(0,GrabTime-dt);
         Timers(dt);
@@ -675,10 +677,11 @@ public sealed partial class NightWatch
             StartWave();
         }
         Vector3 lead=Down?LivingPosition(player):player;
-        paths.Track(LureActive?DecoyPosition:lead);
+        paths.Track(LureActive?DecoyPosition:bus.Now.Holds(lead)?BusTarget:lead);
         var localFeet=player;
         player=lead;
         spawnTime-=dt;
+        Ambush(dt);
         // 24 walkers at once; the rest of the round waits in reserve and feeds in as
         // the herd thins, so a lone survivor lets the player breathe.
         // T6: two hounds alive a player; the pack waits until one of the pair falls.
@@ -754,10 +757,20 @@ public sealed partial class NightWatch
             enemy.stagger-=dt;
             enemy.gait=Mathf.MoveTowards(enemy.gait,0,dt*6);
             if(enemy.entry>=0 && enemy.age<.65f) enemy.gateLift=-1.24f*(1-Mathf.SmoothStep(0,1,enemy.age/.65f));
+            if(enemy.aboard)
+            {
+                TickAboard(enemy,dt);
+                if(Finished || RespawnPending) return;
+                continue;
+            }
             if(enemy.stagger>0 || enemy.age<.65f) continue;
             if(EntryStep(enemy,dt,player)){if(Finished) return;continue;}
             if(enemy.breaching){enemy.CrossGarden(dt,Round);continue;}
             var victim=Victim(enemy,lead,ref player);
+            if(TryBoard(enemy)) continue;
+            // Someone in the bus is out of reach from the street.
+            bool rider=bus.Now.Holds(player);
+            if(rider){player=BusTarget;enemy.swing=0;}
             if(!enemy.hound && AtBoards(enemy,dt))
             {
                 enemy.attack=Attack.Board;
@@ -773,7 +786,7 @@ public sealed partial class NightWatch
             Vector3 target=LureActive?DecoyPosition:player;
             float distance=Vector3.Distance(enemy.position,target);
             if(LureActive && distance<1.17f) continue;
-            if(!LureActive && BeginAttack(enemy,player,distance,victim.Perch)) continue;
+            if(!LureActive && !rider && BeginAttack(enemy,player,distance,victim.Perch)) continue;
             var goal=paths.Aim(enemy.position,target,!LureActive && victim.Perch>0);
             bool direct=(goal-target).sqrMagnitude<.001f;
             if(CrowdMobile(enemy) && goal.y<=.09f && distance>1.18f)

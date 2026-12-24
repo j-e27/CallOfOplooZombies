@@ -68,7 +68,7 @@ public partial class VillageWalk
             }
             y+=row;
             if(p==party.Local || p.outOfPlay) continue;
-            var screen=view.WorldToViewportPoint(p.position+Vector3.up*(p.down?1:2));
+            var screen=view.WorldToViewportPoint(watch.bus.OnScreen(p.position)+Vector3.up*(p.down?1:2));
             if(screen.z<=0 || screen.x<=0 || screen.x>=1) continue;
             float sx=screen.x*w,sy=(1-screen.y)*h;
             Caption(sx-125,sy,250,25,p.down?"Revive "+p.name:p.name,p.down?19:16,p.down?Gold:c,true);
