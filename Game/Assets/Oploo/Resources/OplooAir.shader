@@ -31,6 +31,8 @@ Shader "Oploo/After rain"
                 float kind=v.data.z, seed=v.data.w;
                 float3 p=v.centre;
                 float2 offset=v.corner*v.data.xy;
+                // Mist without size is never drawn.
+                if(kind>3.5 && _OplooPlain>1.5) offset=0;
                 float dist=distance(_WorldSpaceCameraPos,p);
                 float fade=saturate((84-dist)/45);
                 if(kind<.5) p.xz+=offset;

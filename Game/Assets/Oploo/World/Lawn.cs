@@ -8,7 +8,7 @@ using UnityEngine.Rendering;
 internal sealed class Lawn
 {
     // The mask covers Across cells around the player and wraps, so walking only updates its rim.
-    const float Cell=8,Step=.125f,Tile=4,Reach=22,Close=6,Ground=.016f;
+    const float Cell=8,Step=.125f,Tile=4,Close=6,Ground=.016f;
     const int Side=64,Across=8,Texels=Side*Across,Dense=7000,Sparse=1300;
 
     [StructLayout(LayoutKind.Sequential)]
@@ -38,6 +38,9 @@ internal sealed class Lawn
     readonly Transform root;
     readonly Material material;
     readonly Mesh near,far;
+    // How far the blades reach at this quality level. None are drawn at zero.
+    static float Reach=>GraphicsLevel.Current.Grass;
+    float drawnReach;
 
     internal Lawn(Transform parent,Transform detail)
     {
@@ -49,7 +52,6 @@ internal sealed class Lawn
         material.SetTexture("_BaseMap",lawn.GetTexture("_BaseMap"));
         material.SetTextureScale("_BaseMap",lawn.GetTextureScale("_BaseMap"));
         material.SetColor("_BaseColor",lawn.GetColor("_BaseColor"));
-        material.SetVector("_Reach",new(Reach,Close,(float)Sparse/Dense,Cell*Across));
         mask=new Texture2D(Texels,Texels,TextureFormat.R8,false,true){name="Lawn mask",filterMode=FilterMode.Point,wrapMode=TextureWrapMode.Repeat};
         material.SetTexture("_Mask",mask);
         (near,far)=Blades();
@@ -150,7 +152,12 @@ internal sealed class Lawn
 
     internal void Tick(Vector3 eye,bool all=false)
     {
-        Explore(eye,all);
+        if(drawnReach!=Reach)
+        {
+            drawnReach=Reach;
+            material.SetVector("_Reach",new(Reach,Close,(float)Sparse/Dense,Cell*Across));
+        }
+        if(Reach>0) Explore(eye,all);
         // Lay the squares out around the player. They always lie on the same grid.
         int used=0,reach=Mathf.CeilToInt(Reach/Tile),cx=Mathf.FloorToInt(eye.x/Tile),cz=Mathf.FloorToInt(eye.z/Tile);
         for(int x=cx-reach;x<=cx+reach;x++)

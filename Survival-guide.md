@@ -27,7 +27,7 @@ Spend the ten seconds between waves buying equipment or repairing windows. Your 
 | Esc | Pause Singleplayer or open the live Multiplayer menu |
 | F11 | Switch between windowed and borderless fullscreen |
 
-**Settings → Look and aim** controls sensitivity, field of view, inverted look and hold or toggle behaviour. **Keys** changes the controls. Use **Display** for the window and frame rate, and **Audio** for the mix. **HUD and colours** sets the HUD size, colour-blind safe colours, the crosshair colour and the mark that shows where hits come from. **Stats** shows separate Singleplayer and Multiplayer results. Resetting stats clears both after confirmation.
+**Settings → Look and aim** controls sensitivity, field of view, inverted look and hold or toggle behaviour. **Keys** changes the controls. Use **Display** for the window, the graphics quality and the frame rate. **Graphics quality** has five levels, from **Very low** for basic laptops to **Ultra** with everything on. Use **Audio** for the mix. **HUD and colours** sets the HUD size, colour-blind safe colours, the crosshair colour and the mark that shows where hits come from. **Stats** shows separate Singleplayer and Multiplayer results. Resetting stats clears both after confirmation.
 
 Face the highlighted object from a couple of steps away and press **F** once. Check the on-screen prompt if you changed your bindings under **Settings → Keys**. Prices are in points. Purchases reset on a new run.
 

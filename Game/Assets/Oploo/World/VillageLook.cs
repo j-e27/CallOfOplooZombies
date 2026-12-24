@@ -55,6 +55,7 @@ public sealed partial class WatchView
     Transform lookRoot;
     Material streamLook;
     Lawn lawn;
+    Haze haze;
     MeshFilter lookProbe;
     Mesh lookProbeMesh;
     bool lookCompact;
@@ -89,6 +90,7 @@ public sealed partial class WatchView
         BuildStreamLook(detail.transform);
         BuildSandbagLook();
         lawn=new Lawn(lookRoot,detail.transform);
+        haze=new Haze(lookRoot,northWindows);
         DrawVillageLook(Time.time);
     }
 
@@ -113,7 +115,11 @@ public sealed partial class WatchView
                 shell.localPosition=compact?wreckOffsets[i]:Vector3.zero;
             }
         }
-        if(lens) lawn.Tick(lens.transform.position,allGrass);
+        if(lens)
+        {
+            lawn.Tick(lens.transform.position,allGrass);
+            haze.Draw(lens.transform.position);
+        }
         if(streamLook!=null)
         {
             float gust=1f+.16f*Mathf.Sin(time*.43f)+.09f*Mathf.Sin(time*1.07f+1.3f);

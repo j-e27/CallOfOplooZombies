@@ -57,7 +57,7 @@ public static class VillageBenchmark
         var timer=new Stopwatch();
         int renders=0;
         float scale=UniversalRenderPipeline.asset.renderScale;
-        bool ok=Mathf.Approximately(scale,1);
+        bool ok=Mathf.Approximately(scale,GraphicsLevel.Current.Scale);
         void Rendered(ScriptableRenderContext context,Camera rendered)
         {
             if(rendered==camera && rendered.pixelWidth==2560 && rendered.pixelHeight==1440) renders++;
@@ -71,7 +71,7 @@ public static class VillageBenchmark
             RenderTexture.active=old;
             return probe.GetPixel(8,8);
         }
-        Debug.Log($"OPLOO benchmark | {SystemInfo.graphicsDeviceName} | {target.width}x{target.height} scale={scale} offscreen, no VSync, daylight, solo");
+        Debug.Log($"OPLOO benchmark | {GraphicsLevel.Current.Name} | {SystemInfo.graphicsDeviceName} | {target.width}x{target.height} scale={scale} offscreen, no VSync, daylight, solo");
         for(int run=1;run<=runs;run++)
         {
             body.enabled=false;

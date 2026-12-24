@@ -1,10 +1,9 @@
 using UnityEngine;
-using UnityEngine.Rendering.Universal;
 
 public partial class VillageWalk
 {
-    enum Pref { Fov, Ads, Invert, Aim, Sprint, Sync, Limit, Shadows, Master, Music, Effects, Wind, Menu, Scale, Resolution, Hits, Tips }
-    readonly int[] values=new int[17];
+    enum Pref { Fov, Ads, Invert, Aim, Sprint, Sync, Limit, Quality, Master, Music, Effects, Wind, Menu, Scale, Hits, Tips }
+    readonly int[] values=new int[16];
     static readonly (string title,int min,int max,int step,int initial,string[] labels,string help)[] options={
         ("Field of view",50,105,5,60,null,"How much of the scene you see. A wider view shows more to the sides but makes everything look smaller."),
         ("Aiming speed",25,150,5,50,null,"Mouse speed while you aim down sights, compared with your normal mouse speed."),
@@ -13,14 +12,13 @@ public partial class VillageWalk
         ("Sprint",0,1,1,0,new[]{"Hold","Toggle"},"Hold sprints while the key is down. Toggle switches with each press."),
         ("Vertical sync",0,1,1,0,null,"Matches the game to your monitor to stop tearing. It replaces the frame rate limit and can add a little input delay."),
         ("Frame rate limit",0,5,1,4,new[]{"Unlimited","30","60","120","144","240"},"A lower limit keeps the PC cooler and quieter."),
-        ("Shadow distance",0,3,1,3,new[]{"Off","Short","Medium","Full"},"How far away shadows are drawn. Lower this first if the game runs slowly."),
+        ("Graphics quality",0,GraphicsLevel.Highest,1,GraphicsLevel.Highest,System.Array.ConvertAll(GraphicsLevel.All,level=>level.Name),"Ultra shows everything. Choose a lower level if the game runs slowly. Very low is made for basic laptops."),
         ("Master volume",0,100,10,100,null,"Volume of everything in the game."),
         ("Music",0,100,10,80,null,"The score, in the menus and during the night."),
         ("Effects",0,100,10,100,null,"Guns, zombies, footsteps and everything else that happens around you."),
         ("Wind and rain",0,100,10,100,null,"The wind, rain and night sounds of the village."),
         ("Menu sounds",0,100,10,50,null,"Clicks in the menus."),
         ("HUD size",80,120,5,100,null,"Size of the points, ammo, round and other information during a match."),
-        ("Render scale",60,120,10,100,null,"Resolution of the 3D scene. Below 100% runs faster but looks softer. Text stays sharp."),
         ("Show where hits come from",0,1,1,1,null,"A curved mark around the crosshair points to the zombie that hit you."),
         ("Tips for new players",0,1,1,1,null,"Short tips during a match, each shown once. Turn this off and on to see them all again.")
     };
@@ -29,7 +27,7 @@ public partial class VillageWalk
     static readonly int[][] pages={
         new[]{LookRow,(int)Pref.Ads,(int)Pref.Fov,(int)Pref.Aim,(int)Pref.Sprint,(int)Pref.Invert},
         new int[0],
-        new[]{WindowRow,(int)Pref.Resolution,(int)Pref.Shadows,(int)Pref.Limit,(int)Pref.Sync,FpsRow},
+        new[]{WindowRow,(int)Pref.Quality,(int)Pref.Limit,(int)Pref.Sync,FpsRow},
         new[]{(int)Pref.Master,(int)Pref.Music,(int)Pref.Effects,(int)Pref.Wind,(int)Pref.Menu},
         new[]{(int)Pref.Scale,(int)Pref.Hits,(int)Pref.Tips}};
     static bool Ranged(int i)=>options[i].labels==null && options[i].max>1;
@@ -43,7 +41,6 @@ public partial class VillageWalk
     int Value(Pref p)=>values[(int)p];
     bool On(Pref p)=>Value(p)!=0;
     AudioClip click,hover;
-    float initialShadow,initialScale;
     void ResetOptions(int section)
     {
         foreach(int i in pages[section])
@@ -58,15 +55,17 @@ public partial class VillageWalk
     }
     void LoadOptions()
     {
-        if(UniversalRenderPipeline.asset){
-            initialShadow=UniversalRenderPipeline.asset.shadowDistance;
-            initialScale=UniversalRenderPipeline.asset.renderScale;
-        }
         for(int i=0;i<values.Length;i++){
             var o=options[i];
             values[i]=Mathf.Clamp(Application.isBatchMode?o.initial:PlayerPrefs.GetInt("Oploo.UI."+(Pref)i,o.initial),o.min,o.max);
         }
-        if(Application.isBatchMode) return;
+        int asked=GraphicsLevel.Asked;
+        if(asked>=0) values[(int)Pref.Quality]=asked;
+        if(Application.isBatchMode)
+        {
+            GraphicsLevel.Use(Value(Pref.Quality),view);
+            return;
+        }
         LoadGuide();
         ApplyOptions();
         uiSound=gameObject.AddComponent<AudioSource>();
@@ -80,10 +79,7 @@ public partial class VillageWalk
         normalFov=Value(Pref.Fov);
         QualitySettings.vSyncCount=Value(Pref.Sync);
         Application.targetFrameRate=new[]{-1,30,60,120,144,240}[Value(Pref.Limit)];
-        if(UniversalRenderPipeline.asset && !Application.isEditor){
-            UniversalRenderPipeline.asset.shadowDistance=initialShadow*Value(Pref.Shadows)/3f;
-            UniversalRenderPipeline.asset.renderScale=Mathf.Clamp(initialScale*Value(Pref.Resolution)*.01f,.1f,2);
-        }
+        GraphicsLevel.Use(Value(Pref.Quality),view);
         AudioListener.volume=OplooSave.Silent?0:Value(Pref.Master)*.01f;
         watchView.SetMix(Value(Pref.Effects)*.01f,Value(Pref.Wind)*.01f);
     }
