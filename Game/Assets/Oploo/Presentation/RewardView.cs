@@ -85,10 +85,9 @@ public sealed partial class WatchView
     }
     Material Tint(Material source,Color colour,float glow=0f)
     {
-        var m=new Material(source){color=colour};
+        var m=new Material(glow>0f?Resources.Load<Material>("Glow"):source){color=colour};
         if(glow>0f)
         {
-            m.EnableKeyword("_EMISSION");
             m.SetColor("_EmissionColor",colour*glow);
             m.globalIlluminationFlags=MaterialGlobalIlluminationFlags.None;
         }

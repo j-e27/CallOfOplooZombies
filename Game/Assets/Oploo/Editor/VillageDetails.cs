@@ -463,7 +463,7 @@ public static partial class OplooBuild
         Box("Timber",rail+up*.97f,axle*4.85f,up*.12f,along*.14f);
         for(int j=-2;j<=2;j++) Block("Timber",rail+axle*(1.15f*j)+up*.5f,new(.13f,1.05f,.13f));
         var palette=new Dictionary<string,string>{
-            {"Slate","464550"},{"Brass","d4bb7d"},{"Bronze","906747"},{"Rose","ac745f"},{"Graphite","363335"},{"Pane","526271"},{"Linen","928c7e"},{"Ink","1e2025"},{"Gold","e8c67d"},{"Ivory","eee9d9"},{"Board","d6d3bd"},{"MillBase","815344"},{"MillGreen","225539"},{"MillRoof","4a4941"},
+            {"Slate","464550"},{"Brass","d4bb7d"},{"Bronze","906747"},{"Rose","ac745f"},{"Graphite","47474a"},{"Pane","526271"},{"Linen","928c7e"},{"Ink","33353a"},{"Gold","e8c67d"},{"Ivory","eee9d9"},{"Board","d6d3bd"},{"MillBase","815344"},{"MillGreen","225539"},{"MillRoof","4a4941"},
             {"MillRed","9b3429"},{"SlateTrim","303237"},{"Copper","40434c"},{"Limestone","d4c4a4"},
             {"Amber","ffbd55"},{"Rug","ad4937"},{"Couch","245360"},{"Fabric","46828a"},
             {"House","9d6957"},{"Render","f4e3bf"},{"Oak","bd8451"},{"WindowGlass","86aec1"},

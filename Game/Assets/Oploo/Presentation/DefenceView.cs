@@ -20,6 +20,8 @@ public sealed partial class WatchView
         mat.SetFloat("_Glow",glow);
         var batch=GameObject.Find("Village street detail/"+surface);
         if(batch!=null) mat.SetTexture("_Grain",batch.GetComponent<Renderer>().sharedMaterial.mainTexture);
+        // Painted steel is smooth: a light grey picture with hardly any grain in the colour.
+        if(surface=="Graphite") mat.SetFloat("_Grit",.055f);
         return mat;
     }
 

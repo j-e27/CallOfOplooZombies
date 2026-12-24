@@ -143,7 +143,7 @@ public static partial class OplooBuild
         camera.AddComponent<AudioListener>();
         camera.transform.SetPositionAndRotation(new Vector3(10.8f,2.12f,-18.5f), Quaternion.Euler(9,90,0));
         var coat=Paint("Coat","238380");
-        var dark=Paint("Charcoal","252b34");
+        var dark=Paint("Charcoal","343b45");
         void Part(Transform parent,string name,Vector3 position,Vector3 scale,Material material)
         {
             var part=GameObject.CreatePrimitive(PrimitiveType.Capsule);

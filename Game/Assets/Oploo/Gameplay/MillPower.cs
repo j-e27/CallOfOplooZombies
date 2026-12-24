@@ -4,7 +4,7 @@ public sealed partial class WatchView
 {
     GameObject roadblock,live,offline;
     Transform lever;
-    void BuildMill(Material iron,Material brass,Material mint,Material amber)
+    void BuildMill(Material iron,Material brass,Material mint,Material amber,Material warning)
     {
         roadblock=new GameObject("De Korenbloem • toll").gameObject;
         roadblock.transform.SetParent(root,false);
@@ -29,7 +29,7 @@ public sealed partial class WatchView
             Part(roadblock.transform,new(1+side*1.6f,.63f,-37.4f),new(.19f,1.26f,.26f),iron);
             Part(roadblock.transform,new(1,.94f+side*.27f,-37.4f),new(4,.25f,.2f),iron);
             for(int i=0;i<9;i++)
-                Part(roadblock.transform,new(-.72f+i*.43f,.94f+side*.27f,-37.29f),new(.16f,.24f,.025f),amber,-32);
+                Part(roadblock.transform,new(-.72f+i*.43f,.94f+side*.27f,-37.29f),new(.16f,.24f,.025f),warning,-32);
         }
         var sign=new GameObject("Mill directions").transform;
         sign.SetParent(root,false);
