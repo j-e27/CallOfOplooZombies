@@ -11,7 +11,8 @@ public sealed partial class NightWatch
         public int slot,hp,legDamage;
         public bool crawler,weakArm;
         internal Vector3 bypass,commit;
-        internal float bypassTime,probeTime,stalled,stuck,steer;
+        internal float bypassTime,probeTime,stalled,stuck,trapped,steer;
+        internal bool tight;
         internal int strikes;
         internal Attack attack;
         internal Segment[] pose;
@@ -789,6 +790,7 @@ public sealed partial class NightWatch
             float distance=Vector3.Distance(enemy.position,target);
             if(LureActive && distance<1.17f) continue;
             if(!LureActive && !rider && BeginAttack(enemy,player,distance,victim.Perch)) continue;
+            if(HousePaths.StepOff(enemy.position,target)) enemy.position.y=Mathf.MoveTowards(enemy.position.y,.08f,dt*2);
             var goal=paths.Aim(enemy.position,target,!LureActive && victim.Perch>0);
             bool direct=(goal-target).sqrMagnitude<.001f;
             if(CrowdMobile(enemy) && goal.y<=.09f && distance>1.18f)
@@ -803,7 +805,8 @@ public sealed partial class NightWatch
                 var step=CrowdStep(enemy,delta,player,dt,atPlayer);
                 float progress=Vector3.Dot(step-enemy.position,delta.normalized);
                 enemy.stalled=progress<enemy.Speed(Round)*dt*.25f?enemy.stalled+dt:0;
-                enemy.stuck=step==enemy.position?enemy.stuck+dt:0;
+                if(step==enemy.position) enemy.stuck+=dt;
+                else enemy.stuck=enemy.trapped=0;
                 if(enemy.stuck>StuckTime && Unstick(enemy,dt)) continue;
                 if(step!=enemy.position)
                 {
