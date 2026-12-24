@@ -122,7 +122,7 @@ You can carry **four perks** at a time. Every row in this table counts as one, s
 | Field kit (Juggernog) | Red cabinet against the House facade on Grotestraat (after the 750 door) | Raises maximum health from 100 to 250. | 2,500 |
 | Oploo Oranje | Kitchen garden wall, inside the start compound | Sprint 10% faster for eight seconds instead of four | 2,000 |
 | Mule Kick | Inside De Korenbloem, between the wall gun and power switch | Carry a third weapon. Cycle with **Q** or the wheel. | 4,000 |
-| Kip Saté Speciaal | Kom Thai hatch | Halves reload time | 3,000 |
+| Kip Saté Speciaal | Kom Thai shelf | Halves reload time | 3,000 |
 | Tombstone Soda | East graveyard fence | Respawn at the House and recover your gear within 90 seconds | 2,000 |
 | Quick Revive | Northeast graveyard shrine | Solo: one self-revive per purchase, up to three per run. Co-op: a perk that speeds up reviving, lost when you go down. | 500 |
 | Double Tap II | Garage facade beside the garden exit (after the 750 door) | Double bullet damage and 33% faster fire. Explosives are exempt. | 2,000 |
@@ -200,19 +200,19 @@ From the sixth or seventh round on, a hound round replaces the walkers every fou
 
 ## Defending windows
 
-Face a board frame from inside and hold **B**. Each opening takes three boards. The two starting exits stop accepting boards when you open Grotestraat. Twelve other frames stay active throughout the run.
+Face a board frame from inside and hold **B**. Each opening takes three boards. The two starting exits stop accepting boards when you open Grotestraat. Ten other frames stay active throughout the run.
 
 - Four cover the south walls of the living room and kitchen.
 - Two defend the south garden hedge.
-- Two each protect the church, mill and Kom Thai.
+- Two each protect the church and the mill.
 
-Walkers tear away boards one at a time. Step back once a board breaks because they can reach through the gap. A **Carpenter** hammer pickup restores all twelve frames and both exits if still locked. Each manual repair pays 10 points. Round one pays for up to six boards, round two for twelve, and each later round adds six more until the cap reaches 60 boards. Further repairs still work.
+Walkers tear away boards one at a time. Step back once a board breaks because they can reach through the gap. A **Carpenter** hammer pickup restores all ten frames and both exits if still locked. Each manual repair pays 10 points. Round one pays for up to six boards, round two for twelve, and each later round adds six more until the cap reaches 60 boards. Further repairs still work.
 
 ## Flood route and Kom Thai
 
 Follow the mill road to the flooded crossing. Shallow water slows you and makes footsteps louder. The buoy line marks deep water that blocks passage. Once the generator runs, blue arcs mark the live western half. Electric shocks hurt you and walkers. Use the dry route around the edge or press **F** at the drain control on the eastern half. Draining opens a southern shortcut and disconnects the live water for the rest of the run.
 
-The red **Kom Thai** Vietnamese food truck stands southeast of the crossing. Look for its yellow slats and rooftop banner. Press **F** at the serving hatch to slide the panels open and enter the covered prep area. The counter provides cover with a route around either end. Watch both rear windows. After opening the hatch, stand outside by the bowl on the right-hand ledge. Press **F** to buy **Kip Saté Speciaal** for **3,000 points**. The meal halves reload time for every weapon.
+The red **Kom Thai** Vietnamese food truck stands southeast of the crossing. Look for its yellow slats, string lights and rooftop banner. The truck is closed, so you can't go inside, but you can run all the way around it. Stand by the bowl on the shelf below the window. Press **F** to buy **Kip Saté Speciaal** for **3,000 points**. The meal halves reload time for every weapon.
 
 ## Church and graveyard
 

@@ -27,18 +27,16 @@ public sealed partial class NightWatch
         new("Church",ChurchPoint(11,0,4.91f),-Aisle),
         new("Church",ChurchPoint(15,0,-4.91f),Aisle),
         new("Mill",MillPoint(-2.61f,0,-2.61f),MillRotation*new Vector3(1,0,1).normalized),
-        new("Mill",MillPoint(2.61f,0,-2.61f),MillRotation*new Vector3(-1,0,1).normalized),
-        new("Kom Thai",new(-3,0,-68.8f),Vector3.forward),
-        new("Kom Thai",new(1,0,-68.8f),Vector3.forward)
+        new("Mill",MillPoint(2.61f,0,-2.61f),MillRotation*new Vector3(-1,0,1).normalized)
     };
     }
-    public static readonly Vector3 Pump=new(-19,1,-57), Hatch=new(-1,1,-61), Meal=new(-3.31f,1.58f,-60.65f);
+    public static readonly Vector3 Pump=new(-19,1,-57), Meal=new(-.75f,1.58f,-60.72f);
     public static Vector3 Rope=>ChurchPoint(4,1,1.8f);
     public static Vector3 DropExit=>ChurchPoint(.3f,5.46f,.5f);
     public readonly int[] fitted=new int[Windows.Length];
     public const string MealName="Kip Saté Speciaal";
     public const int MealPrice=3000;
-    public bool Drained,HatchOpen,MealPerk;
+    public bool Drained,MealPerk;
     bool pumpNoticed;
     public float BellTime,BellCooldown;
     // Church bell. Black Ops 2 traps cost 1000 points and only cover a narrow spot.
@@ -50,7 +48,7 @@ public sealed partial class NightWatch
     public int RepairLimit=>Mathf.Min(6*Round,60);
     void ResetDefences()
     {
-        Drained=HatchOpen=MealPerk=Tombstone=RespawnPending=false;
+        Drained=MealPerk=Tombstone=RespawnPending=false;
         pumpNoticed=false;
         RecoveryTime=0;
         shock=BellTime=BellCooldown=0;
@@ -108,8 +106,7 @@ public sealed partial class NightWatch
             BellTime=BellSeconds;
             BellCooldown=BellRest;
         }
-        else if(id==2 && !HatchOpen && MillOpen) HatchOpen=true;
-        else if(id==3 && HatchOpen && !MealPerk)
+        else if(id==3 && !MealPerk)
         {
             if(PerksFull) return Notify(FullPrompt(MealName));
             if(Points<MealPrice) return Notify($"{MealName} / short {MealPrice-Points} pts");
@@ -132,7 +129,7 @@ public sealed partial class NightWatch
         }
         if(ordinal%3!=1 || (Round<2 && !MillOpen)) return;
         int first=p.z<-37?8:p.z>26?6:0;
-        int count=first==8?(HatchOpen?4:2):first==6?2:6;
+        int count=first==0?6:2;
         for(int j=0;j<count;j++)
         {
             int i=first+(serial+j)%count;
@@ -231,25 +228,38 @@ public sealed partial class NightWatch
         preview(new(71,.08f,51),64,"Tombstone");
         preview(new(-15,.08f,-56),-106,"LiveWater");
         preview(new(-18,.08f,-60),-18,"DrainPump");
-        preview(new(-1.8f,.08f,-51.8f),180,"KomThai");
-        ok &= !HousePaths.WalkerClear(new(-20,.08f,-66)) && !HousePaths.WalkerClear(new(-1,.08f,-61));
-        ok &= ActivateDefence(0) && ActivateDefence(2);
+        preview(new(-.4f,.08f,-54.4f),180,"KomThai");
+        ok &= !HousePaths.WalkerClear(new(-20,.08f,-66));
+        ok &= ActivateDefence(0);
         view.SyncDistrict(this);
         preview(new(-19,.08f,-54),180,"DrainIsolated");
         preview(new(-25,26,-60),0,"KermisPlan");
-        ok &= HousePaths.WalkerClear(new(-20,.08f,-66)) && HousePaths.WalkerClear(new(-1,.08f,-61));
+        ok &= HousePaths.WalkerClear(new(-20,.08f,-66));
         Points=MealPrice-1;
         ok &= !ActivateDefence(3) && Points==MealPrice-1 && !MealPerk;
         Points=MealPrice;
         var mealApproach=Meal+new Vector3(0,-1.5f,.85f);
-        paths.Track(new(-1,.08f,-60));
+        paths.Track(new(-1,.08f,-57));
         ok &= HousePaths.WalkerClear(mealApproach) && paths.Connected(mealApproach);
-        preview(new(-3.24f,.08f,-58.8f),180,"MealOffer");
+        preview(new(-.6f,.08f,-59.1f),180,"MealOffer");
         ok &= ActivateDefence(3) && MealPerk && Points==0;
         Points=MealPrice;
         ok &= !ActivateDefence(3) && Points==MealPrice;
         Points=0;
         Debug.Log($"Kom Thai meal={ok}");
+        // Nobody fits inside the truck or on top of it, and walkers can go all the way round.
+        bool shut=true,round=true;
+        for(float x=-3.8f;x<=2;x+=.4f)
+        for(float z=-63;z<=-61.2f;z+=.4f)
+        {
+            shut &= !HousePaths.WalkerClear(new(x,.08f,z));
+            for(float y=.08f;y<4;y+=.4f)
+                shut &= Physics.CheckCapsule(new(x,y+.35f,z),new(x,y+1.45f,z),.3f,1|1<<4,QueryTriggerInteraction.Ignore);
+        }
+        foreach(var p in new[]{new Vector3(-5,.08f,-61.5f),new(-3,.08f,-64.6f),new(0,.08f,-66.5f),new(2,.08f,-64.6f),new(3.2f,.08f,-62)})
+            round &= HousePaths.WalkerClear(p) && paths.Connected(p);
+        Debug.Log($"Kom Thai shut={shut} round={round}");
+        ok &= shut && round;
         target.position=Rope-Vector3.up;
         Points=BellPrice-1;
         ok &= !ActivateDefence(1) && BellTime==0 && Points==BellPrice-1;
@@ -263,7 +273,8 @@ public sealed partial class NightWatch
         active.Clear();
         Debug.Log($"Church bell={ok}");
         preview(ChurchPoint(7,.08f,1.8f),-110,"Bell");
-        preview(new(-1,.08f,-62),180,"KomThaiCounter");
+        preview(new(-2.6f,.08f,-57.2f),146,"KomThaiCounter");
+        preview(new(4,.08f,-65.5f),-50,"KomThaiBack");
         preview(new(33,.08f,-24),146,"HedgeBreach");
         var opening=Windows[0];
         var attacker=new Walker{position=opening.point+opening.normal*.39f,entry=0,age=2,hp=150,heading=opening.normal};

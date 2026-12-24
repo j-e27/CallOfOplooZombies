@@ -157,8 +157,7 @@ public sealed partial class NightWatch
         if(!Drained && Vector3.Distance(p,NightWatch.Pump)<2.35f) return 0;
         if(Shuttle.StopAt(p)>=0) return BusAction;
         if(Vector3.Distance(p,NightWatch.Rope)<1.9f) return 1;
-        if(!HatchOpen && Vector3.Distance(p,NightWatch.Hatch)<2.5f) return 2;
-        if(HatchOpen && !MealPerk && p.z> -61 &&
+        if(!MealPerk && p.z> -61 &&
             Vector3.Distance(p+Vector3.up*1.5f,NightWatch.Meal)<2.25f) return 3;
         if(ChurchOpen && Vector3.Distance(p,NightWatch.TombMachine)<2.3f) return 5;
         if(Vector3.Distance(p,NightWatch.DropExit)<1.5f) return 4;
@@ -179,7 +178,7 @@ public sealed partial class NightWatch
     {
         ActiveBox=from.ActiveBox;rolls=from.rolls;boxUse=from.boxUse;firstBox=from.firstBox;
         StreetOpen=from.StreetOpen;ChurchOpen=from.ChurchOpen;MillOpen=from.MillOpen;
-        ShortcutOpen=from.ShortcutOpen;Powered=from.Powered;Drained=from.Drained;HatchOpen=from.HatchOpen;
+        ShortcutOpen=from.ShortcutOpen;Powered=from.Powered;Drained=from.Drained;
         HoundRound=from.HoundRound;
         System.Array.Copy(from.boards,boards,2);System.Array.Copy(from.fitted,fitted,fitted.Length);
     }
@@ -276,7 +275,7 @@ public sealed partial class NightWatch
     internal void Frame(FastBufferWriter w,NightWatch self)
     {
         w.WriteValueSafe(Round);w.WriteValueSafe((byte)State);w.WriteValueSafe(Timer);w.WriteValueSafe(pending);
-        w.WriteValueSafe((byte)((StreetOpen?1:0)|(MillOpen?2:0)|(ChurchOpen?4:0)|(Powered?8:0)|(ShortcutOpen?16:0)|(Drained?32:0)|(HatchOpen?64:0)|(HoundRound?128:0)));
+        w.WriteValueSafe((byte)((StreetOpen?1:0)|(MillOpen?2:0)|(ChurchOpen?4:0)|(Powered?8:0)|(ShortcutOpen?16:0)|(Drained?32:0)|(HoundRound?128:0)));
         foreach(int b in boards) w.WriteValueSafe((byte)b);
         foreach(int b in fitted) w.WriteValueSafe((byte)b);
         w.WriteValueSafe(Instant);w.WriteValueSafe(Double);
@@ -345,7 +344,7 @@ public sealed partial class NightWatch
         r.ReadValueSafe(out float time);Timer=time;r.ReadValueSafe(out pending);
         r.ReadValueSafe(out byte gates);
         StreetOpen=(gates&1)!=0;MillOpen=(gates&2)!=0;ChurchOpen=(gates&4)!=0;Powered=(gates&8)!=0;
-        ShortcutOpen=(gates&16)!=0;Drained=(gates&32)!=0;HatchOpen=(gates&64)!=0;HoundRound=(gates&128)!=0;
+        ShortcutOpen=(gates&16)!=0;Drained=(gates&32)!=0;HoundRound=(gates&128)!=0;
         for(int i=0;i<boards.Length;i++){r.ReadValueSafe(out byte v);boards[i]=v;}
         for(int i=0;i<fitted.Length;i++){r.ReadValueSafe(out byte v);fitted[i]=v;}
         r.ReadValueSafe(out float insta);Instant=insta;r.ReadValueSafe(out float dbl);Double=dbl;
