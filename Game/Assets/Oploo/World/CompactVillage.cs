@@ -96,7 +96,7 @@ internal sealed class CompactVillage
             copy.vertices=vertices;
             copy.SetTriangles(kept,0);
             copy.RecalculateBounds();
-            if(fitted || foliage) copy.UploadMeshData(true);
+            if(fitted || pruned!=triangles.Length) copy.UploadMeshData(true);
             batches.Add((f,original,copy));
         }
     }
