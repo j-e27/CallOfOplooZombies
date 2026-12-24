@@ -41,6 +41,9 @@ public sealed partial class WatchView
         // The space below the stair is open up to where the soffit drops to head height.
         // This block ends below the treads, so it never shows on the stair itself.
         Seal("choir stair",StairHeadroom,6.60f,0,1.45f,-2.60f,-.99f);
+        // The stair turret's surveyed wall bulges into the tower here. It only collides from one
+        // side, so without this block the player can step into it and not get back out.
+        Seal("tower foot",-2.30f,.89f,0,2.0f,-2.65f,-2.12f);
         Seal("gallery south",-2.66f,1.04f,5.45f,7.45f,1.89f,2.63f);
         Seal("gallery north",-2.66f,1.04f,5.45f,7.45f,-2.65f,-2.41f);
         Vector3 p=NightWatch.Sites[(int)NightWatch.Site.Shrine];
