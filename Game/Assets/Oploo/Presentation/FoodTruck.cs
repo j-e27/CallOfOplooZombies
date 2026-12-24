@@ -16,8 +16,8 @@ public sealed partial class WatchView
     void BuildFoodTruck(Material red,Material silver,Material steel,Material glass,Material lamp)
     {
         var truck=Group(district,"Kom Thai / street food",TruckFoot);
-        // Lighter than real black, so the cab and tabletops keep their shape at night.
-        var black=Finish(new Color(.115f,.125f,.15f),"Graphite",.16f);
+        // Much lighter than real black: the night grade crushes dark paint, and the cab lost its shape.
+        var black=Finish(new Color(.29f,.3f,.34f),"Graphite",.3f);
         var seam=Finish(new Color(.02f,.022f,.026f),"Graphite");
         // The lamps are orange, so a greener yellow ends up right.
         var gold=Finish(new Color(.95f,.78f,.03f),"Graphite",.34f);
