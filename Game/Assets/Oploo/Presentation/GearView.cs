@@ -29,7 +29,6 @@ public sealed partial class WatchView
         1 or 7 or 12=>SmallCarry,
         _=>LongCarry
     };
-    const float NearEye=.147f;             // nothing closer than this, metres: the near plane is at .142
     const float DotHeight=.0274f;          // window centre of the reflex sight above its rail
 
     static Transform Group(Transform parent,string name,Vector3 position)
@@ -56,20 +55,22 @@ public sealed partial class WatchView
         SolveAim(i);
     }
 
-    // Puts the line of sight on the camera axis, as close as the back of the weapon allows.
+    // Puts the line of sight on the camera axis. The back of the weapon and the wrist behind
+    // the grip stay far enough away that neither fills the view nor meets the near plane.
     void SolveAim(int i)
     {
         var gun=guns[i];
         bool pistol=actions[i].pistol;
         Vector3 Place(float height,float rear,float relief)
         {
-            float z=Mathf.Max((pistol?.40f:relief)-rear,NearEye-gun.At("back").z);
+            float z=Mathf.Max((pistol?.40f:relief)-rear,.25f-gun.At("back").z);
+            if(!pistol) z=Mathf.Max(z,.30f-HandPose.For(NightWatch.Catalogue[i].Key)[0].at.z);
             return new Vector3(0,-height,z)*GunScale-GunOffset;
         }
         var notch=gun.At("rear");
-        aimTargets[i]=Place(notch.y+.0012f,notch.z,.21f);
+        aimTargets[i]=Place(notch.y+.0012f,notch.z,.27f);
         var rail=gun.At("optic");
-        reflexTargets[i]=Place(rail.y+DotHeight,rail.z,.25f);
+        reflexTargets[i]=Place(rail.y+DotHeight,rail.z,.30f);
     }
 
     void BuildGear(Material iron,Material wood,Material brass,Material[] light)
@@ -98,6 +99,14 @@ public sealed partial class WatchView
                 Shape(board,"Clip",new(s*.75f,0,0),new(.022f,.59f,.025f),light[i+1]);
             }
             var tint=light[i+1];
+            var spot=new GameObject("Display light").AddComponent<Light>();
+            spot.transform.SetParent(board,false);
+            spot.transform.localPosition=new(0,.5f,-.62f);
+            spot.type=LightType.Point;
+            spot.color=new Color(1f,.93f,.82f);
+            spot.range=1.7f;
+            spot.intensity=.85f;
+            spot.shadows=LightShadows.None;
             // The weapon itself at a little over life size, on two brackets.
             var bounds=guns[1+i].bounds;
             float size=1.24f/bounds.size.z;

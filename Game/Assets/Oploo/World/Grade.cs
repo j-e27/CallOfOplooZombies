@@ -79,7 +79,7 @@ internal sealed class Grade
         var shadows=Vector4.Lerp(new Vector4(.93f,.98f,1.09f,0),new Vector4(.94f,.99f,1.07f,0),d);
         var midtones=Vector4.Lerp(new Vector4(1f,1f,1f,0),new Vector4(1f,.995f,.99f,0),d);
         var highlights=Vector4.Lerp(new Vector4(1.06f,1.01f,.94f,0),new Vector4(1.07f,1.01f,.92f,0),d);
-        adjust.postExposure.Override(Mathf.Lerp(.42f,.74f,d)+.10f*h);
+        adjust.postExposure.Override(Mathf.Lerp(.42f,.86f,d)+.10f*h);
         adjust.contrast.Override(Mathf.Lerp(7f,9f,d)+2f*h);
         adjust.saturation.Override(Mathf.Lerp(-8f,-17f,d)+4f*h);
         adjust.colorFilter.Override(Color.Lerp(filter,new Color(1.08f,.87f,.79f),h));
@@ -117,7 +117,7 @@ internal sealed class Grade
             {
                 if(l.type!=LightType.Point && l.type!=LightType.Spot) continue;
                 // Short gun and pickup pulses should never displace a room shadow.
-                if(l.name=="Muzzle light" || l.name.StartsWith("Fx light ") || l.name.StartsWith("Drop light ")
+                if(l.name=="Muzzle light" || l.name=="Hand light" || l.name=="Display light" || l.name.StartsWith("Fx light ") || l.name.StartsWith("Drop light ")
                     || l.name=="Hound light") continue;
                 list.Add(l);
             }

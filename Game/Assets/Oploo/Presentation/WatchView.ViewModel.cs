@@ -56,6 +56,15 @@ public sealed partial class WatchView
         muzzleLight.intensity=0f;
         muzzleLight.shadows=LightShadows.None;
         muzzleLight.enabled=false;
+        // Reaches little more than the hands, so that a dark weapon keeps its shape at night.
+        var hand=new GameObject("Hand light").AddComponent<Light>();
+        hand.transform.SetParent(lens.transform,false);
+        hand.transform.localPosition=new(-.10f,.14f,-.02f);
+        hand.type=LightType.Point;
+        hand.color=new Color(.93f,.96f,1f);
+        hand.range=.7f;
+        hand.intensity=.035f;
+        hand.shadows=LightShadows.None;
     }
 
     void ResetViewModel()
