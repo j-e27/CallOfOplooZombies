@@ -1,0 +1,246 @@
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+// Blades of grass on every lawn near the player. The ground is one big lawn with roads, paths
+// and yards laid on top, so grass grows where nothing covers it and nothing stands on it.
+internal sealed class Lawn
+{
+    // The mask covers Across cells around the player and wraps, so walking only updates its rim.
+    const float Cell=8,Step=.125f,Tile=4,Reach=24,Close=8.5f,Ground=.016f;
+    const int Side=64,Across=8,Texels=Side*Across,Dense=13000,Sparse=1920;
+
+    [StructLayout(LayoutKind.Sequential)]
+    struct Corner{public Vector3 root;public ushort x,height,z,chance;public sbyte side,along,a,b;}
+    static readonly VertexAttributeDescriptor[] format=
+    {
+        new(VertexAttribute.Position,VertexAttributeFormat.Float32,3),
+        new(VertexAttribute.Tangent,VertexAttributeFormat.Float16,4),
+        new(VertexAttribute.TexCoord0,VertexAttributeFormat.SNorm8,4)
+    };
+
+    readonly MeshFilter[] layers;
+    readonly Dictionary<(int,int),List<Vector2>> cover=new();
+    readonly Texture2D mask;
+    readonly byte[] ground=new byte[Texels*Texels];
+    readonly (int x,int z)?[] cells=new (int,int)?[Across*Across];
+    readonly bool[] bare=new bool[Side*Side];
+    readonly bool[] blocked=new bool[17*17];
+    readonly List<(MeshFilter filter,MeshRenderer painter)> tiles=new();
+    readonly Transform root;
+    readonly Material material;
+    readonly Mesh near,far;
+
+    internal Lawn(Transform parent,Transform detail)
+    {
+        root=new GameObject("Lawn").transform;
+        root.SetParent(parent,false);
+        layers=detail.GetComponentsInChildren<MeshFilter>();
+        var lawn=detail.Find("Grass").GetComponent<MeshRenderer>().sharedMaterial;
+        material=new Material(Resources.Load<Shader>("OplooLawn")){name="Oploo lawn"};
+        material.SetTexture("_BaseMap",lawn.GetTexture("_BaseMap"));
+        material.SetTextureScale("_BaseMap",lawn.GetTextureScale("_BaseMap"));
+        material.SetColor("_BaseColor",lawn.GetColor("_BaseColor"));
+        material.SetVector("_Reach",new(Reach,Close,(float)Sparse/Dense,Cell*Across));
+        mask=new Texture2D(Texels,Texels,TextureFormat.R8,false,true){name="Lawn mask",filterMode=FilterMode.Point,wrapMode=TextureWrapMode.Repeat};
+        material.SetTexture("_Mask",mask);
+        (near,far)=Blades();
+        Survey();
+    }
+
+    // One square of blades for close by, and the same square with only the longest lasting ones.
+    static (Mesh,Mesh) Blades()
+    {
+        var random=new System.Random(5113);
+        float R(float a,float b)=>Mathf.Lerp(a,b,(float)random.NextDouble());
+        var points=new Corner[Dense*5];
+        var tufts=new Vector2[Dense/6];
+        for(int i=0;i<tufts.Length;i++) tufts[i]=new(R(0,Tile),R(0,Tile));
+        for(int i=0;i<Dense;i++)
+        {
+            float turn=R(0,6.283f),spread=R(0,.05f),lean=R(.2f,1);
+            var tuft=tufts[random.Next(tufts.Length)];
+            var p=new Vector3(Mathf.Repeat(tuft.x+Mathf.Cos(turn)*spread,Tile),0,Mathf.Repeat(tuft.y+Mathf.Sin(turn)*spread,Tile));
+            turn+=R(-.9f,.9f);
+            var blade=new Corner
+            {
+                root=p,x=Mathf.FloatToHalf(Mathf.Cos(turn)*lean),z=Mathf.FloatToHalf(Mathf.Sin(turn)*lean),
+                height=Mathf.FloatToHalf(R(.05f,.125f)*(i%29==0?1.6f:1)),chance=Mathf.FloatToHalf((i+.5f)/Dense)
+            };
+            // Two corners at the root, two halfway and the tip.
+            for(int j=0;j<5;j++)
+            {
+                blade.side=(sbyte)(j==4?0:j%2==0?-127:127);
+                blade.along=(sbyte)(j<2?0:j<4?70:127);
+                points[i*5+j]=blade;
+            }
+        }
+        Mesh Make(int count)
+        {
+            var indices=new ushort[count*9];
+            for(int i=0,k=0;i<count;i++)
+                foreach(int j in new[]{0,2,1,1,2,3,2,4,3}) indices[k++]=(ushort)(i*5+j);
+            var mesh=new Mesh{name="Lawn blades"};
+            mesh.SetVertexBufferParams(count*5,format);
+            mesh.SetVertexBufferData(points,0,0,count*5);
+            mesh.SetIndices(indices,MeshTopology.Triangles,0,false);
+            mesh.bounds=new Bounds(new(Tile/2,.1f,Tile/2),new(Tile+.4f,.4f,Tile+.4f));
+            mesh.UploadMeshData(true);
+            return mesh;
+        }
+        return (Make(Dense),Make(Sparse));
+    }
+
+    // Call when the village changes between the full and the short map.
+    internal void Reset()
+    {
+        System.Array.Clear(cells,0,cells.Length);
+        Survey();
+    }
+
+    static int At(float v)=>Mathf.FloorToInt(v/Cell);
+    static int Wrap(int v)=>(v%Across+Across)%Across;
+
+    // Everything that lies flat on the lawn, sorted by cell.
+    void Survey()
+    {
+        cover.Clear();
+        foreach(var layer in layers)
+        {
+            var mesh=layer.sharedMesh;
+            if(!mesh || !mesh.isReadable || layer.name.StartsWith("Oploo")) continue;
+            var v=mesh.vertices;
+            var t=mesh.triangles;
+            for(int i=0;i<t.Length;i+=3)
+            {
+                Vector3 a=v[t[i]],b=v[t[i+1]],c=v[t[i+2]];
+                float y=(a.y+b.y+c.y)/3;
+                if(y<.024f || y>.6f) continue;
+                var n=Vector3.Cross(b-a,c-a);
+                if(n.y<=.8f*n.magnitude) continue;
+                int x1=At(Mathf.Max(a.x,Mathf.Max(b.x,c.x))),z1=At(Mathf.Max(a.z,Mathf.Max(b.z,c.z)));
+                for(int x=At(Mathf.Min(a.x,Mathf.Min(b.x,c.x)));x<=x1;x++)
+                for(int z=At(Mathf.Min(a.z,Mathf.Min(b.z,c.z)));z<=z1;z++)
+                {
+                    if(!cover.TryGetValue((x,z),out var list)) cover[(x,z)]=list=new();
+                    list.Add(new(a.x-x*Cell,a.z-z*Cell));
+                    list.Add(new(b.x-x*Cell,b.z-z*Cell));
+                    list.Add(new(c.x-x*Cell,c.z-z*Cell));
+                }
+            }
+        }
+    }
+
+    // Metres between a point and a square on the ground.
+    static float Gap(Vector3 eye,float x,float z,float size)
+    {
+        float dx=Mathf.Max(Mathf.Max(x-eye.x,eye.x-x-size),0),dz=Mathf.Max(Mathf.Max(z-eye.z,eye.z-z-size),0);
+        return Mathf.Sqrt(dx*dx+dz*dz);
+    }
+
+    internal void Tick(Vector3 eye)
+    {
+        Explore(eye);
+        // Lay the squares out around the player. They always lie on the same grid.
+        int used=0,reach=Mathf.CeilToInt(Reach/Tile),cx=Mathf.FloorToInt(eye.x/Tile),cz=Mathf.FloorToInt(eye.z/Tile);
+        for(int x=cx-reach;x<=cx+reach;x++)
+        for(int z=cz-reach;z<=cz+reach;z++)
+        {
+            float gap=Gap(eye,x*Tile,z*Tile,Tile);
+            if(gap>=Reach) continue;
+            if(used==tiles.Count) tiles.Add(NewTile());
+            var (filter,painter)=tiles[used++];
+            var mesh=gap<Close?near:far;
+            if(filter.sharedMesh!=mesh) filter.sharedMesh=mesh;
+            var at=new Vector3(x*Tile,Ground,z*Tile);
+            if(filter.transform.position!=at) filter.transform.position=at;
+            if(!painter.enabled) painter.enabled=true;
+        }
+        for(;used<tiles.Count;used++) if(tiles[used].painter.enabled) tiles[used].painter.enabled=false;
+    }
+
+    (MeshFilter,MeshRenderer) NewTile()
+    {
+        var tile=new GameObject("Lawn square");
+        tile.transform.SetParent(root,false);
+        var filter=tile.AddComponent<MeshFilter>();
+        var painter=tile.AddComponent<MeshRenderer>();
+        painter.sharedMaterial=material;
+        painter.shadowCastingMode=ShadowCastingMode.Off;
+        painter.lightProbeUsage=LightProbeUsage.Off;
+        painter.reflectionProbeUsage=ReflectionProbeUsage.Off;
+        return (filter,painter);
+    }
+
+    // Looks where grass can grow in the nearest unknown cells, a few at a time.
+    void Explore(Vector3 eye)
+    {
+        var clock=System.Diagnostics.Stopwatch.StartNew();
+        int cx=At(eye.x),cz=At(eye.z),rings=Mathf.CeilToInt(Reach/Cell);
+        bool changed=false;
+        for(int ring=0;ring<=rings;ring++)
+        for(int x=cx-ring;x<=cx+ring;x++)
+        for(int z=cz-ring;z<=cz+ring;z++)
+        {
+            if(Mathf.Max(Mathf.Abs(x-cx),Mathf.Abs(z-cz))!=ring || Gap(eye,x*Cell,z*Cell,Cell)>=Reach) continue;
+            int slot=Wrap(x)*Across+Wrap(z);
+            if(cells[slot]==(x,z)) continue;
+            if(changed && clock.ElapsedMilliseconds>=2) goto done;
+            cells[slot]=(x,z);
+            Look(x,z);
+            changed=true;
+        }
+        done:
+        if(!changed) return;
+        mask.SetPixelData(ground,0);
+        mask.Apply(false);
+    }
+
+    void Look(int x,int z)
+    {
+        var corner=new Vector3(x*Cell,0,z*Cell);
+        System.Array.Clear(bare,0,bare.Length);
+        if(cover.TryGetValue((x,z),out var flat))
+            for(int i=0;i<flat.Count;i+=3) Fill(flat[i],flat[i+1],flat[i+2]);
+        // Buildings, walls and furniture, on a coarser grid seen from above.
+        for(int i=0;i<17;i++)
+        for(int j=0;j<17;j++) blocked[i*17+j]=Occupied(corner+new Vector3(i*.5f,0,j*.5f));
+        int left=Wrap(x)*Side,low=Wrap(z)*Side;
+        for(int i=0;i<Side;i++)
+        for(int j=0;j<Side;j++)
+            ground[(low+j)*Texels+left+i]=(byte)(bare[i*Side+j] || blocked[(i+2)/4*17+(j+2)/4]?0:255);
+    }
+
+    static bool Occupied(Vector3 p)
+    {
+        // Ground colliders lie below this height. The bus drives on, so it leaves no bare patch.
+        const float low=.13f;
+        float from=40;
+        for(int i=0;i<4;i++)
+        {
+            if(!Physics.Raycast(new Vector3(p.x,from,p.z),Vector3.down,out var hit,from-low,~(1<<4),QueryTriggerInteraction.Ignore)) return false;
+            if(!hit.rigidbody && hit.collider is not CharacterController) return true;
+            from=hit.point.y-.02f;
+            if(from<=low) return false;
+        }
+        return false;
+    }
+
+    // Marks every square of the grid whose middle lies in the triangle or just beside it.
+    void Fill(Vector2 a,Vector2 b,Vector2 c)
+    {
+        const float rim=.06f;
+        int x0=Mathf.Max(0,(int)((Mathf.Min(a.x,Mathf.Min(b.x,c.x))-rim)/Step)),x1=Mathf.Min(Side-1,(int)((Mathf.Max(a.x,Mathf.Max(b.x,c.x))+rim)/Step));
+        int z0=Mathf.Max(0,(int)((Mathf.Min(a.y,Mathf.Min(b.y,c.y))-rim)/Step)),z1=Mathf.Min(Side-1,(int)((Mathf.Max(a.y,Mathf.Max(b.y,c.y))+rim)/Step));
+        static float Edge(Vector2 u,Vector2 v,Vector2 p)=>((v.x-u.x)*(p.y-u.y)-(v.y-u.y)*(p.x-u.x))/Mathf.Max(1e-4f,(v-u).magnitude);
+        float turn=Edge(a,b,c)<0?-1:1;
+        for(int x=x0;x<=x1;x++)
+        for(int z=z0;z<=z1;z++)
+        {
+            if(bare[x*Side+z]) continue;
+            var p=new Vector2((x+.5f)*Step,(z+.5f)*Step);
+            bare[x*Side+z]=Edge(a,b,p)*turn>-rim && Edge(b,c,p)*turn>-rim && Edge(c,a,p)*turn>-rim;
+        }
+    }
+}

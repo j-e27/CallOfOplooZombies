@@ -52,6 +52,7 @@ public sealed partial class WatchView
 
     Transform lookRoot;
     Material streamLook;
+    Lawn lawn;
     MeshFilter lookProbe;
     Mesh lookProbeMesh;
     bool lookCompact;
@@ -82,6 +83,7 @@ public sealed partial class WatchView
         DressStreets(detail.transform);
         BuildStreamLook(detail.transform);
         BuildSandbagLook();
+        lawn=new Lawn(lookRoot,detail.transform);
         DrawVillageLook(Time.time);
     }
 
@@ -94,6 +96,7 @@ public sealed partial class WatchView
         if(compact!=lookCompact)
         {
             lookCompact=compact;
+            lawn.Reset();
             if(middleWindows) middleWindows.gameObject.SetActive(!compact);
             if(northWindows) northWindows.localPosition=compact?CompactVillage.Shift:Vector3.zero;
             for(int i=0;i<wreckRoots.Count;i++)
@@ -105,6 +108,7 @@ public sealed partial class WatchView
                 shell.localPosition=compact?wreckOffsets[i]:Vector3.zero;
             }
         }
+        if(lens) lawn.Tick(lens.transform.position);
         if(streamLook!=null)
         {
             float gust=1f+.16f*Mathf.Sin(time*.43f)+.09f*Mathf.Sin(time*1.07f+1.3f);
