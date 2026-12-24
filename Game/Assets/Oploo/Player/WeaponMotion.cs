@@ -41,7 +41,8 @@ public sealed partial class WatchView
     }
     void Throw(int gun)
     {
-        bool shell=gun==2 || gun==10;
+        var kind=NightWatch.Catalogue[gun].Class;
+        bool shell=kind==NightWatch.WeaponClass.Shotgun;
         int slot=nextBrass++%spent.Length;
         var c=spent[slot]??=new Brass();
         var kit=GunMesh.Get("kit");
@@ -55,7 +56,7 @@ public sealed partial class WatchView
         c.part.gameObject.SetActive(true);
         c.part.GetChild(0).gameObject.SetActive(!shell);
         c.part.GetChild(1).gameObject.SetActive(shell);
-        c.size=shell?1:gun==0 || gun==5 || gun==1 || gun==7 || gun==12?.8f:gun==11?1.9f:1.15f;
+        c.size=shell?1:kind==NightWatch.WeaponClass.Pistol || kind==NightWatch.WeaponClass.Smg?.8f:kind==NightWatch.WeaponClass.Sniper?1.9f:1.15f;
         c.part.localScale=Vector3.one*(c.size*ViewScale);
         var port=models[gun];
         c.part.SetPositionAndRotation(port.TransformPoint(guns[gun].At("eject")),port.rotation*Quaternion.Euler(80,0,0));

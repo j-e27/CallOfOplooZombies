@@ -9,9 +9,9 @@ public sealed partial class WatchView
     const float SwitchTime=.18f,FlashTime=.055f;
     // Per-gun view-model data, indexed like NightWatch.Catalogue.
     // Recoil: peak travel (blaster units) and peak muzzle rise / yaw (degrees).
-    static readonly float[] RecoilTravel={.048f,.030f,.115f,.030f,.036f,.055f,.040f,.060f,.040f,.105f,.085f,.120f,.034f,.050f,.130f};
-    static readonly float[] RecoilRise={3.0f,2.0f,6.0f,2.0f,1.9f,3.2f,2.4f,2.8f,2.2f,6.0f,5.5f,8.0f,2.1f,3.4f,7.0f};
-    static readonly float[] RecoilYaw={.9f,.6f,1.4f,.5f,.5f,.8f,.6f,.8f,.6f,1.3f,1.2f,1.6f,.64f,.7f,1.2f};
+    static readonly float[] RecoilTravel={.048f,.030f,.115f,.030f,.036f,.055f,.040f,.060f,.040f,.105f,.085f,.120f,.034f,.050f,.130f,.052f,.034f,.034f,.075f,.085f,.090f,.036f,.125f};
+    static readonly float[] RecoilRise={3.0f,2.0f,6.0f,2.0f,1.9f,3.2f,2.4f,2.8f,2.2f,6.0f,5.5f,8.0f,2.1f,3.4f,7.0f,3.0f,2.2f,2.1f,4.4f,4.8f,5.4f,1.9f,7.5f};
+    static readonly float[] RecoilYaw={.9f,.6f,1.4f,.5f,.5f,.8f,.6f,.8f,.6f,1.3f,1.2f,1.6f,.64f,.7f,1.2f,.8f,.6f,.6f,1.0f,1.1f,1.2f,.5f,1.5f};
     Camera lens;
     Vector3 springPos,springVel,springRot,springVelRot;
     Vector3 lagRot,lagVel,lagTarget;
@@ -183,11 +183,11 @@ public sealed partial class WatchView
         Vector3 target=Vector3.Lerp(Carry(selected)*GunScale-GunOffset,aligned,eased);
         target+=new Vector3(0,-.012f,0)*(4*eased*(1-eased));
         target.y-=lowered;
-        // The stock would sit between the eye and the near plane. The hand of the shotgun
-        // holds on to it, so that one stays and drops out of the view behind the wrist.
+        // The stock would sit between the eye and the near plane. The hand of the pump gun and
+        // of the M14 holds on to it, so that one stays and drops out of the view behind the wrist.
         if(moving[selected].TryGetValue("stock",out var stock))
         {
-            if(actions[selected].feed==GunAction.Feed.Tube)
+            if(actions[selected].wrist)
             {
                 var wrist=new Vector3(0,-.02f,-.10f);
                 var drop=Quaternion.Euler(-16*eased,0,0);
@@ -221,7 +221,7 @@ public sealed partial class WatchView
         breath+=dt*1.55f;
         float calm=1f-.85f*eased;
         float bobScale=1f-.75f*eased;
-        Vector3 sway=new Vector3(.0024f*Mathf.Sin(breath),.0018f*Mathf.Sin(breath*.73f+1.1f),0f)*(state.Deadshot && state.Current==NightWatch.Catalogue[11]?0:calm)*(1f+.05f*CurrentSpread);
+        Vector3 sway=new Vector3(.0024f*Mathf.Sin(breath),.0018f*Mathf.Sin(breath*.73f+1.1f),0f)*(state.Deadshot && state.Current.Class==NightWatch.WeaponClass.Sniper?0:calm)*(1f+.05f*CurrentSpread);
         sway+=new Vector3(.012f*Mathf.Sin(phase),.009f*Mathf.Sin(2f*phase),0f)*bob*bobScale;
         sway+=new Vector3(.018f*Mathf.Sin(phase+.35f),.013f*Mathf.Sin(2f*phase),0f)*run;
 

@@ -51,11 +51,13 @@ internal sealed class CompactVillage
         var glass=detail.transform.Find("Glass").GetComponent<MeshFilter>().sharedMesh;
         foreach(var (centre,n,w,h,panes) in StreetWindows.Panels(glass.vertices,StreetWindows.Width,StreetWindows.Height))
         {
+            if(Watermill.Replaces(centre)) continue;
             float height=roofs.Fit(centre,n,w,h);
             if(height>0) SurveyWindows.Add((centre-Vector3.up*((h-height)/2),n,w,height,panes));
         }
         Debug.Log($"Street roof fit shortened={roofs.Shortened} omitted={roofs.Omitted}");
         HouseVerge.Survey();
+        HouseVerge.MoveTrees();
         foreach(var f in detail.GetComponentsInChildren<MeshFilter>())
         {
             var original=f.sharedMesh;
@@ -69,6 +71,8 @@ internal sealed class CompactVillage
             int pruned=count;
             count=WatchView.PruneMill(f.name,vertices,triangles,count);
             count=WatchView.StripHouse(f.name,vertices,triangles,count);
+            count=Watermill.Prune(f.name,vertices,triangles,count);
+            bool replaced=ChurchExterior.Strip(f.name,vertices,triangles,count);
             // The box cars go too: VillageLook puts models in their place. The indices keep their
             // places here, because the facades below are read six at a time.
             var stays=new List<int>(count);
@@ -77,16 +81,17 @@ internal sealed class CompactVillage
                 Vector3 a=vertices[triangles[i]],b=vertices[triangles[i+1]],c=vertices[triangles[i+2]];
                 if(!WatchView.BoxCar(f.name,(a+b+c)/3)) stays.Add(i);
             }
-            // VillageLook still reads the Sill batch and those that only lost cars or parts of the mill or house.
+            // VillageLook still reads the Sill batch and those that only lost cars or parts of a rebuilt landmark.
+            // The windows read Plinth and Door, which lost parts of the church.
             bool closed=fitted || pruned!=triangles.Length;
-            if(fitted || stays.Count*3!=triangles.Length)
+            if(fitted || replaced || stays.Count*3!=triangles.Length)
             {
                 original=f.mesh;
                 if(fitted) original.vertices=vertices;
                 var full=new int[stays.Count*3];
                 for(int i=0;i<full.Length;i++) full[i]=triangles[stays[i/3]+i%3];
                 original.SetTriangles(full,0,false);
-                if(closed && f.name!="Sill") original.UploadMeshData(true);
+                if(closed && !replaced && f.name!="Sill") original.UploadMeshData(true);
             }
             var kept=new List<int>(count);
             bool facade=f.name is "Glass" or "Frame" or "Door" or "Plinth" or "Sill";

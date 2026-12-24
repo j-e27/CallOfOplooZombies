@@ -68,6 +68,7 @@ internal sealed class OplooParty
     // Protocol 45 carries the lobby handshake, the hound-round frame flags and the kind of a blast.
     // Protocol 46 adds the bus to the snapshots and the seat on it to the player input.
     // Protocol 48: De Wiekslag joins the catalogue, and guests work out the flight of what it blows away.
+    // Protocol 49: eight more guns in the catalogue.
     // Change the release independently so incompatible players can still receive
     // a human-readable refusal.
     internal Version build;
@@ -154,7 +155,7 @@ internal sealed class OplooParty
             net=go.AddComponent<NetworkManager>();
             var transport=go.AddComponent<UnityTransport>();
             net.NetworkConfig=new NetworkConfig{NetworkTransport=transport,EnableSceneManagement=false,
-                AutoSpawnPlayerPrefabClientSide=false,TickRate=30,ProtocolVersion=48,ConnectionApproval=!online};
+                AutoSpawnPlayerPrefabClientSide=false,TickRate=30,ProtocolVersion=49,ConnectionApproval=!online};
             if(!online)
             {
                 net.NetworkConfig.ConnectionData=Encoding.ASCII.GetBytes(pin);
