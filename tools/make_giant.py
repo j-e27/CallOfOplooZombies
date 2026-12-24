@@ -9,8 +9,8 @@ import os
 import struct
 import sys
 
-import bmesh
 import bpy
+import bmesh  # only exists once bpy is loaded
 import numpy as np
 from skimage.measure import marching_cubes
 
