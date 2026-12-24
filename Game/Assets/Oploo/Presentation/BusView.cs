@@ -10,6 +10,7 @@ public sealed partial class WatchView
     readonly TextMesh[] destinations=new TextMesh[3],timetables=new TextMesh[2];
     readonly string[] timetableText=new string[2];
     Material busWhite,busRed,busReady,busBusy;
+    Material[] busFinish;
     GameObject doorBlock;
     AudioSource busSound;
     AudioClip busChime,busHorn;
@@ -21,16 +22,21 @@ public sealed partial class WatchView
     {
         var paint=Finish(new Color(.72f,.47f,.13f),"Graphite",.06f);
         var dark=Finish(new Color(.075f,.085f,.1f),"Graphite");
+        var skirt=Finish(new Color(.23f,.25f,.27f),"Graphite",.05f);
         var steel=Finish(new Color(.4f,.42f,.43f),"Graphite",.05f);
+        var rim=Finish(new Color(.62f,.63f,.6f),"Graphite",.12f);
         var cream=Finish(new Color(.66f,.62f,.5f),"Graphite",.08f);
         var seat=Finish(new Color(.13f,.3f,.31f),"Oak",.05f);
         var grip=Finish(new Color(.95f,.67f,.12f),"Graphite",.3f);
-        var rubber=Finish(new Color(.028f,.028f,.032f),"Graphite");
+        var rubber=Finish(new Color(.05f,.05f,.055f),"Graphite");
         var strip=Finish(new Color(1,.9f,.7f),"Graphite",1.5f);
         busWhite=Finish(new Color(1,.95f,.8f),"Graphite",2.2f);
         busRed=Finish(new Color(1,.06f,.03f),"Graphite",1.3f);
         busReady=Finish(new Color(.25f,1,.45f),"Graphite",1.8f);
         busBusy=Finish(new Color(1,.45f,.08f),"Graphite",1.3f);
+
+        busFinish=new[]{paint,dark,skirt,steel,rim,cream,seat,grip,rubber,strip,busWhite,busRed};
+        foreach(var mat in busFinish) mat.SetFloat("_Cabin",1);
 
         hull=Group(root,"Bus",Vector3.zero);
         var body=hull.gameObject.AddComponent<Rigidbody>();
@@ -83,8 +89,8 @@ public sealed partial class WatchView
         foreach(int side in new[]{-1,1})
         {
             // Skirt, belt line and the band above the windows.
-            if(side<0) Part(dark,-W-.012f,.4f,0,.03f,.3f,2*L-.2f);
-            else foreach(int k in new[]{-1,1}) Part(dark,W+.012f,.4f,k*1.56f,.03f,.3f,1.64f);
+            if(side<0) Part(skirt,-W-.012f,.4f,0,.03f,.3f,2*L-.2f);
+            else foreach(int k in new[]{-1,1}) Part(skirt,W+.012f,.4f,k*1.56f,.03f,.3f,1.64f);
             Part(paint,side*(W-.04f),2.46f,0,.12f,.13f,2*L);
             foreach(int k in new[]{-1,1})
             {
@@ -95,7 +101,7 @@ public sealed partial class WatchView
                 Part(dark,side*(W-.14f),.52f,k*Shuttle.Axle,.1f,.44f,.84f);
                 var wheel=Group(hull,"Wheel",new(side*(W-.03f),.36f,k*Shuttle.Axle));
                 Shape(wheel,"Bus",Vector3.zero,new(.72f,.09f,.72f),rubber,PrimitiveType.Cylinder);
-                Shape(wheel,"Bus",Vector3.zero,new(.42f,.1f,.42f),steel,PrimitiveType.Cylinder);
+                Shape(wheel,"Bus",Vector3.zero,new(.46f,.1f,.46f),rim,PrimitiveType.Cylinder);
                 Shape(wheel,"Bus",Vector3.zero,new(.36f,.208f,.07f),dark);
                 Shape(wheel,"Bus",Vector3.zero,new(.07f,.208f,.36f),dark);
                 busWheels[(side<0?0:2)+(k<0?0:1)]=wheel;
@@ -114,7 +120,7 @@ public sealed partial class WatchView
         for(int end=0;end<2;end++)
         {
             int k=end==0?-1:1;
-            Part(dark,0,.36f,k*(L+.03f),2*W-.1f,.3f,.09f);
+            Part(skirt,0,.36f,k*(L+.03f),2*W-.1f,.3f,.09f);
             Part(cream,0,.86f,k*(L+.012f),2*W-.1f,.09f,.03f);
             Part(dark,0,Head+.02f,k*(L+.01f),1.7f,.27f,.08f);
             foreach(int side in new[]{-1,1})
@@ -125,8 +131,9 @@ public sealed partial class WatchView
             destinations[end]=Sign(hull,new(0,Head+.02f,k*(L+.055f)),"",.026f,new Color(1,.72f,.25f));
             destinations[end].transform.localRotation=Quaternion.Euler(0,end==0?0:180,0);
         }
-        Part(dark,W+.02f,2.4f,1.6f,.05f,.2f,1.3f);
-        destinations[2]=Sign(hull,new(W+.05f,2.4f,1.6f),"",.017f,new Color(1,.72f,.25f));
+        // Far enough out for the open door to slide behind it.
+        Part(dark,W+.05f,2.4f,1.6f,.11f,.2f,1.3f);
+        destinations[2]=Sign(hull,new(W+.11f,2.4f,1.6f),"",.017f,new Color(1,.72f,.25f));
         destinations[2].transform.localRotation=Quaternion.Euler(0,-90,0);
         // Sensors of the driverless system.
         Shape(hull,"Bus",new(0,2.77f,0),new(.34f,.07f,.34f),dark,PrimitiveType.Cylinder);
@@ -142,9 +149,15 @@ public sealed partial class WatchView
         var lamp=Group(hull,"Bus light",new(0,2.2f,0)).gameObject.AddComponent<Light>();
         lamp.color=new Color(1,.86f,.63f);
         lamp.range=4.2f;
-        lamp.intensity=1.7f;
+        // For hands and walkers. The bus itself is lit by its own finish.
+        lamp.intensity=.9f;
         lamp.shadows=LightShadows.None;
 
+        // The stops have their own finish, which stays in place.
+        paint=Finish(new Color(.72f,.47f,.13f),"Graphite",.06f);
+        dark=Finish(new Color(.075f,.085f,.1f),"Graphite");
+        steel=Finish(new Color(.4f,.42f,.43f),"Graphite",.05f);
+        cream=Finish(new Color(.66f,.62f,.5f),"Graphite",.08f);
         for(int i=0;i<2;i++)
         {
             var post=Group(root,"Bus stop",Shuttle.Posts[i]);
@@ -194,6 +207,8 @@ public sealed partial class WatchView
     {
         var bus=state.bus;
         PlaceBus(bus.Shown);
+        var ride=new Vector4(bus.Shown.X,bus.Shown.Z,Mathf.Sin(bus.Shown.Yaw),Mathf.Cos(bus.Shown.Yaw));
+        foreach(var mat in busFinish) mat.SetVector("_Ride",ride);
         float dt=Mathf.Min(.05f,Time.deltaTime);
         bool open=bus.DoorsOpen;
         doorsOpen=Mathf.MoveTowards(doorsOpen,open?1:0,dt*2);
