@@ -6,7 +6,7 @@ using UnityEngine;
 public sealed partial class WatchView
 {
     // Muzzle star / smoke / light scale, indexed like NightWatch.Catalogue.
-    static readonly float[] FxMuzzleScale={.85f,.78f,1.25f,.90f,1.00f,.82f,.95f,.78f,.88f,.90f,1.15f,1.45f,.8f};
+    static readonly float[] FxMuzzleScale={.85f,.78f,1.25f,.90f,1.00f,.82f,.95f,.78f,.88f,.90f,1.15f,1.45f,.8f,1.15f};
 
     Fx fx;
     NightWatch fxState;
@@ -43,8 +43,18 @@ public sealed partial class WatchView
         fxLastShots=state.Shots;
     }
 
-    internal void BlastAt(Vector3 p)
+    // The Ray Gun's own colours: green, and the blue of a cornflower once it is Pack-a-Punched.
+    internal static Color BoltTint(bool packed)=>packed?new(.22f,.42f,1f,1f):new(.24f,1f,.12f,1f);
+    internal static bool IsBoltGun(int gun)=>gun>=0 && NightWatch.Catalogue[gun].Class==NightWatch.WeaponClass.Energy;
+
+    internal void BlastAt(Vector3 p,NightWatch.Burn burn)
     {
+        if(burn!=NightWatch.Burn.Fire)
+        {
+            fx?.BoltBurst(p,BoltTint(burn==NightWatch.Burn.Blue));
+            if(bank!=null) Carry(bank.Pick("ray_blast"),p,.8f,(burn==NightWatch.Burn.Blue?1.12f:1)*Random.Range(.95f,1.05f),60);
+            return;
+        }
         fx?.Explosion(p);
         if(bank!=null) Carry(bank.Pick("explosion"),p,1,Random.Range(.94f,1.06f),80);
     }
@@ -64,14 +74,15 @@ public sealed partial class WatchView
         Camera cam=lens!=null?lens:Camera.main;
         var dir=cam!=null?cam.transform.forward:actor.forward;
         float scale=FxMuzzleScale[Mathf.Clamp(selected,0,FxMuzzleScale.Length-1)];
-        fx.Muzzle(muzzleWorld,dir,scale,lastShot,blaster);
+        if(IsBoltGun(selected)) fx.BoltFlash(muzzleWorld,dir,BoltTint(fxState.Packed),blaster);
+        else fx.Muzzle(muzzleWorld,dir,scale,lastShot,blaster);
         Eject(selected);
 
         bool audible=true;
         foreach(var trace in fxState.Traces)
         {
             int surface=TraceSurface(trace);
-            DrawTrace(muzzleWorld,trace.end,trace.normal,selected,surface,audible);
+            DrawTrace(muzzleWorld,trace.end,trace.normal,selected,fxState.Packed,surface,audible);
             if(surface>=0) audible=false;
         }
     }
@@ -81,9 +92,10 @@ public sealed partial class WatchView
         trace.wall==null || trace.explosive?-1:FxSurface(trace.wall,trace.normal);
 
     // One bullet's trail and wall impact, for the local gun and for shots reported by the host.
-    internal void DrawTrace(Vector3 muzzle,Vector3 end,Vector3 normal,int gun,int surface,bool audible)
+    internal void DrawTrace(Vector3 muzzle,Vector3 end,Vector3 normal,int gun,bool packed,int surface,bool audible)
     {
         if(fx==null) return;
+        if(IsBoltGun(gun)){fx.FlyBolt(muzzle,end,NightWatch.BoltSpeed,BoltTint(packed));return;}
         bool pellet=NightWatch.Catalogue[gun].Class==NightWatch.WeaponClass.Shotgun;
         fx.Tracer(muzzle,end,pellet?.03f:gun==11?.04f:.02f);
         if(surface<0) return;

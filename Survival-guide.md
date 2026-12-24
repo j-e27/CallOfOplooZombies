@@ -145,6 +145,7 @@ The bumper cars sit southwest of the mill, beyond the children's carousel and cl
 | AA-12 Auto Shotgun | Random weapon box only | 950 per roll | No wall refill |
 | MSMC | Random weapon box only | 950 per roll | No wall refill |
 | DSR-50 Sniper | Random weapon box only | 950 per roll | No wall refill |
+| Ray Gun | Random weapon box only, half as likely as the others | 950 per roll | No wall refill |
 
 The blue beam and **?** map marker identify the weapon box. It starts by the north garden hedge. Each roll costs **950** and excludes weapons you carry and guns you already took out of the box; the wall-buy guns can drop too. The box spins for about 4.5 seconds before the weapon rises. Press **F** again within 10 seconds of the reveal to claim it. Letting it expire gives no refund. A teddy bear relocates the box: never in the first 3 rolls, then 15% / 30% / 50%, and always on the 8th roll at the starting location. With all slots full, swap to the weapon you want to replace using **Q** or the wheel before claiming.
 
@@ -152,9 +153,11 @@ Gun ammo carries over between rounds without a refill. Ammo comes from wall-buy 
 
 Base damage per shot never scales with the round; each weapon has its own damage falloff and maximum range. M1911 Classic 20→11 (×3.5 on a headshot), MP5 Tactical 90→40 (×4), Remington 870 four pellets of 310→15 (no headshot bonus), AK-74 Rifle 120→80 (×5), RPD Light Machine 140→100 (×4), M9 Service Pistol 110→60 (×3), .44 Magnum 450→120 (×4), MP40 Classic 110→60 (×3), AN-94 Rifle 120→75 (×5), M16A1 Rifle 170→100 (×5), AA-12 Auto Shotgun four pellets of 150→20 (no headshot bonus), MSMC 85→36 (×4), DSR-50 Sniper 800→550 (×8). The knife deals 150.
 
+**Ray Gun** — It fires glowing bolts that take a moment to land, so lead a runner. A direct hit deals 1,000 and the blast adds 300 to 1,500 to every zombie within 3.2 metres. The blast hurts you too, up to 75 health, so keep your distance. It holds 20 shots with 160 in reserve, takes 3 seconds to reload, and only Max Ammo refills it. Zombies that survive a blast often lose their legs. Each one you wound pays 10 points and each kill 50.
+
 ## Pack-a-Punch and attachments
 
-Start the generator at De Korenbloem and use the machine on the mill floor. The first **5,000 points** upgrades your equipped weapon and fills its magazine and reserve. The M1911 becomes Mustang & Sally and gains explosive splash damage.
+Start the generator at De Korenbloem and use the machine on the mill floor. The first **5,000 points** upgrades your equipped weapon and fills its magazine and reserve. The M1911 becomes Mustang & Sally and gains explosive splash damage. The Ray Gun becomes the Korenbliksem: blue bolts, 2,000 on a direct hit, and 40 shots with 200 in reserve. It takes no attachments, so it needs no re-pack.
 
 Each **2,000-point re-pack** replaces the current attachment with the next one in this cycle. Check the prompt before paying. Each gun keeps its own attachment when you switch slots.
 

@@ -80,10 +80,10 @@ internal sealed class GunAction
     internal GunAction(string name,Dictionary<string,Vector3> anchors)
     {
         key=name;anchor=anchors;holds=HandPose.For(name);
-        pistol=name=="op12" || name=="k12" || name=="wolf";
+        pistol=name=="op12" || name=="k12" || name=="wolf" || name=="straal";
         feed=name=="cinder"?Feed.Tube:name=="wolf"?Feed.Cylinder:Feed.Magazine;
         stroke=name switch{"op12"=>.046f,"k12"=>.046f,"spark"=>.05f,"duin"=>.066f,"msmc"=>.05f,"cinder"=>.076f,"reiger"=>.088f,
-            "vespers"=>.082f,"brak"=>.074f,"donder"=>.07f,_=>.062f};
+            "vespers"=>.082f,"brak"=>.074f,"donder"=>.07f,"straal"=>.011f,_=>.062f};
         locks=name=="op12" || name=="k12" || name=="peel" || name=="msmc" || name=="donder";
     }
 
@@ -124,6 +124,8 @@ internal sealed class GunAction
         if(feed==Feed.Tube) Shells(t,busy);
         else if(feed==Feed.Cylinder) Cylinder(t,busy,shots);
         else action=Mathf.Max(action,Magazine(t,busy,empty));
+        // The glowing bars sit in the power cell and leave the grip with it.
+        if(key=="straal") parts["chargecell"]=parts["mag"];
 
         var back=Vector3.back*(stroke*action);
         if(pistol)

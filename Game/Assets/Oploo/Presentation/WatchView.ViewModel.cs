@@ -9,9 +9,9 @@ public sealed partial class WatchView
     const float SwitchTime=.18f,FlashTime=.055f;
     // Per-gun view-model data, indexed like NightWatch.Catalogue.
     // Recoil: peak travel (blaster units) and peak muzzle rise / yaw (degrees).
-    static readonly float[] RecoilTravel={.048f,.030f,.115f,.030f,.036f,.055f,.040f,.060f,.040f,.105f,.085f,.160f,.034f};
-    static readonly float[] RecoilRise={3.0f,2.0f,6.0f,2.0f,1.9f,3.2f,2.4f,2.8f,2.2f,6.0f,5.5f,8.0f,2.1f};
-    static readonly float[] RecoilYaw={.9f,.6f,1.4f,.5f,.5f,.8f,.6f,.8f,.6f,1.3f,1.2f,1.6f,.64f};
+    static readonly float[] RecoilTravel={.048f,.030f,.115f,.030f,.036f,.055f,.040f,.060f,.040f,.105f,.085f,.160f,.034f,.050f};
+    static readonly float[] RecoilRise={3.0f,2.0f,6.0f,2.0f,1.9f,3.2f,2.4f,2.8f,2.2f,6.0f,5.5f,8.0f,2.1f,3.4f};
+    static readonly float[] RecoilYaw={.9f,.6f,1.4f,.5f,.5f,.8f,.6f,.8f,.6f,1.3f,1.2f,1.6f,.64f,.7f};
     Camera lens;
     Vector3 springPos,springVel,springRot,springVelRot;
     Vector3 lagRot,lagVel,lagTarget;
@@ -25,6 +25,8 @@ public sealed partial class WatchView
     // Current weapon cone (degrees) mirrored from NightWatch each frame; the view
     // model breathing sway and the crosshair both read the same spread value.
     public float CurrentSpread {get;private set;}
+    static readonly Color FlashWarm=new(1f,.76f,.42f,1f),LampWarm=new(1f,.70f,.40f);
+    Material flashInk;
     Transform flashVisual;
     Light muzzleLight;
     bool hasPose,loggedPose;
@@ -35,8 +37,8 @@ public sealed partial class WatchView
         var shader=Resources.Load<Shader>("OplooGunFlash");
         if(shader!=null)
         {
-            var mat=new Material(shader){name="Oploo muzzle flash"};
-            mat.SetColor("_Tint",new Color(1f,.76f,.42f,1f));
+            var mat=flashInk=new Material(shader){name="Oploo muzzle flash"};
+            mat.SetColor("_Tint",FlashWarm);
             flashVisual=new GameObject("Flash quads").transform;
             flashVisual.SetParent(flash.transform,false);
             flashVisual.localScale=Vector3.one*.17f;
@@ -51,7 +53,7 @@ public sealed partial class WatchView
         lamp.transform.localPosition=new Vector3(0,0,.02f);
         muzzleLight=lamp.AddComponent<Light>();
         muzzleLight.type=LightType.Point;
-        muzzleLight.color=new Color(1f,.70f,.40f);
+        muzzleLight.color=LampWarm;
         muzzleLight.range=3.6f;
         muzzleLight.intensity=0f;
         muzzleLight.shadows=LightShadows.None;
@@ -129,6 +131,7 @@ public sealed partial class WatchView
         var action=actions[selected];
         PoseParts(state,selected,dt,state.Shots>poseShots);
         FitHardware(state,selected);
+        ChargeColour(moving[selected],state.Packed);
         if(state.Shots>poseShots)
         {
             int n=Mathf.Clamp(state.Shots-poseShots,1,4);
@@ -145,6 +148,10 @@ public sealed partial class WatchView
                 float jitter=.75f+.5f*Mathf.PerlinNoise(state.Shots*.73f,selected);
                 springVelRot+=new Vector3(-rise*w*2.1f*loose,yaw*sign*w*1.3f*loose,(yaw*sign*2.4f+.5f)*w*jitter);
             }
+            bool bolt=IsBoltGun(selected);
+            var glow=BoltTint(state.Packed);
+            if(flashInk!=null) flashInk.SetColor("_Tint",bolt?glow:FlashWarm);
+            muzzleLight.color=bolt?glow:LampWarm;
             flashTimer=FlashTime;
             flashRoll=Random.value*90f;
         }

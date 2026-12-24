@@ -6,9 +6,11 @@ Recorded sources are only read, never changed; CREDITS.md lists which ones each 
 
     pip install numpy scipy
     python tools/make_sfx.py       (ffmpeg on PATH)
+    python tools/make_sfx.py ray   only the Ray Gun
 """
 import json
 import subprocess
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -354,6 +356,47 @@ def build():
     save("ui_move", mix((ring([1320], [.012], .07), .5, 0), (burst(.02, .002, 2000), .4, 0)), level=-30)
     save("ui_select", mix((wood(1.7, .02), .5, 0), (ring([660, 990], [.07, .05], .3), .5, .005)), level=-22)
 
+    ray()
+    write_manifest()
+
+
+def ray():
+    """The Ray Gun, synthesised from scratch. It has its own random stream, so the rest stays the same."""
+    global RNG
+    RNG = np.random.default_rng(1905)
+
+    def sweep(seconds, top, bottom, fall, wobble=0.0, ratio=1.5, depth=1.0):
+        t = times(seconds)
+        f = bottom + (top - bottom) * np.exp(-t / fall)
+        phase = 2 * np.pi * np.cumsum(f * (1 + wobble * np.sin(2 * np.pi * 31 * t))) / SR
+        return t, np.sin(phase + depth * np.exp(-t / (fall * 2)) * np.sin(phase * ratio))
+
+    def shot(k):
+        t, body = sweep(.62, 1900 * k, 210 * k, .062, .012, 1.5, 1.7)
+        _, second = sweep(.62, 1930 * k, 316 * k, .075, .02, .5, .8)
+        voice = (body + .5 * second) * np.exp(-t / .13)
+        # The coils ring on after the discharge.
+        coils = ring([1318 * k, 1975 * k, 2960 * k], [.16, .11, .07], .6)
+        return np.tanh(mix((voice / loudest(voice), .34, 0), (burst(.16, .03, 90, 480, .001), .5, 0), (burst(.05, .004, 2600), .35, 0),
+                           (coils / loudest(coils), .05, .02), (arc(.3), .10, .03)) * 1.5)
+    save("gun_straal", shot(1), shot(1.035), shot(.97), level=-8)
+
+    def blast(k):
+        t, drop = sweep(.8, 620 * k, 58, .09, .05, 1.41, 2.2)
+        layers = [(burst(.7, .09, 45, 380, .002), 1.1, 0), (drop * np.exp(-t / .2), .36, 0), (burst(.06, .006, 1500), .4, 0),
+                  (burst(.8, .2, 500, 2600, .01), .10, .02), (arc(.45), .22, .05)]
+        for _ in range(9):
+            layers.append((ring([RNG.uniform(1500, 4200)], [.03], .1), RNG.uniform(.02, .06), RNG.uniform(.08, .5)))
+        return np.tanh(mix(*layers) * 1.4)
+    save("ray_blast", blast(1), blast(1.07), blast(.93), level=-8)
+
+    t = times(.75)
+    f = 180 + 640 * (t / .75) ** 1.6
+    hum = np.sin(2 * np.pi * np.cumsum(f) / SR + .9 * np.sin(np.pi * np.cumsum(f) / SR)) * shape(len(t), .08, .12)
+    save("ray_charge", mix((hum, .3, 0), (arc(.3), .16, .3), (ring([880, 1760], [.25, .12], .5), .16, .66)), level=-20)
+
+
+def write_manifest():
     path = OUT / "manifest.json"
     manifest = json.loads(path.read_text())
     manifest["roles"].update(ROLES)
@@ -370,4 +413,8 @@ def arc(seconds):
 
 
 if __name__ == "__main__":
-    build()
+    if "ray" in sys.argv:
+        ray()
+        write_manifest()
+    else:
+        build()
