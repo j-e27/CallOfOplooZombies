@@ -279,10 +279,11 @@ public static partial class OplooBuild
     }
 
     // 256 px tileable greyscale albedo (multiplied by the material tint) + tangent normal map.
-    static void Procedural(string name,float repeat,float relief,float sheen,float metallic,float mottle,float grain,int seed)
+    static void Procedural(string name,float repeat,float relief,float sheen,float metallic,float mottle,float grain,int seed,string texture=null)
     {
         string dir=Folder+"Surfaces/";
-        string albedoPath=dir+"proc_"+name+"_Albedo.png",normalPath=dir+"proc_"+name+"_Normal.png";
+        texture??=name;
+        string albedoPath=dir+"proc_"+texture+"_Albedo.png",normalPath=dir+"proc_"+texture+"_Normal.png";
         const int size=256;
         if(!File.Exists(albedoPath) || !File.Exists(normalPath))
         {
@@ -436,7 +437,7 @@ public static partial class OplooBuild
         // Render/Plaster: calm albedo so the peeled patches read as worn plaster, not camouflage.
         ApplyCalm("worn_plaster_wall",.22f,.85f,.40f,.26f,"Render/f4e3bf","Plaster/ede0cb");
         Apply("worn_mossy_plasterwall",.85f,.5f,.22f,"MillPlaster/c2bca6");
-        Apply("granite_tile",1f,.55f,.55f,"Limestone/d4c4a4","Sill/b69c81","Frame/f6edd6","Kerb/ded7c3");
+        Apply("granite_tile",1f,.55f,.55f,"Limestone/d4c4a4","Sill/b69c81","Kerb/ded7c3");
         Apply("brown_planks_05",.8f,.55f,.42f,"Timber/887669","Door/214544","Board/d6d3bd","SlateTrim/303237");
         Apply("bark_brown_02",1.1f,.7f,.22f,"Bark/6b5745");
         Apply("metal_plate",.9f,.55f,.55f,1f,"Graphite/363335","Charcoal/252b34");
@@ -454,6 +455,8 @@ public static partial class OplooBuild
         Procedural("MillGreen",1.1f,.35f,.32f,0f,.14f,.06f,104);
         Procedural("MillRed",1.1f,.35f,.30f,0f,.14f,.06f,105);
         Procedural("Ivory",1.3f,.3f,.34f,0f,.06f,.03f,106);
+        // Painted window frames share the plain texture of Ivory.
+        Procedural("Frame",1.3f,.3f,.42f,0f,.06f,.03f,106,"Ivory");
         Procedural("Ink",1.4f,.3f,.30f,0f,.08f,.04f,107);
 
         Stain(("Brick",15),("House",13),("Sand",17),("Clay",15),("MillBase",14),("Rose",11),("Plinth",9),

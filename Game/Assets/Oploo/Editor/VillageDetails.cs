@@ -467,7 +467,7 @@ public static partial class OplooBuild
             {"MillRed","9b3429"},{"SlateTrim","303237"},{"Copper","40434c"},{"Limestone","d4c4a4"},
             {"Amber","ffbd55"},{"Rug","ad4937"},{"Couch","245360"},{"Fabric","46828a"},
             {"House","9d6957"},{"Render","f4e3bf"},{"Oak","bd8451"},{"WindowGlass","86aec1"},
-            {"Frame","f6edd6"},{"Glass","385667"},{"Door","214544"},{"Plinth","634b45"},{"Sill","b69c81"},
+            {"Frame","edede8"},{"Glass","385667"},{"Door","214544"},{"Plinth","634b45"},{"Sill","b69c81"},
             {"Leaf","5f773b"},{"Hedge","42552d"},{"Timber","684736"},{"Pavers","a07b69"},{"Footway","aea79b"},
             {"Parking","827978"},{"Cycle","b45243"},{"Asphalt","63666c"},{"Kerb","ded7c3"},{"Drive","afa495"},
             {"Deck","966944"},{"Soil","594738"},{"Grass","849755"},{"Water","457575"},
