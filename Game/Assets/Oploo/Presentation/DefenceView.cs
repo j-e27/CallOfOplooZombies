@@ -22,6 +22,7 @@ public sealed partial class WatchView
         if(batch!=null) mat.SetTexture("_Grain",batch.GetComponent<Renderer>().sharedMaterial.mainTexture);
         // Painted steel is smooth: a light grey picture with hardly any grain in the colour.
         if(surface=="Graphite") mat.SetFloat("_Grit",.055f);
+        if(surface=="Limestone") mat.SetFloat("_Grit",.35f);
         return mat;
     }
 
@@ -29,7 +30,7 @@ public sealed partial class WatchView
     {
         district=Group(null,"Survival defences",Vector3.zero);
         var oak=Finish(new Color(.54f,.29f,.13f),"Oak");
-        var steel=Finish(new Color(.115f,.16f,.2f),"Graphite");
+        var steel=Finish(new Color(.24f,.28f,.31f),"Graphite");
         var brass=Finish(new Color(.6f,.37f,.14f),"Timber");
         var lamp=Finish(new Color(1,.48f,.08f),"Oak",1.3f);
         var blue=Finish(new Color(.08f,.61f,1),"Graphite",1.6f);
@@ -93,7 +94,7 @@ public sealed partial class WatchView
         var red=Finish(new Color(.82f,.022f,.027f),"Graphite",.26f);
         var gold=Finish(new Color(1,.51f,.024f),"Timber",.38f);
         var silver=Finish(new Color(.72f,.73f,.68f),"Graphite",.15f);
-        var black=Finish(new Color(.028f,.037f,.054f),"Graphite");
+        var black=Finish(new Color(.13f,.135f,.15f),"Graphite");
         var glass=Finish(new Color(.13f,.26f,.37f),"Graphite",.36f);
         BuildFoodTruck(red,silver,steel,glass,lamp);
         // Shallow crossing, live western half and impassable drainage cut.
@@ -141,10 +142,12 @@ public sealed partial class WatchView
         Shape(district,"Handle",NightWatch.Rope,new(.41f,.07f,.07f),lamp);
         Shape(district,"Escape mark",NightWatch.DropExit+Vector3.up*.04f,new(.8f,.035f,.46f),lamp);
         // Narrow the cemetery aisles without closing the central cross path.
+        var stone=Finish(new Color(.56f,.53f,.47f),"Limestone");
+        var coping=Finish(new Color(.66f,.63f,.56f),"Limestone");
         foreach(var p in new[]{new Vector3(57,.48f,42),new Vector3(68,.48f,39),new Vector3(66,.48f,54)})
         {
-            Solid("Stone kerb",p,new(.52f,.96f,3.1f),steel);
-            Shape(district,"Coping",p+Vector3.up*.5f,new(.59f,.09f,3.16f),brass);
+            Solid("Stone kerb",p,new(.52f,.96f,3.1f),stone);
+            Shape(district,"Coping",p+Vector3.up*.5f,new(.59f,.09f,3.16f),coping);
         }
         // Only the lamps emit light. Use separate enamel finishes so the arcade
         // cabinets and pickup indicators keep their own colours.

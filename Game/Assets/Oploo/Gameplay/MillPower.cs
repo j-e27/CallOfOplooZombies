@@ -104,7 +104,7 @@ public sealed partial class WatchView
             lamp.intensity=0;
             lamp.shadows=LightShadows.None;
             lamps[i]=lamp;
-            strengths[i]=i==0?1.8f:6;
+            strengths[i]=i==0?3:6;
         }
         millLamps=lamps;
         millStrength=strengths;
