@@ -114,7 +114,8 @@ public partial class VillageWalk
             names[i]=tallies[i].Key.Name;
             counts[i]=tallies[i].Value;
         }
-        OplooSave.RecordRun(watch.Round,watch.Points,watch.Cleared,watch.Headshots,runSeconds,keys,names,counts);
+        // Endless money is not a score to beat.
+        OplooSave.RecordRun(watch.Round,watch.UnlimitedMoney?0:watch.Points,watch.Cleared,watch.Headshots,runSeconds,keys,names,counts);
     }
 
     void SetPaused(bool value,bool chart=false)
