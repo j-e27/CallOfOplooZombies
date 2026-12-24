@@ -19,14 +19,20 @@ public sealed partial class WatchView
         fx.Tick(.05f,actor.position);
         fx.AdvanceBurstPreview(.05f);
     }
-    // Whether every glowing part of the Ray Gun in the hand has the right colour.
-    internal bool ChargeShows(bool packed)
+    internal void PreviewGust(Vector3 end,bool packed)
+    {
+        fx.Gust(MuzzleWorld,end,WindTint(packed));
+        fx.Tick(.05f,actor.position);
+        fx.AdvanceBurstPreview(.05f);
+    }
+    // Whether every glowing part of the wonder weapon in the hand has the right colour.
+    internal bool ChargeShows(int gun,int count,bool packed)
     {
         int seen=0;
-        foreach(var part in moving[13])
+        foreach(var part in moving[gun])
             if(GunMesh.Glows(part.Key) && part.Value.gameObject.activeInHierarchy &&
-                part.Value.GetComponent<MeshRenderer>().sharedMaterial==GunMesh.charge[packed?1:0]) seen++;
-        return seen==2;
+                part.Value.GetComponent<MeshRenderer>().sharedMaterial==GunMesh.Charge(part.Key,packed)) seen++;
+        return seen==count;
     }
     internal bool PreviewImpact()
     {

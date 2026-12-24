@@ -77,6 +77,8 @@ public partial class VillageWalk
             // One impact sound per shooter and packet, like the pellets of a local shot.
             bool audible=wall && (heard&1<<slot)==0;
             if(audible) heard|=1<<slot;
+            if(NightWatch.Catalogue[own?watch.GunSlot:p.gun].Class==NightWatch.WeaponClass.Wind)
+                watch.NoteGale(p.position+Vector3.up*1.5f,point,own?watch.Packed:p.packed);
             watchView.DrawTrace(own?watchView.MuzzleWorld:p.rig.Muzzle,point,normal,
                 own?watch.GunSlot:p.gun,own?watch.Packed:p.packed,wall?flags&3:-1,audible);
         }

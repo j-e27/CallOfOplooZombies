@@ -22,8 +22,8 @@ public sealed partial class WatchView
     static readonly Vector3 GunOffset=new(0,-.004f,.07f);
     static Vector3 Units(Vector3 metres)=>GunOffset+metres*GunScale;
     // Where a weapon is carried, metres from the eye to the trigger.
-    static readonly Vector3 PistolCarry=new(.078f,-.083f,.32f),SmallCarry=new(.100f,-.113f,.36f),LongCarry=new(.105f,-.120f,.38f),SniperCarry=new(.112f,-.128f,.48f);
-    static Vector3 Carry(int gun)=>gun switch
+    static readonly Vector3 PistolCarry=new(.078f,-.083f,.32f),SmallCarry=new(.100f,-.113f,.36f),LongCarry=new(.105f,-.120f,.38f),SniperCarry=new(.112f,-.128f,.48f),StaffCarry=new(.125f,-.135f,.47f);
+    static Vector3 Carry(int gun)=>IsWindGun(gun)?StaffCarry:gun switch
     {
         0 or 5 or 6 or 13=>PistolCarry,
         1 or 7 or 12=>SmallCarry,
@@ -83,7 +83,7 @@ public sealed partial class WatchView
         {
             var item=NightWatch.Catalogue[i];
             if(i>0)
-                voices[i]=Tone(item.Name,new[]{0,325,76,185,470,235,150,262,196,392,110,494,346,620}[i],item.Interval+.1f,.42f);
+                voices[i]=Tone(item.Name,new[]{0,325,76,185,470,235,150,262,196,392,110,494,346,620,130}[i],item.Interval+.1f,.42f);
             Mount(i);
             if(i>0) skins[i].SetActive(false);
         }
@@ -179,7 +179,7 @@ public sealed partial class WatchView
 
     // Where a foregrip fits under each handguard: height and distance ahead of the trigger.
     static readonly Vector2[] GripMount={new(-.024f,.062f),new(-.033f,.222f),new(-.055f,.285f),new(-.031f,.255f),new(-.038f,.285f),
-        new(-.024f,.062f),new(-.024f,.062f),new(-.021f,.200f),new(-.035f,.285f),new(-.029f,.300f),new(-.057f,.222f),new(-.045f,.265f),new(-.018f,.235f),new(-.024f,.062f)};
+        new(-.024f,.062f),new(-.024f,.062f),new(-.021f,.200f),new(-.035f,.285f),new(-.029f,.300f),new(-.057f,.222f),new(-.045f,.265f),new(-.018f,.235f),new(-.024f,.062f),new(-.045f,.200f)};
 
     // Hangs an attachment on a weapon. It goes on the part that carries it, so a sight rides the
     // slide of a pistol and a drum leaves with the magazine. Returns false where nothing shows.
@@ -215,13 +215,15 @@ public sealed partial class WatchView
     }
 
     int chargePainted=-1;
-    // The charge of the Ray Gun in the hand turns from green to blue at the Pack-a-Punch.
+    // The charge of a wonder weapon in the hand changes colour at the Pack-a-Punch.
     void ChargeColour(System.Collections.Generic.Dictionary<string,Transform> parts,bool packed)
     {
-        if(chargePainted==(packed?1:0) || !parts.ContainsKey("charge")) return;
-        chargePainted=packed?1:0;
+        if(!parts.ContainsKey("charge") && !parts.ContainsKey("chargewind")) return;
+        int wanted=poseGear*2+(packed?1:0);
+        if(chargePainted==wanted) return;
+        chargePainted=wanted;
         foreach(var part in parts)
-            if(GunMesh.Glows(part.Key)) part.Value.GetComponent<MeshRenderer>().sharedMaterial=GunMesh.charge[chargePainted];
+            if(GunMesh.Glows(part.Key)) part.Value.GetComponent<MeshRenderer>().sharedMaterial=GunMesh.Charge(part.Key,packed);
     }
 
     void FitHardware(NightWatch state,int gun)

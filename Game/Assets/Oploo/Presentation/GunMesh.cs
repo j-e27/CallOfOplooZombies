@@ -13,9 +13,11 @@ internal sealed class GunMesh
 
     static readonly Dictionary<string,GunMesh> all=new();
     static Material glass;
-    // The glowing charge of the Ray Gun, plain and Pack-a-Punched. WatchView paints both.
+    // The glowing charge of the Ray Gun, plain and Pack-a-Punched, then the same for the wind in De Wiekslag.
+    // WatchView paints all four.
     internal static Material[] charge;
     internal static bool Glows(string part)=>part.StartsWith("charge",System.StringComparison.Ordinal);
+    internal static Material Charge(string part,bool packed)=>charge[(part.StartsWith("chargewind",System.StringComparison.Ordinal)?2:0)+(packed?1:0)];
     internal static GunMesh Get(string key)
     {
         if(!all.TryGetValue(key,out var gun) || !gun.material) all[key]=gun=new GunMesh(key);
@@ -78,7 +80,7 @@ internal sealed class GunMesh
         part.SetParent(parent,false);
         part.gameObject.AddComponent<MeshFilter>().sharedMesh=parts[name];
         var skin=part.gameObject.AddComponent<MeshRenderer>();
-        skin.sharedMaterial=name=="lens" || name.EndsWith("Glass")?glass:Glows(name)?charge[0]:material;
+        skin.sharedMaterial=name=="lens" || name.EndsWith("Glass")?glass:Glows(name)?Charge(name,false):material;
         skin.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
         return part;
     }

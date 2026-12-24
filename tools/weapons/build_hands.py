@@ -290,7 +290,7 @@ def solve(gun, left, right):
         poses.append((r, t, f))
     # Left hand: on the magazine.
     sizes = dict(op12=(.0085, .017), k12=(.0095, .018), wolf=(.012, .012), cinder=(.0112, .0112), spark=(.0115, .0175), vespers=(.0145, .029),
-                 brak=(.0145, .029), peel=(.0125, .032), eclipse=(.036, .05), donder=(.031, .05), duin=(.0115, .017), reiger=(.016, .038), msmc=(.012, .018), straal=(.0085, .017))[gun.key]
+                 brak=(.0145, .029), peel=(.0125, .032), eclipse=(.036, .05), donder=(.031, .05), duin=(.0115, .017), reiger=(.016, .038), msmc=(.012, .018), straal=(.0085, .017), wiek=(.017, .017))[gun.key]
     axis = unit(a["magdir"])
     poses.append(upright(a["maghold"], axis, *sizes, .0, 20))
     return poses
@@ -449,8 +449,9 @@ def main():
     import guns_a
     import guns_b
     import guns_ray
+    import guns_staff
     out = [b"OPP1", struct.pack("<i", len(KEYS))]
-    guns = [next(getattr(m, key) for m in (guns_a, guns_b, guns_ray) if hasattr(m, key))() for key in KEYS]
+    guns = [next(getattr(m, key) for m in (guns_a, guns_b, guns_ray, guns_staff) if hasattr(m, key))() for key in KEYS]
     for gun in guns:
         gun.solids.clear()                                  # Blender objects cannot cross processes
     with multiprocessing.get_context("fork").Pool() as pool:
