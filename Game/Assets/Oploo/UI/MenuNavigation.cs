@@ -45,6 +45,7 @@ public partial class VillageWalk
                 break;
             case Item.Secondary:
                 if(party.playing) party.Leave("Left the match.");
+                else if(party.live) party.Leave();
                 else Switch(Mode.Menu);
                 break;
             case Item.Quit: Application.Quit();break;
@@ -54,10 +55,11 @@ public partial class VillageWalk
     {
         string action=pending switch {
             Item.ResetRecords=>"Reset stats", Item.Reset=>"Reset all keys",
-            Item.Quit=>"Quit game", _=>party.playing && party.host?"End match":"Leave match"};
+            Item.Quit=>"Quit game", _=>party.live && !party.playing?"Close room":party.playing && party.host?"End match":"Leave match"};
         string detail=pending switch {
             Item.ResetRecords=>"This erases all singleplayer and multiplayer stats on this PC. You can't undo it.",
             Item.Reset=>"Every action goes back to its original key.",
+            _ when party.live && !party.playing=>"You are the host, so everyone else has to leave too.",
             _ when party.playing && party.host=>"You are the host, so this ends the match for everyone.",
             _ when party.playing=>"You leave your squad. You can rejoin for a short while.",
             _ when paused && mode==Mode.Survive=>"This ends your current run.",

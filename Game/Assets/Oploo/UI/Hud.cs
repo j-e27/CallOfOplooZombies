@@ -174,7 +174,7 @@ public partial class VillageWalk
         overlay.Sign(x,y,overlay.SignWidth("Oploo",66),66,"Oploo");
         Caption(x-2,y+82,600,112,"Paused",92,Theme.Chalk);
         if(walk) Caption(x,y+194,590,34,WalkPlace(),20,Theme.Haze);
-        else RunLine(x,y+200,("Round",watch.Round.ToString()),("Kills",watch.Cleared.ToString("N0")),("Points",Money(watch.Points)));
+        else RunLine(x,y+200,("Round",(watch.Round+(watch.State==NightWatch.Phase.Break?1:0)).ToString()),("Kills",watch.Cleared.ToString("N0")),("Points",Money(watch.Points)));
         float row=y+278;
         MenuButton(Item.Primary,x,row,"Resume",true);
         MenuButton(Item.Secondary,x,row+66,walk?"Main menu":"End run and leave",false);

@@ -113,9 +113,39 @@ public sealed class HousePaths
     {
         if(p.y>.3f) p=p.z>15?ChurchFoot:Foot;
         int goal=Closest(p);
-        if(goal<0 || goal==target) return;
-        target=goal;
+        if(goal<0 || target>=0 && goal==asked) return;
+        asked=goal;
         System.Array.Fill(next,-1);
+        // Some corners behind a fence or a stall are cut off from the rest of the grid.
+        // Someone standing there still draws the horde to the nearest ground outside.
+        for(int tries=0;tries<4 && Flood(goal)<PocketCells;tries++)
+        {
+            int outside=Outside(p);
+            if(outside<0) break;
+            goal=outside;
+        }
+        target=goal;
+    }
+
+    const int PocketCells=250,PocketReach=8;
+    int asked=-1;
+    // Nearest open cell that no flood has reached yet.
+    int Outside(Vector3 p)
+    {
+        int x=Mathf.RoundToInt((p.x-Origin.x)/Step),z=Mathf.RoundToInt((p.z-Origin.z)/Step);
+        float best=float.MaxValue;
+        int choice=-1;
+        for(int j=Mathf.Max(1,z-PocketReach);j<=Mathf.Min(Height-2,z+PocketReach);j++)
+        for(int i=Mathf.Max(1,x-PocketReach);i<=Mathf.Min(Width-2,x+PocketReach);i++)
+        {
+            int k=j*Width+i;
+            float d=(Centre(k)-p).sqrMagnitude;
+            if(Available(k) && next[k]<0 && d<best){best=d;choice=k;}
+        }
+        return choice;
+    }
+    int Flood(int goal)
+    {
         next[goal]=goal;
         distance[goal]=0;
         queue[0]=goal;
@@ -129,6 +159,32 @@ public sealed class HousePaths
             distance[cell]=distance[queue[head]]+1;
             queue[end++]=cell;
         }
+        return end;
+    }
+
+    // A way out for a walker that stopped where the route cannot start: its nearest cell
+    // lies behind a thin wall, or it was pushed into something solid. `free` is false in
+    // the second case, when only a nudge helps.
+    internal bool Escape(Vector3 from,out Vector3 waypoint,out bool free)
+    {
+        waypoint=from;
+        free=WalkerClear(from);
+        int k=Closest(from);
+        if(free && k>=0 && next[k]>=0 && (k==target || CanPass(from,Centre(k)))) return false;
+        int x=Mathf.RoundToInt((from.x-Origin.x)/Step),z=Mathf.RoundToInt((from.z-Origin.z)/Step);
+        float best=float.MaxValue;
+        for(int j=Mathf.Max(1,z-4);j<=Mathf.Min(Height-2,z+4);j++)
+        for(int i=Mathf.Max(1,x-4);i<=Mathf.Min(Width-2,x+4);i++)
+        {
+            int cell=j*Width+i;
+            if(!Available(cell) || next[cell]<0) continue;
+            var p=Centre(cell);
+            float d=(p-from).sqrMagnitude;
+            if(d>=best || free && !CanPass(from,p)) continue;
+            best=d;
+            waypoint=p;
+        }
+        return best<float.MaxValue;
     }
 
     // A bypass may step sideways but must stay on the reachable side of gates

@@ -330,7 +330,9 @@ public sealed partial class NightWatch
             {
                 float r=CrowdTurn[i]*(s==0?side:-side)*Mathf.Deg2Rad;
                 float c=Mathf.Cos(r),sn=Mathf.Sin(r);
-                Vector3 alt=pos+new Vector3(c*flat.x+sn*flat.z,motion.y,-sn*flat.x+c*flat.z);
+                // A turned step on a stair covers less of the slope. Keeping the full drop would
+                // sink the walker into the treads, where it blocks the stair for good.
+                Vector3 alt=pos+new Vector3(c*flat.x+sn*flat.z,motion.y*c,-sn*flat.x+c*flat.z);
                 if(CrowdTouchPlayer(alt,player))
                 {
                     if(aimAtPlayer) continue;
@@ -341,6 +343,29 @@ public sealed partial class NightWatch
             }
         }
         return pos;
+    }
+
+    // A walker that has not moved at all for this long asks for another way round. Waiting
+    // behind the ring of attackers is normal, so only one without a usable route gets help.
+    const float StuckTime=2f;
+    bool Unstick(Walker w,float dt)
+    {
+        w.stuck=StuckTime-.5f;
+        if(!CrowdMobile(w) || !paths.Escape(w.position,out var way,out bool free)) return false;
+        if(free)
+        {
+            w.bypass=way;
+            w.bypassTime=1.2f;
+            return false;
+        }
+        // Wedged in something solid, where every step counts as blocked: walk it out.
+        w.stuck=StuckTime;
+        var step=Vector3.MoveTowards(w.position,way,w.Speed(Round)*dt);
+        w.travel+=Vector3.Distance(step,w.position);
+        w.gait=Mathf.Min(1,w.gait+dt*7);
+        w.position=step;
+        w.ClearGate(StreetOpen);
+        return true;
     }
 
     // Separation pass, run once per tick after everyone has moved. Pair overlaps are
