@@ -173,8 +173,18 @@ public sealed partial class WatchView
         Vector3 target=Vector3.Lerp(Carry(selected)*GunScale-GunOffset,aligned,eased);
         target+=new Vector3(0,-.012f,0)*(4*eased*(1-eased));
         target.y-=lowered;
-        // The stock would sit between the eye and the near plane.
-        if(moving[selected].TryGetValue("stock",out var stock)) stock.gameObject.SetActive(eased<.4f);
+        // The stock would sit between the eye and the near plane. The hand of the shotgun
+        // holds on to it, so that one stays and drops out of the view behind the wrist.
+        if(moving[selected].TryGetValue("stock",out var stock))
+        {
+            if(actions[selected].feed==GunAction.Feed.Tube)
+            {
+                var wrist=new Vector3(0,-.02f,-.10f);
+                var drop=Quaternion.Euler(-8*eased,0,0);
+                stock.SetLocalPositionAndRotation(wrist-drop*wrist,drop);
+            }
+            else stock.gameObject.SetActive(eased<.4f);
+        }
 
         // Switch: drop out of frame in the first 40%, then snap back up over the rest.
         Vector3 switchPos=Vector3.zero,switchRot=Vector3.zero;
@@ -187,15 +197,15 @@ public sealed partial class WatchView
             switchRot=new Vector3(24f,8f,10f)*down;
         }
 
-        // Running carry: while sprinting with a free hand the gun drops and rolls inward
-        // to the bottom-right with the muzzle down-left. Any aim, shot,
+        // Running carry: while sprinting a pistol drops and rolls inward with the muzzle
+        // down-left. A long gun is carried across the chest, muzzle up. Any aim, shot,
         // reload, melee or weapon switch cancels it on that frame.
         bool runBlocked=aim>.05f || kick>0f || flashTimer>0f || state.Reload>.02f || state.MeleeTime>0f || switchTimer>0f;
         if(runSprint && runInput>.05f && !runBlocked) runBlend=Mathf.MoveTowards(runBlend,1f,dt/.18f);
         else runBlend=runBlocked?0f:Mathf.MoveTowards(runBlend,0f,dt/.14f);
         float run=Mathf.SmoothStep(0f,1f,Mathf.Max(runBlend,Mathf.Clamp01(state.ReadyIn*5)));
-        Vector3 runPos=(action.pistol?new Vector3(-.02f,-.035f,-.02f):new Vector3(-.035f,-.055f,-.02f))*run;
-        Vector3 runRot=(action.pistol?new Vector3(24f,-24f,16f):new Vector3(17f,-42f,22f))*run;
+        Vector3 runPos=(action.pistol?new Vector3(-.02f,-.035f,-.02f):new Vector3(-.045f,-.035f,.02f))*run;
+        Vector3 runRot=(action.pistol?new Vector3(24f,-24f,16f):new Vector3(-22f,-30f,10f))*run;
 
         // Breathing idle + stride bob.
         breath+=dt*1.55f;
