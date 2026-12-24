@@ -146,7 +146,9 @@ public partial class VillageWalk
         }
         if(item==Item.Back)
         {
-            if(party.live) party.Leave();
+            // The room closes with its host, so one stray Escape must not send the others away.
+            if(party.live && party.host && party.people.Count>1) Ask(Item.Secondary);
+            else if(party.live) party.Leave();
             else {page=Page.Home;party.status="";}
             return;
         }

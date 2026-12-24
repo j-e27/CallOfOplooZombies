@@ -125,9 +125,10 @@ public sealed partial class NightWatch
         w.probeTime-=dt;
         w.bypassTime-=dt;
         Vector3 pos=w.position;
-        if(w.bypassTime>0 && (w.bypass-pos).sqrMagnitude>.06f && paths.CanPass(pos,w.bypass))
+        if(w.bypassTime>0 && (w.bypass-pos).sqrMagnitude>(w.tight?.002f:.06f) && paths.CanPass(pos,w.bypass))
             return w.bypass;
         w.bypassTime=0;
+        w.tight=false;
         var forward=(goal-pos).normalized;
         if(forward.sqrMagnitude<.5f) return goal;
         var right=Vector3.Cross(Vector3.up,forward);
@@ -330,7 +331,9 @@ public sealed partial class NightWatch
             {
                 float r=CrowdTurn[i]*(s==0?side:-side)*Mathf.Deg2Rad;
                 float c=Mathf.Cos(r),sn=Mathf.Sin(r);
-                Vector3 alt=pos+new Vector3(c*flat.x+sn*flat.z,motion.y,-sn*flat.x+c*flat.z);
+                // A turned step on a stair covers less of the slope. Keeping the full drop would
+                // sink the walker into the treads, where it blocks the stair for good.
+                Vector3 alt=pos+new Vector3(c*flat.x+sn*flat.z,motion.y*c,-sn*flat.x+c*flat.z);
                 if(CrowdTouchPlayer(alt,player))
                 {
                     if(aimAtPlayer) continue;
@@ -341,6 +344,39 @@ public sealed partial class NightWatch
             }
         }
         return pos;
+    }
+
+    // A walker that has not moved at all for this long asks for another way round. Waiting
+    // behind the ring of attackers is normal, so only one without a usable route gets help.
+    const float StuckTime=2f,TrappedTime=6f;
+    bool Unstick(Walker w,float dt)
+    {
+        if(!CrowdMobile(w)){w.stuck=0;return false;}
+        bool found=paths.Escape(w.position,out var way,out bool free);
+        if(free && w.trapped<TrappedTime)
+        {
+            w.stuck=StuckTime-.5f;
+            if(!found)
+            {
+                // Still on a route means it only waits its turn. Off it, count towards the nudge.
+                w.trapped=paths.Connected(w.position)?0:w.trapped+.5f;
+                return false;
+            }
+            w.trapped+=.5f;
+            w.bypass=way;
+            w.bypassTime=1.2f;
+            w.tight=true;
+            return false;
+        }
+        // Wedged in something solid or fenced in, where every step counts as blocked: walk it out.
+        if(free && !paths.Nearest(w.position,out way) || !free && !found){w.stuck=w.trapped=0;return false;}
+        var step=Vector3.MoveTowards(w.position,way,w.Speed(Round)*dt);
+        w.travel+=Vector3.Distance(step,w.position);
+        w.gait=Mathf.Min(1,w.gait+dt*7);
+        w.position=step;
+        if((step-way).sqrMagnitude<.0004f) w.stuck=w.trapped=0;
+        w.ClearGate(StreetOpen);
+        return true;
     }
 
     // Separation pass, run once per tick after everyone has moved. Pair overlaps are
