@@ -9,6 +9,13 @@ public static partial class OplooBuild
     // and grayscale roughness (or arm for metals) to the inputs expected by URP Lit.
     // Also the single place that tunes surface texture import settings (aniso, masks).
 
+    // How deep the joints look, as a share of one repeat of the texture: one to five centimetres.
+    // tools/surface_heights.py makes the height maps from the normal maps.
+    static readonly Dictionary<string,float> depths=new(){
+        {"village_brick",.013f},{"square_brick_paving",.0095f},{"rectangular_paving",.006f},
+        {"cobblestone_floor_08",.0135f},{"clay_roof_tiles_02",.017f},{"grey_roof_tiles",.013f}
+    };
+
     static Material SurfaceMaterial(string name)
     {
         var material=AssetDatabase.LoadAssetAtPath<Material>(Folder+name+".mat");
@@ -108,6 +115,13 @@ public static partial class OplooBuild
             material.SetTexture("_BumpMap",normalTex);
             material.SetFloat("_BumpScale",relief);
             material.EnableKeyword("_NORMALMAP");
+            if(depths.TryGetValue(set,out float depth))
+            {
+                TuneSurfaceTexture(prefix+"Height.jpg",linear:true);
+                material.SetTexture("_ParallaxMap",AssetDatabase.LoadAssetAtPath<Texture2D>(prefix+"Height.jpg"));
+                material.SetFloat("_Parallax",depth);
+                material.EnableKeyword("_PARALLAXMAP");
+            }
             material.SetTexture("_MetallicGlossMap",maskTex);
             material.SetFloat("_Metallic",metal);
             material.SetFloat("_Smoothness",sheen);
