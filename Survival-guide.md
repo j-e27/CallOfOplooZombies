@@ -115,6 +115,21 @@ The bus is no shelter. Zombies climb in through the doors and the broken windows
 
 The bus stops for players in front of it, standing or downed. It runs over zombies, but those kills pay nothing.
 
+## Tôntje d'n Giant
+
+Tôntje d'n Dwerg, the bronze dwarf, sits on his bench at the Watermolen. He is marked **T** on the map. You can wake him, but you never have to.
+
+- **Open the path:** the gate behind De Korenbloem costs **1,250**. It leads past the pond to his bench. Zombies use that path too.
+- **Wake him:** from round **12**, with the power on, pay **2,000** at the bench. He grows to five metres and takes his bench along as a club. No new round starts while he fights.
+- **Where to shoot:** his face and the glowing crack in his chest take double damage. Insta-Kill does not kill him, but doubles your damage.
+- **Bench slam:** step aside, then jump over the ring that runs along the ground.
+- **Paving stone:** keep moving sideways or stand behind something solid.
+- **Charge:** he lowers his head and scrapes his foot. Let him run into a tree or a wall. He is then dazed for three seconds, and everything counts double.
+- **Stamp:** at half health his bench breaks. He gets faster, and stamps on anyone close to his feet.
+- **The prize:** full ammo, 2,000 points and one free Pack-a-Punch for every player.
+
+If everyone leaves the meadow for 45 seconds, he goes back to sleep without a prize. After a fight he sleeps for ten rounds, and each time he returns with more health.
+
 ## Perks and health
 
 You can carry **four perks** at a time. Every row in this table counts as one, so choose before you spend.
