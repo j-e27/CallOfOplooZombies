@@ -10,7 +10,7 @@ public sealed partial class WatchView
     readonly Transform actor;
     readonly List<Hollow> cast=new();
     readonly List<Hound> hounds=new();
-    Material houndFur,houndDark,houndBone,houndEye;
+    Material houndFur,houndDark,houndBone,houndEye,houndEmber;
     readonly Transform blaster,slash;
     readonly GameObject flash;
     int shots;
@@ -103,10 +103,15 @@ public sealed partial class WatchView
         boots=Paint("252633");
 
         trim=Paint("E5A94A");
-        houndFur=Paint("241C17");
-        houndDark=Paint("120F0D");
-        houndBone=Paint("C9BFA6");
-        houndEye=Paint("FF3E12",true);
+        // Hellhound coat: charred brown with a darker ruff, bone teeth/claws and glowing
+        // ember seams (ribs, maw, tail tip) alongside the lit eyes.
+        houndFur=Paint("3C2C21");
+        houndDark=Paint("191310");
+        houndBone=Paint("DED2B0");
+        houndEye=Paint("FF4A12",true);
+        houndEmber=Paint("FF6A1E",true);
+        houndEmber.SetColor("_EmissionColor",new Color(1f,.36f,.11f)*1.9f);
+        houndEmber.color=new Color(.65f,.25f,.12f);
         wardrobe=new Hollow.Wardrobe(source,Paint("80D9FF",true));
         var amber=Paint("FFA43C",true);
         root=new GameObject("Night watch").transform;
@@ -212,15 +217,19 @@ public sealed partial class WatchView
         DrawRewards(state);
         NightWatch.Walker closest=null;
         float closestSq=121;
-        int used=0,houndUsed=0;
+        int used=0,houndUsed=0,houndLights=0;
         for(int i=0;i<state.Enemies.Count;i++)
         {
             var e=state.Enemies[i];
             float sq=(actor.position-e.position).sqrMagnitude;
             if(e.hound)
             {
-                if(houndUsed==hounds.Count) hounds.Add(new Hound(root,houndFur,houndDark,houndBone,houndEye));
-                hounds[houndUsed++].Pose(e,Mathf.Sqrt(sq));
+                if(houndUsed==hounds.Count) hounds.Add(new Hound(root,houndFur,houndDark,houndBone,houndEye,houndEmber,houndUsed));
+                // At most three hounds carry an ember light, and only inside 30 m, so a big
+                // co-op pack never floods URP's additional-light list.
+                bool lit=e.hp>0 && houndLights<3 && sq<900f;
+                if(lit) houndLights++;
+                hounds[houndUsed++].Pose(e,Mathf.Sqrt(sq),lit);
                 continue;
             }
             if(used==cast.Count) cast.Add(new Hollow(root,wardrobe));
@@ -235,8 +244,8 @@ public sealed partial class WatchView
             var fallen=state.Fallen[i];
             if(fallen.hound)
             {
-                if(houndUsed==hounds.Count) hounds.Add(new Hound(root,houndFur,houndDark,houndBone,houndEye));
-                hounds[houndUsed++].Pose(fallen,Vector3.Distance(actor.position,fallen.position));
+                if(houndUsed==hounds.Count) hounds.Add(new Hound(root,houndFur,houndDark,houndBone,houndEye,houndEmber,houndUsed));
+                hounds[houndUsed++].Pose(fallen,Vector3.Distance(actor.position,fallen.position),false);
                 continue;
             }
             if(used==cast.Count) cast.Add(new Hollow(root,wardrobe));

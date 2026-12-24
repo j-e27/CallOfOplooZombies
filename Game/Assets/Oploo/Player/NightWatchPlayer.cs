@@ -721,6 +721,48 @@ public partial class VillageWalk
             LateUpdate();
             ok &= Capture("Kills.png",1600,900);
             SetPaused(false);
+            // Hound round look: a pack in the open at night with the ember atmosphere and
+            // grade running, captured after a short settle so coat and air embers show.
+            Vector3 origin=transform.position,clear=Vector3.zero;
+            for(int a=0;a<12;a++)
+            {
+                var dir=Quaternion.Euler(0,a*30f,0)*Vector3.forward;
+                var side=new Vector3(dir.z,0,-dir.x);
+                var p0=origin+dir*4.4f+side*-.75f;
+                var p1=origin+dir*6.2f+side*1.0f;
+                if(Physics.Linecast(origin+Vector3.up*1.5f,p0+Vector3.up*.5f,1)) continue;
+                if(Physics.Linecast(origin+Vector3.up*1.5f,p1+Vector3.up*.5f,1)) continue;
+                if(Physics.Linecast(p0+Vector3.up*.5f,p1+Vector3.up*.5f,1)) continue;
+                if(Physics.CheckSphere(p0+Vector3.up*.85f,.45f,1)) continue;
+                if(Physics.CheckSphere(p1+Vector3.up*.85f,.45f,1)) continue;
+                if(!Physics.Raycast(p0+Vector3.up*.5f,Vector3.down,out _,1.2f,1)) continue;
+                if(!Physics.Raycast(p1+Vector3.up*.5f,Vector3.down,out _,1.2f,1)) continue;
+                if(clear!=Vector3.zero) continue;
+                clear=dir;
+            }
+            if(clear!=Vector3.zero)
+            {
+                yaw=Mathf.Atan2(clear.x,clear.z)*Mathf.Rad2Deg;
+                pitch=7;
+                SetLight(true);
+                nightProgress=1;
+                ApplyLight(1);
+                watch.PreviewHounds(origin,clear);
+                for(int f=0;f<18;f++) watch.PreviewHoundsTick(transform.position,TickTime);
+                houndBlend=1f;
+                ApplyHoundAtmosphere();
+                for(int f=0;f<45;f++)
+                {
+                    watchView.Draw(watch);
+                    LateUpdate();
+                    yield return null;
+                }
+                ok &= Capture("Hounds.png",1600,900);
+                watch.Reset();
+                houndBlend=0f;
+                ApplyHoundAtmosphere();
+            }
+            else Debug.Log("Hound capture skipped: no clear lane");
         }
         ok &= VerifySupplies();
         Switch(Mode.Walk);

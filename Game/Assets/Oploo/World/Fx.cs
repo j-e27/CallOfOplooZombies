@@ -797,6 +797,14 @@ public sealed class Fx
         LightFlash(point,new Color(1f,.78f,.42f),3.6f,1.8f,.3f);
     }
 
+    // Hellhound round: one ember — a small additive glow that rises and cools.
+    public void Ember(Vector3 pos,Vector3 vel,float size,float life)
+    {
+        if(live>=MaxLiveParticles) return;
+        float k=Random.value;
+        EmitFire(pos,vel,size,life,new Color(1f,.52f+.26f*k,.18f+.18f*k,1f));
+    }
+
     public void PowerSpark(Vector3 point)
     {
         if(live<MaxLiveParticles)

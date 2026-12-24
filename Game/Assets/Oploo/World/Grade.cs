@@ -17,6 +17,9 @@ internal sealed class Grade
     readonly ChromaticAberration chroma;
     readonly LensDistortion lens;
     float dusk;
+    // 0 = normal grade, 1 = hellhound round: a red ember filter, hotter bloom, a blood-red
+    // vignette and heavier grain. Driven by VillageWalk.LateUpdate from watch.HoundRound.
+    float hound,lastHound=-1f;
     float hurtPulse,lastHurt;
     float timer;
     Light[] lamps;
@@ -63,25 +66,40 @@ internal sealed class Grade
     public void Apply(float value)
     {
         dusk=Mathf.Clamp01(value);
-        float d=dusk;
-        // Day: sun-warm highlights, cool shadows, contrast. Night: teal shadows, amber highlights.
-        adjust.postExposure.Override(Mathf.Lerp(.42f,.74f,d));
-        adjust.contrast.Override(Mathf.Lerp(6f,7f,d));
-        adjust.saturation.Override(Mathf.Lerp(-6f,-10f,d));
-        adjust.colorFilter.Override(Color.Lerp(new Color(1f,.985f,.955f),new Color(.94f,.98f,1.04f),d));
-        split.shadows.Override(Vector4.Lerp(new Vector4(.93f,.98f,1.09f,0),new Vector4(.94f,.99f,1.07f,0),d));
-        split.midtones.Override(Vector4.Lerp(new Vector4(1f,1f,1f,0),new Vector4(1f,.995f,.99f,0),d));
-        split.highlights.Override(Vector4.Lerp(new Vector4(1.06f,1.01f,.94f,0),new Vector4(1.07f,1.01f,.92f,0),d));
-        bloom.intensity.Override(Mathf.Lerp(.05f,.16f,d));
-        bloom.threshold.Override(Mathf.Lerp(1.22f,1.18f,d));
-        vignette.intensity.Override(Mathf.Lerp(.10f,.19f,d));
-        vignette.smoothness.Override(Mathf.Lerp(.34f,.44f,d));
-        grain.intensity.Override(Mathf.Lerp(.045f,.073f,d));
+        Push();
     }
 
-    // Every frame: hurt feedback and the rotating lamp shadow pool.
-    public void Tick(Transform view,float hurt,float dt)
+    // Writes every graded parameter: the accepted day/night base, shifted toward the
+    // hound-round look by the smoothed hound blend.
+    void Push()
     {
+        float d=dusk,h=Mathf.SmoothStep(0f,1f,hound);
+        // Day: sun-warm highlights, cool shadows, contrast. Night: teal shadows, amber highlights.
+        var filter=Color.Lerp(new Color(1f,.985f,.955f),new Color(.94f,.98f,1.04f),d);
+        var shadows=Vector4.Lerp(new Vector4(.93f,.98f,1.09f,0),new Vector4(.94f,.99f,1.07f,0),d);
+        var midtones=Vector4.Lerp(new Vector4(1f,1f,1f,0),new Vector4(1f,.995f,.99f,0),d);
+        var highlights=Vector4.Lerp(new Vector4(1.06f,1.01f,.94f,0),new Vector4(1.07f,1.01f,.92f,0),d);
+        adjust.postExposure.Override(Mathf.Lerp(.42f,.74f,d)+.10f*h);
+        adjust.contrast.Override(Mathf.Lerp(6f,7f,d)+2f*h);
+        adjust.saturation.Override(Mathf.Lerp(-6f,-10f,d)+4f*h);
+        adjust.colorFilter.Override(Color.Lerp(filter,new Color(1.08f,.87f,.79f),h));
+        split.shadows.Override(Vector4.Lerp(shadows,new Vector4(1.08f,.84f,.78f,0),h));
+        split.midtones.Override(Vector4.Lerp(midtones,new Vector4(1.06f,.92f,.88f,0),h));
+        split.highlights.Override(Vector4.Lerp(highlights,new Vector4(1.16f,.97f,.80f,0),h));
+        bloom.intensity.Override(Mathf.Lerp(.05f,.16f,d)+.08f*h);
+        bloom.threshold.Override(Mathf.Lerp(1.22f,1.18f,d)-.08f*h);
+        vignette.intensity.Override(Mathf.Lerp(Mathf.Lerp(.10f,.19f,d),.30f,h));
+        vignette.smoothness.Override(Mathf.Lerp(Mathf.Lerp(.34f,.44f,d),.52f,h));
+        vignette.color.Override(Color.Lerp(new Color(0f,0f,0f,1f),new Color(.45f,.07f,.03f,1f),h));
+        grain.intensity.Override(Mathf.Lerp(.045f,.073f,d)+.012f*h);
+        lastHound=h;
+    }
+
+    // Every frame: hurt + hound-round grade, and the rotating lamp shadow pool.
+    public void Tick(Transform view,float hurt,float dt,float houndRound=0f)
+    {
+        hound=Mathf.Clamp01(houndRound);
+        if(Mathf.Abs(hound-lastHound)>.0005f) Push();
         if(hurt>lastHurt) hurtPulse=1;
         lastHurt=hurt;
         hurtPulse=Mathf.MoveTowards(hurtPulse,0,dt*2.6f);
@@ -99,7 +117,8 @@ internal sealed class Grade
             {
                 if(l.type!=LightType.Point && l.type!=LightType.Spot) continue;
                 // Short gun and pickup pulses should never displace a room shadow.
-                if(l.name=="Muzzle light" || l.name.StartsWith("Fx light ") || l.name.StartsWith("Drop light ")) continue;
+                if(l.name=="Muzzle light" || l.name.StartsWith("Fx light ") || l.name.StartsWith("Drop light ")
+                    || l.name.StartsWith("Hound light ")) continue;
                 list.Add(l);
             }
             lamps=list.ToArray();
