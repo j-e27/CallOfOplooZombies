@@ -59,6 +59,16 @@ internal sealed class NightFinish
             finishes.Add((renderer,day,evening,tint,wet));
         }
     }
+    // Give a surface built at runtime the same evening finish as a baked one.
+    public void Match(string name,string surface)
+    {
+        var part=GameObject.Find(name);
+        int i=finishes.FindIndex(f=>f.renderer.name==surface);
+        if(!part || i<0) return;
+        var item=finishes[i];
+        item.renderer=part.GetComponent<MeshRenderer>();
+        finishes.Add(item);
+    }
     public void Set(float dusk)
     {
         foreach(var item in finishes)

@@ -29,10 +29,11 @@ R = arm.B (metal), A = 255 - arm.G, G = B = 0. Non-metal smoothness masks use
 
 | Asset id | Name | Author(s) | Used for | Source URL | Licence |
 |---|---|---|---|---|---|
-| `brick_wall_001` | Brick Wall 001 | Rob Tuytel, Dimitrios Savva | brick walls and facades (Brick, House, Sand, Clay, MillBase, Rose, Plinth) | https://polyhaven.com/a/brick_wall_001 | CC0 1.0 |
 | `wood_floor_worn` | Wood Floor Worn | Dimitrios Savva | wood floors and decking (Oak, Deck) | https://polyhaven.com/a/wood_floor_worn | CC0 1.0 |
 | `grey_roof_tiles` | Grey Roof Tiles | Rob Tuytel | grey slate roofs (Slate, MillRoof) | https://polyhaven.com/a/grey_roof_tiles | CC0 1.0 |
 | `worn_asphalt` | Worn Asphalt | Amal Kumar | asphalt road (Asphalt) | https://polyhaven.com/a/worn_asphalt | CC0 1.0 |
 | `rectangular_paving` | Rectangular Paving | Dimitrios Savva | footways, drives, parking (Footway, Drive, Parking) | https://polyhaven.com/a/rectangular_paving | CC0 1.0 |
 | `square_brick_paving` | Square Brick Paving | Dimitrios Savva | pavers and cycle path (Pavers, Cycle) | https://polyhaven.com/a/square_brick_paving | CC0 1.0 |
 | `grass_ground` | Grass Ground | Charlotte Baglioni | grass and foliage relief (Grass, Leaf, Hedge) | https://polyhaven.com/a/grass_ground | CC0 1.0 |
+
+The sets `village_brick` and `surface_stains` are drawn by `tools/make_brick.py` and use no outside images.

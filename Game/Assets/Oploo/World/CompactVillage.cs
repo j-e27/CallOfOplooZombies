@@ -66,15 +66,16 @@ internal sealed class CompactVillage
             int count=HouseVerge.PruneTrees(f.name,vertices,triangles);
             bool fitted=f.name is "Frame" or "Glass" or "Sill";
             if(fitted) count=roofs.Apply(vertices,triangles,count);
-            bool foliage=count!=triangles.Length;
+            int pruned=count;
             count=WatchView.PruneMill(f.name,vertices,triangles,count);
+            count=WatchView.StripHouse(f.name,vertices,triangles,count);
             if(fitted || count!=triangles.Length)
             {
                 original=f.mesh;
                 if(fitted) original.vertices=vertices;
                 original.SetTriangles(triangles,0,count,0,false);
-                // VillageLook still reads the car batches to dress the convoy.
-                if((fitted || foliage) && f.name!="Sill") original.UploadMeshData(true);
+                // VillageLook still reads the Sill batch, the car batches and the others that only lost parts of the mill or house.
+                if(f.name!="Sill" && (fitted || pruned!=triangles.Length)) original.UploadMeshData(true);
             }
             var kept=new List<int>(count);
             bool facade=f.name is "Glass" or "Frame" or "Door" or "Plinth" or "Sill";
