@@ -243,7 +243,7 @@ public sealed partial class NightWatch
     }
 
     // Walkers that can be pushed: on the floor, and not committed to an authored vault lane.
-    static bool CrowdMobile(Walker w)=>w.entry<0 && w.rise<=0 && !w.breaching && w.position.y<=.09f;
+    static bool CrowdMobile(Walker w)=>w.entry<0 && w.rise<=0 && !w.breaching && !w.aboard && w.position.y<=.09f;
 
     // True when a step to `destination` would bring this walker inside the comfort
     // spacing of another body. Only a step that closes the gap counts, so a walker that

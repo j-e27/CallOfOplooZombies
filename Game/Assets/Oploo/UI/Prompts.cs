@@ -78,6 +78,7 @@ public partial class VillageWalk
             case 5: return watch.Tombstone?new Prompt{title="Tombstone Soda",detail="Ready"}:
                 watch.RecoveryTime>0?new Prompt{title="Tombstone Soda",detail="Recover your gear first"}:watch.PerksFull?PerksFull("Tombstone Soda"):
                 new Prompt{key=key,title="Tombstone Soda",detail="Recover your gear after death",cost=NightWatch.TombPrice};
+            case NightWatch.BusAction: return StopPrompt(key);
             default: return new Prompt{key=key,title="Drop down",detail="No way back up"};
         }
     }
@@ -164,6 +165,7 @@ public partial class VillageWalk
 
         if(watch.Down) return;
         float y=Mathf.Max(h*.67f,h*.5f+142);
+        if(BusNotice(out var notice)){DrawPrompt(cx,y,notice);return;}
         int action=LocalAction(),window=watch.RepairTarget(transform.position,Facing);
         if(action>=0){DrawPrompt(cx,y,ActionPrompt(action));return;}
         if(window>=0)

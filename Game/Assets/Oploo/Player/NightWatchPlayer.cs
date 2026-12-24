@@ -79,6 +79,7 @@ public partial class VillageWalk
             watch??=new NightWatch(new HousePaths());
             watch.SceneryHit=watchView.HitFairProp;
             watch.Explosion=watchView.BlastAt;
+            watch.PlaceHull=pose=>{watchView.PlaceBus(pose);Physics.SyncTransforms();};
             watch.FleshHit=watchView.BloodAt;
             watch.Players=party.playing?party.people.Count:1;
             watch.Rules=party.playing?NightWatch.MatchRules.Default:rules;
@@ -194,11 +195,13 @@ public partial class VillageWalk
             transform.position,watch.Recoiled(direction));
         reloadRequested|=reload;
         meleeRequested|=Control(Bind.Melee).wasPressedThisFrame;
+        TakeSeat();
+        watch.SettleRiders();
         int ticks=NightWatch.FrameTicks(ref accumulated,Time.deltaTime);
         if(!watch.Finished) runSeconds+=Mathf.Min(.15f,Time.deltaTime);
         while(ticks-->0)
         {
-            watch.Tick(TickTime,transform.position,direction,fireRequested,reloadRequested,meleeRequested,aim,held);
+            watch.Tick(TickTime,TickPosition,direction,fireRequested,reloadRequested,meleeRequested,aim,held);
             if(watch.RespawnPending)
             {
                 body.enabled=false;
@@ -209,6 +212,8 @@ public partial class VillageWalk
             }
             fireRequested=reloadRequested=meleeRequested=false;
         }
+        watch.ShowRiders((float)accumulated);
+        MoveWithBus();
         if(watch.Finished && !runRecorded)
         {
             runRecorded=true;
@@ -783,7 +788,7 @@ public partial class VillageWalk
             }
             else Debug.Log("Hound capture skipped: no clear lane");
         }
-        ok &= VerifySupplies();
+        ok &= VerifySupplies() & VerifyBus();
         Switch(Mode.Walk);
         ok &= mode==Mode.Walk && (transform.position-start).sqrMagnitude<.01f;
         Debug.Log($"Survival passed={ok}");

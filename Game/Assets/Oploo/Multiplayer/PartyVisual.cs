@@ -79,6 +79,8 @@ public sealed partial class WatchView
             mod.gameObject.SetActive(Attach(mod,model,worn,gun,(NightWatch.Mod)fitting));
         }
 
+        // Carried by the bus, so the legs stand still.
+        internal void RideAlong(Vector3 by)=>last+=by;
         internal void Draw(OplooParty.Member p,float speed)
         {
             frag.gameObject.SetActive(p.thrown);frag.position=p.fragPos;

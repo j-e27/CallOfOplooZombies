@@ -25,7 +25,30 @@ public sealed class HousePaths
         target=-1;
     }
     static bool Beyond(Vector3 p)=>p.z< -37.4f;
-    bool Available(int i)=>open[i] && (region[i] switch {1=>mill,2=>north,3=>shortcut,_=>true});
+    // The bus stands on ground that is open again once it drives off.
+    readonly System.Collections.Generic.List<int> parked=new();
+    readonly bool[] covered=new bool[Count];
+    internal static GameObject Vehicle;
+    internal void Park(Shuttle.Pose? pose)
+    {
+        if(pose==null && parked.Count==0) return;
+        foreach(int i in parked) covered[i]=false;
+        parked.Clear();
+        target=-1;
+        if(pose==null) return;
+        var centre=pose.Value.Position-Origin;
+        const int reach=9;
+        int cx=Mathf.RoundToInt(centre.x/Step),cz=Mathf.RoundToInt(centre.z/Step);
+        for(int z=cz-reach;z<=cz+reach;z++)
+        for(int x=cx-reach;x<=cx+reach;x++)
+        {
+            int i=z*Width+x;
+            if(!Shuttle.Overlaps(pose.Value.Local(Centre(i)),.31f)) continue;
+            covered[i]=true;
+            parked.Add(i);
+        }
+    }
+    bool Available(int i)=>open[i] && !covered[i] && (region[i] switch {1=>mill,2=>north,3=>shortcut,_=>true});
     public static bool InBounds(Vector3 p)
     {
         if(Mathf.Abs(p.z+12.6f)<.5f && p.x<=7.5f || Mathf.Abs(p.z+37.4f)<.5f && p.x<=4.5f)
@@ -37,6 +60,9 @@ public sealed class HousePaths
     public void Refresh()
     {
         target=-1;
+        // The bus is not part of the village.
+        bool bus=Vehicle && Vehicle.activeSelf;
+        if(bus) Vehicle.SetActive(false);
         Physics.SyncTransforms();
         for(int i=Width;i<Count-Width;i++)
         {
@@ -51,10 +77,12 @@ public sealed class HousePaths
                 bool side=j==(int)NightWatch.Site.GraveBox;
                 if(Mathf.Abs(delta.x)<(side?.65f:1.08f) && Mathf.Abs(delta.z)<(side?1.08f:.68f)) chest=true;
             }
+            foreach(var post in Shuttle.Posts) chest|=Mathf.Abs(p.x-post.x)<.42f && Mathf.Abs(p.z-post.z)<.42f;
             if(chest) continue;
             region[i]=(byte)(Beyond(p)?1:p.z< -12.6f?0:Mathf.Abs(p.x-54)<.46f && Mathf.Abs(p.z-48.5f)<1.65f?3:2);
             open[i]=!Physics.CheckCapsule(p+Vector3.up*.39f,p+Vector3.up*1.39f,.31f,1);
         }
+        if(bus) Vehicle.SetActive(true);
     }
 
     static Vector3 Centre(int cell)=>Origin+new Vector3(cell%Width*Step,0,cell/Width*Step);

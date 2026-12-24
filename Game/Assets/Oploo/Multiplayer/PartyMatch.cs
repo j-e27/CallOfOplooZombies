@@ -11,6 +11,7 @@ public partial class VillageWalk
         startingRound=party.round;
         preRound=startingRound>1;
         Switch(Mode.Survive);
+        settled=party.host;
         lastSpawn=watchSlot=0;nextPing=nextFrame=nextInput=0;
         frameAt=Time.realtimeSinceStartup;
         saveAt=0;squadButtons=framesReceived=0;
@@ -112,7 +113,9 @@ public partial class VillageWalk
         if(watch.Down) squadButtons&=1|2|16|32;
         if(party.host)
         {
-            local.position=transform.position;local.pitch=pitch;local.yaw=yaw;local.buttons=squadButtons;
+            TakeSeat();
+            watch.SettleRiders();
+            local.position=TickPosition;local.pitch=pitch;local.yaw=yaw;local.buttons=squadButtons;
             if(squadMenu && watch.Cooking) watch.EquipmentInput(false,false,false,transform.position,direction);
             if(!watch.Down && scripted<0)
             {
@@ -134,7 +137,7 @@ public partial class VillageWalk
                     if(now-m.inputAt>.4f) m.buttons=0;
                     watch.GuestStep(m,TickTime);
                 }
-                watch.Tick(TickTime,transform.position,direction,(squadButtons&1)!=0,(squadButtons&2)!=0,meleeRequested,aim,(squadButtons&16)!=0);
+                watch.Tick(TickTime,TickPosition,direction,(squadButtons&1)!=0,(squadButtons&2)!=0,meleeRequested,aim,(squadButtons&16)!=0);
                 watch.ReviveTick(TickTime);
                 watch.RecordTick(TickTime);
                 PlaceAfterRespawn(local);
@@ -161,28 +164,29 @@ public partial class VillageWalk
                     party.Send(m.id,frame,!watch.Finished);
                 }
             }
+            watch.ShowRiders((float)accumulated);
+            MoveWithBus();
         }
         else
         {
-            if(framesReceived>0 && (local.position-transform.position).sqrMagnitude>9 && now-frameAt<.15f)
-            {
-                body.enabled=false;
-                transform.position=local.position;
-                body.enabled=true;
-                fallSpeed=0;
-            }
+            if(framesReceived>0) FollowHost(local.position,now-frameAt<.15f);
+            TakeSeat();
             if(now-frameAt>15){party.Leave("Host stopped responding.");return;}
             if((squadButtons&4)!=0 && LocalAction()==4) EscapeGallery();
-            if(now>=nextInput || (squadButtons&OplooParty.Edges)!=0)
+            // Nothing to report before the first snapshot has said where the bus is.
+            if(framesReceived>0 && (now>=nextInput || (squadButtons&OplooParty.Edges)!=0))
             {
                 using var msg=OplooParty.Packet(4);
                 msg.WriteValueSafe(transform.position);msg.WriteValueSafe(yaw);msg.WriteValueSafe(pitch);msg.WriteValueSafe(squadButtons);msg.WriteValueSafe((ushort)local.respawns);
                 msg.WriteValueSafe(watch.ViewTime);
+                msg.WriteValueSafe(riding);
+                if(riding) msg.WriteValueSafe(seat);
                 party.Send(0,msg,(squadButtons&OplooParty.Edges)==0);
                 squadButtons&=~OplooParty.Edges;nextInput=now+1f/30;
             }
             watch.ShowEnemies(Time.unscaledTimeAsDouble,Time.unscaledDeltaTime);
             watch.AgeBodies(Time.deltaTime);
+            MoveWithBus();
         }
         foreach(var p in party.people)
         {
@@ -194,8 +198,8 @@ public partial class VillageWalk
             }
             if(p.model==null) continue;
             var t=p.model;
-            float motion=Mathf.Clamp01((t.position-p.position).magnitude*5);
-            t.position=Vector3.Lerp(t.position,p.position,1-Mathf.Exp(-18*Time.deltaTime));
+            float motion=Mathf.Clamp01((t.position-watch.bus.OnScreen(p.position)).magnitude*5);
+            MovePartner(p,t);
             t.rotation=Quaternion.Euler(0,p.yaw,0);
             p.rig.Draw(p,motion);
         }
