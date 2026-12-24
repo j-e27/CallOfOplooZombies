@@ -4,7 +4,7 @@ These scripts build the zombie bodies and their movement from freely licensed so
 
 | Script | Makes |
 | --- | --- |
-| `build_zombies.py [0-5]` | `Game/Assets/Oploo/Resources/Hollow/infected*.bytes` and their textures |
+| `build_zombies.py [0-5] [survivor]` | `Game/Assets/Oploo/Resources/Hollow/infected*.bytes`, `survivor.bytes` and their textures |
 | `build_motion.py` | `Game/Assets/Oploo/Resources/Hollow/motion.bytes` |
 
 They need Python 3.13 with `bpy`, `numpy` and `pillow` from PyPI, and the three source repositories below,

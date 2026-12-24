@@ -51,7 +51,7 @@ def op12():
     g.mark("OPLOO ARSENAL", -1, 20, 3, 3.6, part="slide")
     g.mark("CAL .45  No 191944", -1, 20, -3, 2.8, part="slide")
     g.mark("DORPSWACHT OPLOO", 1, 40, -15.5, 2.6)
-    g.anchor.update(grip=(0, -58, -50), gripangle=17.5, gripsize=(15.5, 25), muzzle=(0, 0, 131), eject=(11, 8, 54), hold="pistol")
+    g.anchor.update(back=(0, 0, -70), optic=(0, 13.2, -34), grip=(0, -58, -50), gripangle=17.5, gripsize=(15.5, 25), muzzle=(0, 0, 131), eject=(11, 8, 54), hold="pistol")
     return g
 
 
@@ -86,7 +86,7 @@ def k12():
     g.curved_mag(-34, -46, 84, 34, 17, -17, 0, "blued", ribs=False)
     g.mark("MOD. K12  9 mm", -1, 70, 0, 3.4, part="slide")
     g.mark("K 07 1212 N", 1, 72, -16, 2.6)
-    g.anchor.update(grip=(0, -62, -49), gripangle=17, gripsize=(17, 26), muzzle=(0, 0, 131), eject=(4, 12, 50), hold="pistol")
+    g.anchor.update(back=(0, 0, -94), optic=(0, 12.4, -34), grip=(0, -62, -49), gripangle=17, gripsize=(17, 26), muzzle=(0, 0, 131), eject=(4, 12, 50), hold="pistol")
     return g
 
 
@@ -129,7 +129,7 @@ def wolf():
     g.trigger(-30, -4, 24, 9, "steel", 9)
     g.mark("44 MAGNUM", 1, 92, 0, 4.4)
     g.mark("DE WOLF", -1, 92, 0, 4.4)
-    g.anchor.update(grip=(0, -64, -64), gripangle=24, gripsize=(14.5, 21), muzzle=(0, 0, 187), eject=(10, 0, 10), hold="pistol",
+    g.anchor.update(back=(0, 0, -76), optic=(0, 14, -20), grip=(0, -64, -64), gripangle=24, gripsize=(14.5, 21), muzzle=(0, 0, 187), eject=(10, 0, 10), hold="pistol",
                     magtop=(0, -11, 0), maghold=(0, -20, 10), magend=(0, -34, 10), magdir=(0, -1000, 0))
     return g
 
@@ -175,15 +175,15 @@ def spark():
     for s in (-1, 1):
         g.lathe([(-14, 5.4), (-13, 6.4), (13, 6.4), (14, 5.4)], axis="x", at=(s * 4, -25, -33), seg=20, finish="polymer")
         g.side([(-26, -24), (-30, -28), (-52, -30), (-52, -25)], 4, 1.6, 1.2, x=s * 17, finish="polymer")
-        g.sweep([(-150, 7), (-318, 7)], rounded(4, 14, 1.8, s * 13.5), "steel")
+        g.sweep([(-150, 7), (-318, 7)], rounded(4, 14, 1.8, s * 13.5), "steel", "stock")
     g.box(0, -2, -140, 31, 38, 26, 5)
-    stock = g.loft([(-352, -30, 17, 58, 3.4), (-348, -31, 19.5, 62, 3.4), (-330, -29, 19, 58, 3.4), (-316, -22, 16.5, 44, 3.2)], "polymer")
-    g.loft([(-358, -31, 17, 58, 3.4), (-352, -31, 18.5, 60, 3.4)], "rubber")
+    g.loft([(-352, -30, 17, 58, 3.4), (-348, -31, 19.5, 62, 3.4), (-330, -29, 19, 58, 3.4), (-316, -22, 16.5, 44, 3.2)], "polymer", "stock")
+    g.loft([(-358, -31, 17, 58, 3.4), (-352, -31, 18.5, 60, 3.4)], "rubber", "stock")
     g.rod([(-17, -6, -128), (-20, -9, -128), (-20, -9, -140), (-17, -6, -140)], 1.8, "steel")
     g.trigger(-32, 0, 22, 7, "steel", 6)
     g.mark("Kal. 9 mm x 19", -1, 60, -4, 5)
     g.mark("VONK  A3", -1, -64, -4, 5)
-    g.anchor.update(grip=(0, -74, -52), gripangle=19, gripsize=(15.5, 22.5), fore=(0, -30, 176), foresize=(24, 28), muzzle=(0, 0, 301), eject=(18, 1, 56), hold="long",
+    g.anchor.update(back=(0, 0, -154), optic=(0, 19.5, 14), comb=(0, 14, -230), grip=(0, -74, -52), gripangle=19, gripsize=(15.5, 22.5), fore=(0, -30, 176), foresize=(24, 28), muzzle=(0, 0, 301), eject=(18, 1, 56), hold="long",
                     handle=(-22, 27, 202))
     return g
 
@@ -218,13 +218,13 @@ def duin():
     g.grip([(-4, 14.5, 24, 3, 2), (16, 14, 20, 2.6, -1), (44, 14, 21, 2.5, 0), (74, 15, 23, 2.6, -2), (90, 15, 23, 3, -3), (93, 13, 21, 3, -3)], 20, -31, -42, "stipple")
     for s in (-1, 1):
         g.lathe([(-3, 9), (3, 9)], axis="x", at=(s * 16, -14, -112), finish="steel", seg=28)
-        g.sweep([(-112, -14), (-180, -18), (-330, -24)], rounded(3.4, 12, 1.4, s * 15.5), "blued")
-    butt = g.side([(-332, 10, 6), (-343, 4), (-346, -88), (-338, -98, 5), (-330, -88), (-334, 0)], 36, 4, 2.4, finish="blued")
+        g.sweep([(-112, -14), (-180, -18), (-330, -24)], rounded(3.4, 12, 1.4, s * 15.5), "blued", "stock")
+    g.side([(-332, 10, 6), (-343, 4), (-346, -88), (-338, -98, 5), (-330, -88), (-334, 0)], 36, 4, 2.4, finish="blued", part="stock")
     g.pin(-22, -4, 3, 32)
     g.pin(-22, -88, 3, 32)
     g.trigger(-34, 0, 22, 7, "steel", 7)
     g.mark("DUIN 40   4471", 1, -70, 6, 5)
-    g.anchor.update(grip=(0, -74, -58), gripangle=20, gripsize=(14.5, 21), fore=(0, -112, 74), foresize=(11, 17), foreangle=90, muzzle=(0, 0, 302), eject=(18, 6, 52), hold="mag",
+    g.anchor.update(back=(0, 0, -130), optic=(0, 18.5, 14), comb=(0, -12, -230), grip=(0, -74, -58), gripangle=20, gripsize=(14.5, 21), fore=(0, -112, 74), foresize=(11, 17), foreangle=90, muzzle=(0, 0, 302), eject=(18, 6, 52), hold="mag",
                     handle=(-32, 4, 60))
     return g
 
@@ -264,11 +264,11 @@ def msmc():
     fore = g.grip([(0, 14, 17, 3), (14, 13.4, 15, 2.4), (46, 14, 15.5, 2.3), (74, 15.5, 17, 2.5), (80, 14, 15, 2.6)], 0, -24, 156, "stipple")
     g.slots(fore, -46, -7, 6, lambda y: g.lathe([(-30, 1.2), (30, 1.2)], axis="x", at=(0, y, 172), seg=10))
     for s in (-1, 1):                                    # wire stock
-        g.rod([(s * 15, 6, -120), (s * 15, 6, -300), (s * 14, 2, -312), (s * 14, -78, -312), (0, -84, -312)], 3.6, "steel")
-    g.loft([(-318, -40, 17, 44, 3.4), (-310, -40, 18, 46, 3.4)], "rubber")
+        g.rod([(s * 15, 6, -120), (s * 15, 6, -300), (s * 14, 2, -312), (s * 14, -78, -312), (0, -84, -312)], 3.6, "steel", "stock")
+    g.loft([(-318, -40, 17, 44, 3.4), (-310, -40, 18, 46, 3.4)], "rubber", "stock")
     g.side([(-88, 12), (-100, 12), (-104, 4), (-88, 4)], 42, 2, 1.6, part="handle", finish="steel")
     g.trigger(-36, 0, 22, 7, "steel", 6)
     g.mark("MSMC  9x19", -1, 40, 0, 6, colour=(150, 150, 145))
-    g.anchor.update(grip=(0, -80, -58), gripangle=16, gripsize=(16.5, 24), fore=(0, -62, 156), foresize=(14, 15.5), foreangle=90, muzzle=(0, 0, 264), eject=(20, 3, 52), hold="mag",
+    g.anchor.update(back=(0, 0, -134), optic=(0, 28, -20), comb=(0, 9, -210), grip=(0, -80, -58), gripangle=16, gripsize=(16.5, 24), fore=(0, -62, 156), foresize=(14, 15.5), foreangle=90, muzzle=(0, 0, 264), eject=(20, 3, 52), hold="mag",
                     handle=(-22, 8, -96))
     return g

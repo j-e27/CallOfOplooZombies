@@ -41,7 +41,7 @@ internal sealed class Hollow
         }
         anim=new HollowAnim(body,joints);
     }
-    static readonly string[] Names={"Pelvis","Waist","Belly","Chest","Neck","Skull","Jaw",
+    internal static readonly string[] Names={"Pelvis","Waist","Belly","Chest","Neck","Skull","Jaw",
         "Collar L","Shoulder L","Elbow L","Wrist L","Hip L","Knee L","Ankle L","Toes L",
         "Collar R","Shoulder R","Elbow R","Wrist R","Hip R","Knee R","Ankle R","Toes R"};
 

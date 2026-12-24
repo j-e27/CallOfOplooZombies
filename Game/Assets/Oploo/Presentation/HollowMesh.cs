@@ -27,6 +27,10 @@ internal sealed class HollowMesh
         return all;
     }
 
+    // The body team mates see. It has no shining eyes: draw it with the first two materials only.
+    static HollowMesh survivor;
+    internal static HollowMesh Survivor=>survivor!=null && survivor.detail[0]?survivor:survivor=new HollowMesh("Hollow/survivor",null);
+
     HollowMesh(string path,Material glow)
     {
         using var file=new BinaryReader(new MemoryStream(Resources.Load<TextAsset>(path).bytes));

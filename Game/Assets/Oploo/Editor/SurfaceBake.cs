@@ -435,6 +435,15 @@ public static partial class OplooBuild
         Apply("grass_ground",.8f,.72f,.42f,"Grass/b2d994");
         Apply("grass_ground",.8f,.72f,.14f,"Leaf/97e97b");
         Apply("grass_ground",1.3f,.23f,.10f,"Hedge/8aa772");
+        // Both wear the leaves of tools/make_leaves.py (their albedo is Foliage.png).
+        var leaves=AssetDatabase.LoadAssetAtPath<Texture2D>(Folder+"Foliage_nor.png");
+        foreach(var (name,relief) in new[]{("Leaf",1f),("Hedge",.9f)})
+        {
+            var core=SurfaceMaterial(name);
+            core.SetTexture("_BumpMap",leaves);
+            core.SetFloat("_BumpScale",relief);
+            EditorUtility.SetDirty(core);
+        }
 
         // T1.2 new CC0 sets (tools/fetch_surfaces.py).
         // Render/Plaster: calm albedo so the peeled patches read as worn plaster, not camouflage.

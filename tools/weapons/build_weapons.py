@@ -27,7 +27,7 @@ from shapes import FINISH  # noqa: E402
 from unity_meta import write_meta  # noqa: E402
 
 OUT = os.path.join(ROOT, "Game/Assets/Oploo/Resources/Arms")
-KEYS = ["op12", "spark", "cinder", "vespers", "eclipse", "k12", "wolf", "duin", "brak", "peel", "donder", "reiger", "msmc"]
+KEYS = ["op12", "spark", "cinder", "vespers", "eclipse", "k12", "wolf", "duin", "brak", "peel", "donder", "reiger", "msmc", "kit", "crate", "pack"]
 SIZE = 2048
 
 # finish: albedo (sRGB 0-255), metal, smoothness, colour under the wear, how easily it wears, grain depth
@@ -47,9 +47,10 @@ LOOK = {
     "anodised": ((43, 43, 46), .7, .42, (150, 150, 150), .75, .5),
     "tan": ((126, 106, 78), .0, .34, (92, 90, 86), .7, .6),
     "tanstipple": ((116, 97, 71), .0, .30, (150, 130, 100), .5, .9),
-    "leather": ((62, 50, 40), .0, .40, (112, 92, 72), .55, .5),
+    "leather": ((78, 63, 50), .0, .31, (112, 92, 72), .55, .5),
     "cloth": ((58, 61, 50), .0, .14, (92, 94, 80), .5, .2),
     "strap": ((30, 30, 31), .0, .24, (58, 58, 58), .4, .4),
+    "oldwood": ((112, 91, 68), .0, .24, (150, 134, 112), .75, .8),
     "glass": ((20, 30, 40), .0, .95, (20, 30, 40), 0, 0),
 }
 
@@ -233,7 +234,9 @@ def build(key):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     import guns_a
     import guns_b
-    gun = getattr(guns_a if hasattr(guns_a, key) else guns_b, key)()
+    import kit
+    import props
+    gun = next(getattr(m, key) for m in (guns_a, guns_b, kit, props) if hasattr(m, key))()
     for ob in gun.solids:
         soften(ob)
         ob.data.materials.clear()
@@ -300,14 +303,14 @@ def textures(key, gun, names, pos, nor, uv, tris, finish, piece, ao):
     colour = table[kind]
     height = np.zeros(len(p), np.float32)
     named = {f: kind == i for i, f in enumerate(FINISH)}
-    seed = (KEYS + ["glove"]).index(key) * 17
+    seed = (KEYS[:13] + ["glove", "kit", "crate", "pack"]).index(key) * 17
 
     fine, mid, broad = noise(p, .55, seed), fbm(p, 4, seed + 5), fbm(p, 38, seed + 9)
     height += (fine - .5) * grain * .035
     colour *= (1 + (broad - .5) * .30 + (mid - .5) * .12)[:, None]
     gloss = gloss + (mid - .5) * .16 + (broad - .5) * .10
 
-    wood = named["walnut"] | named["checkered"] | named["laminate"]
+    wood = named["walnut"] | named["checkered"] | named["laminate"] | named["oldwood"]
     if wood.any():
         q = p[wood]
         bend = q + np.c_[np.zeros(len(q)), (fbm(q, (30, 30, 130), seed + 21) - .5) * 26, np.zeros(len(q))]
@@ -320,6 +323,15 @@ def textures(key, gun, names, pos, nor, uv, tris, finish, piece, ao):
         colour[wood] *= tone[:, None]
         colour[wood] *= np.array([1, .97, .92]) ** ((ring - .5)[:, None] * 2)
         height[wood] -= pore * .035
+    aged = named["oldwood"]
+    if aged.any():
+        # Grey where rain got at it, with long checks opened along the grain.
+        q = p[aged]
+        grey = smooth(.42, .68, fbm(q, (50, 26, 90), seed + 43))[:, None]
+        colour[aged] = colour[aged] * (1 - .55 * grey) + colour[aged].mean(1, keepdims=True) * np.array([1.02, 1, .95]) * .55 * grey
+        check = smooth(.80, .90, noise(q, (2.4, 2.4, 60), seed + 45)) * smooth(.45, .6, fbm(q, (30, 30, 60), seed + 46))
+        height[aged] -= check * .6
+        colour[aged] *= (1 - .6 * check)[:, None]
     check = named["checkered"]
     if check.any():
         q = p[check]
@@ -426,7 +438,8 @@ def write(key, gun, names, pos, nor, uv, tris, finish, piece):
     out = [b"OPW1", struct.pack("<i", len(names))]
     for i, name in enumerate(names):
         corners = tris[piece == i].reshape(-1)
-        rows = np.c_[pos[corners] / 1000, nor[corners], uv[corners]].astype("<f4")
+        shift = getattr(gun, "offset", {}).get(name, (0, 0, 0))
+        rows = np.c_[(pos[corners] - shift) / 1000, nor[corners], uv[corners]].astype("<f4")
         _, first, inverse = np.unique(np.round(np.c_[rows[:, :3] * 1e5, rows[:, 3:6] * 500, rows[:, 6:] * 16384]).astype(np.int64),
                                       axis=0, return_index=True, return_inverse=True)
         # Unity's front faces run clockwise in its left handed space.

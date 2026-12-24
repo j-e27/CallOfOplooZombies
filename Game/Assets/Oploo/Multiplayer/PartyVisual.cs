@@ -2,163 +2,248 @@ using UnityEngine;
 
 public sealed partial class WatchView
 {
-    // Give fabric a small ambient floor so unlit interiors still show the silhouette.
-    Material uniform,armour,visor,canvas,leather;
-    Material Fabric(Color colour,float ambient)
-    {
-        var cloth=new Material(Resources.Load<Shader>("OplooFabric"));
-        cloth.SetColor("_Tint",colour);
-        cloth.SetFloat("_Glow",ambient);
-        cloth.SetTexture("_Grain",Texture2D.grayTexture);
-        return cloth;
-    }
+    // A team mate: the same kind of body as the infected, moved by the same motion capture from the
+    // waist down. The arms reach for the weapon, so both hands stay on it through every reload.
     internal sealed class PartnerRig
     {
+        const int Side=HollowMesh.Side;
         readonly WatchView v;
-        readonly Transform body,chest,head,weapon,frag,lure;
-        readonly Transform[] hips=new Transform[2],knees=new Transform[2],arms=new Transform[2],sleeves=new Transform[2];
-        readonly MaterialPropertyBlock dye=new();
-        Transform skin,mod,mag;
+        readonly Transform root,body,weapon,frag,lure;
+        readonly Transform[] j=new Transform[HollowMesh.Count];
+        readonly HollowMesh look;
+        readonly HollowAnim anim;
+        readonly HollowPose still=new();
+        readonly Renderer[] gear;
+        Transform model,mod;
+        GunAction action;
         int gun=-1,fitting=-1,shots;
-        float phase,stride,kick,crouch,crawl,sprint,raise,tilt,load,stab;
+        float phase,kick,crouch,crawl,sprint,raise,tilt,stab,moving,course;
         bool packed;
+        Vector3 last,velocity;
 
-        Transform Cloth(Transform parent,string name,Vector3 centre,Vector3 size,bool colour=true)
-        {
-            var t=Group(parent,name,centre);
-            t.localScale=size;
-            t.gameObject.AddComponent<MeshFilter>().sharedMesh=v.Garment(name);
-            t.gameObject.AddComponent<MeshRenderer>().sharedMaterial=name=="Boot" || name=="Glove"?v.armour:v.uniform;
-            if(colour) t.GetComponent<Renderer>().SetPropertyBlock(dye);
-            return t;
-        }
         internal Vector3 Muzzle=>weapon.TransformPoint(v.muzzles[Mathf.Max(0,gun)]);
         internal PartnerRig(WatchView view,Transform root,Color colour)
         {
             v=view;
-            v.uniform??=view.Fabric(new Color(.32f,.34f,.31f),.22f);
-            v.armour??=view.Fabric(new Color(.21f,.24f,.27f),.25f);
-            v.visor??=view.Fabric(new Color(.85f,.55f,.21f),.19f);
-            v.canvas??=view.Fabric(new Color(.54f,.49f,.34f),.21f);
-            v.leather??=view.Fabric(new Color(.29f,.16f,.09f),.2f);
-            dye.SetColor("_Tint",Color.Lerp(colour,new Color(.22f,.24f,.27f),.28f));
-            dye.SetColor("_BaseColor",colour);dye.SetColor("_Color",colour);
+            this.root=root;
+            last=root.position;
+            look=HollowMesh.Survivor;
             body=Group(root,"Survivor",Vector3.zero);
-            chest=Group(body,"Spine",Vector3.zero);
-            Cloth(chest,"Jacket",new(0,.27f,0),new(.47f,.67f,.33f));
-            Shape(chest,"Field coat",new(0,.32f,.035f),new(.405f,.39f,.30f),v.canvas);
-            Shape(chest,"Duty belt",new(0,.105f,0),new(.43f,.064f,.365f),v.leather);
-            Shape(chest,"Belt clasp",new(0,.105f,.186f),new(.085f,.049f,.016f),v.visor);
-            Shape(chest,"Shoulder sling",new(0,.328f,.204f),new(.046f,.54f,.016f),v.leather).localRotation=Quaternion.Euler(0,0,-38);
-            Shape(chest,"Scarf",new(0,.554f,.035f),new(.30f,.13f,.29f),v.uniform,PrimitiveType.Sphere);
-            Shape(chest,"Pack",new(0,.33f,-.2f),new(.36f,.42f,.18f),v.canvas);
-            Shape(chest,"Bedroll",new(0,.52f,-.222f),new(.135f,.211f,.135f),v.uniform,PrimitiveType.Cylinder).localRotation=Quaternion.Euler(0,0,90);
-            Shape(chest,"Map case",new(0,.258f,-.30f),new(.235f,.155f,.058f),v.leather);
-            Shape(chest,"Call sign",new(0,.42f,-.296f),new(.25f,.065f,.02f),v.visor).GetComponent<Renderer>().SetPropertyBlock(dye);
-            head=Group(chest,"Head",new(0,.68f,.03f));
-            Cloth(head,"Mask",Vector3.zero,new(.235f,.31f,.245f),false);
-            Cloth(head,"Helmet",new(0,.09f,-.014f),new(.29f,.19f,.32f));
-            Shape(head,"Goggle bridge",new(0,.008f,.124f),new(.085f,.016f,.018f),v.leather);
-            Shape(head,"Respirator",new(0,-.065f,.121f),new(.114f,.101f,.081f),v.armour,PrimitiveType.Sphere);
-            Shape(head,"Filter",new(0,-.065f,.16f),new(.065f,.02f,.065f),v.uniform,PrimitiveType.Cylinder).localRotation=Quaternion.Euler(90,0,0);
-            for(int i=0;i<2;i++)
+            for(int i=0;i<j.Length;i++)
+                j[i]=Group(look.parent[i]<0?body:j[look.parent[i]],Hollow.Names[i],look.local[i]);
+            anim=new HollowAnim(body,j){look=look};
+            var skin=new GameObject("Coat and skin").AddComponent<SkinnedMeshRenderer>();
+            skin.transform.SetParent(body,false);
+            skin.sharedMesh=look.detail[0];
+            skin.sharedMaterials=new[]{look.materials[0],look.materials[1]};
+            skin.bones=j;
+            skin.rootBone=body;
+            skin.quality=SkinQuality.Bone4;
+            skin.localBounds=new Bounds(Vector3.up*.9f,new Vector3(2.4f,2.4f,2.8f));
+            // The bedroll and the armband carry the colour of the player.
+            var pack=GunMesh.Get("pack");
+            var dye=new MaterialPropertyBlock();
+            dye.SetColor("_BaseColor",colour);
+            gear=new Renderer[3];
+            for(int i=0;i<3;i++)
             {
-                float side=i==0?-1:1;
-                Shape(head,"Goggle rim",new(side*.052f,.007f,.112f),new(.104f,.084f,.056f),v.leather,PrimitiveType.Sphere);
-                Shape(head,"Amber lens",new(side*.052f,.007f,.127f),new(.084f,.059f,.04f),v.visor,PrimitiveType.Sphere);
-                Shape(chest,"Collar",new(side*.084f,.48f,.19f),new(.07f,.145f,.033f),v.uniform).localRotation=Quaternion.Euler(0,0,-side*32);
-                Shape(chest,"Pouch flap",new(side*.091f,.246f,.237f),new(.145f,.059f,.018f),v.leather);
-                Shape(chest,"Snap",new(side*.091f,.233f,.248f),new(.018f,.018f,.008f),v.visor,PrimitiveType.Sphere);
-                Shape(chest,"Pouch",new(side*.091f,.21f,.193f),new(.14f,.16f,.08f),v.armour);
-                Shape(chest,"Webbing",new(side*.155f,.395f,.19f),new(.048f,.31f,.022f),v.uniform);
-                Shape(chest,"Buckle",new(side*.155f,.394f,.208f),new(.057f,.044f,.017f),v.visor);
-                Shape(chest,"Radio strap",new(side*.14f,.33f,-.298f),new(.036f,.38f,.016f),v.uniform);
-                hips[i]=Group(body,"Hip",new(side*.12f,0,0));
-                Cloth(hips[i],"Thigh",new(0,-.2f,0),new(.213f,.56f,.246f),false);
-                knees[i]=Group(hips[i],"Knee",new(0,-.41f,0));
-                Cloth(knees[i],"Shin",new(0,-.17f,0),new(.16f,.48f,.19f),false);
-                Shape(knees[i],"Knee guard",new(0,-.045f,.091f),new(.137f,.15f,.052f),v.armour);
-                Cloth(knees[i],"Boot",new(0,-.391f,.046f),new(.176f,.15f,.292f),false);
-                Shape(hips[i],"Cargo pocket",new(side*.091f,-.205f,-.008f),new(.046f,.162f,.146f),v.uniform);
-                Shape(hips[i],"Pocket flap",new(side*.111f,-.151f,-.008f),new(.019f,.05f,.155f),v.armour);
-                arms[i]=Cloth(chest,"Sleeve",Vector3.zero,new(.175f,.4f,.165f));
-                sleeves[i]=Cloth(chest,"Glove",Vector3.zero,new(.132f,.4f,.135f),false);
+                gear[i]=pack.Part(j[i==2?HollowMesh.Upper:HollowMesh.Chest],i==0?"Pack":i==1?"Band":"Armband").GetComponent<Renderer>();
+                gear[i].shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.On;
+                if(i>0) gear[i].SetPropertyBlock(dye);
             }
-            weapon=Group(chest,"Weapon",Vector3.zero);
-            weapon.localScale=Vector3.one*.72f;
+            weapon=Group(root,"Weapon",Vector3.zero);
+            weapon.localScale=Vector3.one/GunScale;
             frag=Object.Instantiate(v.grenade,root,false);
             lure=Object.Instantiate(v.beacon,root,false);
         }
         void Equip(OplooParty.Member p)
         {
-            if(skin) Object.Destroy(skin.gameObject);
+            if(model) Object.Destroy(model.gameObject);
             if(mod) Object.Destroy(mod.gameObject);
             gun=p.gun;fitting=p.mod;packed=p.packed;
-            skin=Object.Instantiate(v.skins[gun],weapon,false).transform;
-            skin.gameObject.SetActive(true);
-            mag=null;
-            foreach(var part in skin.GetComponentsInChildren<Transform>(true))
-                if(part.name=="Detachable feed") mag=part;
-            if(packed)
+            var worn=v.guns[gun];
+            model=worn.Build(weapon,"Model");
+            model.localPosition=GunOffset;
+            model.localScale=Vector3.one*GunScale;
+            action=new GunAction(NightWatch.Catalogue[gun].Key,worn.anchors);
+            foreach(var part in model.GetComponentsInChildren<Renderer>(true))
             {
+                part.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.On;
+                if(!packed) continue;
                 var glow=new MaterialPropertyBlock();
                 glow.SetColor("_BaseColor",new Color(.4f,.85f,1));
-                foreach(var renderer in skin.GetComponentsInChildren<Renderer>()) renderer.SetPropertyBlock(glow);
+                part.SetPropertyBlock(glow);
             }
             if(fitting==0) return;
             mod=Object.Instantiate(v.fittings[fitting],weapon,false);
-            mod.gameObject.SetActive(true);
-            mod.localPosition=v.AttachmentPosition(gun,(NightWatch.Mod)fitting);
+            mod.gameObject.SetActive(Attach(mod,model,worn,gun,(NightWatch.Mod)fitting));
         }
-        static void Segment(Transform t,Vector3 start,Vector3 end)
-        {
-            t.localPosition=(start+end)*.5f;
-            t.localRotation=Quaternion.FromToRotation(Vector3.up,end-start);
-            var size=t.localScale;size.y=(end-start).magnitude+.105f;t.localScale=size;
-        }
+
         internal void Draw(OplooParty.Member p,float speed)
         {
             frag.gameObject.SetActive(p.thrown);frag.position=p.fragPos;
             lure.gameObject.SetActive(p.decoy);lure.position=p.lurePos;
             body.gameObject.SetActive(!p.outOfPlay);
-            if(p.outOfPlay) return;
+            weapon.gameObject.SetActive(!p.outOfPlay);
+            if(p.outOfPlay){last=root.position;return;}
             if(gun!=p.gun || fitting!=p.mod || packed!=p.packed) Equip(p);
-            bool run=(p.pose&16384)!=0,low=(p.pose&128)!=0,prone=p.down || (p.pose&8192)!=0;
-            stride=Mathf.MoveTowards(stride,speed,Time.deltaTime*6);
-            float dt=Time.deltaTime;
-            float Blend(float value,float target)=>Mathf.Lerp(value,target,1-Mathf.Exp(-16*dt));
-            crouch=Blend(crouch,low?1:0);crawl=Blend(crawl,prone?1:0);
-            sprint=Blend(sprint,run?1:0);raise=Blend(raise,(p.pose&32)!=0?1:0);
-            tilt=Blend(tilt,p.pitch);
-            phase+=dt*(9+4*sprint-3*crawl);
-            float swing=Mathf.Sin(phase)*stride,bend=Mathf.Lerp(5+13*crouch+9*sprint,73,crawl);
-            float breath=.007f*Mathf.Sin(Time.time*2.6f+p.slot)*(1-stride);
-            body.localPosition=Vector3.up*((Mathf.Lerp(.875f-.315f*crouch,.24f,crawl)+breath)-.035f*Mathf.Abs(swing));
-            chest.localRotation=Quaternion.Euler(bend,swing*6,swing*3);
-            head.localRotation=Quaternion.Euler(tilt*.6f-bend,0,0);
-            load=Blend(load,Mathf.Sin(Mathf.PI*p.reload));stab=Blend(stab,Mathf.Sin(Mathf.PI*p.melee/.52f));
-            kick=Mathf.Max(0,kick-Time.deltaTime*9);
+            float dt=Mathf.Min(Time.deltaTime,.066f);
+            float Blend(float value,float target,float rate=14)=>Mathf.Lerp(value,target,1-Mathf.Exp(-rate*dt));
+            bool prone=p.down || (p.pose&8192)!=0;
+            crouch=Blend(crouch,(p.pose&128)!=0?1:0,10);
+            crawl=Blend(crawl,prone?1:0,8);
+            sprint=Blend(sprint,(p.pose&16384)!=0?1:0,9);
+            raise=Blend(raise,(p.pose&32)!=0?1:0);
+            tilt=Blend(tilt,p.pitch,18);
+            stab=Blend(stab,Mathf.Sin(Mathf.PI*Mathf.Clamp01(p.melee/.52f)),24);
+            kick=Mathf.Max(0,kick-dt*9);
             bool fired=shots!=p.shots;
             if(fired){shots=p.shots;kick=1;}
-            weapon.localPosition=new(.113f,.43f+.18f*raise,.34f-.11f*load+.21f*stab-kick*.052f);
-            weapon.localRotation=Quaternion.Euler(tilt-bend-24*load-9*kick+35*sprint,-12*load,-44*load);
-            if(mag) mag.localPosition=Vector3.down*(load*.17f);
-            if(fitting==(int)NightWatch.Mod.Drum) mod.localPosition=v.AttachmentPosition(gun,NightWatch.Mod.Drum)-Vector3.up*(load*.17f);
-            for(int i=0;i<2;i++)
+
+            // How fast, and which way, seen from where the player is looking.
+            if(dt>0)
             {
-                float side=i==0?-1:1,step=side*swing;
-                hips[i].localRotation=Quaternion.Euler(Mathf.Lerp(-53*crouch,80,crawl)+step*(29+14*sprint),0,side*(4+9*crawl));
-                knees[i].localRotation=Quaternion.Euler((5+93*crouch*(1-crawl))+Mathf.Max(0,step)*24,0,0);
-                var elbow=new Vector3(side*.29f,.22f+.055f*step,.135f);
-                Segment(arms[i],new(side*.214f,.48f,0),elbow);
-                var hand=weapon.localPosition+weapon.localRotation*(i==0?new Vector3(-.052f,-.05f-.19f*load,gun==0?.08f:.22f):new Vector3(.012f,-.056f,.05f));
-                if(i==0) hand=Vector3.Lerp(hand,new Vector3(-.25f,.76f+.17f*step,.22f),crawl*stride);
-                Segment(sleeves[i],elbow,hand);
+                var step=(root.position-last)/dt;
+                step.y=0;
+                if(step.sqrMagnitude<150) velocity=Vector3.Lerp(velocity,step,1-Mathf.Exp(-12*dt));
             }
+            last=root.position;
+            var local=Quaternion.Inverse(root.rotation)*velocity;
+            float pace=local.magnitude;
+            moving=Blend(moving,Mathf.InverseLerp(.15f,1.1f,pace),12);
+            float heading=pace>.2f?Mathf.Atan2(local.x,local.z)*Mathf.Rad2Deg:0;
+            // Walking backwards plays the stride in reverse.
+            bool reverse=Mathf.Abs(heading)>100;
+            if(reverse) heading-=180*Mathf.Sign(heading);
+            course=Blend(course,Mathf.Clamp(heading,-70,70),9);
+
+            Legs(dt,pace,reverse);
+            Torso();
+            Hold(p,dt,fired);
             if(!fired) return;
-            var muzzle=weapon.TransformPoint(v.muzzles[gun]);
+            var muzzle=Muzzle;
             v.fx?.Muzzle(muzzle,weapon.forward,1,false);
             v.PartnerShot(gun,muzzle,p.packed);
+        }
+
+        void Legs(float dt,float pace,bool reverse)
+        {
+            var clip=HollowMotion.Of(sprint>.5f?HollowMotion.Kind.Sprint:HollowMotion.Kind.Jog)[0];
+            float stretch=Mathf.Clamp(pace/(clip.length*look.leg)*.62f,.42f,1.25f);
+            phase+=(reverse?-1:1)*dt*pace/(clip.length*look.leg*stretch);
+            var pose=anim.pose;
+            clip.Sample(phase,false,pose);
+            for(int i=0;i<2;i++){pose.foot[i].z*=stretch;pose.foot[i].y*=Mathf.Lerp(.45f,1,stretch);}
+            // Standing: weight on both feet, the left one leading.
+            float breath=.004f*Mathf.Sin(Time.time*1.9f+shots);
+            still.hips=new(0,.955f+breath,0);
+            for(int i=0;i<2;i++)
+            {
+                float s=i*2-1;
+                still.foot[i]=new(s*.17f,0,-s*.15f);
+                still.turn[HollowMesh.Foot+i*Side]=Quaternion.Euler(0,s*16,0);
+            }
+            pose.Toward(still,1-moving);
+            pose.hips.y-=.34f*crouch;
+            pose.hips.z-=.10f*crouch;
+
+            body.localRotation=Quaternion.Euler(0,Mathf.Lerp(18,course,moving)*(1-crawl),0);
+            for(int i=0;i<j.Length;i++) j[i].localRotation=Quaternion.identity;
+            j[HollowMesh.Pelvis].localRotation=Quaternion.Slerp(Quaternion.Euler(9*crouch,0,0),Quaternion.Euler(84,0,0),crawl);
+            pose.hips=Vector3.Lerp(pose.hips,new(0,.085f,-.55f),crawl);
+            for(int i=0;i<2;i++)
+            {
+                int o=i*Side;
+                float s=i*2-1,swing=Mathf.Sin(phase*6.2831853f+i*Mathf.PI)*moving;
+                for(int k=HollowMesh.Thigh;k<=HollowMesh.Ball;k++) j[k+o].localRotation=pose.turn[k+o];
+                void Lie(int joint,Quaternion turn)=>j[joint+o].localRotation=Quaternion.Slerp(j[joint+o].localRotation,turn,crawl);
+                Lie(HollowMesh.Thigh,Quaternion.Euler(6-14*Mathf.Max(0,swing),0,s*(10+12*Mathf.Max(0,swing))));
+                Lie(HollowMesh.Calf,Quaternion.Euler(6+26*Mathf.Max(0,swing),0,0));
+                Lie(HollowMesh.Foot,Quaternion.Euler(60,s*16,0));
+            }
+            anim.PlaceHips(Vector3.zero);
+            for(int i=0;i<2;i++)
+            {
+                var target=pose.foot[i]*look.leg;
+                target.y+=look.ankle;
+                anim.Leg(i,target,1-crawl);
+            }
+        }
+
+        // The chest is bladed behind the weapon and leans with the aim. The skull keeps looking along it.
+        void Torso()
+        {
+            var facing=root.rotation;
+            float bow=Mathf.Lerp(7+4*moving+13*crouch+12*sprint,62,crawl)+tilt*.28f*(1-crawl);
+            var chest=facing*Quaternion.Euler(bow,Mathf.Lerp(28,8,Mathf.Max(crawl,sprint)),0);
+            for(int k=HollowMesh.Waist;k<=HollowMesh.Chest;k++)
+                j[k].rotation=Quaternion.Slerp(j[HollowMesh.Pelvis].rotation,chest,k/3f);
+            var eyes=facing*Quaternion.Euler(tilt*.85f,2,-9*raise);
+            j[HollowMesh.Neck].rotation=Quaternion.Slerp(j[HollowMesh.Chest].rotation,eyes,.5f);
+            j[HollowMesh.Head].rotation=eyes;
+        }
+
+        void Hold(OplooParty.Member p,float dt,bool fired)
+        {
+            action.Evaluate(p.reload>0?1-Mathf.Clamp01(p.reload):-1,false,fired,p.shots,dt);
+            foreach(var move in action.parts)
+            {
+                var part=model.Find(move.Key);
+                if(!part) continue;
+                part.SetLocalPositionAndRotation(move.Value.at,move.Value.turn);
+                if(part.gameObject.activeSelf==move.Value.hidden) part.gameObject.SetActive(!move.Value.hidden);
+            }
+            // From the base of the neck to the trigger, metres.
+            var low=action.pistol?new Vector3(.05f,-.13f,.36f):new Vector3(.095f,-.15f,.27f);
+            var high=action.pistol?new Vector3(.02f,.085f,.44f):new Vector3(.055f,.085f,.28f);
+            var at=Vector3.Lerp(low,high,Mathf.Max(raise,crawl*.8f));
+            at=Vector3.Lerp(at,action.pistol?new Vector3(.12f,-.26f,.26f):new Vector3(.10f,-.23f,.24f),sprint);
+            var aim=root.rotation*Quaternion.Euler(tilt,0,0);
+            var turn=aim*Quaternion.Slerp(Quaternion.identity,Quaternion.Euler(18,-48,6),sprint)
+                *Quaternion.Euler(-5*kick,0,0)*Quaternion.Euler(action.tilt);
+            at+=new Vector3(0,.01f*kick,.20f*stab-.035f*kick)+action.shift;
+            var trigger=j[HollowMesh.Neck].position+aim*at;
+            weapon.SetPositionAndRotation(trigger-turn*GunOffset/GunScale,turn);
+            Arm(0,action.left,trigger,turn);
+            Arm(1,action.right,trigger,turn);
+        }
+
+        // Shoulder, elbow and wrist for a hand that is already in place on the weapon.
+        void Arm(int i,HandPose grip,Vector3 trigger,Quaternion turn)
+        {
+            int o=i*Side;
+            float s=i*2-1;
+            Transform upper=j[HollowMesh.Upper+o],fore=j[HollowMesh.Fore+o],hand=j[HollowMesh.Hand+o];
+            Vector3 a=upper.position,goal=trigger+turn*grip.at;
+            float first=look.local[HollowMesh.Fore+o].magnitude,second=look.local[HollowMesh.Hand+o].magnitude;
+            // The shoulder follows an arm that is nearly straight.
+            var toward=goal-a;
+            float want=toward.magnitude;
+            float slack=want-(first+second)*.97f;
+            if(slack>0)
+            {
+                var collar=j[HollowMesh.Collar+o];
+                var from=a-collar.position;
+                collar.rotation=Quaternion.Slerp(Quaternion.identity,Quaternion.FromToRotation(from,toward),Mathf.Min(.45f,slack*5))*collar.rotation;
+                a=upper.position;
+                toward=goal-a;
+                want=toward.magnitude;
+            }
+            float reach=Mathf.Clamp(want,.12f,(first+second)*.998f);
+            var line=toward/Mathf.Max(want,1e-4f);
+            // Elbows hang down and a little out.
+            var pole=root.rotation*new Vector3(s*Mathf.Lerp(.55f,1.1f,crawl),-1,-.15f);
+            pole=(pole-line*Vector3.Dot(pole,line)).normalized;
+            float along=(first*first-second*second+reach*reach)/(2*reach);
+            var elbow=a+line*along+pole*Mathf.Sqrt(Mathf.Max(0,first*first-along*along));
+            var wrist=a+line*reach;
+            Quaternion Limb(Vector3 bone,Vector3 front)=>Quaternion.LookRotation(front-bone*Vector3.Dot(front,bone),-bone);
+            upper.rotation=Limb((elbow-a).normalized,-pole);
+            // A hand in this rig points down with its back outwards. On the weapon +Z runs along the hand and +Y out of its back.
+            var held=turn*grip.turn*Quaternion.Inverse(Quaternion.LookRotation(Vector3.down,Vector3.right*s));
+            var bone=(wrist-elbow).normalized;
+            fore.rotation=Limb(bone,(held*Vector3.forward).normalized*.7f-pole*.6f);
+            hand.rotation=held;
         }
     }
 }

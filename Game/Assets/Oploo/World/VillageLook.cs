@@ -79,7 +79,7 @@ public sealed partial class WatchView
         BuildEntrance(detail.transform);
         BuildInterior(detail.transform);
         HouseVerge.Build(lookRoot,detail.transform);
-        DressStreets();
+        DressStreets(detail.transform);
         BuildStreamLook(detail.transform);
         BuildSandbagLook();
         DrawVillageLook(Time.time);
@@ -287,7 +287,7 @@ public sealed partial class WatchView
 
     // Dress existing collision boundaries. Each batch follows its own fence or
     // vehicle when the northern half of the village shifts for survival.
-    void DressStreets()
+    void DressStreets(Transform detail)
     {
         var cube=GameObject.CreatePrimitive(PrimitiveType.Cube);
         cube.SetActive(false);
@@ -309,8 +309,9 @@ public sealed partial class WatchView
         }
         var rust=Tint(boots,new Color(.42f,.245f,.136f));
         var timber=Tint(boots,new Color(.49f,.41f,.275f));
-        var leaf=Tint(boots,new Color(.24f,.32f,.14f),.09f);
-        var sage=Tint(boots,new Color(.39f,.42f,.20f),.08f);
+        var hedge=detail.Find("OplooFoliageHedge").GetComponent<MeshRenderer>().sharedMaterial;
+        var grass=detail.Find("OplooFoliageGrass").GetComponent<MeshRenderer>().sharedMaterial;
+        var ivy=new HouseVerge.Batch();
         var enamel=Tint(boots,new Color(.15f,.23f,.25f));
         foreach(var fence in Object.FindObjectsByType<BoxCollider>())
         {
@@ -365,14 +366,20 @@ public sealed partial class WatchView
                         float x=side*(roof-d>1.08f?.953f:1.006f);
                         float offset=.064f*Mathf.Sin(10*d+vine);
                         float spread=.056f*Mathf.Cos(39*d);
-                        Block(new(x,roof-d,z+offset),new(.024f,.113f,.021f),0,0,-29*Mathf.Cos(10*d+vine));
-                        Block(new(x+side*.021f,roof-d,z+offset+spread),new(.016f,.105f,.088f),
-                            side*19,vine*13,spread>0?42:-42);
+                        Block(new(x,roof-d,z+offset),new(.012f,.113f,.012f),0,0,-29*Mathf.Cos(10*d+vine));
+                        // Leaves hang from the stem and turn to the light.
+                        var face=new Vector3(side,.35f+spread*4,.5f*Mathf.Sin(23*d+vine)).normalized;
+                        var across=Quaternion.AngleAxis(140*Mathf.Sin(31*d+vine*2),face)*Vector3.Cross(Vector3.up,face).normalized;
+                        float size=.105f+.05f*Mathf.Sin(17*d+vine);
+                        ivy.Card(new(x+side*.045f,roof-d,z+offset+spread),across*size,Vector3.Cross(face,across)*size,face);
                     }
-                    for(int j=0;j<5;j++)
-                        Block(new(side*(.91f-j*.109f),roof+.012f,z+.07f*Mathf.Sin(j)),new(.163f,.037f,.144f),12,j*42);
+                    for(int j=0;j<7;j++)
+                        ivy.Card(new(side*(.93f-j*.10f),roof+.035f,z+.09f*Mathf.Sin(j*2+vine)),
+                            Quaternion.Euler(9*side,j*67+vine*31,8)*Vector3.right*.15f,Quaternion.Euler(9*side,j*67+vine*31,8)*Vector3.forward*.15f,Vector3.up);
                 }
-                Batch(frame,"Trailing ivy",side<0?leaf:sage);
+                Batch(frame,"Ivy stems",timber);
+                ivy.Attach(frame,"Trailing ivy",hedge);
+                ivy=new HouseVerge.Batch();
             }
         }
         // Pavement furniture against the existing checkpoints.
@@ -386,9 +393,14 @@ public sealed partial class WatchView
             Block(new(0,.69f,-.208f),new(.23f,.046f,.06f));
             for(int j=-2;j<=2;j++) Block(new(j*.078f,.49f,-.22f),new(.038f,.31f,.032f));
             Batch(kerb,"Ribbed refuse bin",enamel);
-            for(int j=0;j<12;j++)
-                Block(new(.56f*Mathf.Sin(j*7),.06f,-.39f+.19f*Mathf.Cos(j)),new(.049f,.22f,.032f),j*27,j*35);
-            Batch(kerb,"Kerb weeds",sage);
+            var weeds=new HouseVerge.Batch();
+            for(int j=0;j<14;j++)
+            {
+                float size=.10f+.05f*Mathf.Sin(j*5);
+                var across=new Vector3(Mathf.Cos(j*2.4f),0,Mathf.Sin(j*2.4f))*size;
+                weeds.Card(new(.56f*Mathf.Sin(j*7),size*.94f,-.39f+.19f*Mathf.Cos(j)),across,Vector3.up*size,Vector3.up);
+            }
+            weeds.Attach(kerb,"Kerb weeds",grass);
         }
     }
 

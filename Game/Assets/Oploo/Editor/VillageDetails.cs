@@ -366,10 +366,12 @@ public static partial class OplooBuild
         string path=Folder+"FoliageCards.png";
         var importer=AssetImporter.GetAtPath(path) as TextureImporter;
         if(importer==null) return;
-        if(importer.anisoLevel==8 && importer.maxTextureSize==512 && importer.alphaIsTransparency
+        if(importer.anisoLevel==8 && importer.maxTextureSize==2048 && importer.mipMapsPreserveCoverage && importer.alphaIsTransparency
             && importer.mipmapEnabled && importer.wrapMode==TextureWrapMode.Clamp) return;
         importer.anisoLevel=8;
-        importer.maxTextureSize=512;
+        importer.maxTextureSize=2048;
+        importer.mipMapsPreserveCoverage=true;
+        importer.alphaTestReferenceValue=.38f;
         importer.alphaIsTransparency=true;
         importer.mipmapEnabled=true;
         importer.wrapMode=TextureWrapMode.Clamp;

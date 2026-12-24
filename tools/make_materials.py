@@ -57,4 +57,6 @@ def material(path, keywords, colour=(1, 1, 1, 1), smooth=1., metal=0., bump=1., 
 FULL = ["_NORMALMAP", "_METALLICSPECGLOSSMAP", "_OCCLUSIONMAP"]
 if __name__ == "__main__":
     material("Hollow/Infected.mat", FULL)
+    material("Arms/Gun.mat", FULL)
+    material("Arms/Glass.mat", ["_SURFACE_TYPE_TRANSPARENT", "_ALPHAPREMULTIPLY_ON"], (.55, .72, .78, .10), smooth=.96, glass=True)
     material("Hollow/InfectedHair.mat", ["_ALPHATEST_ON"], smooth=.3, cut=True, both=True)

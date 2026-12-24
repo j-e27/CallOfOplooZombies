@@ -70,6 +70,12 @@ VARIANTS = [
          cloth=(.6, .6), bite=(-.4, .1), torn=(-.034, .008, -.016), seed=6),
 ]
 
+# The player as team mates see each other: healthy, in a field coat, hands closed round a weapon.
+SURVIVOR = dict(morph={M + "caucasian-male-young": 1., M + "universal-male-young-averagemuscle-averageweight": .45,
+                       M + "universal-male-young-maxmuscle-averageweight": .55, "head/head-square": .35},
+                wear=["male_casualsuit05"], shoes="shoes04", skin="young_caucasian_male", hair="short04", beard="beard_short",
+                brow="eyebrow001", tint=(1, .93, .86), cloth=(.62, .78), bite=(0, 0), torn=(0, 0, 0), seed=7, clean=True)
+
 # Atlas regions: pixel rectangle (x, y from the bottom, w, h) and the part of the source UV it shows.
 HEAD = ((1280, 0, 768, 1280), (.630, .140, .370, .690))
 HANDS = ((640, 1280, 640, 320), (.355, .0, .415, .2075))
@@ -219,6 +225,16 @@ def paint_skin(atlas, region, look, uv, tris, attributes, places):
     c = source ** 2.2
     g = grey(c)
     detail = grey(source) - grey(blur(source, 5))
+    if look.get("clean"):
+        grime = step(.50, .75, noise(p, 22, seed + 5, 4))
+        c = mix(c * np.array(look["tint"], np.float32) * .82, c * [.42, .36, .30], grime * .55)
+        gloves = np.minimum(*[np.linalg.norm(p - places["hand_" + s], axis=-1) for s in "lr"])
+        hide = noise(p, 380, seed + 6, 2)
+        glove = step(.19, .18, gloves)
+        c = mix(c, np.array([.040, .033, .026], np.float32) * (.7 + .6 * hide[..., None]), glove)
+        c *= (.42 + .58 * ao)[..., None]
+        atlas.store(region, c, detail * 2 + glove * hide * .10, np.dstack([ao, .36 + .05 * grime - .08 * glove, 1 - glove]))
+        return
     # Drained, uneven and slightly green.
     c = mix(c, np.dstack([g] * 3), np.full(g.shape, .62)) * np.array(look["tint"], np.float32) * .50
     blotch = noise(p, 17, seed + 5, 3)
@@ -287,7 +303,7 @@ def paint_cloth(atlas, region, look, part, tris_uv, attributes, places, shoes=Fa
     height = detail * look.get("relief", 1.6) + (noise(p, 260, seed + 23, 1) - .5) * .05
     smooth = np.full(g.shape, .34 if shoes else .13, np.float32) + .08 * low
     skin = np.zeros_like(g)
-    if not shoes:
+    if not shoes and not look.get("clean"):
         # Rips: a ragged dark edge with bruised skin beneath, stretched along the thread.
         r = noise(p * [1, .42, 1], 17, seed + 24, 4)
         place = noise(p, 4.5, seed + 25, 1)
@@ -304,6 +320,8 @@ def paint_cloth(atlas, region, look, part, tris_uv, attributes, places, shoes=Fa
     blood, core, stain = dirt_and_blood(p, look, places)
     if shoes:
         blood, core = blood * .3, core * 0
+    if look.get("clean"):
+        blood, core = blood * 0, core * 0
     c, height, smooth = bloody(c, height, smooth, blood * .92, core, stain)
     c *= (.40 + .60 * ao)[..., None]
     atlas.store(region, c, height, np.dstack([ao, smooth, skin * (1 - blood)]))
@@ -319,10 +337,11 @@ def simple(atlas, region, path, tint, smooth, alpha=False, drain=0):
 
 
 def build(index):
-    look = VARIANTS[index]
+    look = SURVIVOR if index == "survivor" else VARIANTS[index]
     h = mh.Human(look["morph"])
-    skeleton.curl_fingers(h, dict(index=(16, 34, 26), middle=(26, 42, 30), ring=(34, 48, 34),
-                                  pinky=(38, 52, 36), thumb=(4, 14, 22)))
+    closed = dict(index=(44, 62, 40), middle=(54, 72, 46), ring=(58, 74, 48), pinky=(60, 74, 48), thumb=(10, 26, 30))
+    skeleton.curl_fingers(h, closed if index == "survivor" else dict(
+        index=(16, 34, 26), middle=(26, 42, 30), ring=(34, 48, 34), pinky=(38, 52, 36), thumb=(4, 14, 22)))
     clothes = [h.item(n) for n in look["wear"]]
     shoes = h.item(look["shoes"])
     if len(clothes) == 2:
@@ -380,7 +399,8 @@ def build(index):
         paint_cloth(atlas, CLOTH[k], look, part, (part.uv, part.tris), data(1 + k), places)
     k = 1 + len(clothes)
     paint_cloth(atlas, SHOES, look, shoes, (shoes.uv, shoes.tris), data(k), places, True)
-    simple(atlas, EYES, os.path.join(mh.WEB, "textures/eye_ice.jpg"), (.66, .62, .52), .72, drain=.8)
+    simple(atlas, EYES, os.path.join(mh.WEB, "textures/eye_ice.jpg"),
+           *(((1, 1, 1), .8) if look.get("clean") else ((.66, .62, .52), .72, False, .8)))
     simple(atlas, TEETH, teeth.texture, (.85, .68, .40), .5)
     strands = Atlas((768, 512))
     for part, region in hair:
@@ -388,7 +408,7 @@ def build(index):
         simple(strands, region, part.texture, dark, .28, True)
 
     os.makedirs(OUT, exist_ok=True)
-    name = os.path.join(OUT, f"infected{index}")
+    name = os.path.join(OUT, index if index == "survivor" else f"infected{index}")
 
     def save(image, path, linear, size=None, **options):
         im = Image.fromarray((np.clip(image, 0, 1)[::-1] * 255 + .5).astype(np.uint8))
@@ -476,5 +496,5 @@ def write(path, bones, eye, levels):
 
 
 if __name__ == "__main__":
-    for i in [int(a) for a in sys.argv[1:]] or range(len(VARIANTS)):
+    for i in [a if a == "survivor" else int(a) for a in sys.argv[1:]] or [*range(len(VARIANTS)), "survivor"]:
         build(i)

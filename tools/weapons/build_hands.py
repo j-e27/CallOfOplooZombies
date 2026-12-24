@@ -27,6 +27,7 @@ FINGERS = ["thumb", "index", "middle", "ring", "pinky"]
 BONES = ["hand", "forearm"] + [f"{f}_0{k}" for f in FINGERS for k in (1, 2, 3)]
 RADIUS = dict(thumb=.0118, index=.0102, middle=.0104, ring=.0098, pinky=.0088)
 SLEEVE = .46
+KEYS = bw.KEYS[:13]
 
 
 def unit(v):
@@ -60,7 +61,7 @@ class Glove:
         keep = [names.index(b + "_l") for b in BONES[2:] + ["hand", "lowerarm"]]
         share = body.w[:, keep].sum(1)
         v = (body.v * flip - wrist) @ self.frame.T
-        near = (share > .9) & (v[:, 2] > -.075)
+        near = (share > .9) & (v[:, 2] > -.058)
         tris = body.tris[near[body.tris].all(1)][:, ::-1]   # mirrored by the flip
         used = np.unique(tris)
         remap = np.full(len(v), -1)
@@ -342,7 +343,7 @@ def model(glove):
         a = np.linspace(0, 2 * math.pi, seg, endpoint=False)
         pts = []
         for z, grow, fold in rows:
-            wave = fold * (np.sin(a * 2 + z * 60 + 1) * .5 + np.sin(a * 3 - z * 95) * .35 + np.sin(a * 5 + z * 140) * .2)
+            wave = fold * (np.sin(a + z * 118 + 2 * np.sin(z * 31)) * .55 + np.sin(a * 2 - z * 171 + 1.3) * .45 + np.sin(a * 3 + z * 64 + 4) * .4)
             pts.append(np.c_[cx + (rx + grow + wave) * np.cos(a), cy + (ry + grow + wave) * np.sin(a), np.full(seg, z)])
         p = np.concatenate(pts)
         faces = []
@@ -363,7 +364,7 @@ def model(glove):
     while z > -SLEEVE:
         f = min(1, (-z - .074) / .3)
         crumple = .0055 * math.exp(-(-z - .09) / .10) + .0016
-        rows.append((z, .013 + .024 * f + crumple * math.sin(k * 1.15) * .8, .0022 + crumple * .5))
+        rows.append((z, .0125 + .024 * f + crumple * math.sin(k * .83 + math.sin(k * .37)) * .28, .0016 + crumple * .62))
         z -= .0072 if z > -.2 else .014
         k += 1
     tube(rows, "cloth", 1)
@@ -441,13 +442,13 @@ def main():
         print("glove", len(tris), "triangles", len(first), "vertices")
     import guns_a
     import guns_b
-    out = [b"OPP1", struct.pack("<i", len(bw.KEYS))]
-    guns = [getattr(guns_a if hasattr(guns_a, key) else guns_b, key)() for key in bw.KEYS]
+    out = [b"OPP1", struct.pack("<i", len(KEYS))]
+    guns = [getattr(guns_a if hasattr(guns_a, key) else guns_b, key)() for key in KEYS]
     for gun in guns:
         gun.solids.clear()                                  # Blender objects cannot cross processes
     with multiprocessing.get_context("fork").Pool() as pool:
         solved = pool.starmap(solve, [(gun, left, right) for gun in guns], 1)
-    for key, poses in zip(bw.KEYS, solved):
+    for key, poses in zip(KEYS, solved):
         out.append(struct.pack("B", len(key)) + key.encode())
         for (r, t, angles), glove in zip(poses, (right, left, left)):
             _, _, local = glove.bones(angles)
@@ -455,7 +456,7 @@ def main():
             out += [struct.pack("<4f", *quaternion(q)) for q in local[2:]]
     if "dump" in sys.argv:
         import pickle
-        pickle.dump(dict(zip(bw.KEYS, solved)), open("/tmp/w/poses.pkl", "wb"))
+        pickle.dump(dict(zip(KEYS, solved)), open("/tmp/w/poses.pkl", "wb"))
     path = os.path.join(bw.OUT, "poses.bytes")
     open(path, "wb").write(b"".join(out))
     bw.write_meta(path, bw.ROOT)

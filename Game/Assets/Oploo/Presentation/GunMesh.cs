@@ -1,0 +1,95 @@
+using System.Collections.Generic;
+using System.IO;
+using UnityEngine;
+
+// A weapon as built by tools/weapons/build_weapons.py: one mesh per moving part, named anchors
+// and one texture set. Metres, muzzle on +Z, origin on the bore line above the trigger.
+internal sealed class GunMesh
+{
+    internal readonly Dictionary<string,Mesh> parts=new();
+    internal readonly Dictionary<string,Vector3> anchors=new();
+    internal readonly Material material;
+    internal readonly Bounds bounds;
+
+    static readonly Dictionary<string,GunMesh> all=new();
+    static Material glass;
+    internal static GunMesh Get(string key)
+    {
+        if(!all.TryGetValue(key,out var gun) || !gun.material) all[key]=gun=new GunMesh(key);
+        return gun;
+    }
+
+    // The shared material of everything held in the hands, with one texture set.
+    internal static Material Surface(string key)
+    {
+        var skin=new Material(Resources.Load<Material>("Arms/Gun")){name=key};
+        skin.SetTexture("_BaseMap",Resources.Load<Texture2D>("Arms/"+key+"_albedo"));
+        skin.SetTexture("_BumpMap",Resources.Load<Texture2D>("Arms/"+key+"_normal"));
+        var mask=Resources.Load<Texture2D>("Arms/"+key+"_mask");
+        skin.SetTexture("_MetallicGlossMap",mask);
+        skin.SetTexture("_OcclusionMap",mask);
+        return skin;
+    }
+
+    GunMesh(string key)
+    {
+        if(!glass) glass=Resources.Load<Material>("Arms/Glass");
+        material=Surface(key);
+        using var file=new BinaryReader(new MemoryStream(Resources.Load<TextAsset>("Arms/"+key).bytes));
+        Vector3 V()=>new(file.ReadSingle(),file.ReadSingle(),file.ReadSingle());
+        if(new string(file.ReadChars(4))!="OPW1") throw new InvalidDataException(key);
+        for(int n=file.ReadInt32();n>0;n--)
+        {
+            string name=file.ReadString();
+            int count=file.ReadInt32();
+            var index=new int[file.ReadInt32()];
+            var points=new Vector3[count];
+            var normals=new Vector3[count];
+            var uv=new Vector2[count];
+            for(int i=0;i<count;i++){points[i]=V();normals[i]=V();uv[i]=new(file.ReadSingle(),file.ReadSingle());}
+            for(int i=0;i<index.Length;i++) index[i]=file.ReadUInt16();
+            var mesh=new Mesh{name=key+" "+name};
+            mesh.SetVertices(points);
+            mesh.SetNormals(normals);
+            mesh.SetUVs(0,uv);
+            mesh.SetTriangles(index,0);
+            mesh.RecalculateBounds();
+            mesh.RecalculateTangents();
+            if(parts.Count==0) bounds=mesh.bounds;
+            else bounds.Encapsulate(mesh.bounds);
+            mesh.UploadMeshData(true);
+            parts[name]=mesh;
+        }
+        for(int n=file.ReadInt32();n>0;n--)
+        {
+            string name=file.ReadString();
+            anchors[name]=V();
+        }
+    }
+
+    internal Vector3 At(string anchor,Vector3 otherwise=default)=>anchors.TryGetValue(anchor,out var p)?p:otherwise;
+
+    internal Transform Part(Transform parent,string name)
+    {
+        var part=new GameObject(name).transform;
+        part.SetParent(parent,false);
+        part.gameObject.AddComponent<MeshFilter>().sharedMesh=parts[name];
+        var skin=part.gameObject.AddComponent<MeshRenderer>();
+        skin.sharedMaterial=name=="lens" || name.EndsWith("Glass")?glass:material;
+        skin.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+        return part;
+    }
+
+    // Every part as a child of a new object. A loose shell stays hidden until a reload shows it.
+    internal Transform Build(Transform parent,string label)
+    {
+        var model=new GameObject(label).transform;
+        model.SetParent(parent,false);
+        foreach(string name in parts.Keys)
+        {
+            var part=Part(model,name);
+            if(name=="round") part.gameObject.SetActive(false);
+        }
+        return model;
+    }
+}

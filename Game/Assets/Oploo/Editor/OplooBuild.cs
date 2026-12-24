@@ -237,24 +237,8 @@ public static partial class OplooBuild
         Build();
     }
 
-    // Runtime gun UV projection reads the weapon mesh arrays, so those models must be
-    // imported with Read/Write enabled in the player build. Reimport any that are not.
-    static void EnsureReadableWeapons()
-    {
-        foreach(string guid in AssetDatabase.FindAssets("t:Model",new[]{"Assets/Resources/Weapons"}))
-        {
-            string path=AssetDatabase.GUIDToAssetPath(guid);
-            if(AssetImporter.GetAtPath(path) is ModelImporter model && !model.isReadable)
-            {
-                model.isReadable=true;
-                model.SaveAndReimport();
-            }
-        }
-    }
-
     public static void Build()
     {
-        EnsureReadableWeapons();
         string output=System.Environment.GetEnvironmentVariable("OPLOO_BUILD_DIR") ?? "../Build/Windows";
         bool timing=PlayerSettings.enableFrameTimingStats;
         try

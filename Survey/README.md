@@ -43,15 +43,10 @@ The House, garden and Grotestraat share scanned surfaces from [Poly Haven](https
 
 The survey rebuild maps the 1K textures onto projected UVs, recalculates tangents and converts roughness to smoothness in the mask alpha channel. Dusk adds animated fire and smoke, patio lights, mist and stylised wet patches with simulated highlights. The effects have no colliders. Press T in exploration to compare daylight and dusk.
 
-## Infected villagers
-
-The head geometry in `Game/Assets/Oploo/Resources/HollowHead.bytes` is extracted from the [MakeHuman hm08 base mesh](https://github.com/makehumancommunity/makehuman/blob/master/makehuman/data/3dobjs/base.obj), released under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) by Data Collection AB, Joel Palmius and Jonas Hauquier (2020). The game adds facial deformation, jaw weights, skin textures, outfits and animations. No MakeHuman software is linked or distributed.
-
-To regenerate from the repository root, run `python extract_hollow_head.py path/to/base.obj`. The source OBJ has SHA-256 `8E761E6624B8F54536409135D1636DA63B32486A90D4897F84E121D144F6FB4C`. The checked-in binary uses little-endian data, starting with a 32-bit vertex count, followed by float XYZ triples and 16-bit triangle indices.
-
 ## Asset tools
 
-- [Weapon meshes](../tools/make_guns.py) export to `Game/Assets/Resources/Weapons`. Run `blender --background --python tools/make_guns.py` after editing the parts.
+- [Weapons, the crate and the pack](../tools/weapons/build_weapons.py) and the [gloved hands](../tools/weapons/build_hands.py) export to `Game/Assets/Oploo/Resources/Arms`. Run `python tools/weapons/build_weapons.py [name]` with the `bpy` module installed after editing the parts.
+- [Characters](../tools/characters/README.md) export to `Game/Assets/Oploo/Resources/Hollow`. That page lists their sources and licences.
 - [Street props](../tools/make_props.py) and [foliage](../tools/make_leaves.py) have separate generators.
 - [Surface credits](../Game/Assets/Oploo/Surfaces/CREDITS.md) and [audio credits](../Game/Assets/Oploo/Resources/Audio/CREDITS.md) accompany the source assets.
 - The UI uses Barlow and Barlow Condensed under the [SIL Open Font License](../Game/Assets/Oploo/Resources/OFL.txt).

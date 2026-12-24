@@ -7,8 +7,9 @@ internal sealed class HollowAnim
 {
     readonly Transform body;
     readonly Transform[] j;
-    readonly HollowPose pose=new(),other=new();
-    HollowMesh look;
+    internal readonly HollowPose pose=new();
+    readonly HollowPose other=new();
+    internal HollowMesh look;
     int lastSlot=-1,lastStep;
     float lastYaw,turnRate,lastAge,pace;
     HollowMotion clip,previous;
@@ -240,7 +241,7 @@ internal sealed class HollowAnim
         j[Pelvis].localPosition+=Vector3.down*(low/scale);
     }
 
-    void PlaceHips(Vector3 extra)
+    internal void PlaceHips(Vector3 extra)
     {
         var hips=pose.hips*look.leg;
         hips.y+=look.ankle;
@@ -248,7 +249,7 @@ internal sealed class HollowAnim
     }
 
     // Two-bone reach to an ankle position, keeping the captured knee direction and foot angle.
-    void Leg(int i,Vector3 target,float weight)
+    internal void Leg(int i,Vector3 target,float weight)
     {
         if(weight<=0) return;
         Transform thigh=j[Thigh+i*Side],calf=j[Calf+i*Side],foot=j[Foot+i*Side],toes=j[Ball+i*Side];

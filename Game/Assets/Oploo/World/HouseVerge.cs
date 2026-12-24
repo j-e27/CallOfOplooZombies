@@ -58,7 +58,7 @@ internal sealed partial class HouseVerge
         verge.Residential(canopy);
     }
 
-    sealed class Batch
+    internal sealed class Batch
     {
         readonly List<Vector3> vertices=new(), normals=new();
         readonly List<Vector2> uv=new();

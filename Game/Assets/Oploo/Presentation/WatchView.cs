@@ -137,18 +137,12 @@ public sealed partial class WatchView
         slash=new GameObject("Melee").transform;
         slash.SetParent(player.view.transform,false);
         slash.gameObject.SetActive(false);
-        var steel=Paint("B7C7CA");
-        Shape(slash,"Sleeve",new(0,-.055f,-.062f),new(.067f,.082f,.19f),boots,PrimitiveType.Sphere);
-        Shape(slash,"Glove",Vector3.zero,new(.069f,.079f,.081f),boots,PrimitiveType.Sphere);
-        Shape(slash,"Trim",new(0,.039f,0),new(.016f,.008f,.061f),trim);
-        Shape(slash,"Blade",new(0,.095f,.004f),new(.006f,.111f,.032f),steel);
-        Shape(slash,"Tip",new(0,.151f,.011f),new(.006f,.052f,.018f),steel).localRotation=Quaternion.Euler(18,0,0);
         BuildGear(Paint("22242B"),Paint("855133"),Paint("CDA866"),new[]{amber,Paint("44D9FF",true),Paint("FF5620",true),Paint("FFE070",true),Paint("C181FF",true)});
         flash=new GameObject("Spark");
         flash.transform.SetParent(blaster,false);
         flash.transform.localPosition=new Vector3(0,.03f,.30f);
         lens=player.view;
-        BuildViewmodel(Paint("363840"),boots,trim);
+        BuildViewmodel();
         BuildViewModel();
         BuildDefences(Paint("345566"),aftermath);
         BuildFlames();
@@ -247,24 +241,20 @@ public sealed partial class WatchView
         blaster.gameObject.SetActive(!state.Scoped(aim));
         DrawAudio(state,closest,Time.deltaTime);
         float kick=Mathf.Clamp01(state.Cooldown/state.FireDelay);
-        float dip=Mathf.Sin(Mathf.PI*state.Reload/state.ReloadDuration);
         float distance=Vector3.Distance(lastPosition,actor.position);
         lastPosition=actor.position;
         phase+=distance*3.4f;
         movement=Mathf.MoveTowards(movement,distance>.001f?1:0,Time.deltaTime*8);
         float bob=movement*(1-aim);
-        var resting=Vector3.Lerp(new(.177f,-.151f,.516f),new(0,-.081f,.568f),aim);
+        float lowered=0;
         slash.gameObject.SetActive(state.MeleeTime>0);
         if(state.MeleeTime>0)
         {
             float t=1-state.MeleeTime/.52f;
-            float sweep=Mathf.SmoothStep(0,1,Mathf.Min(1,t*1.65f));
-            float rise=Mathf.Sin(Mathf.PI*Mathf.Pow(t,.65f));
-            slash.localPosition=new(.21f-.35f*sweep,-.32f+.224f*rise,.18f+.13f*rise);
-            slash.localRotation=Quaternion.Euler(48,58,18+72*sweep);
-            resting.y-=.53f*rise;
+            PoseKnife(t);
+            lowered=.30f*Mathf.Sin(Mathf.PI*Mathf.Pow(t,.65f));
         }
-        PoseViewModel(state,aim,kick,dip,bob,resting,Time.deltaTime);
+        PoseViewModel(state,aim,kick,bob,lowered,Time.deltaTime);
 
         MuzzleWorld=flash.transform.position;
         if(fired) FxShot(MuzzleWorld,state.Ammo<=1 && state.Reserve>0);
