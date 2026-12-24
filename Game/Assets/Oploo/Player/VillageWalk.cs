@@ -27,6 +27,8 @@ public partial class VillageWalk : MonoBehaviour
         LoadDisplaySettings();
         LoadBindings();
         finish=new NightFinish();
+        // The compact layout moves every collider it finds, so the church has to stand before it.
+        ChurchExterior.Build();
         compactVillage=new CompactVillage();
         aftermath=new Aftermath(GetComponentInChildren<Renderer>().sharedMaterial,view);
         grade=new Grade(transform);
@@ -303,6 +305,9 @@ public partial class VillageWalk : MonoBehaviour
             Shot("Sails",new(-32,2,-34),new(-42,10,-58));
             Shot("Watermill",new(24,3,-143),new(34,3,-135));
             Shot("Church",new(-1,4,138),new(36,14,145));
+            Shot("ChurchTower",new(-3,1.66f,136.8f),new(28,17,148));
+            Shot("ChurchStatue",new(24.6f,1.66f,158.2f),new(28.07f,1.8f,162.1f));
+            Shot("ChurchLawn",new(8,1.66f,150),new(31,5,154));
         }
         SetLight(true);
         if(graphics)
