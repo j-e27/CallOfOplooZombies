@@ -94,12 +94,13 @@ internal static class ChurchExterior
             "TowerBrick"=>("MillBase",new(.66f,.68f,.62f),-1),
             "DarkBrick"=>("MillBase",new(.48f,.44f,.42f),-1),
             "WarmBrick"=>("MillBase",new(.92f,.84f,.70f),-1),
-            "TowerStone"=>("Render",new(.80f,.76f,.68f),-1),
+            // The plaster and oak textures are dark, so these tints go above one.
+            "TowerStone"=>("Render",new(1.19f,1.16f,1.12f),-1),
             "Lead"=>("Render",new(.55f,.56f,.55f),-1),
-            "Gravel"=>("Render",new(.90f,.88f,.82f),-1),
+            "Gravel"=>("Render",new(1.52f,1.58f,1.71f),-1),
             "ChapelTile"=>("Slate",new(.50f,.44f,.40f),-1),
             "SpireSlate"=>("Slate",new(.30f,.32f,.37f),-1),
-            "PortalOak"=>("Oak",new(.95f,.62f,.32f),-1),
+            "PortalOak"=>("Oak",new(1.25f,1.06f,.80f),-1),
             "LeadGlass"=>("Glass",new(.13f,.17f,.20f),.7f),
             // Painted stone without a pattern: the glass batch is the one plain lit surface.
             "StatueStone"=>("Glass",new(.86f,.75f,.53f),.22f),
