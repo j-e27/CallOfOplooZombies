@@ -94,7 +94,6 @@ public sealed partial class WatchView
         var gold=Finish(new Color(1,.51f,.024f),"Timber",.38f);
         var silver=Finish(new Color(.72f,.73f,.68f),"Graphite",.15f);
         var black=Finish(new Color(.028f,.037f,.054f),"Graphite");
-        caseMetal=brass;hullRed=red;
         var glass=Finish(new Color(.13f,.26f,.37f),"Graphite",.36f);
         var truck=Group(district,"Kom Thai / Vietnamese street food",new(-1f,0,-61));
         Transform Part(string name,float x,float y,float z,float w,float h,float d,Material m)

@@ -1,0 +1,225 @@
+using System.Collections.Generic;
+using System.IO;
+using UnityEngine;
+
+// The infected as built by tools/characters/build_zombies.py and build_motion.py.
+// Every body shares one skeleton layout but has its own joint positions, so a pooled actor can
+// change into another villager by swapping the mesh and moving its joints.
+internal sealed class HollowMesh
+{
+    // Joint order in the files. A zero rotation on every joint is standing with arms at the sides.
+    internal const int Pelvis=0,Waist=1,Belly=2,Chest=3,Neck=4,Head=5,Jaw=6;
+    internal const int Collar=7,Upper=8,Fore=9,Hand=10,Thigh=11,Calf=12,Foot=13,Ball=14,Side=8,Count=23;
+
+    internal readonly int[] parent=new int[Count];
+    internal readonly Vector3[] local=new Vector3[Count];
+    internal readonly Mesh[] detail;
+    internal readonly Material[] materials;
+    internal readonly float leg,ankle,ball,hipWidth,top;
+    internal readonly Vector3 hips; // hip centre seen from the pelvis joint
+
+    static HollowMesh[] all;
+    internal static HollowMesh[] All(Material eyes)
+    {
+        if(all!=null && all[0].detail[0]) return all;
+        all=new HollowMesh[6];
+        for(int i=0;i<all.Length;i++) all[i]=new HollowMesh("Hollow/infected"+i,eyes);
+        return all;
+    }
+
+    // The body team mates see. It has no shining eyes: draw it with the first two materials only.
+    static HollowMesh survivor;
+    internal static HollowMesh Survivor=>survivor!=null && survivor.detail[0]?survivor:survivor=new HollowMesh("Hollow/survivor",null);
+
+    HollowMesh(string path,Material glow)
+    {
+        using var file=new BinaryReader(new MemoryStream(Resources.Load<TextAsset>(path).bytes));
+        Vector3 V()=>new(file.ReadSingle(),file.ReadSingle(),file.ReadSingle());
+        if(new string(file.ReadChars(4))!="OPH2" || file.ReadInt32()!=Count) throw new InvalidDataException(path);
+        var at=new Vector3[Count];
+        var bind=new Matrix4x4[Count];
+        for(int i=0;i<Count;i++)
+        {
+            parent[i]=file.ReadInt32();
+            at[i]=V();
+            local[i]=V();
+            var frame=Matrix4x4.identity;
+            for(int r=0;r<3;r++) for(int c=0;c<3;c++) frame[r,c]=file.ReadSingle();
+            for(int r=0;r<3;r++) frame[r,3]=at[i][r];
+            bind[i]=frame.inverse;
+        }
+        var eyes=new[]{V(),V()};
+        leg=(at[Thigh]-at[Calf]).magnitude+(at[Calf]-at[Foot]).magnitude;
+        ankle=at[Foot].y;
+        ball=at[Ball].y;
+        hipWidth=(at[Thigh+Side].x-at[Thigh].x)*.5f;
+        hips=(local[Thigh]+local[Thigh+Side])*.5f;
+        detail=new Mesh[file.ReadInt32()];
+        for(int d=0;d<detail.Length;d++) detail[d]=Read(file,eyes,bind,path+" "+d);
+        top=detail[0].bounds.max.y;
+
+        var skin=new Material(Resources.Load<Material>("Hollow/Infected"));
+        var map=Resources.Load<Texture2D>(path+"_albedo");
+        skin.SetTexture("_BaseMap",map);
+        skin.SetTexture("_BumpMap",Resources.Load<Texture2D>(path+"_normal"));
+        var mask=Resources.Load<Texture2D>(path+"_mask");
+        skin.SetTexture("_MetallicGlossMap",mask);
+        skin.SetTexture("_OcclusionMap",mask);
+        var hair=new Material(Resources.Load<Material>("Hollow/InfectedHair"));
+        hair.SetTexture("_BaseMap",Resources.Load<Texture2D>(path+"_hair"));
+        materials=new[]{skin,hair,glow};
+    }
+
+    static Mesh Read(BinaryReader file,Vector3[] eyes,Matrix4x4[] bind,string name)
+    {
+        int count=file.ReadInt32(),sets=file.ReadInt32();
+        var points=new List<Vector3>(count+8);
+        var normals=new List<Vector3>(count+8);
+        var uv=new List<Vector2>(count+8);
+        var weights=new List<BoneWeight>(count+8);
+        for(int i=0;i<count;i++)
+        {
+            points.Add(new(file.ReadSingle(),file.ReadSingle(),file.ReadSingle()));
+            normals.Add(new(file.ReadSingle(),file.ReadSingle(),file.ReadSingle()));
+            uv.Add(new(file.ReadSingle(),file.ReadSingle()));
+        }
+        for(int i=0;i<count;i++)
+        {
+            var b=file.ReadBytes(8);
+            weights.Add(new BoneWeight{boneIndex0=b[0],boneIndex1=b[1],boneIndex2=b[2],boneIndex3=b[3],
+                weight0=b[4]/255f,weight1=b[5]/255f,weight2=b[6]/255f,weight3=b[7]/255f});
+        }
+        var faces=new List<int[]>();
+        for(int s=0;s<sets;s++)
+        {
+            var index=new int[file.ReadInt32()];
+            for(int i=0;i<index.Length;i++) index[i]=file.ReadUInt16();
+            faces.Add(index);
+        }
+        // A faint shine over each eyeball, drawn by the additive eye shader.
+        var shine=new int[12];
+        for(int e=0;e<2;e++)
+        {
+            int start=points.Count;
+            for(int c=0;c<4;c++)
+            {
+                float x=c%2,y=c/2;
+                points.Add(eyes[e]+new Vector3((x-.5f)*.052f,(y-.5f)*.036f,.021f));
+                normals.Add(Vector3.forward);
+                uv.Add(new(x,y));
+                weights.Add(new BoneWeight{boneIndex0=Head,weight0=1});
+            }
+            int k=e*6;
+            // Clockwise as seen from the front.
+            shine[k]=start;shine[k+1]=start+1;shine[k+2]=start+3;
+            shine[k+3]=start;shine[k+4]=start+3;shine[k+5]=start+2;
+        }
+        faces.Add(shine);
+        var mesh=new Mesh{name=name,subMeshCount=faces.Count};
+        mesh.SetVertices(points);
+        mesh.SetNormals(normals);
+        mesh.SetUVs(0,uv);
+        mesh.boneWeights=weights.ToArray();
+        mesh.bindposes=bind;
+        for(int s=0;s<faces.Count;s++) mesh.SetTriangles(faces[s],s,false);
+        mesh.RecalculateBounds();
+        mesh.RecalculateTangents();
+        mesh.UploadMeshData(true);
+        return mesh;
+    }
+}
+
+// Motion capture clips. Positions are in leg lengths, rotations are local to the parent joint.
+internal sealed class HollowMotion
+{
+    internal enum Kind { Walk,Jog,Sprint,Fall }
+    const int Tracks=20,Stride=9+Tracks*4;
+    static readonly int[] joint=new int[Tracks];
+    // The same track on the other side of the body, for playing a clip mirrored.
+    static readonly int[] mirror=new int[Tracks];
+
+    internal readonly Kind kind;
+    internal readonly float length; // metres per leg length for a gait, seconds for a fall
+    readonly int frames;
+    readonly float[] data;
+
+    static List<HollowMotion>[] library;
+    internal static List<HollowMotion> Of(Kind kind)
+    {
+        if(library==null) Load();
+        return library[(int)kind];
+    }
+    static void Load()
+    {
+        using var file=new BinaryReader(new MemoryStream(Resources.Load<TextAsset>("Hollow/motion").bytes));
+        if(new string(file.ReadChars(4))!="OPM1" || file.ReadInt32()!=Tracks) throw new InvalidDataException("motion");
+        int clips=file.ReadInt32();
+        for(int i=0;i<Tracks;i++) joint[i]=file.ReadInt32();
+        for(int i=0;i<Tracks;i++)
+        {
+            int j=joint[i];
+            int other=j<HollowMesh.Collar?j:j<HollowMesh.Collar+HollowMesh.Side?j+HollowMesh.Side:j-HollowMesh.Side;
+            mirror[i]=System.Array.IndexOf(joint,other);
+        }
+        library=new List<HollowMotion>[4];
+        for(int i=0;i<library.Length;i++) library[i]=new List<HollowMotion>();
+        for(int i=0;i<clips;i++)
+        {
+            var clip=new HollowMotion(file);
+            library[(int)clip.kind].Add(clip);
+        }
+    }
+    HollowMotion(BinaryReader file)
+    {
+        kind=(Kind)file.ReadInt32();
+        length=file.ReadSingle();
+        frames=file.ReadInt32();
+        data=new float[frames*Stride];
+        for(int i=0;i<data.Length;i++) data[i]=file.ReadSingle();
+    }
+
+    // time runs 0..1. A gait wraps around, a fall stops at its last frame.
+    internal void Sample(float time,bool mirrored,HollowPose pose)
+    {
+        float f=kind==Kind.Fall?Mathf.Clamp01(time)*(frames-1):(time-Mathf.Floor(time))*frames;
+        int a=Mathf.Min((int)f,frames-1);
+        int b=kind==Kind.Fall?Mathf.Min(a+1,frames-1):(a+1)%frames;
+        f-=a;
+        a*=Stride;b*=Stride;
+        Vector3 Point(int k)
+        {
+            var p=new Vector3(Mathf.Lerp(data[a+k],data[b+k],f),Mathf.Lerp(data[a+k+1],data[b+k+1],f),Mathf.Lerp(data[a+k+2],data[b+k+2],f));
+            if(mirrored) p.x=-p.x;
+            return p;
+        }
+        pose.hips=Point(0);
+        pose.foot[0]=Point(mirrored?6:3);
+        pose.foot[1]=Point(mirrored?3:6);
+        for(int i=0;i<Tracks;i++)
+        {
+            int k=9+(mirrored?mirror[i]:i)*4;
+            float dot=0;
+            for(int c=0;c<4;c++) dot+=data[a+k+c]*data[b+k+c];
+            float g=dot<0?-f:f,h=1-f;
+            var q=new Quaternion(data[a+k]*h+data[b+k]*g,data[a+k+1]*h+data[b+k+1]*g,
+                data[a+k+2]*h+data[b+k+2]*g,data[a+k+3]*h+data[b+k+3]*g).normalized;
+            if(mirrored){q.y=-q.y;q.z=-q.z;}
+            pose.turn[joint[i]]=q;
+        }
+    }
+}
+
+internal sealed class HollowPose
+{
+    internal Vector3 hips;
+    internal readonly Vector3[] foot=new Vector3[2];
+    internal readonly Quaternion[] turn=new Quaternion[HollowMesh.Count];
+    internal HollowPose(){for(int i=0;i<turn.Length;i++) turn[i]=Quaternion.identity;}
+    internal void Toward(HollowPose other,float amount)
+    {
+        if(amount<=0) return;
+        hips=Vector3.Lerp(hips,other.hips,amount);
+        for(int i=0;i<2;i++) foot[i]=Vector3.Lerp(foot[i],other.foot[i],amount);
+        for(int i=0;i<turn.Length;i++) turn[i]=Quaternion.Slerp(turn[i],other.turn[i],amount);
+    }
+}

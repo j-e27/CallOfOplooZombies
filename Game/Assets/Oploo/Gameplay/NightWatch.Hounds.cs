@@ -35,10 +35,44 @@ public sealed partial class NightWatch
         houndDropped=false;
         houndLastDown=Vector3.zero;
         houndRoll=new System.Random(HoundSeed);
-        NextHoundRound=openingRound+houndRoll.Next(5,7);
+        // Round zero never comes, so it stands for no hounds at all.
+        NextHoundRound=Rules.Hounds switch {
+            HoundRule.Off=>0,
+            HoundRule.Every=>openingRound,
+            _=>openingRound+houndRoll.Next(5,7)};
     }
 
     void HoundDown(Walker e)=>houndLastDown=e.position;
+
+    // Scripted-test helper: jump straight into the next hound round with a two-hound pack
+    // already on the ground ahead of `eye` (facing `forward`), so the survival test can
+    // capture the hound look posed, lit and graded without playing to round 6 or 7.
+    internal void PreviewHounds(Vector3 eye,Vector3 forward)
+    {
+        Round=NextHoundRound;
+        StartWave();
+        pending=0;
+        active.Clear();
+        forward.y=0;
+        forward=forward.sqrMagnitude<.01f?Vector3.forward:forward.normalized;
+        var side=new Vector3(forward.z,0,-forward.x);
+        for(int i=0;i<2;i++)
+        {
+            var p=eye+forward*(i==0?4.4f:6.2f)+side*(i==0?-.75f:1.0f);
+            if(Physics.Raycast(p+Vector3.up*1.4f,Vector3.down,out var hit,3f,1,QueryTriggerInteraction.Ignore)) p.y=hit.point.y;
+            active.Add(new Walker{position=p,hound=true,runner=true,hp=HoundHealth(1),age=2f,slot=i+1,
+                heading=-forward,travel=i==0?1.1f:2.4f,gait=1});
+        }
+    }
+
+    // Fake-player tick for the preview above: keeps the player at full health so the pack
+    // never hurts the scripted run's state while the hounds settle into their gait.
+    internal void PreviewHoundsTick(Vector3 eye,float dt)
+    {
+        Health=MaxHealth;
+        Hurt=0;
+        Tick(dt,eye,Compensate(Vector3.zero),false,false,false,true);
+    }
 
     // Leg wounds topple a walker; a hound keeps running on a torn leg.
     void LegWound(Walker e)

@@ -3,11 +3,11 @@ using UnityEngine.Rendering.Universal;
 
 public partial class VillageWalk
 {
-    enum Pref { Fov, Ads, Invert, Aim, Sprint, Sync, Limit, Shadows, Master, Music, Effects, Wind, Menu, Scale, Resolution, Vision, Crosshair, Hits }
-    readonly int[] values=new int[18];
+    enum Pref { Fov, Ads, Invert, Aim, Sprint, Sync, Limit, Shadows, Master, Music, Effects, Wind, Menu, Scale, Resolution, Hits }
+    readonly int[] values=new int[16];
     static readonly (string title,int min,int max,int step,int initial,string[] labels,string help)[] options={
-        ("Field of view",50,105,5,0,null,"How much of the scene you see. A wider view shows more to the sides but makes everything look smaller."),
-        ("Aiming speed",25,150,5,80,null,"Mouse speed while you aim down sights, compared with your normal mouse speed."),
+        ("Field of view",50,105,5,60,null,"How much of the scene you see. A wider view shows more to the sides but makes everything look smaller."),
+        ("Aiming speed",25,150,5,50,null,"Mouse speed while you aim down sights, compared with your normal mouse speed."),
         ("Invert vertical look",0,1,1,0,null,"Moving the mouse up looks down, like a flight stick."),
         ("Aim down sights",0,1,1,0,new[]{"Hold","Toggle"},"Hold aims while the button is down. Toggle switches with each press."),
         ("Sprint",0,1,1,0,new[]{"Hold","Toggle"},"Hold sprints while the key is down. Toggle switches with each press."),
@@ -21,8 +21,6 @@ public partial class VillageWalk
         ("Menu sounds",0,100,10,50,null,"Clicks in the menus."),
         ("HUD size",80,120,5,100,null,"Size of the points, ammo, round and other information during a match."),
         ("Render scale",60,120,10,100,null,"Resolution of the 3D scene. Below 100% runs faster but looks softer. Text stays sharp."),
-        ("Colours",0,2,1,0,Theme.Schemes,"Changes the colours for danger, points and teammates so they are easier to tell apart if you are colour-blind."),
-        ("Crosshair colour",0,4,1,0,Theme.CrosshairNames,"Pick the one you see best against the dark village."),
         ("Show where hits come from",0,1,1,1,null,"A curved mark around the crosshair points to the zombie that hit you.")
     };
     // Rows on each settings page. Mouse sensitivity, window mode and FPS have their own storage.
@@ -32,20 +30,26 @@ public partial class VillageWalk
         new int[0],
         new[]{WindowRow,(int)Pref.Resolution,(int)Pref.Shadows,(int)Pref.Limit,(int)Pref.Sync,FpsRow},
         new[]{(int)Pref.Master,(int)Pref.Music,(int)Pref.Effects,(int)Pref.Wind,(int)Pref.Menu},
-        new[]{(int)Pref.Scale,(int)Pref.Vision,(int)Pref.Crosshair,(int)Pref.Hits}};
+        new[]{(int)Pref.Scale,(int)Pref.Hits}};
     static bool Ranged(int i)=>options[i].labels==null && options[i].max>1;
+    // The look sliders rest in the middle. Each half is spread evenly over its own side.
+    static float OnTrack(int value,int min,float middle,int max)
+        =>value<=middle?.5f*Mathf.InverseLerp(min,middle,value):.5f+.5f*Mathf.InverseLerp(middle,max,value);
+    static float OffTrack(float t,int min,float middle,int max)
+        =>t<.5f?Mathf.Lerp(min,middle,t*2):Mathf.Lerp(middle,max,t*2-1);
+    static float Halfway(int i)=>i==(int)Pref.Fov || i==(int)Pref.Ads?options[i].initial:(options[i].min+options[i].max)*.5f;
     bool toggledAim,toggledSprint;
     int Value(Pref p)=>values[(int)p];
     bool On(Pref p)=>Value(p)!=0;
     AudioClip click,hover;
-    float initialFov,initialShadow,initialScale;
+    float initialShadow,initialScale;
     void ResetOptions(int section)
     {
         foreach(int i in pages[section])
         {
             if(i==FpsRow && showFps) ToggleShowFps();
             if(i<0) continue;
-            values[i]=i==0?Mathf.RoundToInt(initialFov):options[i].initial;
+            values[i]=options[i].initial;
             PlayerPrefs.DeleteKey("Oploo.UI."+(Pref)i);
         }
         PlayerPrefs.Save();
@@ -53,15 +57,13 @@ public partial class VillageWalk
     }
     void LoadOptions()
     {
-        initialFov=normalFov;
         if(UniversalRenderPipeline.asset){
             initialShadow=UniversalRenderPipeline.asset.shadowDistance;
             initialScale=UniversalRenderPipeline.asset.renderScale;
         }
         for(int i=0;i<values.Length;i++){
             var o=options[i];
-            int fallback=i==0?Mathf.RoundToInt(normalFov):o.initial;
-            values[i]=Mathf.Clamp(Application.isBatchMode?fallback:PlayerPrefs.GetInt("Oploo.UI."+(Pref)i,fallback),o.min,o.max);
+            values[i]=Mathf.Clamp(Application.isBatchMode?o.initial:PlayerPrefs.GetInt("Oploo.UI."+(Pref)i,o.initial),o.min,o.max);
         }
         if(Application.isBatchMode) return;
         ApplyOptions();
@@ -74,8 +76,6 @@ public partial class VillageWalk
     void ApplyOptions()
     {
         normalFov=Value(Pref.Fov);
-        Theme.Scheme=Value(Pref.Vision);
-        Theme.CrosshairTint=Value(Pref.Crosshair);
         QualitySettings.vSyncCount=Value(Pref.Sync);
         Application.targetFrameRate=new[]{-1,30,60,120,144,240}[Value(Pref.Limit)];
         if(UniversalRenderPipeline.asset && !Application.isEditor){
@@ -96,7 +96,7 @@ public partial class VillageWalk
     void SlideOption(int i,float t)
     {
         var o=options[i];
-        int n=o.min+Mathf.RoundToInt(Mathf.Clamp01(t)*(o.max-o.min)/o.step)*o.step;
+        int n=Mathf.RoundToInt(OffTrack(t,o.min,Halfway(i),o.max)/o.step)*o.step;
         if(n!=values[i]) StoreOption(i,n);
     }
     void StoreOption(int i,int value)
@@ -122,13 +122,13 @@ public partial class VillageWalk
             string title=i==LookRow?"Mouse sensitivity":i==WindowRow?"Fullscreen":i==FpsRow?"Show frame rate":options[i].title;
             Caption(x+24,top-1,width-Control-60,Row-4,title,20,Theme.Chalk);
             float cy=top+Row*.5f-2,right=x+width-24;
-            if(i==LookRow) Slide(cy,Mathf.InverseLerp(2,30,sensitivity),sensitivity.ToString());
+            if(i==LookRow) Slide(cy,OnTrack(sensitivity,LookMin,PlayerPrefsDefault,LookMax),sensitivity.ToString());
             else if(i==WindowRow) Switcher(right,cy,Screen.fullScreen);
             else if(i==FpsRow) Switcher(right,cy,showFps);
             else
             {
                 var o=options[i];int v=values[i];
-                if(Ranged(i)) Slide(cy,(v-o.min)/(float)(o.max-o.min),v+(i==0?"°":"%"));
+                if(Ranged(i)) Slide(cy,OnTrack(v,o.min,Halfway(i),o.max),v+(i==0?"°":"%"));
                 else if(o.labels==null) Switcher(right,cy,v==1);
                 else
                 {
@@ -165,21 +165,16 @@ public partial class VillageWalk
             Caption(hx,y+14,hw,60,title,23,Theme.Chalk);
             Paragraph(hx,y+74,hw,text);
         }
-        if(looks) ColourPreview(hx,y+(shown==int.MinValue?86:236),hw);
+        if(looks) HudPreview(hx,y+(shown==int.MinValue?86:236),hw);
     }
     void Paragraph(float x,float y,float w,string text)=>overlay.Paragraph(x,y,w,150,text,19,Theme.Haze);
 
-    // The real HUD colours, so the effect of a choice shows without starting a match.
-    void ColourPreview(float x,float y,float w)
+    // The real crosshair and hit mark, so the choice shows without starting a match.
+    void HudPreview(float x,float y,float w)
     {
         overlay.Round(x,y,w,98,9,new Color(.13f,.16f,.2f));
         overlay.Reticle(x+w*.5f,y+49,0,0,10,1,0);
         if(On(Pref.Hits)) overlay.HurtArc(x+w*.5f,y+49+66,0,.95f);
-        Caption(x,y+106,w*.5f,28,"Danger",18,Theme.Danger);
-        Caption(x+w*.5f,y+106,w*.5f,28,"1,500 points",18,Gold);
-        float dot=(w-7*6)/8;
-        for(int i=0;i<8;i++) overlay.Round(x+i*(dot+6),y+142,dot,16,5,Theme.Team[i]);
-        Caption(x,y+162,w,26,"Teammates",17,Theme.Haze);
     }
 }
 

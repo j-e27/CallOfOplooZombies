@@ -16,18 +16,18 @@ public sealed partial class WatchView
     internal void PistolPose(NightWatch state,float aim,bool sprint,float dt)
     {
         SetMoving(sprint?1:0,sprint);
-        PoseViewModel(state,aim,state.Cooldown/state.FireDelay,0,0,
-            Vector3.Lerp(new(.177f,-.151f,.516f),new(0,-.081f,.568f),aim),dt);
+        PoseViewModel(state,aim,state.Cooldown/state.FireDelay,0,0,dt);
     }
 
     internal void ClearPistolPose()=>ResetViewModel();
 
     internal bool CheckClassic(string name)
     {
-        float travel=-classicSlide.localPosition.z;
-        float drop=-magazines[0].localPosition.y;
-        var sight=lens.WorldToViewportPoint(classicSlide.TransformPoint(SightPoints[0]));
-        var rear=lens.transform.InverseTransformPoint(classicSlide.TransformPoint(0,.07f,-.038f));
+        var slide=moving[0]["slide"];
+        float travel=-slide.localPosition.z;
+        float drop=-moving[0]["mag"].localPosition.y;
+        var sight=lens.WorldToViewportPoint(slide.TransformPoint(guns[0].At("front")));
+        var rear=lens.transform.InverseTransformPoint(slide.TransformPoint(guns[0].At("rear")));
         bool ok=rear.z>lens.nearClipPlane && name switch
         {
             "Aim"=>Mathf.Abs(sight.x-.5f)<.003f && sight.y>.465f && sight.y<.5f,

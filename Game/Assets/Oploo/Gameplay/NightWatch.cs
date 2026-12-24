@@ -223,7 +223,8 @@ public sealed partial class NightWatch
     // player straight in.
     public const int OpeningPoints=500;
     public static int StartingPoints(int round)=>OpeningPoints+500*Mathf.Max(0,round-1);
-    public static float StartingBuyTime(int round)=>round<=1?0:Mathf.Ceil((BetweenRounds+2f*(round-1))/5f)*5f;
+    // Nobody needs more than a minute, however late the match starts.
+    public static float StartingBuyTime(int round)=>round<=1?0:Mathf.Min(60,Mathf.Ceil((BetweenRounds+2f*(round-1))/5f)*5f);
     public void Reset(int firstRound=1,bool preRound=false)
     {
         squad=null;Down=Out=false;Bleed=0;Downs=0;
@@ -368,7 +369,8 @@ public sealed partial class NightWatch
         if(HoundRound)
         {
             // T6: dog_round_start announces, waits 6 s, then the pack comes in.
-            HoundCount++;
+            // A pack every round grows with the round number instead of the number of packs.
+            HoundCount=Rules.Hounds==HoundRule.Every?Round:HoundCount+1;
             houndTotal=pending=HoundTotal(HoundCount,Players);
             houndDropped=false;
             houndLastDown=Vector3.zero;
@@ -663,6 +665,7 @@ public sealed partial class NightWatch
             fallen[i].fall+=dt;
             if(fallen[i].fall>=2) fallen.RemoveAt(i);
         }
+        FeedMagazine();
         if(!Out) ReloadTick(dt,reload,fire);
         if(State==Phase.Break && (Timer-=dt)<=0)
         {
@@ -804,7 +807,7 @@ public sealed partial class NightWatch
             // T6 dog_round_aftermath: the last hound down drops full ammo, then 2 + 6 s.
             houndDropped=true;
             MaxAmmoDrop(houndLastDown==Vector3.zero?ownerPosition:houndLastDown);
-            NextHoundRound=Round+houndRoll.Next(4,6);
+            NextHoundRound=Round+(Rules.Hounds==HoundRule.Every?1:houndRoll.Next(4,6));
         }
         State=Phase.Break;
         Timer=HoundRound?HoundBreak:BetweenRounds;

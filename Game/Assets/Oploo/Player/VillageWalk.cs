@@ -78,14 +78,19 @@ public partial class VillageWalk : MonoBehaviour
             Switch(Mode.Menu);
             RestoreRoom();
             Cursor.lockState = CursorLockMode.None;
-#if UNITY_STANDALONE_WIN && !UNITY_EDITOR
-            // Ignore stale Unity window preferences, but respect explicit launch options.
-            if(!Application.isBatchMode && !System.Array.Exists(System.Environment.GetCommandLineArgs(),
-                arg=>arg.StartsWith("-screen-",System.StringComparison.OrdinalIgnoreCase)))
-                SetDisplay(true);
-#endif
+            OpenDisplay();
         }
         if(!enabled) SetLight(false);
+    }
+
+    internal static void OpenDisplay()
+    {
+#if UNITY_STANDALONE_WIN && !UNITY_EDITOR
+        // Ignore stale Unity window preferences, but respect explicit launch options.
+        if(!Application.isBatchMode && !System.Array.Exists(System.Environment.GetCommandLineArgs(),
+            arg=>arg.StartsWith("-screen-",System.StringComparison.OrdinalIgnoreCase)))
+            SetDisplay(true);
+#endif
     }
 
     static void SetDisplay(bool full)
@@ -93,7 +98,10 @@ public partial class VillageWalk : MonoBehaviour
         var desktop=Screen.currentResolution;
         int width=full?desktop.width:desktop.width*3/4;
         int height=full?desktop.height:desktop.height*3/4;
-        Screen.SetResolution(width,height,full?FullScreenMode.FullScreenWindow:FullScreenMode.Windowed);
+        var mode=full?FullScreenMode.FullScreenWindow:FullScreenMode.Windowed;
+        // The startup screen usually did this already.
+        if(Screen.width==width && Screen.height==height && Screen.fullScreenMode==mode) return;
+        Screen.SetResolution(width,height,mode);
     }
 
     System.Collections.IEnumerator SmokeTest()
@@ -363,6 +371,11 @@ public partial class VillageWalk : MonoBehaviour
 
     const float DawnSeconds=.65f, DuskSeconds=3f;
     float nightProgress;
+    // Hellhound round atmosphere blend (0 normal .. 1 ember storm). Gated on HoundRound,
+    // which the simulation keeps set through the round and the Max Ammo break that follows.
+    float houndBlend;
+    Color baseFog,baseAmbientSky,baseAmbientEquator,baseAmbientGround,baseSunColor;
+    float baseFogStart,baseFogEnd,baseSunIntensity;
 
     // Mode switches and the exploration toggle still set the light immediately.
     void SetLight(bool evening)
@@ -392,13 +405,38 @@ public partial class VillageWalk : MonoBehaviour
         RenderSettings.fogEndDistance=Mathf.Lerp(250,108,dusk);
         foreach(var lamp in lamps) lamp.intensity=2.9f*dusk;
         sun.transform.rotation=Quaternion.Euler(Mathf.Lerp(52,8,dusk),-40,0);
-        sun.color=Color.Lerp(new(1,.93f,.82f),new(1,.63f,.41f),dusk);
-        sun.intensity=Mathf.Lerp(2.02f,1.12f,dusk);
+        baseSunColor=Color.Lerp(new(1,.93f,.82f),new(1,.72f,.53f),dusk);
+        baseSunIntensity=Mathf.Lerp(2.02f,1.12f,dusk);
+        // The sky reflection is the daytime one, so metal and wet ground take less of it at night.
+        RenderSettings.reflectionIntensity=Mathf.Lerp(1,.45f,dusk);
         Shader.SetGlobalFloat("_OplooDusk",dusk);
-        RenderSettings.fogColor=view.backgroundColor=Color.Lerp(new(.78f,.86f,.94f),new(.26f,.33f,.44f),dusk);
-        RenderSettings.ambientSkyColor=Color.Lerp(new(.65f,.71f,.81f),new(.53f,.62f,.76f),dusk);
-        RenderSettings.ambientEquatorColor=Color.Lerp(new(.65f,.63f,.60f),new(.51f,.55f,.63f),dusk);
-        RenderSettings.ambientGroundColor=Color.Lerp(new(.51f,.46f,.39f),new(.34f,.32f,.31f),dusk);
+        baseFog=Color.Lerp(new(.78f,.86f,.94f),new(.26f,.33f,.44f),dusk);
+        baseAmbientSky=Color.Lerp(new(.65f,.71f,.81f),new(.53f,.62f,.76f),dusk);
+        baseAmbientEquator=Color.Lerp(new(.65f,.63f,.60f),new(.51f,.55f,.63f),dusk);
+        baseAmbientGround=Color.Lerp(new(.51f,.46f,.39f),new(.34f,.32f,.31f),dusk);
+        baseFogStart=Mathf.Lerp(78,9,dusk);
+        baseFogEnd=Mathf.Lerp(250,108,dusk);
+        RenderSettings.fogStartDistance=baseFogStart;
+        RenderSettings.fogEndDistance=baseFogEnd;
+        sun.color=baseSunColor;
+        sun.intensity=baseSunIntensity;
+        ApplyHoundAtmosphere();
+    }
+
+    // Hellhound round look on top of the day/night base: the fog, sky horizon (OplooSky
+    // reads the fog colour), ambient and sun shift to a smoke-red ember haze and the fog
+    // closes in a little. The post grade runs the same blend in Grade.Tick.
+    void ApplyHoundAtmosphere()
+    {
+        float h=Mathf.SmoothStep(0f,1f,houndBlend);
+        RenderSettings.fogColor=view.backgroundColor=Color.Lerp(baseFog,new Color(.32f,.16f,.125f),h);
+        RenderSettings.fogStartDistance=Mathf.Lerp(baseFogStart,baseFogStart*.8f,h);
+        RenderSettings.fogEndDistance=Mathf.Lerp(baseFogEnd,baseFogEnd*.8f,h);
+        RenderSettings.ambientSkyColor=Color.Lerp(baseAmbientSky,new Color(.60f,.46f,.44f),h);
+        RenderSettings.ambientEquatorColor=Color.Lerp(baseAmbientEquator,new Color(.58f,.40f,.34f),h);
+        RenderSettings.ambientGroundColor=Color.Lerp(baseAmbientGround,new Color(.44f,.29f,.23f),h);
+        sun.color=Color.Lerp(baseSunColor,new Color(1f,.48f,.28f),h);
+        sun.intensity=Mathf.Lerp(baseSunIntensity,baseSunIntensity*.82f,h);
     }
 
     void Update()
@@ -561,7 +599,10 @@ public partial class VillageWalk : MonoBehaviour
     {
         DriveMusic();
         watchView.DrawVillageLook(Time.time);
-        if(grade!=null) grade.Tick(view.transform,mode==Mode.Survive && watch!=null?watch.Hurt:0f,Time.deltaTime);
+        float houndTarget=mode==Mode.Survive && watch!=null && watch.HoundRound?1f:0f;
+        float houndNext=Mathf.MoveTowards(houndBlend,houndTarget,Time.deltaTime/1.1f);
+        if(houndNext!=houndBlend){houndBlend=houndNext;ApplyHoundAtmosphere();}
+        if(grade!=null) grade.Tick(view.transform,mode==Mode.Survive && watch!=null?watch.Hurt:0f,Time.deltaTime,houndBlend);
         if(mode==Mode.Menu && (enabled || menuPreview))
         {
             view.transform.position=new Vector3(-1,1.44f,138);

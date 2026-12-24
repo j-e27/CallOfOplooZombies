@@ -29,9 +29,9 @@ public static partial class OplooBuild
     {
         // Tints are darkened/desaturated so card albedo matches the Hedge / Leaf core crowns
         // instead of glowing bright green; low translucency keeps the backlight in check.
-        // SurfaceBake solves the core tints (Leaf 97e97b, Hedge 78cf7e) against these same cards.
-        {"OplooFoliage",      new FoliageSpec{tile=0,tint="aeb698",wind=.075f,speed=.55f,ramp=9f,  translucency=.28f,spec=.06f,cutoff=.36f}},
-        {"OplooFoliageHedge", new FoliageSpec{tile=1,tint="818974",wind=.034f,speed=.7f, ramp=2.4f,translucency=.16f,spec=.03f,cutoff=.40f}},
+        // SurfaceBake solves the core tints (Leaf 5f773b, Hedge 42552d) against these same cards.
+        {"OplooFoliage",      new FoliageSpec{tile=0,tint="d1dbb8",wind=.075f,speed=.55f,ramp=9f,  translucency=.28f,spec=.06f,cutoff=.36f}},
+        {"OplooFoliageHedge", new FoliageSpec{tile=1,tint="a3ad91",wind=.034f,speed=.7f, ramp=2.4f,translucency=.16f,spec=.03f,cutoff=.40f}},
         {"OplooFoliageGrass", new FoliageSpec{tile=2,tint="a8b294",wind=.03f, speed=1.15f,ramp=.65f,translucency=.14f,spec=.02f,cutoff=.36f}},
         {"OplooFlowersIvory", new FoliageSpec{tile=3,tint="ddd6c2",wind=.022f,speed=1f,  ramp=.8f, translucency=.16f,spec=.02f,cutoff=.3f}},
         {"OplooFlowersAmber", new FoliageSpec{tile=3,tint="dcb052",wind=.022f,speed=1f,  ramp=.8f, translucency=.16f,spec=.02f,cutoff=.3f}},
@@ -366,10 +366,12 @@ public static partial class OplooBuild
         string path=Folder+"FoliageCards.png";
         var importer=AssetImporter.GetAtPath(path) as TextureImporter;
         if(importer==null) return;
-        if(importer.anisoLevel==8 && importer.maxTextureSize==512 && importer.alphaIsTransparency
+        if(importer.anisoLevel==8 && importer.maxTextureSize==2048 && importer.mipMapsPreserveCoverage && importer.alphaIsTransparency
             && importer.mipmapEnabled && importer.wrapMode==TextureWrapMode.Clamp) return;
         importer.anisoLevel=8;
-        importer.maxTextureSize=512;
+        importer.maxTextureSize=2048;
+        importer.mipMapsPreserveCoverage=true;
+        importer.alphaTestReferenceValue=.38f;
         importer.alphaIsTransparency=true;
         importer.mipmapEnabled=true;
         importer.wrapMode=TextureWrapMode.Clamp;
@@ -466,7 +468,7 @@ public static partial class OplooBuild
             {"Amber","ffbd55"},{"Rug","ad4937"},{"Couch","245360"},{"Fabric","46828a"},
             {"House","9d6957"},{"Render","f4e3bf"},{"Oak","bd8451"},{"WindowGlass","86aec1"},
             {"Frame","f6edd6"},{"Glass","385667"},{"Door","214544"},{"Plinth","634b45"},{"Sill","b69c81"},
-            {"Leaf","97e97b"},{"Hedge","78cf7e"},{"Timber","684736"},{"Pavers","a07b69"},{"Footway","aea79b"},
+            {"Leaf","5f773b"},{"Hedge","42552d"},{"Timber","684736"},{"Pavers","a07b69"},{"Footway","aea79b"},
             {"Parking","827978"},{"Cycle","b45243"},{"Asphalt","63666c"},{"Kerb","ded7c3"},{"Drive","afa495"},
             {"Deck","966944"},{"Soil","594738"},{"Grass","849755"},{"Water","457575"},
             // WS-1 surfaces these new stones after DressVillage (Bark/Cobble/Cobble+Plaster are WS-1 sets).

@@ -1,10 +1,9 @@
 using UnityEngine;
 
-// WS-4: first-person view-model motion and muzzle flash. Builds the flash quads +
-// light, and poses the `blaster` rig each frame with critically damped springs:
-// per-class recoil, breathing + bob sway, camera inertia lag, per-gun ADS
-// alignment, switch lower/raise and reload dip + roll. The gloved hands live in
-// PlayerView.cs and ClassicHands.cs. PlaceViewmodel seats them on each weapon.
+// First-person view-model motion and muzzle flash. Builds the flash quads and light, and poses
+// the `blaster` rig each frame with springs: per-class recoil, breathing and stride, camera
+// inertia, the line of sight when aiming, and the switch. GunAction adds the reload, and
+// PlayerView.cs the gloved hands.
 public sealed partial class WatchView
 {
     const float SwitchTime=.18f,FlashTime=.055f;
@@ -62,11 +61,24 @@ public sealed partial class WatchView
     void ResetViewModel()
     {
         springPos=springVel=springRot=springVelRot=lagRot=lagVel=lagTarget=Vector3.zero;
-        cycleLeft=switchTimer=flashTimer=breath=0f;
+        switchTimer=flashTimer=breath=0f;
+        foreach(var action in actions) action.Reset();
+        pendingCase=-1;
         runBlend=runInput=0f;runSprint=false;
         poseGear=-1;poseShots=0;hasPose=false;
         if(flash!=null) flash.SetActive(false);
         if(muzzleLight!=null) muzzleLight.enabled=false;
+    }
+
+    // A spring that overshoots a little and settles, for recoil: a weapon has weight.
+    static void Bounce(ref Vector3 x,ref Vector3 v,float w,float damping,float dt)
+    {
+        for(int n=Mathf.CeilToInt(dt/.006f);n>0 && dt>0;n--)
+        {
+            float step=dt/Mathf.CeilToInt(dt/.006f);
+            v+=(-w*w*x-2*damping*w*v)*step;
+            x+=v*step;
+        }
     }
 
     // Critically damped spring (Game Programming Gems 4): x converges on target with
@@ -89,7 +101,7 @@ public sealed partial class WatchView
         runSprint=sprint;
     }
 
-    void PoseViewModel(NightWatch state,float aim,float kick,float dip,float bob,Vector3 resting,float dt)
+    void PoseViewModel(NightWatch state,float aim,float kick,float bob,float lowered,float dt)
     {
         int selected=System.Array.IndexOf(NightWatch.Catalogue,state.Current);
         if(selected<0) selected=0;
@@ -97,15 +109,17 @@ public sealed partial class WatchView
         if(selected!=poseGear)
         {
             if(poseGear>=0) switchTimer=SwitchTime;
-            cycleLeft=0;
+            actions[selected].Reset();
+            pendingCase=-1;
             poseGear=selected;
-            PlaceViewmodel(selected);
         }
         // Camera already supplies the eased ADS fraction.
         float eased=aim;
 
         // Weapon animation only. NightWatch owns the camera and bullet recoil.
-        PoseHardware(state,selected,dt,state.Shots>poseShots);
+        var action=actions[selected];
+        PoseParts(state,selected,dt,state.Shots>poseShots);
+        FitHardware(state,selected);
         if(state.Shots>poseShots)
         {
             int n=Mathf.Clamp(state.Shots-poseShots,1,4);
@@ -113,18 +127,21 @@ public sealed partial class WatchView
             if(state.Deadshot) grip*=.75f;
             for(int k=0;k<n;k++)
             {
-                float w=24f*grip;
+                float w=22f*grip;
                 float travel=RecoilTravel[selected],rise=RecoilRise[selected],yaw=RecoilYaw[selected];
-                springVel+=new Vector3(0f,travel*w*1.2f,-travel*w*2.6f);
+                // Aimed fire stays on the line of sight and comes straight back.
+                float loose=1f-.62f*eased;
+                springVel+=new Vector3(0f,travel*w*.55f*loose,-travel*w*1.9f);
                 float sign=((poseGear+poseShots+k)&1)==0?1f:-1f;
-                springVelRot+=new Vector3(-rise*w*2.6f,yaw*sign*w*1.5f,yaw*sign*w*1.3f);
+                float jitter=.75f+.5f*Mathf.PerlinNoise(state.Shots*.73f,selected);
+                springVelRot+=new Vector3(-rise*w*2.1f*loose,yaw*sign*w*1.3f*loose,(yaw*sign*2.4f+.5f)*w*jitter);
             }
             flashTimer=FlashTime;
             flashRoll=Random.value*90f;
         }
         poseShots=state.Shots;
-        Spring(ref springPos,ref springVel,Vector3.zero,24f,dt);
-        Spring(ref springRot,ref springVelRot,Vector3.zero,22f,dt);
+        Bounce(ref springPos,ref springVel,22f,.74f,dt);
+        Bounce(ref springRot,ref springVelRot,20f,.62f,dt);
 
         // Camera inertia: the gun trails a quick turn and settles back.
         if(hasPose && lens!=null)
@@ -142,11 +159,13 @@ public sealed partial class WatchView
         }
         Spring(ref lagRot,ref lagVel,lagTarget,13f,dt);
 
-        // ADS blend: hip pose (already carrying the melee slash dip) to the per-gun
-        // sight-aligned pose.
-        var aligned=aimTargets[selected];
-        if(state.Fitted==NightWatch.Mod.Reflex) aligned.y-=DotHeight+AimHeightUnits;
-        Vector3 target=Vector3.Lerp(resting,aligned,eased);
+        // From the carry to the line of sight, dipping a little on the way.
+        var aligned=state.Fitted==NightWatch.Mod.Reflex?reflexTargets[selected]:aimTargets[selected];
+        Vector3 target=Vector3.Lerp(Carry(selected)*GunScale-GunOffset,aligned,eased);
+        target+=new Vector3(0,-.012f,0)*(4*eased*(1-eased));
+        target.y-=lowered;
+        // The stock would sit between the eye and the near plane.
+        if(moving[selected].TryGetValue("stock",out var stock)) stock.gameObject.SetActive(eased<.4f);
 
         // Switch: drop out of frame in the first 40%, then snap back up over the rest.
         Vector3 switchPos=Vector3.zero,switchRot=Vector3.zero;
@@ -160,16 +179,14 @@ public sealed partial class WatchView
         }
 
         // Running carry: while sprinting with a free hand the gun drops and rolls inward
-        // to the bottom-right with the muzzle down-left (BO2 run pose). Any aim, shot,
+        // to the bottom-right with the muzzle down-left. Any aim, shot,
         // reload, melee or weapon switch cancels it on that frame.
         bool runBlocked=aim>.05f || kick>0f || flashTimer>0f || state.Reload>.02f || state.MeleeTime>0f || switchTimer>0f;
         if(runSprint && runInput>.05f && !runBlocked) runBlend=Mathf.MoveTowards(runBlend,1f,dt/.18f);
         else runBlend=runBlocked?0f:Mathf.MoveTowards(runBlend,0f,dt/.14f);
         float run=Mathf.SmoothStep(0f,1f,Mathf.Max(runBlend,Mathf.Clamp01(state.ReadyIn*5)));
-        Vector3 runPos=new Vector3(-.02f,-.10f,-.03f)*run;
-        Vector3 runRot=new Vector3(27f,-21f,24f)*run;
-
-        if(selected==0) runPos.y+=.045f*run;
+        Vector3 runPos=(action.pistol?new Vector3(-.02f,-.035f,-.02f):new Vector3(-.035f,-.055f,-.02f))*run;
+        Vector3 runRot=(action.pistol?new Vector3(24f,-24f,16f):new Vector3(17f,-42f,22f))*run;
 
         // Breathing idle + stride bob.
         breath+=dt*1.55f;
@@ -179,25 +196,14 @@ public sealed partial class WatchView
         sway+=new Vector3(.012f*Mathf.Sin(phase),.009f*Mathf.Sin(2f*phase),0f)*bob*bobScale;
         sway+=new Vector3(.018f*Mathf.Sin(phase+.35f),.013f*Mathf.Sin(2f*phase),0f)*run;
 
-        // Reload: the gun jolts down quickly, holds the magazine dip, then whips back up
-        // over the last fifth of the timer so the finish lands crisp.
-        float reloadDip=dip;
-        if(state.Reload>0f && state.ReloadDuration>0f)
-        {
-            float p=1f-state.Reload/state.ReloadDuration;
-            reloadDip=Mathf.Min(Mathf.SmoothStep(0f,1f,Mathf.Clamp01(p/.09f)),
-                Mathf.SmoothStep(0f,1f,Mathf.Clamp01((1f-p)/.15f)));
-        }
-        Vector3 reloadPos=(magazines[selected]?new Vector3(-.045f,.087f,.08f):new Vector3(-.07f,.032f,.06f))*reloadDip;
-        Vector3 reloadRot=(magazines[selected]?new Vector3(-9f,16f,-42f):new Vector3(-6f,-11f,27f))*reloadDip;
-
-        Vector3 units=target+sway+springPos+switchPos+reloadPos+runPos;
-        Vector3 turn=new Vector3(0f,-10f*(1f-eased),0f)+Vector3.Lerp(Vector3.zero,AimRotations[selected],eased)
-            +springRot+lagRot+switchRot+reloadRot+runRot;
-        blaster.localPosition=units*.36f;
-        blaster.localRotation=Quaternion.Euler(turn);
-        if(selected==0 || selected==5 || selected==6) PoseClassicHands(state,kick,selected);
-        else PoseLongGun(state,selected,kick);
+        // Everything turns about the wrist, not about the camera.
+        Vector3 units=target+sway+springPos+switchPos+runPos+action.shift*GunScale;
+        Vector3 turn=new Vector3(0f,-5f*(1f-eased),0f)+springRot+lagRot+switchRot+action.tilt+runRot;
+        var spin=Quaternion.Euler(turn);
+        blaster.localPosition=(units+GunOffset-spin*GunOffset)*.36f;
+        blaster.localRotation=spin;
+        // The elbows hang from the camera: bend the sleeves after the weapon has moved.
+        PoseHands(action);
 
         // Muzzle flash v1: HDR additive quads + light pulse on a short timer.
         flashTimer=Mathf.Max(0f,flashTimer-dt);
@@ -216,15 +222,25 @@ public sealed partial class WatchView
         else if(muzzleLight!=null && muzzleLight.enabled) muzzleLight.enabled=false;
     }
 
-    // Muzzle-flash star: three crossed quads in the gun atlas glow tile.
+    // Muzzle-flash star: three crossed quads. The shader draws the rays from the UV.
     static Mesh StarMesh()
     {
         if(star!=null) return star;
-        var limb=new GunLimb();
-        limb.Quad(Vector3.zero,Vector3.right,Vector3.up,.5f,.5f,OplooGunAtlas.Glow);
-        limb.Quad(Vector3.zero,Vector3.right,Vector3.forward,.5f,.5f,OplooGunAtlas.Glow);
-        limb.Quad(Vector3.zero,Vector3.forward,Vector3.up,.5f,.5f,OplooGunAtlas.Glow);
-        star=limb.Build("Muzzle star");
+        var points=new Vector3[12];
+        var uv=new Vector2[12];
+        var index=new int[18];
+        for(int i=0;i<3;i++)
+        {
+            var right=i==2?Vector3.forward:Vector3.right;
+            var up=i==1?Vector3.forward:Vector3.up;
+            for(int j=0;j<4;j++)
+            {
+                uv[i*4+j]=new(j==1 || j==2?1:0,j>1?1:0);
+                points[i*4+j]=right*(uv[i*4+j].x-.5f)+up*(uv[i*4+j].y-.5f);
+            }
+            for(int j=0;j<6;j++) index[i*6+j]=i*4+(j<3?j:j==3?0:j-2);
+        }
+        star=new Mesh{name="Muzzle star",vertices=points,uv=uv,triangles=index};
         return star;
     }
 }

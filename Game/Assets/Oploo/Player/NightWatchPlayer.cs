@@ -81,7 +81,7 @@ public partial class VillageWalk
             watch.Explosion=watchView.BlastAt;
             watch.FleshHit=watchView.BloodAt;
             watch.Players=party.playing?party.people.Count:1;
-            watch.UnlimitedMoney=unlimitedMoney && !party.playing;
+            watch.Rules=party.playing?NightWatch.MatchRules.Default:rules;
             // Round one has no buying window, but it opens with the starting points too.
             watch.Reset(startingRound,preRound || startingRound<=1);
             stamina=1;
@@ -114,7 +114,8 @@ public partial class VillageWalk
             names[i]=tallies[i].Key.Name;
             counts[i]=tallies[i].Value;
         }
-        OplooSave.RecordRun(watch.Round,watch.Points,watch.Cleared,watch.Headshots,runSeconds,keys,names,counts);
+        // Endless money is not a score to beat.
+        OplooSave.RecordRun(watch.Round,watch.UnlimitedMoney?0:watch.Points,watch.Cleared,watch.Headshots,runSeconds,keys,names,counts);
     }
 
     void SetPaused(bool value,bool chart=false)
@@ -267,6 +268,7 @@ public partial class VillageWalk
             yield return null;
             Activate(Item.Custom);
             Capture("Custom.png",1600,900);
+            Capture("CustomCompact.png",1024,768);
             page=Page.Stats;
             Capture("Stats.png",1600,900);
             Activate(Item.ResetRecords);
@@ -279,7 +281,7 @@ public partial class VillageWalk
             SelectTab(KeysTab);Capture("Keys.png",1600,900);
             Activate(Item.Tab2);
             Capture("Display.png",1600,900);
-            SelectTab(4);Capture("Colours.png",1600,900);
+            SelectTab(4);Capture("HudSettings.png",1600,900);
             Capture("ColoursCompact.png",1024,768);
             SelectTab(3);Capture("Audio.png",1600,900);
             Capture("AudioCompact.png",1024,768);
@@ -361,6 +363,23 @@ public partial class VillageWalk
         for(int i=0;i<30;i++) supply.Tick(TickTime,start+Vector3.right*3,Vector3.forward,false);
         dodge &= supply.Health==NightWatch.PlayerHealth;
         Debug.Log($"Dodge test passed={dodge}");
+        if(menuPreview)
+        {
+            // The HUD with every endless option on, and with one supply of ammo left to count.
+            startingRound=1;
+            rules=new NightWatch.MatchRules{Money=true,Health=true,Ammo=true,Hounds=NightWatch.HoundRule.Every};
+            for(int i=0;i<3;i++)
+            {
+                if(i>0) rules.NoReloads=true;
+                if(i>1) rules.Ammo=false;
+                Switch(Mode.Survive);
+                for(int t=0;t<30;t++) watch.Tick(TickTime,start,Vector3.forward,false);
+                watchView.Draw(watch);
+                LateUpdate();
+                Capture(new[]{"EndlessReserve.png","EndlessAmmo.png","NoReloads.png"}[i],1600,900);
+            }
+            rules=NightWatch.MatchRules.Default;
+        }
         startingRound=5;
         Switch(Mode.Survive);
         // Round 5 opens after BO2's two second round-start delay.
@@ -369,7 +388,7 @@ public partial class VillageWalk
         foreach(var item in NightWatch.Catalogue)
             custom &= item.LookScale(0)==1 && item.LookScale(.5f)<1 && item.LookScale(.5f)>item.LookScale(1) && item.LookScale(1)>0;
         Debug.Log($"Immediate start and ADS scales={custom}");
-        custom &= SliderValue(-10)==2 && SliderValue(TrackWidth/2)==16 && SliderValue(TrackWidth+10)==30;
+        custom &= SliderValue(-10)==2 && SliderValue(TrackWidth/2)==PlayerPrefsDefault && SliderValue(TrackWidth+10)==30;
         if(menuPreview)
         {
             watchView.Draw(watch);
@@ -537,7 +556,7 @@ public partial class VillageWalk
             if(close && fast>0) break;
         }
         Debug.Log($"Garden vault={hurdle} window={window} landed={landed} pursuit={close} joggers={fast}");
-        ok &= NightWatch.VerifyScaling() && NightWatch.VerifyPaces() && NightWatch.VerifyCustomStart() && NightWatch.VerifySpawnView() && hurdle && window && landed && close && fast>0;
+        ok &= NightWatch.VerifyScaling() && NightWatch.VerifyPaces() && NightWatch.VerifyCustomStart() && NightWatch.VerifyRules() && NightWatch.VerifySpawnView() && hurdle && window && landed && close && fast>0;
         Switch(Mode.Survive);
         bool profileCombat=menuPreview && System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-oplooCombatPerf")>=0;
         if(profileCombat)
@@ -721,6 +740,48 @@ public partial class VillageWalk
             LateUpdate();
             ok &= Capture("Kills.png",1600,900);
             SetPaused(false);
+            // Hound round look: a pack in the open at night with the ember atmosphere and
+            // grade running, captured after a short settle so coat and air embers show.
+            Vector3 origin=transform.position,clear=Vector3.zero;
+            for(int a=0;a<12;a++)
+            {
+                var dir=Quaternion.Euler(0,a*30f,0)*Vector3.forward;
+                var side=new Vector3(dir.z,0,-dir.x);
+                var p0=origin+dir*4.4f+side*-.75f;
+                var p1=origin+dir*6.2f+side*1.0f;
+                if(Physics.Linecast(origin+Vector3.up*1.5f,p0+Vector3.up*.5f,1)) continue;
+                if(Physics.Linecast(origin+Vector3.up*1.5f,p1+Vector3.up*.5f,1)) continue;
+                if(Physics.Linecast(p0+Vector3.up*.5f,p1+Vector3.up*.5f,1)) continue;
+                if(Physics.CheckSphere(p0+Vector3.up*.85f,.45f,1)) continue;
+                if(Physics.CheckSphere(p1+Vector3.up*.85f,.45f,1)) continue;
+                if(!Physics.Raycast(p0+Vector3.up*.5f,Vector3.down,out _,1.2f,1)) continue;
+                if(!Physics.Raycast(p1+Vector3.up*.5f,Vector3.down,out _,1.2f,1)) continue;
+                if(clear!=Vector3.zero) continue;
+                clear=dir;
+            }
+            if(clear!=Vector3.zero)
+            {
+                yaw=Mathf.Atan2(clear.x,clear.z)*Mathf.Rad2Deg;
+                pitch=7;
+                SetLight(true);
+                nightProgress=1;
+                ApplyLight(1);
+                watch.PreviewHounds(origin,clear);
+                for(int f=0;f<18;f++) watch.PreviewHoundsTick(transform.position,TickTime);
+                houndBlend=1f;
+                ApplyHoundAtmosphere();
+                for(int f=0;f<45;f++)
+                {
+                    watchView.Draw(watch);
+                    LateUpdate();
+                    yield return null;
+                }
+                ok &= Capture("Hounds.png",1600,900);
+                watch.Reset();
+                houndBlend=0f;
+                ApplyHoundAtmosphere();
+            }
+            else Debug.Log("Hound capture skipped: no clear lane");
         }
         ok &= VerifySupplies();
         Switch(Mode.Walk);

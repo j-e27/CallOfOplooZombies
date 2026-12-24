@@ -117,10 +117,18 @@ public partial class VillageWalk
             if(t.item==Item.Slider){ChangeLook(side);return true;}
             if(t.item==Item.Option){AdjustOption(t.index,side);return true;}
         }
-        if(step==0 && page!=Page.Settings && page!=Page.Custom) step=side;
+        if(page==Page.Custom && side!=0)
+        {
+            // Left and right walk along the hound choices, and change the round everywhere else.
+            if(focus>=0 && targets[focus].item==Item.Hounds) focus+=Mathf.Clamp(targets[focus].index+side,0,2)-targets[focus].index;
+            else StepRound(side);
+            return true;
+        }
+        if(step==0 && page!=Page.Settings) step=side;
         // The settings tabs sit side by side, so left and right walk along them.
         if(step==0 && page==Page.Settings && focus>=0 && focus<Tabs.Length) step=side;
         if(step!=0){
+            typing=Item.None;
             focus=focus<0?(step>0?0:targets.Count-1):(focus+step+targets.Count)%targets.Count;
             return true;
         }

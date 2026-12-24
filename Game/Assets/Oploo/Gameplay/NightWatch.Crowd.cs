@@ -213,7 +213,7 @@ public sealed partial class NightWatch
                 }
             }
         }
-        if(before<=.45f || w.swing>.45f || victim.Hurt>0 || victim.Down) return;
+        if(before<=.45f || w.swing>.45f || victim.Hurt>0 || victim.Down || victim.Rules.Health) return;
         var delta=player-w.position;
         float reach=w.attack==Attack.Grab?1.22f:w.hound?1.85f:1.32f;
         if(victim.Perch>0) reach+=PerchReach;

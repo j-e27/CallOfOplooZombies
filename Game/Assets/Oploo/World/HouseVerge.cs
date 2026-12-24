@@ -6,26 +6,60 @@ internal sealed partial class HouseVerge
 {
     static readonly Vector3 south=new(7.121f,0,-31.423f), north=new(2.6135f,0,-15.256f);
 
+    const float Cell=8;
+    static readonly Dictionary<(int,int),List<Vector4>> stands=new();
+    static readonly List<(Vector3 a,Vector3 b,Vector3 c,bool hedge)> shrubs=new();
+
+    // Shrubs are balls of small triangles. Clipped hedges are boxes with large ones.
+    const float Clipped=.12f;
+    static float Area(Vector3 a,Vector3 b,Vector3 c)=>Vector3.Cross(b-a,c-a).magnitude*.5f;
+
+    // Every tree has a trunk collider of .6 times its height. Call before the first PruneTrees.
+    public static void Survey()
+    {
+        stands.Clear();
+        shrubs.Clear();
+        foreach(var trunk in Object.FindObjectsByType<CapsuleCollider>())
+        {
+            if(trunk.name!="Trunk") continue;
+            float h=trunk.height/.6f,r=.44f*h;
+            var p=trunk.transform.position;
+            for(int x=Mathf.FloorToInt((p.x-r)/Cell);x<=Mathf.FloorToInt((p.x+r)/Cell);x++)
+            for(int z=Mathf.FloorToInt((p.z-r)/Cell);z<=Mathf.FloorToInt((p.z+r)/Cell);z++)
+            {
+                if(!stands.TryGetValue((x,z),out var list)) stands[(x,z)]=list=new();
+                list.Add(new(p.x,h,p.z,r));
+            }
+        }
+    }
+
+    // The baked trees are a pole with round crowns. Remove them, because every trunk grows
+    // limbs and leaves here. Shrubs go too and hedges stay as a core. Shrubs() covers both in leaves.
     public static int PruneTrees(string batch,Vector3[] points,int[] indices)
     {
-        if(batch!="Leaf" && batch!="Hedge" && batch!="Bark" &&
-            batch!="OplooFoliage" && batch!="OplooFoliageHedge") return indices.Length;
-        // The isolated crowns have a 2.94 m clearance to neighbouring planting.
-        // Leave ground cover and the solid hedge below the lowest branch untouched.
-        bool Inside(Vector3 p,Vector3 root)
+        bool solid=batch=="Leaf" || batch=="Hedge",bark=batch=="Bark";
+        if(!solid && !bark && batch!="OplooFoliage" && batch!="OplooFoliageHedge") return indices.Length;
+        bool Tree(Vector3 p)
         {
-            float x=p.x-root.x,z=p.z-root.z;
-            return x*x+z*z<2.94f*2.94f;
+            if(!stands.TryGetValue((Mathf.FloorToInt(p.x/Cell),Mathf.FloorToInt(p.z/Cell)),out var list)) return false;
+            foreach(var t in list)
+            {
+                float x=p.x-t.x,z=p.z-t.z;
+                if(x*x+z*z<t.w*t.w && (bark || p.y>.38f*t.y)) return true;
+            }
+            return false;
         }
         // Compact the caller's temporary index buffer. Keep the baked assets untouched.
         int kept=0;
         for(int i=0;i<indices.Length;i+=3)
         {
-            var a=points[indices[i]];
-            if(a.x>=-1 && a.x<=10.1f && a.z>=-34.4f && a.z<=-12.3f)
+            Vector3 a=points[indices[i]],b=points[indices[i+1]],c=points[indices[i+2]];
+            if(Tree((a+b+c)/3)) continue;
+            // The short map moves everything north of -3 m.
+            if(solid && a.z< -3 && b.z< -3 && c.z< -3)
             {
-                var centre=(a+points[indices[i+1]]+points[indices[i+2]])/3;
-                if((centre.y>=1.8f || batch=="Bark") && (Inside(centre,south) || Inside(centre,north))) continue;
+                shrubs.Add((a,b,c,batch=="Hedge"));
+                if(Area(a,b,c)<Clipped) continue;
             }
             if(kept!=i)
                 for(int j=0;j<3;j++) indices[kept+j]=indices[i+j];
@@ -49,16 +83,17 @@ internal sealed partial class HouseVerge
     {
         var verge=new HouseVerge(root,detail);
         var canopy=new Material(verge.Surface("OplooFoliage"));
-        canopy.SetColor("_BaseColor",new Color(.72f,.73f,.76f));
+        canopy.SetColor("_BaseColor",new Color(.88f,.90f,.86f));
         canopy.SetFloat("_Ambient",1.14f);
         verge.Tree(south,canopy);
         verge.Tree(north,canopy);
         verge.Hedge();
         verge.Kerb();
         verge.Residential(canopy);
+        verge.Shrubs();
     }
 
-    sealed class Batch
+    internal sealed class Batch
     {
         readonly List<Vector3> vertices=new(), normals=new();
         readonly List<Vector2> uv=new();
@@ -132,11 +167,63 @@ internal sealed partial class HouseVerge
         cards.Card(centre,rotation*Vector3.right*radius,rotation*up*(radius*Range(.77f,1.14f)),n);
     }
 
+    // Leaves in the shape of each baked shrub, and over the flat faces of each hedge.
+    void Shrubs()
+    {
+        var plots=new Dictionary<(int,int,bool),(Batch near,Batch far)>();
+        float area=0;
+        int leaves=0;
+        void Leaf(Vector3 at,Vector3 n,float size,bool hedge)
+        {
+            var key=(Mathf.FloorToInt(at.x/10),Mathf.FloorToInt(at.z/10),hedge);
+            if(!plots.TryGetValue(key,out var plot)) plots[key]=plot=(new Batch(),new Batch());
+            var light=(n+up*.3f).normalized;
+            Spray(plot.near,at+n*(size*Range(.1f,.6f)),light,size*Range(.9f,1.25f));
+            if(leaves++%4==0) Spray(plot.far,at+n*(size*.4f),light,size*2);
+        }
+        foreach(var (a,b,c,hedge) in shrubs)
+        {
+            float size=Area(a,b,c);
+            if(size<1e-5f) continue;
+            var n=Vector3.Cross(b-a,c-a).normalized;
+            if(size>=Clipped)
+            {
+                // A long clipped hedge is a flat box. The one along House has its own sprays.
+                if(n.y<-.5f || (a.x<19.5f && b.x<19.5f && c.x<19.5f)) continue;
+                for(int i=Mathf.FloorToInt(size/.022f);i>0;i--)
+                {
+                    float s=Range(0,1),t=Range(0,1);
+                    if(s+t>1){s=1-s;t=1-t;}
+                    Leaf(a+(b-a)*s+(c-a)*t,n,.17f,hedge);
+                }
+                continue;
+            }
+            float leaf=Mathf.Clamp(Mathf.Sqrt(size)*1.6f,.055f,.2f);
+            // An outer skin, and a darker layer inside it that closes the gaps.
+            for(area+=2.4f*size/(leaf*leaf);area>=1;area--)
+            {
+                Leaf((a+b+c)/3-n*(leaf*Range(.2f,.9f)),n,leaf,hedge);
+                if(leaves%2==0) Leaf((a+b+c)/3-n*(leaf*2),-up,leaf*1.3f,hedge);
+            }
+        }
+        shrubs.Clear();
+        foreach(var plot in plots)
+            Leaves("Shrub leaves",plot.Value.near,plot.Value.far,Surface(plot.Key.Item3?"OplooFoliageHedge":"OplooFoliage"));
+        Debug.Log($"Shrub leaves={leaves} plots={plots.Count}");
+    }
+
     void Tree(Vector3 p,Material canopy)
     {
         var bark=new Batch();
         var near=new Batch();
         var far=new Batch();
+        Grow(p,bark,near,far,new Batch());
+        bark.Attach(root,"Street tree limbs",Surface("Bark"));
+        Leaves("Street canopy",near,far,canopy);
+    }
+
+    void Grow(Vector3 p,Batch bark,Batch near,Batch far,Batch wide)
+    {
         Vector3 axis=Radial(Range(0,6.28f));
         Vector3 fork=p+up*2.22f+axis*.045f, waist=fork+up*1.41f-axis*.18f;
         Vector3 peak=p+up*5.82f+axis*.25f;
@@ -159,6 +246,7 @@ internal sealed partial class HouseVerge
             {
                 var tip=elbow+outwards*span*Range(.28f,.6f)+side*(j*.49f)+up*Range(.27f,.92f);
                 bark.Branch(elbow,tip,.038f-.02f*t,.009f);
+                Spray(wide,tip+up*.1f,(tip-p-up*4.15f).normalized,Range(.75f,1.02f));
                 for(int k=0;k<4;k++)
                 {
                     var end=tip+Radial(k*1.57f+angle)*Range(.22f,.52f)+up*Range(-.18f,.39f);
@@ -175,8 +263,6 @@ internal sealed partial class HouseVerge
                 }
             }
         }
-        bark.Attach(root,"Street tree limbs",Surface("Bark"));
-        Leaves("Street canopy",near,far,canopy);
     }
 
     void Kerb()

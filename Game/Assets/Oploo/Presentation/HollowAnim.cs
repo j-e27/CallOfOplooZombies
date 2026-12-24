@@ -1,406 +1,342 @@
 using UnityEngine;
 
-// Procedural zombie animation for Hollow: foot-planted gait driven by ground speed with
-// two-bone leg IK, upper-body life, telegraphed swipe, hit flinch and a two-stage collapse.
-// Pure struct math per frame, no managed allocations and no physics.
+// Moves one infected. Motion capture carries the walk, run and fall. On top of that sit the things
+// the game decides: planted feet at the simulated speed, turning, reaching, attacks, hits, climbing
+// and crawling. The hit zones are read back from the finished pose, so what you see is what you hit.
 internal sealed class HollowAnim
 {
-    const float L1=.394f,L2=.483f,LegReach=.873f;
-    const float Deg=Mathf.Rad2Deg;
-    readonly Transform body,spine,head,jaw;
-    readonly Transform[] thigh,shin,arm,fore,ankles,wrists;
-    int lastSlot=-1;
+    readonly Transform body;
+    readonly Transform[] j;
+    internal readonly HollowPose pose=new();
+    readonly HollowPose other=new();
+    internal HollowMesh look;
+    int lastSlot=-1,lastStep;
     float lastYaw,turnRate,lastAge,pace;
+    HollowMotion clip,previous;
+    float blend;
+    public bool Stepped {get;private set;}
 
-    public HollowAnim(Transform body,Transform spine,Transform head,Transform jaw,
-        Transform[] thigh,Transform[] shin,Transform[] arm,Transform[] fore,Transform[] ankles,Transform[] wrists)
+    const int Pelvis=HollowMesh.Pelvis,Waist=HollowMesh.Waist,Belly=HollowMesh.Belly,Chest=HollowMesh.Chest,
+        Neck=HollowMesh.Neck,Head=HollowMesh.Head,Jaw=HollowMesh.Jaw,Collar=HollowMesh.Collar,Upper=HollowMesh.Upper,
+        Fore=HollowMesh.Fore,Hand=HollowMesh.Hand,Thigh=HollowMesh.Thigh,Calf=HollowMesh.Calf,Foot=HollowMesh.Foot,
+        Ball=HollowMesh.Ball,Side=HollowMesh.Side;
+
+    public HollowAnim(Transform body,Transform[] joints){this.body=body;j=joints;}
+
+    static float Ease(float a,float b,float x)=>Mathf.SmoothStep(0,1,Mathf.InverseLerp(a,b,x));
+    static HollowMotion Gait(NightWatch.Walker e,int round)
     {
-        this.body=body; this.spine=spine; this.head=head; this.jaw=jaw;
-        this.thigh=thigh; this.shin=shin; this.arm=arm; this.fore=fore;
-        this.ankles=ankles; this.wrists=wrists;
+        var tempo=e.PaceAt(round);
+        var set=HollowMotion.Of(tempo==NightWatch.Pace.Sprint?HollowMotion.Kind.Sprint:
+            tempo==NightWatch.Pace.Jog?HollowMotion.Kind.Jog:HollowMotion.Kind.Walk);
+        return set[(e.slot+e.slot/6)%set.Count];
+    }
+    // Metres travelled in one full stride. Short shuffles are stretched towards the simulated stride.
+    static float Cycle(HollowMotion clip,HollowMesh look,NightWatch.Walker e,int round)=>
+        Mathf.Clamp(6.2831853f/e.StepRate(round),clip.length*look.leg*.85f,clip.length*look.leg*1.5f);
+    internal static float CycleOf(NightWatch.Walker e,HollowMesh look,int round)=>Cycle(Gait(e,round),look,e,round);
+
+    void Rotate(int joint,Quaternion turn)=>j[joint].rotation=turn*j[joint].rotation;
+    void Aim(int joint,Quaternion facing,float x,float y,float z,float weight)
+    {
+        if(weight>0) j[joint].rotation=Quaternion.Slerp(j[joint].rotation,facing*Quaternion.Euler(x,y,z),weight);
+    }
+    void Bend(int joint,float x,float y,float z,float weight)
+    {
+        if(weight>0) j[joint].localRotation=Quaternion.Slerp(j[joint].localRotation,Quaternion.Euler(x,y,z),weight);
     }
 
-    public void Pose(NightWatch.Walker e,int round,float distance)
+    public void Pose(NightWatch.Walker e,HollowMesh body_,int round,float distance)
     {
+        look=body_;
+        float dt=Mathf.Clamp(Time.deltaTime,0,.066f),age=e.age,fall=e.fall;
         int slot=e.slot;
-        float age=e.age,t=e.Stride(round),swing=e.swing,fall=e.fall,vault=e.vault;
-        bool isRunner=e.runner;
-        var tempo=e.PaceAt(round);
-        float effort=tempo==NightWatch.Pace.Sprint?1f:tempo==NightWatch.Pace.Jog?.5f:0f;
-        float run;
-        float gait=Mathf.Clamp01(e.gait);
-        float stumble=e.Stumble(round)*gait;
-        float speed=e.Speed(round)*gait;
-        bool alive=fall<=0f;
-
-        // Heading yaw rate drives the chest lean into turns.
-        float headingYaw=Mathf.Atan2(e.heading.x,e.heading.z)*Deg;
-        if(slot!=lastSlot || age<lastAge){lastSlot=slot;lastYaw=headingYaw;turnRate=0f;pace=gait;}
+        bool alive=fall<=0;
+        var flat=new Vector3(e.heading.x,0,e.heading.z);
+        var face=Quaternion.LookRotation(flat.sqrMagnitude<1e-6f?Vector3.forward:flat);
+        float yaw=Mathf.Atan2(flat.x,flat.z)*Mathf.Rad2Deg;
+        var wanted=Gait(e,round);
+        if(slot!=lastSlot || age<lastAge)
+        {
+            lastSlot=slot;lastYaw=yaw;turnRate=0;pace=e.gait;
+            clip=previous=wanted;blend=1;
+        }
         lastAge=age;
-        float dt=Mathf.Clamp(Time.deltaTime,0f,.066f);
+        if(clip!=wanted){previous=clip;clip=wanted;blend=0;}
+        blend=Mathf.MoveTowards(blend,1,dt*3);
         // Keep a little weight moving after a stop, but settle before the swipe.
-        pace=Mathf.Lerp(pace,gait,1f-Mathf.Exp(-(swing>0?24f:13f)*dt));
-        gait=pace;
-        run=effort*gait;
-        speed=e.Speed(round)*gait;
-        float yawDelta=Mathf.DeltaAngle(lastYaw,headingYaw);
-        turnRate=Mathf.Lerp(turnRate,Mathf.Clamp(yawDelta/Mathf.Max(.001f,dt),-170f,170f),1-Mathf.Exp(-16f*dt));
-        lastYaw=headingYaw;
-        float lean=alive?Mathf.Clamp(-turnRate/130f,-1f,1f)*8f:0f;
+        pace=Mathf.Lerp(pace,Mathf.Clamp01(e.gait),1-Mathf.Exp(-(e.swing>0?24:13)*dt));
+        float gait=pace;
+        if(dt>0) turnRate=Mathf.Lerp(turnRate,Mathf.Clamp(Mathf.DeltaAngle(lastYaw,yaw)/dt,-170,170),1-Mathf.Exp(-9*dt));
+        lastYaw=yaw;
+        var tempo=e.PaceAt(round);
+        float effort=tempo==NightWatch.Pace.Sprint?1:tempo==NightWatch.Pace.Jog?.5f:0;
+        float side=slot%2==0?1:-1;
 
-        // ---- Locomotion phase: one cycle per stride length encoded by e.Stride ----
-        float stridePerMeter=e.StepRate(round);
-        float cycle=6.2831853f/stridePerMeter;
-        float duty=Mathf.Lerp(.60f,.32f,Mathf.Clamp01((speed-.5f)/3.85f));
-        float S=cycle*duty;
-        float p=t/(2f*Mathf.PI);
-        p-=Mathf.Floor(p);
-        int bad=(slot/2)%2;
-        float side=slot%2==0?1f:-1f;
-
-        // Foot targets (z forward in body space, lift above floor) for both legs.
-        Vector2 fz=default,fl=default;
-        bool hasStance=false;
-        float stanceH=LegReach;
-        for(int i=0;i<2;i++)
+        // ---- Gait ----
+        bool mirrored=slot/2%2==1;
+        float cycle=Cycle(clip,look,e,round);
+        float phase=e.travel/cycle+slot*.43f+(mirrored?.5f:0);
+        int step=Mathf.FloorToInt(phase*2); // a heel lands every half stride
+        Stepped=step>lastStep;
+        lastStep=step;
+        clip.Sample(phase,mirrored,pose);
+        if(blend<1)
         {
-            int s=i*2-1;
-            float phi=p+(i==1?0f:.5f);
-            phi-=Mathf.Floor(phi);
-            bool stance=phi<duty;
-            float zRaw,lift;
-            if(stance)
-            {
-                zRaw=S*(.5f-phi/duty);
-                lift=0f;
-                if(gait>.01f)
-                {
-                    float h=Mathf.Sqrt(Mathf.Max(.08f,LegReach*LegReach-zRaw*zRaw));
-                    if(!hasStance || h<stanceH){stanceH=h;hasStance=true;}
-                }
-            }
-            else
-            {
-                float u=(phi-duty)/(1f-duty);
-                // Late pickup and short dragging recovery on the weaker leg.
-                if(i==bad) u*=1f-.42f*stumble*(1f-u);
-                float sz=u*u*(3f-2f*u);
-                zRaw=S*(-.5f+sz);
-                float liftH=(.075f+.085f*run)*(i==bad?.55f:1f);
-                lift=liftH*Mathf.Pow(Mathf.Sin(Mathf.PI*Mathf.Min(.99999f,u)),2)*(1f+.3f*(1f-2f*u));
-            }
-            float idleZ=(s==(slot%2==0?1:-1))?.045f:-.025f;
-            float z=Mathf.Lerp(idleZ,zRaw,gait);
-            lift*=gait;
-            if(i==0){fz.x=z;fl.x=lift;} else {fz.y=z;fl.y=lift;}
+            previous.Sample(phase,mirrored,other);
+            pose.Toward(other,1-Mathf.SmoothStep(0,1,blend));
         }
-        float hipH=hasStance?Mathf.Lerp(LegReach*.997f,stanceH,gait):Mathf.Lerp(.862f,.845f+.035f*run,gait);
-
-        // Below half duty both feet leave the ground. Carry the hips through that gap on one
-        // smooth curve, or the head snaps up and down by several centimetres every step.
-        // Fully blended in by half duty, so a stumble cannot bring the snap back.
-        float airborne=Mathf.Clamp01((.56f-duty)/.06f);
-        if(airborne>0f)
+        float stretch=cycle/(clip.length*look.leg);
+        for(int i=0;i<2;i++) pose.foot[i].z*=stretch;
+        // Long steps lower the hips, as they do for anyone in a hurry.
+        pose.hips.y-=.055f*Mathf.Max(0,stretch-1);
+        if(gait<1)
         {
-            float q=p%.5f,contact=Mathf.Min(duty,.499f),gap=.5f-contact;
-            float bounce=ZombieTuning.RunBounce*(q<contact?-Mathf.Sin(Mathf.PI*q/contact):gap/contact*Mathf.Sin(Mathf.PI*(q-contact)/gap));
-            float strike=Mathf.Sqrt(Mathf.Max(.08f,LegReach*LegReach-S*S*.25f));
-            hipH=Mathf.Lerp(hipH,Mathf.Lerp(LegReach*.997f,strike+bounce,gait),airborne);
+            // Standing still: hold one moment of the walk, swaying, with both feet down.
+            clip.Sample(slot*.37f+.035f*Mathf.Sin(age*.9f+slot),mirrored,other);
+            other.hips=new(.018f*Mathf.Sin(age*1.1f+slot*1.3f),.965f+.006f*Mathf.Sin(age*2.1f+slot),0);
+            for(int i=0;i<2;i++)
+            {
+                float s=i*2-1;
+                other.foot[i]=new(s*.15f,0,s*side*.09f);
+                other.turn[Foot+i*Side]=Quaternion.identity;
+            }
+            pose.Toward(other,1-gait);
         }
 
-        // ---- Death collapse: buckle 0-0.35 s, then fall to back/side by slot%3 ----
-        float b1=Mathf.SmoothStep(0f,1f,fall/.35f);
-        float b2=Mathf.SmoothStep(0f,1f,(fall-.28f)/.72f);
-        float sink=Mathf.SmoothStep(0f,1f,(fall-1.25f)/.75f);
-        float live=1f-.7f*b2;
-        hipH=Mathf.Lerp(hipH,.50f,b1);
-
-        // Strike at .45 remaining, then follow through and recover.
-        bool grab=e.attack==NightWatch.Attack.Grab;
-        bool rush=e.attack==NightWatch.Attack.Lunge;
+        // ---- Place the body ----
+        float rise=1-Mathf.SmoothStep(0,1,age/.65f);
+        float sink=Ease(1.25f,2,fall);
+        float scale=body.localScale.y;
+        bool grab=e.attack==NightWatch.Attack.Grab,rush=e.attack==NightWatch.Attack.Lunge;
         float hand=e.attack==NightWatch.Attack.Left?-1:e.attack==NightWatch.Attack.Right?1:side;
-        float Arec=Mathf.Clamp01(swing/.13f);
-        float w=Mathf.Clamp01((.84f-swing)/.39f);
-        float sProg=Mathf.Clamp01((.64f-swing)/.19f);
-        float Aat=Arec*w;
-        float S1=Mathf.SmoothStep(0f,1f,sProg);
-        float S2=Mathf.SmoothStep(0,1,(.45f-swing)/.27f);
-        float cock=Aat*(1f-S1);
-        float lungeK=Aat*S1*(1f-.55f*S2);
-        float lunge=(rush?.18f:grab?.13f:.105f)*lungeK;
-        hipH*=1f-.05f*lungeK;
+        // Strike lands with .45 left on the clock. Wind up before it, follow through after it.
+        float hold=Mathf.Clamp01(e.swing/.13f)*Mathf.Clamp01((.84f-e.swing)/.30f)*(alive?1:0);
+        float strike=Ease(0,1,(.62f-e.swing)/.17f),through=Ease(0,1,(.45f-e.swing)/.27f);
+        float lunge=(rush?.30f:grab?.20f:.15f)*hold*strike*(1-.6f*through);
+        float windup=hold*(1-strike);
+        body.SetPositionAndRotation(e.PoseOrigin+Vector3.down*(rise*1.8f+.6f*sink)
+            +face*new Vector3(0,0,lunge*.35f-.05f*windup+(alive?0:effort*.45f*(1-Mathf.Exp(-4*fall)))),face);
+        if(e.crawler && alive){Crawl(e,face,age,hold,strike,through);Zones(e);return;}
+        if(!alive) Fall(e,fall);
 
-        // ---- Per-slot infirmity ----
-        float droopSide=slot%2==0?-1f:1f;
-        float droopAmt=(.42f+.24f*((slot/2)%3))*live;
-        float hunch=1.5f+2.6f*((slot/5)%4);
-        float neckTilt=(slot%3==0?1f:slot%3==1?-1f:.5f)*(5f+2.5f*((slot/4)%4))*live;
-        float sb=bad==0?-1f:1f;
-        float lame=(.38f+.16f*((slot/3)%3))*live;
-        float limpSign=slot%3==0?-1f:slot%3==1?1f:(slot%2==0?-1f:1f);
-        float sway=Mathf.Sin(t)*gait;
-        float loll=Mathf.Sin(t*.92f+slot*1.7f)*gait;
-        float lollRoll=Mathf.Cos(t*.73f+slot*1.1f)*gait;
-        float twitch=Mathf.Sin(age*(.8f+.37f*(slot%4))+slot)*live;
-        float badLoad=Mathf.Max(0f,-sb*Mathf.Cos(t))*gait*lame;
+        bool standing=alive || fall<.2f;
+        for(int i=0;i<HollowMesh.Count;i++) j[i].localRotation=pose.turn[i];
+        PlaceHips(Vector3.zero);
 
-        float reachW=(1f-Mathf.SmoothStep(0f,1f,(distance-1.15f)/2.35f))*live*(1f-Aat);
-
-        // ---- Body transforms ----
-        Quaternion face=Quaternion.LookRotation(e.heading);
-        Vector3 right=face*Vector3.right;
-        Vector3 fwd=face*Vector3.forward;
-        float legBob=hipH-.88f;
-        float stumbleOff=-.054f*stumble;
-        float rise=1f-Mathf.SmoothStep(0f,1f,age/.65f);
-        float deathLift=(.14f+.02f*b1)*b2;
-        // Clear the paving with the workman's shoulder and cap when he rolls
-        // onto his side. Fade the offset with the existing corpse removal.
-        if(slot%3==2) deathLift+=.085f*b2*(1-sink);
-        float bodyDy=legBob+stumbleOff-.225f*vault-rise*1.8f+deathLift-.57f*sink;
-        float swayAmp=(.02f+.016f*run)*live;
-        float idleSway=Mathf.Sin(age*1.1f+slot*1.3f)*.012f*(1f-gait)*live;
-        body.position=e.PoseOrigin+Vector3.up*bodyDy
-            +right*(sb*.02f*badLoad+swayAmp*sway+idleSway)
-            +fwd*(lunge-.028f*cock);
-        float pelvisYaw=-(fz.y-fz.x)/Mathf.Max(S,.2f)*4.5f*gait;
-        float deathPitch=-88f*b2;
-        float deathRoll=0f;
-        if(slot%3==1){deathPitch=-68f*b2;deathRoll=-76f*b2;}
-        else if(slot%3==2){deathPitch=-68f*b2;deathRoll=76f*b2;}
-        body.rotation=face*Quaternion.Euler(deathPitch+6f*b1*(1f-b2),pelvisYaw,lean*.35f+deathRoll);
-
-        // ---- Hit flinch direction from the last hit point ----
-        float flinch=0f,hitX=0f,hitZ=0f;
-        bool headHit=false;
-        if(e.LastHitTime>0f && !e.LastHitKilled && b2<.2f)
+        if(alive)
         {
-            float hAge=Time.time-e.LastHitTime;
-            if(hAge>=0f && hAge<.30f)
+            // ---- Upper body, layered on the capture ----
+            var right=face*Vector3.right;
+            float lean=Mathf.Clamp(-turnRate/130,-1,1)*(5+6*effort)*gait;
+            float hunch=2+2.5f*(slot/5%4)+5*effort*gait;
+            float twist=hand*(-24*windup+34*hold*strike*(1-.5f*through))*(grab || rush?0:1);
+            float push=-9*windup+(grab?18:rush?26:15)*hold*strike;
+            float bow=(hunch+push+22*e.vault)/3;
+            for(int k=Waist;k<=Chest;k++)
+                Rotate(k,face*Quaternion.Euler(bow,twist/3,lean/3)*Quaternion.Inverse(face));
+
+            // The skull steadies itself and looks where the body is going.
+            float droop=slot%2==0?-1:1;
+            float tilt=(slot%3==0?1:slot%3==1?-1:.5f)*(5+2.5f*(slot/4%4));
+            float loll=Mathf.Sin(phase*3.1f+slot*1.7f)*3*gait;
+            float near=1-Ease(1.2f,3.5f,distance);
+            Aim(Neck,face,14+hunch,0,tilt*.4f+lean*.4f,.45f);
+            Aim(Head,face,6+4*Mathf.Sin(age*.7f+slot)*(1-near)-8*hold*strike,droop*5*(1-near)+loll,
+                tilt*(1-.5f*near)+lean*.5f,.8f);
+            float snarl=.5f+.5f*Mathf.Sin(age*2.3f+slot*2);
+            j[Jaw].localRotation=Quaternion.Euler(5+7*snarl+7*effort+22*hold*(1-through),0,2*Mathf.Sin(age*1.7f+slot));
+
+            // ---- Arms ----
+            float reach=near*(1-hold);
+            int style=(slot+slot/3)%3;
+            for(int i=0;i<2;i++)
             {
-                headHit=e.LastHitHead;
-                flinch=Mathf.Sin(Mathf.PI*Mathf.Clamp01(hAge/.30f))*(headHit?1.6f:1f)*live;
-                Vector3 lp=Quaternion.Inverse(face)*(e.LastHitPoint-e.PoseOrigin);
-                lp.y=0f;
-                float lm=lp.magnitude;
-                if(lm>.02f){hitX=lp.x/lm;hitZ=lp.z/lm;}
+                float s=i*2-1;
+                int o=i*Side;
+                // Runners claw the air ahead of them instead of pumping like athletes.
+                // Nearly all or nothing: half way between a pumping arm and a raised one points anywhere.
+                bool raised=style==2 || style==1 && s==side;
+                float grope=(raised?.94f*Ease(0,.5f,effort):.12f*effort)*gait*(1-hold);
+                float beat=Mathf.Sin((phase+(i==0?.5f:0))*6.2831853f);
+                Aim(Upper+o,face,-58-15*beat+6*Mathf.Sin(age*2.1f+i*2+slot),0,s*14,grope);
+                Bend(Fore+o,-34+14*beat,0,0,grope);
+                // Reaching for someone close by.
+                Aim(Upper+o,face,-74+5*Mathf.Sin(age*2.4f+slot*1.1f+i*1.7f)-7*(style==i?1:0),-s*6,
+                    s*(11+4*Mathf.Sin(age*3.1f+i)),reach*.9f);
+                Bend(Fore+o,-20+9*Mathf.Sin(age*2.7f+slot+i),0,0,reach*.9f);
+                Bend(Hand+o,-24+10*Mathf.Sin(age*3.7f+i*2+slot),0,0,Mathf.Max(reach,grope)*.8f);
+
+                float x,y,z,f,w;
+                if(grab)
+                {
+                    x=Mathf.Lerp(-50,-92,strike)+through*26;z=s*Mathf.Lerp(58,7,strike);
+                    y=-s*14*strike;f=Mathf.Lerp(-70,-14,strike)-through*62;w=Mathf.Lerp(-35,20,strike);
+                }
+                else if(rush)
+                {
+                    x=Mathf.Lerp(28,s==hand?-104:-76,strike)+through*34;z=s*Mathf.Lerp(34,9,strike);
+                    y=0;f=Mathf.Lerp(-88,-12,strike)-through*32;w=Mathf.Lerp(-30,24,strike);
+                }
+                else if(s==hand)
+                {
+                    // Up and back over the shoulder, then raked down across the target.
+                    x=Mathf.Lerp(Mathf.Lerp(-138,-82,strike),-26,through);
+                    z=s*Mathf.Lerp(Mathf.Lerp(44,2,strike),-26,through);
+                    y=-s*Mathf.Lerp(10,26,strike);
+                    f=Mathf.Lerp(Mathf.Lerp(-96,-16,strike),-44,through);
+                    w=Mathf.Lerp(-42,30,strike);
+                }
+                else
+                {
+                    x=Mathf.Lerp(-58,-24,strike);z=s*Mathf.Lerp(18,34,strike);
+                    y=0;f=Mathf.Lerp(-62,-78,strike);w=-15;
+                }
+                Aim(Upper+o,face,x,y,z,hold);
+                Bend(Fore+o,f,0,0,hold);
+                Bend(Hand+o,w,0,0,hold);
+
+                // Climbing over a wall or gate, and clawing out of the ground.
+                Aim(Upper+o,face,-58+24*s*side,0,s*20,e.vault);
+                Bend(Fore+o,-32,0,0,e.vault);
+                float dig=Mathf.Clamp01(rise*1.4f);
+                Aim(Upper+o,face,-150+28*Mathf.Sin(age*13+i*3.1f),0,s*16,dig);
+                Bend(Fore+o,-38-24*Mathf.Sin(age*13+i*3.1f),0,0,dig);
             }
+            Flinch(e,face,right);
         }
 
-        // ---- Legs: two-bone sagittal IK, blended with vault and death poses ----
-        float groundY=-(legBob+stumbleOff);
+        // ---- Legs ----
+        if(standing)
+        {
+            float planted=1-Ease(0,.2f,fall);
+            for(int i=0;i<2;i++)
+            {
+                float s=i*2-1;
+                var target=pose.foot[i]*look.leg;
+                target.y+=look.ankle;
+                // One foot steps into the blow.
+                float into=hold*strike*(s==-hand?1:0);
+                target.z+=into*.22f/scale-lunge*.35f/scale;
+                target.y+=.06f*Mathf.Sin(Mathf.PI*into);
+                Leg(i,target,planted*(1-e.vault));
+                Aim(Thigh+i*Side,face,s==side?-104:-46,0,s*12,e.vault);
+                Bend(Calf+i*Side,s==side?96:62,0,0,e.vault);
+            }
+        }
+        if(alive) Zones(e);
+        else RestOnFloor();
+    }
+
+    // Bodies differ from the captured actor, so lift whatever part would sink into the ground.
+    void RestOnFloor()
+    {
+        float low=0,floor=body.position.y,scale=body.localScale.y;
+        void Keep(int joint,float thickness)=>low=Mathf.Min(low,j[joint].position.y-floor-thickness*scale);
+        Keep(Pelvis,.085f);Keep(Chest,.09f);Keep(Head,.07f);
+        for(int o=0;o<=Side;o+=Side)
+        {
+            Keep(Calf+o,.05f);Keep(Foot+o,.045f);Keep(Ball+o,.012f);Keep(Fore+o,.035f);Keep(Hand+o,.03f);
+        }
+        j[Pelvis].localPosition+=Vector3.down*(low/scale);
+    }
+
+    internal void PlaceHips(Vector3 extra)
+    {
+        var hips=pose.hips*look.leg;
+        hips.y+=look.ankle;
+        j[Pelvis].localPosition=hips+extra-j[Pelvis].localRotation*look.hips;
+    }
+
+    // Two-bone reach to an ankle position, keeping the captured knee direction and foot angle.
+    internal void Leg(int i,Vector3 target,float weight)
+    {
+        if(weight<=0) return;
+        Transform thigh=j[Thigh+i*Side],calf=j[Calf+i*Side],foot=j[Foot+i*Side],toes=j[Ball+i*Side];
+        var sole=foot.rotation;
+        // Raise the heel instead of pushing the toes through the ground.
+        var toeDrop=Quaternion.Inverse(body.rotation)*(sole*toes.localPosition);
+        target.y=Mathf.Max(target.y,look.ball*.75f-toeDrop.y);
+        float up=body.localScale.y;
+        Vector3 goal=body.TransformPoint(target),a=thigh.position,b=calf.position,c=foot.position;
+        goal=Vector3.Lerp(c,goal,weight);
+        float upper=(b-a).magnitude,lower=(c-b).magnitude;
+        float reach=Mathf.Clamp((goal-a).magnitude,.25f*up,(upper+lower)*.999f);
+        static float Corner(float adjacent,float next,float opposite)=>
+            Mathf.Acos(Mathf.Clamp((adjacent*adjacent+next*next-opposite*opposite)/(2*adjacent*next),-1,1))*Mathf.Rad2Deg;
+        var hinge=Vector3.Cross(c-a,b-a);
+        // A straight leg has no knee direction. Bend it forward.
+        var forward=-j[Pelvis].right;
+        hinge=hinge.sqrMagnitude<4e-5f || Vector3.Dot(hinge,forward)<0?forward:hinge.normalized;
+        float hip=Corner(upper,reach,lower)-Vector3.Angle(c-a,b-a);
+        float knee=Corner(upper,lower,reach)-Vector3.Angle(a-b,c-b);
+        thigh.rotation=Quaternion.AngleAxis(hip,hinge)*thigh.rotation;
+        calf.rotation=Quaternion.AngleAxis(knee,hinge)*calf.rotation;
+        thigh.rotation=Quaternion.FromToRotation(foot.position-a,goal-a)*thigh.rotation;
+        foot.rotation=sole;
+        // Toes stay on the ground while the heel lifts.
+        float pitch=Mathf.Asin(Mathf.Clamp(-(sole*Vector3.forward).y,-1,1))*Mathf.Rad2Deg;
+        toes.localRotation=Quaternion.Euler(-Mathf.Clamp(pitch,0,48)*Mathf.Clamp01(2-target.y/look.leg*7),0,0);
+    }
+
+    void Flinch(NightWatch.Walker e,Quaternion face,Vector3 right)
+    {
+        float since=Time.time-e.LastHitTime;
+        if(e.LastHitTime<=0 || e.LastHitKilled || since<0 || since>=.36f) return;
+        // Snaps away fast and recovers slowly.
+        float amount=since<.07f?since/.07f:Mathf.Pow(1-(since-.07f)/.29f,1.6f);
+        var from=Quaternion.Inverse(face)*(e.LastHitPoint-e.PoseOrigin);
+        from.y=0;
+        from=from.sqrMagnitude>4e-4f?from.normalized:Vector3.forward;
+        // Pushed away from the shot, with a twist when it lands off centre.
+        var axis=face*new Vector3(-from.z,0,from.x);
+        var turn=Quaternion.AngleAxis((e.LastHitHead?14:20)*amount,axis)*Quaternion.AngleAxis(-24*from.x*amount,Vector3.up);
+        Rotate(Belly,turn);
+        if(e.LastHitHead) Rotate(Neck,Quaternion.AngleAxis(30*amount,axis));
+        for(int i=0;i<2;i++) Rotate(Upper+i*Side,Quaternion.AngleAxis(12*amount,-axis));
+    }
+
+    void Fall(NightWatch.Walker e,float fall)
+    {
+        var falls=HollowMotion.Of(HollowMotion.Kind.Fall);
+        // Shots from the front throw some of them back. The others crumple or spin.
+        var chosen=falls[(e.slot*5+e.strikes)%falls.Count];
+        chosen.Sample(fall/chosen.length,e.slot%2==1,other);
+        pose.Toward(other,Ease(0,e.crawler?.5f:.22f,fall));
+        if(e.crawler) pose.hips.y=Mathf.Min(pose.hips.y,Mathf.Lerp(.25f,.12f,fall*2));
+    }
+
+    // On its belly, pulling itself along by the arms with the legs dragging behind.
+    void Crawl(NightWatch.Walker e,Quaternion face,float age,float hold,float strike,float through)
+    {
+        for(int i=0;i<HollowMesh.Count;i++) j[i].localRotation=Quaternion.identity;
+        float beat=e.travel*7+e.slot,pull=Mathf.Sin(beat);
+        pose.hips=new(.03f*pull,.09f,-.42f);
+        j[Pelvis].localRotation=Quaternion.Euler(82,0,0)*Quaternion.Euler(0,0,7*pull);
+        PlaceHips(Vector3.zero);
+        for(int k=Waist;k<=Chest;k++) j[k].localRotation=Quaternion.Euler(-9-5*hold*strike,3*pull,-4*pull);
+        j[Neck].localRotation=Quaternion.Euler(-20,0,0);
+        Aim(Head,face,-4,5*Mathf.Sin(age*1.3f),9*Mathf.Sin(age*.8f+e.slot),1);
+        j[Jaw].localRotation=Quaternion.Euler(10+8*Mathf.Sin(age*2.3f)+16*hold,0,0);
         for(int i=0;i<2;i++)
         {
-            int s=i*2-1;
-            float z=(i==0?fz.x:fz.y)-lunge;
-            float lift=i==0?fl.x:fl.y;
-            bool front=s==(int)(-side);
-            if(front && lungeK>.001f)
-            {
-                float eK=Mathf.Clamp01(lungeK);
-                z+=.155f*eK;
-                lift+=.055f*Mathf.Sin(Mathf.PI*eK);
-            }
-            float dy=groundY+lift-.88f;
-            float dist=Mathf.Clamp(Mathf.Sqrt(z*z+dy*dy),.16f,LegReach*.998f);
-            float cosIn=Mathf.Clamp((L1*L1+L2*L2-dist*dist)/(2f*L1*L2),-1f,1f);
-            float flex=Mathf.PI-Mathf.Acos(cosIn);
-            float alpha=Mathf.Atan2(z,-dy);
-            float beta=Mathf.Acos(Mathf.Clamp((L1*L1+dist*dist-L2*L2)/(2f*L1*dist),-1f,1f));
-            float thighX=-(alpha+beta)*Deg;
-            float shinX=flex*Deg;
-            float thighZ=s*(3f+2f*(i==bad?1f:0f));
-
-            // Vault: keep the authored climb pose while crossing the wall.
-            thighX=Mathf.Lerp(thighX,s==side?-103f:-59f,vault);
-            shinX=Mathf.Lerp(shinX,s==side?94f:77f,vault);
-            thighZ=Mathf.Lerp(thighZ,s*(3f+11f*vault),vault);
-
-            // Collapse: one knee folds up, the other leg relaxes out.
-            bool bentLeg=s==side;
-            thighX=Mathf.Lerp(thighX,bentLeg?-44f:-8f,b2);
-            shinX=Mathf.Lerp(shinX,bentLeg?74f:14f,b2);
-            thighZ=Mathf.Lerp(thighZ,s*(9f+(bentLeg?9f:0f)),b2);
-
-            thigh[i].localRotation=Quaternion.Euler(thighX,0f,thighZ);
-            shin[i].localRotation=Quaternion.Euler(shinX,0f,0f);
-
-            // Only the workman's boots pivot independently. The simulation still
-            // samples the original knee and shin, even when the sole is planted.
-            if(slot%3==2)
-            {
-                var ankle=ankles[i];
-                ankle.localPosition=new(0,-.379f,0);
-                float contact=e.crawler?0:(1-vault)*(1-b1)*(1-rise);
-                float roll=Mathf.Clamp01(lift/.09f)*17;
-                ankle.rotation=Quaternion.Slerp(shin[i].rotation,
-                    face*Quaternion.Euler(roll,5*s,0),contact);
-                var point=ankle.position;
-                float sole=e.PoseOrigin.y+lift+.104f*body.localScale.y;
-                point.y=Mathf.Lerp(point.y,sole,contact);
-                ankle.position=point;
-            }
+            float s=i*2-1,swing=Mathf.Sin(beat+(i==0?Mathf.PI:0)),lift=Mathf.Max(0,Mathf.Cos(beat+(i==0?Mathf.PI:0)));
+            int o=i*Side;
+            Aim(Upper+o,face,Mathf.Lerp(-34,-88,.5f+.5f*swing)-10*lift,0,s*(26+8*lift),1);
+            Bend(Fore+o,Mathf.Lerp(-74,-14,.5f+.5f*swing),0,0,1);
+            Bend(Hand+o,-34+20*lift,0,0,1);
+            float blow=hold*(s==(e.slot%2==0?1:-1)?1:0);
+            Aim(Upper+o,face,Mathf.Lerp(-150,-84,strike)+20*through,0,s*6,blow);
+            Bend(Fore+o,Mathf.Lerp(-70,-8,strike),0,0,blow);
+            j[Thigh+o].localRotation=Quaternion.Euler(9+4*swing,0,s*(7+4*swing));
+            j[Calf+o].localRotation=Quaternion.Euler(5+9*Mathf.Max(0,swing),0,0);
+            j[Foot+o].localRotation=Quaternion.Euler(62,s*14,0);
         }
+    }
 
-        // ---- Spine: hunch, stumble, turn lean, attack twist, flinch ----
-        float counter=(fz.y-fz.x)/Mathf.Max(S,.2f);
-        float atkTwist=(grab?0:rush?.35f:1)*hand*Aat*Mathf.Lerp(Mathf.Lerp(28f,-46f,S1),-22f,S2);
-        float atkPitch=Aat*Mathf.Lerp(Mathf.Lerp(-5f,17f,S1),9f,S2);
-        float plant=Mathf.Sin(t*2f-.6f)*gait*(1-vault)*(1-Aat);
-        float spX=plant*(1.6f+run*1.8f)+14f+1.3f*hunch+15f*run+19f*stumble+37f*vault
-            +4f*Mathf.Sin(age*3f+slot)*live
-            +reachW*5f+twitch*1.2f
-            -flinch*(7f+5f*Mathf.Max(0f,hitZ))
-            +atkPitch+18f*b1*(1f-b2);
-        float spY=counter*5.5f*gait-sway*8f*ZombieTuning.UpperSway+Mathf.Sin(t*.5f+slot*2.1f)*3f*gait
-            +atkTwist+hitX*9f*flinch;
-        float spZ=9f*ZombieTuning.UpperSway*sway+3f*Mathf.Sin(age*3f+slot)*live
-            +side*(10f*stumble+14f*vault)+hitX*14f*flinch
-            +droopSide*droopAmt*5f-sb*badLoad*(6f+4f*run)*ZombieTuning.UpperSway
-            +lean-hand*Aat*S1*(1f-S2)*8f;
-        spX=Mathf.Lerp(spX,5f+6f*(slot%2),b2);
-        spY=Mathf.Lerp(spY,side*11f,b2);
-        spZ=Mathf.Lerp(spZ,live*side*7f,b2);
-        spine.localRotation=Quaternion.Euler(spX,spY,spZ);
-
-        // ---- Head: horizon stabilisation, look at the player, twitch ----
-        float lookPitch=Mathf.Clamp(Mathf.Atan2(1.50f-1.18f,Mathf.Max(distance,.55f))*Deg,-20f,20f);
-        float headSlow=Mathf.Sin(age*(.7f+.39f*(slot%4))+slot*1.3f);
-        float headSpike=Mathf.Pow(Mathf.Max(0f,Mathf.Sin(age*(.53f+.29f*(slot%5))+slot*2.3f)),18f)*(slot%2==0?1f:-1f);
-        float hX=lookPitch-spX*.72f-9f*run-29f*vault-12f*stumble-reachW*4f
-            -flinch*(headHit?30f:13f)*(.6f+.4f*Mathf.Max(0f,hitZ))
-            +headSlow*2.5f+headSpike*5f
-            +Aat*Mathf.Lerp(-8f,9f,S1)
-            +18f*b1*(1f-b2)-8f*b2;
-        float hY=-lean*1.3f+9f*sway+loll*10f+headSlow*4f+headSpike*11f
-            -atkTwist*.75f+hitX*13f*flinch+side*10f*b2;
-        hY=Mathf.Clamp(hY,-50f,50f);
-        float hZ=neckTilt+lollRoll*6f+7f*Mathf.Sin(age*3f+slot)*live
-            +headSlow*2.5f+headSpike*7f
-            +hitX*(headHit?20f:10f)*flinch+side*6f*b2;
-        head.localRotation=Quaternion.Euler(hX,hY,hZ);
-
-        // ---- Jaw: idle chatter for walkers, gape on wind-up, slack on collapse ----
-        float chatter=0f;
-        if(!isRunner)
-        {
-            float alert=Mathf.Clamp01(gait+(distance<3.5f?.5f:0f));
-            chatter=3.5f*Mathf.Pow(Mathf.Max(0f,Mathf.Sin(age*(5.5f+1.3f*(slot%3))+slot*1.7f)),2f)*alert;
-        }
-        float jawX=6f+2.4f*Mathf.Sin(age*(5f+1.2f*(slot%3))+slot)+reachW*7f
-            +(isRunner?2f:0f)+chatter
-            +Aat*Mathf.Lerp(Mathf.Lerp(24f,4f,S1),7f,S2)
-            +10f*b1*(1f-b2);
-        jaw.localRotation=Quaternion.Euler(Mathf.Clamp(jawX,0f,32f),0f,0f);
-
-        // ---- Arms ----
-        float norm=Mathf.Max(S*.5f,.08f);
-        for(int i=0;i<2;i++)
-        {
-            int s=i*2-1;
-            float zThis=i==0?fz.x:fz.y;
-            float armFwd=Mathf.Clamp(-zThis/norm,-1f,1f);
-            bool limp=s==(int)limpSign;
-            float swingAmp=limp?3f:Mathf.Lerp(18f,46f,run)*(1f+.13f*s*side);
-
-            float x=-26f-12f*run-armFwd*swingAmp;
-            float y=0f;
-            float z=s*(12f+6f*Mathf.Sin(age*3f+slot)*live+8f*stumble+run*4f);
-            float f=-22f-35f*run+8f*s*Mathf.Sin(age*3f+slot)*live;
-            if(limp)
-            {
-                x=-3f-armFwd*3f;
-                z=s*(8f+.12f*droopAmt*30f);
-                f=-6f-6f*((slot%3)==2?1f:0f);
-            }
-
-            // Reach toward the player's chest within ~3.5 m.
-            float reachSide=(slot%3)==i?1f:0f;
-            float rx=-68f-6f*reachSide+4f*Mathf.Sin(age*2.4f+slot*1.1f+i*1.7f);
-            float rz=s*(9f+4f*Mathf.Sin(age*3.1f+i));
-            float rf=-20f+s*7f*Mathf.Sin(age*2.7f+slot);
-            x=Mathf.Lerp(x,rx,reachW);
-            z=Mathf.Lerp(z,rz,reachW);
-            f=Mathf.Lerp(f,rf,reachW);
-
-            // Swipe: strike arm cocks high/back (side parity), sweeps through the chest line.
-            float ax,ay,az,af;
-            if(grab)
-            {
-                ax=Mathf.Lerp(-44,-95,S1)+S2*38;
-                az=s*Mathf.Lerp(62,9,S1);
-                ay=-s*12*S1;
-                af=Mathf.Lerp(-57,-6,S1)-S2*60;
-            }
-            else if(rush)
-            {
-                ax=Mathf.Lerp(33,s==hand?-98:-63,S1)+S2*28;
-                az=s*Mathf.Lerp(38,11,S1);
-                ay=s*8;
-                af=Mathf.Lerp(-82,-9,S1)-S2*26;
-            }
-            else if(s==(int)hand)
-            {
-                ax=Mathf.Lerp(Mathf.Lerp(40f,-76f,S1),-48f,S2);
-                az=s*Mathf.Lerp(Mathf.Lerp(116f,6f,S1),-24f,S2);
-                ay=-s*Mathf.Lerp(12f,4f,S1);
-                af=Mathf.Lerp(Mathf.Lerp(-114f,-12f,S1),-50f,S2);
-            }
-            else
-            {
-                ax=Mathf.Lerp(-40f,-52f,S2);
-                az=s*Mathf.Lerp(24f,34f,S2);
-                ay=0f;
-                af=Mathf.Lerp(-52f,-44f,S2);
-            }
-            x=Mathf.Lerp(x,ax,Aat);
-            y=Mathf.Lerp(y,ay,Aat);
-            z=Mathf.Lerp(z,az,Aat);
-            f=Mathf.Lerp(f,af,Aat);
-
-            // Vault keeps the authored climb pose.
-            x=Mathf.Lerp(x,-69f+22f*s*side,vault);
-            z=Mathf.Lerp(z,s*(12f+13f*vault),vault);
-
-            // Hit flinch: shoulder on the hit side snaps back.
-            float hitDot=hitX*s;
-            x+=flinch*(6f+7f*Mathf.Max(0f,hitDot));
-            z+=flinch*hitDot*8f;
-
-            // Collapse: arms go limp, then flop out on the ground.
-            x=Mathf.Lerp(x,-6f,b1*(1f-b2)*.5f);
-            f=Mathf.Lerp(f,-8f,b1*(1f-b2)*.6f);
-            float dZ=s*(52f+14f*((slot+i)%2==0?1f:0f));
-            float dX=-4f+10f*((slot+i)%2);
-            float dF=-16f-24f*((slot+i)%3==0?1f:0f);
-            x=Mathf.Lerp(x,dX,b2);
-            y=Mathf.Lerp(y,0f,b2);
-            z=Mathf.Lerp(z,dZ,b2);
-            f=Mathf.Lerp(f,dF,b2);
-
-            arm[i].localRotation=Quaternion.Euler(x,y,z);
-            fore[i].localRotation=Quaternion.Euler(f,-s*13f,0f);
-            // The hand follows through after the swipe and relaxes on collapse.
-            wrists[i].localRotation=slot%3==2
-                ?Quaternion.Euler(Mathf.Lerp(13+7*armFwd-17*reachW+Aat*(32*S2-14*S1),24,b2),
-                    s*(8+9*reachW),s*(5+flinch*9))
-                :Quaternion.identity;
-        }
-        if(e.crawler)
-        {
-            body.position=e.PoseOrigin-Vector3.up*(.64f+.16f*b2+.55f*sink);
-            spine.localRotation=Quaternion.Euler(68+21*b2,0,4*Mathf.Sin(age*5));
-            head.localRotation=Quaternion.Euler(-54+47*b2,0,0);
-            for(int j=0;j<2;j++)
-            {
-                float reach=(j==0?1:-1)*Mathf.Sin(age*5)*(1-b2);
-                thigh[j].localRotation=Quaternion.Euler(70+reach*6,0,0);
-                shin[j].localRotation=Quaternion.Euler(18,0,0);
-                arm[j].localRotation=Quaternion.Euler(-105+reach*25-lungeK*42,0,j==0?-20:20);
-                fore[j].localRotation=Quaternion.Euler(-22,0,0);
-            }
-        }
-        if(!alive) return;
+    // ---- What a bullet can hit: the visible head, trunk and limbs ----
+    void Zones(NightWatch.Walker e)
+    {
         e.pose??=new NightWatch.Segment[11];
         e.poseCrawl=e.crawler;
         int part=0;
@@ -408,15 +344,16 @@ internal sealed class HollowAnim
         {
             e.pose[part++]=new NightWatch.Segment{a=a-e.PoseOrigin,b=b-e.PoseOrigin,radius=radius,zone=zone};
         }
-        Bone(head.position-Vector3.up*.03f,head.position+Vector3.up*.08f,.13f,NightWatch.ZoneHit.Head);
-        Bone(spine.position,spine.TransformPoint(0,.39f,0),.198f,NightWatch.ZoneHit.Torso);
-        Bone(thigh[0].position,thigh[1].position,.144f,NightWatch.ZoneHit.Torso);
-        for(int j=0;j<2;j++)
+        Bone(j[Head].TransformPoint(0,.022f,.028f),j[Head].TransformPoint(0,.082f,.018f),.125f,NightWatch.ZoneHit.Head);
+        Bone(j[Waist].position,j[Chest].TransformPoint(0,.09f,.01f),.185f,NightWatch.ZoneHit.Torso);
+        Bone(j[Thigh].position,j[Thigh+Side].position,.144f,NightWatch.ZoneHit.Torso);
+        for(int i=0;i<2;i++)
         {
-            Bone(arm[j].position,fore[j].position,.083f,NightWatch.ZoneHit.Arm);
-            Bone(fore[j].position,fore[j].TransformPoint(0,-.32f,0),.072f,NightWatch.ZoneHit.Arm);
-            Bone(thigh[j].position,shin[j].position,.11f,NightWatch.ZoneHit.Leg);
-            Bone(shin[j].position,shin[j].TransformPoint(0,-.41f,0),.091f,NightWatch.ZoneHit.Leg);
+            int o=i*Side;
+            Bone(j[Upper+o].position,j[Fore+o].position,.083f,NightWatch.ZoneHit.Arm);
+            Bone(j[Fore+o].position,j[Hand+o].TransformPoint(0,-.09f,0),.072f,NightWatch.ZoneHit.Arm);
+            Bone(j[Thigh+o].position,j[Calf+o].position,.11f,NightWatch.ZoneHit.Leg);
+            Bone(j[Calf+o].position,j[Foot+o].position,.091f,NightWatch.ZoneHit.Leg);
         }
     }
 }
