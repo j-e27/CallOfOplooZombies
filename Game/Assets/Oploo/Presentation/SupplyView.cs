@@ -8,6 +8,26 @@ public sealed partial class WatchView
         fx.AdvanceBurstPreview(.16f);
     }
     internal void ClearPreviewFx()=>fx.Reset();
+    internal void PreviewBolt(Vector3 end,bool packed,float seconds)
+    {
+        fx.FlyBolt(MuzzleWorld,end,NightWatch.BoltSpeed,BoltTint(packed));
+        fx.Tick(seconds,actor.position);
+    }
+    internal void PreviewBoltBurst(Vector3 at,bool packed)
+    {
+        fx.BoltBurst(at,BoltTint(packed));
+        fx.Tick(.05f,actor.position);
+        fx.AdvanceBurstPreview(.05f);
+    }
+    // Whether every glowing part of the Ray Gun in the hand has the right colour.
+    internal bool ChargeShows(bool packed)
+    {
+        int seen=0;
+        foreach(var part in moving[13])
+            if(GunMesh.Glows(part.Key) && part.Value.gameObject.activeInHierarchy &&
+                part.Value.GetComponent<MeshRenderer>().sharedMaterial==GunMesh.charge[packed?1:0]) seen++;
+        return seen==2;
+    }
     internal bool PreviewImpact()
     {
         if(!Physics.Raycast(lens.transform.position,lens.transform.forward,out var hit,8,1)) return false;
