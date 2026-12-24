@@ -2,6 +2,8 @@
 
 ## Start a run
 
+New players get short tips in the top left corner during their first matches. Each tip appears when it is useful and is shown once. Players who already reached round eight start with the tips off. **Settings → HUD → Tips for new players** turns them off, or shows them all again when you turn it back on.
+
 Choose **Singleplayer → Start Match** to begin at the House on round one. **Custom Match** lets you start on any round up to 100 and has these options:
 
 - **Hounds:** off, normal, or a hound round every round.

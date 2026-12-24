@@ -51,6 +51,7 @@ public partial class VillageWalk
         page=Page.Home;
         targets.Clear();
         listening=-1;
+        guide.Stop();
         hudPoints=hudRound=-1;
         hudPhase=NightWatch.Phase.Break;
         pointsPulseAt=bannerAt=-99f;
@@ -131,6 +132,7 @@ public partial class VillageWalk
         AimView(false,1);
         if(mode==Mode.Survive) watchView.Draw(watch);
         map.Show(value && chart,mode==Mode.Survive?watch:null);
+        if(value && chart && guide.OpenedMap()) StoreGuide();
         if(chart) map.CloseKey(KeyName(Bind.Map));
         Cursor.lockState=value?CursorLockMode.None:CursorLockMode.Locked;
     }
@@ -400,6 +402,14 @@ public partial class VillageWalk
             watchView.Draw(watch);
             LateUpdate();
             custom &= Capture("RoundStart.png",1600,900);
+            custom &= VerifyGuide();
+            foreach(var tip in new[]{Guide.Tip.Shoot,Guide.Tip.Power,Guide.Tip.Juggernog})
+            {
+                guidePreview=tip;
+                custom &= Capture($"Tip{tip}.png",1600,900);
+            }
+            custom &= Capture("TipCompact.png",1024,768);
+            guidePreview=null;
             // Render the catalogue with a separate loadout to keep the live test intact.
             var showcase=new NightWatch(new HousePaths());
             showcase.Reset(1);
