@@ -79,6 +79,11 @@ public partial class VillageWalk
                 watch.RecoveryTime>0?new Prompt{title="Tombstone Soda",detail="Recover your gear first"}:watch.PerksFull?PerksFull("Tombstone Soda"):
                 new Prompt{key=key,title="Tombstone Soda",detail="Recover your gear after death",cost=NightWatch.TombPrice};
             case NightWatch.BusAction: return StopPrompt(key);
+            case NightWatch.WeirAction: return new Prompt{key=key,title="Open the path to the Watermolen",cost=Giant.GateCost};
+            case NightWatch.WakeAction:
+                var no=watch.GiantRefusal();
+                return no!=null?new Prompt{title="Tôntje d'n Dwerg",detail=no}:
+                    new Prompt{key=key,title="Wake Tôntje d'n Dwerg",detail="He will not be happy",cost=Giant.Fee};
             default: return new Prompt{key=key,title="Drop down",detail="No way back up"};
         }
     }

@@ -68,6 +68,7 @@ public sealed partial class NightWatch
             if(award>0) Earn(award,"KILL");
         }
         // The view draws the gust from the staff to here.
+        BlowGiant(eye,aim,kill,Packed);
         Traces.Add(new Trace(eye+aim*(blocked?wall.distance:kill),blocked?wall:default,true));
         Fired?.Invoke(this);
     }

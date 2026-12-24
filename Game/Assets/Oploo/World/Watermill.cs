@@ -788,19 +788,19 @@ internal sealed class Watermill
         {
             float x=(i-2)*.176f;
             // The dwarf sits on a metal end, the long part is weathered wood.
-            this["Steel"].Box(BenchEnd+along*.36f+side*x+up*(BenchTop-.025f),along*.7f,side*.155f,up*.05f);
-            this["Bridge"].Box(BenchEnd+along*(.73f+(length-.73f)/2)+side*x+up*(BenchTop-.025f),along*(length-.73f),side*.155f,up*.05f);
+            this["BenchSteel"].Box(BenchEnd+along*.36f+side*x+up*(BenchTop-.025f),along*.7f,side*.155f,up*.05f);
+            this["BenchTimber"].Box(BenchEnd+along*(.73f+(length-.73f)/2)+side*x+up*(BenchTop-.025f),along*(length-.73f),side*.155f,up*.05f);
         }
         foreach(float s in new[]{-1f,1f})
         {
             foreach(float y in new[]{.12f,.4f})
-                this["Steel"].Box(BenchEnd+along*length/2+side*s*.39f+up*y,along*(length-.06f),up*.06f,side*.05f);
+                this["BenchSteel"].Box(BenchEnd+along*length/2+side*s*.39f+up*y,along*(length-.06f),up*.06f,side*.05f);
             foreach(float t in new[]{.04f,.8f,length-.04f})
-                this["Steel"].Box(BenchEnd+along*t+side*s*.39f+up*.215f,up*.43f,along*.06f,side*.06f);
+                this["BenchSteel"].Box(BenchEnd+along*t+side*s*.39f+up*.215f,up*.43f,along*.06f,side*.06f);
         }
         foreach(float t in new[]{.04f,length-.04f})
             foreach(float y in new[]{.12f,.4f})
-                this["Steel"].Box(BenchEnd+along*t+up*y,side*.76f,up*.06f,along*.05f);
+                this["BenchSteel"].Box(BenchEnd+along*t+up*y,side*.76f,up*.06f,along*.05f);
         // Taller than a jump, so nobody can stand on the bench or on the statue.
         Solids.Add(("Dwarf bench",BenchEnd+along*length/2+up*1.3f,new(BenchWidth+.1f,2.6f,length+.1f),along));
     }

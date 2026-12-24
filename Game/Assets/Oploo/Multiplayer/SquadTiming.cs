@@ -31,6 +31,7 @@ public sealed partial class NightWatch
         clock+=dt;
         rewind.Record(clock,active);
         bus.Record(clock);
+        giant.Record(clock);
     }
     // A negative view time means the guest has not synchronised yet.
     void GuestTrigger(NightWatch guest,double view,Vector3 eye,Vector3 aim,bool shot,bool held)
@@ -49,6 +50,7 @@ public sealed partial class NightWatch
         guestClock.Advance(local,dt);
         foreach(var e in active) e.track?.Show(e,guestClock.View,dt);
         bus.ShowAt(guestClock.View);
+        giant.Show(guestClock.View,dt);
         foreach(var e in fallen) e.position=bus.Along(e.position);
     }
     // Guest: the host reports a wound where the walker is now, but it is drawn a moment behind.

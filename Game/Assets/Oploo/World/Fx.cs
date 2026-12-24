@@ -841,6 +841,39 @@ public sealed class Fx
         }
     }
 
+    // Something very heavy lands: a low wall of dust and thrown soil.
+    public void GroundBlow(Vector3 point,float scale)
+    {
+        for(int i=0;i<16*scale && live<MaxLiveParticles;i++)
+        {
+            float a=Random.value*Mathf.PI*2;
+            Vector3 d=new(Mathf.Cos(a),0,Mathf.Sin(a));
+            EmitPuff(point+d*(.4f*scale)+Vector3.up*.1f,d*Random.Range(1.6f,4.2f)*scale+Vector3.up*Random.Range(.3f,1.5f),
+                Random.Range(.45f,.95f)*scale,Random.Range(.8f,1.6f),new Color(.40f,.36f,.30f,.42f));
+        }
+        for(int i=0;i<8*scale && live<MaxLiveParticles;i++)
+            EmitSpark(point+Vector3.up*.1f,Random.insideUnitSphere*3*scale+Vector3.up*Random.Range(1.5f,4.5f),.03f,Random.Range(.3f,.6f),new Color(1f,.62f,.28f,1f));
+    }
+    // Dust kicked up along a growing ring on the ground.
+    public void RingDust(Vector3 centre,float radius)
+    {
+        for(int i=0;i<9 && live<MaxLiveParticles*3/4;i++)
+        {
+            float a=Random.value*Mathf.PI*2;
+            Vector3 d=new(Mathf.Cos(a),0,Mathf.Sin(a));
+            EmitPuff(centre+d*radius,d*2.4f+Vector3.up*.7f,Random.Range(.24f,.42f),Random.Range(.35f,.65f),new Color(.42f,.37f,.30f,.30f));
+        }
+    }
+    // Shots on bronze. The glowing cracks give more light.
+    public void BronzeSpark(Vector3 point,Vector3 back,bool weak)
+    {
+        int count=weak?7:3;
+        for(int i=0;i<count && live<MaxLiveParticles;i++)
+            EmitSpark(point,(back+Random.insideUnitSphere*.9f)*Random.Range(2.2f,5.5f),weak?.035f:.022f,Random.Range(.18f,.4f),
+                weak?new Color(1f,.5f,.16f,1f):new Color(1f,.85f,.6f,1f));
+        if(weak) LightFlash(point+back*.2f,new Color(1f,.5f,.2f),3f,3f,.12f);
+    }
+
     // T7.6: Mustang & Sally blast - fireball, smoke, sparks, light pulse and scorch mark.
     public void Explosion(Vector3 point)
     {

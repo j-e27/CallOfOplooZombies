@@ -121,6 +121,7 @@ public sealed partial class NightWatch
             float strength=Exposure(point,SeenAt(e,centre),radius);
             if(strength>0) BlastWound(e,centre,Mathf.CeilToInt(strength*damage),strength,gun?Current:null);
         }
+        BlastGiant(point,radius,damage);
         BlastSelf(point,radius,gun?110:160);
     }
     // One walker's share of a blast. `weapon` gets the kill, if a gun caused it.

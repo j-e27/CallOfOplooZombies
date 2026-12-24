@@ -38,6 +38,7 @@ public partial class VillageWalk
                 p.survivor.Explosion=BroadcastBlast;
                 p.survivor.SceneryHit=watchView.HitFairProp;
                 p.survivor.FleshHit=MarkBlood;
+                p.survivor.BronzeHit=MarkBronze;
                 p.survivor.Fired=MarkShot;
             }
         }

@@ -133,7 +133,7 @@ public partial class VillageWalk
         if(music==null) return;
         var cue=mode==Mode.Menu?NightMusic.Cue.Menu:mode==Mode.Walk?NightMusic.Cue.Explore:
             watch.Finished?NightMusic.Cue.Over:
-            watch.HoundRound && watch.State==NightWatch.Phase.Wave?NightMusic.Cue.Hounds:NightMusic.Cue.Night;
+            watch.giant.Fighting || watch.HoundRound && watch.State==NightWatch.Phase.Wave?NightMusic.Cue.Hounds:NightMusic.Cue.Night;
         bool playing=mode==Mode.Survive && !watch.Finished;
         // Every mode pauses alone; a party match keeps running behind its menu.
         bool hush=playing && (paused || squadMenu);

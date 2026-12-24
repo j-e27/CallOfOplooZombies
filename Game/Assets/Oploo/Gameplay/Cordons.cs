@@ -137,10 +137,13 @@ public sealed partial class WatchView
             for(int i=1;i<outline.Length;i++)
             {
                 var a=outline[i-1];var b=outline[i];
+                // The gate to the Watermolen.
+                if(a.y==VillageBoundary.Weir && b.y==a.y) continue;
                 Fence(a.x,a.y,b.x,b.y,flood);
             }
         }
         Trace(VillageBoundary.Bank,true);
+        Trace(VillageBoundary.Meadow,true);
         Trace(VillageBoundary.Street,false);
         Fence(-3,-37.4f,-1,-37.4f);
         Fence(3,-37.4f,4,-37.4f);
@@ -151,9 +154,9 @@ public sealed partial class WatchView
         posts.Attach(anchor,"Barrier posts",metal);
         lamps.Attach(anchor,"Warning lamps",amber);
         FloodLook(water);
-        var outside=new List<Vector2>(VillageBoundary.Bank);
+        var outside=VillageBoundary.Shore();
         outside.AddRange(new Vector2[]{new(6,-40),new(8,-53),new(51,-57),
-            new(51,-113),new(-79,-113),new(-79,-38),new(-12,-38)});
+            new(51,-175),new(-79,-175),new(-79,-38),new(-12,-38)});
         FloodSurface(anchor,"Floodplain",outside.ToArray(),.29f,water);
         foreach(var pair in batches)
         {

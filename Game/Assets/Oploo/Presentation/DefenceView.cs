@@ -157,6 +157,7 @@ public sealed partial class WatchView
             Finish(new(1,.74f,.39f),"Graphite"),black,Finish(new(.55f,.55f,.49f),"Graphite"),
             Finish(new(.48f,.12f,.09f),"Graphite"),Finish(new(.8f,.55f,.23f),"Timber"),
             Finish(new(.28f,.52f,.52f),"Graphite"),oak);
+        BuildBales();
         KeepPlayersDown();
         DressVillage(black,silver,oak,Finish(new(.82f,.79f,.68f),"Oak",.17f),gold,red,
             Finish(new(.025f,.14f,.38f),"Graphite",.38f),Finish(new(.17f,.27f,.065f),"Oak",.14f),

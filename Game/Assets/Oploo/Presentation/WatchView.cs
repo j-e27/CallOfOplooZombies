@@ -135,6 +135,7 @@ public sealed partial class WatchView
             Shape(player.limbs[i+2],"Glove",new(0,-.54f,0),new(.168f,.187f,.18f),boots);
         }
         BuildMill(Paint("403C36"),Paint("D0B06C"),Paint("62FFE3",true),amber,warning);
+        BuildMeadow(Paint("403C36"),amber,warning);
         Cordons(Paint("3A3F45"),Paint("FF6620",true),warning,Paint("928465"),Paint("345566"));
         BuildChurch(Paint("342C29"),Paint("AD8550"),amber,Paint("74FFE4",true));
         BuildSites(Paint("6C4126"),Paint("203933"),Paint("A52F21"),Paint("EFD8A4",true),amber);
@@ -158,6 +159,7 @@ public sealed partial class WatchView
         BuildDefences(Paint("345566"),aftermath);
         BuildBus();
         BuildFlames();
+        BuildGiant();
         BuildVillageLook(player.compactVillage);
         DrapeAll();
         Hide();
@@ -201,6 +203,9 @@ public sealed partial class WatchView
         lastPosition=actor.position;
         foreach(var f in cast) f.body.gameObject.SetActive(false);
         foreach(var h in hounds) h.Deactivate();
+        // Outside a match he sits on his bench.
+        foreach(var part in statue) part.SetActive(true);
+        Tremor=0;
     }
 
     public void Draw(NightWatch state,float aim=0)
@@ -216,6 +221,8 @@ public sealed partial class WatchView
         DrawSites(state);
         DrawDefences(state);
         DrawBus(state);
+        DrawMeadow(state);
+        DrawGiant(state);
         DrawRewards(state);
         NightWatch.Walker closest=null;
         float closestSq=121;

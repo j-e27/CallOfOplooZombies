@@ -3,14 +3,14 @@ using UnityEngine;
 // A breadth-first field shared by every walker. Only rebuild when the target changes cells.
 public sealed class HousePaths
 {
-    const int Width=370, Height=376, Count=Width*Height;
+    const int Width=370, Height=566, Count=Width*Height;
     const float Step=.4f;
-    static readonly Vector3 Origin=new(-65,.08f,-81);
+    static readonly Vector3 Origin=new(-65,.08f,-157);
     readonly bool[] open=new bool[Count];
     readonly int[] next=new int[Count], queue=new int[Count], distance=new int[Count];
     readonly int[] offsets={1,-1,Width,-Width};
     int target=-1;
-    bool mill,north,shortcut;
+    bool mill,north,shortcut,south;
     readonly byte[] region=new byte[Count];
     public void SetNorth(bool enabled,bool gate)
     {
@@ -24,7 +24,16 @@ public sealed class HousePaths
         mill=enabled;
         target=-1;
     }
+    public void SetSouth(bool enabled)
+    {
+        if(enabled==south) return;
+        south=enabled;
+        target=-1;
+    }
     static bool Beyond(Vector3 p)=>p.z< -37.4f;
+    const float Weir=VillageBoundary.Weir,WeirX=VillageBoundary.WeirX;
+    // The meadow at the Watermolen. Bank dips a little below the line of the gate west of it.
+    internal static bool South(Vector3 p)=>p.z<Weir && (p.x>-14.3f || p.z< -75.6f);
     // The bus stands on ground that is open again once it drives off.
     readonly System.Collections.Generic.List<int> parked=new();
     readonly bool[] covered=new bool[Count];
@@ -48,11 +57,13 @@ public sealed class HousePaths
             parked.Add(i);
         }
     }
-    bool Available(int i)=>open[i] && !covered[i] && (region[i] switch {1=>mill,2=>north,3=>shortcut,_=>true});
+    bool Available(int i)=>open[i] && !covered[i] && (region[i] switch {1=>mill,2=>north,3=>shortcut,4=>south,_=>true});
     public static bool InBounds(Vector3 p)
     {
         if(Mathf.Abs(p.z+12.6f)<.5f && p.x<=7.5f || Mathf.Abs(p.z+37.4f)<.5f && p.x<=4.5f)
             return p.x>-.5f && p.x<2.5f;
+        if(Mathf.Abs(p.z-Weir)<.6f && Mathf.Abs(p.x-WeirX)<2.6f) return Mathf.Abs(p.x-WeirX)<1.5f;
+        if(South(p)) return p.x>-18 && p.x<32 && VillageBoundary.Inside(VillageBoundary.Meadow,p.x,p.z,.52f);
         return VillageBoundary.Inside(Beyond(p)?VillageBoundary.Bank:VillageBoundary.Street,p.x,p.z,.52f);
     }
 
@@ -82,7 +93,7 @@ public sealed class HousePaths
             chest|=Mathf.Abs(jug.x-.34f)<.65f && Mathf.Abs(jug.z)<.86f;
             foreach(var post in Shuttle.Posts) chest|=Mathf.Abs(p.x-post.x)<.42f && Mathf.Abs(p.z-post.z)<.42f;
             if(chest) continue;
-            region[i]=(byte)(Beyond(p)?1:p.z< -12.6f?0:Mathf.Abs(p.x-54)<.46f && Mathf.Abs(p.z-48.5f)<1.65f?3:2);
+            region[i]=(byte)(South(p)?4:Beyond(p)?1:p.z< -12.6f?0:Mathf.Abs(p.x-54)<.46f && Mathf.Abs(p.z-48.5f)<1.65f?3:2);
             open[i]=!Physics.CheckCapsule(p+Vector3.up*.39f,p+Vector3.up*1.39f,.31f,1);
         }
         if(bus) Vehicle.SetActive(true);
@@ -314,6 +325,12 @@ public sealed class HousePaths
         {
             float x=a.x+d.x*(-37.4f-a.z)/d.z;
             if(x<-.65f || x>2.65f) return false;
+        }
+        if(South(a)!=South(b))
+        {
+            if(!south || Mathf.Abs(d.z)<.0001f) return false;
+            float x=a.x+d.x*(Weir-a.z)/d.z;
+            if(Mathf.Abs(x-WeirX)>1.65f) return false;
         }
         // Ground walkers are overlap-tested against thin colliders; stair walkers
         // (y > .09, outside the path grid) keep the plain sweep because a capsule

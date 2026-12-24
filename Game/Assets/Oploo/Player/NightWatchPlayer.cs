@@ -83,6 +83,7 @@ public partial class VillageWalk
             watch.Explosion=watchView.BlastAt;
             watch.PlaceHull=pose=>{watchView.PlaceBus(pose);Physics.SyncTransforms();};
             watch.FleshHit=watchView.BloodAt;
+            watch.BronzeHit=watchView.StrikeBronze;
             watch.Players=party.playing?party.people.Count:1;
             watch.Rules=party.playing?NightWatch.MatchRules.Default:rules;
             // Round one has no buying window, but it opens with the starting points too.
@@ -805,7 +806,7 @@ public partial class VillageWalk
             }
             else Debug.Log("Hound capture skipped: no clear lane");
         }
-        ok &= VerifySupplies() & VerifyBus();
+        ok &= VerifySupplies() & VerifyBus() & VerifyGiant();
         Switch(Mode.Walk);
         ok &= mode==Mode.Walk && (transform.position-start).sqrMagnitude<.01f;
         Debug.Log($"Survival passed={ok}");

@@ -49,6 +49,8 @@ public sealed partial class WatchView
             "Bridge"=>Paint("Timber",.70f,.64f,.58f),
             // Painted steel, because bare metal turns black in the shade.
             "Steel"=>Paint("MillRed",.30f,.31f,.33f,.4f),
+            "BenchSteel"=>Paint("MillRed",.30f,.31f,.33f,.4f),
+            "BenchTimber"=>Paint("Timber",.70f,.64f,.58f),
             "Dark"=>Surface("Ink"),
             "Glass"=>glass,
             _=>Surface("Graphite")
@@ -72,6 +74,8 @@ public sealed partial class WatchView
             mesh.RecalculateTangents();
             mesh.UploadMeshData(true);
             Attach(mesh,Finish(name));
+            // His bench, which he tears loose when he wakes.
+            if(name.StartsWith("Bench")) statue.Add(root.GetChild(root.childCount-1).gameObject);
             triangles+=part.triangles.Count/3;
         }
         foreach(var (name,centre,size,forward) in mill.Solids)
@@ -79,6 +83,7 @@ public sealed partial class WatchView
             var solid=Group(root,name,centre);
             solid.localRotation=Quaternion.LookRotation(forward);
             solid.gameObject.AddComponent<BoxCollider>().size=size;
+            if(name=="Dwarf bench") statue.Add(solid.gameObject);
         }
 
         // Sculpted by tools/make_dwarf.py: X along the bench, Y up from the seat, Z to the front edge.
@@ -109,6 +114,7 @@ public sealed partial class WatchView
         var along=(Watermill.BenchFoot-Watermill.BenchEnd).normalized;
         seat.localPosition=Watermill.BenchEnd+Vector3.up*Watermill.BenchTop;
         seat.localRotation=Quaternion.LookRotation(Vector3.Cross(along,Vector3.up));
+        statue.Add(seat.gameObject);
         Debug.Log($"Watermolen triangles={triangles+index.Length/3} parts={mill.Parts.Count} solids={mill.Solids.Count}");
     }
 }
