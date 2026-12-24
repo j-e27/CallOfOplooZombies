@@ -98,6 +98,7 @@ internal sealed partial class HouseVerge
         verge.Kerb();
         verge.Residential(canopy);
         verge.Shrubs();
+        verge.Pond();
     }
 
     internal sealed class Batch

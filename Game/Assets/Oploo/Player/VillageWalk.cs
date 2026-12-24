@@ -307,7 +307,13 @@ public partial class VillageWalk : MonoBehaviour
             Shot("Sails",new(-32,2,-34),new(-42,10,-58));
             Shot("KorenbloemSign",new(-14.2f,1.8f,-53),new(-42,8.6f,-57.2f));
             Shot("KorenbloemDoor",new(-32.4f,1.7f,-62.8f),new(-42.35f,2.6f,-58.1f));
-            Shot("Watermill",new(24,3,-143),new(34,3,-135));
+            Shot("Watermill",new(12,2.2f,-109),new(35,3.4f,-131.5f));
+            Shot("WatermillWheel",new(28.5f,1.7f,-126.5f),new(34.5f,2,-131.3f));
+            Shot("WatermillDoors",new(55,2.2f,-126),new(41,3.4f,-134));
+            Shot("WatermillHoist",new(60,2.6f,-141),new(42,3.6f,-137));
+            Shot("WatermillPond",new(14,2.4f,-84),new(18,1.6f,-110));
+            Shot("Footbridge",new(12.5f,1.7f,-92.5f),new(3.5f,.6f,-99));
+            Shot("Dwarf",new(23.7f,1.35f,-138.6f),new(22.5f,.85f,-137.3f));
             Shot("Church",new(-1,4,138),new(36,14,145));
         }
         SetLight(true);

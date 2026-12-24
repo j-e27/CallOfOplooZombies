@@ -92,6 +92,7 @@ public sealed partial class WatchView
         var blocks=new Dictionary<(Transform parent,int index),StreetBlock>();
         var walls=new List<Opening>(StreetWindows.Panels(detail.Find("Plinth").GetComponent<MeshFilter>().sharedMesh.vertices,
             0,StreetWindows.PlinthHeight,true));
+        walls.RemoveAll(w=>Watermill.Replaces(w.Item1));
         var doors=StreetWindows.Panels(detail.Find("Door").GetComponent<MeshFilter>().sharedMesh.vertices,
             StreetWindows.DoorWidth,StreetWindows.DoorHeight);
 
@@ -137,7 +138,7 @@ public sealed partial class WatchView
             return batch;
         }
         foreach(var w in village.SurveyWindows) Block(w.Item1,w.Item2)?.windows.Add(w);
-        foreach(var d in doors) Block(d.Item1,d.Item2)?.doors.Add(d);
+        foreach(var d in doors) if(!Watermill.Replaces(d.Item1)) Block(d.Item1,d.Item2)?.doors.Add(d);
         foreach(var wall in walls) Block(wall.Item1,wall.Item2)?.plinths.Add(wall);
         var paint=Tint(detail.Find("Oak").GetComponent<MeshRenderer>().sharedMaterial,new Color(.36f,.69f,.62f));
         paint.SetFloat("_Smoothness",.48f);
@@ -186,7 +187,8 @@ public sealed partial class WatchView
             group.RecalculateBounds();
             group.size=10;
         }
-        LandmarkDetails(detail,south,northWindows,unit,enamel,glass);
+        LandmarkDetails(detail,northWindows,unit,enamel,glass);
+        BuildWatermill(detail,south,glass);
         Debug.Log($"Street facades windows={windowCount} blocks={blocks.Count} doors={doorCount} plinths={bases} lintels={lintels}");
     }
 

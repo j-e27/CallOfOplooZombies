@@ -4,7 +4,7 @@ using UnityEngine;
 public sealed partial class WatchView
 {
     // Attach surveyed details to the same district roots as the houses.
-    void LandmarkDetails(Transform detail,Transform south,Transform north,Mesh unit,Material enamel,Material glass)
+    void LandmarkDetails(Transform detail,Transform north,Mesh unit,Material enamel,Material glass)
     {
         Material Surface(string name)=>detail.Find(name).GetComponent<MeshRenderer>().sharedMaterial;
         var up=Vector3.up;
@@ -47,28 +47,5 @@ public sealed partial class WatchView
         }
         louvers.Attach(north,"Belfry oak louvers",Surface("Timber"));
         coping.Attach(north,"Belfry drip ledges",Surface("Limestone"));
-
-        var hub=new HouseMesh();
-        var bolts=new HouseMesh();
-        var axle=new Vector3(.72f,0,.694f).normalized;
-        var wheel=new Vector3(33.02f,1.98f,-135.97f);
-        for(int i=0;i<24;i++)
-        {
-            var radial=Quaternion.AngleAxis(15*i,axle)*up;
-            var tangent=Vector3.Cross(axle,radial);
-            var p=wheel-axle*.563f;
-            var a=p+radial*.38f;
-            var b=p+Quaternion.AngleAxis(15,axle)*radial*.38f;
-            hub.Quad(a,a-radial*.18f,b-radial*.18f,b);
-            bolts.Profile(p+radial*1.72f,-axle,.064f,.064f,(0,-.012f),(0,.024f),(.009f,.036f));
-            if(i%3==0)
-            {
-                bolts.Profile(a-radial*.068f,-axle,.056f,.056f,(0,0),(0,.042f));
-                var end=p+radial*1.62f;
-                hub.Quad(a-tangent*.026f,a+tangent*.026f,end+tangent*.026f,end-tangent*.026f);
-            }
-        }
-        hub.Attach(south,"Wheel iron braces",Surface("Graphite"));
-        bolts.Attach(south,"Wheel coach bolts",Surface("Bronze"));
     }
 }
