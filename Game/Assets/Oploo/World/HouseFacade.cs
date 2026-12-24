@@ -111,12 +111,13 @@ public sealed partial class WatchView
         }
         Caps(sw,RidgeSouth);Caps(se,RidgeSouth);Caps(nw,RidgeNorth);Caps(ne,RidgeNorth);
         Caps(RidgeSouth,RidgeNorth);
-        var roof=new Material(Surface("Slate")){color=new Color(.92f,.92f,.93f)};
+        var roof=new Material(Surface("Slate")){color=new Color(.6f,.6f,.62f)};
         roof.mainTexture=Resources.Load<Texture2D>("HouseTiles");
         roof.mainTextureScale=Vector2.one;
         roof.SetTexture("_BumpMap",Resources.Load<Texture2D>("HouseTiles_nor"));
         var matt=new Texture2D(2,2,TextureFormat.RGBA32,false,true);
-        matt.SetPixels32(new[]{new Color32(0,0,0,92),new Color32(0,0,0,92),new Color32(0,0,0,92),new Color32(0,0,0,92)});
+        var sheen=new Color32(0,0,0,56);
+        matt.SetPixels32(new[]{sheen,sheen,sheen,sheen});
         matt.Apply(false,true);
         roof.SetTexture("_MetallicGlossMap",matt);
         roof.SetTextureScale("_DetailAlbedoMap",Vector2.one*(1.28f/9));
@@ -150,7 +151,7 @@ public sealed partial class WatchView
         }
         dark.Tube(new(14.6f,8,-25.6f),new(14.6f,8.62f,-25.6f),.075f,.075f,12);
         dark.Tube(new(14.6f,8.6f,-25.6f),new(14.6f,8.78f,-25.6f),.115f,.1f,12);
-        glaze.Attach(lookRoot,"Rooflight panes",Surface("Pane"));
+        glaze.Attach(lookRoot,"Rooflight panes",Surface("Pane"),false);
 
         // ---------- Brickwork ----------
         // Upright courses at sill and lintel height on both storeys and under the eaves.
@@ -175,7 +176,7 @@ public sealed partial class WatchView
             Band(new(19.3f,0,flank),new(9.04f,0,flank),y);
         }
         Band(new(19.3f,0,flank),new(9.04f,0,flank),2.808f);
-        brick.Attach(lookRoot,"Soldier bands",Surface("Rose"));
+        brick.Attach(lookRoot,"Soldier bands",Surface("Rose"),false);
 
         // Balustrade on the bay: corbels, a ledge, open brick piers and a coping.
         var parapet=new HouseMesh();
@@ -264,19 +265,19 @@ public sealed partial class WatchView
         fence.Attach(lookRoot,"Stained garden fence",Tint(Surface("Timber"),new Color(.25f,.205f,.21f)));
 
         white.Attach(lookRoot,"White eaves and house number",Paint(.93f,.93f,.91f));
-        dark.Attach(lookRoot,"Ridge tiles and sills",Paint(.15f,.155f,.17f));
+        dark.Attach(lookRoot,"Ridge tiles and sills",Paint(.13f,.13f,.14f),false);
 
         // ---------- Paving ----------
         // Klinkers up to the front wall, and dark pavers on the drive.
         var klinkers=new HouseMesh();
         klinkers.Face(new(.86f,.108f,-25.5f),new(3.25f,.108f,-16.09f),new(9.2f,.108f,-14.98f),new(9.2f,.108f,-27.46f),up);
         klinkers.Face(new(.86f,.108f,-25.5f),new(5.03f,.108f,-26.48f),new(9.2f,.108f,-27.46f),new(6.42f,.108f,-30.64f),up);
-        klinkers.Attach(lookRoot,"Forecourt klinkers",Surface("Pavers"));
+        klinkers.Attach(lookRoot,"Forecourt klinkers",Surface("Pavers"),false);
         var drive=new HouseMesh();
         drive.Face(new(37.5f,.072f,-27.3f),new(42.84f,.072f,-30.88f),new(45.7f,.072f,-31.27f),new(45.7f,.072f,-27.3f),up);
         drive.Face(new(45.7f,.072f,-31.27f),new(48.58f,.072f,-31.66f),new(49.75f,.072f,-30.4f),new(49.75f,.072f,-19.8f),up);
         drive.Face(new(45.7f,.072f,-31.27f),new(49.75f,.072f,-19.8f),new(47.7f,.072f,-19.8f),new(45.7f,.072f,-19.8f),up);
-        drive.Attach(lookRoot,"Dark drive pavers",Tint(Surface("Pavers"),new Color(.72f,.79f,1)));
+        drive.Attach(lookRoot,"Dark drive pavers",Tint(Surface("Pavers"),new Color(.72f,.79f,1)),false);
     }
 
     // Parts of the baked house that BuildFacade replaces. A rebuilt scene no longer has them.

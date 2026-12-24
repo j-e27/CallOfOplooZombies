@@ -75,7 +75,7 @@ public sealed partial class WatchView
             }
         }
 
-        public void Attach(Transform parent,string name,Material finish)
+        public void Attach(Transform parent,string name,Material finish,bool shadow=true)
         {
             if(vertices.Count==0) return;
             var mesh=new Mesh{name=name};
@@ -87,7 +87,9 @@ public sealed partial class WatchView
             mesh.UploadMeshData(true);
             var node=Group(parent,name,Vector3.zero);
             node.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;
-            node.gameObject.AddComponent<MeshRenderer>().sharedMaterial=finish;
+            var renderer=node.gameObject.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial=finish;
+            if(!shadow) renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
         }
     }
 
