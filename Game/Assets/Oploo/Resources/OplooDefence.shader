@@ -17,6 +17,12 @@ Shader "Oploo/Defence" {
             HLSLPROGRAM
             #pragma vertex Vert
             #pragma fragment Frag
+            #pragma target 3.0
+            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
+            #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
+            #pragma multi_compile_fragment _ _ADDITIONAL_LIGHTS
+            #pragma multi_compile_fragment _ _CLUSTER_LIGHT_LOOP
+            #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Fog.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
@@ -40,7 +46,8 @@ Shader "Oploo/Defence" {
             }
             half4 Frag(V i):SV_Target {
                 half3 n=normalize(i.normal);
-                Light sun=GetMainLight();
+                Light sun=GetMainLight(TransformWorldToShadowCoord(i.world,false),true,false);
+                float2 screen=GetNormalizedScreenSpaceUV(i.clip);
                 // World-scale grain keeps wide panels and small trim at the same density.
                 // On a vehicle it moves along, or it would slide over the panels.
                 float2 off=i.world.xz-_Ride.xy;
@@ -57,11 +64,20 @@ Shader "Oploo/Defence" {
                 half wear=saturate(.64+broad*.76+streak*.46);
                 half3 age=lerp(half3(1,1,1),half3(.51,.43,.32),dirt)*wear;
                 half3 light=max(SampleSH(n),half3(.24,.25,.3))*(.82+.18*n.y);
-                light+=sun.color*saturate(dot(n,sun.direction))*sun.distanceAttenuation;
-                float3 d=float3(0,2.7,-60)-i.world;
-                light+=half3(1,.58,.22)*saturate(dot(n,normalize(d))+.35)*saturate(1-dot(d,d)/35);
-                float3 bar=float3(-8.2,2.6,-67.5)-i.world;
-                light+=half3(.96,.54,.21)*saturate(dot(n,normalize(bar))+.35)*saturate(1-dot(bar,bar)/19);
+                light+=sun.color*saturate(dot(n,sun.direction))*(sun.distanceAttenuation*sun.shadowAttenuation);
+                #if defined(_SCREEN_SPACE_OCCLUSION)
+                light*=SampleAmbientOcclusion(screen);
+                #endif
+                #if defined(_ADDITIONAL_LIGHTS)
+                InputData inputData=(InputData)0;
+                inputData.positionWS=i.world;
+                inputData.normalizedScreenSpaceUV=screen;
+                uint count=GetAdditionalLightsCount();
+                LIGHT_LOOP_BEGIN(count)
+                    Light lamp=GetAdditionalPerObjectLight(lightIndex,i.world);
+                    light+=lamp.color*(lamp.distanceAttenuation*saturate(dot(n,lamp.direction)));
+                LIGHT_LOOP_END
+                #endif
                 // The lamp on the cabin ceiling. Outer panels face away from it.
                 float3 cabin=float3(0,2.2,0)-at;
                 light+=_Cabin*half3(1.9,1.63,1.2)*saturate(dot(face,normalize(cabin)))*saturate(1-dot(cabin,cabin)/9);
@@ -71,6 +87,8 @@ Shader "Oploo/Defence" {
             ENDHLSL
         }
         UsePass "Universal Render Pipeline/Lit/ShadowCaster"
+        // Without its depth and normals, fires and water would look straight through the object.
         UsePass "Universal Render Pipeline/Lit/DepthOnly"
+        UsePass "Universal Render Pipeline/Lit/DepthNormals"
     }
 }
