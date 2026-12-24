@@ -122,6 +122,8 @@ public sealed partial class WatchView
     static void FloodLook(Material water)
     {
         water.shader=Resources.Load<Shader>("OplooFlood");
+        // A queue kept from the old shader would draw the water before the scene it mirrors.
+        water.renderQueue=-1;
         water.SetTexture("_Clouds",LookClouds());
         water.SetTexture("_Ripples",Resources.Load<Texture2D>("WaterRipples"));
     }

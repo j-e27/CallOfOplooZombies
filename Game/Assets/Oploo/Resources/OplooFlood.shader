@@ -137,13 +137,15 @@ SubShader {
             half3 body=_Silt.rgb*(1+1.5*dusk)*(max(ambient,dusk*half3(.10,.12,.17))+sun.color*saturate(sun.direction.y)*.45);
             // Wet ground under a film of water is darker than dry ground.
             half3 under=lerp(body,SampleSceneColor(ruv)*half3(.70,.69,.63),clear);
+            // The night grade turns anything below about .003 black. Suspended silt keeps the surface above that.
+            under+=dusk*half3(.011,.015,.018);
 
             float3 r=reflect(-v,n);
             r=normalize(float3(r.x,abs(r.y)+.004,r.z));
             half3 mirror=Sky(r);
             // A reflection too weak to see is not worth the march.
             half4 hit=fresnel>.035?Mirror(i.world,r,i.position.xy):0;
-            mirror=lerp(mirror,hit.rgb,hit.a);
+            mirror=lerp(mirror,hit.rgb,hit.a)*(1+1.5*dusk);
             half3 col=lerp(under,mirror,fresnel);
 
             // The sun breaks up on the ripples: a tight core and a faint wide path.
