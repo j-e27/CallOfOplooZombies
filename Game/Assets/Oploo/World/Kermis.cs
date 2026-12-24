@@ -424,8 +424,7 @@ public sealed partial class WatchView
     {
         void Above(float x,float y,float z,float w,float d,float top=5)
             =>PlayerBlock(district,new(x,(y+top)*.5f,z),new(w,top-y,d));
-        Above(-5.4f,1.34f,-61.94f,2.42f,1.93f);     // Kom Thai cab, the way up to its roof
-        Above(-1,3.2f,-65,8.6f,8.6f);               // Kom Thai roof and canopy
+        SealFoodTruck();
         Above(36.4f,1.9f,-13.25f,18,.44f);          // garden hedge
         Above(75,1.4f,45,.16f,28.4f);               // graveyard fence, with a dead strip behind it
         var chapel=new GameObject("Chapel ledge").transform;

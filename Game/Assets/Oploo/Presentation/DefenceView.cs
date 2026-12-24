@@ -2,7 +2,7 @@ using UnityEngine;
 
 public sealed partial class WatchView
 {
-    Transform mealTray,district,pumpWheel,bell,doorLeft,doorRight;
+    Transform mealTray,district,pumpWheel,bell;
     GameObject floodGate,liveWire;
 
     Transform grenade,beacon;
@@ -88,148 +88,12 @@ public sealed partial class WatchView
                 Shape(district,"Reflector",p+new Vector3(.35f*j,.22f,0),new(.115f,.52f,.47f),lamp)
                     .localRotation=Quaternion.Euler(0,0,-28);
         }
-        // Kom Thai faces north. The truck backs onto a sheltered prep yard so
-        // both repair lanes, the perk and the route around the counter stay open.
         var red=Finish(new Color(.82f,.022f,.027f),"Graphite",.26f);
         var gold=Finish(new Color(1,.51f,.024f),"Timber",.38f);
         var silver=Finish(new Color(.72f,.73f,.68f),"Graphite",.15f);
         var black=Finish(new Color(.028f,.037f,.054f),"Graphite");
         var glass=Finish(new Color(.13f,.26f,.37f),"Graphite",.36f);
-        var truck=Group(district,"Kom Thai / Vietnamese street food",new(-1f,0,-61));
-        Transform Part(string name,float x,float y,float z,float w,float h,float d,Material m)
-            =>Shape(truck,name,new(x,y,z),new(w,h,d),m);
-        void Print(string text,float x,float y,float z,float size)
-        {
-            var t=Sign(truck,new(x,y,z),text,size,new Color(1,.94f,.78f));
-            t.transform.localRotation=Quaternion.Euler(0,180,0);
-        }
-        void Disc(string name,float x,float y,float z,float diameter,float depth,Material m)
-        {
-            Shape(truck,name,new(x,y,z),new(diameter,depth*.5f,diameter),m,PrimitiveType.Cylinder)
-                .localRotation=Quaternion.Euler(90,0,0);
-        }
-        Solid("Prep yard rear",new(-1f,1.55f,-69),new(8,3.1f,.25f),oak);
-        Solid("Prep canopy",new(-1f,3,-66.35f),new(8.15f,.14f,5.55f),steel);
-        Solid("Truck roof",new(-1f,3.12f,-62.4f),new(6.6f,.16f,3.26f),black);
-        foreach(int side in new[]{-1,1})
-            Part("Chassis",side*2.12f,.26f,-.08f,2.08f,.2f,.34f,black);
-        Part("Hatch canopy",0,2.77f,.43f,3.94f,.09f,1.13f,silver).localRotation=Quaternion.Euler(6,0,0);
-        Part("Header",0,2.94f,0,6.38f,.26f,.26f,red);
-        Part("Banner",0,3.89f,0,4.52f,1.02f,.06f,red);
-        Print("KOM  THAI",0,4.01f,.05f,.078f);
-        Print("VIETNAMESE STREET FOOD",0,3.61f,.05f,.026f);
-        foreach(int s in new[]{-1,1})
-        {
-            Part("Roof post",3.12f*s,3.86f,0,.05f,1.43f,.05f,silver);
-            Part("Banner rail",0,3.86f+.7f*s,0,6.26f,.05f,.05f,silver);
-            for(int j=-2;j<=2;j++)
-                Part("Tie",j*.99f,3.89f+s*.58f,0,.024f,.19f,.032f,black);
-            Disc("Seal",s*1.86f,3.95f,.046f,.47f,.018f,gold);
-            Disc("Seal centre",s*1.86f,3.95f,.06f,.38f,.018f,red);
-            Print("*",s*1.86f,3.9f,.082f,.057f);
-            Solid("Kom Thai side",new(-1f+4*s,1.55f,-65),new(.22f,3.1f,8),oak);
-            Solid("Truck flank",new(-1f+2.55f*s,1.48f,-61.18f),new(2.94f,2.96f,.18f),black);
-            Part("Red enamel",s*2.14f,1.69f,0,2.12f,2.7f,.18f,red);
-            Part("Trim",s*3.18f,1.72f,.12f,.064f,2.7f,.068f,silver);
-            Part("Apron",s*2.14f,.39f,.12f,2.12f,.21f,.09f,silver);
-            Part("Running light",s*2.66f,2.88f,.16f,.49f,.13f,.13f,lamp);
-            Part("Open hatch",s*1.53f,2.08f,.106f,.93f,1.37f,.02f,black);
-            Part("Hatch frame",s*2,2.08f,.16f,.058f,1.4f,.08f,silver);
-            for(int j=0;j<7;j++) Part("Gold slat",s*2.04f,.64f+j*.117f,.127f,1.92f,.085f,.042f,gold);
-            Part("Shelf",s*1.98f,1.43f,.29f,1.8f,.061f,.52f,silver);
-            for(int j=0;j<3;j++)
-            {
-                float x=s*(1.25f+j*.21f);
-                Part("Sauce",x,1.61f,.3f,.13f,.28f,.14f,j==0?gold:red);
-                Part("Cap",x,1.78f,.3f,.067f,.065f,.07f,silver);
-            }
-            Part("Menu frame",s*2.53f,2.08f,.19f,.93f,1.23f,.09f,brass);
-            Part("Menu",s*2.53f,2.08f,.25f,.85f,1.15f,.04f,s==1?black:oak);
-        }
-        Print("MENU",2.53f,2.45f,.281f,.029f);
-        Print(NightWatch.MealName.Replace(" Speciaal","\nSpeciaal")+"\n\n"+NightWatch.MealPrice,2.53f,2.01f,.281f,.022f);
-        for(int j=0;j<12;j++)
-        {
-            float x=-2.53f+(j%3-1)*.243f,y=1.69f+j/3*.255f;
-            Part("Snapshot",x,y,.29f,.19f,.21f,.017f,silver).localRotation=Quaternion.Euler(0,0,Mathf.Sin(j*7)*14);
-            Part("Print",x,y+.015f,.304f,.141f,.128f,.012f,j%2==0?glass:brass);
-        }
-        // The two lower serving panels slide behind the flanks to admit players.
-        doorLeft=Solid("Left hatch",new(-1.54f,1.3f,-61),new(1.08f,2.6f,.16f),red);
-        doorRight=Solid("Right hatch",new(-.46f,1.3f,-61),new(1.08f,2.6f,.16f),red);
-        foreach(var door in new[]{doorLeft,doorRight})
-        {
-            door.GetComponent<Renderer>().enabled=false;
-            var panel=Group(truck,"Sliding serving panel",Vector3.zero);
-            panel.SetParent(door,true);
-            panel.position=door.position-Vector3.up*1.3f;
-            Shape(panel,"Enamel",new(0,.91f,0),new(1.08f,1.14f,.16f),red);
-            Shape(panel,"Step",new(0,.39f,.09f),new(1.08f,.21f,.07f),silver);
-            for(int i=0;i<7;i++)
-                Shape(panel,"Slat",new(0,.64f+i*.117f,.105f),new(1.08f,.085f,.04f),gold);
-            Shape(panel,"Serving ledge",new(0,1.43f,.17f),new(1.08f,.064f,.31f),silver);
-        }
-        // Black cab and the exposed roadside wheels.
-        Solid("Kom Thai cab",new(-5.4f,.67f,-61.94f),new(2.42f,1.34f,1.93f),black);
-        Solid("Cab upper",new(-5.05f,1.69f,-61.94f),new(1.79f,.84f,1.93f),black);
-        Part("Cab sill",-4.26f,1.31f,.18f,1.97f,.055f,.04f,steel);
-        Part("Bumper strip",-5.38f,.58f,.26f,.72f,.08f,.055f,silver);
-        Part("Mirror arm",-4.93f,1.61f,.28f,.08f,.06f,.39f,steel);
-        Part("Mirror",-4.93f,1.67f,.48f,.19f,.32f,.11f,steel);
-        Part("Cab door",-4.1f,1.19f,.046f,1.73f,1.59f,.16f,black);
-        Part("Cab glass",-4.08f,1.73f,.15f,1.39f,.72f,.05f,glass);
-        Part("Window divider",-4.49f,1.73f,.19f,.055f,.76f,.05f,black);
-        Part("Cab roof",-4.06f,2.14f,-1,1.98f,.15f,2.44f,black);
-        Part("Windscreen",-5.19f,1.71f,-1,.1f,1.09f,2.33f,glass).localRotation=Quaternion.Euler(0,0,-29);
-        Part("Bumper",-5.49f,.53f,-1,.42f,.26f,2.48f,steel);
-        Part("Indicator",-5.52f,.96f,.073f,.16f,.21f,.14f,lamp);
-        Part("Handle",-3.63f,1.25f,.17f,.21f,.048f,.06f,silver);
-        foreach(float x in new[]{-4.43f,1.95f})
-        {
-            Disc("Tyre",x,.48f,.19f,.96f,.31f,black);
-            Disc("Rim",x,.48f,.36f,.61f,.04f,silver);
-            Disc("Hub",x,.48f,.39f,.47f,.038f,steel);
-            Disc("Cap",x,.48f,.42f,.18f,.035f,silver);
-            for(int j=0;j<8;j++)
-            {
-                float a=j*Mathf.PI/4f;
-                Disc("Rim vent",x+.188f*Mathf.Cos(a),.48f+.188f*Mathf.Sin(a),.412f,.068f,.012f,black);
-                Disc("Lug",x+.117f*Mathf.Cos(a),.48f+.117f*Mathf.Sin(a),.419f,.032f,.026f,silver);
-            }
-        }
-        foreach(float x in new[]{-3.08f,3.05f})
-        {
-            Shape(truck,"Bistro top",new(x,1.04f,1.58f),new(1.18f,.032f,1.18f),black,PrimitiveType.Cylinder);
-            foreach(int s in new[]{-1,1})
-                Part("Folding leg",x,.51f,1.58f,.041f,1.26f,.047f,steel).localRotation=Quaternion.Euler(0,0,s*36);
-            var col=Group(truck,"Table",new(x,.52f,1.58f)).gameObject.AddComponent<CapsuleCollider>();
-            col.height=1.07f;col.radius=.51f;
-        }
-        Solid("Bar counter",new(-1f,.54f,-65),new(4.4f,1.08f,.64f),oak);
-        Shape(district,"Countertop",new(-1f,1.1f,-65),new(4.55f,.08f,.76f),brass);
-        mealTray=Group(district,NightWatch.MealName,NightWatch.Meal);
-        Shape(mealTray,"Bowl",Vector3.zero,new(.48f,.23f,.44f),silver,PrimitiveType.Sphere);
-        Shape(mealTray,"Rim",Vector3.up*.067f,new(.49f,.022f,.45f),silver,PrimitiveType.Cylinder);
-        Shape(mealTray,"Broth",Vector3.up*.093f,new(.43f,.01f,.4f),brass,PrimitiveType.Cylinder);
-        var herbs=Finish(new Color(.19f,.58f,.12f),"Oak",.32f);
-        for(int i=0;i<10;i++)
-            Shape(mealTray,"Garnish",new(.12f*Mathf.Cos(i*2),.114f,.11f*Mathf.Sin(i*2)),new(.09f,.038f,.045f),
-                i%3==0?herbs:i%3==1?red:gold,PrimitiveType.Sphere);
-        foreach(int s in new[]{-1,1})
-            Shape(mealTray,"Chopstick",new(.11f+s*.027f,.24f,0),new(.014f,.46f,.014f),gold)
-                .localRotation=Quaternion.Euler(0,0,-24+s*6);
-        Print(NightWatch.MealName+" / "+NightWatch.MealPrice,-2.16f,1.21f,.197f,.017f);
-        var light=Group(district,"Kom Thai pendant",new(-1f,2.75f,-65)).gameObject.AddComponent<Light>();
-        light.color=new Color(1,.68f,.4f);light.range=9;light.intensity=8;
-        var porchLamp=Group(district,"Kom Thai entrance light",new(-1f,2.2f,-59.2f)).gameObject.AddComponent<Light>();
-        porchLamp.color=light.color;porchLamp.range=7;porchLamp.intensity=5;
-        for(int i=0;i<5;i++)
-        {
-            var p=new Vector3(-2.74f+.22f*i,1.28f,-65);
-            Shape(district,"Bottle",p,new(.104f,.129f,.104f),i%2==0?oak:steel,PrimitiveType.Cylinder);
-            Shape(district,"Neck",p+Vector3.up*.16f,new(.05f,.06f,.05f),brass,PrimitiveType.Cylinder);
-        }
-        Shape(district,"Pendant",light.transform.position,new(.58f,.11f,.58f),lamp);
+        BuildFoodTruck(red,silver,black,steel,glass,lamp);
         // Shallow crossing, live western half and impassable drainage cut.
         water.shader=Resources.Load<Shader>("OplooFlood");
         water.SetTexture("_Clouds",LookClouds());
@@ -302,9 +166,6 @@ public sealed partial class WatchView
         if(active) StainVillage();
         ResetFairDamage();
         floodGate.SetActive(true);
-        doorLeft.localPosition=new(-1.54f,1.3f,-61);
-        doorRight.localPosition=new(-.46f,1.3f,-61);
-        doorLeft.GetComponent<BoxCollider>().enabled=doorRight.GetComponent<BoxCollider>().enabled=true;
         foreach(var c in spent) if(c!=null) c.part.gameObject.SetActive(false);
         lastBell=0;
         foreach(var plank in planks)
@@ -326,7 +187,6 @@ public sealed partial class WatchView
     public void SyncDistrict(NightWatch state)
     {
         floodGate.SetActive(!state.Drained);
-        doorLeft.GetComponent<BoxCollider>().enabled=doorRight.GetComponent<BoxCollider>().enabled=!state.HatchOpen;
         state.RefreshRoutes();
     }
     void DrawDefences(NightWatch state)
@@ -359,9 +219,6 @@ public sealed partial class WatchView
         TickBrass(Time.deltaTime);
         DrawFair(state);
         mealTray.gameObject.SetActive(!state.MealPerk);
-        float slide=state.HatchOpen?1.64f:.54f;
-        doorLeft.localPosition=Vector3.MoveTowards(doorLeft.localPosition,new(-1-slide,1.3f,-61),Time.deltaTime*3);
-        doorRight.localPosition=Vector3.MoveTowards(doorRight.localPosition,new(-1+slide,1.3f,-61),Time.deltaTime*3);
         bool pumping=state.Powered && !state.Drained;
         if(pumping) pumpWheel.Rotate(0,0,Time.deltaTime*64);
         pumpSignal.SetColor("_Tint",state.Drained?new Color(.31f,.9f,.56f):new Color(1,.51f,.11f));

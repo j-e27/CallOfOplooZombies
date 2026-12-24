@@ -133,8 +133,8 @@ public sealed partial class WatchView
         Notice(new(-16.5f,0,-49),163,false);
         Notice(new(5.1f,0,8),70,false);
 
-        // A discarded meal on the western standing table at Kom Thai.
-        Frame(new(-4.08f,1.063f,-59.42f),19);
+        // A discarded meal on the eastern standing table at Kom Thai.
+        Frame(new(1,1.076f,-58.87f),19);
         Box(paper,new(0,.026f,0),new(.33f,.052f,.22f));
         for(int i=-1;i<=1;i++)
         {
