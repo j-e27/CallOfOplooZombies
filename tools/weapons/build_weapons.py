@@ -1,4 +1,4 @@
-"""Builds the weapons: geometry from guns_a.py, guns_b.py and guns_ray.py, one baked texture set each.
+"""Builds the weapons: geometry from guns_a.py, guns_b.py, guns_ray.py and guns_staff.py, one baked texture set each.
 
     python tools/weapons/build_weapons.py [key ...]        needs: pip install bpy scipy pillow
 
@@ -27,8 +27,8 @@ from shapes import FINISH  # noqa: E402
 from unity_meta import write_meta  # noqa: E402
 
 OUT = os.path.join(ROOT, "Game/Assets/Oploo/Resources/Arms")
-KEYS = ["op12", "spark", "cinder", "vespers", "eclipse", "k12", "wolf", "duin", "brak", "peel", "donder", "reiger", "msmc", "straal", "kit", "crate", "pack"]
-GUNS = 14            # the first keys are weapons that hands can hold
+KEYS = ["op12", "spark", "cinder", "vespers", "eclipse", "k12", "wolf", "duin", "brak", "peel", "donder", "reiger", "msmc", "straal", "wiek", "kit", "crate", "pack"]
+GUNS = 15            # the first keys are weapons that hands can hold
 SIZE = 2048
 
 # finish: albedo (sRGB 0-255), metal, smoothness, colour under the wear, how easily it wears, grain depth
@@ -238,9 +238,10 @@ def build(key):
     import guns_a
     import guns_b
     import guns_ray
+    import guns_staff
     import kit
     import props
-    gun = next(getattr(m, key) for m in (guns_a, guns_b, guns_ray, kit, props) if hasattr(m, key))()
+    gun = next(getattr(m, key) for m in (guns_a, guns_b, guns_ray, guns_staff, kit, props) if hasattr(m, key))()
     for ob in gun.solids:
         soften(ob)
         ob.data.materials.clear()
@@ -307,7 +308,7 @@ def textures(key, gun, names, pos, nor, uv, tris, finish, piece, ao):
     colour = table[kind]
     height = np.zeros(len(p), np.float32)
     named = {f: kind == i for i, f in enumerate(FINISH)}
-    seed = (KEYS[:13] + ["glove", "kit", "crate", "pack", "straal"]).index(key) * 17
+    seed = (KEYS[:13] + ["glove", "kit", "crate", "pack", "straal", "wiek"]).index(key) * 17
 
     fine, mid, broad = noise(p, .55, seed), fbm(p, 4, seed + 5), fbm(p, 38, seed + 9)
     height += (fine - .5) * grain * .035

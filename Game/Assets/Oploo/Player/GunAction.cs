@@ -75,7 +75,8 @@ internal sealed class GunAction
     readonly Dictionary<string,Vector3> anchor;
     readonly float stroke;      // travel of the slide or bolt, metres
     readonly bool locks;        // stays open on an empty magazine
-    float since=9,loading,spin;
+    float since=9,loading,spin,turned;
+    bool wound;
 
     internal GunAction(string name,Dictionary<string,Vector3> anchors)
     {
@@ -83,7 +84,7 @@ internal sealed class GunAction
         pistol=name=="op12" || name=="k12" || name=="wolf" || name=="straal";
         feed=name=="cinder"?Feed.Tube:name=="wolf"?Feed.Cylinder:Feed.Magazine;
         stroke=name switch{"op12"=>.046f,"k12"=>.046f,"spark"=>.05f,"duin"=>.066f,"msmc"=>.05f,"cinder"=>.076f,"reiger"=>.088f,
-            "vespers"=>.082f,"brak"=>.074f,"donder"=>.07f,"straal"=>.011f,_=>.062f};
+            "vespers"=>.082f,"brak"=>.074f,"donder"=>.07f,"straal"=>.011f,"wiek"=>0,_=>.062f};
         locks=name=="op12" || name=="k12" || name=="peel" || name=="msmc" || name=="donder";
     }
 
@@ -126,6 +127,7 @@ internal sealed class GunAction
         else action=Mathf.Max(action,Magazine(t,busy,empty));
         // The glowing bars sit in the power cell and leave the grip with it.
         if(key=="straal") parts["chargecell"]=parts["mag"];
+        if(key=="wiek") Sails(t,busy,fired,dt);
 
         var back=Vector3.back*(stroke*action);
         if(pistol)
@@ -136,6 +138,24 @@ internal sealed class GunAction
         }
         else if(key!="reiger") Put("bolt",back);
         if(key=="duin") Put("handle",back);
+    }
+
+    // The sails whirl with every gust and while a fresh bottle fills, and always come to rest crosswise:
+    // the shooter looks through the gap between the upper two. `spin` runs after `turned`, in degrees.
+    void Sails(float t,bool busy,bool fired,float dt)
+    {
+        if(fired) turned+=1080;
+        bool full=busy && t>.78f;
+        if(full && !wound) turned+=360;
+        wound=full;
+        spin=Mathf.Lerp(spin,turned,1-Mathf.Exp(-3.6f*dt));
+        if(turned-spin<.05f) spin=turned=0;
+        Swing("sails",At("axle"),Quaternion.Euler(0,0,-spin));
+        parts["chargewindsails"]=parts["sails"];
+        parts["chargewindmag"]=parts["mag"];
+        // The blast throws the whole staff back in the hands.
+        float kick=since<.5f?Mathf.Exp(-since*9)*Mathf.Clamp01(since/.03f):0;
+        shift+=new Vector3(0,.004f,-.03f)*kick;
     }
 
     // Swapping a magazine, and racking the action when the old one ran dry.

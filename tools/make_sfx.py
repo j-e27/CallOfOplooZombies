@@ -7,6 +7,7 @@ Recorded sources are only read, never changed; CREDITS.md lists which ones each 
     pip install numpy scipy
     python tools/make_sfx.py       (ffmpeg on PATH)
     python tools/make_sfx.py ray   only the Ray Gun
+    python tools/make_sfx.py wind  only De Wiekslag
 """
 import json
 import subprocess
@@ -357,6 +358,7 @@ def build():
     save("ui_select", mix((wood(1.7, .02), .5, 0), (ring([660, 990], [.07, .05], .3), .5, .005)), level=-22)
 
     ray()
+    wind()
     write_manifest()
 
 
@@ -396,6 +398,36 @@ def ray():
     save("ray_charge", mix((hum, .3, 0), (arc(.3), .16, .3), (ring([880, 1760], [.25, .12], .5), .16, .66)), level=-20)
 
 
+def wind():
+    """De Wiekslag, synthesised from scratch: a clap of thunder made of air, and the sails running down after it."""
+    global RNG
+    RNG = np.random.default_rng(1908)
+
+    def gust(k):
+        n = int(1.7 * SR)
+        t = np.arange(n) / SR
+        clap = mix((burst(1.7, .07, 32, 190, .003), 1.2, 0), (burst(.3, .02, 180, 1400, .001), .55, 0))[:n]
+        # Air rushing past: loud at once, sinking in pitch as it goes.
+        rush = band(noise(n), 160 * k, 900 * k) * np.exp(-t / .22) + band(noise(n), 700 * k, 3200 * k) * np.exp(-t / .10) * .7
+        howl = np.sin(2 * np.pi * np.cumsum(150 * k + 330 * k * np.exp(-t / .25)) / SR + 1.6 * np.interp(t, np.linspace(0, 1.7, 60), RNG.uniform(-1, 1, 60)))
+        howl = howl * np.exp(-t / .3) * shape(n, .02, .3)
+        # Each sail that passes pushes a puff of air: fast at first, then slower.
+        beat = np.clip(np.sin(2 * np.pi * np.cumsum(5 + 17 * np.exp(-t / .5)) / SR), 0, 1) ** 2
+        flaps = band(noise(n), 120, 700) * beat * np.exp(-t / .55) * shape(n, .15, .4)
+        return np.tanh(mix((clap / loudest(clap), .5, 0), (rush / loudest(rush), .30, .004), (howl / loudest(howl), .07, .01),
+                           (flaps / loudest(flaps), .10, 0), (wood(.6, .05), .10, .01)) * 1.5)
+    save("gun_wiek", gust(1), gust(1.05), gust(.95), level=-7)
+
+    # A new bottle: the valve clicks, air streams in, the sails turn once.
+    n = int(1.1 * SR)
+    t = np.arange(n) / SR
+    hiss = band(noise(n), 1200, 5200) * shape(n, .03, .5) * np.exp(-t / .3)
+    beat = np.clip(np.sin(2 * np.pi * np.cumsum(9 * np.exp(-t / .7)) / SR), 0, 1) ** 2
+    turn = band(noise(n), 140, 800) * beat * shape(n, .1, .4)
+    save("wind_charge", mix((ring([1240, 2310], [.03, .02], .2), .25, 0), (burst(.04, .004, 1500), .4, 0), (hiss / loudest(hiss), .22, .03),
+                            (turn / loudest(turn), .30, .1)), level=-19)
+
+
 def write_manifest():
     path = OUT / "manifest.json"
     manifest = json.loads(path.read_text())
@@ -415,6 +447,9 @@ def arc(seconds):
 if __name__ == "__main__":
     if "ray" in sys.argv:
         ray()
+        write_manifest()
+    elif "wind" in sys.argv:
+        wind()
         write_manifest()
     else:
         build()

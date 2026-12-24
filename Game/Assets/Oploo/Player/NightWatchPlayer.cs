@@ -447,6 +447,7 @@ public partial class VillageWalk
                 custom &= Capture(gun.Key+"Reload.png",1600,900);
             }
             yield return RayGunViews(showcase,start,result=>custom &= result);
+            yield return WiekslagViews(showcase,start,result=>custom &= result);
             showcase.Reset(1);
             // Establish the path origin before asking for reachable pickup ground.
             showcase.Tick(TickTime,start,Vector3.forward,false);
