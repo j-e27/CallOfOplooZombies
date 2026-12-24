@@ -27,6 +27,20 @@ public partial class VillageWalk
         float dub=Mathf.Exp(-Mathf.Pow((p-.27f)/.07f,2f));
         return Mathf.Clamp01(lub+.55f*dub);
     }
+    // The key to throw with, then one icon for each one left. Returns the left edge.
+    float Throwables(float right,float y,string key,int icon,int count,Color tint)
+    {
+        const float Size=32,Step=33;
+        for(int i=0;i<Mathf.Max(1,count);i++)
+        {
+            float cx=right-Size*.5f-i*Step;
+            if(count>0) overlay.PerkIcon(icon,cx+1.5f,y+18,Size,new Color(0,0,0,.75f));
+            overlay.PerkIcon(icon,cx,y+16,Size,count>0?tint:Theme.Fade(Theme.Haze,.28f));
+        }
+        float left=right-Size-(Mathf.Max(1,count)-1)*Step-8-overlay.KeyWidth(key,24);
+        overlay.Key(left,y+4,24,key);
+        return left;
+    }
     void Fill(float x,float y,float width,float height,Color colour)
         =>overlay.Panel(x,y,width,height,colour);
     void Caption(float x,float y,float w,float h,string label,int size,Color colour,bool centre=false)
@@ -371,10 +385,9 @@ public partial class VillageWalk
         }
         bool empty=watch.Ammo<=0,thin=watch.Ammo<=Mathf.Max(1,watch.Capacity/4);
         overlay.HudAmmo(right,h-152,watch.Ammo,watch.Reserve,empty?Theme.Danger:thin?Gold:Theme.Chalk);
-        overlay.Right(right-134,h-54,24,watch.Cooking?$"Frag  {watch.frag.fuse:0.0}s":"Frag",16,watch.Cooking?Gold:Theme.Haze);
-        overlay.Pips(right-78,h-47,watch.Frags,4,Theme.Chalk);
-        overlay.Right(right-30,h-54,24,"Lure",16,Theme.Haze);
-        overlay.Pips(right,h-47,watch.Lures,2,Theme.Chalk);
+        float kit=Throwables(right,h-62,KeyName(Bind.Decoy),NightOverlay.LureIcon,watch.Lures,new Color(.55f,.85f,1));
+        kit=Throwables(kit-20,h-62,KeyName(Bind.Frag),NightOverlay.GrenadeIcon,watch.Frags,new Color(.73f,.88f,.55f));
+        if(watch.Cooking) overlay.Right(kit-12,h-62,32,$"{watch.frag.fuse:0.0}s",22,Gold);
         SupplyHud(w,h);
 
         // Per-gun reticle: tightens into the sights while aiming, opens with cadence

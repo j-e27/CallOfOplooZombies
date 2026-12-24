@@ -140,18 +140,20 @@ internal sealed class NightOverlay
         disc=Disc();
         arc=ArcInk();
         infinity=InfinityInk();
-        perkIcons=new Texture2D[6];
+        perkIcons=new Texture2D[8];
         for(int i=0;i<perkIcons.Length;i++) perkIcons[i]=PerkInk(i);
     }
 
     public void PerkIcon(int kind,float x,float y,float size,Color tint)
         =>Stamp(perkIcons[kind],x-size*.5f,y-size*.5f,size,size,0,tint);
 
+    internal const int GrenadeIcon=6,LureIcon=7;
     // HUD perk badges: 0 Juggernog, 1 Oploo Oranje, 2 Mule Kick, 3 Double Tap II,
-    // 4 Deadshot, 5 Quick Revive.
+    // 4 Deadshot, 5 Quick Revive. The throwables follow, a little finer.
     static Texture2D PerkInk(int kind)
     {
-        const int S=48,SS=3;
+        const int SS=3;
+        int S=kind<GrenadeIcon?48:72;
         var tex=new Texture2D(S,S,TextureFormat.RGBA32,false){wrapMode=TextureWrapMode.Clamp};
         for(int y=0;y<S;y++)
         for(int x=0;x<S;x++)
@@ -168,6 +170,7 @@ internal sealed class NightOverlay
         tex.Apply(true,true);
         return tex;
     }
+    static readonly float[] Lever={.12f,.80f,.42f,.76f,.70f,.40f,.80f,-.12f,.64f,-.14f,.54f,.30f,.34f,.54f,.12f,.58f};
     static readonly float[] Bolt={.20f,.90f,.62f,.90f,.36f,.22f,.62f,.22f,-.18f,-.90f,.02f,-.16f,-.28f,-.16f};
     static bool PerkShape(int kind,float u,float v)
     {
@@ -185,6 +188,25 @@ internal sealed class NightOverlay
             {
                 float r=Mathf.Sqrt(u*u+v*v);
                 return r>.50f && r<.63f || (Mathf.Abs(u)<.07f || Mathf.Abs(v)<.07f) && r<.96f;
+            }
+            case GrenadeIcon:
+            {
+                // Ribbed body, cap, safety lever and pull ring.
+                float bu=(u+.06f)/.56f,bv=(v+.33f)/.62f;
+                bool body=bu*bu+bv*bv<1 && v<.2f && Mathf.Abs(u+.06f)>.035f && Mathf.Abs(v+.33f)>.035f;
+                bool cap=Mathf.Abs(u+.06f)<.25f && v>.27f && v<.62f;
+                float ru=u+.56f,rv=v-.62f,ring=Mathf.Sqrt(ru*ru+rv*rv);
+                return body || cap || ring>.16f && ring<.29f || InPoly(u,v,Lever);
+            }
+            case LureIcon:
+            {
+                // A ringing bell: it makes noise, and that is all it does.
+                float wide=v>.15f?Mathf.Sqrt(Mathf.Max(0,.40f*.40f-(v-.15f)*(v-.15f))):.40f+.17f*Mathf.Pow((.15f-v)/.57f,2);
+                bool bell=v>-.42f && v<.55f && Mathf.Abs(u)<wide || v>-.56f && v<=-.42f && Mathf.Abs(u)<.64f;
+                bool parts=u*u+(v-.62f)*(v-.62f)<.013f || u*u+(v+.74f)*(v+.74f)<.02f;
+                float du=Mathf.Abs(u),dv=v-.12f,r=Mathf.Sqrt(du*du+dv*dv);
+                bool sound=Mathf.Abs(dv)<du*.62f && (r>.60f && r<.70f || r>.84f && r<.95f);
+                return bell || parts || sound;
             }
             default:
             {
@@ -212,18 +234,20 @@ internal sealed class NightOverlay
         return inside;
     }
 
+    // Two full loops with a heavier outside, like a pen would draw them.
     static Texture2D InfinityInk()
     {
-        const int W=96,H=64,N=240;
+        const int W=144,H=96,N=160;
         var tex=new Texture2D(W,H,TextureFormat.RGBA32,false){wrapMode=TextureWrapMode.Clamp};
         var pts=new Vector2[N];
         for(int i=0;i<N;i++)
         {
             float t=i/(float)N*Mathf.PI*2f,s=Mathf.Sin(t),c=Mathf.Cos(t),d=1f+s*s;
-            pts[i]=new Vector2(31f*c/d,-13f*s*c/d);
+            pts[i]=new Vector2(57f*c/d,96f*s*c/d);
         }
-        for(int y=0;y<H;y++)
-        for(int x=0;x<W;x++)
+        // Every quarter is the same, so only one needs measuring.
+        for(int y=0;y<H/2;y++)
+        for(int x=0;x<W/2;x++)
         {
             var p=new Vector2(x-W*.5f+.5f,y-H*.5f+.5f);
             float best=1e9f;
@@ -234,7 +258,12 @@ internal sealed class NightOverlay
                 float dist=(p-(q+e*k)).sqrMagnitude;
                 if(dist<best) best=dist;
             }
-            tex.SetPixel(x,y,new Color(1,1,1,Mathf.Clamp01((4.1f-Mathf.Sqrt(best))/1.2f)));
+            float half=Mathf.Lerp(6.2f,9.6f,Mathf.Abs(p.x)/57);
+            var ink=new Color(1,1,1,Mathf.Clamp01((half-Mathf.Sqrt(best))/1.4f));
+            tex.SetPixel(x,y,ink);
+            tex.SetPixel(W-1-x,y,ink);
+            tex.SetPixel(x,H-1-y,ink);
+            tex.SetPixel(W-1-x,H-1-y,ink);
         }
         tex.Apply(true,true);
         return tex;
@@ -355,7 +384,7 @@ internal sealed class NightOverlay
         float thick=ReticleWidth[gun]*Mathf.Lerp(1f,.85f,ads);
         float dot=ReticleDot[gun];
         float heat=Mathf.Clamp01(flash);
-        var line=Color.Lerp(Theme.Fade(Theme.Crosshair,alpha),Theme.Fade(Theme.Danger,alpha),heat);
+        var line=Color.Lerp(Theme.Fade(Color.white,alpha),Theme.Fade(Theme.Danger,alpha),heat);
         var ink=new Color(0f,0f,0f,alpha*.58f);
         if(ReticleRing[gun])
         {
@@ -423,7 +452,7 @@ internal sealed class NightOverlay
 
     public void Tally(float x,float y,int round)
     {
-        var red=Theme.Scheme==0?new Color(.9f,.075f,.035f):Theme.Danger;
+        var red=new Color(.9f,.075f,.035f);
         var ink=new Color(.05f,0,0,.96f);
         if(round>10){Digits(x,y-7,round.ToString(),82,red);return;}
         for(int i=0;i<round;i++)
@@ -466,8 +495,8 @@ internal sealed class NightOverlay
     {
         var image=Take(images,art,cards++,x,y,w,h);
         image.texture=texture;
-        image.uvRect=new Rect(585f/1200,532f/1200,133f/1200,76f/1200);
-        image.color=new Color(.94f,.84f,.73f);
+        image.uvRect=new Rect(0,0,1,1);
+        image.color=Color.white;
     }
 
     // Draw above late transparent effects such as glowing eyes and fire.
@@ -586,6 +615,7 @@ internal sealed class NightOverlay
         if(infinite)
         {
             float h=size*1.12f,w=h*1.5f;
+            Stamp(infinity,right-w+2,top+3,w,h,0,new Color(0,0,0,.8f));
             Stamp(infinity,right-w,top,w,h,0,tint);
         }
         else DigitsRight(right,top-(size-46)*.5f,Scored(points),size,tint);
@@ -741,13 +771,6 @@ internal sealed class NightOverlay
         float way=left?-1:1,t=size*.17f;
         Stroke(x+way*size*.2f,cy-size*.2f,size*.64f,t,-45*way,c);
         Stroke(x+way*size*.2f,cy+size*.2f,size*.64f,t,45*way,c);
-    }
-
-    // Count of throwables as pips: filled while carried, hollow once spent.
-    public void Pips(float right,float y,int count,int full,Color c)
-    {
-        for(int i=0;i<full;i++)
-            Round(right-9-i*13,y,9,9,4.5f,full-i<=count?c:Theme.Track);
     }
 
     Text ruler;

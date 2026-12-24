@@ -279,7 +279,7 @@ public partial class VillageWalk
             SelectTab(KeysTab);Capture("Keys.png",1600,900);
             Activate(Item.Tab2);
             Capture("Display.png",1600,900);
-            SelectTab(4);Capture("Colours.png",1600,900);
+            SelectTab(4);Capture("HudSettings.png",1600,900);
             Capture("ColoursCompact.png",1024,768);
             SelectTab(3);Capture("Audio.png",1600,900);
             Capture("AudioCompact.png",1024,768);
@@ -369,7 +369,7 @@ public partial class VillageWalk
         foreach(var item in NightWatch.Catalogue)
             custom &= item.LookScale(0)==1 && item.LookScale(.5f)<1 && item.LookScale(.5f)>item.LookScale(1) && item.LookScale(1)>0;
         Debug.Log($"Immediate start and ADS scales={custom}");
-        custom &= SliderValue(-10)==2 && SliderValue(TrackWidth/2)==16 && SliderValue(TrackWidth+10)==30;
+        custom &= SliderValue(-10)==2 && SliderValue(TrackWidth/2)==PlayerPrefsDefault && SliderValue(TrackWidth+10)==30;
         if(menuPreview)
         {
             watchView.Draw(watch);

@@ -8,25 +8,25 @@ public partial class VillageWalk
     Page page;
     int tab, roundChoice, startingRound=1;
     int sensitivity=PlayerPrefsDefault;
-    const int PlayerPrefsDefault=9;
+    const int PlayerPrefsDefault=7,LookMin=2,LookMax=30;
     bool draggingLook,showFps;
     int draggingOption=-1;
     // Every slider on the settings pages shares one track.
     const float TrackWidth=196;
     float trackLeft;
-    static int SliderValue(float offset)=>Mathf.RoundToInt(Mathf.Lerp(2,30,offset/TrackWidth));
+    static int SliderValue(float offset)=>Mathf.RoundToInt(OffTrack(offset/TrackWidth,LookMin,PlayerPrefsDefault,LookMax));
     static readonly int[] Starts={1,3,5,10,15};
     bool preRound,unlimitedMoney;
     const int KeysTab=1;
-    static readonly string[] Tabs={"Look and aim","Keys","Display","Audio","HUD and colours"};
+    static readonly string[] Tabs={"Look and aim","Keys","Display","Audio","HUD"};
 
     void LoadLook()
     {
-        sensitivity=Mathf.Clamp(PlayerPrefs.GetInt("Oploo.Look",PlayerPrefsDefault),2,30);
+        sensitivity=Mathf.Clamp(PlayerPrefs.GetInt("Oploo.Look",PlayerPrefsDefault),LookMin,LookMax);
     }
     void ChangeLook(int change,bool reset=false)
     {
-        sensitivity=reset?PlayerPrefsDefault:Mathf.Clamp(sensitivity+change,2,30);
+        sensitivity=reset?PlayerPrefsDefault:Mathf.Clamp(sensitivity+change,LookMin,LookMax);
         PlayerPrefs.SetInt("Oploo.Look",sensitivity);
         if(!draggingLook) PlayerPrefs.Save();
     }
@@ -302,6 +302,7 @@ public partial class VillageWalk
         Way(Item.Secondary,"Explore Oploo","Walk the village without zombies.",false);
     }
 
+    Texture2D housePhoto;
     void CustomPage(float x,float y,float pw)
     {
         float left=pw*.5f-12,rx=x+left+24,rw=pw-left-24;
@@ -326,9 +327,10 @@ public partial class VillageWalk
         Switcher(x+left-24,y+238,unlimitedMoney);
         Choice(Item.Start,x+24,y+326,left-48,62,"Start match",true);
         overlay.Round(rx,y,rw,412,12,Theme.Panel);
-        overlay.Photo(map.aerial,rx+12,y+12,rw-24,(rw-24)*.56f);
+        if(!housePhoto) housePhoto=Resources.Load<Texture2D>("HouseAtNight");
+        overlay.Photo(housePhoto,rx+12,y+12,rw-24,(rw-24)*.56f);
         Caption(rx+24,y+rw*.56f+8,rw-48,34,"House on the Grotestraat",21,Theme.Chalk);
-        Caption(rx+24,y+rw*.56f+40,rw-48,26,"Aerial photo: PDOK 2026",16,Theme.Haze);
+        Caption(rx+24,y+rw*.56f+40,rw-48,26,"You start in this house.",16,Theme.Haze);
     }
 
     void SettingsPage(float x,float y,float pw)
