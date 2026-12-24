@@ -93,6 +93,11 @@ public partial class VillageWalk
             yield return RideTest(System.Array.IndexOf(args,"-oplooSquadCapture")>=0);
             yield break;
         }
+        if(System.Array.IndexOf(args,"-oplooGustTest")>=0)
+        {
+            yield return GustTest(System.Array.IndexOf(args,"-oplooSquadCapture")>=0);
+            yield break;
+        }
         float began=Time.realtimeSinceStartup;
         int seen=0;
         bool exitDamaged=false,grenade=false,thrown=false,photo=false,observed=false;

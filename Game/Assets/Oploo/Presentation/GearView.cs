@@ -249,6 +249,7 @@ public sealed partial class WatchView
         switchTimer=0;
         lagRot=lagVel=lagTarget=Vector3.zero;
         hasPose=false;
+        foreach(var action in actions) action.StopSails();
     }
 
     void DrawGear(NightWatch state)
