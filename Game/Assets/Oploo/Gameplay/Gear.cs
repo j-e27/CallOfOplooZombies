@@ -320,16 +320,17 @@ public sealed partial class NightWatch
 
     // A wonder weapon has nowhere to fit an attachment, so its first upgrade is also its last.
     bool FullyPacked=>Packed && Current.Wonder;
+    int PackPrice=>Packed?RepackCost:FreePacks>0?0:PackCost;
     public string PackPrompt(string key)=>FullyPacked?$"{Current.Packed}   /   Fully upgraded":Packed
         ?$"[{key}]   Fit {Attachments[(int)NextMod-1]}   /   {Current.Packed}   /   {RepackCost} pts"
-        :$"[{key}]   Pack-a-Punch   {Current.Name}   /   {PackCost} pts";
+        :$"[{key}]   Pack-a-Punch   {Current.Name}   /   {(PackPrice==0?"Free, from the giant":PackCost+" pts")}";
     // The first pass replaces the weapon's numbers, tops the magazine and refills the
     // reserve. Later passes only cycle an attachment; damage never changes.
     bool BuyPack()
     {
         if(!Powered) return Notify("Pack-a-Punch needs the mill generator");
         if(FullyPacked) return Notify("Already fully upgraded");
-        int cost=Packed?RepackCost:PackCost;
+        int cost=PackPrice;
         if(Points<cost) return Notify($"Need {cost-Points} more points");
         Points-=cost;
         MessageLeft=0;
@@ -342,6 +343,7 @@ public sealed partial class NightWatch
             if(Ammo>Capacity){Reserve+=Ammo-Capacity;Ammo=Capacity;}
             return Notify($"{Current.Packed}   /   {ModName} fitted",true);
         }
+        if(cost==0) FreePacks--;
         Packed=true;
         Ammo=Capacity;
         Reserve=Gear.ReserveCount(Current,true,Capacity);

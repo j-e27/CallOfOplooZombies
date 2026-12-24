@@ -640,6 +640,13 @@ public partial class VillageWalk : MonoBehaviour
             offset = offset.normalized * Mathf.Max(.04f,hit.distance-.06f);
         foreach(var part in avatar) part.enabled=offset.sqrMagnitude>.8f;
         if(party.playing && watch.Out) FollowPartner(ref pivot,ref offset,ref look);
+        float tremor=mode==Mode.Survive?watchView.Tremor*watchView.Tremor:0;
+        if(tremor>0)
+        {
+            // Heavy blows shake the head, never the aim: shots follow the yaw and pitch.
+            float t=Time.time*17;
+            look*=Quaternion.Euler((Mathf.PerlinNoise(t,.3f)-.5f)*3.4f*tremor,(Mathf.PerlinNoise(.7f,t)-.5f)*2.4f*tremor,(Mathf.PerlinNoise(t,5.1f)-.5f)*3*tremor);
+        }
         view.transform.SetPositionAndRotation(pivot+offset,look);
         aftermath.Animate(view.transform,Time.time);
         if(map.Visible) map.Locate();

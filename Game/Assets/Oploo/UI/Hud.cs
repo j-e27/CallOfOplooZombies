@@ -289,6 +289,8 @@ public partial class VillageWalk
                 if(reach>=best) continue;
                 best=reach;from=e.position;found=true;
             }
+            // Nobody that close: then it was the giant or one of his stones.
+            if(!found && watch.giant.Fighting && HousePaths.South(transform.position)){from=watch.giant.now.position;found=true;}
             if(found)
             {
                 if(wounds.Count>=4) wounds.RemoveAt(0);
@@ -306,6 +308,22 @@ public partial class VillageWalk
             float age=(now-hit.at)/WoundTime;
             overlay.HurtArc(cx,cy,Mathf.Atan2(local.x,local.z)*Mathf.Rad2Deg,.95f*(1-age*age));
         }
+    }
+
+    float giantShown=1;
+    void GiantBar(float x0,float now)
+    {
+        var giant=watch.giant;
+        const float Width=460;
+        float share=giant.Share;
+        // The lost part drains a moment later, so that one sees what a hit was worth.
+        giantShown=share>giantShown?share:Mathf.MoveTowards(giantShown,share,Time.unscaledDeltaTime*.12f);
+        overlay.Label(x0-Width/2,18,Width,30,"Tôntje d'n Giant",24,Theme.Chalk,true);
+        overlay.Round(x0-Width/2-3,50,Width+6,16,8,Theme.Fade(Theme.Night,.85f));
+        if(giantShown>0) overlay.Round(x0-Width/2,53,Mathf.Max(10,Width*giantShown),10,5,Theme.Fade(Theme.Chalk,.55f));
+        var heat=giant.now.broken?Color.Lerp(Theme.Danger,Gold,.35f+.35f*Mathf.Sin(now*9)):Gold;
+        if(share>0) overlay.Round(x0-Width/2,53,Mathf.Max(10,Width*share),10,5,heat);
+        overlay.Panel(x0-1,50,2,16,Theme.Fade(Theme.Night,.9f));
     }
 
     void MatchHud(float w,float h)
@@ -363,6 +381,7 @@ public partial class VillageWalk
                 Mathf.Clamp01(age/.12f)*Mathf.Clamp01((2.4f-age)/.4f),watch.HoundRound?"Hound round":null);
         }
         hudPhase=watch.State;
+        if(watch.giant.Fighting) GiantBar(x0,now);
 
         // Bottom left: the round, then what is keeping you alive.
         bool showTally=watch.Timer<=0 || watch.Timer>1.8f || Mathf.FloorToInt(watch.Timer/.3f)%2==0;

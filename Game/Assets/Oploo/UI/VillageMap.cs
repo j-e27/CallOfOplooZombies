@@ -41,7 +41,9 @@ public sealed class VillageMap : MonoBehaviour
     RectTransform checkpoint,north,plan,boxPin;
     Text boxCaption;
     bool compact;
-    static Vector2 LocalPin(float x,float z)=>new(207+3.32f*x,348-3.32f*z);
+    // Pixels per metre on the quarantine chart, which runs from the church down to the Watermolen.
+    const float Chart=2.6f,ChartX=207,ChartY=270;
+    static Vector2 LocalPin(float x,float z)=>new(ChartX+Chart*x,ChartY-Chart*z);
     static readonly Vector2[] Centres={new(14,-18.5f),new(2,1),new(-42.35f,-58.1f),new(18.9f,33.02f)};
     int[] metres;
     RectTransform current;
@@ -101,7 +103,7 @@ public sealed class VillageMap : MonoBehaviour
             status[i].text=run==null?"":i switch {
                 0=>"Open",
                 1=>run.StreetOpen?(run.ChurchOpen?"Open, full street":"Open, south loop"):"Locked, 750 points",
-                2=>run.Powered?"Power is on":run.MillOpen?"Open, power is off":"Locked, 1,000 points",
+                2=>run.giant.Open?"Open, with the Watermolen":run.Powered?"Power is on":run.MillOpen?"Open, power is off":"Locked, 1,000 points",
                 3=>run.ShortcutOpen?"Shortcut open":run.ChurchOpen?"Open, graveyard":"Locked, 1,500 points",
                 _=>"Only when exploring"
             };
@@ -294,11 +296,11 @@ public sealed class VillageMap : MonoBehaviour
         // Two unscaled survey strips meet at the shortened street.
         void Strip(float top,float bottom,float dx,float dz)
         {
-            var layer=Card(plan,0,LocalPin(0,top).y,480,(top-bottom)*3.32f,new Color(.66f,.69f,.72f));
+            var layer=Card(plan,0,LocalPin(0,top).y,480,(top-bottom)*Chart,new Color(.66f,.69f,.72f));
             layer.texture=aerial;
-            layer.uvRect=new Rect((285-207/3.32f+dx)/600,(300+bottom+dz)/600,480/3.32f/600,(top-bottom)/600);
+            layer.uvRect=new Rect((285-ChartX/Chart+dx)/600,(300+bottom+dz)/600,480/Chart/600,(top-bottom)/600);
         }
-        Strip(81,-3,11,110);Strip(-3,-93,0,0);
+        Strip(81,-3,11,110);Strip(-3,-155,0,0);
         // Bake one transparent chart overlay from the same banks and fence lines.
         Array.Clear(pixels,0,pixels.Length);
         void Sector(Vector2[] outline,int zone)
@@ -308,6 +310,7 @@ public sealed class VillageMap : MonoBehaviour
         }
         Sector(VillageBoundary.Bank,2);
         Sector(VillageBoundary.Street,1);
+        Sector(VillageBoundary.Meadow,2);
         ColorUtility.TryParseHtmlString(zones[0].colour,out var house);
         ColorUtility.TryParseHtmlString(zones[3].colour,out var church);
         house.a=church.a=.29f;
@@ -316,7 +319,7 @@ public sealed class VillageMap : MonoBehaviour
         {
             int index=(799-row)*480+col;
             if(pixels[index].a==0) continue;
-            float x=(col+.5f-207)/3.32f,z=(348-row-.5f)/3.32f;
+            float x=(col+.5f-ChartX)/Chart,z=(ChartY-row-.5f)/Chart;
             if(z>26) pixels[index]=church;
             else if(x>9 && z> -28 && z< -12.6f) pixels[index]=house;
         }
@@ -349,11 +352,13 @@ public sealed class VillageMap : MonoBehaviour
             Card(plan,p.x-11,p.y-11,22,22,new Color(1,.735f,.31f));
             Label(plan,"B",p.x-11,p.y-11,22,22,16,ink,TextAnchor.MiddleCenter,true);
         }
+        var bench=LocalPin(Watermill.BenchEnd.x,Watermill.BenchEnd.z);
+        Label(plan,"T",bench.x-13,bench.y-16,26,32,28,new Color(1,.62f,.3f),TextAnchor.MiddleCenter,true);
         boxPin=Rect(plan,"Weapon box",0,0,0,0);
         Card(boxPin,-11,-11,22,22,new Color(.27f,.61f,1));
         Label(boxPin,"?",-11,-11,22,22,17,Color.white,TextAnchor.MiddleCenter,true);
         boxCaption=Label(plan,"",22,674,445,38,19,new Color(.47f,.79f,1),bold:true);
-        Label(plan,"+   Perk machine      P   Pack-a-Punch      B   Bus stop",22,718,420,34,17,new Color(.58f,1,.72f),bold:true);
+        Label(plan,"+   Perk machine    P   Pack-a-Punch    B   Bus stop    T   Tôntje",22,718,420,34,17,new Color(.58f,1,.72f),bold:true);
         Label(plan,"Tinted areas mark the playable perimeter.",22,752,448,32,16,muted);
         pointer=Rect(map,"Your position",0,0,0,0);
         foreach(float side in new[]{-1f,1f})

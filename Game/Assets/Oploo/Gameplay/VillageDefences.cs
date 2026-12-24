@@ -93,6 +93,8 @@ public sealed partial class NightWatch
     {
         if(id==5) return BuyTombstone();
         if(id==BusAction) return CallBus();
+        if(id==WeirAction) return OpenWeir();
+        if(id==WakeAction) return WakeGiant();
         if(id==0)
         {
             if(!Powered) return Notify("Drain pump needs mill power");

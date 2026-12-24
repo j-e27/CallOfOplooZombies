@@ -53,20 +53,27 @@ public sealed partial class NightWatch
     bool Advance(Bolt bolt,float dt)
     {
         // Start a little behind the bolt: a walker that ran over it since the last tick is still hit.
+        var giantZone=ZoneHit.Torso;
         float back=Mathf.Min(.35f,bolt.travelled);
         float step=Mathf.Min(BoltSpeed*dt,bolt.range-bolt.travelled);
         var from=bolt.at-bolt.direction*back;
         bool blocked=Physics.Raycast(bolt.at,bolt.direction,out var wall,step,1,QueryTriggerInteraction.Ignore);
         float reach=back+(blocked?wall.distance:step);
         Walker struck=null;
+        bool bronze=FaceGiant() && OnGiant(from,bolt.direction,ref reach,out giantZone);
         foreach(var e in active)
             if(e.age>=.5f && Intersect(Seen(e),from,bolt.direction,ref reach,out _)) struck=e;
-        if(struck!=null || blocked)
+        if(struck!=null) bronze=false;
+        if(struck!=null || blocked || bronze)
         {
-            if(struck==null) SceneryHit?.Invoke(this,wall);
+            if(struck==null && !bronze) SceneryHit?.Invoke(this,wall);
             // Burst just clear of what it hit, so the wall itself does not shield the horde.
-            var point=from+bolt.direction*reach+(struck==null?wall.normal:-bolt.direction)*.04f;
+            var point=from+bolt.direction*reach+(struck==null && !bronze?wall.normal:-bolt.direction)*.04f;
             Burst(point,bolt.gun,bolt.packed,struck);
+            // A bolt is worth its direct hit to him, without the blast on top.
+            var shot=bolt.gun.Fire(bolt.packed);
+            if(bronze) WoundGiant(shot.Close,giantZone==ZoneHit.Head,point);
+            else BlastGiant(point,shot.Splash,shot.Close/2);
             return false;
         }
         bolt.at+=bolt.direction*step;

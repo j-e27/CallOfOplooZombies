@@ -212,6 +212,8 @@ public sealed partial class NightWatch
         new(12.5f,.08f,56),new(17,.08f,58.5f),new(25,.08f,59),new(45,.08f,58.5f)};
     static readonly Vector3[] GraveEntries={new(49,.08f,29),new(57,.08f,33),new(62.5f,.08f,33),
         new(71.5f,.08f,37),new(72,.08f,46),new(59,.08f,51),new(70,.08f,50),new(58,.08f,61)};
+    static readonly Vector3[] MeadowEntries={new(-12,.08f,-78),new(-4,.08f,-91),new(-13,.08f,-121),new(-14,.08f,-134),
+        new(-6,.08f,-146),new(9,.08f,-146),new(13,.08f,-112),new(26,.08f,-125.5f)};
     static bool GraveSide(Vector3 p)=>p.x>54 || p.x>40 && p.z<36;
     static readonly Vector3[] RoadEntries={new(1,.08f,-9),new(3,.08f,7),new(4,.08f,20),new(5,.08f,28)};
     public NightWatch(HousePaths paths)
@@ -239,6 +241,7 @@ public sealed partial class NightWatch
         ResetSites();
         ResetHounds(firstRound);
         ResetBus();
+        ResetGiant();
         active.Clear();
         fallen.Clear();
         Reserve=Gear.ReserveCount(Current,Packed,Capacity);
@@ -671,6 +674,8 @@ public sealed partial class NightWatch
         }
         FeedMagazine();
         if(!Out) ReloadTick(dt,reload,fire);
+        TickGiant(dt);
+        if(Finished || RespawnPending) return;
         if(State==Phase.Break && (Timer-=dt)<=0)
         {
             Round++;
@@ -690,7 +695,7 @@ public sealed partial class NightWatch
         int houndCap=Mathf.CeilToInt(Players*HoundCapPerPlayer);
         if(State==Phase.Wave && pending>0 && spawnTime<=0 && HoundRound && active.Count>=houndCap)
             spawnTime=.4f;
-        if(State==Phase.Wave && pending>0 && spawnTime<=0 && active.Count<ActiveCap && !(HoundRound && active.Count>=houndCap))
+        if(State==Phase.Wave && pending>0 && spawnTime<=0 && active.Count<HordeCap && !(HoundRound && active.Count>=houndCap))
         {
             if(squad!=null)
             {
@@ -706,6 +711,7 @@ public sealed partial class NightWatch
             int entrances=Mathf.Min(4,(Round<3?2:Round<4?3:4)+(Players-1)/3);
             var entries=Entries;
             if(ChurchOpen && player.z> -12.6f) entries=player.z<=26?RoadEntries:GraveSide(player)?GraveEntries:LawnEntries;
+            else if(giant.Open && HousePaths.South(player)) entries=MeadowEntries;
             else if(MillOpen && player.z< -37.4f) entries=MillEntries;
             else if(StreetOpen && (player.x<8.6f || player.z< -28)) entries=StreetEntries;
             if(entries!=Entries) entrances=entries.Length;
@@ -819,7 +825,7 @@ public sealed partial class NightWatch
             }
         }
         CrowdSettle(dt,Out?lead:ownerPosition);
-        if(State!=Phase.Wave || Remaining>0) return;
+        if(State!=Phase.Wave || Remaining>0 || giant.Fighting) return;
         // No free resupply between rounds: ammo only comes from wall buys and MAX AMMO.
         // A reload in progress carries on into the break.
         if(HoundRound && !houndDropped)

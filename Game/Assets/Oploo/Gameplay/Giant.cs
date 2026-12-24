@@ -214,7 +214,12 @@ internal sealed class Giant
                 float turned=Mathf.SmoothStep(0,1,(now.age-GiantPose.GrowAt)/(GiantPose.TearAt-.4f-GiantPose.GrowAt));
                 if(now.age<GiantPose.TearAt+.3f) now.yaw=Mathf.LerpAngle(SeatYaw,Mathf.Atan2(Plate.x-Home.x,Plate.z-Home.z)*Mathf.Rad2Deg,turned);
                 else if(found) Face(preyAt,Turn,dt);
-                if(now.age>=GiantPose.WakeEnd) Begin(Act.Hunt);
+                if(now.age>=GiantPose.WakeEnd)
+                {
+                    // Once more, now that his bench is out of the way.
+                    ground.Bake();
+                    Begin(Act.Hunt);
+                }
                 break;
             case Act.Hunt:
                 Hunt(dt,found,distance);

@@ -244,18 +244,19 @@ public sealed partial class WatchView
         }
         var soil=new List<Vector3>();
         var slopes=new List<int>();
-        foreach(var line in new[]{VillageBoundary.Bank,VillageBoundary.Street})
+        foreach(var line in new[]{VillageBoundary.Bank,VillageBoundary.Street,VillageBoundary.Meadow})
         {
             for(int i=1;i<line.Length;i++)
             {
                 var a=line[i-1];var v=line[i]-a;
-                var normal=new Vector2(-v.y,v.x).normalized*(line==VillageBoundary.Bank?1:-1);
+                if(a.y==VillageBoundary.Weir && line[i].y==a.y) continue;
+                var normal=new Vector2(-v.y,v.x).normalized*(line==VillageBoundary.Street?-1:1);
                 for(float d=.2f;d<v.magnitude;d+=R(.12f,.35f))
                 {
                     var p=a+v.normalized*d+normal*R(.15f,.84f);
                     if(p.x>8 && p.x<29 && p.y> -29 && p.y< -12) continue;
                     Tuft(p.x,p.y,R(.18f,.61f));
-                    if(line!=VillageBoundary.Bank) continue;
+                    if(line==VillageBoundary.Street) continue;
                     // Model each mud bank as a shallow, irregular mound tapering
                     // below the waterline, with reeds growing from the crest.
                     if(R(0,1)>.16f) continue;

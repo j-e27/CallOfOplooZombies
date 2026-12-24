@@ -328,11 +328,18 @@ public sealed partial class NightWatch
         if(shot.Explosive) depth=1;
         damageByWalker.Clear();
         Traces.Clear();
+        bool giantNear=FaceGiant(),giantWeak=false;
+        int giantHurt=0;
+        Vector3 giantPoint=default;
         for(int k=0;k<shot.Pellets;k++)
         {
             var dir=SpreadAim(aim,cone,ref seed);
             bool blocked=Physics.Raycast(eye,dir,out var wall,range,1,QueryTriggerInteraction.Ignore);
             float stop=blocked?wall.distance:range;
+            var giantZone=ZoneHit.Torso;
+            // Nothing passes through the giant.
+            bool bronze=giantNear && OnGiant(eye,dir,ref stop,out giantZone);
+            if(bronze) blocked=false;
             contacts.Clear();
             foreach(var e in active)
             {
@@ -358,9 +365,16 @@ public sealed partial class NightWatch
                 energy*=.65f;
                 if(i+1==depth){stop=c.distance;blocked=false;}
             }
+            if(bronze && contacts.Count<depth)
+            {
+                // The distance and what it passed through count, but his weak places have their own rule.
+                giantHurt+=Mathf.Max(1,Mathf.RoundToInt(PelletDamage(gun,shot,stop,false)*energy))*(giantZone==ZoneHit.Head?2:1);
+                giantWeak|=giantZone==ZoneHit.Head;
+                giantPoint=eye+dir*stop;
+            }
             var end=eye+dir*stop;
             if(blocked) SceneryHit?.Invoke(this,wall);
-            Traces.Add(new Trace(end,blocked?wall:default,shot.Explosive && (blocked || contacts.Count>0)));
+            Traces.Add(new Trace(end,blocked?wall:default,shot.Explosive && (blocked || bronze || contacts.Count>0)));
         }
         foreach(var pair in damageByWalker)
         {
@@ -374,6 +388,7 @@ public sealed partial class NightWatch
             FleshHit?.Invoke(sum.point,sum.head,e.hp<=0,false);
             LegWound(e);
         }
+        if(giantHurt>0) WoundGiant(giantHurt,giantWeak,giantPoint,true,true);
         if(shot.Explosive && Traces[0].explosive)
             Detonate(Traces[0].end+(Traces[0].wall!=null?Traces[0].normal:-aim)*.04f,shot.Splash,Mathf.RoundToInt(shot.Close*SplashShare),true);
         Fired?.Invoke(this);

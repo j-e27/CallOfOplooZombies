@@ -56,7 +56,12 @@ public sealed partial class NightWatch
         }
     }
     // Every survivor opens with the host's starting points.
-    internal NightWatch Partner()=>new NightWatch(paths){Points=Points,bus=bus};
+    internal NightWatch Partner()
+    {
+        var mate=new NightWatch(paths){Points=Points,bus=bus};
+        mate.ShareGiant(this);
+        return mate;
+    }
     internal void Team(List<OplooParty.Member> members)
     {
         squad=members;
@@ -149,6 +154,7 @@ public sealed partial class NightWatch
                 best=distance;
             }
             if(nearest!=null) ResolveHit(nearest,false,true,best,MeleeDamage);
+            else KnifeGiant(from,aim,2.1f);
         }
     }
     internal int DefenceAt(Vector3 p)
@@ -161,7 +167,7 @@ public sealed partial class NightWatch
             Vector3.Distance(p+Vector3.up*1.5f,NightWatch.Meal)<2.25f) return 3;
         if(ChurchOpen && Vector3.Distance(p,NightWatch.TombMachine)<2.3f) return 5;
         if(Vector3.Distance(p,NightWatch.DropExit)<1.5f) return 4;
-        return -1;
+        return GiantAction(p);
     }
     internal NightWatch RollOwner
     {
@@ -334,6 +340,7 @@ public sealed partial class NightWatch
         w.WriteValueSafe(clock);
         w.WriteValueSafe((byte)((int)bus.State|bus.Target<<2));
         w.WriteValueSafe(bus.Wait);w.WriteValueSafe(bus.Speed);w.WriteValueSafe(bus.Now.Z);
+        WriteGiant(w,self);
     }
     readonly List<Walker> incoming=new(ActiveCap);
     readonly List<Sample> latest=new(ActiveCap);
@@ -430,6 +437,7 @@ public sealed partial class NightWatch
             r.ReadValueSafe(out float speed);r.ReadValueSafe(out float place);
             bus.Receive(sent,(Shuttle.Stage)(ride&3),ride>>2&1,wait,speed,place);
         }
+        if(r.Position<r.Length) ReadGiant(r,sent);
         for(int i=0;i<incoming.Count;i++)
         {
             var e=incoming[i];

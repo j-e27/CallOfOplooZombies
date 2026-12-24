@@ -12,7 +12,7 @@ public partial class VillageWalk
         public Vector3 point,normal;
     }
     // Low two bits hold the Fx surface id of a wall impact.
-    const int WallMark=4,FleshMark=8,HeadMark=16,KillMark=32,MeleeMark=64;
+    const int WallMark=4,FleshMark=8,HeadMark=16,KillMark=32,MeleeMark=64,BronzeMark=128;
     // Keeps a packet under 900 bytes, inside one datagram. Effects past that are dropped.
     const int MarkCap=64;
     readonly List<ShotMark> shotMarks=new(MarkCap);
@@ -23,6 +23,11 @@ public partial class VillageWalk
         watchView.BloodAt(point,head,killed,melee);
         if(party.playing) Mark(new ShotMark{point=point,
             flags=(byte)(FleshMark|(head?HeadMark:0)|(killed?KillMark:0)|(melee?MeleeMark:0))});
+    }
+    void MarkBronze(Vector3 point,bool weak)
+    {
+        watchView.StrikeBronze(point,weak);
+        if(party.playing) Mark(new ShotMark{point=point,flags=(byte)(BronzeMark|(weak?HeadMark:0))});
     }
     void MarkShot(NightWatch shooter)
     {
@@ -65,6 +70,7 @@ public partial class VillageWalk
             var point=NightWatch.Get(r);
             bool wall=(flags&WallMark)!=0;
             var normal=wall?NightWatch.Get(r):Vector3.zero;
+            if((flags&BronzeMark)!=0){watchView.StrikeBronze(point,(flags&HeadMark)!=0);continue;}
             if((flags&FleshMark)!=0)
             {
                 watchView.BloodAt(watch.OnScreen(point),(flags&HeadMark)!=0,(flags&KillMark)!=0,(flags&MeleeMark)!=0);
