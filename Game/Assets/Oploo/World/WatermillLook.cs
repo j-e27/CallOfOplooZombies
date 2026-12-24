@@ -47,6 +47,8 @@ public sealed partial class WatchView
             "Rust"=>Paint("MillRed",.42f,.215f,.11f,.18f),
             "Timber"=>Surface("Timber"),
             "Bridge"=>Paint("Timber",.70f,.64f,.58f),
+            // Painted steel, because bare metal turns black in the shade.
+            "Steel"=>Paint("MillRed",.30f,.31f,.33f,.4f),
             "Dark"=>Surface("Ink"),
             "Glass"=>glass,
             _=>Surface("Graphite")
@@ -131,7 +133,7 @@ internal sealed partial class HouseVerge
     void Pond()
     {
         var beech=new Material(Surface("OplooFoliageHedge"));
-        beech.SetColor("_BaseColor",new Color(1.75f,.66f,.50f));
+        beech.SetColor("_BaseColor",new Color(.98f,.55f,.42f));
         var core=new Material(Surface("Hedge"));
         core.SetColor("_BaseColor",new Color(.30f,.16f,.11f));
         var inside=new Batch();
