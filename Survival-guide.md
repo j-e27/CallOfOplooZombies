@@ -168,7 +168,7 @@ The bumper cars sit southwest of the mill, beyond the children's carousel and cl
 | HAMR Light Machine | Random weapon box only | 950 per roll | No wall refill |
 | Barrett M82 | Random weapon box only | 950 per roll | No wall refill |
 | Ray Gun | Random weapon box only, half as likely as the others | 950 per roll | No wall refill |
-| De Wiekslag | Random weapon box only, half as likely as the others | 950 per roll | No wall refill |
+| Klap v/d molenwiek | Random weapon box only, half as likely as the others | 950 per roll | No wall refill |
 
 The blue beam and **?** map marker identify the weapon box. It starts by the north garden hedge. Each roll costs **950** and excludes weapons you carry and guns you already took out of the box; the wall-buy guns can drop too. The lid opens at once and the weapons roll by for 4.5 seconds, slower and slower, until yours stays. Press **F** again within 10 seconds of the reveal to claim it. Letting it expire gives no refund. A teddy bear relocates the box: never in the first 3 rolls, then 15% / 30% / 50%, and always on the 8th roll at the starting location. With all slots full, swap to the weapon you want to replace using **Q** or the wheel before claiming.
 
@@ -178,11 +178,11 @@ Base damage per shot never scales with the round; each weapon has its own damage
 
 **Ray Gun** — It fires glowing bolts that take a moment to land, so lead a runner. A direct hit deals 1,000 and the blast adds 300 to 1,500 to every zombie within 3.2 metres. The blast hurts you too, up to 75 health, so keep your distance. It holds 20 shots with 160 in reserve, takes 3 seconds to reload, and only Max Ammo refills it. Zombies that survive a blast often lose their legs. Each one you wound pays 10 points and each kill 50.
 
-**De Wiekslag** — A miller's staff with the cap and sails of the Oploo mill on top. One gust kills everything up to 11 metres in front of you, in any round, and throws the bodies through the air. Zombies up to twice as far away are pushed back and need a moment to recover. The gust passes no walls and never hurts you. It holds 2 shots with 12 in reserve, takes 3.4 seconds to reload, and only Max Ammo refills it. Each kill pays 50 points, up to 300 per shot.
+**Klap v/d molenwiek** — A miller's staff with the cap and sails of the Oploo mill on top. One gust kills everything up to 11 metres in front of you, in any round, and throws the bodies through the air. Zombies up to twice as far away are pushed back and need a moment to recover. The gust passes no walls and never hurts you. It holds 2 shots with 12 in reserve, takes 3.4 seconds to reload, and only Max Ammo refills it. Each kill pays 50 points, up to 300 per shot.
 
 ## Pack-a-Punch and attachments
 
-Start the generator at De Korenbloem and use the machine on the mill floor. The first **5,000 points** upgrades your equipped weapon and fills its magazine and reserve. The M1911 becomes Mustang & Sally and gains explosive splash damage. The Ray Gun becomes the Korenbliksem: blue bolts, 2,000 on a direct hit, and 40 shots with 200 in reserve. De Wiekslag becomes De Noordwester: 15 metres, a wider gust, and 4 shots with 24 in reserve. These two take no attachments, so they need no re-pack.
+Start the generator at De Korenbloem and use the machine on the mill floor. The first **5,000 points** upgrades your equipped weapon and fills its magazine and reserve. The M1911 becomes Mustang & Sally and gains explosive splash damage. The Ray Gun becomes the Korenbliksem: blue bolts, 2,000 on a direct hit, and 40 shots with 200 in reserve. The Klap v/d molenwiek becomes De Noordwester: 15 metres, a wider gust, and 4 shots with 24 in reserve. These two take no attachments, so they need no re-pack.
 
 Each **2,000-point re-pack** replaces the current attachment with the next one in this cycle. Check the prompt before paying. Each gun keeps its own attachment when you switch slots.
 

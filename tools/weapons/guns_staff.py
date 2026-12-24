@@ -1,4 +1,4 @@
-"""De Wiekslag: a miller's staff with the cap and sails of the Oploo mill on top. Millimetres."""
+"""The Klap v/d molenwiek: a miller's staff with the cap and sails of the Oploo mill on top. Millimetres."""
 import math
 import bmesh
 from shapes import Gun, fillet
@@ -89,8 +89,8 @@ def wiek():
     # Boards along the cap with a name, as on the beard of the mill.
     for s in (-1, 1):
         g.box(s * 36, -2, 264, 2.6, 15, 78, .8, finish="enamel")
-    g.mark("DE WIEKSLAG", 1, 264, .4, 7, colour=(214, 190, 120))
-    g.mark("DE WIEKSLAG", -1, 264, .4, 7, colour=(214, 190, 120))
+    g.mark("KLAP V/D MOLENWIEK", 1, 264, .4, 4.4, colour=(214, 190, 120))
+    g.mark("KLAP V/D MOLENWIEK", -1, 264, .4, 4.4, colour=(214, 190, 120))
     g.mark("OPLOO", 1, 264, -6.6, 4, colour=(214, 212, 198))
     g.mark("OPLOO", -1, 264, -6.6, 4, colour=(214, 212, 198))
     sails(g)

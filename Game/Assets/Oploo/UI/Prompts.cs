@@ -18,10 +18,11 @@ public partial class VillageWalk
         public bool hold;
     }
     // The simulation words its offers as "[F]   Name   /   detail   /   1000 pts".
+    // Only a slash between spaces separates: a name may hold one itself, as in V/D.
     static Prompt ReadPrompt(string text)
     {
         var prompt=new Prompt();
-        foreach(string raw in text.Split('/'))
+        foreach(string raw in text.Split(" / "))
         {
             string part=raw.Trim();
             int open=part.IndexOf('['),close=part.IndexOf(']');

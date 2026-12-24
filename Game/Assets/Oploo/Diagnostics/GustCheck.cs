@@ -2,7 +2,7 @@ using UnityEngine;
 using System.Collections;
 using System.Collections.Generic;
 
-// De Wiekslag over a real connection: the guest fires one gust, and both screens show the bodies fly.
+// The Klap v/d molenwiek over a real connection: the guest fires one gust, and both screens show the bodies fly.
 // Meanwhile the host's weapon box rolls, and the guest sees it land on the same weapon.
 public partial class VillageWalk
 {

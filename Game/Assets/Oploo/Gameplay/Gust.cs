@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// De Wiekslag, the Oploo wonder weapon: a miller's staff whose sails throw one gust of wind. It kills
+// The Klap v/d molenwiek, the Oploo wonder weapon: a miller's staff whose sails throw one gust of wind. It kills
 // everything close in front of the shooter in any round, and knocks over what stands further off.
 public sealed partial class NightWatch
 {

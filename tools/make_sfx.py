@@ -7,7 +7,7 @@ Recorded sources are only read, never changed; CREDITS.md lists which ones each 
     pip install numpy scipy
     python tools/make_sfx.py       (ffmpeg on PATH)
     python tools/make_sfx.py ray   only the Ray Gun
-    python tools/make_sfx.py wind  only De Wiekslag
+    python tools/make_sfx.py wind  only the Klap v/d molenwiek
     python tools/make_sfx.py more  only the guns of MORE
 """
 import json
@@ -407,7 +407,7 @@ def ray():
 
 
 def wind():
-    """De Wiekslag, synthesised from scratch: a clap of thunder made of air, and the sails running down after it."""
+    """The Klap v/d molenwiek, synthesised from scratch: a clap of thunder made of air, and the sails running down after it."""
     global RNG
     RNG = np.random.default_rng(1908)
 

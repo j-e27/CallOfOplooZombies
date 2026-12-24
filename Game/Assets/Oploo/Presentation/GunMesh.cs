@@ -13,7 +13,7 @@ internal sealed class GunMesh
 
     static readonly Dictionary<string,GunMesh> all=new();
     static Material glass;
-    // The glowing charge of the Ray Gun, plain and Pack-a-Punched, then the same for the wind in De Wiekslag.
+    // The glowing charge of the Ray Gun, plain and Pack-a-Punched, then the same for the wind in the Klap v/d molenwiek.
     // WatchView paints all four.
     internal static Material[] charge;
     internal static bool Glows(string part)=>part.StartsWith("charge",System.StringComparison.Ordinal);
