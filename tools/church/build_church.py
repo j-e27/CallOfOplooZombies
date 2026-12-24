@@ -190,7 +190,7 @@ def portal(face):
         leaf, w = s * 2.27, .8
         face.box("PortalOak", leaf, 1.72, w, 3.34, WALL + .11, WALL)
         for k in range(-2, 3):
-            face.box("Ink", leaf + k * w / 5, 1.72, .012, 3.3, WALL + .114, WALL)
+            face.box("Ink", leaf + k * w / 5, 1.72, .014, 3.3, WALL + .122, WALL)
         for y in (.55, 1.72, 2.9):
             strap(face, leaf, y, w, -s)
         face.mesh.lathe("Ink", face.at(leaf - s * .3, 1.42, WALL + .15), [(0, .035), (.07, .035)], 8)
