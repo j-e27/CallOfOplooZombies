@@ -28,8 +28,9 @@ def straal():
         g.box(-25.6, 2 + 7.9 * math.cos(a), 21 + 7.9 * math.sin(a), .7, 1.2, 1.2, .1, finish="blued")
     g.lathe([(0, 9), (3, 9), (4, 8), (8, 7.4), (9, 6.4)], axis="x", at=(20.5, 2, 21), seg=12, finish="rubber")
     g.lathe([(0, 3), (9.6, 3)], axis="x", at=(20.5, 2, 21), seg=16, finish="brass")
-    # Rear cap with a ring.
-    g.lathe([(-88, 3), (-86, 5.4), (-82, 6.2), (-78, 5), (-76, 9.6), (-72, 10.4), (-69, 9)], y=1, seg=32, finish="brass")
+    # Rear cap round a pilot lamp, the one part of the charge that the shooter always sees.
+    g.lathe([(-79, 5.2), (-81, 6), (-81, 7.2), (-77, 8), (-76, 9.6), (-72, 10.4), (-69, 9)], y=1, seg=32, finish="brass")
+    g.lathe([(-88, 1.2), (-87, 3.4), (-84.5, 5), (-78, 5.2)], y=1, seg=24, part="charge")
 
     # The emitter: a glowing valve in a cage of rods and copper coils, and a dish at the end.
     g.lathe([(62, 13), (64, 17.6), (72, 17.6), (75, 15.6), (77, 15.6)], y=0, seg=40, finish="brass")
