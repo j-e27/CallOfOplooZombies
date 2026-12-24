@@ -121,10 +121,16 @@ public partial class VillageWalk
         Shot("BusInside");
 
         // The ride: a walker beside the road jumps aboard and strikes, the rider keeps their place.
-        bool leapt=false,struck=false,steady=true,shoot=false;
+        bool leapt=false,struck=false,steady=true,shoot=false,midair=false;
         float drift=0,seconds=0;
         int health=watch.Health;
         NightWatch.Walker guest=null;
+        void Watch(NightWatch.Walker w)
+        {
+            var to=w.position-transform.position;
+            yaw=Mathf.Atan2(to.x,to.z)*Mathf.Rad2Deg;
+            transform.rotation=Quaternion.Euler(0,yaw,0);
+        }
         for(int i=0;i<60*40 && !(bus.State==Shuttle.Stage.Rest && bus.Target==0);i++)
         {
             if(guest==null && bus.State==Shuttle.Stage.Riding && bus.Now.Z<22 && bus.Now.Z>10)
@@ -141,8 +147,16 @@ public partial class VillageWalk
                 drift=Mathf.Max(drift,new Vector2(seatNow.x-seatBefore.x,seatNow.z-seatBefore.z).magnitude);
                 steady &= bus.Shown.Holds(transform.position);
             }
-            if(guest!=null && guest.aboard && !leapt){leapt=true;Shot("BusLeap");}
-            if(leapt && guest.leap<=0 && !shoot){shoot=true;yaw=bus.Shown.Degrees-90;Shot("BusRide");
+            if(guest!=null && guest.aboard) leapt=true;
+            // Halfway in, seen by the rider and from the street.
+            if(leapt && guest.leap<=.5f && !midair)
+            {
+                midair=true;
+                Watch(guest);
+                Shot("BusLeap");
+                Outside("BusBoarding",bus.Shown.World(new Vector3(-4.2f,1.9f,-4.4f)),bus.Shown.World(new Vector3(-.6f,1.4f,0)));
+            }
+            if(leapt && guest.leap<=0 && !shoot){shoot=true;Watch(guest);Shot("BusRide");
                 Outside("BusDriving",bus.Shown.World(new Vector3(6,2,-7)),bus.Shown.World(new Vector3(0,1.2f,0)));}
             if(watch.Health<health && guest!=null && guest.aboard) struck=true;
             watch.TestHeal();
@@ -170,7 +184,7 @@ public partial class VillageWalk
         for(int i=0;i<60*16;i++) Frame();
         float gap=bus.Now.Local(transform.position).z*-1-Shuttle.HalfLength;
         bool braked=bus.Still && bus.Held && gap>.3f && gap<1.8f && (transform.position-middle).magnitude<.3f;
-        Outside("BusWaiting",middle+new Vector3(-3.4f,1.7f,-5),middle+Vector3.up*1.4f);
+        Outside("BusWaiting",new Shuttle.Pose(-15).World(new Vector3(.5f,1.7f,0)),bus.Shown.World(new Vector3(0,1.3f,0)));
         // A walker in its way has no such luck.
         Place(new Vector3(6.5f,.15f,-27),0);
         var unlucky=watch.TestWalker(new Shuttle.Pose(-34).Position+Vector3.up*.08f);
@@ -224,6 +238,16 @@ public sealed partial class NightWatch
     {
         var w=new Walker{slot=serial++,position=at,heading=Vector3.forward,hp=9999,age=1};
         active.Add(w);
+        return w;
+    }
+
+    // Already in the bus, and too dazed to move from its place.
+    internal Walker TestRider(Vector3 place)
+    {
+        var w=TestWalker(bus.Now.World(place));
+        w.aboard=true;
+        w.seat=place;
+        w.stagger=99;
         return w;
     }
 

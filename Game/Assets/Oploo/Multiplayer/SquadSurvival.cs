@@ -49,6 +49,11 @@ public sealed partial class NightWatch
             Out=Down=false;Health=MaxHealth;Hurt=3;
             ChangeWeapon();
         }
+        else if(p.riding && !Out)
+        {
+            // The bus drove on with an empty place. Back aboard, not on the road behind it.
+            p.position=lastPlayer=bus.Now.World(p.seat);
+        }
     }
     // Every survivor opens with the host's starting points.
     internal NightWatch Partner()=>new NightWatch(paths){Points=Points,bus=bus};

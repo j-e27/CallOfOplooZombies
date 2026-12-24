@@ -68,7 +68,7 @@ The graphics Survival test also saves `Pistol*.png` for the Classic at 4:3, 16:9
 
 Check the DSR-50 in `reigerAim.png`, `ScopeCompact.png` and `ScopeWide.png`. The round lens should show the room through the centre with no rifle or hands across the reticle. In `PointsStack.png`, seven awards should produce five rows. Read from top to bottom and expect +30, +60, +100, +10 and +400. The Survival checks also exercise the board payout cap and the nuke pickup. Look for `Squad timing` with `passed=True` for guest smoothing and shot rewind.
 
-The bus check logs `Bus passed=True` at the end. `Bus lane` lists every collider within 10 cm of its road, so rerun it after moving wrecks, barriers or street furniture near the Grotestraat. The lane is fitted in [Shuttle.cs](Assets/Oploo/Gameplay/Shuttle.cs). Inspect `BusStop.png`, `BusInside.png`, `BusLeap.png`, `BusRide.png`, `BusDriving.png`, `BusResting.png` and `BusWaiting.png`.
+The bus check logs `Bus passed=True` at the end. `Bus lane` lists every collider within 10 cm of its road, so rerun it after moving wrecks, barriers or street furniture near the Grotestraat. The lane is fitted in [Shuttle.cs](Assets/Oploo/Gameplay/Shuttle.cs). Inspect `BusStop.png`, `BusInside.png`, `BusLeap.png`, `BusBoarding.png`, `BusRide.png`, `BusDriving.png`, `BusResting.png` and `BusWaiting.png`.
 
 Compare `DrainPump.png` and `DrainIsolated.png` for the running and isolated crossing. Inspect the painted surfaces and powered bulbs in `KermisCarousel.png`, `KermisWhirl.png` and `KermisCars.png`.
 
@@ -77,6 +77,8 @@ Compare `DrainPump.png` and `DrainIsolated.png` for the running and isolated cro
 Start the player with `-batchmode -oplooSquadTest 0 2 -oplooSquadCapture` and its own `-logFile`. When the host log prints **Host invite**, start a second instance with `-batchmode -oplooSquadTest 1 2 ROOM_CODE -oplooSquadCapture` and a different log file. Replace `ROOM_CODE` with the full invitation. Keep the code private.
 
 Both logs should report `Squad test` with `passed=True`. Each run takes about a minute. The guest reconnects twice, once in round one and once during the first hound round, so its log should have two `Rejoined` lines with `restored=True`. In both logs, `Hound sync` should report `passed=True`. That line covers the warning and the pack for two hound rounds; the second warning depends on the schedule sent by the host. This exercises LAN play on the local network. The online service needs a separate test.
+
+Add `-oplooRideTest` to both commands to test the bus instead. The guest pays, gets in, shoots a zombie on board while the bus drives, drops the connection and returns during the ride. Both logs should report `Ride test` with `passed=True`. With `-oplooSquadCapture`, inspect `BusPartner.png` for the guest aboard. It takes about 40 seconds.
 
 To test the online service from one PC, add `-oplooOnline` to both commands. Add `-oplooPublicJoin` to the guest to join from the public room list; the room code argument is still required but unused. Add `-oplooLateDrop` to the host to check that a guest can return before the host notices the drop. The host log should report `Return checks` with `passed=True`. With `-oplooSquadCapture`, inspect `Spectator.png` for the chat line and, for online runs, `RejoinRooms.png` for the rejoin button. Close other copies of the online test first, because the guest picks the public room named `Test0`.
 

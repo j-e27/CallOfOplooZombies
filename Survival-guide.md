@@ -109,7 +109,7 @@ A driverless bus links De Korenbloem and Sint Matthias, at either end of the Gro
 - **Get in:** the doors stay open for 12 seconds. They close after three seconds once every standing player is aboard. The ride takes about 15 seconds.
 - **Wait for the next one:** the bus rests for two and a half minutes after a ride. The post shows the time left.
 
-The bus is no shelter. Zombies climb in through the doors and the broken windows, also while it drives, and some wait along the road. You can shoot, reload and revive on board. A downed player rides along, and a round can end on the way.
+The bus is no shelter. Zombies climb in through the doors and the broken windows, also while it drives, and some wait along the road. You can shoot, reload and revive on board. A downed player rides along, and a round can end on the way. If you lose the connection during a ride, you come back on the bus.
 
 The bus stops for players in front of it, standing or downed. It runs over zombies, but those kills pay nothing.
 

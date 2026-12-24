@@ -88,6 +88,11 @@ public partial class VillageWalk
             Debug.Log($"Admission seat={seat} refused={refused} reason={party.status}");
             Application.Quit(refused?0:1);yield break;
         }
+        if(System.Array.IndexOf(args,"-oplooRideTest")>=0)
+        {
+            yield return RideTest(System.Array.IndexOf(args,"-oplooSquadCapture")>=0);
+            yield break;
+        }
         float began=Time.realtimeSinceStartup;
         int seen=0;
         bool exitDamaged=false,grenade=false,thrown=false,photo=false,observed=false;
