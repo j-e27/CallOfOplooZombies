@@ -143,7 +143,7 @@ public sealed partial class WatchView
                 float travel=RecoilTravel[selected],rise=RecoilRise[selected],yaw=RecoilYaw[selected];
                 // Aimed fire stays on the line of sight and comes straight back.
                 float loose=1f-.62f*eased;
-                springVel+=new Vector3(0f,travel*w*.55f*loose,-travel*w*1.9f);
+                springVel+=new Vector3(0f,travel*w*.55f*loose,-travel*w*1.9f*(1f-.35f*eased));
                 float sign=((poseGear+poseShots+k)&1)==0?1f:-1f;
                 float jitter=.75f+.5f*Mathf.PerlinNoise(state.Shots*.73f,selected);
                 springVelRot+=new Vector3(-rise*w*2.1f*loose,yaw*sign*w*1.3f*loose,(yaw*sign*2.4f+.5f)*w*jitter);
@@ -157,6 +157,9 @@ public sealed partial class WatchView
         }
         poseShots=state.Shots;
         Bounce(ref springPos,ref springVel,22f,.74f,dt);
+        // Quick shots add up. Keep the back of the weapon in front of the near plane.
+        float closest=-.12f+.045f*eased;
+        if(springPos.z<closest){springPos.z=closest;springVel.z=Mathf.Max(0f,springVel.z);}
         Bounce(ref springRot,ref springVelRot,20f,.62f,dt);
 
         // Camera inertia: the gun trails a quick turn and settles back.
