@@ -258,6 +258,13 @@ public sealed partial class WatchView
         var block=floodGate.AddComponent<MeshCollider>();
         block.convex=true;
         block.sharedMesh=new Mesh{name="Drainage cut",vertices=hull,triangles=faces.ToArray()};
+        // The roadblocks beside it would otherwise be a step up onto the deep water.
+        var lid=new GameObject("Player block"){layer=PlayerOnly};
+        lid.transform.SetParent(floodGate.transform,false);
+        lid.transform.localPosition=Vector3.up*2;
+        var cover=lid.AddComponent<MeshCollider>();
+        cover.convex=true;
+        cover.sharedMesh=block.sharedMesh;
         BuildPump(steel,brass,black,silver);
         liveWire=Group(district,"Live discharge",new(-25,.21f,-58)).gameObject;
         for(int j=0;j<16;j++)
@@ -283,6 +290,7 @@ public sealed partial class WatchView
             Finish(new(1,.74f,.39f),"Graphite"),black,Finish(new(.55f,.55f,.49f),"Graphite"),
             Finish(new(.48f,.12f,.09f),"Graphite"),Finish(new(.8f,.55f,.23f),"Timber"),
             Finish(new(.28f,.52f,.52f),"Graphite"),oak);
+        KeepPlayersDown();
         DressVillage(black,silver,oak,Finish(new(.82f,.79f,.68f),"Oak",.17f),gold,red,
             Finish(new(.025f,.14f,.38f),"Graphite",.38f),Finish(new(.17f,.27f,.065f),"Oak",.14f),
             Finish(new(.34f,.39f,.12f),"Oak",.1f),Finish(new(.17f,.108f,.064f),"Oak"),water);

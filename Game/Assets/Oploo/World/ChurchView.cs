@@ -3,6 +3,8 @@ using UnityEngine;
 public sealed partial class WatchView
 {
     GameObject northGate,graveGate,shrineLight;
+    // Distance along the nave where the player no longer fits under the choir stair.
+    internal const float StairHeadroom=5.9f;
     void BuildChurch(Material steel,Material brass,Material amber,Material mint)
     {
         GameObject Gate(Vector3 at,float yaw,float width)
@@ -25,7 +27,7 @@ public sealed partial class WatchView
         }
         northGate=Gate(new(1,0,-12.6f),0,4);
         graveGate=Gate(new(54,0,48.5f),90,3);
-        // The choir stair's low soffit and the gallery's sloping roof leave wedges where the
+        // The low end of the choir stair and the gallery's sloping roof leave wedges where the
         // character controller jams (it needs 1.92 m with skin width). Seal the dead space.
         void Seal(string name,float u0,float u1,float y0,float y1,float v0,float v1)
         {
@@ -36,14 +38,12 @@ public sealed partial class WatchView
             g.layer=3;
             g.AddComponent<BoxCollider>().size=new Vector3(u1-u0,y1-y0,v1-v0);
         }
-        // Stepped along the stair soffit so the seal never rises above the stair tread.
-        foreach(var (u0,u1,top) in new[]{(.90f,2.00f,4.60f),(2.00f,3.50f,3.62f),(3.50f,4.80f,2.75f),(4.80f,5.80f,2.08f),(5.80f,6.60f,1.55f)})
-        {
-            Seal("choir stair side",u0,u1,0,top,-1.11f,-.99f);
-            Seal("choir stair outer",u0,u1,0,top,-2.60f,-2.48f);
-        }
-        Seal("choir stair end",.89f,1.01f,0,2.5f,-2.65f,-.97f);
-        Seal("tower foot",-1.60f,.89f,0,2.0f,-2.65f,-2.12f);
+        // The space below the stair is open up to where the soffit drops to head height.
+        // This block ends below the treads, so it never shows on the stair itself.
+        Seal("choir stair",StairHeadroom,6.60f,0,1.45f,-2.60f,-.99f);
+        // The stair turret's surveyed wall bulges into the tower here. It only collides from one
+        // side, so without this block the player can step into it and not get back out.
+        Seal("tower foot",-2.30f,.89f,0,2.0f,-2.65f,-2.12f);
         Seal("gallery south",-2.66f,1.04f,5.45f,7.45f,1.89f,2.63f);
         Seal("gallery north",-2.66f,1.04f,5.45f,7.45f,-2.65f,-2.41f);
         Vector3 p=NightWatch.Sites[(int)NightWatch.Site.Shrine];
