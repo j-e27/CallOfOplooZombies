@@ -72,6 +72,8 @@ internal sealed class Guide
     }
     static bool Due(Tip tip,NightWatch w,Vector3 player,bool solo)
     {
+        // The tips explain the game against zombies.
+        if(w.Versus) return false;
         switch(tip)
         {
             case Tip.Hounds: return w.HoundRound && w.State==NightWatch.Phase.Wave;
