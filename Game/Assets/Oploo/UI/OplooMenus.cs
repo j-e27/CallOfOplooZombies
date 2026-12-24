@@ -20,6 +20,26 @@ public partial class VillageWalk
     // What the custom match page shows, and what the running match uses.
     int customRound=1;
     NightWatch.MatchRules custom=NightWatch.MatchRules.Default,rules=NightWatch.MatchRules.Default;
+    // One choice for singleplayer, custom matches and rooms you host.
+    NightWatch.Difficulty difficulty;
+    static NightWatch.MatchRules PlainRules(NightWatch.Difficulty level)
+    {
+        var plain=NightWatch.MatchRules.Default;
+        plain.Level=level;
+        return plain;
+    }
+    void LoadDifficulty()
+    {
+        // Scripted checks always play the normal game.
+        if(!OplooSave.Scripted) difficulty=(NightWatch.Difficulty)Mathf.Clamp(PlayerPrefs.GetInt("Oploo.Difficulty",0),-1,1);
+    }
+    void SetDifficulty(int index)
+    {
+        difficulty=(NightWatch.Difficulty)(index-1);
+        if(OplooSave.Scripted) return;
+        PlayerPrefs.SetInt("Oploo.Difficulty",(int)difficulty);
+        PlayerPrefs.Save();
+    }
     bool draggingRound;
     float roundLeft,roundWidth=1;
     void StepRound(int change)=>customRound=Mathf.Clamp(customRound+change,1,NightWatch.LastStart);
@@ -50,7 +70,7 @@ public partial class VillageWalk
     }
 
     enum Item { None, Primary, Secondary, Custom, Settings, Stats, Fullscreen, Quit, Back, Previous, Next, Start,
-        Slider, Reset, Tab0, Tab1, Tab2, Tab3, Tab4, Binding, ResetRecords, ShowFps, Party, HostRoom, JoinRoom, Nick, Invite, Ready, CopyCode, Rejoin, UpdateGame, Confirm, Cancel, Option, Solo, NetworkLan, NetworkOnline, RefreshRooms, Room, Rule, Hounds, RoundTrack, Chat }
+        Slider, Reset, Tab0, Tab1, Tab2, Tab3, Tab4, Binding, ResetRecords, ShowFps, Party, HostRoom, JoinRoom, Nick, Invite, Ready, CopyCode, Rejoin, UpdateGame, Confirm, Cancel, Option, Solo, NetworkLan, NetworkOnline, RefreshRooms, Room, Rule, Hounds, Level, RoundTrack, Chat }
     readonly List<(Rect bounds,Item item,int index)> targets=new();
     Vector2 pointer;
     (Item item,int index) heardTarget;
@@ -158,7 +178,7 @@ public partial class VillageWalk
             case Item.Primary:
                 if(squadMenu) CloseSquadMenu();
                 else if(paused) SetPaused(false);
-                else {if(mode==Mode.Menu){startingRound=1;preRound=false;rules=NightWatch.MatchRules.Default;} Switch(Mode.Survive);}
+                else {if(mode==Mode.Menu){startingRound=1;preRound=false;rules=PlainRules(difficulty);} Switch(Mode.Survive);}
                 break;
             case Item.Secondary: Switch(mode==Mode.Menu?Mode.Walk:Mode.Menu);break;
             case Item.Custom: page=Page.Custom;break;
@@ -169,8 +189,9 @@ public partial class VillageWalk
             case Item.Back: page=page==Page.Custom?Page.Solo:Page.Home;notice="";break;
             case Item.Previous: StepRound(-1);break;
             case Item.Next: StepRound(1);break;
-            case Item.Start: startingRound=customRound;rules=custom;preRound=startingRound>1;Switch(Mode.Survive);break;
+            case Item.Start: startingRound=customRound;rules=custom;rules.Level=difficulty;preRound=startingRound>1;Switch(Mode.Survive);break;
             case Item.Hounds: custom.Hounds=(NightWatch.HoundRule)index;break;
+            case Item.Level: SetDifficulty(index);break;
             case Item.Rule:
                 if(index==0) custom.Money=!custom.Money;
                 else if(index==1) custom.Health=!custom.Health;
@@ -208,8 +229,8 @@ public partial class VillageWalk
         ReadPointer(mouse);
         // Arrow keys move the text cursor while you type, and the menu focus otherwise.
         if(EditKeys(key)) return;
-        // Holding an arrow key runs through the rounds. Navigate handles the hound choices.
-        if(page==Page.Custom && !(focus>=0 && focus<targets.Count && targets[focus].item==Item.Hounds))
+        // Holding an arrow key runs through the rounds. Navigate handles the rows of choices.
+        if(page==Page.Custom && !(focus>=0 && focus<targets.Count && targets[focus].item is Item.Hounds or Item.Level))
         {
             int way=(Tap(key.rightArrowKey)?1:0)-(Tap(key.leftArrowKey)?1:0);
             if(way!=0){StepRound(way);return;}
@@ -320,8 +341,27 @@ public partial class VillageWalk
         Way(Item.Primary,"Start match",$"Round 1 in the house, with a pistol and {NightWatch.StartingPoints(1):N0} points.",true);
         Way(Item.Custom,"Custom match","Pick any starting round, unlimited health or ammo, and more.",false);
         Way(Item.Secondary,"Explore Oploo","Walk the village without zombies.",false);
+        y+=20;
+        Caption(x,y,MenuWidth,32,"Difficulty",21,Theme.Chalk);
+        Options(Item.Level,x,y+38,MenuWidth,NightWatch.LevelNames,(int)difficulty+1);
+        Caption(x+MenuWidth+28,y+37,460,44,NightWatch.LevelNotes[(int)difficulty+1],19,Theme.Haze);
+    }
+    // Three choices side by side, with the chosen one marked.
+    void Options(Item item,float x,float y,float width,string[] names,int chosen)
+    {
+        float cell=(width-8*(names.Length-1))/names.Length;
+        for(int i=0;i<names.Length;i++)
+        {
+            float cx=x+i*(cell+8);
+            bool over=Hot(item,cx,y,cell,44,i),on=chosen==i;
+            if(over) Selected(cx,y,cell,44);
+            else overlay.Round(cx,y,cell,44,9,on?Theme.Sign:Theme.Track);
+            Caption(cx+6,y-1,cell-12,44,names[i],19,over?Theme.SignInk:on?Theme.Chalk:Theme.Haze,true);
+            if(on) overlay.Round(cx+cell*.5f-12,y+48,24,4,2,Gold);
+        }
     }
 
+    static readonly string[] Packs={"Off","Normal","Every round"};
     Texture2D housePhoto;
     void CustomPage(float x,float y,float pw)
     {
@@ -352,17 +392,7 @@ public partial class VillageWalk
         Fill(x+24,y+142,left-48,1,Theme.Line);
 
         Caption(x+24,y+150,left-48,32,"Hounds",21,Theme.Chalk);
-        string[] packs={"Off","Normal","Every round"};
-        float cell=(left-48-2*8)/3;
-        for(int i=0;i<packs.Length;i++)
-        {
-            float cx=x+24+i*(cell+8);
-            bool over=Hot(Item.Hounds,cx,y+186,cell,44,i),on=(int)custom.Hounds==i;
-            if(over) Selected(cx,y+186,cell,44);
-            else overlay.Round(cx,y+186,cell,44,9,on?Theme.Sign:Theme.Track);
-            Caption(cx+6,y+185,cell-12,44,packs[i],19,over?Theme.SignInk:on?Theme.Chalk:Theme.Haze,true);
-            if(on) overlay.Round(cx+cell*.5f-12,y+234,24,4,2,Gold);
-        }
+        Options(Item.Hounds,x+24,y+186,left-48,Packs,(int)custom.Hounds);
         Fill(x+24,y+250,left-48,1,Theme.Line);
 
         float row=y+256;
@@ -381,9 +411,11 @@ public partial class VillageWalk
 
         overlay.Round(rx,y,rw,Tall,12,Theme.Panel);
         if(!housePhoto) housePhoto=Resources.Load<Texture2D>("HouseAtNight");
-        overlay.Photo(housePhoto,rx+12,y+12,rw-24,(rw-24)*.56f);
-        Caption(rx+24,y+rw*.56f+8,rw-48,34,"House on the Grotestraat",21,Theme.Chalk);
-        Caption(rx+24,y+rw*.56f+40,rw-48,26,"You start in this house.",16,Theme.Haze);
+        overlay.Photo(housePhoto,rx+12,y+12,rw-24,236);
+        Caption(rx+24,y+254,rw-48,28,"You start in the house on the Grotestraat.",17,Theme.Haze);
+        Caption(rx+24,y+288,rw-48,32,"Difficulty",21,Theme.Chalk);
+        Options(Item.Level,rx+24,y+324,rw-48,NightWatch.LevelNames,(int)difficulty+1);
+        Caption(rx+24,y+384,rw-48,28,NightWatch.LevelNotes[(int)difficulty+1],17,Theme.Haze);
         Choice(Item.Start,rx+24,y+Tall-86,rw-48,62,"Start match",true);
     }
 

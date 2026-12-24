@@ -55,8 +55,8 @@ public sealed partial class NightWatch
             p.position=lastPlayer=bus.Now.World(p.seat);
         }
     }
-    // Every survivor opens with the host's starting points.
-    internal NightWatch Partner()=>new NightWatch(paths){Points=Points,bus=bus};
+    // Every survivor opens with the host's starting points and rules.
+    internal NightWatch Partner()=>new NightWatch(paths){Rules=Rules,Points=Points,bus=bus};
     internal void Team(List<OplooParty.Member> members)
     {
         squad=members;
@@ -396,7 +396,7 @@ public sealed partial class NightWatch
             r.ReadValueSafe(out int id);
             Walker e=null;
             foreach(var old in active) if(old.slot==id){e=old;break;}
-            e??=new Walker{slot=id,hp=1};
+            e??=new Walker{slot=id,hp=1,level=Level};
             incoming.Add(e);
             var s=new Sample{position=Get(r)};
             r.ReadValueSafe(out short heading);s.heading=heading*.0001f;

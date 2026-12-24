@@ -83,7 +83,7 @@ public partial class VillageWalk
             watch.PlaceHull=pose=>{watchView.PlaceBus(pose);Physics.SyncTransforms();};
             watch.FleshHit=watchView.BloodAt;
             watch.Players=party.playing?party.people.Count:1;
-            watch.Rules=party.playing?NightWatch.MatchRules.Default:rules;
+            watch.Rules=party.playing?PlainRules(party.level):rules;
             // Round one has no buying window, but it opens with the starting points too.
             watch.Reset(startingRound,preRound || startingRound<=1);
             stamina=1;

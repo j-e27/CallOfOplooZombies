@@ -17,7 +17,7 @@ public partial class VillageWalk
         float sign=overlay.SignWidth("Oploo",52);
         overlay.Sign(x+28,y+24,sign,52,"Oploo");
         if(watch.Finished) overlay.SignStrike(x+28,y+24,sign,52);
-        Caption(x+sign+48,y+22,600,56,watch.Finished?$"Overrun in round {watch.Round}":"Round "+watch.Round,34,watch.Finished?Theme.Danger:Theme.Chalk);
+        Caption(x+sign+48,y+22,600,56,(watch.Finished?$"Overrun in round {watch.Round}":"Round "+watch.Round)+", "+NightWatch.LevelName(watch.Level).ToLowerInvariant(),34,watch.Finished?Theme.Danger:Theme.Chalk);
         string[] labels={"Points","Kills","Headshots","Downs","Revives","Ping"};
         float[] edge={506,592,702,782,868,956};
         float head=y+94;

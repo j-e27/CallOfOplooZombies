@@ -29,6 +29,21 @@ Spend the ten seconds between waves buying equipment or repairing windows. Your 
 
 Face the highlighted object from a couple of steps away and press **F** once. Check the on-screen prompt if you changed your bindings under **Settings → Keys**. Prices are in points. Purchases reset on a new run.
 
+## Difficulty
+
+Pick **Easy**, **Medium** or **Hard** on the singleplayer page, in a custom match, or in a room you host. The host's choice counts for everyone. The number of zombies, the points and the prices stay the same.
+
+| | Easy | Medium | Hard |
+|---|---|---|---|
+| Zombie and hound health | 70% | 100% | 130% |
+| Damage of a zombie hit | 34 | 50 | 75 |
+| Damage of a hound bite | 27 | 40 | 60 |
+| Time between arrivals | 25% longer | Normal | 20% shorter |
+| First sprinters | Round 11 | Round 6 | Round 5 |
+| Every zombie sprints | Round 19 | Round 10 | Round 7 |
+
+The numbers in the rest of this guide are for medium.
+
 ## Multiplayer
 
 ### Host or join a room
@@ -39,7 +54,7 @@ The host checks your game version before you enter the room. When the host has a
 
 If the host is behind, ask them to update and create a new room. If the launcher offers a version newer than the room, both of you should install the latest release. Older clients without version checking must update through the launcher first. Portable copies without the launcher need the Windows installer.
 
-Online is selected by default. It uses anonymous sign-in and a relay connection. Friends can play from different networks without entering IP addresses or changing router settings. Choose a name and select **Host a room**. Click the room code to copy it. Guests paste the entire code with Ctrl + V, select **Join room** and then **Ready**. Guests can also pick a room from the public list on the same page. The host chooses the starting round and starts once everyone is ready.
+Online is selected by default. It uses anonymous sign-in and a relay connection. Friends can play from different networks without entering IP addresses or changing router settings. Choose a name and select **Host a room**. Click the room code to copy it. Guests paste the entire code with Ctrl + V, select **Join room** and then **Ready**. Guests can also pick a room from the public list on the same page. The host chooses the starting round and the difficulty, and starts once everyone is ready.
 
 ### Local network
 

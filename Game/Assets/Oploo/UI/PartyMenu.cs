@@ -180,6 +180,12 @@ public partial class VillageWalk
                 party.round=Starts[roundChoice];
                 party.Roster();
             }
+            if(item==Item.Level && party.host)
+            {
+                SetDifficulty(index);
+                party.level=difficulty;
+                party.Roster();
+            }
             return;
         }
         if(item==Item.Rejoin && party.CanRetry)
@@ -197,6 +203,7 @@ public partial class VillageWalk
         if(item!=Item.HostRoom && item!=Item.JoinRoom) return;
         Application.runInBackground=true;
         PlayerPrefs.SetString("Oploo.Nickname",party.nickname);
+        if(item==Item.HostRoom) party.level=difficulty;
         party.Connect(item==Item.HostRoom,online,joinCode);
     }
     void PartyPage(float x,float y,float pw)
@@ -281,6 +288,8 @@ public partial class VillageWalk
             var ink=over?Theme.SignInk:Theme.Chalk;
             int inside=8-info.AvailableSlots;
             string round=info.Properties.TryGetValue("round",out var r) && r!=null && !string.IsNullOrEmpty(r.Value) && r.Value!="1"?"Starts at round "+r.Value:"";
+            if(info.Properties.TryGetValue("level",out var level) && !string.IsNullOrEmpty(level?.Value))
+                round=round==""?level.Value:level.Value+", round "+r.Value;
             Caption(x+28,row-1,w*.36f,52,info.Name,21,ink);
             Caption(x+w*.42f,row-1,w*.3f,52,round,17,over?ink:Theme.Haze);
             overlay.Right(x+w-60,row-1,52,inside+" of 8",18,ink);
@@ -309,7 +318,7 @@ public partial class VillageWalk
             Caption(cx+36,cy+12,cw-52,34,p.name+(p==party.Local?" (you)":""),23,Theme.Chalk);
             Caption(cx+36,cy+44,cw-52,26,p.id==0?"Host":p.ready?"Ready":"Not ready yet",18,p.id==0?Theme.Haze:p.ready?Theme.Good:Gold);
         }
-        overlay.Round(rx,y,side,372,12,Theme.Panel);
+        overlay.Round(rx,y,side,452,12,Theme.Panel);
         Caption(rx+24,y+16,side-48,26,"Room code",18,Theme.Haze);
         Caption(rx+24,y+42,side-48,60,party.code,party.code.Length>10?24:46,Theme.Chalk);
         Choice(Item.CopyCode,rx+24,y+106,side-48,46,Time.unscaledTime<copiedUntil?"Copied":"Copy code");
@@ -328,11 +337,18 @@ public partial class VillageWalk
             Caption(rx+side-24-92,y+190,48,46,party.round.ToString(),24,Gold,true);
         }
         else overlay.Right(rx+side-24,y+190,46,party.round.ToString(),24,Gold);
+        Caption(rx+24,y+242,side-180,36,"Difficulty",19,Theme.Chalk);
+        if(party.host) Options(Item.Level,rx+24,y+280,side-48,NightWatch.LevelNames,(int)party.level+1);
+        else
+        {
+            overlay.Right(rx+side-24,y+242,36,NightWatch.LevelName(party.level),24,Gold);
+            overlay.Paragraph(rx+24,y+280,side-48,52,NightWatch.LevelNotes[(int)party.level+1],17,Theme.Haze);
+        }
         bool ready=party.Local?.ready==true;
-        if(!party.host) Choice(Item.Ready,rx+24,y+290,side-48,58,ready?"Not ready":"I'm ready",!ready);
-        else if(party.CanStart) Choice(Item.Ready,rx+24,y+290,side-48,58,"Start match",true);
-        else Unavailable(rx+24,y+290,side-48,58,"Start match");
-        Caption(rx+24,y+250,side-48,32,LobbyHint(ready),17,party.CanStart?Theme.Good:Theme.Haze);
+        if(!party.host) Choice(Item.Ready,rx+24,y+374,side-48,58,ready?"Not ready":"I'm ready",!ready);
+        else if(party.CanStart) Choice(Item.Ready,rx+24,y+374,side-48,58,"Start match",true);
+        else Unavailable(rx+24,y+374,side-48,58,"Start match");
+        Caption(rx+24,y+338,side-48,32,LobbyHint(ready),17,party.CanStart?Theme.Good:Theme.Haze);
         // Chat has its own strip here instead of floating over the player list.
         float cy2=y+4*(ch+12)+8;
         for(int i=Mathf.Max(0,party.chat.Count-2);i<party.chat.Count;i++)

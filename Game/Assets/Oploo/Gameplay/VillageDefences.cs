@@ -166,7 +166,7 @@ public sealed partial class NightWatch
             if(before>.4f && w.swing<=.4f)
             {
                 if(fitted[i]<3 && Hurt<=0 && Vector3.Distance(w.position,player)<1.45f &&
-                    Vector3.Dot(player-b.point,b.normal)>0) StrikePlayer(ZombieSwipe);
+                    Vector3.Dot(player-b.point,b.normal)>0) StrikePlayer(Strength(ZombieSwipe));
                 fitted[i]--;
             }
             return true;

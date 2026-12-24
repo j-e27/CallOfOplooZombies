@@ -1,6 +1,7 @@
 using UnityEngine;
 
-// The options of a custom match. A normal match and every co-op match keep the defaults.
+// The options of a custom match. A normal match and every co-op match keep the defaults,
+// apart from the difficulty, which every match can choose.
 public sealed partial class NightWatch
 {
     public enum HoundRule { Off, Normal, Every }
@@ -8,6 +9,7 @@ public sealed partial class NightWatch
     {
         public bool Money,Health,NoReloads,Ammo;
         public HoundRule Hounds;
+        public Difficulty Level;
         public static MatchRules Default=>new(){Hounds=HoundRule.Normal};
     }
     public MatchRules Rules=MatchRules.Default;
@@ -108,6 +110,6 @@ public sealed partial class NightWatch
             starts &= w.Round==first && w.State==Phase.Wave && w.Remaining==SquadTotal(first,1) && ZombieHealth(first)>0;
         }
         Debug.Log($"Custom match rules ammo={ammo} health={health} hounds={hounds} starts={starts}");
-        return ammo && health && hounds && starts;
+        return ammo && health && hounds && starts && VerifyDifficulty();
     }
 }

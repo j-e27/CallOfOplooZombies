@@ -48,6 +48,7 @@ internal sealed class OplooParty
     public string status="",code="",nickname="Survivor";
     public bool busy,browsing,live,host,playing;
     public int round=1;
+    public NightWatch.Difficulty level;
     public bool OnlineAvailable=>!string.IsNullOrEmpty(Application.cloudProjectId);
     public Member Local=>net==null?null:Find(net.LocalClientId);
     public Action start,closed;
@@ -59,7 +60,7 @@ internal sealed class OplooParty
     NetworkManager net;
     ISession session;
     string joinById="";
-    int publishedRound=-1;
+    (int round,NightWatch.Difficulty level) published=(-1,default);
     readonly List<Member> reserved=new();
     public Action<Member> returned;
     public Action checkpoint;
@@ -69,6 +70,7 @@ internal sealed class OplooParty
     // Protocol 46 adds the bus to the snapshots and the seat on it to the player input.
     // Protocol 48: De Wiekslag joins the catalogue, and guests work out the flight of what it blows away.
     // Protocol 49: eight more guns in the catalogue.
+    // Protocol 50: the room carries its difficulty.
     // Change the release independently so incompatible players can still receive
     // a human-readable refusal.
     internal Version build;
@@ -155,7 +157,7 @@ internal sealed class OplooParty
             net=go.AddComponent<NetworkManager>();
             var transport=go.AddComponent<UnityTransport>();
             net.NetworkConfig=new NetworkConfig{NetworkTransport=transport,EnableSceneManagement=false,
-                AutoSpawnPlayerPrefabClientSide=false,TickRate=30,ProtocolVersion=49,ConnectionApproval=!online};
+                AutoSpawnPlayerPrefabClientSide=false,TickRate=30,ProtocolVersion=50,ConnectionApproval=!online};
             if(!online)
             {
                 net.NetworkConfig.ConnectionData=Encoding.ASCII.GetBytes(pin);
@@ -177,10 +179,8 @@ internal sealed class OplooParty
                     // Public so the room shows up in the browser; the invite code still works.
                     session=await MultiplayerService.Instance.CreateSessionAsync(
                         new SessionOptions{Name=Clean(nickname),MaxPlayers=8,IsPrivate=false,
-                            SessionProperties=new Dictionary<string,SessionProperty>{
-                                ["v"]=new SessionProperty(Application.version),
-                                ["round"]=new SessionProperty(round.ToString())}}.WithRelayNetwork());
-                    publishedRound=round;
+                            SessionProperties=RoomDetails()}.WithRelayNetwork());
+                    published=(round,level);
                 }
                 else
                 {
@@ -401,24 +401,26 @@ internal sealed class OplooParty
     }
     public void Roster()
     {
-        if(host && session!=null && publishedRound!=round){publishedRound=round;PublishRound();}
+        if(host && session!=null && published!=(round,level)){published=(round,level);PublishRoom();}
         using var w=Packet(3);
-        w.WriteValueSafe(playing);w.WriteValueSafe(round);w.WriteValueSafe(matchId);w.WriteValueSafe(people.Count);
+        w.WriteValueSafe(playing);w.WriteValueSafe(round);w.WriteValueSafe((sbyte)level);w.WriteValueSafe(matchId);w.WriteValueSafe(people.Count);
         foreach(var p in people)
         {
             w.WriteValueSafe(p.id);w.WriteValueSafe(p.slot);w.WriteValueSafe(p.name);w.WriteValueSafe(p.ready);w.WriteValueSafe(p.position);w.WriteValueSafe(p.respawns);
         }
         foreach(var p in people) if(p.id!=0) Send(p.id,w);
     }
-    async void PublishRound()
+    Dictionary<string,SessionProperty> RoomDetails()=>new(){
+        ["v"]=new SessionProperty(Application.version),
+        ["round"]=new SessionProperty(round.ToString()),
+        ["level"]=new SessionProperty(NightWatch.LevelName(level))};
+    async void PublishRoom()
     {
         try
         {
             if(session==null || !session.IsHost) return;
             var hostSession=session.AsHost();
-            hostSession.SetProperties(new Dictionary<string,SessionProperty>{
-                ["v"]=new SessionProperty(Application.version),
-                ["round"]=new SessionProperty(round.ToString())});
+            hostSession.SetProperties(RoomDetails());
             await hostSession.SavePropertiesAsync();
         }
         catch(Exception e){Debug.LogWarning("Room details: "+e.Message);}
@@ -557,7 +559,9 @@ internal sealed class OplooParty
         if(kind==10 && playing){marks?.Invoke(r);return;}
         if(kind==5 && playing){snapshot?.Invoke(r);return;}
         if(kind!=3) return;
-        r.ReadValueSafe(out bool play);r.ReadValueSafe(out round);r.ReadValueSafe(out matchId);r.ReadValueSafe(out int count);
+        r.ReadValueSafe(out bool play);r.ReadValueSafe(out round);
+        r.ReadValueSafe(out sbyte hardness);level=(NightWatch.Difficulty)Mathf.Clamp(hardness,-1,1);
+        r.ReadValueSafe(out matchId);r.ReadValueSafe(out int count);
         var members=new List<Member>();
         for(int i=0;i<count;i++)
         {
