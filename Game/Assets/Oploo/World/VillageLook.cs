@@ -5,7 +5,7 @@ using UnityEngine.Rendering;
 // Runtime dressing for the abandoned convoy, the millrace and the sandbag cover.
 // Nothing here edits scene assets: the car shells and sandbag piles are extra renderers
 // built from copies of the baked "Village street detail" triangles and drawn with the new
-// shaders in Resources/ (OplooWreck, OplooStream, OplooBurlap). Shared .mat files stay as they are.
+// shaders in Resources/ (OplooWreck, OplooFlood, OplooBurlap). Shared .mat files stay as they are.
 public sealed partial class WatchView
 {
     static readonly (Vector3 p,float yaw,string paint)[] Wrecks =
@@ -108,8 +108,15 @@ public sealed partial class WatchView
         if(streamLook!=null)
         {
             float gust=1f+.16f*Mathf.Sin(time*.43f)+.09f*Mathf.Sin(time*1.07f+1.3f);
-            if(Mathf.Abs(gust-lookGust)>.008f){lookGust=gust;streamLook.SetFloat("_Gust",gust);}
+            if(Mathf.Abs(gust-lookGust)>.008f){lookGust=gust;streamLook.SetFloat("_Chop",gust);}
         }
+    }
+
+    static void FloodLook(Material water)
+    {
+        water.shader=Resources.Load<Shader>("OplooFlood");
+        water.SetTexture("_Clouds",LookClouds());
+        water.SetTexture("_Ripples",Resources.Load<Texture2D>("WaterRipples"));
     }
 
     static Texture LookClouds()
@@ -274,12 +281,13 @@ public sealed partial class WatchView
         var child=detail.Find("Water");
         if(child==null) return;
         var painter=child.GetComponent<MeshRenderer>();
-        var shader=Resources.Load<Shader>("OplooStream");
+        var shader=Resources.Load<Shader>("OplooFlood");
         if(painter==null||painter.sharedMaterial==null||shader==null) return;
-        var noise=LookClouds();
         streamLook=new Material(shader){name="Oploo stream water"};
-        streamLook.SetColor("_Base",painter.sharedMaterial.color);
-        if(noise!=null) streamLook.SetTexture("_Clouds",noise);
+        FloodLook(streamLook);
+        streamLook.SetVector("_Flow",new(.06f,-.34f,.34f));
+        // The stream has no modelled bed, only lawn just below its surface.
+        streamLook.SetFloat("_Murk",1);
         painter.sharedMaterial=streamLook;
         painter.shadowCastingMode=ShadowCastingMode.Off;
         painter.receiveShadows=false;

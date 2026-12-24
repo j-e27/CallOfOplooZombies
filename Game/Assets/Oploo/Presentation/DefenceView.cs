@@ -231,9 +231,6 @@ public sealed partial class WatchView
         }
         Shape(district,"Pendant",light.transform.position,new(.58f,.11f,.58f),lamp);
         // Shallow crossing, live western half and impassable drainage cut.
-        water.shader=Resources.Load<Shader>("OplooFlood");
-        water.SetTexture("_Clouds",LookClouds());
-
         FloodSurface(district,"Shallows",VillageBoundary.Shallows,.15f,water);
         floodGate=Group(district,"Drainage cut",Vector3.zero).gameObject;
         var cut=VillageBoundary.Deep;
