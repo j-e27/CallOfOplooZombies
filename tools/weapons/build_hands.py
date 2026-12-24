@@ -327,8 +327,9 @@ def solve(gun, left, right):
     # Left hand: on the magazine.
     sizes = dict(op12=(.0085, .017), k12=(.0095, .018), wolf=(.012, .012), cinder=(.0112, .0112), spark=(.0115, .0175), vespers=(.0145, .029),
                  brak=(.0145, .029), peel=(.0125, .032), eclipse=(.036, .05), donder=(.031, .05), duin=(.0115, .017), reiger=(.016, .038), msmc=(.012, .018), straal=(.0085, .017), wiek=(.017, .017),
-                 vijf=(.0095, .019), trom=(.060, .024), galm=(.0145, .030), valk=(.0135, .031), eik=(.0125, .029), storm=(.018, .034), hamer=(.050, .032), kanon=(.017, .043))[gun.key]
-    axis = unit(a["magdir"])
+                 vijf=(.0095, .019), trom=(.060, .024), galm=(.0145, .030), valk=(.0135, .031), eik=(.0125, .029), storm=(.018, .034), hamer=(.050, .032), kanon=(.017, .043),
+                 kort=(.011, .021), zwerm=(.0175, .013), dubbel=(.0112, .0112), oud=(.014, .027), schar=(.014, .031), haan=(.014, .030), zaag=(.031, .05), sperwer=(.014, .031))[gun.key]
+    axis = unit(a["magaxis"] if "magaxis" in a else a["magdir"])        # a magazine lying on top is held across
     poses.append(upright(a["maghold"], axis, *sizes, .0, 20))
     return poses
 
@@ -486,10 +487,11 @@ def main():
     import guns_a
     import guns_b
     import guns_c
+    import guns_d
     import guns_ray
     import guns_staff
     out = [b"OPP1", struct.pack("<i", len(KEYS))]
-    guns = [next(getattr(m, key) for m in (guns_a, guns_b, guns_c, guns_ray, guns_staff) if hasattr(m, key))() for key in KEYS]
+    guns = [next(getattr(m, key) for m in (guns_a, guns_b, guns_c, guns_d, guns_ray, guns_staff) if hasattr(m, key))() for key in KEYS]
     for gun in guns:
         gun.solids.clear()                                  # Blender objects cannot cross processes
     with multiprocessing.get_context("fork").Pool() as pool:

@@ -432,6 +432,46 @@
       "gun_kanon_1.wav",
       "gun_kanon_2.wav",
       "gun_kanon_3.wav"
+    ],
+    "gun_kort": [
+      "gun_kort_1.wav",
+      "gun_kort_2.wav",
+      "gun_kort_3.wav"
+    ],
+    "gun_zwerm": [
+      "gun_zwerm_1.wav",
+      "gun_zwerm_2.wav",
+      "gun_zwerm_3.wav"
+    ],
+    "gun_dubbel": [
+      "gun_dubbel_1.wav",
+      "gun_dubbel_2.wav",
+      "gun_dubbel_3.wav"
+    ],
+    "gun_oud": [
+      "gun_oud_1.wav",
+      "gun_oud_2.wav",
+      "gun_oud_3.wav"
+    ],
+    "gun_schar": [
+      "gun_schar_1.wav",
+      "gun_schar_2.wav",
+      "gun_schar_3.wav"
+    ],
+    "gun_haan": [
+      "gun_haan_1.wav",
+      "gun_haan_2.wav",
+      "gun_haan_3.wav"
+    ],
+    "gun_zaag": [
+      "gun_zaag_1.wav",
+      "gun_zaag_2.wav",
+      "gun_zaag_3.wav"
+    ],
+    "gun_sperwer": [
+      "gun_sperwer_1.wav",
+      "gun_sperwer_2.wav",
+      "gun_sperwer_3.wav"
     ]
   },
   "notes": "CC0 / public-domain recordings only. All files: mono, 44.1 kHz, PCM16 WAV, metadata stripped, DC removed, silence trimmed, short fades, peak-normalised (guns/voices -1 dBFS, hits/impacts/pickups -2 dBFS, reload/whiz -3 dBFS, footsteps/ambience -6 dBFS). Sliced clips are cut from longer free recordings (single footstep / single shot windows). Freesound sources were fetched as the public HQ preview MP3 (the original WAV download needs a login) and transcoded; Kenney sources are OGG Vorbis transcoded to PCM16 WAV. amb_wind_2.wav is a 20 s equal-power-crossfaded loop cut from a 43.5 s recording; amb_wind_1.wav is the author's 6 s loop untouched in length. Selection avoided low-frequency thump/drum-like material: each gunshot is a dry single shot, footsteps are short and non-tonal. Drum-like low tonal clips (step_wood_5/6 knock, step_gravel_2, gun_rifle_3 low hum, hit_flesh_4 punch) were dropped after RMS/spectral-centroid/tonality screening; zombie_attack_3 (CC0 pumpkins snarl) and zombie_hurt_1/2 (CC0 pain grunts) added for swing-start snarls and hit reactions."

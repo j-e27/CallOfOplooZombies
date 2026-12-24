@@ -365,11 +365,11 @@ internal sealed class NightOverlay
     }
 
     // Per-gun reticle, indexed like NightWatch.Catalogue: gap, arm, thickness, centre dot, ring.
-    static readonly float[] ReticleGap={10,11,14,13,14,10,11,11,12,13,15,18,11,12,12,10,11,13,13,13,14,14,18};
-    static readonly float[] ReticleArm={7,8,5.5f,9,10,7,8.5f,7.5f,8.5f,9,6,11,8,5,5,7.5f,7.5f,9,9,9,6,10,11};
-    static readonly float[] ReticleWidth={2.2f,2f,3.2f,2f,2.1f,2.1f,2.6f,1.9f,1.9f,1.9f,3.2f,1.5f,1.9f,2.4f,2.4f,2.1f,2f,2f,2f,2f,3.2f,2.1f,1.5f};
-    static readonly float[] ReticleDot={2f,1.5f,2.6f,1.6f,1.8f,1.9f,2.2f,1.4f,1.5f,1.5f,2.6f,1.3f,1.5f,2.6f,2.6f,1.9f,1.5f,1.6f,1.6f,1.6f,2.6f,1.8f,1.3f};
-    static readonly bool[] ReticleRing={false,false,true,false,false,false,false,false,false,false,true,false,false,true,true,false,false,false,false,false,true,false,false};
+    static readonly float[] ReticleGap={10,11,14,13,14,10,11,11,12,13,15,18,11,12,12,10,11,13,13,13,14,14,18,11,11,14,13,13,13,15,17};
+    static readonly float[] ReticleArm={7,8,5.5f,9,10,7,8.5f,7.5f,8.5f,9,6,11,8,5,5,7.5f,7.5f,9,9,9,6,10,11,7.5f,7,6,9,9,8.5f,10,11};
+    static readonly float[] ReticleWidth={2.2f,2f,3.2f,2f,2.1f,2.1f,2.6f,1.9f,1.9f,1.9f,3.2f,1.5f,1.9f,2.4f,2.4f,2.1f,2f,2f,2f,2f,3.2f,2.1f,1.5f,2f,1.9f,3.2f,2f,2f,1.9f,2.1f,1.5f};
+    static readonly float[] ReticleDot={2f,1.5f,2.6f,1.6f,1.8f,1.9f,2.2f,1.4f,1.5f,1.5f,2.6f,1.3f,1.5f,2.6f,2.6f,1.9f,1.5f,1.6f,1.6f,1.6f,2.6f,1.8f,1.3f,1.5f,1.4f,2.6f,1.6f,1.6f,1.5f,1.8f,1.3f};
+    static readonly bool[] ReticleRing={false,false,true,false,false,false,false,false,false,false,true,false,false,true,true,false,false,false,false,false,true,false,false,false,false,true,false,false,false,false,false};
 
     // Reticle: the gun's own sight picture. `bloom` opens the gap as the gun is fired and
     // `aim` gathers it tight toward the sights; `flash` warms the colour on a hit / kill.
