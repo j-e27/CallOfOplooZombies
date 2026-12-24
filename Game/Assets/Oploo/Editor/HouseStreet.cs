@@ -43,8 +43,6 @@ public static partial class OplooBuild
             var n=new Vector3(-.69f,0,s*.73f);
             Box("Rose",(a+b)*.5f+up*1.9f,(b-a)*s,up*3.8f,n*.18f);
         }
-        Block("Rose",new(8.72f,3.92f,-21.66f),new(.92f,.12f,2.13f));
-        for(int i=0;i<8;i++) Block("Plinth",new(8.36f,3.72f,-22.56f+i*.26f),new(.14f,.22f,.13f));
         Block("Frame",new(9.02f,2.44f,-18.77f),new(.14f,.48f,1.34f));
         Block("Pane",new(8.94f,2.44f,-18.77f),new(.06f,.34f,1.18f));
         var hinge=new GameObject("Front door").transform;
@@ -64,9 +62,7 @@ public static partial class OplooBuild
         Leaf("Brass",new(-.07f,1.07f,1.09f),new(.09f,.07f,.19f));
         Leaf("Brass",new(-.07f,1.69f,.635f),new(.05f,.1f,.32f));
         Leaf("Brass",new(-.066f,1.25f,.635f),new(.035f,.12f,.09f));
-        // Hipped roof, deep white fascia and paired flush rooflights.
-        Block("Frame",new(9.04f,6.13f,-21.2f),new(.85f,.18f,13.18f));
-        Block("Frame",new(14.12f,6.13f,-27.66f),new(10.87f,.18f,.41f));
+        // WatchView.BuildFacade adds the roof, eaves, brick bands, bay balustrade and garage at runtime.
         // White bargeboards follow the measured garden gable.
         var peak=new Vector3(27.5f,5.55f,-17.92f);
         foreach(float z in new[]{-22.38f,-13.49f})
@@ -74,15 +70,6 @@ public static partial class OplooBuild
             Beam("Frame",peak,new(27.5f,3.38f,z),east,.135f,.21f);
             Block("Graphite",new(23.37f,3.39f,z),new(8.42f,.105f,.147f));
             Block("Sill",new(27.57f,1.74f,z),new(.095f,3.36f,.095f));
-        }
-        foreach(float z in new[]{-19.02f,-23.45f})
-        {
-            var slope=new Vector3(1,.707f,0).normalized;
-            var normal=Vector3.Cross(north,slope);
-            var c=new Vector3(11.62f,7.81f,z);
-            Box("Graphite",c,north*1.02f,slope*1.32f,normal*.12f);
-            Panel("Pane",c+normal*.065f,north*.88f,slope*1.14f);
-            Panel("Sill",c+normal*.072f-slope*.555f,north*.94f,slope*.072f);
         }
         Block("Pavers",new(8,.124f,-21.27f),new(2.34f,.03f,12.6f));
         Solid(garden,"Hedge",new(14.1f,1.06f,-28.69f),new(10.54f,2.12f,.58f));
@@ -97,7 +84,7 @@ public static partial class OplooBuild
             Crown(centre,.27f+i%3*.02f,i%2==0?"Hedge":"Leaf");
             if(i%2==0) CrownCards("OplooFoliageHedge",centre,.3f,i*19+4,1,1);
         }
-        Solid(garden,"Rose",new(43.06f,1.52f,-23.6f),new(5.1f,3.04f,7.54f));
+        Barrier(garden,"Rose",new(43.06f,1.52f,-23.6f),new(5.1f,3.04f,7.54f),Quaternion.identity);
         for(int i=0;i<2;i++)
         {
             int side=i*2-1;
@@ -106,22 +93,11 @@ public static partial class OplooBuild
             for(int j=0;j<28;j++)
                 Beam("SlateTrim",new(43.06f,4.72f,-27.52f+j*.29f),new(43.06f+side*2.77f,3.1f,-27.52f+j*.29f),north,.046f,.06f);
         }
-        foreach(float z in new[]{-27.37f,-19.83f})
-        {
-            var c=new Vector3(43.06f,3.04f,z);
-            var tri=Batch("Rose");
-            tri.Add(c+east*2.55f);tri.Add(c-east*2.55f);tri.Add(c+up*1.57f);
-            tri.Add(c+east*2.55f);tri.Add(c+up*1.57f);tri.Add(c-east*2.55f);
-        }
-        Block("Graphite",new(43.12f,1.24f,-27.41f),new(2.82f,2.48f,.12f));
-        for(int j=1;j<7;j++) Block("SlateTrim",new(43.12f,j*.36f,-27.49f),new(2.8f,.025f,.03f));
-        Block("Sill",new(45.65f,1.5f,-27.48f),new(.11f,3,.12f));
         foreach(float x in new[]{45.97f,46.56f})
         {
             Solid(garden,"Ink",new(x,.5f,-27.13f),new(.5f,.91f,.64f));
             Block("MillGreen",new(x,.98f,-27.13f),new(.56f,.08f,.68f));
         }
-        for(int j=0;j<10;j++) Block("Graphite",new(38.33f,1,-27.48f+j*.188f),new(.12f,2,.176f));
         foreach(float x in new[]{38.33f,40.44f})
             Solid(garden,"Timber",new(x,1.048f,-27.5f),new(.15f,2.096f,.16f));
         for(int i=0;i<71;i++)
@@ -130,38 +106,6 @@ public static partial class OplooBuild
             var p=new Vector3(x,1.88f+.05f*Mathf.Sin(3*x),x<19.35f?-28.69f:-27.53f);
             // Keep the clipped hedge silhouette free of repeated spherical caps.
             if(i%2==0) CrownCards("OplooFoliageHedge",p,.32f,i*23+9,1,1);
-        }
-
-        // WS-6b roof/facade details: painted shutters on the three first-floor windows,
-        // a half-round gutter under the west eave and two downpipes at the facade ends.
-        void Shutter(float zc,float side)
-        {
-            const float cx=8.95f, y=4.96f, h=1.72f, w=.52f;
-            float sz=zc+side*.80f;
-            foreach(float s in new[]{-1f,1f})
-                Box("MillGreen",new(cx,y,sz+s*(w*.5f-.035f)),Vector3.right*.045f,up*h,Vector3.forward*.07f);
-            foreach(float s in new[]{-1f,1f})
-                Box("MillGreen",new(cx,y+s*(h*.5f-.035f),sz),Vector3.right*.045f,up*.07f,Vector3.forward*(w-.14f));
-            for(int i=0;i<12;i++)
-                Box("MillGreen",new(cx,y-.66f+i*.12f,sz),Vector3.right*.02f+up*.028f,up*.024f,Vector3.forward*(w-.14f));
-            foreach(float s in new[]{-1f,1f})
-                Box("Ink",new(cx-.026f,y+s*.55f,sz-side*.24f),Vector3.right*.012f,up*.06f,Vector3.forward*.16f);
-            Box("Brass",new(cx-.03f,y,sz+side*.2f),Vector3.right*.016f,up*.05f,Vector3.forward*.05f);
-        }
-        foreach(float z in new[]{-17.15f,-21.65f,-25.15f})
-        {
-            Shutter(z,-1f);
-            Shutter(z,1f);
-        }
-        Box("Graphite",new(9.42f,5.98f,-21.2f),Vector3.right*.14f,up*.1f,Vector3.forward*13.3f);
-        for(int i=0;i<12;i++)
-            Box("Graphite",new(9.42f,6.03f,-27.2f+i*1.1f),Vector3.right*.17f,up*.05f,Vector3.forward*.06f);
-        foreach(float z in new[]{-27.35f,-15.1f})
-        {
-            Octagon("Graphite",new(8.97f,.12f,z),.055f,.055f,5.48f);
-            Box("Graphite",new(9.16f,.2f,z),Vector3.right*.1f,up*.1f,Vector3.forward*.16f);
-            Box("Graphite",new(9.42f,5.82f,z),Vector3.right*.17f,up*.24f,Vector3.forward*.17f);
-            Beam("Graphite",new(8.97f,5.62f,z),new(9.42f,5.96f,z),Vector3.forward,.1f,.1f);
         }
     }
 }

@@ -410,7 +410,7 @@ public static partial class OplooBuild
 
         // Existing Poly Haven sets.
         // The brick and the stains are drawn by tools/make_brick.py.
-        Apply("village_brick",1.6f,.64f,.65f,"Brick/efdacc","House/e2c8bb","Sand/ffeedd","Clay/e3c1a8","MillBase/d5bdb4","Rose/eaa497","Plinth/634b45");
+        Apply("village_brick",1.6f,.64f,.65f,"Brick/efdacc","House/d6e3ea","Sand/ffeedd","Clay/e3c1a8","MillBase/d5bdb4","Rose/d6e3ea","Plinth/634b45");
         Apply("wood_floor_worn",.75f,.52f,.89f,"Oak/d6c6b3","Deck/d6bead");
         Apply("grey_roof_tiles",.67f,.85f,.86f,"Slate/b6b8bf","MillRoof/c2bcb5");
         Apply("worn_asphalt",.6f,.68f,1,"Asphalt/c5d3ec");

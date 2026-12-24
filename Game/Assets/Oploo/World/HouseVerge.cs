@@ -215,7 +215,11 @@ internal sealed partial class HouseVerge
         }
         shrubs.Clear();
         foreach(var plot in plots)
-            Leaves("Shrub leaves",plot.Value.near,plot.Value.far,Surface(plot.Key.Item3?"OplooFoliageHedge":"OplooFoliage"));
+        {
+            var (x,z,hedge)=plot.Key;
+            bool garden=x>=1 && x<=4 && z>=-3 && z<=-2;
+            Leaves("Shrub leaves",plot.Value.near,plot.Value.far,!hedge?Surface("OplooFoliage"):garden?privet:Surface("OplooFoliageHedge"));
+        }
         Debug.Log($"Shrub leaves={leaves} plots={plots.Count}");
     }
 
@@ -322,11 +326,19 @@ internal sealed partial class HouseVerge
         grass.Attach(root,"Verge weeds",weeds);
     }
 
+    const float IvyEnd=11.25f;
+    // The clipped hedges round the garden of House are a fresher green than the village ones.
+    Material privet;
+
     void Hedge()
     {
+        privet=new Material(Surface("OplooFoliageHedge"));
+        privet.SetColor("_BaseColor",new Color(.82f,.94f,.58f));
         // Retain the opaque core for sightlines. Vary growth along both faces and the crown.
         var near=new Batch();
         var far=new Batch();
+        var ivy=new Batch();
+        var ivyFar=new Batch();
         void Row(Vector3 start,Vector3 along,float length,float width)
         {
             Vector3 across=Vector3.Cross(up,along);
@@ -334,6 +346,10 @@ internal sealed partial class HouseVerge
             {
                 float x=column*.115f+.04f;
                 var p=start+along*x;
+                // Ivy on a post fence covers the corner by the parking spaces.
+                bool climbing=p.x<IvyEnd;
+                var dense=climbing?ivy:near;
+                var sparse=climbing?ivyFar:far;
                 float height=2.15f+.095f*Mathf.Sin(x*2.2f)+Range(0,.085f);
                 for(int side=-1;side<=1;side+=2)
                 {
@@ -341,7 +357,7 @@ internal sealed partial class HouseVerge
                     if(x<.08f || x>length-.115f)
                     {
                         for(float y=.1f;y<height;y+=.1f)
-                            Spray(near,p+n*width*.26f+up*y,along*(x<.08f?-1:1),.23f);
+                            Spray(dense,p+n*width*.26f+up*y,along*(x<.08f?-1:1),.23f);
                     }
                     for(int row=0;row*.146f+.12f<height;row++)
                     {
@@ -349,19 +365,26 @@ internal sealed partial class HouseVerge
                         float bulge=.05f*Mathf.Sin(x*3+y*4)+Range(.015f,.123f);
                         var c=p+n*(width/2+bulge)+up*(y+Range(-.058f,.058f));
                         var tilt=(n+up*Range(.1f,.68f)+along*Range(-.38f,.38f)).normalized;
-                        near.Card(c,along*Range(.13f,.21f),(up+n*Range(-.6f,.6f))*Range(.12f,.2f),tilt);
+                        dense.Card(c,along*Range(.13f,.21f),(up+n*Range(-.6f,.6f))*Range(.12f,.2f),tilt);
                         // Larger, sparse sprays still cover the bright baked faces at distance.
                         if(column%2==0 && row%3==0)
-                            far.Card(c,along*.32f,up*.43f,tilt);
+                            sparse.Card(c,along*.32f,up*.43f,tilt);
                     }
                 }
                 for(int j=-1;j<=1;j++)
-                    Spray(near,p+up*height+across*(j*width*.42f),up,Range(.17f,.26f));
-                Spray(far,p+up*height,up,.35f);
+                    Spray(dense,p+up*height+across*(j*width*.42f),up,Range(.17f,.26f));
+                Spray(sparse,p+up*height,up,.35f);
             }
         }
         Row(new(8.83f,0,-28.69f),Vector3.right,10.54f,.58f);
         Row(new(19.2f,0,-28.725f),Vector3.forward,1.15f,.47f);
-        Leaves("House hedge",near,far,Surface("OplooFoliageHedge"));
+        Leaves("House hedge",near,far,privet);
+        var climber=new Material(privet);
+        climber.SetColor("_BaseColor",new Color(1,.93f,.56f));
+        Leaves("Corner ivy",ivy,ivyFar,climber);
+        var posts=new Batch();
+        foreach(var post in new[]{new Vector3(8.62f,0,-28.36f),new Vector3(8.66f,0,-29.1f),new Vector3(9.95f,0,-29.12f),new Vector3(IvyEnd,0,-29.12f)})
+            posts.Branch(post,post+up*2.42f,.06f,.055f,10);
+        posts.Attach(root,"Ivy fence posts",Surface("Timber"));
     }
 }
