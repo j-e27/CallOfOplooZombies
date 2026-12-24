@@ -129,6 +129,12 @@ public sealed partial class WatchView
     Transform rotor;
     float powerLevel,flywheelAngle,arcFlash,arcTimer,poweredAt=-1;
     internal float PowerLevel=>powerLevel;
+    // Skips the start-up, for pictures taken while the clock stands still.
+    internal void SettlePower()
+    {
+        poweredAt=Time.unscaledTime-2;
+        arcFlash=0;
+    }
 
     void DrawMill(NightWatch state)
     {
@@ -259,8 +265,8 @@ public partial class VillageWalk
         ShotFrom("PackDark",Local(-3.4f));
         if(!UseHere(NightWatch.Site.Power) || !watch.Powered || watch.MaxHealth!=NightWatch.FieldKitHealth ||
             UseHere(NightWatch.Site.Power)) return false;
-        // Let the generator finish its start-up so the capture shows it running.
-        System.Threading.Thread.Sleep(1650);
+        // The capture shows the generator running, not its first spark.
+        watchView.SettlePower();
         Shot("Online",-71);
         ShotFrom("PackPowered",Local(-3.4f));
         Shot("PowerMap",-71,0,true);
