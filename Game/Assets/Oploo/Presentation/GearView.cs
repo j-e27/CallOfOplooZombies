@@ -143,8 +143,6 @@ public sealed partial class WatchView
             foreach(string part in new[]{"body","glow"}) Crate(chest,part).localPosition=new(0,-.018f,0);
             lids[i]=Group(chest,"Hinge",new(0,-.018f,.368f));
             Crate(lids[i],"lid");
-            // Light spills through the gap under the lid.
-            Shape(chest,"Luminous seam",new(0,-.074f,0),new(1.53f,.046f,.68f),light[1]);
             reveals[i]=Group(chest,"Prize",new(0,.35f,0));
             // Shows the weapon off from the side of the player.
             var lamp=prizeLamps[i]=new GameObject("Prize light").AddComponent<Light>();

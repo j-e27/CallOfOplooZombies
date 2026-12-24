@@ -5,9 +5,10 @@ z runs along the front, x is the depth with the front at +x, and y = 0 is the hi
 """
 import math
 import random
+import bmesh
 import bpy
-from mathutils import Matrix
-from shapes import Gun
+from mathutils import Matrix, Vector
+from shapes import Gun, area, fillet, inset, rounded
 
 LONG, DEEP = 197, 92        # half length and half depth
 ARMBAND = ((71, 0, 0, 10), (0, 0, 1, -130), (0, -84, 0, -6), (0, 0, 0, 1))      # round the left sleeve
@@ -17,7 +18,7 @@ def question(g, x, z, y, size, part="glow"):
     """A raised question mark on the front (+x) or back."""
     curve = bpy.data.curves.new("q", "FONT")
     curve.body, curve.size, curve.align_x, curve.align_y = "?", size, "CENTER", "CENTER"
-    curve.extrude, curve.bevel_depth, curve.bevel_resolution, curve.resolution_u = .7, .5, 1, 5
+    curve.extrude, curve.bevel_depth, curve.bevel_resolution, curve.resolution_u, curve.offset = .7, .5, 1, 5, size * .012
     ob = bpy.data.objects.new("q", curve)
     bpy.context.scene.collection.objects.link(ob)
     mesh = bpy.data.meshes.new_from_object(ob.evaluated_get(bpy.context.evaluated_depsgraph_get()))
@@ -25,103 +26,169 @@ def question(g, x, z, y, size, part="glow"):
     side = 1 if x > 0 else -1
     # Text lies in its own xy plane. Seen from +x, Unity's +z runs to the right.
     mesh.transform(Matrix(((0, 0, side, x), (0, 1, 0, y), (side, 0, 0, z), (0, 0, 0, 1))))
-    import bmesh
     bm = bmesh.new()
     bm.from_mesh(mesh)
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=.01)
     g._add(bm, "white", part)
 
 
+def ring(g, w, d, r, y0, y1, thick, finish, part="body", soft=.6, steps=6):
+    """A band round a plan with rounded corners. w and d are the outer half sizes along x and z."""
+    outer = rounded(2 * w, 2 * d, r, steps=steps)
+    if area(outer) < 0:
+        outer.reverse()
+    e = min(soft, thick * .45)
+    rows = [(0, y0 + e), (e, y0), (thick - e, y0), (thick, y0 + e), (thick, y1 - e), (thick - e, y1), (e, y1), (0, y1 - e)]
+    bm = bmesh.new()
+    loops = [[bm.verts.new((x, y, z)) for x, z in (inset(outer, off) if off else outer)] for off, y in rows]
+    g._skin(bm, loops + loops[:1], cap=False)
+    return g._add(bm, finish, part)
+
+
 def crate():
+    """A chest of rounded boards with a curved lid, iron bands, brass shields and a bed of wood wool over the light."""
     g = Gun("crate")
     rng = random.Random(12)
     g.finish = "oldwood"
+    corner = 17
 
-    def plank(x, y, z, w, h, d, part, lean=0.):
-        """A board along z with worn, slightly uneven ends."""
-        ob = g.box(x + rng.uniform(-.5, .5), y, z + rng.uniform(-1.2, 1.2), w, h, d + rng.uniform(-2, 1.5), 1.1, "oldwood", part)
-        return g.turn(ob, rng.uniform(-.35, .35) + lean, (x, y, z), "X")
+    def bolt(way, at, r=3., part="body", finish="steel"):
+        """A round rivet head whose dome points along `way`."""
+        ob = g.lathe([(-1.5, r), (.4, r), (r * .45, r * .85), (r * .72, r * .5), (r * .8, r * .12)], seg=8, finish=finish, part=part)
+        ob.data.transform(Matrix.Translation(at) @ Vector((0, 0, 1)).rotation_difference(Vector(way)).to_matrix().to_4x4())
 
-    # Front and back: four boards each. Two of the front boards are split.
-    for s in (-1, 1):
-        for k in range(4):
-            y = -200 + k * 51.5
-            if s == 1 and k in (1, 3):
-                cut = rng.uniform(-60, 60)
-                plank(s * (DEEP - 4), y, (cut - LONG) / 2, 7, 49, cut + LONG - 1.2, "body")
-                plank(s * (DEEP - 4), y, (cut + LONG) / 2, 7, 49, LONG - cut - 1.2, "body")
-            else:
-                plank(s * (DEEP - 4), y, 0, 7, 49, 2 * LONG, "body")
-        # Battens inside hold the boards together.
-        for z in (-120, 0, 120):
-            g.box(s * (DEEP - 11), -122, z, 6, 200, 18, 1, "oldwood", "body")
-    for s in (-1, 1):
-        for k in range(4):
-            g.box(0, -200 + k * 51.5, s * (LONG - 4) + rng.uniform(-.5, .5), 2 * DEEP - 14, 49, 7, 1.1, "oldwood", "body")
-    for k in range(4):
-        plank(-66 + k * 44, -219, 0, 42, 6, 2 * LONG - 14, "body")
-    # Skids.
-    for z in (-130, 130):
-        g.box(0, -226, z, 2 * DEEP - 8, 9, 26, 1.4, "oldwood", "body")
-
-    # Iron: corner angles, two straps that go round, bolts.
-    def bolt(axis, at, r=3.2, part="body"):
-        g.lathe([(-1, r), (1.2, r), (2.4, r * .72), (2.9, r * .3)], axis=axis, at=at, seg=10, finish="steel", part=part)
-
+    # ---- body: rounded posts at the corners with boards between them ----
     for sx in (-1, 1):
         for sz in (-1, 1):
-            g.box(sx * (DEEP + .6), -122, sz * (LONG - 11), 1.8, 206, 24, .5, "parkerized", "body")
-            g.box(sx * (DEEP - 10), -122, sz * (LONG + .6), 22, 206, 1.8, .5, "parkerized", "body")
-            for y in (-212, -168, -122, -76, -32):
-                if sx > 0:
-                    bolt("x", (sx * (DEEP + 1.6), y, sz * (LONG - 13)))
-        for z in (-66, 66):
-            g.box(sx * (DEEP + .6), -122, z, 1.8, 206, 15, .5, "parkerized", "body")
-            for y in (-207, -156, -104, -53):
-                if sx > 0:
-                    bolt("x", (sx * (DEEP + 1.6), y, z), 2.8)
-        g.box(sx * (DEEP + .4), -24, 0, 2.6, 9, 2 * LONG + 3, .7, "parkerized", "body")
-        g.box(0, -24, sx * (LONG + .4), 2 * DEEP, 9, 2.6, .7, "parkerized", "body")
-
-    # Rope handles on iron eyes.
+            g.lathe([(-216, corner - 1.5), (-214, corner), (-8, corner), (-6, corner - 1.5)], axis="y",
+                    at=(sx * (DEEP - corner), 0, sz * (LONG - corner)), seg=24, finish="walnut")
+    tall = 51.6
     for s in (-1, 1):
-        z = s * (LONG + 4)
-        for x in (-34, 34):
-            g.box(x, -92, s * (LONG + 2.4), 15, 20, 2.4, .8, "parkerized", "body")
-            g.rod([(x, -92 + 7 * math.sin(a), z + s * (3 + 7 * math.cos(a))) for a in [k * math.pi / 8 - math.pi / 2 for k in range(9)]], 1.7, "steel", "body", 8)
-        path = []
-        for k in range(17):
-            t = k / 16 * 2 - 1
-            path.append((34 * t, -95 - 26 * (1 - abs(t) ** 2.4), z + s * (8 + 3 * (1 - t * t))))
-        g.rod(path, 4.2, "strap", "body", 10)
+        for k in range(4):
+            y = -188 + k * tall
+            for part_z, length in (((0, 2 * (LONG - corner)),) if k != 1 or s < 0 else ((-96, 166), (86, 194))):
+                ob = g.box(s * (DEEP - 7), y, part_z, 11, tall - .8, length, 3.4, "oldwood", "body")
+                g.turn(ob, rng.uniform(-.25, .25), (0, y, part_z), "X")
+            g.box(0, y, s * (LONG - 7), 2 * (DEEP - corner), tall - .8, 11, 3.4, "oldwood", "body")
+    g.box(0, -210, 0, 2 * DEEP - 16, 8, 2 * LONG - 16, 2, "oldwood", "body")
+    # Turned feet.
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            g.lathe([(-231, 11), (-229, 15), (-223, 17.5), (-217, 15), (-213, 12)], axis="y", at=(sx * (DEEP - 19), 0, sz * (LONG - 22)), seg=20, finish="walnut")
 
-    # Painted diamonds behind the marks, and the marks themselves.
-    for z in (-125, 0, 125):
-        if z:
-            g.box(DEEP + .2, -118, z, 1.2, 96, 78, .4, "blued", "body")
-            for a in (-1, 1):
-                for b in (-1, 1):
-                    bolt("x", (DEEP + 1.2, -118 + a * 42, z + b * 33), 2.2)
-            question(g, DEEP + 1.6, z, -118, 104)
-    question(g, DEEP + .4, 0, -120, 122)
-
-    # Lid: boards, two cross straps, a hasp. It is modelled closed and turns about x = -DEEP, y = 0.
-    for k in range(4):
-        w = 2 * DEEP / 4
-        plank(-DEEP + w * (k + .5), 16, 0, w - 1.4, 8, 2 * LONG + 6, "lid")
+    # Iron bands follow the corners, the top one is the edge that the lid closes on.
+    for y0, y1 in ((-216, -196), (-22, -4)):
+        ring(g, DEEP + 1.8, LONG + 1.8, corner + 1.8, y0, y1, 9 if y1 == -4 else 3, "parkerized")
+    for y in (-206, -13):
+        for s in (-1, 1):
+            for z in range(-170, 171, 34):
+                if s > 0:
+                    bolt((s, 0, 0), (s * (DEEP + 1.8), y, z))
+            for x in (-60, -30, 0, 30, 60):
+                bolt((0, 0, s), (x, y, s * (LONG + 1.8)))
+    # Upright straps, bowed a little like forged iron.
     for s in (-1, 1):
-        g.box(s * (DEEP - 3.5), 3, 0, 8, 20, 2 * LONG + 7, 1.2, "oldwood", "lid")
-        g.box(0, 3, s * (LONG - 1), 2 * DEEP - 14, 20, 8, 1.2, "oldwood", "lid")
-        for z in (-LONG + 11, -66, 66, LONG - 11):
+        for z in (-LONG + 30, -62, 62, LONG - 30):
+            g.along(rounded(3.4, 178, 1.2, s * (DEEP + .6), -109, 3), z - 8, z + 8, .7, "parkerized", "body")
             if s > 0:
-                g.box(0, 20.6, z, 2 * DEEP + 4, 1.8, 15, .5, "parkerized", "lid")
-                for x in (-76, -30, 30, 76):
-                    bolt("y", (x, 21.6, z), 2.8, "lid")
-            g.box(s * (DEEP + 1.4), 7, z, 1.8, 28, 15, .5, "parkerized", "lid")
-    for z in (-66, 66):
-        g.rod([(-DEEP - 3, 0, z - 9), (-DEEP - 3, 0, z + 9)], 3.4, "steel", "lid", 12)
-    g.box(DEEP + 3, -8, 0, 2, 34, 17, .8, "steel", "lid")
-    g.rod([(DEEP + 6, -14 + 6 * math.sin(a), 6 * math.cos(a)) for a in [k * math.pi / 8 for k in range(17)]], 1.6, "steel", "lid", 8)
+                for y in (-176, -142, -76, -42):
+                    bolt((1, 0, 0), (DEEP + 2.3, y, z), 2.7)
+    # Cast caps on the lower corners.
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            g.lathe([(-219, corner - 2), (-217.5, corner + 3), (-190, corner + 3.4), (-181, corner + 2.6), (-178, corner + .4)], axis="y",
+                    at=(sx * (DEEP - corner), 0, sz * (LONG - corner)), seg=24, finish="blued")
+
+    # Rope handles on forged eyes.
+    for s in (-1, 1):
+        z = s * (LONG + 3)
+        for x in (-34, 34):
+            ob = g.lathe([(-2, 13), (.6, 13), (2.2, 11), (2.8, 5)], seg=20, finish="parkerized")
+            ob.data.transform(Matrix.Translation((x, -84, z - s * 2)) @ Matrix.Rotation(0 if s > 0 else math.pi, 4, "Y"))
+            g.rod([(x, -84 + 8 * math.sin(a), z + s * (3 + 8 * math.cos(a))) for a in [k * math.pi / 8 - math.pi / 2 for k in range(9)]], 2.2, "steel", "body", 8)
+        path = []
+        for k in range(25):
+            t = k / 24 * 2 - 1
+            path.append(Vector((36 * t, -86 - 30 * (1 - abs(t) ** 2.4), z + s * (9 + 4 * (1 - t * t)))))
+        # Three strands laid round each other.
+        for strand in range(3):
+            laid = []
+            for k, p in enumerate(path):
+                way = (path[min(k + 1, 24)] - path[max(k - 1, 0)]).normalized()
+                side = way.cross(Vector((0, 0, 1))).normalized()
+                a = k * .85 + strand * 2 * math.pi / 3
+                laid.append(p + side * 2.5 * math.cos(a) + way.cross(side) * 2.5 * math.sin(a))
+            g.rod(laid, 2.9, "tan", "body", 7)
+
+    # Round brass shields with the marks.
+    for z, r in ((-120, 43), (0, 53), (120, 43)):
+        at = (DEEP + 1, -110, z)
+        g.lathe([(-3, r), (1.5, r), (2, r - 8), (2, .5)], axis="x", at=at, seg=48, finish="blued")
+        g.lathe([(0, r - 7.5), (3.6, r - 7), (5.6, r - 4), (5.4, r), (3, r + 3), (-3, r + 3.4)], axis="x", at=at, seg=48, finish="brass")
+        for k in range(8):
+            a = k * math.pi / 4 + math.pi / 8
+            bolt((1, 0, 0), (DEEP + 5.6, -110 + (r - 2.5) * math.sin(a), z + (r - 2.5) * math.cos(a)), 1.9, "body", "steel")
+        question(g, DEEP + 3.6, z, -110, r * 1.55)
+
+    # ---- inside: wood wool on a bed of light ----
+    g.box(0, -92, 0, 2 * DEEP - 28, 4, 2 * LONG - 28, 1, "white", "glow")
+    for k in range(330):
+        x, z = rng.uniform(-66, 66), rng.uniform(-172, 172)
+        a, bend, size = rng.uniform(0, 6.28), rng.uniform(-.55, .55), rng.uniform(8, 13)
+        rise = rng.uniform(2, 15) + 12 * (abs(x) / 70) ** 3 + 9 * (abs(z) / 175) ** 4
+        path = []
+        for i in range(6):
+            path.append((max(-74, min(74, x)), -87 + rise * math.sin(math.pi * (i + .6) / 6.2), max(-179, min(179, z))))
+            x, z, a = x + size * math.cos(a), z + size * math.sin(a), a + bend
+        g.rod(path, rng.uniform(1.9, 3.1), "tan" if k % 3 else "oldwood", "body", 3)
+    # The light that leaks out under the closed lid, and rims the open chest.
+    ring(g, DEEP - 5, LONG - 5, corner - 5, -5, -.6, 2.4, "white", "glow", .4)
+
+    # ---- lid: modelled closed, turns about x = -DEEP, y = 0 ----
+    rise, foot = 34, 12
+
+    def dome(t, grow=0.):
+        """t from 0 at the front edge to 1 at the back."""
+        a = math.pi * t
+        return ((DEEP + grow) * math.copysign(abs(math.cos(a)) ** .86, math.cos(a)), foot + (rise + grow) * math.sin(a) ** .8)
+
+    def shell(t0, t1, out, thick, n):
+        up = [dome(t0 + (t1 - t0) * k / n, out) for k in range(n + 1)]
+        return up + [dome(t0 + (t1 - t0) * k / n, out - thick) for k in range(n, -1, -1)]
+    staves = 7
+    for k in range(staves):
+        t0, t1 = k / staves + .002, (k + 1) / staves - .002
+        long = LONG - 3 + rng.uniform(-1, 1)
+        g.along(fillet(shell(t0, t1, -1.5, 9, 6), 2.6, 3), -long, long, 2, "oldwood", "lid")
+    g.along(shell(0, 1, -9, 1.5, 24), -LONG + 8, LONG - 8, .4, "oldwood", "lid")
+    # End boards close the curve.
+    for s in (-1, 1):
+        z = s * (LONG - 9)
+        g.along([dome(k / 24, -6) for k in range(25)], z - 5, z + 5, 1, "oldwood", "lid")
+    # The rim, and bands that run over the top.
+    ring(g, DEEP + 1.8, LONG + 1.8, corner + 1.8, 1, 17, 10, "parkerized", "lid")
+    for z in (-LONG + 9, -62, 62, LONG - 9):
+        wide = 9 if abs(z) > 100 else 8
+        g.along(shell(0, 1, 1.4, 3, 30), z - wide, z + wide, .7, "parkerized", "lid")
+        for k in range(1, 8):
+            t = k / 8
+            (x, y), (x0, y0), (x1, y1) = dome(t, 1.4), dome(t - .01), dome(t + .01)
+            way = Vector((y1 - y0, -(x1 - x0), 0)).normalized()
+            bolt(way if way.y > 0 else -way, (x, y, z), 2.7, "lid")
+    for z in range(-150, 151, 30):
+        if abs(z) > 24:
+            bolt((1, 0, 0), (DEEP + 1.8, 9, z), 2.7, "lid")
+    # Caps on the four lid corners.
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            g.lathe([(0, corner + 1), (1, corner + 3.2), (16.5, corner + 3.2), (18.5, corner + 2), (19.3, corner - 1), (19.5, 1)], axis="y",
+                    at=(sx * (DEEP - corner), 0, sz * (LONG - corner)), seg=24, finish="blued", part="lid")
+    for z in (-90, 90):
+        g.rod([(-DEEP - 5, 0, z - 14), (-DEEP - 5, 0, z + 14)], 4.2, "steel", "lid", 14)
+    # Lock: a brass plate on the lid with a ring to lift it.
+    g.side([(-14, 14), (14, 14), (15, -4), (9, -25), (0, -31), (-9, -25), (-15, -4)], 4, 5, 1.4, DEEP + 4.6, "brass", "lid", 5)
+    g.rod([(DEEP + 9.5, -9 + 9 * math.cos(a), 9 * math.sin(a)) for a in [k * math.pi / 12 for k in range(25)]], 1.9, "steel", "lid", 8)
+    g.lathe([(-2, 5), (3, 5), (4.4, 3.4), (4.8, .4)], axis="x", at=(DEEP + 6, 2, 0), seg=16, finish="steel", part="lid")
     g.offset = {}
     g.anchor["hinge"] = (-DEEP, 0, 0)
     for ob in g.solids:
