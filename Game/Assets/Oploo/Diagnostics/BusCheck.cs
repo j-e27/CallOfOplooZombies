@@ -184,7 +184,7 @@ public partial class VillageWalk
         for(int i=0;i<60*16;i++) Frame();
         float gap=bus.Now.Local(transform.position).z*-1-Shuttle.HalfLength;
         bool braked=bus.Still && bus.Held && gap>.3f && gap<1.8f && (transform.position-middle).magnitude<.3f;
-        Outside("BusWaiting",new Shuttle.Pose(-15).World(new Vector3(.5f,1.7f,0)),bus.Shown.World(new Vector3(0,1.3f,0)));
+        Outside("BusWaiting",new Shuttle.Pose(-28).World(new Vector3(.5f,1.7f,0)),bus.Shown.World(new Vector3(0,1.3f,0)));
         // A walker in its way has no such luck.
         Place(new Vector3(6.5f,.15f,-27),0);
         var unlucky=watch.TestWalker(new Shuttle.Pose(-34).Position+Vector3.up*.08f);

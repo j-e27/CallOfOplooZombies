@@ -117,7 +117,8 @@ internal sealed class Grade
             {
                 if(l.type!=LightType.Point && l.type!=LightType.Spot) continue;
                 // Short gun and pickup pulses should never displace a room shadow.
-                if(l.name=="Muzzle light" || l.name=="Hand light" || l.name=="Display light" || l.name.StartsWith("Fx light ") || l.name.StartsWith("Drop light ")
+                // The bus lamp hangs over a roof that it has to shine through.
+                if(l.name=="Muzzle light" || l.name=="Hand light" || l.name=="Display light" || l.name=="Bus light" || l.name.StartsWith("Fx light ") || l.name.StartsWith("Drop light ")
                     || l.name=="Hound light") continue;
                 list.Add(l);
             }

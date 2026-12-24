@@ -24,18 +24,19 @@ public sealed partial class WatchView
         var dark=Finish(new Color(.075f,.085f,.1f),"Graphite");
         var skirt=Finish(new Color(.23f,.25f,.27f),"Graphite",.05f);
         var steel=Finish(new Color(.4f,.42f,.43f),"Graphite",.05f);
-        var rim=Finish(new Color(.62f,.63f,.6f),"Graphite",.12f);
+        var rim=Finish(new Color(.66f,.67f,.63f),"Graphite",.4f);
         var cream=Finish(new Color(.66f,.62f,.5f),"Graphite",.08f);
         var seat=Finish(new Color(.13f,.3f,.31f),"Oak",.05f);
         var grip=Finish(new Color(.95f,.67f,.12f),"Graphite",.3f);
         var rubber=Finish(new Color(.05f,.05f,.055f),"Graphite");
+        var arch=Finish(new Color(.13f,.14f,.15f),"Graphite");
         var strip=Finish(new Color(1,.9f,.7f),"Graphite",1.5f);
         busWhite=Finish(new Color(1,.95f,.8f),"Graphite",2.2f);
         busRed=Finish(new Color(1,.06f,.03f),"Graphite",1.3f);
         busReady=Finish(new Color(.25f,1,.45f),"Graphite",1.8f);
         busBusy=Finish(new Color(1,.45f,.08f),"Graphite",1.3f);
 
-        busFinish=new[]{paint,dark,skirt,steel,rim,cream,seat,grip,rubber,strip,busWhite,busRed};
+        busFinish=new[]{paint,dark,skirt,steel,rim,cream,seat,grip,rubber,arch,strip,busWhite,busRed};
         foreach(var mat in busFinish) mat.SetFloat("_Cabin",1);
 
         hull=Group(root,"Bus",Vector3.zero);
@@ -68,8 +69,8 @@ public sealed partial class WatchView
             Open(0,.78f,2.52f,k*2.16f,2*W-.2f,.48f);
             foreach(int side in new[]{-1,1})
             {
-                Solid(dark,side*(W-.05f),(Sill+2.52f)*.5f,k*(L-.05f),.1f,2.52f-Sill,.1f);
-                Solid(dark,side*(W-.05f),(Sill+2.52f)*.5f,k*.77f,.09f,2.52f-Sill,.09f);
+                Solid(skirt,side*(W-.05f),(Sill+2.52f)*.5f,k*(L-.05f),.1f,2.52f-Sill,.1f);
+                Solid(skirt,side*(W-.05f),(Sill+2.52f)*.5f,k*.77f,.09f,2.52f-Sill,.09f);
             }
         }
         // Nobody can stand on the roof.
@@ -96,12 +97,12 @@ public sealed partial class WatchView
             {
                 Part(cream,side*(W+.012f),.86f,k*1.585f,.03f,.09f,1.71f);
                 // Wheel, arch and the box over it inside.
-                Part(rubber,side*(W-.005f),.46f,k*Shuttle.Axle,.05f,.62f,.94f);
-                Part(rubber,side*(W-.005f),.72f,k*Shuttle.Axle,.05f,.2f,.7f);
+                Part(arch,side*(W-.005f),.46f,k*Shuttle.Axle,.05f,.62f,.94f);
+                Part(arch,side*(W-.005f),.72f,k*Shuttle.Axle,.05f,.2f,.7f);
                 Part(dark,side*(W-.14f),.52f,k*Shuttle.Axle,.1f,.44f,.84f);
                 var wheel=Group(hull,"Wheel",new(side*(W-.03f),.36f,k*Shuttle.Axle));
                 Shape(wheel,"Bus",Vector3.zero,new(.72f,.09f,.72f),rubber,PrimitiveType.Cylinder);
-                Shape(wheel,"Bus",Vector3.zero,new(.46f,.1f,.46f),rim,PrimitiveType.Cylinder);
+                Shape(wheel,"Bus",Vector3.zero,new(.5f,.1f,.5f),rim,PrimitiveType.Cylinder);
                 Shape(wheel,"Bus",Vector3.zero,new(.36f,.208f,.07f),dark);
                 Shape(wheel,"Bus",Vector3.zero,new(.07f,.208f,.36f),dark);
                 busWheels[(side<0?0:2)+(k<0?0:1)]=wheel;
@@ -114,7 +115,8 @@ public sealed partial class WatchView
             Part(grip,side*.62f,2.3f,0,.035f,.035f,3.7f);
             foreach(float z in new[]{-1.5f,-.5f,.5f,1.5f}) Part(grip,side*.62f,2.41f,z,.025f,.22f,.025f);
         }
-        Part(strip,0,2.505f,0,.16f,.03f,3.6f);
+        Part(cream,0,2.513f,0,2*W-.2f,.014f,2*L-.2f);
+        Part(strip,0,2.498f,0,.16f,.03f,3.6f);
         Part(steel,0,.305f,0,1.7f,.014f,3.7f);
         Part(grip,W-.2f,.312f,0,.06f,.014f,1.4f);
         for(int end=0;end<2;end++)
@@ -146,11 +148,13 @@ public sealed partial class WatchView
             Shape(leaf,"Bus",new(0,2.36f,0),new(.045f,.12f,.7f),paint);
             foreach(int k in new[]{-1,1}) Shape(leaf,"Bus",new(0,1.6f,k*.32f),new(.045f,1.4f,.06f),dark);
         }
-        var lamp=Group(hull,"Bus light",new(0,2.2f,0)).gameObject.AddComponent<Light>();
+        // Above the roof and without shadows: under the ceiling it would hang right beside a
+        // rider's hands and bleach them.
+        var lamp=Group(hull,"Bus light",new(0,3.5f,0)).gameObject.AddComponent<Light>();
         lamp.color=new Color(1,.86f,.63f);
-        lamp.range=4.2f;
+        lamp.range=4.6f;
         // For hands and walkers. The bus itself is lit by its own finish.
-        lamp.intensity=.9f;
+        lamp.intensity=1.1f;
         lamp.shadows=LightShadows.None;
 
         // The stops have their own finish, which stays in place.

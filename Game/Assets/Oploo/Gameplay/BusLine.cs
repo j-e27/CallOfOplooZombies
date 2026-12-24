@@ -191,7 +191,7 @@ public sealed partial class NightWatch
             var over=Vector3.up*(w.hound?1.15f:1.25f);
             if(Physics.Linecast(w.position+over,bus.Now.World(new Vector3(spot.x,.08f,spot.z))+over,1,QueryTriggerInteraction.Ignore)) continue;
             bool doorway=bus.DoorsOpen && side>0 && x>=z && Mathf.Abs(l.z)<Shuttle.DoorHalf && Mathf.Abs(spot.z)<Shuttle.DoorHalf;
-            Leap(w,l,spot,doorway?.25f:.95f,false);
+            Leap(w,l,spot,doorway?.25f:ThroughWindow(w),false);
             leapWait=LeapGap;
             return true;
         }
@@ -243,6 +243,8 @@ public sealed partial class NightWatch
             if(!m.survivor.Out && (m.position-p).sqrMagnitude<range*range) return false;
         return true;
     }
+    // Over the sill with the legs pulled up, and the head below the roof. A hound is lower.
+    static float ThroughWindow(Walker w)=>w.hound?.95f:.5f;
     void Leap(Walker w,Vector3 from,Vector3 to,float height,bool leaving)
     {
         w.aboard=true;
@@ -265,7 +267,7 @@ public sealed partial class NightWatch
             var spot=new Vector3((i<2?1:-1)*(Shuttle.HalfWidth+.75f),.08f,i%2==0?w.seat.z:-w.seat.z);
             var ground=bus.Now.World(spot);
             if(!HousePaths.InBounds(ground) || !HousePaths.WalkerClear(ground) || CrowdStepBlocked(w,ground)) continue;
-            Leap(w,w.seat,spot,bus.DoorsOpen && i<2 && Mathf.Abs(spot.z)<Shuttle.DoorHalf?.2f:.95f,true);
+            Leap(w,w.seat,spot,bus.DoorsOpen && i<2 && Mathf.Abs(spot.z)<Shuttle.DoorHalf?.2f:ThroughWindow(w),true);
             leapWait=.3f;
             return;
         }

@@ -57,7 +57,7 @@ Shader "Oploo/Defence" {
                 light+=half3(.96,.54,.21)*saturate(dot(n,normalize(bar))+.35)*saturate(1-dot(bar,bar)/19);
                 // The lamp on the cabin ceiling. Outer panels face away from it.
                 float3 cabin=float3(0,2.2,0)-at;
-                light+=_Cabin*half3(1,.86,.63)*saturate(dot(face,normalize(cabin)))*saturate(1-dot(cabin,cabin)/9);
+                light+=_Cabin*half3(1.9,1.63,1.2)*saturate(dot(face,normalize(cabin)))*saturate(1-dot(cabin,cabin)/9);
                 half3 rgb=(baseCol*light+_Tint.rgb*_Glow)*lerp(age,half3(1,1,1),saturate(_Glow-0.7));
                 return half4(BlendDistanceFog(rgb,i.clip),1);
             }
