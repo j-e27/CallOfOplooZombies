@@ -109,6 +109,7 @@ internal sealed class Grade
         timer-=dt;
         if(timer>0) return;
         timer=.25f;
+        bloom.active=GraphicsLevel.Current.Bloom;
         if(lamps==null)
         {
             var all=Object.FindObjectsByType<Light>(FindObjectsInactive.Include);
@@ -143,6 +144,8 @@ internal sealed class Grade
             while(at>0 && sq<bestSq[at-1]){bestSq[at]=bestSq[at-1];best[at]=best[at-1];at--;}
             bestSq[at]=sq;best[at]=l;
         }
+        // Lower quality levels let fewer lamps throw shadows, or none.
+        for(int i=GraphicsLevel.Current.Lamps;i<PoolSize;i++) best[i]=null;
         for(int i=0;i<PoolSize;i++)
         {
             if(active[i]!=null && System.Array.IndexOf(best,active[i])<0) SetShadow(active[i],false);

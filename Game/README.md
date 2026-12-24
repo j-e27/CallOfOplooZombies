@@ -109,6 +109,8 @@ Select-String 'OPLOO' benchmark.log
 
 Each of three 90-second runs follows a five-second warmup. The test verifies render counts, scale, changed pixels and route accuracy. The 1% low is the reciprocal of the mean duration of the slowest 1% of frames. Add `-oplooQuick` for one ten-second accelerated route check. Use the full test when comparing performance.
 
+Add `-oplooQuality 1` to `-oplooQuality 5` to any test to run it at that graphics level, from Very low to Ultra. Without it, tests use Ultra. [GraphicsLevel.cs](Assets/Oploo/World/GraphicsLevel.cs) sets what each level draws.
+
 ### Presented horde profile
 
 Set `$env:OPLOO_TIMING='1'` for the Windows build above, then remove that environment variable. The build method temporarily enables Unity frame timing statistics and restores the original editor setting. Run this test in a visible window, with other players closed.

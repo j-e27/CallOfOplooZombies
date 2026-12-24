@@ -19,8 +19,12 @@ half3 Sky(float3 ray) {
     half3 rim=unity_FogColor.rgb*lerp(half3(.30,.33,.27),half3(.20,.21,.20),dusk);
     return lerp(rim,sky,smoothstep(.05,.24,height));
 }
+// Quality level: 0 draws everything, 1 leaves out the objects mirrored in water, 2 also the mist.
+float _OplooPlain;
 // Short march through the depth buffer, so walls, trees and lamps stand in the water.
 half4 Mirror(float3 world,float3 ray,float2 pixel) {
+    UNITY_BRANCH
+    if(_OplooPlain>.5) return 0;
     float reach=.45*(.7+.6*InterleavedGradientNoise(pixel,0));
     float gone=reach;
     UNITY_LOOP

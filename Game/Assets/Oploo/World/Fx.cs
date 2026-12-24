@@ -55,6 +55,9 @@ public sealed class Fx
     readonly Material sparkMat,puffMat,dropMat,fireMat;
 
     readonly ParticleSystem sparks,puffs,drops,fire;
+    // The most of each kind in the air at once. Lower quality levels allow a share of it.
+    const int Sparks=112,Puffs=144,Drops=96,Fire=48;
+    float particles=1;
     readonly FlashQuad[] flashes=new FlashQuad[6];
     readonly TracerQuad[] tracers=new TracerQuad[8];
     readonly Decal[] decalChip=new Decal[24];
@@ -135,10 +138,10 @@ public sealed class Fx
         for(int i=0;i<lights.Length;i++) lights[i]=MakeLamp("Fx light "+i);
         boltLamp=MakeLamp("Fx bolt light");
 
-        sparks=MakeSystem("Fx sparks",sparkMat,112,.9f,ParticleSystemRenderMode.Stretch,1f,.35f,.55f);
-        puffs=MakeSystem("Fx puffs",puffMat,144,-.02f,ParticleSystemRenderMode.Billboard,.8f,2.0f,.25f);
-        drops=MakeSystem("Fx drops",dropMat,96,1.6f,ParticleSystemRenderMode.Billboard,1f,.5f,.7f);
-        fire=MakeSystem("Fx fire",fireMat,48,-.12f,ParticleSystemRenderMode.Billboard,.75f,1.65f,.3f);
+        sparks=MakeSystem("Fx sparks",sparkMat,Sparks,.9f,ParticleSystemRenderMode.Stretch,1f,.35f,.55f);
+        puffs=MakeSystem("Fx puffs",puffMat,Puffs,-.02f,ParticleSystemRenderMode.Billboard,.8f,2.0f,.25f);
+        drops=MakeSystem("Fx drops",dropMat,Drops,1.6f,ParticleSystemRenderMode.Billboard,1f,.5f,.7f);
+        fire=MakeSystem("Fx fire",fireMat,Fire,-.12f,ParticleSystemRenderMode.Billboard,.75f,1.65f,.3f);
     }
 
     // ------------------------------------------------------------------ materials / meshes
@@ -260,6 +263,12 @@ public sealed class Fx
 
     // ------------------------------------------------------------------ frame update
 
+    void Limit(ParticleSystem system,int most)
+    {
+        var main=system.main;
+        main.maxParticles=Mathf.CeilToInt(most*particles);
+    }
+
     public void Tick(float dt,Vector3 focus)
     {
         if(dt<0f) dt=0f;
@@ -277,6 +286,11 @@ public sealed class Fx
             if(!puffs.isPlaying) puffs.Play();
             if(!drops.isPlaying) drops.Play();
             if(!fire.isPlaying) fire.Play();
+        }
+        if(particles!=GraphicsLevel.Current.Particles)
+        {
+            particles=GraphicsLevel.Current.Particles;
+            Limit(sparks,Sparks);Limit(puffs,Puffs);Limit(drops,Drops);Limit(fire,Fire);
         }
         live=sparks.particleCount+puffs.particleCount+drops.particleCount+fire.particleCount;
 
