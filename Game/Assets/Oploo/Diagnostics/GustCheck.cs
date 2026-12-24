@@ -3,9 +3,10 @@ using System.Collections;
 using System.Collections.Generic;
 
 // De Wiekslag over a real connection: the guest fires one gust, and both screens show the bodies fly.
+// Meanwhile the host's weapon box rolls, and the guest sees it land on the same weapon.
 public partial class VillageWalk
 {
-    const int GustCrowd=6;
+    const int GustCrowd=6,BoxPrize=17;
 
     // Follows every body from where it fell to where it lies.
     sealed class FlightLog
@@ -78,6 +79,7 @@ public partial class VillageWalk
         guest.respawns++;
         var gun=System.Array.Find(NightWatch.Catalogue,g=>g.Class==NightWatch.WeaponClass.Wind);
         guest.survivor.SimulateLoadout(gun,false,false,false);
+        watch.TestRoll(NightWatch.Catalogue[BoxPrize]);
         var crowd=new List<NightWatch.Walker>();
         var log=new FlightLog();
         int cleared=guest.survivor.Cleared,own=watch.Cleared,points=0;
@@ -122,9 +124,14 @@ public partial class VillageWalk
     {
         var log=new FlightLog();
         float limit=Time.realtimeSinceStartup+22,seenAt=0,shotAt=0;
-        bool held=false,photo=false;
+        bool held=false,photo=false,landed=false;
+        var rolled=new HashSet<int>();
         while(party.playing && Time.realtimeSinceStartup<limit)
         {
+            // Both the numbers from the host and what stands in the box on this screen.
+            int shown=watchView.BoxWeapon(watch);
+            if(shown>0 && watch.OfferTime>NightWatch.BoxWait) rolled.Add(shown);
+            if(watch.OfferTime>0 && watch.OfferTime<NightWatch.BoxWait-.2f) landed=shown==BoxPrize;
             float now=Time.realtimeSinceStartup;
             int keys=0;
             if(shotAt==0 && watch.Enemies.Count==GustCrowd)
@@ -150,10 +157,12 @@ public partial class VillageWalk
                 Capture("GustGuest.png",1280,720);
                 menuPreview=false;
             }
-            if(shotAt>0 && now-shotAt>3) break;
+            if(shotAt>0 && now-shotAt>3 && (landed || now-shotAt>8)) break;
             yield return null;
         }
+        bool box=rolled.Count>8 && landed;
+        Debug.Log($"Box roll on the guest weapons={rolled.Count} landed={landed} passed={box}");
         Debug.Log($"Gust guest gun={held} enemies={watch.Enemies.Count} kills={watch.Cleared} {log}");
-        done(held && watch.Enemies.Count==0 && watch.Cleared==GustCrowd && log.Bodies==GustCrowd && log.Flown==GustCrowd);
+        done(box && held && watch.Enemies.Count==0 && watch.Cleared==GustCrowd && log.Bodies==GustCrowd && log.Flown==GustCrowd);
     }
 }

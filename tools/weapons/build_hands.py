@@ -212,6 +212,31 @@ def reach(glove, r, t, finger, cost, start=(.4, .5, .3, 0.), low=(-.3, 0, 0, -.3
     return tuple(np.clip(out.x, low, high))
 
 
+def flank(key):
+    """The left side of a built weapon: a function from a point to the x of the metal beside it."""
+    data = open(os.path.join(bw.OUT, key + ".bytes"), "rb").read()
+    at, sides = 8, []
+    for _ in range(struct.unpack_from("<i", data, 4)[0]):
+        name = data[at + 1:at + 1 + data[at]].decode()
+        at += 1 + data[at]
+        points, corners = struct.unpack_from("<2i", data, at)
+        rows = np.frombuffer(data, "<f4", points * 8, at + 8).reshape(-1, 8)
+        index = np.frombuffer(data, "<u2", corners, at + 8 + points * 32).reshape(-1, 3)
+        at += 8 + points * 32 + corners * 2
+        if name in ("body", "slide"):
+            sides.append(rows[index, :3].astype(float))
+    a, b, c = np.moveaxis(np.concatenate(sides), 1, 0)
+    area = (b[:, 1] - a[:, 1]) * (c[:, 2] - a[:, 2]) - (b[:, 2] - a[:, 2]) * (c[:, 1] - a[:, 1])
+    a, b, c, area = (v[np.abs(area) > 1e-12] for v in (a, b, c, area))
+
+    def side(p):
+        u = ((p[1] - a[:, 1]) * (c[:, 2] - a[:, 2]) - (p[2] - a[:, 2]) * (c[:, 1] - a[:, 1])) / area
+        v = ((b[:, 1] - a[:, 1]) * (p[2] - a[:, 2]) - (b[:, 2] - a[:, 2]) * (p[1] - a[:, 1])) / area
+        over = (u >= 0) & (v >= 0) & (u + v <= 1)
+        return (a[:, 0] + u * (b[:, 0] - a[:, 0]) + v * (c[:, 0] - a[:, 0]))[over].min(initial=0)
+    return side
+
+
 def columns(x, y, z):
     return np.stack([np.array(x, float), np.array(y, float), np.array(z, float)], 1)
 
@@ -257,6 +282,17 @@ def solve(gun, left, right):
         fingers["thumb"] = reach(right, rr, rt, "thumb", lie, (.4, .3, .2, .3), (-.5, -.3, -.2, -.8), (1.1, 1., 1.1, .9))
     else:
         fingers["thumb"] = reach(right, rr, rt, "thumb", wrap(bar, unit(ahead + [-.4, .1, 0])), (.1, .3, .2, 0), (-.5, -.3, -.2, -.5), (.9, 1., 1.1, .5))
+        # The receiver reaches back over the hand. A thumb that cannot get past it stays behind it,
+        # or its tip would stick out of the metal on the left.
+        side = flank(gun.key)
+        tip = rr @ right.joints(fingers)["thumb"][3] + rt
+        if slant == lean and side(tip) < tip[0] + RADIUS["thumb"] * .8:
+            def tuck(j):
+                bones = np.concatenate([along((j[m], j[m + 1]), 4)[1:] for m in (1, 2)])
+                out = [max(0, min(side(q), -.013) + RADIUS["thumb"] + .002 - q[0]) for q in bones]
+                high = np.maximum(0, bones[:, 1] - .003)        # nor out of the top
+                return (np.square(out).sum() + np.square(high).sum()) * 4e5 + ((j[3] - tip)[1:] ** 2).sum() * 2e3
+            fingers["thumb"] = reach(right, rr, rt, "thumb", tuck, (0, .6, .6, 0), (-.7, -.5, -.2, -.9), (1.2, 1.2, 1.1, .9))
     poses = [(rr, rt, fingers)]
 
     # Left hand: supporting.
