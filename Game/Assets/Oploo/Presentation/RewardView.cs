@@ -14,7 +14,6 @@ public sealed partial class WatchView
     static readonly float[] DropRange={4.6f,4.6f,4.8f,4.6f,4.6f};
     static readonly float[] DropPower={2.4f,2.2f,2.5f,2.2f,2.2f};
     readonly GameObject[] sold=new GameObject[NightWatch.Brands.Length];
-    GameObject punchArch,punchLive;
     Material archGlow,liveGlow;
     Color archBase,liveBase;
     Transform pillar;
@@ -95,9 +94,24 @@ public sealed partial class WatchView
         }
         return m;
     }
-    // Props are authored front +Z like the guns, but the machines face local -z (labels at
-    // negative z), so props keep the half turn.
+    // Props are authored front +Z like the guns; the pickups keep the half turn.
     static readonly Quaternion PropMount=Quaternion.Euler(0,180,0);
+    // A drink machine in the colour of its brand. Returns the lamp that burns while the drink is for sale.
+    static GameObject DrinkMachine(Transform machine,string brand,Color colour,Color ink,string price,Material lamp)
+    {
+        var model=GunMesh.Get("cola");
+        colour=new Color(Mathf.Min(1,colour.r),Mathf.Min(1,colour.g),Mathf.Min(1,colour.b));
+        model.Machine(machine,"body");
+        model.Machine(machine,"paint",model.Dyed(colour));
+        model.Machine(machine,"bottles",model.Dyed(Color.Lerp(colour,Color.white,.25f),.18f));
+        model.Machine(machine,"glowback",model.Dyed(new Color(1f,.86f,.62f),.55f));
+        model.Machine(machine,"glowsign",model.Dyed(new Color(1f,.95f,.82f),.75f));
+        model.Machine(machine,"frontGlass");
+        Sign(machine,new(0,.565f,-.056f),brand,Mathf.Min(.022f,.2f/brand.Length),ink);
+        Sign(machine,new(.33f,.02f,.008f),price,.0115f,Color.white);
+        return model.Machine(machine,"ready",lamp).gameObject;
+    }
+
     void BuildRewards(Material iron,Material white,Material brass,Material[] tints)
     {
         for(int i=0;i<NightWatch.Brands.Length;i++)
@@ -108,29 +122,16 @@ public sealed partial class WatchView
             var col=machine.gameObject.AddComponent<BoxCollider>();
             col.center=new(0,-.17f,.39f);
             col.size=new(1.09f,2.1f,.68f);
-            Shape(machine,"Enamel",col.center,col.size,tints[i]);
-            Shape(machine,"Plinth",new(0,-1.13f,.39f),new(1.16f,.19f,.8f),iron);
-            Shape(machine,"Marquee",new(0,.57f,0),new(1.16f,.44f,.13f),white);
-            Shape(machine,"Stripe",new(0,.25f,.022f),new(1.1f,.046f,.075f),white);
-            Sign(machine,new(0,.58f,-.074f),NightWatch.Brands[i],.016f,Color.black);
-            Shape(machine,"Dispense",new(0,-.8f,0),new(.74f,.25f,.12f),iron);
-            for(int j=0;j<4;j++)
-                Shape(machine,"Bottle",new(-.32f+j*.14f,-.21f,-.025f),new(.068f,.32f,.068f),white,PrimitiveType.Cylinder);
-            Shape(machine,"Panel",new(.32f,-.18f,-.021f),new(.29f,.72f,.13f),iron);
-            sold[i]=Shape(machine,"Ready",new(.32f,-.25f,-.102f),new(.14f,.11f,.04f),white).gameObject;
-            Sign(machine,new(.32f,.02f,-.1f),NightWatch.Prices[i].ToString(),.012f,Color.white);
+            sold[i]=DrinkMachine(machine,NightWatch.Brands[i],tints[i].color,Color.black,NightWatch.Prices[i].ToString(),white);
         }
-        // Juggernog: a real vending machine on the House front wall facing Grotestraat.
+        // Juggernog stands on the front wall of the House, facing Grotestraat.
         var jug=Group(root,"Juggernog",NightWatch.Sites[(int)NightWatch.Site.Cabinet]);
         jug.rotation=Quaternion.LookRotation(NightWatch.MachineBack(NightWatch.Site.Cabinet));
         var jugCol=jug.gameObject.AddComponent<BoxCollider>();
         jugCol.center=new(0,-.17f,.34f);
         jugCol.size=new(1.09f,2.1f,.66f);
-        var jugRed=Tint(white,new Color(.72f,.11f,.10f,1));
-        var jugCream=Tint(white,new Color(.87f,.82f,.68f,1));
-        var jugGlow=Tint(white,new Color(.55f,.92f,1f,1));
-        MountProp(jug,"Props/juggernog",new[]{jugRed,jugCream,brass,jugGlow},1.69f,-.865f,.62f);
-        Sign(jug,new(0,.70f,-.012f),"JUGGERNOG",.018f,new Color(1,.93f,.82f));
+        DrinkMachine(Group(jug,"Machine",new(0,0,-.05f)),"JUGGERNOG",new Color(.72f,.11f,.10f),new Color(.45f,.03f,.02f),
+            NightWatch.CabinetCost.ToString(),white);
         // Drops must read from across a dark yard: brighter base colours plus a modest
         // emission lift (kept under the 1.18 night bloom threshold) and a matching lamp.
         var dropPalettes=new[]{
@@ -143,15 +144,16 @@ public sealed partial class WatchView
         // Pack-a-Punch: a gantry in the mill harnesses the restored power.
         var gantry=Group(root,"Pack-a-Punch",NightWatch.Sites[(int)NightWatch.Site.Pack]);
         gantry.rotation=NightWatch.MillRotation;
-        foreach(float side in new[]{-1f,1f})
-        {
-            Shape(gantry,"Post",new(side*1.12f,-.03f,.12f),new(.33f,2.64f,.44f),iron);
-            Shape(gantry,"Cap",new(side*1.12f,1.37f,.12f),new(.42f,.2f,.52f),brass);
-            Shape(gantry,"Foot",new(side*1.12f,-1.27f,.12f),new(.55f,.16f,.82f),iron);
-        }
-        Shape(gantry,"Lintel",new(0,1.12f,.12f),new(2.68f,.34f,.54f),iron);
-        Shape(gantry,"Rail",new(0,.9f,.12f),new(2.24f,.11f,.48f),brass);
-        BuildPunchCounter(gantry,iron);
+        archBase=new Color(.13f,.72f,.73f);
+        liveBase=new Color(.96f,.63f,.2f);
+        archGlow=Finish(archBase,"Graphite");
+        liveGlow=Finish(liveBase,"Graphite");
+        var press=GunMesh.Get("punch");
+        press.Machine(gantry,"body");
+        press.Machine(gantry,"glowbulbs",archGlow);
+        press.Machine(gantry,"glowcoil",archGlow);
+        press.Machine(gantry,"glowchamber",liveGlow);
+        Sign(gantry,new(0,.505f,-.378f),"PACK-A-PUNCH",.027f,new Color(1,.92f,.72f));
         pillar=Shape(root,"Weapon box • sky beam",Vector3.zero,Vector3.one,
             new Material(Resources.Load<Shader>("OplooBeacon")),PrimitiveType.Cylinder);
         var filter=pillar.GetComponent<MeshFilter>();
@@ -198,54 +200,6 @@ public sealed partial class WatchView
         }
     }
 
-    void BuildPunchCounter(Transform frame,Material iron)
-    {
-        var enamel=Finish(new Color(.047f,.34f,.35f),"Graphite",.38f);
-        var edging=Finish(new Color(.78f,.55f,.29f),"Timber",.32f);
-        var ivory=Finish(new Color(.93f,.86f,.68f),"Graphite",.62f);
-        var recess=Finish(new Color(.031f,.048f,.06f),"Graphite");
-        archBase=new Color(.13f,.72f,.73f);
-        liveBase=new Color(.96f,.63f,.2f);
-        archGlow=Finish(archBase,"Graphite");
-        liveGlow=Finish(liveBase,"Graphite");
-        Transform Part(string name,float x,float y,float z,float w,float h,float depth,Material m)
-            =>Shape(frame,name,new(x,y,z),new(w,h,depth),m);
-        Part("Cabinet",0,-.17f,.17f,1.9f,2.1f,.42f,enamel);
-        Part("Kick plate",0,-1.26f,.08f,2.12f,.18f,.9f,iron);
-        Part("Marquee trim",0,.49f,-.21f,1.86f,.65f,.34f,edging);
-        Part("Marquee",0,.49f,-.38f,1.8f,.59f,.04f,enamel);
-        Sign(frame,new(0,.39f,-.405f),"PACK-A-PUNCH",.016f,new Color(1,.92f,.72f));
-        punchArch=Part("Power strip",0,.22f,-.4f,1.63f,.023f,.02f,archGlow).gameObject;
-        Part("Weapon bay",0,-.07f,-.049f,1.49f,.5f,.016f,recess);
-        Part("Counter",0,-.37f,-.29f,1.85f,.12f,.63f,edging);
-        Part("Lower cabinet",0,-.83f,-.2f,1.82f,.81f,.36f,enamel);
-        punchLive=Part("Chamber lamp",0,.125f,-.17f,1.23f,.036f,.065f,liveGlow).gameObject;
-        for(int i=0;i<6;i++)
-        {
-            var roller=Shape(frame,"Feed roller",new(0,-.3f,-.1f-i*.082f),new(.069f,.62f,.069f),
-                i%2==0?iron:edging,PrimitiveType.Cylinder);
-            roller.localRotation=Quaternion.Euler(0,0,90);
-            Part("Vent",0,-.62f-i*.078f,-.39f,1.18f,.031f,.034f,recess);
-        }
-        foreach(int side in new[]{-1,1})
-        {
-            Part("Upright",side*.82f,-.07f,-.22f,.2f,.47f,.37f,enamel);
-            Part("Guide",side*.68f,-.27f,-.33f,.068f,.085f,.52f,edging);
-            Part("Edge",side*.86f,-.8f,-.39f,.033f,.75f,.035f,edging);
-            float x=side*.82f;
-            void Dial(float z,float radius,Material mat)
-            {
-                var disc=Shape(frame,"Pressure gauge",new(x,-.027f,z),new(radius,.012f,radius),mat,PrimitiveType.Cylinder);
-                disc.localRotation=Quaternion.Euler(90,0,0);
-            }
-            Dial(-.412f,.18f,edging);
-            Dial(-.428f,.148f,ivory);
-            Part("Needle",x+side*.012f,-.009f,-.444f,.009f,.067f,.006f,recess).localRotation=Quaternion.Euler(0,0,-side*36);
-            for(int i=0;i<4;i++)
-                Part("Bay coil",side*.64f,-.19f+i*.078f,-.1f,.045f,.043f,.045f,archGlow);
-        }
-    }
-
     void DrawRewards(NightWatch state)
     {
         for(int i=0;i<sold.Length;i++) sold[i].SetActive(!state.Has(i));
@@ -257,9 +211,7 @@ public sealed partial class WatchView
             m.SetColor("_Tint",tint);
             m.SetFloat("_Glow",Mathf.Lerp(.06f,1.7f,level));
         }
-        punchArch.SetActive(true);
         Drive(archGlow,archBase,glow*arc);
-        punchLive.SetActive(state.Packed || glow>.03f);
         Drive(liveGlow,state.Packed?liveBase:archBase,glow*arc);
         // The chest hangs .24 below its site and its lid tops out near -.11, so the
         // beam has to start at the lid instead of floating a metre above the box.

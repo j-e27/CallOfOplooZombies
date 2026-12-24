@@ -85,6 +85,31 @@ internal sealed class GunMesh
         return part;
     }
 
+    // Machines are stored at a quarter of their size, with fronts at -Z.
+    internal Transform Machine(Transform parent,string name,Material paint=null)
+    {
+        var part=Part(parent,name);
+        part.localScale=Vector3.one*4;
+        var skin=part.GetComponent<MeshRenderer>();
+        if(paint) skin.sharedMaterial=paint;
+        if(name!="frontGlass") skin.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.On;
+        return part;
+    }
+
+    // The surface of this model in another colour, for parts that are white underneath.
+    internal Material Dyed(Color colour,float glow=0)
+    {
+        var dyed=new Material(material);
+        dyed.SetColor("_BaseColor",colour);
+        if(glow>0)
+        {
+            dyed.EnableKeyword("_EMISSION");
+            dyed.SetColor("_EmissionColor",colour*glow);
+            dyed.globalIlluminationFlags=MaterialGlobalIlluminationFlags.None;
+        }
+        return dyed;
+    }
+
     // Every part as a child of a new object. A loose shell stays hidden until a reload shows it.
     internal Transform Build(Transform parent,string label)
     {

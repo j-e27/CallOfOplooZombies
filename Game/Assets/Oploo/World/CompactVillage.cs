@@ -73,17 +73,29 @@ internal sealed class CompactVillage
             count=WatchView.StripHouse(f.name,vertices,triangles,count);
             count=Watermill.Prune(f.name,vertices,triangles,count);
             bool replaced=ChurchExterior.Strip(f.name,vertices,triangles,count);
-            if(fitted || replaced || count!=triangles.Length)
+            // The box cars go too: VillageLook puts models in their place. The indices keep their
+            // places here, because the facades below are read six at a time.
+            var stays=new List<int>(count);
+            for(int i=0;i<count;i+=3)
+            {
+                Vector3 a=vertices[triangles[i]],b=vertices[triangles[i+1]],c=vertices[triangles[i+2]];
+                if(!WatchView.BoxCar(f.name,(a+b+c)/3)) stays.Add(i);
+            }
+            // VillageLook still reads the Sill batch and those that only lost cars or parts of a rebuilt landmark.
+            // The windows read Plinth and Door, which lost parts of the church.
+            bool closed=fitted || pruned!=triangles.Length;
+            if(fitted || replaced || stays.Count*3!=triangles.Length)
             {
                 original=f.mesh;
                 if(fitted) original.vertices=vertices;
-                original.SetTriangles(triangles,0,count,0,false);
-                // VillageLook still reads the Sill batch, the car batches and the others that only lost parts of a rebuilt landmark. The windows read Plinth and Door, which lost parts of the church.
-                if(f.name!="Sill" && !replaced && (fitted || pruned!=triangles.Length)) original.UploadMeshData(true);
+                var full=new int[stays.Count*3];
+                for(int i=0;i<full.Length;i++) full[i]=triangles[stays[i/3]+i%3];
+                original.SetTriangles(full,0,false);
+                if(closed && !replaced && f.name!="Sill") original.UploadMeshData(true);
             }
             var kept=new List<int>(count);
             bool facade=f.name is "Glass" or "Frame" or "Door" or "Plinth" or "Sill";
-            for(int i=0;i<count;i+=3)
+            foreach(int i in stays)
             {
                 float a=vertices[triangles[i]].z,b=vertices[triangles[i+1]].z,c=vertices[triangles[i+2]].z;
                 if(Mathf.Min(a,b,c)>-3 && Mathf.Max(a,b,c)<107) continue;
@@ -100,7 +112,7 @@ internal sealed class CompactVillage
             copy.vertices=vertices;
             copy.SetTriangles(kept,0);
             copy.RecalculateBounds();
-            if(fitted || pruned!=triangles.Length) copy.UploadMeshData(true);
+            if(closed) copy.UploadMeshData(true);
             batches.Add((f,original,copy));
         }
     }

@@ -1,4 +1,4 @@
-"""Builds the weapons: geometry from guns_a.py, guns_b.py, guns_c.py, guns_ray.py and guns_staff.py, one baked texture set each.
+"""Builds the weapons: geometry from guns_a.py, guns_b.py, guns_c.py, guns_ray.py, guns_staff.py and machines.py, one baked texture set each.
 
     python tools/weapons/build_weapons.py [key ...]        needs: pip install bpy scipy pillow
 
@@ -28,7 +28,7 @@ from unity_meta import write_meta  # noqa: E402
 
 OUT = os.path.join(ROOT, "Game/Assets/Oploo/Resources/Arms")
 KEYS = ["op12", "spark", "cinder", "vespers", "eclipse", "k12", "wolf", "duin", "brak", "peel", "donder", "reiger", "msmc", "straal", "wiek",
-        "vijf", "trom", "galm", "valk", "eik", "storm", "hamer", "kanon", "kit", "crate", "pack"]
+        "vijf", "trom", "galm", "valk", "eik", "storm", "hamer", "kanon", "kit", "crate", "pack", "cola", "punch", "power"]
 GUNS = 23            # the first keys are weapons that hands can hold
 SIZE = 2048
 
@@ -55,6 +55,9 @@ LOOK = {
     "oldwood": ((112, 91, 68), .0, .24, (150, 134, 112), .75, .8),
     "enamel": ((30, 78, 60), .0, .66, (118, 112, 104), .75, .15),
     "copper": ((186, 104, 70), 1., .60, (222, 150, 112), .45, .2),
+    "lacquer": ((226, 224, 218), .0, .72, (150, 140, 128), .7, .12),
+    "syrup": ((216, 214, 206), .0, .88, (216, 214, 206), .0, .05),
+    "hammer": ((92, 101, 98), .0, .50, (138, 132, 124), .85, .6),
     "glass": ((20, 30, 40), .0, .95, (20, 30, 40), 0, 0),
 }
 
@@ -247,8 +250,9 @@ def build(key):
     import guns_ray
     import guns_staff
     import kit
+    import machines
     import props
-    gun = next(getattr(m, key) for m in (guns_a, guns_b, guns_c, guns_ray, guns_staff, kit, props) if hasattr(m, key))()
+    gun = next(getattr(m, key) for m in (guns_a, guns_b, guns_c, guns_ray, guns_staff, kit, props, machines) if hasattr(m, key))()
     for ob in gun.solids:
         soften(ob)
         ob.data.materials.clear()
@@ -315,7 +319,7 @@ def textures(key, gun, names, pos, nor, uv, tris, finish, piece, ao):
     colour = table[kind]
     height = np.zeros(len(p), np.float32)
     named = {f: kind == i for i, f in enumerate(FINISH)}
-    seed = (KEYS[:13] + ["glove", "kit", "crate", "pack"] + KEYS[13:GUNS]).index(key) * 17
+    seed = (KEYS[:13] + ["glove", "kit", "crate", "pack"] + KEYS[13:GUNS] + ["cola", "punch", "power"]).index(key) * 17
 
     fine, mid, broad = noise(p, .55, seed), fbm(p, 4, seed + 5), fbm(p, 38, seed + 9)
     height += (fine - .5) * grain * .035

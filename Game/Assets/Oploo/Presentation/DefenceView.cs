@@ -95,9 +95,6 @@ public sealed partial class WatchView
         var glass=Finish(new Color(.13f,.26f,.37f),"Graphite",.36f);
         BuildFoodTruck(red,silver,steel,glass,lamp);
         // Shallow crossing, live western half and impassable drainage cut.
-        water.shader=Resources.Load<Shader>("OplooFlood");
-        water.SetTexture("_Clouds",LookClouds());
-
         FloodSurface(district,"Shallows",VillageBoundary.Shallows,.15f,water);
         floodGate=Group(district,"Drainage cut",Vector3.zero).gameObject;
         var cut=VillageBoundary.Deep;

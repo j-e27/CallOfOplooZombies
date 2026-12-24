@@ -223,6 +223,8 @@ public sealed partial class WatchView
                     Rail(w*((float)j/panes-.5f),-h*.1325f+.0285f,.048f,h*.735f-.121f,.081f,.134f);
                 Rail(0,-h/2-.012f,w+.07f,.065f,.12f,.214f);
             }
+            // From afar the baked bars do, but their stone sills are far darker than these painted ones.
+            else if(panes>0) Rail(0,-h/2-.012f,w+.18f,.09f,0,.214f);
 
             float glassWidth=distant && panes>0?w-StreetWindows.WidthTrim:w;
             float glassHeight=distant && panes>0?h-StreetWindows.HeightTrim:h;
@@ -239,7 +241,9 @@ public sealed partial class WatchView
         {
             var node=Group(root,mesh.name,Vector3.zero);
             node.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;
-            node.gameObject.AddComponent<MeshRenderer>().sharedMaterial=material;
+            var painter=node.gameObject.AddComponent<MeshRenderer>();
+            painter.sharedMaterial=material;
+            if(distant) painter.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
             mesh.UploadMeshData(true);
         }
         if(rails.Count>0)

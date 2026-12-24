@@ -3,9 +3,9 @@ using UnityEngine;
 using UnityEngine.Rendering;
 
 // Runtime dressing for the abandoned convoy, the millrace and the sandbag cover.
-// Nothing here edits scene assets: the car shells and sandbag piles are extra renderers
-// built from copies of the baked "Village street detail" triangles and drawn with the new
-// shaders in Resources/ (OplooWreck, OplooStream, OplooBurlap). Shared .mat files stay as they are.
+// Nothing here edits scene assets. The cars are models from tools/vehicles and take the place of
+// the baked boxes, which CompactVillage leaves out. They and the sandbag piles use the shaders in
+// Resources/ (OplooWreck, OplooFlood, OplooBurlap). Shared .mat files stay as they are.
 public sealed partial class WatchView
 {
     static readonly (Vector3 p,float yaw,string paint)[] Wrecks =
@@ -21,8 +21,9 @@ public sealed partial class WatchView
         (new Vector3(-31,.04f,-69),-48,"MillRed"),
         (new Vector3(32,.04f,-29.65f),76,"SlateTrim")
     };
-    const int PaintSlot=0,GlassSlot=1,TrimSlot=2,RubberSlot=3,ChromeSlot=4,LampSlot=5,TailSlot=6,Slots=7;
-    static readonly string[] WreckBatches={"Graphite","Ink","SlateTrim","MillRed","MillGreen","Sill","Ivory","Gold"};
+    const int PaintSlot=0,GlassSlot=1,TrimSlot=2,RubberSlot=3,ChromeSlot=4,LampSlot=5,TailSlot=6,PlateSlot=7,Slots=8;
+    static readonly string[] WreckBatches={"Graphite","Ink","SlateTrim","MillRed","MillGreen","Sill","Ivory","Gold","Amber"};
+    static bool Van(int car)=>car is 0 or 2 or 7;
     // Sandbag cover in car-local metres: side (x), along (z), turn added to the car heading,
     // and brick courses counted from the ground up.
     static readonly (int car,float side,float along,float turn,int[] courses)[] WreckSacks =
@@ -52,6 +53,7 @@ public sealed partial class WatchView
 
     Transform lookRoot;
     Material streamLook;
+    Lawn lawn;
     MeshFilter lookProbe;
     Mesh lookProbeMesh;
     bool lookCompact;
@@ -84,6 +86,7 @@ public sealed partial class WatchView
         BuildKorenbloem(detail.transform);
         BuildStreamLook(detail.transform);
         BuildSandbagLook();
+        lawn=new Lawn(lookRoot,detail.transform);
         DrawVillageLook(Time.time);
     }
 
@@ -96,6 +99,7 @@ public sealed partial class WatchView
         if(compact!=lookCompact)
         {
             lookCompact=compact;
+            lawn.Reset();
             if(middleWindows) middleWindows.gameObject.SetActive(!compact);
             if(northWindows) northWindows.localPosition=compact?CompactVillage.Shift:Vector3.zero;
             for(int i=0;i<wreckRoots.Count;i++)
@@ -107,11 +111,19 @@ public sealed partial class WatchView
                 shell.localPosition=compact?wreckOffsets[i]:Vector3.zero;
             }
         }
+        if(lens) lawn.Tick(lens.transform.position);
         if(streamLook!=null)
         {
             float gust=1f+.16f*Mathf.Sin(time*.43f)+.09f*Mathf.Sin(time*1.07f+1.3f);
-            if(Mathf.Abs(gust-lookGust)>.008f){lookGust=gust;streamLook.SetFloat("_Gust",gust);}
+            if(Mathf.Abs(gust-lookGust)>.008f){lookGust=gust;streamLook.SetFloat("_Chop",gust);}
         }
+    }
+
+    static void FloodLook(Material water)
+    {
+        water.shader=Resources.Load<Shader>("OplooFlood");
+        water.SetTexture("_Clouds",LookClouds());
+        water.SetTexture("_Ripples",Resources.Load<Texture2D>("WaterRipples"));
     }
 
     static Texture LookClouds()
@@ -120,23 +132,57 @@ public sealed partial class WatchView
         return sky!=null?sky.GetTexture("_Clouds"):null;
     }
 
-    // Which finish a baked triangle receives. Rel is the triangle centre in car-local metres.
-    static int WreckSlot(string batch,Vector3 rel)
+    // The baked cars are boxes. True for a triangle that belongs to one of them.
+    internal static bool BoxCar(string batch,Vector3 centre)
     {
-        switch(batch)
+        if(System.Array.IndexOf(WreckBatches,batch)<0) return false;
+        foreach(var (p,yaw,_) in Wrecks)
         {
-            case "Gold": return ChromeSlot;
-            case "Ivory": return LampSlot;
-            case "MillRed": return rel.z<-2.15f&&Mathf.Abs(rel.x)>.4f&&rel.y>.7f&&rel.y<1.02f?TailSlot:PaintSlot;
-            case "Graphite": return TrimSlot;
-            case "Sill": return rel.y<.72f&&Mathf.Abs(rel.z)>1f&&Mathf.Abs(rel.x)>.72f?ChromeSlot:PaintSlot;
-            case "Ink":
-                if(rel.y<.85f&&Mathf.Abs(rel.z)>1f&&Mathf.Abs(rel.x)>.72f) return RubberSlot;   // tyre rubber and wheel vents
-                if(rel.z>2.02f) return RubberSlot;                                               // grille
-                if(rel.y>.96f&&Mathf.Abs(rel.x)<.92f&&rel.z<1.06f&&rel.z>-1.95f) return GlassSlot; // cabin box
-                return TrimSlot;
-            default: return PaintSlot;
+            float x=centre.x-p.x,z=centre.z-p.z;
+            if(x*x+z*z>7f || centre.y<p.y-.12f || centre.y>p.y+2.34f) continue;
+            var rel=Quaternion.Euler(0,-yaw,0)*new Vector3(x,0,z);
+            if(Mathf.Abs(rel.x)<=1.12f && Mathf.Abs(rel.z)<=2.36f) return true;
         }
+        return false;
+    }
+
+    // Height of the roof and half the width of the body, so that ivy can lie on it.
+    static float WreckRoof(bool van,float z)=>van
+        ?z>.35f?Mathf.Lerp(2.08f,1.13f,(z-.35f)/1.07f):2.12f
+        :z>.2f?Mathf.Lerp(1.41f,.955f,(z-.2f)/.82f):z<-1.05f?Mathf.Lerp(1.455f,1.34f,(-1.05f-z)/.6f):1.465f;
+    static float WreckSide(bool van,float y)=>van
+        ?Mathf.Lerp(.94f,.75f,(y-1.09f)/.95f)
+        :Mathf.Lerp(.915f,.57f,(y-.93f)/.48f);
+
+    static Mesh WreckModel(string name,out int[] slots)
+    {
+        using var file=new System.IO.BinaryReader(new System.IO.MemoryStream(Resources.Load<TextAsset>("Vehicles/"+name).bytes));
+        if(file.ReadInt32()!=1) throw new System.IO.InvalidDataException(name);
+        var points=new Vector3[file.ReadInt32()];
+        var normals=new Vector3[points.Length];
+        int total=file.ReadInt32();
+        var counts=new int[Slots];
+        for(int i=0;i<Slots;i++) counts[i]=file.ReadInt32();
+        for(int i=0;i<points.Length;i++) points[i]=new Vector3(file.ReadInt16(),file.ReadInt16(),file.ReadInt16())/8000f;
+        for(int i=0;i<points.Length;i++) normals[i]=new Vector3(file.ReadSByte(),file.ReadSByte(),file.ReadSByte())/127f;
+        var index=new ushort[total];
+        for(int i=0;i<total;i++) index[i]=file.ReadUInt16();
+        var mesh=new Mesh{name="Oploo "+name};
+        mesh.SetVertices(points);
+        mesh.SetNormals(normals);
+        var used=new List<int>();
+        for(int s=0;s<Slots;s++) if(counts[s]>0) used.Add(s);
+        slots=used.ToArray();
+        mesh.subMeshCount=slots.Length;
+        int start=0;
+        for(int i=0;i<slots.Length;i++)
+        {
+            mesh.SetIndices(index,start,counts[slots[i]],MeshTopology.Triangles,i,false);
+            start+=counts[slots[i]];
+        }
+        mesh.RecalculateBounds();
+        mesh.UploadMeshData(true);
+        return mesh;
     }
 
     static Material WreckMaterial(Shader shader,Texture noise,int slot,Color paint,int car,System.Random rng)
@@ -152,6 +198,7 @@ public sealed partial class WatchView
             case RubberSlot: colour=new Color(.022f,.022f,.024f);sheen=.1f;dirt=.5f;rust=0;break;
             case ChromeSlot: colour=new Color(.62f,.63f,.64f);sheen=.9f;metal=1;dirt=.35f;rust=.2f;break;
             case LampSlot: colour=new Color(.56f,.55f,.47f);sheen=.9f;dirt=.6f;rust=.15f;break;
+            case PlateSlot: colour=new Color(.72f,.45f,.03f);sheen=.3f;dirt=.7f;rust=0;break;
             default: colour=new Color(.34f,.035f,.025f);sheen=.85f;glass=.8f;dirt=.5f;rust=0;break;
         }
         m.SetColor("_Colour",colour);
@@ -160,110 +207,34 @@ public sealed partial class WatchView
         m.SetFloat("_Glass",glass);
         m.SetFloat("_Dirt",dirt);
         m.SetFloat("_Rust",rust);
+        m.SetFloat("_Burnt",System.Array.IndexOf(BurningCars,car)>=0?1:0);
         m.SetFloat("_Seed",car*3.17f+(float)rng.NextDouble()*4f);
         if(noise!=null) m.SetTexture("_Clouds",noise);
         return m;
     }
 
-    // Copies every baked triangle that sits inside a wreck's box into a per-car mesh, split
-    // into finish slots, pushed 12 mm along its face normal so it always wins the depth test
-    // against the original panel. The baked batch keeps drawing underneath (shadows included).
     void BuildWreckLook(Transform detail)
     {
         var shader=Resources.Load<Shader>("OplooWreck");
-        if(shader==null) return;
         var noise=LookClouds();
-        int cars=Wrecks.Length;
-        var rot=new Quaternion[cars];
-        var verts=new List<Vector3>[cars];
-        var normals=new List<Vector3>[cars];
-        var local=new List<Vector3>[cars];
-        var tris=new List<int>[cars][];
-        for(int i=0;i<cars;i++)
-        {
-            rot[i]=Quaternion.Euler(0,Wrecks[i].yaw,0);
-            verts[i]=new(); normals[i]=new(); local[i]=new();
-            tris[i]=new List<int>[Slots];
-            for(int s=0;s<Slots;s++) tris[i][s]=new();
-        }
-        var colours=new Dictionary<string,Color>();
-        foreach(string name in WreckBatches)
-        {
-            var child=detail.Find(name);
-            if(child==null) continue;
-            var filter=child.GetComponent<MeshFilter>();
-            var painter=child.GetComponent<MeshRenderer>();
-            if(filter==null||filter.sharedMesh==null) continue;
-            if(painter!=null&&painter.sharedMaterial!=null) colours[name]=painter.sharedMaterial.color;
-            var mesh=filter.sharedMesh;
-            var v=mesh.vertices;
-            var n=mesh.normals;
-            var t=mesh.triangles;
-            if(n.Length!=v.Length) continue;
-            for(int k=0;k+2<t.Length;k+=3)
-            {
-                Vector3 centre=(v[t[k]]+v[t[k+1]]+v[t[k+2]])/3f;
-                for(int car=0;car<cars;car++)
-                {
-                    var inverse=Quaternion.Inverse(rot[car]);
-                    Vector3 rel=inverse*(centre-Wrecks[car].p);
-                    if(Mathf.Abs(rel.x)>1.12f||Mathf.Abs(rel.z)>2.36f||rel.y<-.12f||rel.y>2.34f) continue;
-                    int slot=WreckSlot(name,rel);
-                    var tv=verts[car];
-                    var tn=normals[car];
-                    var tl=local[car];
-                    var tt=tris[car][slot];
-                    int start=tv.Count;
-                    for(int j=0;j<3;j++)
-                    {
-                        int index=t[k+j];
-                        var point=v[index];
-                        var normal=n[index];
-                        tv.Add(point+normal*.012f);
-                        tn.Add(normal);
-                        tl.Add(inverse*(point-Wrecks[car].p));
-                    }
-                    tt.Add(start); tt.Add(start+1); tt.Add(start+2);
-                    break;
-                }
-            }
-        }
+        var car=WreckModel("car",out var carSlots);
+        var van=WreckModel("van",out var vanSlots);
         var rng=new System.Random(7411);
-        for(int car=0;car<cars;car++)
+        for(int i=0;i<Wrecks.Length;i++)
         {
-            string label=Wrecks[car].paint;
-            if(!colours.TryGetValue(label,out var baseColour)) baseColour=new Color(.3f,.32f,.35f);
-            var shell=new GameObject("Wreck • "+label);
-            shell.transform.SetParent(lookRoot,false);
-            var sv=verts[car];
-            if(sv.Count>0)
-            {
-                var mesh=new Mesh{name="Oploo wreck "+car};
-                mesh.indexFormat=IndexFormat.UInt32;
-                mesh.SetVertices(sv);
-                mesh.SetNormals(normals[car]);
-                mesh.SetUVs(0,local[car]);
-                int used=0;
-                for(int s=0;s<Slots;s++) if(tris[car][s].Count>0) used++;
-                mesh.subMeshCount=used;
-                var palette=new Material[used];
-                int sub=0;
-                for(int s=0;s<Slots;s++)
-                {
-                    if(tris[car][s].Count==0) continue;
-                    mesh.SetTriangles(tris[car][s],sub);
-                    palette[sub]=WreckMaterial(shader,noise,s,baseColour,car,rng);
-                    sub++;
-                }
-                mesh.RecalculateBounds();
-                shell.AddComponent<MeshFilter>().sharedMesh=mesh;
-                var painter=shell.AddComponent<MeshRenderer>();
-                painter.sharedMaterials=palette;
-                painter.shadowCastingMode=ShadowCastingMode.Off;
-                painter.receiveShadows=false;
-            }
-            wreckRoots.Add(shell.transform);
-            float z=Wrecks[car].p.z;
+            var wreck=Wrecks[i];
+            var paint=detail.Find(wreck.paint)?.GetComponent<MeshRenderer>();
+            var shell=Group(lookRoot,"Wreck • "+wreck.paint,Vector3.zero);
+            var body=Group(shell,Van(i)?"Van":"Hatchback",wreck.p);
+            body.localRotation=Quaternion.Euler(0,wreck.yaw,0);
+            body.gameObject.AddComponent<MeshFilter>().sharedMesh=Van(i)?van:car;
+            var slots=Van(i)?vanSlots:carSlots;
+            var palette=new Material[slots.Length];
+            for(int s=0;s<slots.Length;s++)
+                palette[s]=WreckMaterial(shader,noise,slots[s],paint!=null?paint.sharedMaterial.color:new Color(.3f,.32f,.35f),i,rng);
+            body.gameObject.AddComponent<MeshRenderer>().sharedMaterials=palette;
+            wreckRoots.Add(shell);
+            float z=wreck.p.z;
             wreckDropped.Add(z>-3f&&z<107f);
             wreckOffsets.Add(z>=107f?CompactVillage.Shift:Vector3.zero);
         }
@@ -276,12 +247,13 @@ public sealed partial class WatchView
         var child=detail.Find("Water");
         if(child==null) return;
         var painter=child.GetComponent<MeshRenderer>();
-        var shader=Resources.Load<Shader>("OplooStream");
+        var shader=Resources.Load<Shader>("OplooFlood");
         if(painter==null||painter.sharedMaterial==null||shader==null) return;
-        var noise=LookClouds();
         streamLook=new Material(shader){name="Oploo stream water"};
-        streamLook.SetColor("_Base",painter.sharedMaterial.color);
-        if(noise!=null) streamLook.SetTexture("_Clouds",noise);
+        FloodLook(streamLook);
+        streamLook.SetVector("_Flow",new(.06f,-.34f,.34f));
+        // The stream has no modelled bed, only lawn just below its surface.
+        streamLook.SetFloat("_Murk",1);
         painter.sharedMaterial=streamLook;
         painter.shadowCastingMode=ShadowCastingMode.Off;
         painter.receiveShadows=false;
@@ -356,16 +328,17 @@ public sealed partial class WatchView
             var car=Wrecks[i];
             var frame=Group(wreckRoots[i],"Reclaimed by ivy",car.p);
             frame.localRotation=Quaternion.Euler(0,car.yaw,0);
-            float roof=i==0 || i==2 || i==7?2.23f:1.62f;
+            bool van=Van(i);
             for(int side=-1;side<=1;side+=2)
             {
                 for(int vine=0;vine<7;vine++)
                 {
                     float z=-1.72f+(float)rng.NextDouble()*2.38f;
+                    float roof=WreckRoof(van,z);
                     float drop=.32f+(float)rng.NextDouble()*1.23f;
                     for(float d=0;d<drop;d+=.081f)
                     {
-                        float x=side*(roof-d>1.08f?.953f:1.006f);
+                        float x=side*(WreckSide(van,roof-d)+.012f);
                         float offset=.064f*Mathf.Sin(10*d+vine);
                         float spread=.056f*Mathf.Cos(39*d);
                         Block(new(x,roof-d,z+offset),new(.012f,.113f,.012f),0,0,-29*Mathf.Cos(10*d+vine));
@@ -376,7 +349,7 @@ public sealed partial class WatchView
                         ivy.Card(new(x+side*.045f,roof-d,z+offset+spread),across*size,Vector3.Cross(face,across)*size,face);
                     }
                     for(int j=0;j<7;j++)
-                        ivy.Card(new(side*(.93f-j*.10f),roof+.035f,z+.09f*Mathf.Sin(j*2+vine)),
+                        ivy.Card(new(side*(WreckSide(van,roof)-j*.08f),roof+.03f,z+.09f*Mathf.Sin(j*2+vine)),
                             Quaternion.Euler(9*side,j*67+vine*31,8)*Vector3.right*.15f,Quaternion.Euler(9*side,j*67+vine*31,8)*Vector3.forward*.15f,Vector3.up);
                 }
                 Batch(frame,"Ivy stems",timber);

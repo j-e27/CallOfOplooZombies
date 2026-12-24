@@ -50,19 +50,16 @@ public sealed partial class WatchView
         casing.center=new Vector3(0,-.44f,.38f);
         casing.size=new Vector3(1.48f,1.78f,.48f);
         panel.gameObject.layer=3;
-        Part(panel,new(0,-.44f,.38f),new(1.48f,1.78f,.48f),iron);
-        Part(panel,new(0,-.02f,.114f),new(1.3f,.81f,.08f),brass);
-        Part(panel,new(0,0,.05f),new(.38f,.76f,.07f),iron);
-        for(int i=0;i<6;i++) Part(panel,new(0,-.64f-.085f*i,.116f),new(1.18f,.042f,.08f),brass);
+        var cabinet=GunMesh.Get("power");
+        cabinet.Machine(panel,"body");
         lever=new GameObject("Switch").transform;
         lever.SetParent(panel,false);
-        Part(lever,new(0,.15f,-.12f),new(.065f,.33f,.08f),brass);
-        Part(lever,new(0,.29f,-.12f),new(.33f,.11f,.11f),iron);
+        cabinet.Machine(lever,"lever");
         foreach(float side in new[]{-1f,1f})
         {
-            Vector3 p=panel.TransformPoint(new Vector3(.43f*side,.02f,.04f));
-            Shape(live.transform,"Online",p,Vector3.one*.21f,mint,PrimitiveType.Sphere);
-            Shape(offline.transform,"Offline",p,Vector3.one*.21f,amber,PrimitiveType.Sphere);
+            Vector3 p=panel.TransformPoint(new Vector3(.43f*side,.02f,.065f));
+            Shape(live.transform,"Online",p,Vector3.one*.15f,mint,PrimitiveType.Sphere);
+            Shape(offline.transform,"Offline",p,Vector3.one*.15f,amber,PrimitiveType.Sphere);
         }
         void LightAt(Transform parent,Vector3 pos,Color tint,float range,float strength)
         {
@@ -118,20 +115,12 @@ public sealed partial class WatchView
         arcLamp.range=5.5f;
         arcLamp.intensity=0;
         arcLamp.shadows=LightShadows.None;
-        // Brass flywheel on the casing face (lower left, clear of the status lamps):
+        // Flywheel on the casing face (lower left, clear of the status lamps):
         // it winds up with the generator.
         rotor=new GameObject("Flywheel").transform;
         rotor.SetParent(panel,false);
-        rotor.localPosition=new Vector3(-.45f,-.74f,.13f);
-        Shape(rotor,"Rim",Vector3.zero,new(.5f,.075f,.5f),brass,PrimitiveType.Cylinder);
-        Shape(rotor,"Disc",Vector3.zero,new(.41f,.05f,.41f),iron,PrimitiveType.Cylinder);
-        for(int i=0;i<3;i++)
-        {
-            var spoke=Shape(rotor,"Spoke",new(0,.04f,0),new(.44f,.028f,.05f),brass);
-            spoke.localRotation=Quaternion.Euler(0,i*60,0);
-        }
-        Shape(rotor,"Hub",new(0,.05f,0),new(.15f,.05f,.15f),brass,PrimitiveType.Cylinder);
-        Shape(rotor,"Marker",new(.15f,.05f,0),new(.07f,.03f,.07f),amber);
+        rotor.localPosition=new Vector3(-.45f,-.74f,.055f);
+        cabinet.Machine(rotor,"rotor");
     }
 
     Light[] millLamps;
@@ -190,7 +179,7 @@ public sealed partial class WatchView
             flywheelAngle=(flywheelAngle+dt*(70f+900f*powerLevel*powerLevel))%360f;
             rotor.localRotation=Quaternion.Euler(90,0,0)*Quaternion.Euler(0,flywheelAngle,0);
             float shake=.006f*powerLevel*powerLevel;
-            rotor.localPosition=new Vector3(-.45f,-.74f+Mathf.Sin(now*71f)*shake,.13f+Mathf.Sin(now*59f+1f)*shake*.5f);
+            rotor.localPosition=new Vector3(-.45f,-.74f+Mathf.Sin(now*71f)*shake,.055f+Mathf.Sin(now*59f+1f)*shake*.5f);
         }
     }
 }

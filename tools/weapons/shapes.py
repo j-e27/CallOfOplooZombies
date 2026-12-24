@@ -10,7 +10,8 @@ import numpy as np
 from mathutils import Matrix, Vector
 
 FINISH = ["blued", "parkerized", "steel", "polymer", "stipple", "walnut", "checkered", "laminate", "rubber", "brass", "white", "red",
-          "anodised", "tan", "tanstipple", "glass", "leather", "cloth", "strap", "oldwood", "enamel", "copper"]
+          "anodised", "tan", "tanstipple", "glass", "leather", "cloth", "strap", "oldwood", "enamel", "copper",
+          "lacquer", "syrup", "hammer"]
 
 
 def fillet(points, radius, steps=4):

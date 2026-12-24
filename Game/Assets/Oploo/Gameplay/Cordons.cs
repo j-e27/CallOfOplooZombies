@@ -120,8 +120,7 @@ public sealed partial class WatchView
         Fence(3,-37.4f,4,-37.4f);
         Fence(-3,-12.6f,-1,-12.6f);
         Fence(3,-12.6f,7,-12.6f);
-        water.shader=Resources.Load<Shader>("OplooFlood");
-        water.SetTexture("_Clouds",RenderSettings.skybox.GetTexture("_Clouds"));
+        FloodLook(water);
         var outside=new List<Vector2>(VillageBoundary.Bank);
         outside.AddRange(new Vector2[]{new(6,-40),new(8,-53),new(51,-57),
             new(51,-113),new(-79,-113),new(-79,-38),new(-12,-38)});
