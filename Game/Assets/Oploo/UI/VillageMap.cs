@@ -231,10 +231,10 @@ public sealed class VillageMap : MonoBehaviour
         metres=new int[zones.Length];
         current=Card(panel,535,218,404,70,new Color(.075f,.2f,.45f)).rectTransform;
         // The same place-name sign that heads every other page.
-        Card(panel,544,44,214,88,Theme.Sign);
-        Card(panel,547,47,208,82,Theme.Chalk);
-        Card(panel,550,50,202,76,Theme.Sign);
-        Label(panel,"Oploo",544,42,214,88,58,Theme.Chalk,TextAnchor.MiddleCenter,true);
+        Card(panel,544,44,243,88,Theme.Chalk);
+        Card(panel,548.4f,48.4f,234.2f,79.2f,Theme.Sign);
+        var title=Label(panel,"Oploo",544,40,243,88,54,Theme.Chalk,TextAnchor.MiddleCenter,true);
+        if(NightOverlay.Lettering) title.font=NightOverlay.Lettering;
         Label(panel,"Village centre, north is up",544,150,390,34,20,muted);
         for(int i=0;i<zones.Length;i++)
         {

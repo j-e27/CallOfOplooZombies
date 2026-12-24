@@ -49,4 +49,4 @@ The survey rebuild maps the 1K textures onto projected UVs, recalculates tangent
 - [Characters](../tools/characters/README.md) export to `Game/Assets/Oploo/Resources/Hollow`. That page lists their sources and licences.
 - [Street props](../tools/make_props.py) and [foliage](../tools/make_leaves.py) have separate generators.
 - [Surface credits](../Game/Assets/Oploo/Surfaces/CREDITS.md) and [audio credits](../Game/Assets/Oploo/Resources/Audio/CREDITS.md) accompany the source assets.
-- The UI uses Barlow and Barlow Condensed under the [SIL Open Font License](../Game/Assets/Oploo/Resources/OFL.txt).
+- The UI uses Barlow and Barlow Condensed under the [SIL Open Font License](../Game/Assets/Oploo/Resources/OFL.txt). The place-name signs use a modified Overpass Bold under the [same licence](../Game/Assets/Oploo/Resources/SignLettering-OFL.txt).

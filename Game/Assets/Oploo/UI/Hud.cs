@@ -97,7 +97,7 @@ public partial class VillageWalk
     void ExploreHud(float w,float h)
     {
         string place=WalkPlace();
-        overlay.Sign(28,24,overlay.SignWidth(place,28),54,place,28);
+        overlay.Sign(28,24,overlay.SignWidth(place,54),54,place);
         if(showFps) DrawFps(88);
         float x=28;
         void Hint(string key,string label)
@@ -135,7 +135,7 @@ public partial class VillageWalk
         float x=MenuLeft(w),y=h*.5f-318;
         // The name of the game on the sign you pass when you enter the village.
         Caption(x+2,y,300,48,"Call of",40,Theme.Chalk);
-        overlay.Sign(x,y+52,352,132,"Oploo",108);
+        overlay.Sign(x,y+52,overlay.SignWidth("Oploo",128),128,"Oploo");
         Caption(x-2,y+178,500,128,"Zombies",104,Theme.Danger);
         float row=y+334;
         MenuButton(Item.Solo,x,row,"Singleplayer",true);row+=66;
@@ -152,7 +152,7 @@ public partial class VillageWalk
         MenuShade(w,h);
         float x=MenuLeft(w),y=h*.5f-262;
         bool walk=mode==Mode.Walk;
-        overlay.Sign(x,y,overlay.SignWidth("Oploo",46),66,"Oploo",46);
+        overlay.Sign(x,y,overlay.SignWidth("Oploo",66),66,"Oploo");
         Caption(x-2,y+82,600,112,"Paused",92,Theme.Chalk);
         if(walk) Caption(x,y+194,590,34,WalkPlace(),20,Theme.Haze);
         else RunLine(x,y+200,("Round",watch.Round.ToString()),("Kills",watch.Cleared.ToString("N0")),("Points",watch.Points.ToString("N0")));
@@ -167,8 +167,8 @@ public partial class VillageWalk
     {
         MenuShade(w,h);
         float x=MenuLeft(w),y=h*.5f-290;
-        float sign=overlay.SignWidth("Oploo",46);
-        overlay.Sign(x,y,sign,66,"Oploo",46);
+        float sign=overlay.SignWidth("Oploo",66);
+        overlay.Sign(x,y,sign,66,"Oploo");
         overlay.SignStrike(x,y,sign,66);
         Caption(x-2,y+80,700,112,"Overrun",92,Theme.Danger);
         int lasted=Mathf.Max(0,watch.Round-1);

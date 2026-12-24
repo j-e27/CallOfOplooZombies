@@ -12,7 +12,7 @@ On opening, the launcher checks the selected location in the background. Press *
 
 Run the following from the repository root on Windows with .NET Framework 4.8 and Windows PowerShell. Use the same Windows account as the original release. The installer uses the existing Windows survival package. [Rebuild the Unity player](../../Game/README.md) first if the game changed.
 
-The launcher and setup artwork is in `tools/installer/art`. The launcher also embeds the two Barlow fonts from the game.
+The launcher and setup artwork is in `tools/installer/art`. The launcher also embeds the Barlow and road sign fonts from the game.
 
 The local compiler is in `Build\SetupTools\compiler\tools`. To restore it on a clean workspace, run these PowerShell commands.
 

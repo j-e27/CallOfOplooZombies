@@ -149,7 +149,7 @@ internal static class Look
     internal static float Unit=1;
     internal static readonly Image Backdrop=LoadBackdrop();
     static readonly PrivateFontCollection fonts=new PrivateFontCollection();
-    static readonly FontFamily head=LoadFont("head.ttf"), body=LoadFont("body.ttf");
+    static readonly FontFamily head=LoadFont("head.ttf"), body=LoadFont("body.ttf"), lettering=LoadFont("sign.ttf");
     internal static int Px(float units){return (int)Math.Round(units*Unit);}
     internal static Font Head(float size){return Make(head,size);}
     internal static Font Body(float size){return Make(body,size);}
@@ -177,7 +177,7 @@ internal static class Look
             Marshal.Copy(bytes,0,memory,bytes.Length);
             int before=fonts.Families.Length;
             fonts.AddMemoryFont(memory,bytes.Length);
-            string family=name=="head.ttf"?"Barlow Condensed":"Barlow SemiBold";
+            string family=name=="head.ttf"?"Barlow Condensed":name=="body.ttf"?"Barlow SemiBold":"Oploo Sign";
             foreach(FontFamily f in fonts.Families) if(f.Name==family) return f;
             return fonts.Families.Length>before?fonts.Families[fonts.Families.Length-1]:null;
         }
@@ -198,6 +198,29 @@ internal static class Look
             path.AddArc(x,y,d,d,180,90);path.AddArc(x+w-d,y,d,d,270,90);
             path.AddArc(x+w-d,y+h-d,d,d,0,90);path.AddArc(x,y+h-d,d,d,90,90);
             path.CloseFigure();g.FillPath(brush,path);
+        }
+    }
+    // The place-name sign as it stands at Oploo: 94 by 34 cm, a white border on the very edge
+    // and open road lettering with capitals 43% of the plate high, set slightly high.
+    internal static void PlaceName(Graphics g,string name,float x,float y,float h)
+    {
+        float w=h*94/34,edge=h*.05f;
+        Round(g,Chalk,x,y,w,h,h*.075f);
+        Round(g,Sign,x+edge,y+edge,w-2*edge,h-2*edge,h*.045f);
+        using(var brush=new SolidBrush(Chalk))
+        using(var letters=new GraphicsPath())
+        using(var capital=new GraphicsPath())
+        using(var fallback=new FontFamily("Segoe UI"))
+        {
+            FontFamily face=lettering ?? fallback;
+            int style=(int)(face.IsStyleAvailable(FontStyle.Regular)?FontStyle.Regular:FontStyle.Bold);
+            letters.AddString(name,face,style,100,PointF.Empty,StringFormat.GenericTypographic);
+            capital.AddString("H",face,style,100,PointF.Empty,StringFormat.GenericTypographic);
+            RectangleF ink=letters.GetBounds(),cap=capital.GetBounds();
+            float scale=Math.Min(h*.43f/cap.Height,w*.8f/ink.Width);
+            using(var place=new Matrix(scale,0,0,scale,x+w/2-scale*(ink.X+ink.Width/2),y+h*.455f-scale*(cap.Y+cap.Height/2)))
+                letters.Transform(place);
+            g.FillPath(brush,letters);
         }
     }
     internal static void Write(Graphics g,string text,Font font,Color colour,RectangleF box,StringAlignment across,StringAlignment down)
@@ -361,16 +384,11 @@ internal sealed class Launcher : Form
         Graphics g=e.Graphics;
         Look.Smooth(g);
         PaintBackdrop(g,ClientSize,0,0);
-        g.ScaleTransform(Look.Unit,Look.Unit);
         // The place-name sign you pass when you enter the village.
-        const float x=Edge,y=56,w=176,h=66;
-        Look.Round(g,Look.Sign,x,y,w,h,9);
-        Look.Round(g,Look.Chalk,x+2.5f,y+2.5f,w-5,h-5,7);
-        Look.Round(g,Look.Sign,x+5,y+5,w-10,h-10,5);
-        g.ResetTransform();
+        const float x=Edge,y=56,h=66;
         float u=Look.Unit;
+        Look.PlaceName(g,"Oploo",x*u,y*u,h*u);
         Look.Write(g,"Call of",small,Look.Chalk,new RectangleF(x*u,24*u,200*u,30*u),StringAlignment.Near,StringAlignment.Center);
-        using(Font name=Look.Head(52)) Look.Write(g,"Oploo",name,Look.Chalk,new RectangleF(x*u,(y-2)*u,w*u,h*u),StringAlignment.Center,StringAlignment.Center);
         Look.Write(g,"Zombies",title,Look.Red,new RectangleF((x-1)*u,116*u,300*u,84*u),StringAlignment.Near,StringAlignment.Center);
         if(trouble) Look.Round(g,Look.Red,(x-14)*u,219*u,4*u,24*u,2*u);
         Look.Write(g,says,headline,Look.Chalk,new RectangleF(x*u,214*u,(Column+30)*u,34*u),StringAlignment.Near,StringAlignment.Center);
