@@ -55,7 +55,7 @@ internal sealed class HandPose
 // Everything is in weapon space, so the same motion serves every camera and resolution.
 internal sealed class GunAction
 {
-    internal enum Feed { Magazine,Tube,Cylinder }
+    internal enum Feed { Magazine,Tube,Cylinder,Break }
     internal struct Placed
     {
         internal Vector3 at;
@@ -75,6 +75,7 @@ internal sealed class GunAction
     readonly HandPose work=new();
     readonly Dictionary<string,Vector3> anchor;
     bool knobbed=>key=="duin" || key=="trom";     // the cocking handle sits on the bolt
+    bool belted=>key=="eclipse" || key=="zaag";     // a cover on top, with a belt under it
     readonly float stroke;      // travel of the slide or bolt, metres
     readonly bool locks;        // stays open on an empty magazine
     float since=9,loading,spin,turned;
@@ -84,13 +85,14 @@ internal sealed class GunAction
     {
         key=name;anchor=anchors;holds=HandPose.For(name);
         pistol=name=="op12" || name=="k12" || name=="wolf" || name=="straal" || name=="vijf";
-        wrist=name=="cinder" || name=="eik";
-        feed=name=="cinder"?Feed.Tube:name=="wolf"?Feed.Cylinder:Feed.Magazine;
+        wrist=name=="cinder" || name=="eik" || name=="dubbel";
+        feed=name=="cinder"?Feed.Tube:name=="wolf"?Feed.Cylinder:name=="dubbel"?Feed.Break:Feed.Magazine;
         stroke=name switch{"op12"=>.046f,"k12"=>.046f,"spark"=>.05f,"duin"=>.066f,"msmc"=>.05f,"cinder"=>.076f,"reiger"=>.088f,
             "vespers"=>.082f,"brak"=>.074f,"donder"=>.07f,"straal"=>.011f,"wiek"=>0,
-            "vijf"=>.042f,"galm"=>.082f,"valk"=>.07f,"eik"=>.07f,"storm"=>.074f,"hamer"=>.066f,"kanon"=>.09f,_=>.062f};
+            "vijf"=>.042f,"galm"=>.082f,"valk"=>.07f,"eik"=>.07f,"storm"=>.074f,"hamer"=>.066f,"kanon"=>.09f,
+            "kort"=>.05f,"zwerm"=>.045f,"oud"=>.066f,"schar"=>.07f,"haan"=>.06f,"zaag"=>.07f,"sperwer"=>.082f,_=>.062f};
         locks=name=="op12" || name=="k12" || name=="peel" || name=="msmc" || name=="donder" ||
-            name=="vijf" || name=="valk" || name=="eik" || name=="kanon";
+            name=="vijf" || name=="valk" || name=="eik" || name=="kanon" || name=="schar" || name=="sperwer";
     }
 
     static float Ease(float a,float b,float x)=>Mathf.SmoothStep(0,1,Mathf.InverseLerp(a,b,x));
@@ -126,10 +128,11 @@ internal sealed class GunAction
         float action=0;         // 0 closed, 1 fully open
         if(key=="cinder") action=Pump();
         else if(key=="reiger") action=Bolt(busy && empty?Mathf.InverseLerp(.80f,1,t):since<1.1f && !busy?Mathf.InverseLerp(.20f,.86f,since):0);
-        else if(key!="wolf" && key!="eclipse") action=since<.085f?Mathf.Sin(Mathf.PI*since/.085f):0;
+        else if(key!="wolf" && key!="eclipse" && key!="dubbel") action=since<.085f?Mathf.Sin(Mathf.PI*since/.085f):0;
 
         if(feed==Feed.Tube) Shells(t,busy);
         else if(feed==Feed.Cylinder) Cylinder(t,busy,shots);
+        else if(feed==Feed.Break) Break(t,busy);
         else action=Mathf.Max(action,Magazine(t,busy,empty));
         // The glowing bars sit in the power cell and leave the grip with it.
         if(key=="straal") parts["chargecell"]=parts["mag"];
@@ -173,14 +176,14 @@ internal sealed class GunAction
         if(!busy)
         {
             Put("mag",Vector3.zero);
-            if(key=="eclipse"){Put("cover",Vector3.zero);Put("belt",Vector3.zero);Put("handle",Vector3.zero);}
+            if(belted){Put("cover",Vector3.zero);Put("belt",Vector3.zero);Put("handle",Vector3.zero);}
             else if(!knobbed) Put("handle",Vector3.zero);
             return locks && empty && since>.05f?1:0;
         }
         float draw=Ease(.10f,.24f,t)*(1-Ease(.64f,.765f,t)),away=Hold(.19f,.36f,.45f,.66f,t);
         // Kalashnikov, FAL and M14 magazines hook in at the front and rock into place.
-        float rock=key is "vespers" or "brak" or "galm" or "storm" or "valk" or "eik"?Hold(.07f,.17f,.70f,.80f,t):0;
-        float length=pistol?.112f:key=="msmc"?.13f:key is "eclipse" or "donder" or "trom" or "hamer"?.06f:.085f;
+        float rock=key is "vespers" or "brak" or "galm" or "storm" or "valk" or "eik" or "sperwer"?Hold(.07f,.17f,.70f,.80f,t):0;
+        float length=pistol?.112f:key is "msmc" or "kort"?.13f:key is "eclipse" or "donder" or "trom" or "hamer" or "zaag"?.06f:key=="zwerm"?.045f:.085f;
         var turn=Quaternion.Euler(-30*rock+14*away,18*away,-26*away);
         var slide=way*(length*draw)+new Vector3(-.10f,-.27f,-.09f)*away;
         Swing("mag",seat,turn,slide);
@@ -215,9 +218,9 @@ internal sealed class GunAction
             hand.at+=new Vector3(far?.05f:-.05f,.012f,0)*arc;
             action=pull;
         }
-        if(!knobbed && key!="eclipse") Put("handle",Vector3.back*(stroke*(rack && key!="donder"?pull:rack?pull*.8f:0)));
+        if(!knobbed && !belted) Put("handle",Vector3.back*(stroke*(rack && key!="donder"?pull:rack?pull*.8f:0)));
         if(locks && empty) action=1-Ease(.855f,.875f,t);
-        if(key=="eclipse")
+        if(belted)
         {
             // Open the cover, lay in the belt, close it again.
             float open=Hold(.05f,.13f,.80f,.865f,t);
@@ -278,6 +281,53 @@ internal sealed class GunAction
         float lean=Mathf.SmoothStep(0,1,loading);
         shift+=new Vector3(-.015f,.052f,-.03f)*lean+Vector3.up*(.006f*Bump(.74f,.07f,t));
         tilt+=new Vector3(-15,11,-46)*lean+new Vector3(-2.2f*Bump(.74f,.07f,t),0,0);
+    }
+
+    // Double barrel: tip the barrels, let the empties jump out, drop two shells in and snap it shut.
+    // Every shell is modelled in its chamber, so all of this happens in the space of the barrels.
+    void Break(float t,bool busy)
+    {
+        float open=busy?Hold(.06f,.17f,.76f,.84f,t):0;
+        var hinge=At("hinge");
+        var tip=Quaternion.Euler(44*open,0,0);
+        Swing("barrel",hinge,tip);
+        var rest=hinge-tip*hinge;
+        left.Move(rest,tip);
+        if(!busy){Put("round",Vector3.zero,Quaternion.identity,true);return;}
+        Vector3 path;
+        var turn=Quaternion.identity;
+        bool gone=false;
+        if(t<.34f)
+        {
+            float jump=Mathf.InverseLerp(.17f,.31f,t);
+            path=new Vector3(.03f*jump,.10f*jump-.34f*jump*jump,-.24f*jump);
+            turn=Quaternion.Euler(-150*jump,0,-20*jump);
+            gone=jump>=1;
+        }
+        else
+        {
+            float carry=Ease(.36f,.57f,t),push=Ease(.57f,.68f,t);
+            path=new Vector3(-.09f,-.22f,-.10f)*(1-carry)+new Vector3(0,.022f*(1-push),-.078f*(1-push));
+            path+=new Vector3(-.03f,.02f,-.02f)*(4*carry*(1-carry));
+            turn=Quaternion.Euler(20*(1-carry)+8*(1-push),12*(1-carry),0);
+            gone=t<.37f;
+        }
+        var seat=At("maghold");
+        var place=rest+tip*(seat-turn*seat+path);
+        Put("round",place,tip*turn,gone);
+        // The fingers hold the brass end, or they would go into the chambers with it.
+        work.Set(holds[2]);
+        // The wrist stays flatter than the barrels, so that the arm comes from below.
+        var wristTurn=Quaternion.Euler(12*open,0,0)*turn;
+        work.Move(place+tip*turn*(seat+new Vector3(0,0,-.030f))-wristTurn*seat,wristTurn);
+        float touch=Hold(.20f,.37f,.67f,.78f,t),arc=4*touch*(1-touch);
+        left.Blend(work,touch);
+        left.at+=new Vector3(-.06f,.03f,0)*arc;
+        left.Open(.4f*arc);
+        float lean=Hold(0,.13f,.84f,1,t),shut=Bump(.845f,.02f,t);
+        // Turned across the view, or the receiver would hide the open barrels.
+        shift=new Vector3(-.085f,.050f,.05f)*lean+new Vector3(0,.010f*shut,0);
+        tilt=new Vector3(-14,50,-10)*lean+new Vector3(4*Bump(.17f,.03f,t)-5*shut,0,0);
     }
 
     void Cylinder(float t,bool busy,int shots)

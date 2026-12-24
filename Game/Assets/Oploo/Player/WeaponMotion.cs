@@ -34,7 +34,8 @@ public sealed partial class WatchView
     // A pump or bolt action throws its case when the action opens, everything else at once.
     void Eject(int gun)
     {
-        if(gun==6 || NightWatch.Catalogue[gun].Wonder || !lens) return;
+        // The double barrel keeps its cases until it breaks open.
+        if(gun==6 || gun==25 || NightWatch.Catalogue[gun].Wonder || !lens) return;
         float wait=gun==2?.24f:gun==11?.46f:0;
         if(wait==0){Throw(gun);return;}
         pendingCase=gun;caseTimer=wait;

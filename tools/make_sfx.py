@@ -8,7 +8,7 @@ Recorded sources are only read, never changed; CREDITS.md lists which ones each 
     python tools/make_sfx.py       (ffmpeg on PATH)
     python tools/make_sfx.py ray   only the Ray Gun
     python tools/make_sfx.py wind  only De Wiekslag
-    python tools/make_sfx.py more  only the guns of MORE
+    python tools/make_sfx.py more  only the guns of MORE and MORE_TOO
 """
 import json
 import subprocess
@@ -155,6 +155,12 @@ MORE = {  # the same, added later: with their own random numbers, so that nothin
     "galm": ("gun_rifle_1", 1.12, .6, .34, .25), "valk": ("gun_rifle_2", .86, .95, .5, .15),
     "eik": ("gun_rifle_1", .88, .9, .52, .2), "storm": ("gun_shotgun_1", 1.12, .95, .5, .15),
     "hamer": ("gun_lmg_1", 1.08, .7, .36, .3), "kanon": ("gun_sniper_1", .76, 1.1, 1.2, .2),
+}
+MORE_TOO = {
+    "kort": ("gun_smg_3", .94, .7, .24, .12), "zwerm": ("gun_smg_3", 1.22, .5, .2, .3),
+    "dubbel": ("gun_shotgun_2", .84, 1.15, .75, .12), "oud": ("gun_rifle_2", .94, .75, .34, .12),
+    "schar": ("gun_rifle_2", .80, .9, .42, .22), "haan": ("gun_rifle_1", 1.2, .55, .26, .3),
+    "zaag": ("gun_lmg_1", 1.2, .6, .24, .22), "sperwer": ("gun_sniper_1", .98, .9, .8, .25),
 }
 
 
@@ -438,9 +444,10 @@ def wind():
 
 def more():
     global RNG
-    RNG = np.random.default_rng(1927)
-    for key, spec in MORE.items():
-        save("gun_" + key, *gun(*spec), level=-7.5)
+    for seed, guns in ((1927, MORE), (1942, MORE_TOO)):
+        RNG = np.random.default_rng(seed)
+        for key, spec in guns.items():
+            save("gun_" + key, *gun(*spec), level=-7.5)
 
 
 def write_manifest():
