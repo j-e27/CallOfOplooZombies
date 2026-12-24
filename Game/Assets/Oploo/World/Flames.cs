@@ -12,7 +12,7 @@ public sealed partial class WatchView
     internal static Vector3 Bonnet(int car)
     {
         var wreck=Wrecks[car];
-        return wreck.p+Quaternion.Euler(0,wreck.yaw,0)*new Vector3(0,1.065f,1.73f);
+        return wreck.p+Quaternion.Euler(0,wreck.yaw,0)*new Vector3(0,Van(car)?1.03f:.86f,1.62f);
     }
 
     void BuildFlames()
