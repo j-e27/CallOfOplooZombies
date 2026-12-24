@@ -92,7 +92,7 @@ public sealed partial class WatchView
 
     // CompactVillage swaps the batch meshes when Survival starts; the shells follow the
     // same rule (cars inside the omitted strip vanish, northern cars take the same shift).
-    public void DrawVillageLook(float time)
+    public void DrawVillageLook(float time,bool allGrass=false)
     {
         if(lookRoot==null) return;
         bool compact=lookProbe!=null&&lookProbeMesh!=null&&lookProbe.sharedMesh!=lookProbeMesh;
@@ -111,7 +111,7 @@ public sealed partial class WatchView
                 shell.localPosition=compact?wreckOffsets[i]:Vector3.zero;
             }
         }
-        if(lens) lawn.Tick(lens.transform.position);
+        if(lens) lawn.Tick(lens.transform.position,allGrass);
         if(streamLook!=null)
         {
             float gust=1f+.16f*Mathf.Sin(time*.43f)+.09f*Mathf.Sin(time*1.07f+1.3f);
@@ -219,6 +219,8 @@ public sealed partial class WatchView
         var noise=LookClouds();
         var car=WreckModel("car",out var carSlots);
         var van=WreckModel("van",out var vanSlots);
+        var carFar=WreckModel("car_far",out var carFarSlots);
+        var vanFar=WreckModel("van_far",out var vanFarSlots);
         var rng=new System.Random(7411);
         for(int i=0;i<Wrecks.Length;i++)
         {
@@ -227,12 +229,25 @@ public sealed partial class WatchView
             var shell=Group(lookRoot,"Wreck • "+wreck.paint,Vector3.zero);
             var body=Group(shell,Van(i)?"Van":"Hatchback",wreck.p);
             body.localRotation=Quaternion.Euler(0,wreck.yaw,0);
-            body.gameObject.AddComponent<MeshFilter>().sharedMesh=Van(i)?van:car;
-            var slots=Van(i)?vanSlots:carSlots;
-            var palette=new Material[slots.Length];
-            for(int s=0;s<slots.Length;s++)
-                palette[s]=WreckMaterial(shader,noise,slots[s],paint!=null?paint.sharedMaterial.color:new Color(.3f,.32f,.35f),i,rng);
-            body.gameObject.AddComponent<MeshRenderer>().sharedMaterials=palette;
+            var palette=new Material[Slots];
+            for(int s=0;s<Slots;s++)
+                palette[s]=WreckMaterial(shader,noise,s,paint!=null?paint.sharedMaterial.color:new Color(.3f,.32f,.35f),i,rng);
+            Renderer Model(string name,Mesh mesh,int[] slots,ShadowCastingMode shadows)
+            {
+                var node=Group(body,name,Vector3.zero).gameObject;
+                node.AddComponent<MeshFilter>().sharedMesh=mesh;
+                var painter=node.AddComponent<MeshRenderer>();
+                painter.sharedMaterials=System.Array.ConvertAll(slots,s=>palette[s]);
+                painter.shadowCastingMode=shadows;
+                return painter;
+            }
+            // The simple model also casts the shadow of the full one.
+            var full=Model("Near",Van(i)?van:car,Van(i)?vanSlots:carSlots,ShadowCastingMode.Off);
+            var simple=Model("Far",Van(i)?vanFar:carFar,Van(i)?vanFarSlots:carFarSlots,ShadowCastingMode.Off);
+            Model("Shadow",Van(i)?vanFar:carFar,Van(i)?vanFarSlots:carFarSlots,ShadowCastingMode.ShadowsOnly);
+            var levels=body.gameObject.AddComponent<LODGroup>();
+            levels.SetLODs(new[]{new LOD(.4f,new[]{full}),new LOD(.012f,new[]{simple})});
+            levels.RecalculateBounds();
             wreckRoots.Add(shell);
             float z=wreck.p.z;
             wreckDropped.Add(z>-3f&&z<107f);
