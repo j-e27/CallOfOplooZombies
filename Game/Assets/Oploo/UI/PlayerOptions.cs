@@ -3,8 +3,8 @@ using UnityEngine.Rendering.Universal;
 
 public partial class VillageWalk
 {
-    enum Pref { Fov, Ads, Invert, Aim, Sprint, Sync, Limit, Shadows, Master, Music, Effects, Wind, Menu, Scale, Resolution, Hits }
-    readonly int[] values=new int[16];
+    enum Pref { Fov, Ads, Invert, Aim, Sprint, Sync, Limit, Shadows, Master, Music, Effects, Wind, Menu, Scale, Resolution, Hits, Tips }
+    readonly int[] values=new int[17];
     static readonly (string title,int min,int max,int step,int initial,string[] labels,string help)[] options={
         ("Field of view",50,105,5,60,null,"How much of the scene you see. A wider view shows more to the sides but makes everything look smaller."),
         ("Aiming speed",25,150,5,50,null,"Mouse speed while you aim down sights, compared with your normal mouse speed."),
@@ -21,7 +21,8 @@ public partial class VillageWalk
         ("Menu sounds",0,100,10,50,null,"Clicks in the menus."),
         ("HUD size",80,120,5,100,null,"Size of the points, ammo, round and other information during a match."),
         ("Render scale",60,120,10,100,null,"Resolution of the 3D scene. Below 100% runs faster but looks softer. Text stays sharp."),
-        ("Show where hits come from",0,1,1,1,null,"A curved mark around the crosshair points to the zombie that hit you.")
+        ("Show where hits come from",0,1,1,1,null,"A curved mark around the crosshair points to the zombie that hit you."),
+        ("Tips for new players",0,1,1,1,null,"Short tips during a match, each shown once. Turn this off and on to see them all again.")
     };
     // Rows on each settings page. Mouse sensitivity, window mode and FPS have their own storage.
     const int LookRow=-1,WindowRow=-2,FpsRow=-3;
@@ -30,7 +31,7 @@ public partial class VillageWalk
         new int[0],
         new[]{WindowRow,(int)Pref.Resolution,(int)Pref.Shadows,(int)Pref.Limit,(int)Pref.Sync,FpsRow},
         new[]{(int)Pref.Master,(int)Pref.Music,(int)Pref.Effects,(int)Pref.Wind,(int)Pref.Menu},
-        new[]{(int)Pref.Scale,(int)Pref.Hits}};
+        new[]{(int)Pref.Scale,(int)Pref.Hits,(int)Pref.Tips}};
     static bool Ranged(int i)=>options[i].labels==null && options[i].max>1;
     // The look sliders rest in the middle. Each half is spread evenly over its own side.
     static float OnTrack(int value,int min,float middle,int max)
@@ -66,6 +67,7 @@ public partial class VillageWalk
             values[i]=Mathf.Clamp(Application.isBatchMode?o.initial:PlayerPrefs.GetInt("Oploo.UI."+(Pref)i,o.initial),o.min,o.max);
         }
         if(Application.isBatchMode) return;
+        LoadGuide();
         ApplyOptions();
         uiSound=gameObject.AddComponent<AudioSource>();
         uiSound.playOnAwake=false;
@@ -91,6 +93,7 @@ public partial class VillageWalk
         int n=values[i]+delta*o.step;
         // Sliders stop at their ends; short lists wrap around.
         StoreOption(i,Ranged(i)?Mathf.Clamp(n,o.min,o.max):n>o.max?o.min:n<o.min?o.max:n);
+        if(i==(int)Pref.Tips && On(Pref.Tips)) RestartGuide();
         PlayerPrefs.Save();
     }
     void SlideOption(int i,float t)
