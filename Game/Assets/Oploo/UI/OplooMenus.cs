@@ -376,7 +376,7 @@ public partial class VillageWalk
         }
         Rule(0,"Unlimited money","You never run out of points.",custom.Money);
         Rule(1,"Unlimited health","Nothing can hurt you.",custom.Health);
-        Rule(2,"No reloads","Your gun fires all its ammo without stopping.",custom.NoReloads);
+        Rule(2,"No reloads","Fire until your ammo runs out.",custom.NoReloads);
         Rule(3,"Unlimited ammo","Your spare ammo never runs out.",custom.Ammo);
 
         overlay.Round(rx,y,rw,Tall,12,Theme.Panel);
