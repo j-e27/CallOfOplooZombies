@@ -64,7 +64,7 @@ Shader "Oploo/Defence" {
                 half wear=saturate(.64+broad*.76+streak*.46);
                 half3 age=lerp(half3(1,1,1),half3(.51,.43,.32),dirt)*wear;
                 half3 light=max(SampleSH(n),half3(.24,.25,.3))*(.82+.18*n.y);
-                light+=sun.color*saturate(dot(n,sun.direction))*(sun.distanceAttenuation*sun.shadowAttenuation);
+                light+=sun.color*(.7*saturate(dot(n,sun.direction)))*(sun.distanceAttenuation*sun.shadowAttenuation);
                 #if defined(_SCREEN_SPACE_OCCLUSION)
                 light*=SampleAmbientOcclusion(screen);
                 #endif

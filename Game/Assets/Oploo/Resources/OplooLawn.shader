@@ -5,7 +5,7 @@ Properties {
     [MainTexture] _BaseMap ("Lawn",2D)="white"{}
     [MainColor] _BaseColor ("Tint",Color)=(1,1,1,1)
     _Mask ("Where grass grows",2D)="black"{}
-    _Reach ("Reach, dense reach, share of blades beyond it, mask size (m)",Vector)=(24,8.5,.148,64)
+    _Reach ("Reach, dense reach, share of blades beyond it, mask size (m)",Vector)=(22,6,.186,64)
 }
 SubShader {
     Tags { "Queue"="Geometry+10" "RenderType"="Opaque" "RenderPipeline"="UniversalPipeline" }
@@ -51,7 +51,7 @@ SubShader {
             float gust=sin(t*1.15+root.x*.55+root.z*.41)*.6+sin(t*2.9+root.x*1.7-root.z*1.3)*.25;
             float2 lean=i.blade.xz+gust*float2(.17,.11);
             float2 side=normalize(float2(-i.blade.z,i.blade.x)+1e-4);
-            float width=(.0036+.0011*away)*(1-along*.92)*step(.001,grow);
+            float width=(.0050+.0015*away)*(1-along*.92)*step(.001,grow);
             float3 p=root;
             p.xz+=side*(i.uv.x*width)+lean*(tall*along*along);
             p.y+=tall*along*(1-.18*along*dot(lean,lean));

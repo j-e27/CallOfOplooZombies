@@ -8,8 +8,8 @@ using UnityEngine.Rendering;
 internal sealed class Lawn
 {
     // The mask covers Across cells around the player and wraps, so walking only updates its rim.
-    const float Cell=8,Step=.125f,Tile=4,Reach=24,Close=8.5f,Ground=.016f;
-    const int Side=64,Across=8,Texels=Side*Across,Dense=13000,Sparse=1920;
+    const float Cell=8,Step=.125f,Tile=4,Reach=22,Close=6,Ground=.016f;
+    const int Side=64,Across=8,Texels=Side*Across,Dense=7000,Sparse=1300;
 
     [StructLayout(LayoutKind.Sequential)]
     struct Corner{public Vector3 root;public ushort x,height,z,chance;public sbyte side,along,a,b;}
@@ -25,6 +25,9 @@ internal sealed class Lawn
     readonly Texture2D mask;
     readonly byte[] ground=new byte[Texels*Texels];
     readonly (int x,int z)?[] cells=new (int,int)?[Across*Across];
+    // Whether anything grows in each square of four metres. Bare ones are never drawn.
+    const int Plots=(int)(Cell/Tile)*Across;
+    readonly bool[] green=new bool[Plots*Plots];
     readonly bool[] bare=new bool[Side*Side];
     readonly bool[] blocked=new bool[17*17];
     readonly List<(MeshFilter filter,MeshRenderer painter)> tiles=new();
@@ -76,11 +79,12 @@ internal sealed class Lawn
                 points[i*5+j]=blade;
             }
         }
-        Mesh Make(int count)
+        // Bent blades close by, plain triangles further out.
+        Mesh Make(int count,int[] shape)
         {
-            var indices=new ushort[count*9];
+            var indices=new ushort[count*shape.Length];
             for(int i=0,k=0;i<count;i++)
-                foreach(int j in new[]{0,2,1,1,2,3,2,4,3}) indices[k++]=(ushort)(i*5+j);
+                foreach(int j in shape) indices[k++]=(ushort)(i*5+j);
             var mesh=new Mesh{name="Lawn blades"};
             mesh.SetVertexBufferParams(count*5,format);
             mesh.SetVertexBufferData(points,0,0,count*5);
@@ -89,7 +93,7 @@ internal sealed class Lawn
             mesh.UploadMeshData(true);
             return mesh;
         }
-        return (Make(Dense),Make(Sparse));
+        return (Make(Dense,new[]{0,2,1,1,2,3,2,4,3}),Make(Sparse,new[]{0,4,1}));
     }
 
     // Call when the village changes between the full and the short map.
@@ -139,16 +143,16 @@ internal sealed class Lawn
         return Mathf.Sqrt(dx*dx+dz*dz);
     }
 
-    internal void Tick(Vector3 eye)
+    internal void Tick(Vector3 eye,bool all=false)
     {
-        Explore(eye);
+        Explore(eye,all);
         // Lay the squares out around the player. They always lie on the same grid.
         int used=0,reach=Mathf.CeilToInt(Reach/Tile),cx=Mathf.FloorToInt(eye.x/Tile),cz=Mathf.FloorToInt(eye.z/Tile);
         for(int x=cx-reach;x<=cx+reach;x++)
         for(int z=cz-reach;z<=cz+reach;z++)
         {
             float gap=Gap(eye,x*Tile,z*Tile,Tile);
-            if(gap>=Reach) continue;
+            if(gap>=Reach || !Green(x,z)) continue;
             if(used==tiles.Count) tiles.Add(NewTile());
             var (filter,painter)=tiles[used++];
             var mesh=gap<Close?near:far;
@@ -158,6 +162,12 @@ internal sealed class Lawn
             if(!painter.enabled) painter.enabled=true;
         }
         for(;used<tiles.Count;used++) if(tiles[used].painter.enabled) tiles[used].painter.enabled=false;
+    }
+
+    bool Green(int x,int z)
+    {
+        int cx=At(x*Tile+.1f),cz=At(z*Tile+.1f);
+        return cells[Wrap(cx)*Across+Wrap(cz)]==(cx,cz) && green[(x%Plots+Plots)%Plots*Plots+(z%Plots+Plots)%Plots];
     }
 
     (MeshFilter,MeshRenderer) NewTile()
@@ -174,7 +184,7 @@ internal sealed class Lawn
     }
 
     // Looks where grass can grow in the nearest unknown cells, a few at a time.
-    void Explore(Vector3 eye)
+    void Explore(Vector3 eye,bool all)
     {
         var clock=System.Diagnostics.Stopwatch.StartNew();
         int cx=At(eye.x),cz=At(eye.z),rings=Mathf.CeilToInt(Reach/Cell);
@@ -186,7 +196,7 @@ internal sealed class Lawn
             if(Mathf.Max(Mathf.Abs(x-cx),Mathf.Abs(z-cz))!=ring || Gap(eye,x*Cell,z*Cell,Cell)>=Reach) continue;
             int slot=Wrap(x)*Across+Wrap(z);
             if(cells[slot]==(x,z)) continue;
-            if(changed && clock.ElapsedMilliseconds>=2) goto done;
+            if(changed && !all && clock.Elapsed.TotalMilliseconds>=.5) goto done;
             cells[slot]=(x,z);
             Look(x,z);
             changed=true;
@@ -204,12 +214,20 @@ internal sealed class Lawn
         if(cover.TryGetValue((x,z),out var flat))
             for(int i=0;i<flat.Count;i+=3) Fill(flat[i],flat[i+1],flat[i+2]);
         // Buildings, walls and furniture, on a coarser grid seen from above.
+        bool lawn=System.Array.IndexOf(bare,false)>=0;
         for(int i=0;i<17;i++)
-        for(int j=0;j<17;j++) blocked[i*17+j]=Occupied(corner+new Vector3(i*.5f,0,j*.5f));
+        for(int j=0;lawn && j<17;j++) blocked[i*17+j]=Occupied(corner+new Vector3(i*.5f,0,j*.5f));
         int left=Wrap(x)*Side,low=Wrap(z)*Side;
+        const int plot=(int)(Tile/Step);
+        for(int i=0;i<Side;i+=plot)
+        for(int j=0;j<Side;j+=plot) green[(left+i)/plot*Plots+(low+j)/plot]=false;
         for(int i=0;i<Side;i++)
         for(int j=0;j<Side;j++)
-            ground[(low+j)*Texels+left+i]=(byte)(bare[i*Side+j] || blocked[(i+2)/4*17+(j+2)/4]?0:255);
+        {
+            bool grows=!bare[i*Side+j] && !blocked[(i+2)/4*17+(j+2)/4];
+            ground[(low+j)*Texels+left+i]=(byte)(grows?255:0);
+            if(grows) green[(left+i)/plot*Plots+(low+j)/plot]=true;
+        }
     }
 
     static bool Occupied(Vector3 p)

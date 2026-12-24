@@ -226,6 +226,16 @@ public partial class VillageWalk
             return watch.Use(site,transform.position,dir);
         }
         Vector3 Local(float z)=>NightWatch.MillPoint(0,0,z);
+        // A picture from somewhere else, looking into the mill. The player goes back afterwards.
+        void ShotFrom(string name,Vector3 spot)
+        {
+            var back=transform.position;
+            body.enabled=false;
+            transform.position=new Vector3(spot.x,back.y,spot.z);
+            Shot(name,-71,-2);
+            transform.position=back;
+            body.enabled=true;
+        }
         int score=watch.Points;
         if(!Route(new Vector3(39.4f,0,-35),new Vector3(1,0,-35))) return false;
         Shot("Checkpoint",180);
@@ -246,11 +256,13 @@ public partial class VillageWalk
         Shot("MillApproach",-71,-12);
         if(!Route(Local(-5),Local(0),Local(1.45f))) return false;
         Shot("Generator",-71);
+        ShotFrom("PackDark",Local(-3.4f));
         if(!UseHere(NightWatch.Site.Power) || !watch.Powered || watch.MaxHealth!=NightWatch.FieldKitHealth ||
             UseHere(NightWatch.Site.Power)) return false;
         // Let the generator finish its start-up so the capture shows it running.
         System.Threading.Thread.Sleep(1650);
         Shot("Online",-71);
+        ShotFrom("PackPowered",Local(-3.4f));
         Shot("PowerMap",-71,0,true);
         bool entered=false;
         for(int i=0;i<2200 && !watch.Finished && !entered;i++)

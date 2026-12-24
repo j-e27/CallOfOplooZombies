@@ -86,27 +86,21 @@ internal sealed class GunMesh
     }
 
     // Machines are stored at a quarter of their size, with fronts at -Z.
-    internal Transform Machine(Transform parent,string name,Material paint=null)
+    internal Transform Machine(Transform parent,string name,Material paint=null,bool shadow=true)
     {
         var part=Part(parent,name);
         part.localScale=Vector3.one*4;
         var skin=part.GetComponent<MeshRenderer>();
         if(paint) skin.sharedMaterial=paint;
-        if(name!="frontGlass") skin.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.On;
+        if(shadow && (name is "body" or "paint" or "lever" or "rotor")) skin.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.On;
         return part;
     }
 
     // The surface of this model in another colour, for parts that are white underneath.
-    internal Material Dyed(Color colour,float glow=0)
+    internal Material Dyed(Color colour)
     {
         var dyed=new Material(material);
         dyed.SetColor("_BaseColor",colour);
-        if(glow>0)
-        {
-            dyed.EnableKeyword("_EMISSION");
-            dyed.SetColor("_EmissionColor",colour*glow);
-            dyed.globalIlluminationFlags=MaterialGlobalIlluminationFlags.None;
-        }
         return dyed;
     }
 

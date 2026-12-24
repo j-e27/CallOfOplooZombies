@@ -344,13 +344,59 @@ def finish(spec, body, extra, name):
         counts.append(len(ids))
         index += ids
     P, N, index = np.array(P, "<f4"), np.array(N, "<f4"), np.array(index, "<u4")
+    write(name, P, N, index, counts)
+    write(name + "_far", *simple(P, index, counts))
+    return P, N, index, counts
+
+
+def write(name, P, N, index, counts):
     OUT.mkdir(parents=True, exist_ok=True)
     data = struct.pack("<iii8i", 1, len(P), len(index), *counts)
     data += np.round(P * 8000).astype("<i2").tobytes()
     data += np.round(N * 127).astype("i1").tobytes() + index.astype("<u2" if len(P) < 65536 else "<u4").tobytes()
     (OUT / f"{name}.bytes").write_bytes(data)
     print(name, "corners", len(P), "triangles", len(index) // 3, "size", P.min(0).round(3), P.max(0).round(3), "bytes", len(data))
-    return P, N, index, counts
+
+
+def simple(P, index, counts, triangles=4500):
+    """The same car with far fewer triangles, for the distance and for its shadow."""
+    slot = np.repeat(np.arange(len(counts)), np.array(counts) // 3)
+    # Join the corners first. Merging in Blender never ends on the van.
+    _, first, same = np.unique(np.round(P / .003).astype(int), axis=0, return_index=True, return_inverse=True)
+    faces = same.reshape(-1)[index.reshape(-1, 3)]
+    solid = (faces[:, 0] != faces[:, 1]) & (faces[:, 1] != faces[:, 2]) & (faces[:, 2] != faces[:, 0])
+    faces, slot = faces[solid], slot[solid]
+    mesh = bpy.data.meshes.new("far")
+    mesh.from_pydata(P[first].tolist(), [], faces.tolist())
+    for _ in counts:
+        mesh.materials.append(bpy.data.materials.new("slot"))
+    mesh.polygons.foreach_set("material_index", slot)
+    ob = bpy.data.objects.new("far", mesh)
+    bpy.context.scene.collection.objects.link(ob)
+    mesh.validate()
+    mod = ob.modifiers.new("fewer", "DECIMATE")
+    mod.ratio = triangles / len(mesh.polygons)
+    mesh = bpy.data.meshes.new_from_object(ob.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    bpy.data.objects.remove(ob)
+    mesh.shade_smooth()
+    mesh.set_sharp_from_angle(angle=math.radians(40))
+    mesh.calc_loop_triangles()
+    P, N, counts, index, normals = [], [], [], [], mesh.corner_normals
+    for s in range(len(mesh.materials)):
+        seen, start = {}, len(index)
+        for tri in mesh.loop_triangles:
+            if tri.material_index != s:
+                continue
+            for corner in tri.loops:
+                at, n = mesh.vertices[mesh.loops[corner].vertex_index].co, normals[corner].vector
+                key = tuple(round(c * 5000) for c in at) + tuple(round(c * 60) for c in n)
+                if key not in seen:
+                    seen[key] = len(P)
+                    P.append(tuple(at))
+                    N.append(tuple(n))
+                index.append(seen[key])
+        counts.append(len(index) - start)
+    return np.array(P, "<f4"), np.array(N, "<f4"), np.array(index, "<u4"), counts
 
 
 def seam(body, points, on, axes, width=.007):

@@ -197,6 +197,7 @@ public partial class VillageWalk : MonoBehaviour
             {
                 view.transform.position=position;
                 view.transform.LookAt(target);
+                watchView.DrawVillageLook(Time.time,true);
                 passed &= Capture(filename+".png");
             }
             transform.rotation=Quaternion.Euler(0,yaw,0);
