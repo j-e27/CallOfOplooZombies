@@ -46,7 +46,7 @@ internal sealed class Grade
         bloom=profile.Add<Bloom>(true);
         // Bloom is kept low and above 1.0: the muzzle-flash cards and lamp bulbs are far brighter
         // than the scene and the old .35 @ 1.0 night setting blew the flash into a solid white star.
-        bloom.scatter.Override(.46f);
+        bloom.scatter.Override(.58f);
         bloom.clamp.Override(6f);
         bloom.highQualityFiltering.Override(true);
         vignette=profile.Add<Vignette>(true);
@@ -66,8 +66,8 @@ internal sealed class Grade
         float d=dusk;
         // Day: sun-warm highlights, cool shadows, contrast. Night: teal shadows, amber highlights.
         adjust.postExposure.Override(Mathf.Lerp(.42f,.74f,d));
-        adjust.contrast.Override(Mathf.Lerp(6f,7f,d));
-        adjust.saturation.Override(Mathf.Lerp(-6f,-10f,d));
+        adjust.contrast.Override(Mathf.Lerp(7f,9f,d));
+        adjust.saturation.Override(Mathf.Lerp(-8f,-17f,d));
         adjust.colorFilter.Override(Color.Lerp(new Color(1f,.985f,.955f),new Color(.94f,.98f,1.04f),d));
         split.shadows.Override(Vector4.Lerp(new Vector4(.93f,.98f,1.09f,0),new Vector4(.94f,.99f,1.07f,0),d));
         split.midtones.Override(Vector4.Lerp(new Vector4(1f,1f,1f,0),new Vector4(1f,.995f,.99f,0),d));

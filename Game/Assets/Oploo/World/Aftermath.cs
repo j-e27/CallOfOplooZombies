@@ -104,8 +104,15 @@ internal sealed class Aftermath
                 Face(Vector3.up*s,Vector3.right*s,Vector3.back);
             }
         }
-        var wood=WeatheredMesh.Finish(source,
-            new[]{"685040","48382C","856348","624536","372F2B","4D4338","766349","7B7162","AE9F80","8A7B61","FFE5A1"},.16f);
+        // Sixteen tiles of worn wood, dirt and paper.
+        Texture2D Debris(string map)=>Resources.Load<Texture2D>("Atlases/Debris_"+map);
+        var wood=new Material(source){color=Color.white,mainTexture=Debris("albedo"),mainTextureScale=Vector2.one,mainTextureOffset=Vector2.zero};
+        wood.SetTexture("_BumpMap",Debris("normal"));
+        wood.SetFloat("_BumpScale",.85f);
+        wood.SetTexture("_MetallicGlossMap",Debris("gloss"));
+        wood.SetFloat("_Smoothness",.16f);
+        wood.EnableKeyword("_NORMALMAP");
+        wood.EnableKeyword("_METALLICSPECGLOSSMAP");
         void FinishMesh(GameObject obj)
         {
             var mesh=new Mesh{name=obj.name};
