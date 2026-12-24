@@ -73,6 +73,7 @@ internal sealed class CompactVillage
             count=WatchView.StripHouse(f.name,vertices,triangles,count);
             count=Watermill.Prune(f.name,vertices,triangles,count);
             bool replaced=ChurchExterior.Strip(f.name,vertices,triangles,count);
+            replaced|=WatchView.StripGraves(f.name,vertices,triangles,count);
             // The box cars go too: VillageLook puts models in their place. The indices keep their
             // places here, because the facades below are read six at a time.
             var stays=new List<int>(count);
