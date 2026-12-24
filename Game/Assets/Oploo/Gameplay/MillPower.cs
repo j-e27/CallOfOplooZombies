@@ -344,10 +344,15 @@ public partial class VillageWalk
                 ok &= Excur("tower foot",N(10),N(6,-1f),N(2.2f,-1.6f),N(.2f,-2.2f));
                 ok &= Excur("loft south",P(10,0,-1.79f),P(-.5f,5.46f,-1.79f),P(-1.2f,5.46f,2.0f));
                 ok &= Excur("loft north",P(10,0,-1.79f),P(-.5f,5.46f,-1.79f),P(-1.2f,5.46f,-2.2f));
+                Place(N(4,0)+Vector3.up*.12f);
+                bool foot=Route(N(2,-1.6f)) && !Route(N(.3f,-2.4f)) && Free() && Home();
+                if(!foot) Debug.Log($"Escape tower wall at={transform.position}");
+                ok &= foot;
                 int skipped=0,wedged=0;
                 for(int trial=0;trial<48;trial++)
                 {
-                    Place(N(10)+Vector3.up*.12f);
+                    // Every other walk starts in the space under the stair.
+                    Place((trial%2==0?N(10):N(3,-1.8f))+Vector3.up*.12f);
                     var rng=new System.Random(trial*7+3);
                     float heading=rng.Next(4)*90;
                     for(int leg=0;leg<6;leg++)
@@ -358,7 +363,7 @@ public partial class VillageWalk
                     }
                     var at=transform.position;
                     var rel=Rel(at);
-                    if(at.y>1.5f || rel.x<.8f || rel.x>33.5f || Mathf.Abs(rel.y)>4.6f){skipped++;continue;}
+                    if(at.y>1.5f || rel.x< -1.6f || rel.x>33.5f || Mathf.Abs(rel.y)>4.6f){skipped++;continue;}
                     if(!(Route(N(10)) || Free()))
                     {
                         wedged++;
