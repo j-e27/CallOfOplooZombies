@@ -12,10 +12,32 @@ internal static class VillageBoundary
         new(-54.5f,-50.5f),new(-55.8f,-56),new(-55,-62),new(-54.7f,-68),
         new(-53,-72),new(-49,-73.8f),new(-44,-72.6f),new(-39,-70),
         new(-35,-71),new(-30,-73),new(-26,-72.5f),new(-21,-74),
-        new(-17,-75),new(-12,-74),new(-6,-73.5f),new(1,-72),
+        new(-17,-75),new(-14,Weir),new(-10,Weir),new(-6,-73.5f),new(1,-72),
         new(4.5f,-69),new(5,-62),new(3.2f,-57),new(2.4f,-52),
         new(4.5f,-44),new(4,-37.4f)
     };
+    // The gate behind the windmill is the level edge of Bank between x -14 and -10.
+    internal const float Weir=-74.4f,WeirX=-12;
+    // From that gate past the mill pond to the bench at the Watermolen, and back along the pond.
+    internal static readonly Vector2[] Meadow={
+        new(-14,Weir),new(-14.5f,-80),new(-10.5f,-88),new(-8,-97),
+        new(-12,-102),new(-15,-110),new(-17,-120),new(-17,-132),
+        new(-13,-142),new(-5,-149),new(4,-150.5f),new(14.5f,-145),
+        new(18.6f,-143),new(22.5f,-140.6f),new(27,-136.5f),new(29.5f,-132),
+        new(30.5f,-127),new(29,-123),new(27,-122.5f),new(21,-122),
+        new(18.5f,-117),new(16,-111),new(10,-107.5f),new(4.5f,-104),
+        new(1.2f,-101.5f),new(1,-97.5f),new(-.8f,-92),new(-3.5f,-84.5f),
+        new(-7,-78.5f),new(-10,Weir)
+    };
+    // Bank and Meadow as one outline, for the flood water around both.
+    internal static List<Vector2> Shore()
+    {
+        var shore=new List<Vector2>(Bank);
+        int gate=shore.IndexOf(Meadow[0]);
+        shore.RemoveRange(gate,2);
+        shore.InsertRange(gate,Meadow);
+        return shore;
+    }
     internal static readonly Vector2[] Street={
         new(-3,-37.4f),new(-4.3f,-33),new(-3,-26),new(-4.6f,-21),
         new(-3,-12.6f),new(-2,-6),new(-3.8f,1),new(-2.2f,9),
