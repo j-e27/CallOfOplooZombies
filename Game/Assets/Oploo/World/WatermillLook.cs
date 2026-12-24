@@ -16,9 +16,17 @@ public sealed partial class WatchView
                 old.gameObject.SetActive(false);
 
         Material Surface(string name)=>detail.Find(name).GetComponent<MeshRenderer>().sharedMaterial;
+        // The street detail has no batch of roof tiles, so they come from the surveyed houses.
+        Material RoofTiles()
+        {
+            foreach(var building in Object.FindObjectsByType<MeshRenderer>())
+                foreach(var finish in building.sharedMaterials)
+                    if(finish!=null && finish.name=="Tile") return finish;
+            return Surface("House");
+        }
         Material Paint(string surface,float r,float g,float b,float smoothness=-1,float metal=-1)
         {
-            var paint=Tint(Surface(surface),new Color(r,g,b));
+            var paint=Tint(surface=="Tile"?RoofTiles():Surface(surface),new Color(r,g,b));
             if(smoothness>=0) paint.SetFloat("_Smoothness",smoothness);
             if(metal>=0) paint.SetFloat("_Metallic",metal);
             return paint;
