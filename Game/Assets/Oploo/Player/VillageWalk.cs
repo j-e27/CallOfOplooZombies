@@ -57,6 +57,8 @@ public partial class VillageWalk : MonoBehaviour
         else if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-oplooTest") >= 0)
         {
             enabled = false;
+            // The installer test starts the game in a hidden window, which never has focus.
+            Application.runInBackground=true;
             StartCoroutine(SmokeTest());
         }
         else if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-oplooBenchmark") >= 0)
