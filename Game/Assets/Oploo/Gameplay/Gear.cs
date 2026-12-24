@@ -57,8 +57,10 @@ public sealed partial class NightWatch
         // DSR-50 4/48, MSMC 30/120. Packed: Mustang & Sally 12/50 (48 here), Remington 10/70,
         // AK74u 40/280, RPD 125/750, MP40 64/256, AN-94 50/600, DSR-50 8/96, M16 30/270.
         // Ray Gun 20/160, packed 40/200. De Wiekslag 2/12, packed 4/24, like the Thundergun.
-        public static readonly int[] BaseReserve={10,4,8,8,4,4,14,6,10,4,4,12,4,8,6};
-        public static readonly int[] PackedReserve={4,4,7,7,6,4,14,4,12,9,4,12,4,5,6};
+        // Five-seveN 20/120, M1927 50/350, Galil 35/315, FAL 20/180, M14 8/96, S12 10/60,
+        // HAMR 125/375, Barrett 10/60.
+        public static readonly int[] BaseReserve={10,4,8,8,4,4,14,6,10,4,4,12,4,8,6,6,7,9,9,12,6,3,6};
+        public static readonly int[] PackedReserve={4,4,7,7,6,4,14,4,12,9,4,12,4,5,6,6,5,10,12,12,6,4,6};
         public static int ReserveCount(Gear gun,bool packed,int magazine)
         {
             int i=System.Array.IndexOf(Catalogue,gun);
@@ -126,20 +128,50 @@ public sealed partial class NightWatch
         // so the damage is only a label. MaxRange is how far it kills; it knocks back to twice that.
         new("wiek","DE WIEKSLAG","DE NOORDWESTER",2,4,.6f,.6f,false,0,.78f,
             WeaponClass.Wind,11,10,11,3.0f,.20f,
-            new Shot(9999,9999,1,1,true),new Shot(9999,9999,1,1,true),3.4f)
+            new Shot(9999,9999,1,1,true),new Shot(9999,9999,1,1,true),3.4f),
+        new("vijf","FIVE-SEVEN PISTOL","FIVE-SEVEN VIOLET",20,30,.12f,.10f,false,0,.78f,
+            WeaponClass.Pistol,25,8,25,2.1f,.15f,
+            new Shot(140,85,1,4),new Shot(280,190,1,4),1.5f),
+        // The drum pays for its 50 rounds with a slower swap and slower aiming than the other SMGs.
+        new("trom","M1927 CLASSIC","M1927 MIDNIGHT",50,75,.092f,.08f,true,0,.72f,
+            WeaponClass.Smg,25,8,25,3.4f,.15f,
+            new Shot(115,60,1,4),new Shot(200,120,1,5),2.6f),
+        new("galm","GALIL RIFLE","GALIL THUNDER",35,50,.08f,.08f,true,0,.55f,
+            WeaponClass.Rifle,40,8,28,2.4f,.12f,
+            new Shot(140,95,1,5),new Shot(220,170,1,5),2.3f),
+        new("valk","FAL BATTLE RIFLE","FAL HEAVY",20,30,.11f,.10f,false,0,.53f,
+            WeaponClass.Rifle,42,10,30,2.6f,.12f,
+            new Shot(200,130,1,5),new Shot(320,240,1,5),2.2f),
+        new("eik","M14 CLASSIC","M14 MARKSMAN",8,16,.13f,.11f,false,0,.52f,
+            WeaponClass.Rifle,45,10,32,2.6f,.10f,
+            new Shot(190,120,1,5),new Shot(320,240,1,5),2.2f),
+        new("storm","S12 SHOTGUN","S12 STORM",10,15,.17f,.15f,false,0,.66f,
+            WeaponClass.Shotgun,15,3,14,7.5f,.22f,
+            new Shot(160,15,4,1),new Shot(580,80,4,1),2.5f),
+        // A drum of 125 at 625 rounds a minute, with a little less waiting than the belt of the RPD.
+        new("hamer","HAMR LIGHT MACHINE","HAMR ANVIL",125,150,.096f,.088f,true,0,.60f,
+            WeaponClass.Lmg,36,8,30,3.8f,.15f,
+            new Shot(160,110,1,4),new Shot(210,160,1,5),4.2f),
+        // Weaker shots than the DSR-50, but it needs no bolt between them.
+        new("kanon","BARRETT M82","BARRETT TITAN",10,15,.38f,.34f,false,0,.32f,
+            WeaponClass.Sniper,65,20,60,5.5f,.01f,
+            new Shot(600,420,1,6),new Shot(900,650,1,7),3.1f)
     };
     // BO2 ADS move-speed multiplier per class, indexed like Catalogue (additive):
     // op12 pistol 1.0, spark SMG .80, cinder shotgun .80, vespers rifle .70,
     // eclipse LMG .60, k12 pistol 1.0, wolf pistol 1.0, duin SMG .80,
     // brak rifle .70, peel rifle .70, donder shotgun .80, reiger sniper .45, msmc SMG .80,
-    // straal 1.0 like the pistols, wiek .80.
-    public static readonly float[] AimMoveScale={1.0f,.80f,.80f,.70f,.60f,1.0f,1.0f,.80f,.70f,.70f,.80f,.45f,.80f,1.0f,.80f};
+    // straal 1.0 like the pistols, wiek .80, vijf 1.0, trom .80, galm, valk and eik .70, storm .80,
+    // hamer .60, kanon .45.
+    public static readonly float[] AimMoveScale={1.0f,.80f,.80f,.70f,.60f,1.0f,1.0f,.80f,.70f,.70f,.80f,.45f,.80f,1.0f,.80f,1.0f,.80f,.70f,.70f,.70f,.80f,.60f,.45f};
     public Gear Current {get;private set;}
     public bool Scoped(float aim)=>Current.Class==WeaponClass.Sniper && aim>=.8f && !Out && !Finished;
     public Gear Spare {get;private set;}
     public Gear Offer {get;private set;}
     public Site Box {get;private set;}
     public float OfferTime {get;private set;}
+    // Seconds the weapons roll by in the open box, and how long the prize then waits.
+    public const float BoxRoll=4.5f,BoxWait=10;
     public const int RollCost=950,PackCost=5000,RepackCost=2000;
     public static readonly string[] Attachments={"Grip","Reflex sight","Long barrel","Stock","Quickdraw","Drum magazine"};
     public enum Mod { None,Grip,Reflex,Barrel,Stock,Quickdraw,Drum }
@@ -213,7 +245,7 @@ public sealed partial class NightWatch
             if(BoxBusy) return "Teammate using weapon box";
             if(OfferTime<=0) return $"[{key}]   Weapon box   /   {RollCost} pts";
             if(site!=Box) return "Collect your other roll first";
-            if(OfferTime>10) return "Rolling...";
+            if(OfferTime>BoxWait) return "Rolling...";
             string swap=FreeSlot?"":"Replace "+Current.Name+"   /   ";
             return $"[{key}]   Take {Offer.Name}   /   {swap}{Mathf.CeilToInt(OfferTime)}s left";
         }
@@ -245,7 +277,7 @@ public sealed partial class NightWatch
             if(BoxBusy) return false;
             if(OfferTime>0)
             {
-                if(Box!=site || OfferTime>10) return false;
+                if(Box!=site || OfferTime>BoxWait) return false;
                 boxTaken.Add(Offer);
                 Equip(Offer);
                 MessageLeft=0;
@@ -265,7 +297,7 @@ public sealed partial class NightWatch
             Offer=drawn;
             rolls++;
             Box=site;
-            OfferTime=14.5f;
+            OfferTime=BoxRoll+BoxWait;
             Points-=RollCost;
             return true;
         }
@@ -382,7 +414,12 @@ public sealed partial class NightWatch
         int after=Points;
         ok &= UseAt(Site.GardenBox,garden) && Points==after-RollCost && !UseAt(Site.GardenBox,garden);
         MessageLeft=0;
-        TickSites(4.6f);
+        // Half a second in, the lid is open and the weapons are rolling.
+        TickSites(.5f);
+        shot(garden,0,"RandomBoxRolling");
+        ok &= OfferTime>BoxWait && !UseAt(Site.GardenBox,garden);
+        MessageLeft=0;
+        TickSites(BoxRoll-.4f);
         shot(garden,0,"RandomBox");
         ok &= Offer!=Current && Offer!=Spare && UseAt(Site.GardenBox,garden) && Current==Offer && Points==after-RollCost;
         Debug.Log($"Garden box={ok}");
@@ -458,9 +495,9 @@ public sealed partial class NightWatch
         ok &= Blast(pistol,1,false)==20 && Blast(pistol,1,true)==70 && Blast(pistol,DropEnd+5,false)==11;
         ok &= Blast(Catalogue[3].Fire(false),1,true)==120*5;
         ok &= Catalogue[3].Fire(false).Head==5;
-        // The full armoury: fifteen weapons, unique keys, BO2 class numbers.
+        // The full armoury: twenty-three weapons, unique keys, BO2 class numbers.
         var keys=new System.Collections.Generic.HashSet<string>();
-        bool roster=Catalogue.Length==15 && Catalogue[14].Key=="wiek" && Catalogue[13].Key=="straal" && Catalogue[12].Key=="msmc" && Catalogue[12].Class==WeaponClass.Smg &&
+        bool roster=Catalogue.Length==23 && Catalogue[22].Key=="kanon" && Catalogue[15].Key=="vijf" && Catalogue[14].Key=="wiek" && Catalogue[13].Key=="straal" && Catalogue[12].Key=="msmc" && Catalogue[12].Class==WeaponClass.Smg &&
             AimMoveScale.Length==Catalogue.Length && Ads.Length==Catalogue.Length &&
             Empty.Length==Catalogue.Length && Rise.Length==Catalogue.Length;
         foreach(var gun in Catalogue)
@@ -482,7 +519,7 @@ public sealed partial class NightWatch
         // Range/spread model: every gun has a hard range, a falloff window inside it
         // and a hip cone with a tighter ADS multiplier, and the deterministic spread
         // stream reproduces the same cone offsets for the same seed.
-        bool spreadData=Catalogue.Length==15;
+        bool spreadData=Catalogue.Length==23;
         foreach(var gun in Catalogue)
             spreadData &= gun.MaxRange>0 && gun.FalloffStart>0 && gun.FalloffEnd>gun.FalloffStart &&
                 gun.FalloffEnd<=gun.MaxRange && gun.HipSpread>0 && gun.AdsSpread>0 && gun.AdsSpread<1;

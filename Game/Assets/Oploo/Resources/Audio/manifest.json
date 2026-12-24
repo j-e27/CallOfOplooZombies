@@ -392,6 +392,46 @@
     ],
     "wind_charge": [
       "wind_charge_1.wav"
+    ],
+    "gun_vijf": [
+      "gun_vijf_1.wav",
+      "gun_vijf_2.wav",
+      "gun_vijf_3.wav"
+    ],
+    "gun_trom": [
+      "gun_trom_1.wav",
+      "gun_trom_2.wav",
+      "gun_trom_3.wav"
+    ],
+    "gun_galm": [
+      "gun_galm_1.wav",
+      "gun_galm_2.wav",
+      "gun_galm_3.wav"
+    ],
+    "gun_valk": [
+      "gun_valk_1.wav",
+      "gun_valk_2.wav",
+      "gun_valk_3.wav"
+    ],
+    "gun_eik": [
+      "gun_eik_1.wav",
+      "gun_eik_2.wav",
+      "gun_eik_3.wav"
+    ],
+    "gun_storm": [
+      "gun_storm_1.wav",
+      "gun_storm_2.wav",
+      "gun_storm_3.wav"
+    ],
+    "gun_hamer": [
+      "gun_hamer_1.wav",
+      "gun_hamer_2.wav",
+      "gun_hamer_3.wav"
+    ],
+    "gun_kanon": [
+      "gun_kanon_1.wav",
+      "gun_kanon_2.wav",
+      "gun_kanon_3.wav"
     ]
   },
   "notes": "CC0 / public-domain recordings only. All files: mono, 44.1 kHz, PCM16 WAV, metadata stripped, DC removed, silence trimmed, short fades, peak-normalised (guns/voices -1 dBFS, hits/impacts/pickups -2 dBFS, reload/whiz -3 dBFS, footsteps/ambience -6 dBFS). Sliced clips are cut from longer free recordings (single footstep / single shot windows). Freesound sources were fetched as the public HQ preview MP3 (the original WAV download needs a login) and transcoded; Kenney sources are OGG Vorbis transcoded to PCM16 WAV. amb_wind_2.wav is a 20 s equal-power-crossfaded loop cut from a 43.5 s recording; amb_wind_1.wav is the author's 6 s loop untouched in length. Selection avoided low-frequency thump/drum-like material: each gunshot is a dry single shot, footsteps are short and non-tonal. Drum-like low tonal clips (step_wood_5/6 knock, step_gravel_2, gun_rifle_3 low hum, hit_flesh_4 punch) were dropped after RMS/spectral-centroid/tonality screening; zombie_attack_3 (CC0 pumpkins snarl) and zombie_hurt_1/2 (CC0 pain grunts) added for swing-start snarls and hit reactions."

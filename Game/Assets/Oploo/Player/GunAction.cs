@@ -69,10 +69,12 @@ internal sealed class GunAction
     internal Vector3 shift,tilt;
     internal readonly Feed feed;
     internal readonly bool pistol;
+    internal readonly bool wrist;        // the right hand holds the stock itself
     readonly string key;
     readonly HandPose[] holds;
     readonly HandPose work=new();
     readonly Dictionary<string,Vector3> anchor;
+    bool knobbed=>key=="duin" || key=="trom";     // the cocking handle sits on the bolt
     readonly float stroke;      // travel of the slide or bolt, metres
     readonly bool locks;        // stays open on an empty magazine
     float since=9,loading,spin,turned;
@@ -81,11 +83,14 @@ internal sealed class GunAction
     internal GunAction(string name,Dictionary<string,Vector3> anchors)
     {
         key=name;anchor=anchors;holds=HandPose.For(name);
-        pistol=name=="op12" || name=="k12" || name=="wolf" || name=="straal";
+        pistol=name=="op12" || name=="k12" || name=="wolf" || name=="straal" || name=="vijf";
+        wrist=name=="cinder" || name=="eik";
         feed=name=="cinder"?Feed.Tube:name=="wolf"?Feed.Cylinder:Feed.Magazine;
         stroke=name switch{"op12"=>.046f,"k12"=>.046f,"spark"=>.05f,"duin"=>.066f,"msmc"=>.05f,"cinder"=>.076f,"reiger"=>.088f,
-            "vespers"=>.082f,"brak"=>.074f,"donder"=>.07f,"straal"=>.011f,"wiek"=>0,_=>.062f};
-        locks=name=="op12" || name=="k12" || name=="peel" || name=="msmc" || name=="donder";
+            "vespers"=>.082f,"brak"=>.074f,"donder"=>.07f,"straal"=>.011f,"wiek"=>0,
+            "vijf"=>.042f,"galm"=>.082f,"valk"=>.07f,"eik"=>.07f,"storm"=>.074f,"hamer"=>.066f,"kanon"=>.09f,_=>.062f};
+        locks=name=="op12" || name=="k12" || name=="peel" || name=="msmc" || name=="donder" ||
+            name=="vijf" || name=="valk" || name=="eik" || name=="kanon";
     }
 
     static float Ease(float a,float b,float x)=>Mathf.SmoothStep(0,1,Mathf.InverseLerp(a,b,x));
@@ -137,7 +142,7 @@ internal sealed class GunAction
             Swing("hammer",new(0,-.010f,-.066f),Quaternion.Euler(-34*Mathf.Clamp01(action*2.2f),0,0));
         }
         else if(key!="reiger") Put("bolt",back);
-        if(key=="duin") Put("handle",back);
+        if(knobbed) Put("handle",back);
     }
 
     // The sails whirl with every gust and while a fresh bottle fills, and always come to rest crosswise:
@@ -168,13 +173,13 @@ internal sealed class GunAction
         {
             Put("mag",Vector3.zero);
             if(key=="eclipse"){Put("cover",Vector3.zero);Put("belt",Vector3.zero);Put("handle",Vector3.zero);}
-            else if(key!="duin") Put("handle",Vector3.zero);
+            else if(!knobbed) Put("handle",Vector3.zero);
             return locks && empty && since>.05f?1:0;
         }
         float draw=Ease(.10f,.24f,t)*(1-Ease(.64f,.765f,t)),away=Hold(.19f,.36f,.45f,.66f,t);
-        // AK and AN-94 magazines hook in at the front and rock into place.
-        float rock=key=="vespers" || key=="brak"?Hold(.07f,.17f,.70f,.80f,t):0;
-        float length=pistol?.112f:key=="msmc"?.13f:key=="eclipse" || key=="donder"?.06f:.085f;
+        // Kalashnikov, FAL and M14 magazines hook in at the front and rock into place.
+        float rock=key is "vespers" or "brak" or "galm" or "storm" or "valk" or "eik"?Hold(.07f,.17f,.70f,.80f,t):0;
+        float length=pistol?.112f:key=="msmc"?.13f:key is "eclipse" or "donder" or "trom" or "hamer"?.06f:.085f;
         var turn=Quaternion.Euler(-30*rock+14*away,18*away,-26*away);
         var slide=way*(length*draw)+new Vector3(-.10f,-.27f,-.09f)*away;
         Swing("mag",seat,turn,slide);
@@ -209,7 +214,7 @@ internal sealed class GunAction
             hand.at+=new Vector3(far?.05f:-.05f,.012f,0)*arc;
             action=pull;
         }
-        if(key!="duin" && key!="eclipse") Put("handle",Vector3.back*(stroke*(rack && key!="donder"?pull:rack?pull*.8f:0)));
+        if(!knobbed && key!="eclipse") Put("handle",Vector3.back*(stroke*(rack && key!="donder"?pull:rack?pull*.8f:0)));
         if(locks && empty) action=1-Ease(.855f,.875f,t);
         if(key=="eclipse")
         {

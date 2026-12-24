@@ -429,12 +429,16 @@ public partial class VillageWalk
                         menuPreview=true;
                         custom &= watch.Scoped(AimBlend) && view.fieldOfView<normalFov*.4f;
                         custom &= Capture(gun.Key+"Aim.png",1600,900);
-                        custom &= Capture("ScopeCompact.png",1024,768);
-                        custom &= Capture("ScopeWide.png",2520,1080);
+                        // The scope and the points board look the same with every sniper rifle.
+                        bool once=gun.Key=="reiger";
+                        if(once) custom &= Capture("ScopeCompact.png",1024,768) && Capture("ScopeWide.png",2520,1080);
                         AimView(false,1);
-                        showcase.PreviewAwards();
-                        watchView.Draw(showcase);
-                        custom &= Capture("PointsStack.png",1600,900);
+                        if(once)
+                        {
+                            showcase.PreviewAwards();
+                            watchView.Draw(showcase);
+                            custom &= Capture("PointsStack.png",1600,900);
+                        }
                         menuPreview=false;
                         overlay.Begin(false);
                         watch=live;
