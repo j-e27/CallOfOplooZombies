@@ -41,6 +41,10 @@ public sealed partial class NightWatch
     public bool Drained,HatchOpen,MealPerk;
     bool pumpNoticed;
     public float BellTime,BellCooldown;
+    // Church bell. Black Ops 2 traps cost 1000 points and only cover a narrow spot.
+    // Damage lands every ShockEvery seconds. Bell kills pay no points.
+    public const int BellPrice=1000,BellDamage=450;
+    public const float BellSeconds=8,BellRest=60,BellRadius=5,ShockEvery=.55f;
     float shock;
     int repairRound,paid;
     public int RepairLimit=>Mathf.Min(6*Round,60);
@@ -98,8 +102,10 @@ public sealed partial class NightWatch
         }
         else if(id==1 && ChurchOpen && BellCooldown<=0)
         {
-            BellTime=8;
-            BellCooldown=55;
+            if(Points<BellPrice) return Notify($"Bell / short {BellPrice-Points} pts");
+            Points-=BellPrice;
+            BellTime=BellSeconds;
+            BellCooldown=BellRest;
         }
         else if(id==2 && !HatchOpen && MillOpen) HatchOpen=true;
         else if(id==3 && HatchOpen && !MealPerk)
@@ -244,9 +250,17 @@ public sealed partial class NightWatch
         Points=0;
         Debug.Log($"Kom Thai meal={ok}");
         target.position=Rope-Vector3.up;
-        ok &= ActivateDefence(1) && !ActivateDefence(1);
+        Points=BellPrice-1;
+        ok &= !ActivateDefence(1) && BellTime==0 && Points==BellPrice-1;
+        Points=2*BellPrice;
+        ok &= ActivateDefence(1) && !ActivateDefence(1) && Points==BellPrice;
+        Points=0;
+        var outside=new Walker{position=ChurchPoint(4+BellRadius+.5f,.08f,1.8f),hp=100,heading=Vector3.right};
+        active.Add(outside);
         TickHazards(1,pool);
-        ok &= active.Count==0;
+        ok &= active.Count==1 && outside.hp==100 && Points==0;
+        active.Clear();
+        Debug.Log($"Church bell={ok}");
         preview(ChurchPoint(7,.08f,1.8f),-110,"Bell");
         preview(new(-1,.08f,-62),180,"KomThaiCounter");
         preview(new(33,.08f,-24),146,"HedgeBreach");
@@ -301,7 +315,7 @@ public sealed partial class NightWatch
         BellCooldown=Mathf.Max(0,BellCooldown-dt);
         shock-=dt;
         if(shock>0) return;
-        shock=.55f;
+        shock=ShockEvery;
         bool live=Powered && !Drained;
         if(live && LivePool(player) && Hurt<=0) StrikePlayer(35);
         if(live && squad!=null)
@@ -311,9 +325,9 @@ public sealed partial class NightWatch
         for(int i=active.Count-1;i>=0;i--)
         {
             var w=active[i];
-            bool bell=BellTime>0 && (w.position-Rope).sqrMagnitude<100;
+            bool bell=BellTime>0 && (w.position-Rope).sqrMagnitude<BellRadius*BellRadius;
             if(!bell && !(live && LivePool(w.position))) continue;
-            w.hp-=bell?450:180;
+            w.hp-=bell?BellDamage:180;
             w.stagger=.18f;
             if(w.hp>0) continue;
             w.MarkHit(w.PoseOrigin,false,true);

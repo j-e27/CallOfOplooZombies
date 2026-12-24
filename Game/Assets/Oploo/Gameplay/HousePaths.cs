@@ -125,7 +125,15 @@ public sealed class HousePaths
     static readonly Vector3 ChurchFoot=NightWatch.ChurchPoint(9.26f,.08f,-1.79f);
     static readonly Vector3 ChurchTop=NightWatch.ChurchPoint(1,5.46f,-1.79f);
     static readonly Vector3 ChurchLanding=NightWatch.ChurchPoint(.36f,5.46f,-1.79f);
-    public Vector3 Aim(Vector3 from,Vector3 player)
+    // A player on a bench or a car stands inside its footprint, so test the way up to its edge.
+    const float PerchEdge=1.35f;
+    internal bool CanReach(Vector3 from,Vector3 to)
+    {
+        var d=to-from;
+        float length=d.magnitude;
+        return length<PerchEdge || CanPass(from,to-d*(PerchEdge/length));
+    }
+    public Vector3 Aim(Vector3 from,Vector3 player,bool perched=false)
     {
         bool church=from.y>.09f?from.z>15:player.z>15;
         var foot=church?ChurchFoot:Foot;
@@ -151,7 +159,7 @@ public sealed class HousePaths
         Vector3 flat=player.y>.3f?foot:new Vector3(player.x,.08f,player.z);
         int k=Closest(from);
         if(k<0 || next[k]<0) return from;
-        if(k==target || CanPass(from,flat)) return flat;
+        if(k==target || (perched?CanReach(from,flat):CanPass(from,flat))) return flat;
         int goal=next[k];
         for(int i=0;i<5 && goal!=target;i++)
         {

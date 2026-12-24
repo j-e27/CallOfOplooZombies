@@ -72,7 +72,7 @@ public partial class VillageWalk
             case 0: return watch.Powered?new Prompt{key=key,title="Drain the crossing",detail="Makes the water safe"}:
                 new Prompt{title="Drain pump",detail="Needs power from the mill"};
             case 1: return watch.BellCooldown>0?new Prompt{title="Bell",detail=$"Ready in {Mathf.CeilToInt(watch.BellCooldown)}s"}:
-                new Prompt{key=key,title="Ring the bell",detail="Hurts zombies near the rope for 8s"};
+                new Prompt{key=key,title="Ring the bell",detail=$"Hurts zombies near the rope for {NightWatch.BellSeconds:0}s",cost=NightWatch.BellPrice};
             case 2: return new Prompt{key=key,title="Open Kom Thai hatch"};
             case 3: return watch.PerksFull?PerksFull(NightWatch.MealName):new Prompt{key=key,title=NightWatch.MealName,detail="Quicker reloads",cost=NightWatch.MealPrice};
             case 5: return watch.Tombstone?new Prompt{title="Tombstone Soda",detail="Ready"}:

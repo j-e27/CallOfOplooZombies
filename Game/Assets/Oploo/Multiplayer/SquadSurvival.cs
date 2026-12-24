@@ -71,10 +71,9 @@ public sealed partial class NightWatch
         foreach(var m in squad)
         {
             if(m.survivor.Down) continue;
-            var point=m.position;
-            if(point.y<.3f || !(MillOpen && point.z< -40 || ChurchOpen && point.z>20)) point.y=.08f;
+            var point=Footing(m.position,out m.survivor.Perch);
             float d=(walker.position-point).sqrMagnitude;
-            if(d>=best || (m.position-lead).sqrMagnitude>.04f && (d>196 || !paths.CanPass(walker.position,point))) continue;
+            if(d>=best || (m.position-lead).sqrMagnitude>.04f && (d>196 || !(m.survivor.Perch>0?paths.CanReach(walker.position,point):paths.CanPass(walker.position,point)))) continue;
             best=d;target=point;chosen=m.survivor;
         }
         return chosen;

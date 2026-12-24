@@ -201,4 +201,4 @@ The red **Kom Thai** Vietnamese food truck stands southeast of the crossing. Loo
 
 ## Church and graveyard
 
-Press **F** at the rope near the choir stairs to ring the bell. For eight seconds it damages walkers within ten metres. The bell becomes available again 55 seconds after activation. Upstairs, use **F** on the marked gallery exit for a one-way drop to the nave. Look for rising walkers between the stone dividers in the graveyard.
+Press **F** at the rope near the choir stairs to ring the bell for **1,000 points**. For eight seconds it damages walkers within five metres of the rope. Bell kills earn no points. The bell becomes available again 60 seconds after activation. Upstairs, use **F** on the marked gallery exit for a one-way drop to the nave. Look for rising walkers between the stone dividers in the graveyard.
