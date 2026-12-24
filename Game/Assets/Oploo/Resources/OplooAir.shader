@@ -11,10 +11,11 @@ Shader "Oploo/After rain"
             HLSLPROGRAM
             #pragma vertex Vert
             #pragma fragment Frag
+            #pragma target 3.0
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
-            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
             float _OplooDusk;
             TEXTURE2D(_Clouds); SAMPLER(sampler_Clouds);
+            #include "Assets/Oploo/OplooMirror.hlsl"
             struct Input { float3 centre:POSITION; float2 corner:TEXCOORD0; float4 data:TEXCOORD1; };
             struct Output
             {
@@ -82,16 +83,22 @@ Shader "Oploo/After rain"
                     float radius=length(delta);
                     float ripple=sin((radius-age*.46)*83)*(1-age)
                         *saturate(1-abs(radius-age*.46)*14);
-                    float3 normal=normalize(float3((b-.5)*.11+ripple*.05,1,(a-.5)*.10));
+                    float3 normal=normalize(float3((b-.5)*.03+ripple*.05,1,(a-.5)*.03));
                     float3 ray=reflect(-eye,normal);
-                    float sky=SAMPLE_TEXTURE2D(_Clouds,sampler_Clouds,ray.xz*.52+ray.y*.33).r;
-                    float glint=pow(saturate(1-eye.y),3);
+                    ray=normalize(float3(ray.x,abs(ray.y)+.004,ray.z));
+                    // Seen from above a puddle is dark, wet ground. Further away it mirrors the street.
+                    float fresnel=lerp(.05,1,pow(saturate(1-dot(eye,normal)),4));
+                    float depth=.98*a+.34*b-r;
+                    float film=smoothstep(.09,.16,depth);
+                    half4 hit=0;
+                    if(film>0) hit=Mirror(i.world,ray,i.pos.xy);
                     float3 lamp=normalize(float3(35.4,2.4,-16)-i.world);
                     float spec=pow(saturate(dot(ray,lamp)),72)*step(27,i.world.x);
-                    col=lerp(half3(.022,.035,.063),half3(.19,.28,.43),glint)*(.56+sky);
-                    col+=half3(1,.52,.18)*spec*(.28+b)+abs(ripple)*.035;
-                    alpha=.69*smoothstep(.025,.31,.98*a+.34*b-r+.03)*dusk;
-                    return half4(col*alpha,alpha);
+                    col=lerp(Sky(ray),hit.rgb,hit.a)*fresnel;
+                    col+=half3(1,.52,.18)*spec*(.28+b)+abs(ripple)*.02;
+                    // The ground around the water is damp as well.
+                    alpha=max(.4*smoothstep(-.06,.09,depth),.62*film);
+                    return half4(col*film,alpha)*dusk;
                 }
                 float2 screenUV=GetNormalizedScreenSpaceUV(i.pos);
                 float sceneEye=LinearEyeDepth(SampleSceneDepth(screenUV),_ZBufferParams);

@@ -56,7 +56,7 @@ public static partial class OplooBuild
             part.transform.SetParent(hinge,false);
             part.transform.localPosition=c;
             part.transform.localScale=size;
-            part.GetComponent<Renderer>().sharedMaterial=Paint(mat,mat=="Graphite"?"383636":"d4bb7d");
+            part.GetComponent<Renderer>().sharedMaterial=Paint(mat,mat=="Graphite"?"47474a":"d4bb7d");
         }
         Leaf("Graphite",new(0,1.14f,.635f),new(.1f,2.2f,1.27f));
         Leaf("Brass",new(-.07f,1.07f,1.09f),new(.09f,.07f,.19f));

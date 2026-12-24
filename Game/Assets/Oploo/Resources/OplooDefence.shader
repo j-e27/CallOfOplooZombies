@@ -2,6 +2,7 @@ Shader "Oploo/Defence" {
     Properties {
         _Tint ("Finish", Color) = (1,1,1,1)
         _Grain ("Surface",2D) = "white" {}
+        _Grit ("Strength of the surface",Float) = 1
         _Glow ("Lamp", Float) = 0
         // Position (x, z) and heading (sin, cos) of the vehicle this belongs to.
         _Ride ("Vehicle", Vector) = (0,0,0,1)
@@ -18,6 +19,7 @@ Shader "Oploo/Defence" {
         CBUFFER_START(UnityPerMaterial)
         half4 _Tint;
         half _Glow;
+        half _Grit;
         float4 _Ride;
         half _Cabin;
         half _Printed;
@@ -58,9 +60,9 @@ Shader "Oploo/Defence" {
                 float3 at=float3(_Ride.w*off.x-_Ride.z*off.y,i.world.y,_Ride.z*off.x+_Ride.w*off.y);
                 float3 face=float3(_Ride.w*n.x-_Ride.z*n.z,n.y,_Ride.z*n.x+_Ride.w*n.z);
                 float2 plane=abs(face.y)>.62 ? at.xz : float2(abs(face.x)>.72 ? at.z : at.x,at.y);
-                half3 grain=SAMPLE_TEXTURE2D(_Grain,sampler_Grain,plane*.68).rgb;
-                half broad=SAMPLE_TEXTURE2D(_Grain,sampler_Grain,plane*.16).r;
-                half streak=SAMPLE_TEXTURE2D(_Grain,sampler_Grain,plane*float2(2.4,.18)).r;
+                half3 grain=SAMPLE_TEXTURE2D(_Grain,sampler_Grain,plane*.68).rgb*_Grit;
+                half broad=SAMPLE_TEXTURE2D(_Grain,sampler_Grain,plane*.16).r*_Grit;
+                half streak=SAMPLE_TEXTURE2D(_Grain,sampler_Grain,plane*float2(2.4,.18)).r*_Grit;
                 half3 tint=_Tint.rgb;
                 if(_Printed>.5) tint*=SAMPLE_TEXTURE2D(_Print,sampler_Print,i.uv).rgb;
                 half3 baseCol=tint*(.54+1.85*grain);

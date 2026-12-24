@@ -10,7 +10,7 @@ public sealed partial class WatchView
         surface.AddComponent<MeshFilter>().sharedMesh=VillageBoundary.Surface(outline,height);
         surface.AddComponent<MeshRenderer>().sharedMaterial=material;
     }
-    void Cordons(Material concrete,Material metal,Material amber,Material sack,Material water)
+    void Cordons(Material metal,Material amber,Material warning,Material sack,Material water)
     {
         var anchor=Group(root,"Oploo • evacuation perimeter",Vector3.zero);
         var cube=GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -31,6 +31,33 @@ public sealed partial class WatchView
             sack.shader=burlap;
             sack.SetFloat("_Wet",.8f);
             sack.SetTexture("_Clouds",LookClouds());
+        }
+        // Concrete traffic barriers with round posts and wire mesh on top.
+        HouseMesh concrete=new(),stripes=new(),posts=new(),lamps=new();
+        // Half the thickness of a barrier at each height.
+        var profile=new (float y,float z)[]{(0,.255f),(.10f,.255f),(.34f,.15f),(.885f,.105f),(.915f,.08f)};
+        void Barrier(Vector3 at,Quaternion turn,float length)
+        {
+            Vector3 along=turn*Vector3.right*(length*.5f),side=turn*Vector3.forward;
+            foreach(float s in new[]{-1f,1f})
+            {
+                for(int k=1;k<profile.Length;k++)
+                {
+                    Vector3 low=at+Vector3.up*profile[k-1].y+side*(s*profile[k-1].z),high=at+Vector3.up*profile[k].y+side*(s*profile[k].z);
+                    concrete.Face(low-along,low+along,high+along,high-along,side*s);
+                    Vector3 lowBack=low-side*(2*s*profile[k-1].z),highBack=high-side*(2*s*profile[k].z);
+                    concrete.Face(low+along*s,lowBack+along*s,highBack+along*s,high+along*s,along*s);
+                }
+                // Reflective stripes, painted on the upright part.
+                for(int j=-1;j<=1;j++)
+                {
+                    Vector3 Paint(float x,float y)=>at+along*(2*(x+.16f*(y-.62f)/.4f)/length)+Vector3.up*y
+                        +side*(s*(Mathf.Lerp(.15f,.105f,(y-.34f)/.545f)+.003f));
+                    stripes.Face(Paint(j*.38f-.07f,.42f),Paint(j*.38f+.07f,.42f),Paint(j*.38f+.07f,.82f),Paint(j*.38f-.07f,.82f),side*s);
+                }
+            }
+            var top=at+Vector3.up*.915f;
+            concrete.Face(top-along-side*.08f,top+along-side*.08f,top+along+side*.08f,top-along+side*.08f,Vector3.up);
         }
         var floodBags=new List<CombineInstance>();
         batches[sack]=floodBags;
@@ -67,38 +94,37 @@ public sealed partial class WatchView
                 }
                 else
                 {
-                    Piece(concrete,0,.24f,w-.035f,.43f,.51f);
-                    Piece(concrete,0,.66f,w-.045f,.51f,.28f);
-                    Piece(metal,-w*.5f,1.3f,.09f,2.6f,.09f);
+                    Barrier(p,q,w-.03f);
+                    Vector3 Bar(float dx,float h)=>p+q*new Vector3(dx,h,0);
+                    posts.Tube(Bar(-w*.5f,0),Bar(-w*.5f,2.58f),.042f,.042f);
+                    posts.Tube(Bar(-w*.5f,2.58f),Bar(-w*.5f,2.64f),.052f,.02f);
                     bool damaged=Mathf.Sin(p.x*3.47f+p.z*1.35f)>.7f;
                     if(damaged)
                     {
-                        float angle=Mathf.Atan2(.31f,w*.5f)*Mathf.Rad2Deg;
-                        for(int s=-1;s<=1;s+=2)
-                            Piece(metal,s*w*.25f,2.305f,Mathf.Sqrt(w*w*.25f+.0961f),.055f,.065f,s*angle);
+                        for(int s=-1;s<=1;s+=2) posts.Tube(Bar(s*w*.5f,2.46f),Bar(0,2.15f),.024f,.024f);
                     }
-                    else Piece(metal,0,2.46f,w,.055f,.065f);
-                    Piece(metal,-w*.5f,2.59f,.14f,.065f,.14f);
-                    Piece(metal,-w*.5f,1.01f,.16f,.12f,.16f);
+                    else posts.Tube(Bar(-w*.5f,2.46f),Bar(w*.5f,2.46f),.024f,.024f);
+                    posts.Tube(Bar(-w*.5f,.91f),Bar(-w*.5f,.97f),.085f,.06f);
                     float diagonal=Mathf.Sqrt(w*w+1.5f*1.5f);
                     Piece(metal,0,1.69f,diagonal,.044f,.054f,(i%2==0?1:-1)*Mathf.Atan2(1.5f,w)*Mathf.Rad2Deg);
-                    foreach(float end in new[]{-1f,1f})
-                        Piece(concrete,end*(w*.5f-.18f),.66f,.075f,.075f,.31f);
                     for(int j=1;j<=6;j++) Piece(metal,0,.91f+j*.225f,w,.018f,.018f);
                     for(int j=1;j<14;j++)
                     {
                         float bend=damaged?1-Mathf.Abs(j-7)/7f:0;
                         Piece(metal,(j/14f-.5f)*w,1.69f-.155f*bend,.018f,1.55f-.31f*bend,.018f,bend*8);
                     }
-                    for(int j=-1;j<=1;j++) Piece(amber,j*.35f,.64f,.135f,.39f,.294f,-29);
                 }
                 nextSignal-=w;
                 if(nextSignal>0) continue;
                 nextSignal+=14;
 
                 float high=flood?1.32f:2.68f;
-                Piece(metal,0,high*.5f,.126f,high,.126f);
-                Piece(amber,0,high,.19f,.22f,.19f);
+                // A warning lamp: a round lens in a steel collar.
+                var foot=p+Vector3.up*high;
+                posts.Tube(p,foot-Vector3.up*.08f,.05f,.05f);
+                posts.Tube(foot-Vector3.up*.10f,foot-Vector3.up*.05f,.095f,.095f,12);
+                lamps.Tube(foot-Vector3.up*.05f,foot+Vector3.up*.06f,.08f,.075f,12);
+                lamps.Tube(foot+Vector3.up*.06f,foot+Vector3.up*.11f,.075f,.035f,12);
                 var beacon=Group(anchor,"Warning",p+Vector3.up*high).gameObject.AddComponent<Light>();
                 beacon.range=5;
                 beacon.color=new Color(1,.17f,.028f);
@@ -120,6 +146,10 @@ public sealed partial class WatchView
         Fence(3,-37.4f,4,-37.4f);
         Fence(-3,-12.6f,-1,-12.6f);
         Fence(3,-12.6f,7,-12.6f);
+        concrete.Attach(anchor,"Concrete barriers",GameObject.Find("Village street detail/Kerb").GetComponent<Renderer>().sharedMaterial);
+        stripes.Attach(anchor,"Barrier stripes",warning);
+        posts.Attach(anchor,"Barrier posts",metal);
+        lamps.Attach(anchor,"Warning lamps",amber);
         FloodLook(water);
         var outside=new List<Vector2>(VillageBoundary.Bank);
         outside.AddRange(new Vector2[]{new(6,-40),new(8,-53),new(51,-57),

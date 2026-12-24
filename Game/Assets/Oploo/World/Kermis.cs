@@ -5,6 +5,8 @@ public sealed partial class WatchView
 {
     Transform carousel,whirl,graveMarker;
     Material fairBulbs;
+    // One lamp under the roof of each stall.
+    readonly List<Light> stallLamps=new();
     void BuildFair(Material canvas,Material navy,Material rose,Material bulbs,Material ink,Material rail,Material red,Material gold,Material blue,Material wood)
     {
         fairBulbs=bulbs;
@@ -14,12 +16,21 @@ public sealed partial class WatchView
         var drum=Shape(district,"Round template",Vector3.zero,Vector3.one,rail,PrimitiveType.Cylinder);
         var boxMesh=cube.GetComponent<MeshFilter>().sharedMesh;
         var roundMesh=drum.GetComponent<MeshFilter>().sharedMesh;
+        var bulbMesh=BulbMesh();
         Transform root=district;
         void Part(Material mat,float x,float y,float z,float w,float h,float d,float roll=0,bool round=false,float yaw=0,float pitch=0)
         {
             if(!pieces.TryGetValue((root,mat),out var list)) pieces[(root,mat)]=list=new();
             list.Add(new CombineInstance{mesh=round?roundMesh:boxMesh,
                 transform=Matrix4x4.TRS(new(x,y,z),Quaternion.Euler(pitch,yaw,roll),new(w,round?h*.5f:h,d))});
+        }
+        // A light bulb in a small fitting.
+        void Bulb(Material mat,float x,float y,float z,float size,float yaw=0)
+        {
+            if(!pieces.TryGetValue((root,mat),out var list)) pieces[(root,mat)]=list=new();
+            list.Add(new CombineInstance{mesh=bulbMesh,transform=Matrix4x4.TRS(new(x,y,z),Quaternion.identity,Vector3.one*size)});
+            var back=Quaternion.Euler(0,yaw,0)*Vector3.forward*(size*.45f);
+            Part(rail,x+back.x,y,z+back.z,size*.6f,size*.6f,size*.45f,yaw:yaw);
         }
         void Block(float x,float y,float z,float w,float h,float d)
         {
@@ -33,7 +44,7 @@ public sealed partial class WatchView
             =>Sign(root,new(x,y,z),text,size,Color.white);
         void Row(float x,float y,float z,int n)
         {
-            for(int i=0;i<n;i++) Part(i%5==0?blue:bulbs,x+i*.2f,y,z,.083f,.083f,.06f,45);
+            for(int i=0;i<n;i++) Bulb(i%5==0?blue:bulbs,x+i*.2f,y,z,.072f);
         }
         root=Group(district,"Tombstone Soda",NightWatch.TombMachine-Vector3.up);
         root.localRotation=Quaternion.Euler(0,65,0);
@@ -221,7 +232,20 @@ public sealed partial class WatchView
             else Block(0,1.25f,0,3,2.5f,1.6f);
             KeepOff(0,2.5f,0,3.2f,1.9f);
             Part(trim,0,.48f,0,3,.96f,1.6f);
-            Part(ink,0,1.62f,.74f,3,1.4f,.12f);
+            Part(wood,0,1.62f,.74f,3,1.4f,.12f);
+            // Boarded inside, in the two colours of the stall. The targets stand out against navy.
+            for(int j=0;j<12;j++)
+                Part(i==2?navy:j%2==0?canvas:stripe,-1.375f+j*.25f,1.62f,.665f,.236f,1.38f,.04f);
+            foreach(int s in new[]{-1,1})
+                Part(i==2?navy:canvas,s*1.47f,1.62f,.38f,.045f,1.38f,.62f);
+            Part(rail,0,2.21f,-.22f,1.7f,.05f,.13f);
+            Part(bulbs,0,2.175f,-.22f,1.6f,.035f,.07f);
+            var lamp=Group(root,"Stall lamp",new(0,2.02f,-.3f)).gameObject.AddComponent<Light>();
+            lamp.type=LightType.Point;
+            lamp.range=3.4f;
+            lamp.color=new Color(1,.78f,.5f);
+            lamp.intensity=0;
+            stallLamps.Add(lamp);
             Part(rail,0,1,-.53f,3.12f,.08f,.7f);
             Part(trim,0,2.47f,0,3.15f,.46f,1.88f);
             Part(wood,0,.91f,-.84f,3.09f,.078f,.09f);
@@ -247,7 +271,7 @@ public sealed partial class WatchView
                 Part(fabric,j*.24f,2.25f,-.87f,.24f,.055f,.57f,pitch:-19);
                 Part(fabric,j*.24f,2.12f,-1.13f,.24f,.12f,.052f);
                 Part(fabric,j*.24f,2.06f,-1.13f,.24f,.054f,.19f,0,true,pitch:90);
-                Part(bulbs,j*.24f,2.21f,-.57f,.045f,.055f,.045f);
+                Bulb(bulbs,j*.24f,2.21f,-.57f,.05f);
             }
             if(i==3 || i==0)
             {
@@ -340,14 +364,14 @@ public sealed partial class WatchView
                 Part(ink,1.64f*x,1.05f,1.64f*z,.51f,.11f,.51f,0,true);
                 Part(shell,1.89f*x,1.19f,1.89f*z,.55f,.42f,.13f,yaw:yaw);
                 Part(rail,1.4f*x,1.18f,1.4f*z,.53f,.046f,.045f,yaw:yaw);
-                Part(bulbs,1.97f*x,1.21f,1.97f*z,.13f,.13f,.04f,45,yaw:yaw);
+                Bulb(bulbs,1.97f*x,1.21f,1.97f*z,.09f,yaw);
                 if(i==0)
                 {
                     Part(gold,1.34f*x,1.65f,1.34f*z,.055f,2.36f,.055f);
                     Part(k%2==0?canvas:rose,2.19f*x,2.65f,2.19f*z,1.18f,.31f,.09f,yaw:yaw);
                     Part(gold,2.2f*x,2.49f,2.2f*z,1.2f,.052f,.108f,yaw:yaw);
                     for(int j=-1;j<=1;j++)
-                        Part(bulbs,2.26f*x+j*.34f*z,2.65f,2.26f*z-j*.34f*x,.088f,.088f,.055f,45,yaw:yaw);
+                        Bulb(bulbs,2.26f*x+j*.34f*z,2.65f,2.26f*z-j*.34f*x,.075f,yaw);
                 }
                 else
                 {
@@ -381,7 +405,7 @@ public sealed partial class WatchView
             float angle=i*Mathf.PI/4;
             float x=1.5f*Mathf.Cos(angle),z=1.5f*Mathf.Sin(angle);
             Part(i%2==0?red:gold,x,1.26f,z,.09f,2.52f,.09f);
-            Part(bulbs,x,2.56f,z,.14f,.14f,.14f,45);
+            Bulb(bulbs,x,2.58f,z,.13f);
             float mid=angle+Mathf.PI/8;
             for(int j=0;j<3;j++)
                 Part(j==2?gold:rail,1.386f*Mathf.Cos(mid),1.32f+j*.52f,1.386f*Mathf.Sin(mid),
@@ -398,13 +422,44 @@ public sealed partial class WatchView
         foreach(var pair in pieces)
         {
             var batch=Group(pair.Key.Item1,"Fair detail",Vector3.zero);
-            var mesh=new Mesh{name="Kermis"};
+            var mesh=new Mesh{name="Kermis",indexFormat=UnityEngine.Rendering.IndexFormat.UInt32};
             mesh.CombineMeshes(pair.Value.ToArray());
             batch.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;
             batch.gameObject.AddComponent<MeshRenderer>().sharedMaterial=pair.Key.Item2;
         }
         Object.Destroy(cube.gameObject);
         Object.Destroy(drum.gameObject);
+        Object.Destroy(bulbMesh);
+    }
+    // A ball of twenty triangles, halved once. Small enough to use hundreds of times.
+    static Mesh BulbMesh()
+    {
+        float g=(1+Mathf.Sqrt(5))/2;
+        var points=new List<Vector3>{new(-1,g,0),new(1,g,0),new(-1,-g,0),new(1,-g,0),new(0,-1,g),new(0,1,g),
+            new(0,-1,-g),new(0,1,-g),new(g,0,-1),new(g,0,1),new(-g,0,-1),new(-g,0,1)};
+        var faces=new[]{0,11,5,0,5,1,0,1,7,0,7,10,0,10,11,1,5,9,5,11,4,11,10,2,10,7,6,7,1,8,
+            3,9,4,3,4,2,3,2,6,3,6,8,3,8,9,4,9,5,2,4,11,6,2,10,8,6,7,9,8,1};
+        for(int i=0;i<points.Count;i++) points[i]=points[i].normalized;
+        var triangles=new List<int>();
+        var halves=new Dictionary<(int,int),int>();
+        int Half(int a,int b)
+        {
+            var key=a<b?(a,b):(b,a);
+            if(halves.TryGetValue(key,out int i)) return i;
+            points.Add((points[a]+points[b]).normalized);
+            return halves[key]=points.Count-1;
+        }
+        for(int i=0;i<faces.Length;i+=3)
+        {
+            int a=faces[i],b=faces[i+1],c=faces[i+2],ab=Half(a,b),bc=Half(b,c),ca=Half(c,a);
+            triangles.AddRange(new[]{a,ab,ca,b,bc,ab,c,ca,bc,ab,bc,ca});
+        }
+        var mesh=new Mesh{name="Bulb"};
+        mesh.SetVertices(points.ConvertAll(p=>p*.5f));
+        mesh.SetNormals(points);
+        mesh.SetUVs(0,points.ConvertAll(p=>new Vector2(p.x,p.y)));
+        mesh.SetTriangles(triangles,0);
+        return mesh;
     }
     // Highest point a jump from the mill gallery can reach, with room to spare.
     const float PlayerCeiling=10;
@@ -440,6 +495,7 @@ public sealed partial class WatchView
             resetTargets=0;
         }
         fairBulbs.SetFloat("_Glow",state.Powered?1.12f+.09f*Mathf.Sin(Time.time*5):0f);
+        foreach(var lamp in stallLamps) lamp.intensity=state.Powered?2.2f:0;
         if(state.Powered){
             whirl.Rotate(0,Time.deltaTime*55,0);
             carousel.Rotate(0,-Time.deltaTime*22,0);
