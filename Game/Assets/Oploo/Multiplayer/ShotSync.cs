@@ -37,7 +37,7 @@ public partial class VillageWalk
                 flags=(byte)(surface<0?0:WallMark|surface)});
             // The host's own gun draws its trails from the view model.
             if(p==party.Local || p.rig==null) continue;
-            watchView.DrawTrace(p.rig.Muzzle,trace.end,trace.normal,shooter.GunSlot,surface,audible);
+            watchView.DrawTrace(p.rig.Muzzle,trace.end,trace.normal,shooter.GunSlot,shooter.Packed,surface,audible);
             if(surface>=0) audible=false;
         }
     }
@@ -78,7 +78,7 @@ public partial class VillageWalk
             bool audible=wall && (heard&1<<slot)==0;
             if(audible) heard|=1<<slot;
             watchView.DrawTrace(own?watchView.MuzzleWorld:p.rig.Muzzle,point,normal,
-                own?watch.GunSlot:p.gun,wall?flags&3:-1,audible);
+                own?watch.GunSlot:p.gun,own?watch.Packed:p.packed,wall?flags&3:-1,audible);
         }
     }
 }

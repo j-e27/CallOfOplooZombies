@@ -25,7 +25,7 @@ public sealed partial class WatchView
     static readonly Vector3 PistolCarry=new(.078f,-.083f,.32f),SmallCarry=new(.100f,-.113f,.36f),LongCarry=new(.105f,-.120f,.38f);
     static Vector3 Carry(int gun)=>gun switch
     {
-        0 or 5 or 6=>PistolCarry,
+        0 or 5 or 6 or 13=>PistolCarry,
         1 or 7 or 12=>SmallCarry,
         _=>LongCarry
     };
@@ -81,7 +81,7 @@ public sealed partial class WatchView
         {
             var item=NightWatch.Catalogue[i];
             if(i>0)
-                voices[i]=Tone(item.Name,new[]{0,325,76,185,470,235,150,262,196,392,110,494,346}[i],item.Interval+.1f,.42f);
+                voices[i]=Tone(item.Name,new[]{0,325,76,185,470,235,150,262,196,392,110,494,346,620}[i],item.Interval+.1f,.42f);
             Mount(i);
             if(i>0) skins[i].SetActive(false);
         }
@@ -169,13 +169,13 @@ public sealed partial class WatchView
 
     // Where a foregrip fits under each handguard: height and distance ahead of the trigger.
     static readonly Vector2[] GripMount={new(-.024f,.062f),new(-.033f,.222f),new(-.055f,.285f),new(-.031f,.255f),new(-.038f,.285f),
-        new(-.024f,.062f),new(-.024f,.062f),new(-.021f,.200f),new(-.035f,.285f),new(-.029f,.300f),new(-.057f,.222f),new(-.045f,.265f),new(-.018f,.235f)};
+        new(-.024f,.062f),new(-.024f,.062f),new(-.021f,.200f),new(-.035f,.285f),new(-.029f,.300f),new(-.057f,.222f),new(-.045f,.265f),new(-.018f,.235f),new(-.024f,.062f)};
 
     // Hangs an attachment on a weapon. It goes on the part that carries it, so a sight rides the
     // slide of a pistol and a drum leaves with the magazine. Returns false where nothing shows.
     internal static bool Attach(Transform fitting,Transform model,GunMesh gun,int index,NightWatch.Mod mod)
     {
-        bool pistol=index==0 || index==5 || index==6;
+        bool pistol=index==0 || index==5 || index==6 || index==13;
         var mag=model.Find("mag");
         var carrier=mod==NightWatch.Mod.Reflex && model.Find("slide")?model.Find("slide"):
             (mod==NightWatch.Mod.Drum || mod==NightWatch.Mod.Quickdraw) && mag?mag:
@@ -202,6 +202,16 @@ public sealed partial class WatchView
         // The drum takes the place of the box magazine. In a pistol grip it hangs from the magazine.
         if(mag && mag.TryGetComponent<MeshRenderer>(out var box)) box.enabled=!drum || pistol || index==12;
         return shows;
+    }
+
+    int chargePainted=-1;
+    // The charge of the Ray Gun in the hand turns from green to blue at the Pack-a-Punch.
+    void ChargeColour(System.Collections.Generic.Dictionary<string,Transform> parts,bool packed)
+    {
+        if(chargePainted==(packed?1:0) || !parts.ContainsKey("charge")) return;
+        chargePainted=packed?1:0;
+        foreach(var part in parts)
+            if(GunMesh.Glows(part.Key)) part.Value.GetComponent<MeshRenderer>().sharedMaterial=GunMesh.charge[chargePainted];
     }
 
     void FitHardware(NightWatch state,int gun)
