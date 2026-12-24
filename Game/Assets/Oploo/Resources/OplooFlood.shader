@@ -75,10 +75,10 @@ SubShader {
         }
         // Short march through the depth buffer, so walls, trees and lamps stand in the water.
         half4 Mirror(float3 world,float3 ray,float2 pixel) {
-            float reach=.35*(.7+.6*InterleavedGradientNoise(pixel,0));
+            float reach=.45*(.7+.6*InterleavedGradientNoise(pixel,0));
             float gone=reach;
             UNITY_LOOP
-            for(int s=0;s<14;s++) {
+            for(int s=0;s<10;s++) {
                 float4 clip=TransformWorldToHClip(world+ray*gone);
                 if(clip.w<=.05) break;
                 float2 uv=clip.xy/clip.w*.5+.5;
@@ -92,7 +92,7 @@ SubShader {
                     float2 rim=smoothstep(0,.09,uv)*smoothstep(0,.09,1-uv);
                     return half4(SAMPLE_TEXTURE2D_X_LOD(_CameraOpaqueTexture,sampler_LinearClamp,uv,0).rgb,rim.x*rim.y*saturate((60-gone)/20));
                 }
-                reach*=1.36;
+                reach*=1.5;
                 gone+=reach;
             }
             return 0;
@@ -119,6 +119,9 @@ SubShader {
             float ndv=saturate(dot(n,v));
             float fresnel=.02+.98*pow(1-ndv,5)/(1+1.2*_Chop*saturate(away/40));
 
+            // At night the bed is black, so the surface itself has to show: it mirrors more of the sky and lamps.
+            fresnel=lerp(fresnel,.36+.64*fresnel,dusk);
+
             // The bed bends with the ripples. Objects in front of the water never smear into it.
             float2 suv=GetNormalizedScreenSpaceUV(i.position);
             float eye=i.eye;
@@ -131,14 +134,15 @@ SubShader {
 
             Light sun=GetMainLight();
             half3 ambient=SampleSH(half3(0,1,0));
-            half3 body=_Silt.rgb*(ambient+sun.color*saturate(sun.direction.y)*.45);
+            half3 body=_Silt.rgb*(1+1.5*dusk)*(max(ambient,dusk*half3(.10,.12,.17))+sun.color*saturate(sun.direction.y)*.45);
             // Wet ground under a film of water is darker than dry ground.
             half3 under=lerp(body,SampleSceneColor(ruv)*half3(.70,.69,.63),clear);
 
             float3 r=reflect(-v,n);
             r=normalize(float3(r.x,abs(r.y)+.004,r.z));
             half3 mirror=Sky(r);
-            half4 hit=Mirror(i.world,r,i.position.xy);
+            // A reflection too weak to see is not worth the march.
+            half4 hit=fresnel>.035?Mirror(i.world,r,i.position.xy):0;
             mirror=lerp(mirror,hit.rgb,hit.a);
             half3 col=lerp(under,mirror,fresnel);
 
