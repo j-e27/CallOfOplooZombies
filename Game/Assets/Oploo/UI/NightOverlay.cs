@@ -606,6 +606,13 @@ internal sealed class NightOverlay
         text.text=title;
     }
 
+    // Endless money, wherever a number of points would stand.
+    public void Infinite(float x,float y,float h,Color tint)
+    {
+        Stamp(infinity,x+h*.04f,y+h*.06f,h*1.5f,h,0,new Color(0,0,0,.8f));
+        Stamp(infinity,x,y,h*1.5f,h,0,tint);
+    }
+
     // Points: right aligned at `right`, swelling for a moment when they change.
     public void HudScore(float right,float top,int points,float pulse,bool infinite=false)
     {
@@ -614,9 +621,8 @@ internal sealed class NightOverlay
         var tint=Color.Lerp(Theme.Chalk,Theme.Lamp,pop);
         if(infinite)
         {
-            float h=size*1.12f,w=h*1.5f;
-            Stamp(infinity,right-w+2,top+3,w,h,0,new Color(0,0,0,.8f));
-            Stamp(infinity,right-w,top,w,h,0,tint);
+            float h=size*1.12f;
+            Infinite(right-h*1.5f,top,h,tint);
         }
         else DigitsRight(right,top-(size-46)*.5f,Scored(points),size,tint);
     }

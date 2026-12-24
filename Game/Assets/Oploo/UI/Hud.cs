@@ -174,7 +174,7 @@ public partial class VillageWalk
         overlay.Sign(x,y,overlay.SignWidth("Oploo",66),66,"Oploo");
         Caption(x-2,y+82,600,112,"Paused",92,Theme.Chalk);
         if(walk) Caption(x,y+194,590,34,WalkPlace(),20,Theme.Haze);
-        else RunLine(x,y+200,("Round",watch.Round.ToString()),("Kills",watch.Cleared.ToString("N0")),("Points",watch.Points.ToString("N0")));
+        else RunLine(x,y+200,("Round",watch.Round.ToString()),("Kills",watch.Cleared.ToString("N0")),("Points",Money(watch.Points)));
         float row=y+278;
         MenuButton(Item.Primary,x,row,"Resume",true);
         MenuButton(Item.Secondary,x,row+66,walk?"Main menu":"End run and leave",false);
@@ -193,7 +193,7 @@ public partial class VillageWalk
         int lasted=Mathf.Max(0,watch.Round-1);
         Caption(x,y+180,640,38,lasted==0?"You fell in the first round":$"You survived {lasted} round{(lasted==1?"":"s")}",27,Theme.Chalk);
         RunLine(x,y+236,("Kills",Mathf.Max(0,lastRunKills).ToString("N0")),("Headshots",Mathf.Max(0,lastRunHeadshots).ToString("N0")),
-            ("Points",Mathf.Max(0,lastRunPoints).ToString("N0")),("Time",FormatPlayTime(lastRunSeconds)));
+            ("Points",Money(lastRunPoints)),("Time",FormatPlayTime(lastRunSeconds)));
         if(personalBest)
         {
             overlay.Round(x+sign+18,y+17,204,34,17,Gold);
@@ -206,13 +206,17 @@ public partial class VillageWalk
         SmallButton(Item.Stats,x+134,row+144,"Stats");
         SmallButton(Item.Quit,x+268,row+144,"Quit game");
     }
+    const string Endless="endless";
+    string Money(int points)=>watch.UnlimitedMoney?Endless:Mathf.Max(0,points).ToString("N0");
     void RunLine(float x,float y,params (string label,string value)[] cells)
     {
         foreach(var cell in cells)
         {
-            Caption(x,y-2,160,38,cell.value,30,Theme.Chalk);
+            float wide=30*1.4f;
+            if(cell.value==Endless) overlay.Infinite(x-1,y+3,30,Theme.Chalk);
+            else {Caption(x,y-2,160,38,cell.value,30,Theme.Chalk);wide=overlay.Measure(cell.value,30);}
             Caption(x,y+33,160,22,cell.label,16,Theme.Haze);
-            x+=Mathf.Max(overlay.Measure(cell.value,30),overlay.Measure(cell.label,16))+42;
+            x+=Mathf.Max(wide,overlay.Measure(cell.label,16))+42;
         }
     }
 
