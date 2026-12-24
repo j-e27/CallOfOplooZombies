@@ -30,6 +30,8 @@ internal sealed class Giant
     }
     internal Moment now;
     internal bool Open;
+    // Hounds are out or on their way, so he cannot be woken.
+    internal bool Kennel;
     internal int hp,max,woken,nextRound;
     internal float waveAge=-1,stoneAge=-1,stoneSpan;
     internal Vector3 waveAt,stoneFrom,stoneTo;
@@ -62,7 +64,7 @@ internal sealed class Giant
 
     internal void Reset()
     {
-        Open=false;
+        Open=Kennel=false;
         woken=nextRound=hp=max=0;
         now=default;
         waveAge=stoneAge=-1;

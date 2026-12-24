@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using Unity.Netcode;
 
 // Scripted check of Tôntje d'n Giant: the path to his bench, waking him, every attack, both halves
 // of the fight, the prize, and that he sits down again.
@@ -172,7 +173,7 @@ public partial class VillageWalk
         bool rests=GameObject.Find("Watermolen Tôntje d'n Dwerg")==null && watch.GiantRefusal()!=null;
         Shot("DwarfAgain");
         Debug.Log($"Giant end froze={froze} prize={prize} packs={watch.FreePacks} rests={rests} round={watch.Round}");
-        bool sync=VerifyGiantSync();
+        bool sync=VerifyGiantSync() & watch.VerifyGiantPacket();
         bool ok=shut && gate && walked && entries==8 && reached==8 && fee && cells>500 && woke && lived && used && hits>0 && worst<=Giant.BenchHurt &&
             strayed<.5f && wounds && froze && prize && rests && sync;
         Debug.Log($"Giant passed={ok}");
@@ -214,6 +215,34 @@ public partial class VillageWalk
 public sealed partial class NightWatch
 {
     internal void TestPower()=>Powered=true;
+    // One packet out and in again, in the busiest moment and asleep.
+    internal bool VerifyGiantPacket()
+    {
+        var keep=giant.now;
+        float wave=giant.waveAge,stone=giant.stoneAge;
+        bool ok=true;
+        foreach(var act in new[]{Giant.Act.Slam,Giant.Act.Bronze})
+        {
+            var guest=new NightWatch(paths);
+            giant.Pretend(act,.8f,new Vector3(12.34f,0,-131.2f),-73,true);
+            giant.waveAge=.3f;giant.waveAt=new Vector3(10,0,-130);
+            giant.stoneAge=.2f;giant.stoneFrom=new Vector3(9,3,-128);giant.stoneTo=new Vector3(2,0,-120);giant.stoneSpan=1.1f;
+            using var w=new FastBufferWriter(256,Unity.Collections.Allocator.Temp);
+            WriteGiant(w,this);
+            using var r=new FastBufferReader(w,Unity.Collections.Allocator.Temp);
+            guest.ReadGiant(r,1);
+            guest.giant.Show(1,0);
+            var now=guest.giant.now;
+            bool same=now.act==act && guest.giant.Open==giant.Open && guest.giant.nextRound==giant.nextRound && guest.FreePacks==FreePacks;
+            if(act!=Giant.Act.Bronze)
+                same &= now.broken && guest.giant.hp==giant.hp && guest.giant.max==giant.max && Mathf.Abs(now.age-.8f)<.01f && Mathf.Abs(now.yaw+73)<.02f &&
+                    (now.position-giant.now.position).magnitude<.02f && (guest.giant.StoneNow-giant.StoneNow).magnitude<.05f && (guest.giant.waveAt-giant.waveAt).magnitude<.02f;
+            Debug.Log($"Giant packet act={act} bytes={w.Length} same={same}");
+            ok &= same;
+        }
+        giant.now=keep;giant.waveAge=wave;giant.stoneAge=stone;
+        return ok;
+    }
     // How many places the horde can come from here, and from how many it can walk to the player.
     internal int TestMeadow(Vector3 player,out int reached)
     {
