@@ -21,7 +21,7 @@ public sealed partial class NightWatch
 
 public partial class VillageWalk
 {
-    // De Wiekslag plain and Pack-a-Punched: in the hand with its name, a gust with zombies in the air,
+    // The Klap v/d molenwiek plain and Pack-a-Punched: in the hand with its name, a gust with zombies in the air,
     // a fresh bottle going in, and the staff as a prize.
     System.Collections.IEnumerator WiekslagViews(NightWatch sample,Vector3 start,System.Action<bool> done)
     {
@@ -72,6 +72,9 @@ public partial class VillageWalk
         var box=NightWatch.Sites[(int)NightWatch.Site.GardenBox];
         view.transform.position=box+new Vector3(.4f,.75f,-1.7f);
         view.transform.LookAt(box+Vector3.up*.5f);
+        // The slash in its name must not be read as the start of the detail.
+        var offer=ReadPrompt("[E]   Take "+gun.Name+"   /   Replace "+gun.Name+"   /   9s left");
+        ok &= offer.title=="Take "+gun.Name && offer.detail=="Replace "+gun.Name+", 9s left";
         ok &= Capture("WiekslagPrize.png",1600,900);
         view.transform.SetPositionAndRotation(at,look);
         Debug.Log($"Wiekslag views passed={ok}");

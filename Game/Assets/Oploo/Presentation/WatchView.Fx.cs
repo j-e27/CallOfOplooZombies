@@ -47,7 +47,7 @@ public sealed partial class WatchView
     internal static Color BoltTint(bool packed)=>packed?new(.22f,.42f,1f,1f):new(.24f,1f,.12f,1f);
     internal static bool IsBoltGun(int gun)=>gun>=0 && NightWatch.Catalogue[gun].Class==NightWatch.WeaponClass.Energy;
 
-    // The wind of De Wiekslag: pale as the sky, and the colour of a stormy sunset once it is Pack-a-Punched.
+    // The wind of the Klap v/d molenwiek: pale as the sky, and the colour of a stormy sunset once it is Pack-a-Punched.
     internal static Color WindTint(bool packed)=>packed?new(1f,.55f,.22f,1f):new(.62f,.88f,1f,1f);
     internal static bool IsWindGun(int gun)=>gun>=0 && NightWatch.Catalogue[gun].Class==NightWatch.WeaponClass.Wind;
 

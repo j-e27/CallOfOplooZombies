@@ -56,7 +56,7 @@ public sealed partial class NightWatch
         // Remington 6/48, AK74u 20/160, RPD 100/400, Python 6/84, MP40 32/192, AN-94 30/300,
         // DSR-50 4/48, MSMC 30/120. Packed: Mustang & Sally 12/50 (48 here), Remington 10/70,
         // AK74u 40/280, RPD 125/750, MP40 64/256, AN-94 50/600, DSR-50 8/96, M16 30/270.
-        // Ray Gun 20/160, packed 40/200. De Wiekslag 2/12, packed 4/24, like the Thundergun.
+        // Ray Gun 20/160, packed 40/200. The Klap v/d molenwiek 2/12, packed 4/24, like the Thundergun.
         // Five-seveN 20/120, M1927 50/350, Galil 35/315, FAL 20/180, M14 8/96, S12 10/60,
         // HAMR 125/375, Barrett 10/60.
         public static readonly int[] BaseReserve={10,4,8,8,4,4,14,6,10,4,4,12,4,8,6,6,7,9,9,12,6,3,6};
@@ -124,9 +124,9 @@ public sealed partial class NightWatch
         new("straal","RAY GUN","KORENBLIKSEM",20,40,.331f,.331f,false,0,.74f,
             WeaponClass.Energy,60,59,60,2.0f,.10f,
             new Shot(1000,1000,1,1,true,3.2f,1500,300),new Shot(2000,2000,1,1,true,3.2f,1500,300),3f),
-        // De Wiekslag, the miller's staff. Its gust (Gust.cs) kills whatever it catches in any round,
+        // The Klap v/d molenwiek, the miller's staff. Its gust (Gust.cs) kills whatever it catches in any round,
         // so the damage is only a label. MaxRange is how far it kills; it knocks back to twice that.
-        new("wiek","DE WIEKSLAG","DE NOORDWESTER",2,4,.6f,.6f,false,0,.78f,
+        new("wiek","KLAP V/D MOLENWIEK","DE NOORDWESTER",2,4,.6f,.6f,false,0,.78f,
             WeaponClass.Wind,11,10,11,3.0f,.20f,
             new Shot(9999,9999,1,1,true),new Shot(9999,9999,1,1,true),3.4f),
         new("vijf","FIVE-SEVEN PISTOL","FIVE-SEVEN VIOLET",20,30,.12f,.10f,false,0,.78f,
@@ -255,7 +255,7 @@ public sealed partial class NightWatch
         return $"[{key}]   {item.Name}   /   {item.Price} pts"+(FreeSlot?"":"   /   Replace "+Current.Name);
     }
     // Like BO2 the box can also hand out the wall-buy guns; a gun already taken from the box
-    // is skipped while a fresh one remains. The Ray Gun turns up half as often as the rest, and so does De Wiekslag.
+    // is skipped while a fresh one remains. The Ray Gun turns up half as often as the rest, and so does the Klap v/d molenwiek.
     Gear DrawFromBox()
     {
         const int First=1;
