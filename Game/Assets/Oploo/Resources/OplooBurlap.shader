@@ -62,10 +62,10 @@ Shader "Oploo/Burlap" {
                 Light sun=GetMainLight();
                 half3 ambient=SampleSH(n);
                 half ndl=saturate(dot(n,sun.direction)*.72+.28);
-                half3 light=ambient*(.62+.38*saturate(n.y*.5+.5))+sun.color*ndl*sun.distanceAttenuation;
+                half3 light=ambient*(.62+.38*saturate(n.y*.5+.5))+sun.color*ndl;
                 half3 col=albedo*light;
                 half3 halfDir=normalize(sun.direction+eye);
-                col+=sun.color*pow(saturate(dot(n,halfDir)),lerp(10,64,wetDamp))*(.05+.4*wetDamp)*sun.distanceAttenuation;
+                col+=sun.color*pow(saturate(dot(n,halfDir)),lerp(10,64,wetDamp))*(.05+.4*wetDamp);
                 col=BlendDistanceFog(col,i.position);
                 return half4(col,1);
             }
