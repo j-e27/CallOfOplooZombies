@@ -1,17 +1,23 @@
 Shader "Oploo/Wreck finish" {
     Properties {
         _Colour ("Paint", Color) = (0.3,0.32,0.35,1)
-        _Sheen ("Sheen", Range(0,1)) = 0.75
-        _Metal ("Metal", Range(0,1)) = 0
-        _Glass ("Glass", Range(0,1)) = 0
-        _Dirt ("Grime", Range(0,1)) = 0.55
-        _Rust ("Rust", Range(0,1)) = 0.5
+        _Rust ("Rust on the paint", Range(0,1)) = 0.7
         _Seed ("Seed", Float) = 0
         _Burnt ("Burnt front", Range(0,1)) = 0
         _Clouds ("Noise",2D) = "gray" {}
     }
     SubShader {
         Tags { "Queue"="Geometry" "RenderType"="Opaque" "RenderPipeline"="UniversalPipeline" }
+        // All passes share one material buffer, so that Unity can draw in batches.
+        HLSLINCLUDE
+        #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+        CBUFFER_START(UnityPerMaterial)
+        half4 _Colour;
+        half _Rust;
+        float _Seed;
+        half _Burnt;
+        CBUFFER_END
+        ENDHLSL
         Pass {
             Tags { "LightMode"="UniversalForward" }
             HLSLPROGRAM
@@ -28,26 +34,38 @@ Shader "Oploo/Wreck finish" {
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
             TEXTURE2D(_Clouds); SAMPLER(sampler_Clouds);
-            CBUFFER_START(UnityPerMaterial)
-            half4 _Colour;
-            half _Sheen;
-            half _Metal;
-            half _Glass;
-            half _Dirt;
-            half _Rust;
-            float _Seed;
-            half _Burnt;
-            CBUFFER_END
             float _OplooDusk;
 
-            struct VertOut { float4 position:SV_POSITION; float3 world:TEXCOORD0; float3 normal:TEXCOORD1; float3 local:TEXCOORD2; };
+            // The materials of a car in the order of the slots in VillageLook.cs: linear colour and sheen,
+            // then metal, glass, dirt and rust.
+            static const half4 Colours[8]={
+                half4(0,0,0,0.82),
+                half4(0.00155,0.00201,0.00255,1),
+                half4(0.00394,0.00412,0.0045,0.32),
+                half4(0.0017,0.0017,0.00186,0.1),
+                half4(0.34239,0.35469,0.36725,0.9),
+                half4(0.27384,0.26327,0.18732,0.9),
+                half4(0.09463,0.00271,0.00193,0.85),
+                half4(0.477,0.17064,0.00232,0.3)};
+            static const half4 Surfaces[8]={
+                half4(0,0,0.62,0),
+                half4(0,1,0.55,0),
+                half4(0,0,0.5,0.25),
+                half4(0,0,0.5,0),
+                half4(1,0,0.35,0.2),
+                half4(0,0,0.6,0.15),
+                half4(0,0.8,0.5,0),
+                half4(0,0,0.7,0)};
 
-            VertOut Vert(float3 p:POSITION,float3 n:NORMAL) {
+            struct VertOut { float4 position:SV_POSITION; float3 world:TEXCOORD0; float3 normal:TEXCOORD1; float3 local:TEXCOORD2; nointerpolation float part:TEXCOORD3; };
+
+            VertOut Vert(float3 p:POSITION,float3 n:NORMAL,float part:TEXCOORD0) {
                 VertOut o;
                 o.world=TransformObjectToWorld(p);
                 o.position=TransformWorldToHClip(o.world);
                 o.normal=TransformObjectToWorldNormal(n);
                 o.local=p;
+                o.part=part;
                 return o;
             }
             half Noise(float2 uv) {
@@ -70,6 +88,10 @@ Shader "Oploo/Wreck finish" {
                 return lerp(road,sky,smoothstep(-.03-blur*.5,.02+blur*.3,ray.y));
             }
             half4 Frag(VertOut i):SV_Target {
+                int part=(int)(i.part+.5);
+                half3 paint=part==0?_Colour.rgb:Colours[part].rgb;
+                half sheen0=Colours[part].a,metal=Surfaces[part].x,glass=Surfaces[part].y,soil=Surfaces[part].z;
+                half rusty=part==0?_Rust:Surfaces[part].w;
                 half3 n=normalize(i.normal);
                 half3 eye=normalize(_WorldSpaceCameraPos-i.world);
                 float3 p=i.world;
@@ -82,14 +104,14 @@ Shader "Oploo/Wreck finish" {
                 half g3=Noise(p.xy*.83+p.z*.41+s*1.3);
                 half low=saturate(1-i.local.y/.82);
                 half splash=(1-smoothstep(.08,.45,i.local.y))*smoothstep(.27,.44,g2*.68+g3*.52);
-                half grime=saturate(splash*1.5+low*.35+(g1-.25)*.55)*_Dirt;
+                half grime=saturate(splash*1.5+low*.35+(g1-.25)*.55)*soil;
 
-                half3 albedo=_Colour.rgb*(.88+.26*g1);
+                half3 albedo=paint*(.88+.26*g1);
                 albedo=lerp(albedo,albedo*.46+half3(.05,.042,.032),grime*.9);
-                half dust=saturate(n.y)*saturate(g3*1.7-.16)*_Dirt*.5;
+                half dust=saturate(n.y)*saturate(g3*1.7-.16)*soil*.5;
                 albedo=lerp(albedo,half3(.33,.30,.255),dust);
-                half gloss=_Sheen;
-                half rust=smoothstep(.34-.11*_Rust,.5-.12*_Rust,g2*.64+g3*.54)*_Rust*saturate(low*1.1+.28)*(1-_Glass);
+                half gloss=sheen0;
+                half rust=smoothstep(.34-.11*rusty,.5-.12*rusty,g2*.64+g3*.54)*rusty*saturate(low*1.1+.28)*(1-glass);
                 albedo=lerp(albedo,lerp(half3(.055,.026,.015),half3(.30,.12,.045),g1),rust);
                 gloss=lerp(gloss,.08,rust);
 
@@ -97,7 +119,7 @@ Shader "Oploo/Wreck finish" {
                 half scorch=_Burnt*smoothstep(.75,1.5,i.local.z+g2*.9-.45+(i.local.y-.8)*.35)*smoothstep(.45,.85,i.local.y+g3*.3);
                 albedo=lerp(albedo,lerp(half3(.012,.011,.011),half3(.17,.155,.14),smoothstep(.45,.62,g3)),scorch*.94);
                 gloss=lerp(gloss,.05,scorch);
-                half sheen=_Sheen*(1-.92*scorch)*(1-.75*grime)*(1-rust);
+                half sheen=sheen0*(1-.92*scorch)*(1-.75*grime)*(1-rust);
 
                 half3 ambient=SampleSH(n);
                 half shade=1;
@@ -123,30 +145,59 @@ Shader "Oploo/Wreck finish" {
                 LIGHT_LOOP_END
                 #endif
                 half3 col;
-                if(_Glass>.01) {
+                if(glass>.01) {
                     // Grimy glazing: dark body, sky at grazing angles, dust film on top.
-                    half film=saturate((g2-.24)*1.5+(g3-.26)*.9+(1-smoothstep(.06,.4,i.local.y))*.35)*_Dirt;
-                    half mirror=saturate(lerp(.12,.94,fres)*max(_Sheen,.45));
-                    col=lerp(_Colour.rgb*ambient*2.2,env,mirror);
-                    col+=sun.color*pow(ndh,lerp(30,240,_Sheen))*(.55+.9*_Sheen)*lit;
+                    half film=saturate((g2-.24)*1.5+(g3-.26)*.9+(1-smoothstep(.06,.4,i.local.y))*.35)*soil;
+                    half mirror=saturate(lerp(.12,.94,fres)*max(sheen0,.45));
+                    col=lerp(paint*ambient*2.2,env,mirror);
+                    col+=sun.color*pow(ndh,lerp(30,240,sheen0))*(.55+.9*sheen0)*lit;
                     col+=glints;
                     col=lerp(col,half3(.31,.28,.235)*light,film*.42);
                 }
                 else {
-                    half3 diffuse=albedo*light*(1-_Metal*.82);
+                    half3 diffuse=albedo*light*(1-metal*.82);
                     half spec=pow(ndh,lerp(10,190,gloss))*(.18+.85*gloss)*lit;
                     half coat=saturate(sheen*(.045+.955*fres));
-                    half3 tint=lerp(half3(1,1,1),albedo*2.7,_Metal);
-                    col=diffuse+env*(coat*(1-_Metal)+_Metal*.62*(1-scorch))*tint+glints*tint*.6+sun.color*spec*(1-_Metal*.45);
-                    col+=albedo*_Metal*.06*sun.color*lit;
+                    half3 tint=lerp(half3(1,1,1),albedo*2.7,metal);
+                    col=diffuse+env*(coat*(1-metal)+metal*.62*(1-scorch))*tint+glints*tint*.6+sun.color*spec*(1-metal*.45);
+                    col+=albedo*metal*.06*sun.color*lit;
                 }
                 col=BlendDistanceFog(col,i.position);
                 return half4(col,1);
             }
             ENDHLSL
         }
-        UsePass "Universal Render Pipeline/Lit/ShadowCaster"
-        UsePass "Universal Render Pipeline/Lit/DepthOnly"
-        UsePass "Universal Render Pipeline/Lit/DepthNormals"
+        Pass {
+            Name "ShadowCaster"
+            Tags { "LightMode"="ShadowCaster" }
+            ColorMask 0
+            Cull Off
+            HLSLPROGRAM
+            #pragma vertex ShadowVert
+            #pragma fragment ShadowFrag
+            #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
+            #include "Assets/Oploo/OplooDepth.hlsl"
+            ENDHLSL
+        }
+        Pass {
+            Name "DepthOnly"
+            Tags { "LightMode"="DepthOnly" }
+            ColorMask R
+            HLSLPROGRAM
+            #pragma vertex DepthVert
+            #pragma fragment DepthFrag
+            #include "Assets/Oploo/OplooDepth.hlsl"
+            ENDHLSL
+        }
+        Pass {
+            Name "DepthNormals"
+            Tags { "LightMode"="DepthNormals" }
+            HLSLPROGRAM
+            #pragma vertex NormalsVert
+            #pragma fragment NormalsFrag
+            #pragma multi_compile_fragment _ _GBUFFER_NORMALS_OCT
+            #include "Assets/Oploo/OplooDepth.hlsl"
+            ENDHLSL
+        }
     }
 }
