@@ -62,8 +62,8 @@ public sealed partial class NightWatch
         static Gear[] Climb()
         {
             var steps=new List<Gear>();
-            foreach(string key in new[]{"vijf","k12","msmc","spark","duin","trom","brak","vespers","galm","peel",
-                "valk","eik","donder","cinder","eclipse","hamer","kanon","reiger","wolf","straal","wiek","op12"})
+            foreach(string key in new[]{"vijf","k12","msmc","kort","spark","duin","trom","oud","brak","vespers","galm","peel",
+                "valk","eik","donder","cinder","dubbel","eclipse","hamer","zaag","sperwer","kanon","reiger","wolf","straal","wiek","op12"})
                 if(Gun(key) is Gear gun) steps.Add(gun);
             return steps.ToArray();
         }
@@ -83,6 +83,7 @@ public sealed partial class NightWatch
         "op12"=>(34,20),"wolf"=>(70,45),"duin"=>(34,20),"msmc"=>(28,16),
         "vespers" or "galm"=>(30,22),"eclipse"=>(30,24),"valk"=>(40,30),"eik"=>(50,35),
         "cinder"=>(30,4),"donder"=>(18,3),"storm"=>(17,3),"reiger"=>(110,100),"kanon"=>(90,80),
+        "dubbel"=>(28,3),"zaag"=>(22,17),"sperwer"=>(60,50),
         _=>gun.Class switch {
             WeaponClass.Smg=>(29,17),WeaponClass.Rifle=>(36,26),WeaponClass.Lmg=>(32,25),
             WeaponClass.Shotgun=>(26,3),WeaponClass.Sniper=>(70,60),
