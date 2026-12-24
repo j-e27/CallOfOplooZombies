@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Models the abandoned hatchback and van and writes them for World/WreckModel.cs.
+"""Models the abandoned hatchback and van and writes them for World/VillageLook.cs.
 
 Run with a Python that has Blender's bpy module. Metres, x to the side, y up, z to the nose.
 The body is one lofted skin. Windows, lamps, door seams and wheel arches are cut into it.
