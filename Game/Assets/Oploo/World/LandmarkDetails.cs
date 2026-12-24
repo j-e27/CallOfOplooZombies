@@ -22,30 +22,5 @@ public sealed partial class WatchView
         }
         BuildWindowBatch(Group(north,"Hall windows",Vector3.zero),bays,unit,enamel,glass);
         sills.Attach(north,"Hall stone aprons",Surface("Sill"));
-
-        var louvers=new HouseMesh();
-        var coping=new HouseMesh();
-        for(int face=0;face<4;face++)
-        {
-            var n=Quaternion.AngleAxis(90*face,up)*-NightWatch.Nave;
-            var right=Vector3.Cross(up,n);
-            var wall=NightWatch.SurveyChurch+n*3.36f;
-            foreach(float side in new[]{-1f,1f})
-            {
-                var basePoint=wall+right*(side*.91f);
-                for(int row=0;row<12;row++)
-                {
-                    var p=basePoint+up*(13.9f+row*.27f);
-                    var lip=n*.185f-up*.095f;
-                    var half=right*.49f;
-                    louvers.Quad(p-half,p-half+lip,p+half+lip,p+half);
-                    louvers.Profile(p+lip,n,1,.038f,(0,-.012f),(0,.016f));
-                }
-                foreach(float y in new[]{7.08f,13.65f})
-                    coping.Profile(basePoint+up*y,n,1.48f,.135f,(0,-.04f),(0,.22f),(.018f,.245f));
-            }
-        }
-        louvers.Attach(north,"Belfry oak louvers",Surface("Timber"));
-        coping.Attach(north,"Belfry drip ledges",Surface("Limestone"));
     }
 }

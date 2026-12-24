@@ -72,13 +72,14 @@ internal sealed class CompactVillage
             count=WatchView.PruneMill(f.name,vertices,triangles,count);
             count=WatchView.StripHouse(f.name,vertices,triangles,count);
             count=Watermill.Prune(f.name,vertices,triangles,count);
-            if(fitted || count!=triangles.Length)
+            bool replaced=ChurchExterior.Strip(f.name,vertices,triangles,count);
+            if(fitted || replaced || count!=triangles.Length)
             {
                 original=f.mesh;
                 if(fitted) original.vertices=vertices;
                 original.SetTriangles(triangles,0,count,0,false);
-                // VillageLook still reads the Sill batch, the car batches and the others that only lost parts of a rebuilt landmark.
-                if(f.name!="Sill" && (fitted || pruned!=triangles.Length)) original.UploadMeshData(true);
+                // VillageLook still reads the Sill batch, the car batches and the others that only lost parts of a rebuilt landmark. The windows read Plinth and Door, which lost parts of the church.
+                if(f.name!="Sill" && !replaced && (fitted || pruned!=triangles.Length)) original.UploadMeshData(true);
             }
             var kept=new List<int>(count);
             bool facade=f.name is "Glass" or "Frame" or "Door" or "Plinth" or "Sill";
