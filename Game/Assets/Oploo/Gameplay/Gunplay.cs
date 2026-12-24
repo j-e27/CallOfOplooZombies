@@ -5,9 +5,9 @@ public sealed partial class NightWatch
 {
     // Same order as Catalogue. Timings are seconds, recoil is degrees.
 
-    static readonly float[] Empty={1.65f,2.35f,.55f,2.7f,5.5f,1.75f,3.2f,2.5f,2.6f,2.4f,3.4f,3.6f,2.24f};
-    static readonly float[] Ads={.15f,.18f,.22f,.25f,.35f,.15f,.2f,.18f,.25f,.23f,.28f,.4f,.17f};
-    static readonly float[] Rise={1.6f,.68f,3.5f,1.12f,1.05f,1.4f,4.1f,.84f,1.02f,.86f,2.6f,4.9f,.76f};
+    static readonly float[] Empty={1.65f,2.35f,.55f,2.7f,5.5f,1.75f,3.2f,2.5f,2.6f,2.4f,3.4f,3.6f,2.24f,3f};
+    static readonly float[] Ads={.15f,.18f,.22f,.25f,.35f,.15f,.2f,.18f,.25f,.23f,.28f,.4f,.17f,.2f};
+    static readonly float[] Rise={1.6f,.68f,3.5f,1.12f,1.05f,1.4f,4.1f,.84f,1.02f,.86f,2.6f,4.9f,.76f,2.4f};
     // BO2 Mustang & Sally: up to 1,200 at the centre of the blast on a 1,000 direct hit.
     const float SplashShare=1.2f;
     int GunIndex=>System.Array.IndexOf(Catalogue,Current);
@@ -159,7 +159,7 @@ public sealed partial class NightWatch
         kit &= LureActive && Lures==0;
         Reset();
         Debug.Log($"Gunplay cadence={cadence} modes={modes} handling={handling} penetration={penetration} crawler={legs} cover={blast} shells={shells} equipment={kit}");
-        return cadence && modes && handling && penetration && legs && blast && shells && kit;
+        return VerifyBolts() && cadence && modes && handling && penetration && legs && blast && shells && kit;
     }
 
     void Timers(float dt)
@@ -213,7 +213,8 @@ public sealed partial class NightWatch
         Shots++;
         Ammo--;
         FeedMagazine();
-        Shoot(eye,Recoiled(direction));
+        if(Current.Class==WeaponClass.Energy) Launch(eye,Recoiled(direction));
+        else Shoot(eye,Recoiled(direction));
         Recoil(gun);
         if(Ammo==0)
         {

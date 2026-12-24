@@ -517,7 +517,9 @@ public sealed partial class WatchView
         {
             if(!tube) PlayFlat(bank.MagIn,.4f,pitch,20000);
             else if(fxState!=null && fxState.Ammo+1<fxState.Capacity && fxState.Reserve>1) return;
-            boltDelay=tube?.4f:.13f;
+            // A fresh power cell hums up to strength. There is no bolt to rack.
+            if(IsBoltGun(gearIndex)) PlayFlat(bank.Pick("ray_charge"),.5f,1,20000);
+            else boltDelay=tube?.4f:.13f;
         }
         else if(tube) PlayFlat(bank.Pick("reload_shell"),.5f,pitch,20000);
         else PlayFlat(bank.MagOut,.34f,pitch,20000);

@@ -27,7 +27,7 @@ FINGERS = ["thumb", "index", "middle", "ring", "pinky"]
 BONES = ["hand", "forearm"] + [f"{f}_0{k}" for f in FINGERS for k in (1, 2, 3)]
 RADIUS = dict(thumb=.0118, index=.0102, middle=.0104, ring=.0098, pinky=.0088)
 SLEEVE = .46
-KEYS = bw.KEYS[:13]
+KEYS = bw.KEYS[:bw.GUNS]
 
 
 def unit(v):
@@ -250,7 +250,13 @@ def solve(gun, left, right):
             lie = unit(j[3] - j[1])
             return (np.minimum(g, 0) ** 2).sum() * 3e5 + (g ** 2).sum() * 2e4 + (1 - lie @ forward) * 1.2
         return cost
-    fingers["thumb"] = reach(right, rr, rt, "thumb", wrap(bar, unit(ahead + [-.4, .1, 0])), (.1, .3, .2, 0), (-.5, -.3, -.2, -.5), (.9, 1., 1.1, .5))
+    if "thumb" in a:
+        # A wide round body leaves no room beside it: the thumb lies along the frame underneath.
+        def lie(j):
+            return ((j[3] - a["thumb"]) ** 2).sum() * 5e4 + ((j[2] - a["thumb"] + [-.004, 0, .024]) ** 2).sum() * 1e4
+        fingers["thumb"] = reach(right, rr, rt, "thumb", lie, (.4, .3, .2, .3), (-.5, -.3, -.2, -.8), (1.1, 1., 1.1, .9))
+    else:
+        fingers["thumb"] = reach(right, rr, rt, "thumb", wrap(bar, unit(ahead + [-.4, .1, 0])), (.1, .3, .2, 0), (-.5, -.3, -.2, -.5), (.9, 1., 1.1, .5))
     poses = [(rr, rt, fingers)]
 
     # Left hand: supporting.
@@ -284,7 +290,7 @@ def solve(gun, left, right):
         poses.append((r, t, f))
     # Left hand: on the magazine.
     sizes = dict(op12=(.0085, .017), k12=(.0095, .018), wolf=(.012, .012), cinder=(.0112, .0112), spark=(.0115, .0175), vespers=(.0145, .029),
-                 brak=(.0145, .029), peel=(.0125, .032), eclipse=(.036, .05), donder=(.031, .05), duin=(.0115, .017), reiger=(.016, .038), msmc=(.012, .018))[gun.key]
+                 brak=(.0145, .029), peel=(.0125, .032), eclipse=(.036, .05), donder=(.031, .05), duin=(.0115, .017), reiger=(.016, .038), msmc=(.012, .018), straal=(.0085, .017))[gun.key]
     axis = unit(a["magdir"])
     poses.append(upright(a["maghold"], axis, *sizes, .0, 20))
     return poses
@@ -442,8 +448,9 @@ def main():
         print("glove", len(tris), "triangles", len(first), "vertices")
     import guns_a
     import guns_b
+    import guns_ray
     out = [b"OPP1", struct.pack("<i", len(KEYS))]
-    guns = [getattr(guns_a if hasattr(guns_a, key) else guns_b, key)() for key in KEYS]
+    guns = [next(getattr(m, key) for m in (guns_a, guns_b, guns_ray) if hasattr(m, key))() for key in KEYS]
     for gun in guns:
         gun.solids.clear()                                  # Blender objects cannot cross processes
     with multiprocessing.get_context("fork").Pool() as pool:

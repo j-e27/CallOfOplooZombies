@@ -69,6 +69,7 @@ public sealed partial class WatchView
             foreach(var part in model.GetComponentsInChildren<Renderer>(true))
             {
                 part.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.On;
+                if(GunMesh.Glows(part.name)){part.sharedMaterial=GunMesh.charge[packed?1:0];continue;}
                 if(!packed) continue;
                 var glow=new MaterialPropertyBlock();
                 glow.SetColor("_BaseColor",new Color(.4f,.85f,1));
@@ -122,7 +123,8 @@ public sealed partial class WatchView
             Hold(p,dt,fired);
             if(!fired) return;
             var muzzle=Muzzle;
-            v.fx?.Muzzle(muzzle,weapon.forward,1,false);
+            if(IsBoltGun(gun)) v.fx?.BoltFlash(muzzle,weapon.forward,BoltTint(p.packed));
+            else v.fx?.Muzzle(muzzle,weapon.forward,1,false);
             v.PartnerShot(gun,muzzle,p.packed);
         }
 

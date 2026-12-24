@@ -69,12 +69,12 @@ public partial class VillageWalk
     bool squadSprint;
     int lastSpawn,watchSlot;
     float nextPing;
-    void BroadcastBlast(Vector3 point)
+    void BroadcastBlast(Vector3 point,NightWatch.Burn burn)
     {
-        watchView.BlastAt(point);
+        watchView.BlastAt(point,burn);
         if(!party.playing) return;
         using var packet=OplooParty.Packet(7);
-        packet.WriteValueSafe(point);
+        packet.WriteValueSafe(point);packet.WriteValueSafe((byte)burn);
         foreach(var p in party.people) if(p.id!=0) party.Send(p.id,packet);
     }
     void PlaceAfterRespawn(OplooParty.Member p)
