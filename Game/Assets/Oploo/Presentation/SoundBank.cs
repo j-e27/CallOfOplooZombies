@@ -27,7 +27,7 @@ public sealed class SoundBank
     public const int Rate=44100;
 
     // Gun classes. The catalogue order is frozen (Gear.cs): op12, spark, cinder,
-    // vespers, eclipse, k12, wolf, duin, brak, peel, donder, reiger, msmc, straal.
+    // vespers, eclipse, k12, wolf, duin, brak, peel, donder, reiger, msmc, straal, wiek.
     public enum GunClass { Pistol, Smg, Shotgun, Rifle, Lmg, Heavy, Sniper }
     public enum Surface { Wood, Paving, Grass, Gravel }
 
@@ -36,16 +36,16 @@ public sealed class SoundBank
         GunClass.Pistol, GunClass.Smg, GunClass.Shotgun, GunClass.Rifle,
         GunClass.Lmg, GunClass.Pistol, GunClass.Heavy, GunClass.Smg,
         GunClass.Rifle, GunClass.Rifle, GunClass.Shotgun, GunClass.Sniper, GunClass.Smg,
-        GunClass.Heavy
+        GunClass.Heavy, GunClass.Heavy
     };
 
     static readonly string[] GunRoles={"gun_op12","gun_spark","gun_cinder","gun_vespers","gun_eclipse","gun_k12","gun_wolf",
-        "gun_duin","gun_brak","gun_peel","gun_donder","gun_reiger","gun_msmc","gun_straal"};
+        "gun_duin","gun_brak","gun_peel","gun_donder","gun_reiger","gun_msmc","gun_straal","gun_wiek"};
     static readonly string[] EventRoles={"gun_packed","explosion","nuke","nade_pin","throw","nade_bounce","knife_swing","knife_hit",
         "body_fall","land","gun_raise","dry_fire","reload_shell","board_break","board_fit","gate_open","impact_wood","impact_dirt",
         "power_on","electric","generator_loop","rain_loop","fire_loop","prize_loop","step_water","buy","deny","drink","box_open",
         "pack","down","revive","hound_growl","hound_bite","hound_yelp","hound_howl","hound_spawn","zombie_death","zombie_sprint",
-        "ray_blast","ray_charge"};
+        "ray_blast","ray_charge","wind_charge"};
     static readonly string[] MusicStings={"mus_over","mus_round_start","mus_round_end","mus_hound_start","mus_perk","mus_box_roll",
         "mus_box_move","mus_prize_1","mus_prize_2","mus_prize_3","mus_prize_4","mus_prize_5"};
 
@@ -76,8 +76,8 @@ public sealed class SoundBank
     }
     // Per-weapon shot trim (multiplier on WatchView.Audio.GunLevel) and pitch, indexed like
     // the frozen catalogue/Roster table: pistols crisp, shotguns/sniper heavy.
-    public static readonly float[] GunGain={1.00f,.86f,1.32f,1.12f,1.14f,1.04f,1.28f,.88f,1.16f,1.08f,1.38f,1.44f,.91f,1.05f};
-    public static readonly float[] GunPitch={.98f,1.04f,.94f,1.00f,.97f,1.03f,.95f,1.05f,1.01f,.99f,.92f,.90f,1.08f,1.00f};
+    public static readonly float[] GunGain={1.00f,.86f,1.32f,1.12f,1.14f,1.04f,1.28f,.88f,1.16f,1.08f,1.38f,1.44f,.91f,1.05f,1.35f};
+    public static readonly float[] GunPitch={.98f,1.04f,.94f,1.00f,.97f,1.03f,.95f,1.05f,1.01f,.99f,.92f,.90f,1.08f,1.00f,1.00f};
     public int SynthClipCount;
     public int SampleCount;
     public readonly double SynthMs;

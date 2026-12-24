@@ -444,6 +444,12 @@ public sealed partial class NightWatch
     internal void AgeBodies(float dt)
     {
         AgeAwards(dt);
-        for(int i=fallen.Count-1;i>=0;i--) if((fallen[i].fall+=dt)>2) fallen.RemoveAt(i);
+        for(int i=fallen.Count-1;i>=0;i--) 
+        {
+            Catch(fallen[i]);
+            Sail(fallen[i],dt);
+            if((fallen[i].fall+=dt)>2) fallen.RemoveAt(i);
+        }
+        for(int i=gales.Count-1;i>=0;i--) if((gales[i].age+=dt)>GaleLife) gales.RemoveAt(i);
     }
 }

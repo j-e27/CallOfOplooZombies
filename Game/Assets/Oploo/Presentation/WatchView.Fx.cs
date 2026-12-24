@@ -6,7 +6,7 @@ using UnityEngine;
 public sealed partial class WatchView
 {
     // Muzzle star / smoke / light scale, indexed like NightWatch.Catalogue.
-    static readonly float[] FxMuzzleScale={.85f,.78f,1.25f,.90f,1.00f,.82f,.95f,.78f,.88f,.90f,1.15f,1.45f,.8f,1.15f};
+    static readonly float[] FxMuzzleScale={.85f,.78f,1.25f,.90f,1.00f,.82f,.95f,.78f,.88f,.90f,1.15f,1.45f,.8f,1.15f,1f};
 
     Fx fx;
     NightWatch fxState;
@@ -47,6 +47,10 @@ public sealed partial class WatchView
     internal static Color BoltTint(bool packed)=>packed?new(.22f,.42f,1f,1f):new(.24f,1f,.12f,1f);
     internal static bool IsBoltGun(int gun)=>gun>=0 && NightWatch.Catalogue[gun].Class==NightWatch.WeaponClass.Energy;
 
+    // The wind of De Wiekslag: pale as the sky, and the colour of a stormy sunset once it is Pack-a-Punched.
+    internal static Color WindTint(bool packed)=>packed?new(1f,.55f,.22f,1f):new(.62f,.88f,1f,1f);
+    internal static bool IsWindGun(int gun)=>gun>=0 && NightWatch.Catalogue[gun].Class==NightWatch.WeaponClass.Wind;
+
     internal void BlastAt(Vector3 p,NightWatch.Burn burn)
     {
         if(burn!=NightWatch.Burn.Fire)
@@ -75,7 +79,7 @@ public sealed partial class WatchView
         var dir=cam!=null?cam.transform.forward:actor.forward;
         float scale=FxMuzzleScale[Mathf.Clamp(selected,0,FxMuzzleScale.Length-1)];
         if(IsBoltGun(selected)) fx.BoltFlash(muzzleWorld,dir,BoltTint(fxState.Packed),blaster);
-        else fx.Muzzle(muzzleWorld,dir,scale,lastShot,blaster);
+        else if(!IsWindGun(selected)) fx.Muzzle(muzzleWorld,dir,scale,lastShot,blaster);
         Eject(selected);
 
         bool audible=true;
@@ -96,6 +100,7 @@ public sealed partial class WatchView
     {
         if(fx==null) return;
         if(IsBoltGun(gun)){fx.FlyBolt(muzzle,end,NightWatch.BoltSpeed,BoltTint(packed));return;}
+        if(IsWindGun(gun)){fx.Gust(muzzle,end,WindTint(packed));return;}
         bool pellet=NightWatch.Catalogue[gun].Class==NightWatch.WeaponClass.Shotgun;
         fx.Tracer(muzzle,end,pellet?.03f:gun==11?.04f:.02f);
         if(surface<0) return;

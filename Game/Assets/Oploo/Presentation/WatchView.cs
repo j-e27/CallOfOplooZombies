@@ -143,7 +143,7 @@ public sealed partial class WatchView
         slash=new GameObject("Melee").transform;
         slash.SetParent(viewFrame,false);
         slash.gameObject.SetActive(false);
-        GunMesh.charge=new[]{Paint("3DFF1F",true),Paint("386BFF",true)};
+        GunMesh.charge=new[]{Paint("3DFF1F",true),Paint("386BFF",true),Paint("8FE3FF",true),Paint("FF7A1F",true)};
         BuildGear(Paint("22242B"),Paint("855133"),Paint("CDA866"),new[]{amber,Paint("44D9FF",true),Paint("FF5620",true),Paint("FFE070",true),Paint("C181FF",true)});
         flash=new GameObject("Spark");
         flash.transform.SetParent(blaster,false);

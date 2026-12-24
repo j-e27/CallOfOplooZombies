@@ -676,6 +676,43 @@ public sealed class Fx
         }
     }
 
+    // One blast of wind: rings that race out of the sails, and dust and leaves torn along with them.
+    public void Gust(Vector3 from,Vector3 end,Color tint)
+    {
+        Vector3 d=end-from;
+        float length=d.magnitude;
+        if(length<.05f) return;
+        d/=length;
+        LightFlash(from+d*.5f,tint,7f,3.2f,.16f);
+        for(int i=0;i<3;i++)
+        {
+            float along=.5f+i*Mathf.Min(1.8f,length*.3f);
+            if(along>length) break;
+            RingQuad(from+d*along,tint,.25f+.35f*i,1.8f+1.5f*i,.20f+.07f*i,1.5f-.35f*i);
+        }
+        var right=Vector3.Cross(Vector3.up,d);
+        if(right.sqrMagnitude<.001f) right=Vector3.right;
+        right.Normalize();
+        var up=Vector3.Cross(d,right);
+        for(int i=0;i<26 && live<MaxLiveParticles;i++)
+        {
+            float a=Random.value*6.2832f,r=Mathf.Sqrt(Random.value);
+            var side=right*Mathf.Cos(a)+up*Mathf.Sin(a);
+            float pale=.55f+Random.value*.2f;
+            EmitPuff(from+d*(.4f+Random.value*1.2f)+side*(r*.4f),(d+side*(r*.42f))*(11f+Random.value*13f),.35f+Random.value*.5f,.28f+Random.value*.35f,
+                new Color(Mathf.Lerp(pale,tint.r,.3f),Mathf.Lerp(pale,tint.g,.3f),Mathf.Lerp(pale,tint.b,.3f),.20f));
+        }
+        for(int i=0;i<10 && live<MaxLiveParticles;i++)
+            EmitSpark(from+d*.3f,(d+Random.insideUnitSphere*.35f)*(12f+Random.value*14f),.012f+Random.value*.012f,.15f+Random.value*.2f,tint);
+        // Dust off the ground along the way.
+        for(float s=1.5f;s<length && live<MaxLiveParticles;s+=1.3f)
+        {
+            var over=from+d*s+right*((Random.value-.5f)*s*.7f);
+            if(!Physics.Raycast(over,Vector3.down,out var hit,3f,1,QueryTriggerInteraction.Ignore)) continue;
+            EmitPuff(hit.point+Vector3.up*.12f,d*(5f+Random.value*5f)+Vector3.up*(.8f+Random.value),.5f+Random.value*.6f,.5f+Random.value*.5f,new Color(.42f,.38f,.32f,.30f));
+        }
+    }
+
     // T7.3: sparks + surface-tinted dust + a small chip decal aligned to the hit normal.
     public void Impact(Vector3 point,Vector3 normal,int surface,float scale)
     {

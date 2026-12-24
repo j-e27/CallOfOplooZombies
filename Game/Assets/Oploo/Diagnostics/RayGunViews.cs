@@ -2,11 +2,11 @@ using UnityEngine;
 
 public sealed partial class NightWatch
 {
-    // The Ray Gun as it lies in the open weapon box, just after the spin.
-    internal void StageRayPrize()
+    // A weapon as it lies in the open weapon box, just after the spin.
+    internal void StagePrize(Gear gun)
     {
         Box=ActiveBox=Site.GardenBox;
-        Offer=Catalogue[13];
+        Offer=gun;
         OfferTime=9;
     }
 }
@@ -32,7 +32,7 @@ public partial class VillageWalk
             watchView.SettlePreview();
             watchView.Draw(sample);
             LateUpdate();
-            bool glow=watchView.ChargeShows(packed);
+            bool glow=watchView.ChargeShows(13,2,packed);
             ok &= glow && Capture(name+".png",1600,900);
             watch=live;
             menuPreview=false;
@@ -58,7 +58,7 @@ public partial class VillageWalk
             Debug.Log($"Ray Gun view {name} glow={glow} distance={Vector3.Distance(eye,end):F1}");
         }
         sample.Reset(1);
-        sample.StageRayPrize();
+        sample.StagePrize(NightWatch.Catalogue[13]);
         watchView.Draw(sample);
         var at=view.transform.position;
         var look=view.transform.rotation;

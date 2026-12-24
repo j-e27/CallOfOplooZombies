@@ -665,6 +665,7 @@ public sealed partial class NightWatch
         for(int i=fallen.Count-1;i>=0;i--)
         {
             fallen[i].fall+=dt;
+            Sail(fallen[i],dt);
             if(fallen[i].fall>=2) fallen.RemoveAt(i);
         }
         FeedMagazine();
@@ -763,6 +764,7 @@ public sealed partial class NightWatch
                 if(Finished || RespawnPending) return;
                 continue;
             }
+            if(enemy.shove!=Vector3.zero) Reel(enemy,dt);
             if(enemy.stagger>0 || enemy.age<.65f) continue;
             if(EntryStep(enemy,dt,player)){if(Finished) return;continue;}
             if(enemy.breaching){enemy.CrossGarden(dt,Round);continue;}

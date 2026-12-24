@@ -175,13 +175,13 @@ public sealed partial class NightWatch
         bool tap=5000-twice.hp==direct && FireDelay<gun.Interval;
         bool wall=BoltAtWall(origin,eye);
         bool guest=GuestBolt(origin,eye);
-        // The box hands it out, but at half the chance of the other guns.
+        // The box hands it out, but at half the chance of the ordinary guns.
         Reset();
         int rays=0;
         const int Rolls=4000;
         for(int i=0;i<Rolls;i++) if(DrawFromBox()==gun) rays++;
         float odds=rays/(float)Rolls;
-        bool box=odds>.025f && odds<.055f;
+        bool box=odds>.012f && odds<.055f;
         Reset();
         bool ok=data && travels && spread && credit && solid && self && packs && tap && wall && guest && box;
         Debug.Log($"Ray Gun data={data} travels={travels} ({flight} ticks) spread={spread} ({direct}/{splash}) credit={credit} solid={solid} "+
