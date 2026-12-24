@@ -101,18 +101,11 @@ public sealed partial class WatchView
     {
         var model=GunMesh.Get("cola");
         colour=new Color(Mathf.Min(1,colour.r),Mathf.Min(1,colour.g),Mathf.Min(1,colour.b));
-        // Copied from the lamp, because the build keeps only the glowing variants that some material uses.
-        Material Lit(Color tint,float glow)
-        {
-            var lit=new Material(lamp){color=tint*.5f};
-            lit.SetColor("_EmissionColor",tint*glow);
-            return lit;
-        }
         model.Machine(machine,"body",null,false);
         model.Machine(machine,"paint",model.Dyed(colour));
         model.Machine(machine,"bottles",model.Dyed(Color.Lerp(colour,Color.white,.25f)));
-        model.Machine(machine,"glowback",Lit(new Color(1f,.80f,.52f),.55f));
-        model.Machine(machine,"glowsign",Lit(new Color(1f,.93f,.76f),.85f));
+        model.Machine(machine,"glowback",Finish(new Color(1f,.80f,.52f),"Graphite",.5f));
+        model.Machine(machine,"glowsign",Finish(new Color(1f,.93f,.76f),"Graphite",.8f));
         model.Machine(machine,"frontGlass");
         Sign(machine,new(0,.565f,-.056f),brand,Mathf.Min(.022f,.2f/brand.Length),ink);
         Sign(machine,new(.33f,.02f,.008f),price,.0115f,Color.white);

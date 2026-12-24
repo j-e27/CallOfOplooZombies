@@ -30,6 +30,10 @@ internal sealed class Lawn
     readonly bool[] green=new bool[Plots*Plots];
     readonly bool[] bare=new bool[Side*Side];
     readonly bool[] blocked=new bool[17*17];
+    // The cell being looked at, and how many rows of it are done.
+    (int x,int z)? work;
+    int row;
+    bool lawn;
     readonly List<(MeshFilter filter,MeshRenderer painter)> tiles=new();
     readonly Transform root;
     readonly Material material;
@@ -100,6 +104,7 @@ internal sealed class Lawn
     internal void Reset()
     {
         System.Array.Clear(cells,0,cells.Length);
+        work=null;
         Survey();
     }
 
@@ -183,40 +188,63 @@ internal sealed class Lawn
         return (filter,painter);
     }
 
-    // Looks where grass can grow in the nearest unknown cells, a few at a time.
+    // Looks where grass can grow in the nearest unknown cells, a few rows per frame.
     void Explore(Vector3 eye,bool all)
     {
-        var clock=System.Diagnostics.Stopwatch.StartNew();
-        int cx=At(eye.x),cz=At(eye.z),rings=Mathf.CeilToInt(Reach/Cell);
+        long end=System.Diagnostics.Stopwatch.GetTimestamp()+System.Diagnostics.Stopwatch.Frequency/5000;
         bool changed=false;
-        for(int ring=0;ring<=rings;ring++)
-        for(int x=cx-ring;x<=cx+ring;x++)
-        for(int z=cz-ring;z<=cz+ring;z++)
+        while(work!=null || Next(eye))
         {
-            if(Mathf.Max(Mathf.Abs(x-cx),Mathf.Abs(z-cz))!=ring || Gap(eye,x*Cell,z*Cell,Cell)>=Reach) continue;
-            int slot=Wrap(x)*Across+Wrap(z);
-            if(cells[slot]==(x,z)) continue;
-            if(changed && !all && clock.Elapsed.TotalMilliseconds>=.5) goto done;
-            cells[slot]=(x,z);
-            Look(x,z);
-            changed=true;
+            if(Look(work.Value.x,work.Value.z))
+            {
+                work=null;
+                changed=true;
+                if(!all) break;
+            }
+            if(!all && System.Diagnostics.Stopwatch.GetTimestamp()>=end) break;
         }
-        done:
         if(!changed) return;
         mask.SetPixelData(ground,0);
         mask.Apply(false);
     }
 
-    void Look(int x,int z)
+    // Picks the nearest unknown cell.
+    bool Next(Vector3 eye)
     {
-        var corner=new Vector3(x*Cell,0,z*Cell);
-        System.Array.Clear(bare,0,bare.Length);
-        if(cover.TryGetValue((x,z),out var flat))
-            for(int i=0;i<flat.Count;i+=3) Fill(flat[i],flat[i+1],flat[i+2]);
+        int cx=At(eye.x),cz=At(eye.z),rings=Mathf.CeilToInt(Reach/Cell);
+        for(int ring=0;ring<=rings;ring++)
+        for(int x=cx-ring;x<=cx+ring;x++)
+        for(int z=cz-ring;z<=cz+ring;z++)
+        {
+            if(Mathf.Max(Mathf.Abs(x-cx),Mathf.Abs(z-cz))!=ring || Gap(eye,x*Cell,z*Cell,Cell)>=Reach) continue;
+            if(cells[Wrap(x)*Across+Wrap(z)]==(x,z)) continue;
+            work=(x,z);
+            row=-1;
+            return true;
+        }
+        return false;
+    }
+
+    // Does the next bit of work on a cell. True once the cell is known.
+    bool Look(int x,int z)
+    {
+        if(row<0)
+        {
+            System.Array.Clear(bare,0,bare.Length);
+            if(cover.TryGetValue((x,z),out var flat))
+                for(int i=0;i<flat.Count;i+=3) Fill(flat[i],flat[i+1],flat[i+2]);
+            lawn=System.Array.IndexOf(bare,false)>=0;
+            row=0;
+            return false;
+        }
         // Buildings, walls and furniture, on a coarser grid seen from above.
-        bool lawn=System.Array.IndexOf(bare,false)>=0;
-        for(int i=0;i<17;i++)
-        for(int j=0;lawn && j<17;j++) blocked[i*17+j]=Occupied(corner+new Vector3(i*.5f,0,j*.5f));
+        if(lawn && row<17)
+        {
+            for(int j=0;j<17;j++) blocked[row*17+j]=Occupied(new Vector3(x*Cell+row*.5f,0,z*Cell+j*.5f));
+            row++;
+            return false;
+        }
+        cells[Wrap(x)*Across+Wrap(z)]=(x,z);
         int left=Wrap(x)*Side,low=Wrap(z)*Side;
         const int plot=(int)(Tile/Step);
         for(int i=0;i<Side;i+=plot)
@@ -228,6 +256,7 @@ internal sealed class Lawn
             ground[(low+j)*Texels+left+i]=(byte)(grows?255:0);
             if(grows) green[(left+i)/plot*Plots+(low+j)/plot]=true;
         }
+        return true;
     }
 
     static bool Occupied(Vector3 p)
