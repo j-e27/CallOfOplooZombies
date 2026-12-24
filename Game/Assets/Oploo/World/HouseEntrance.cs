@@ -47,6 +47,13 @@ public sealed partial class WatchView
             Quad(Corner(last,0),Corner(last,1),Corner(last,2),Corner(last,3));
         }
 
+        // Printed by tools/make_brick.py.
+        static readonly Vector2[] faces={
+            new(.166f,.975f),new(.208f,.925f),new(.250f,.874f),new(.376f,.825f),new(.499f,.775f),new(.625f,.726f),
+            new(.584f,.676f),new(.624f,.625f),new(.501f,.575f),new(.874f,.525f),new(.833f,.476f),new(.334f,.375f),
+            new(.292f,.324f),new(.500f,.274f),new(.251f,.175f),new(.126f,.124f),new(.543f,.026f)
+        };
+
         public void Lintel(Vector3 bottom,Vector3 normal,float span)
         {
             int count=Mathf.RoundToInt(span/.086f);
@@ -58,15 +65,12 @@ public sealed partial class WatchView
                 var centre=bottom+Vector3.up*.105f+right*(pitch*(i+.5f)-span/2);
                 int start=vertices.Count;
                 Profile(centre,normal,pitch-.006f,.21f,(0,0),(0,depth),(.004f,depth+.004f));
-                // Rose uses brick_wall_001 with five bricks per row, fourteen
-                // staggered courses and 1.75 tiling. Turn one clean face upright.
-                int row=(i*3+2)%14;
-                float u=(i%5+(row%2==0?.9f:.42f))/5;
-                float v=1-(row+.62f)/14;
+                // Rose wears village_brick with 1.6 tiling. Turn one of its bricks upright.
+                var face=faces[(i*5+2)%faces.Length];
                 for(int j=start;j<vertices.Count;j++)
                 {
                     Vector3 local=vertices[j]-centre;
-                    uv[j]=new Vector2(u+local.y*.68f,v-Vector3.Dot(local,right)*.48f)/1.75f;
+                    uv[j]=new Vector2(face.x+local.y*.72f,face.y-Vector3.Dot(local,right)*.45f)/1.6f;
                 }
             }
         }

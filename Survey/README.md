@@ -39,7 +39,7 @@ Survey/bgt.json holds the wider survey in RD New coordinates. The [BGT](https://
 
 ## Dusk and surface credits
 
-The House, garden and Grotestraat share scanned surfaces from [Poly Haven](https://polyhaven.com/license) under CC0. The source sets are [Brick Wall 001](https://polyhaven.com/a/brick_wall_001), [Worn Asphalt](https://polyhaven.com/a/worn_asphalt), [Wood Floor Worn](https://polyhaven.com/a/wood_floor_worn), [Grey Roof Tiles](https://polyhaven.com/a/grey_roof_tiles), [Rectangular Paving](https://polyhaven.com/a/rectangular_paving), [Grass Ground](https://polyhaven.com/a/grass_ground) and [Square Brick Paving](https://polyhaven.com/a/square_brick_paving).
+The brick is drawn by `tools/make_brick.py`. The House, garden and Grotestraat share scanned surfaces from [Poly Haven](https://polyhaven.com/license) under CC0. The source sets are [Worn Asphalt](https://polyhaven.com/a/worn_asphalt), [Wood Floor Worn](https://polyhaven.com/a/wood_floor_worn), [Grey Roof Tiles](https://polyhaven.com/a/grey_roof_tiles), [Rectangular Paving](https://polyhaven.com/a/rectangular_paving), [Grass Ground](https://polyhaven.com/a/grass_ground) and [Square Brick Paving](https://polyhaven.com/a/square_brick_paving).
 
 The survey rebuild maps the 1K textures onto projected UVs, recalculates tangents and converts roughness to smoothness in the mask alpha channel. Dusk adds animated fire and smoke, patio lights, mist and stylised wet patches with simulated highlights. The effects have no colliders. Press T in exploration to compare daylight and dusk.
 

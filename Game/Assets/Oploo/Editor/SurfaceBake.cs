@@ -371,6 +371,23 @@ public static partial class OplooBuild
         EditorUtility.SetDirty(window);
     }
 
+    // Slow stains over the whole surface hide the repeat. Each figure is their size in metres.
+    static void Stain(params (string name,float metres)[] names)
+    {
+        string path=Folder+"Surfaces/surface_stains.png";
+        TuneSurfaceTexture(path,linear:true);
+        var stains=AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        foreach(var (name,metres) in names)
+        {
+            var material=SurfaceMaterial(name);
+            material.SetTexture("_DetailAlbedoMap",stains);
+            // The detail map repeats on top of the tiling of the base map.
+            material.SetTextureScale("_DetailAlbedoMap",Vector2.one*(2/metres/material.mainTextureScale.x));
+            material.EnableKeyword("_DETAIL_MULX2");
+            EditorUtility.SetDirty(material);
+        }
+    }
+
     static void FinishSurfaces()
     {
         AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
@@ -392,7 +409,8 @@ public static partial class OplooBuild
             TuneSurfaceTexture(Folder+atlas+".png");
 
         // Existing Poly Haven sets.
-        Apply("brick_wall_001",1.75f,.64f,.65f,"Brick/efdacc","House/fff2e4","Sand/ffeedd","Clay/e3c1a8","MillBase/d5bdb4","Rose/eaa497","Plinth/634b45");
+        // The brick and the stains are drawn by tools/make_brick.py.
+        Apply("village_brick",1.6f,.64f,.65f,"Brick/efdacc","House/e2c8bb","Sand/ffeedd","Clay/e3c1a8","MillBase/d5bdb4","Rose/eaa497","Plinth/634b45");
         Apply("wood_floor_worn",.75f,.52f,.89f,"Oak/d6c6b3","Deck/d6bead");
         Apply("grey_roof_tiles",.67f,.85f,.86f,"Slate/b6b8bf","MillRoof/c2bcb5");
         Apply("worn_asphalt",.6f,.68f,1,"Asphalt/c5d3ec");
@@ -437,6 +455,11 @@ public static partial class OplooBuild
         Procedural("MillRed",1.1f,.35f,.30f,0f,.14f,.06f,105);
         Procedural("Ivory",1.3f,.3f,.34f,0f,.06f,.03f,106);
         Procedural("Ink",1.4f,.3f,.30f,0f,.08f,.04f,107);
+
+        Stain(("Brick",15),("House",13),("Sand",17),("Clay",15),("MillBase",14),("Rose",11),("Plinth",9),
+            ("Plaster",9),("Render",11),("MillPlaster",10),("Limestone",7),
+            ("Footway",12),("Drive",11),("Parking",13),("Pavers",10),("Cycle",14),("Asphalt",16),("Cobble",10),("Grass",13),
+            ("Slate",9),("MillRoof",8),("Tile",8));
 
         // T1.5 glass roughness variation. Water.mat is WS-3's.
         GlassSurface();
