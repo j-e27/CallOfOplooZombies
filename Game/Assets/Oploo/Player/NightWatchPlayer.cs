@@ -81,7 +81,7 @@ public partial class VillageWalk
             watch.Explosion=watchView.BlastAt;
             watch.FleshHit=watchView.BloodAt;
             watch.Players=party.playing?party.people.Count:1;
-            watch.UnlimitedMoney=unlimitedMoney && !party.playing;
+            watch.Rules=party.playing?NightWatch.MatchRules.Default:rules;
             // Round one has no buying window, but it opens with the starting points too.
             watch.Reset(startingRound,preRound || startingRound<=1);
             stamina=1;
@@ -268,6 +268,7 @@ public partial class VillageWalk
             yield return null;
             Activate(Item.Custom);
             Capture("Custom.png",1600,900);
+            Capture("CustomCompact.png",1024,768);
             page=Page.Stats;
             Capture("Stats.png",1600,900);
             Activate(Item.ResetRecords);
@@ -362,6 +363,23 @@ public partial class VillageWalk
         for(int i=0;i<30;i++) supply.Tick(TickTime,start+Vector3.right*3,Vector3.forward,false);
         dodge &= supply.Health==NightWatch.PlayerHealth;
         Debug.Log($"Dodge test passed={dodge}");
+        if(menuPreview)
+        {
+            // The HUD with every endless option on, and with one supply of ammo left to count.
+            startingRound=1;
+            rules=new NightWatch.MatchRules{Money=true,Health=true,Ammo=true,Hounds=NightWatch.HoundRule.Every};
+            for(int i=0;i<3;i++)
+            {
+                if(i>0) rules.NoReloads=true;
+                if(i>1) rules.Ammo=false;
+                Switch(Mode.Survive);
+                for(int t=0;t<30;t++) watch.Tick(TickTime,start,Vector3.forward,false);
+                watchView.Draw(watch);
+                LateUpdate();
+                Capture(new[]{"EndlessReserve.png","EndlessAmmo.png","NoReloads.png"}[i],1600,900);
+            }
+            rules=NightWatch.MatchRules.Default;
+        }
         startingRound=5;
         Switch(Mode.Survive);
         // Round 5 opens after BO2's two second round-start delay.
@@ -538,7 +556,7 @@ public partial class VillageWalk
             if(close && fast>0) break;
         }
         Debug.Log($"Garden vault={hurdle} window={window} landed={landed} pursuit={close} joggers={fast}");
-        ok &= NightWatch.VerifyScaling() && NightWatch.VerifyPaces() && NightWatch.VerifyCustomStart() && NightWatch.VerifySpawnView() && hurdle && window && landed && close && fast>0;
+        ok &= NightWatch.VerifyScaling() && NightWatch.VerifyPaces() && NightWatch.VerifyCustomStart() && NightWatch.VerifyRules() && NightWatch.VerifySpawnView() && hurdle && window && landed && close && fast>0;
         Switch(Mode.Survive);
         bool profileCombat=menuPreview && System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-oplooCombatPerf")>=0;
         if(profileCombat)

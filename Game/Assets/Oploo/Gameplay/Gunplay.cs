@@ -194,7 +194,7 @@ public sealed partial class NightWatch
         if(Reload>0) return;
         int transfer=Mathf.Min(Tube?1:Capacity-Ammo,Reserve);
         Ammo+=transfer;
-        Reserve-=transfer;
+        TakeReserve(transfer);
         if(Tube && Ammo<Capacity && Reserve>0) Reload=ReloadDuration;
     }
     void Trigger(Vector3 eye,Vector3 direction,bool fire,bool held=false)
@@ -212,6 +212,7 @@ public sealed partial class NightWatch
         Cooldown=Mathf.Max(0,interval-overrun);
         Shots++;
         Ammo--;
+        FeedMagazine();
         Shoot(eye,Recoiled(direction));
         Recoil(gun);
         if(Ammo==0)

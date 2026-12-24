@@ -373,7 +373,13 @@ public partial class VillageWalk
             Caption(Edge+overlay.Measure(watch.Remaining.ToString(),82)+14,h-106,160,24,"hounds left",18,Theme.Chalk);
         }
         else if(showTally) overlay.Tally(Edge,h-150,watch.Round+(intermission?1:0));
-        if(watch.Health<watch.MaxHealth)
+        if(watch.Rules.Health)
+        {
+            overlay.Round(Edge-2,h-42,172,13,6.5f,Theme.Fade(Theme.Night,.8f));
+            overlay.Round(Edge,h-40,168,9,4.5f,Theme.Chalk);
+            overlay.Infinite(Edge+180,h-47,22,Theme.Chalk);
+        }
+        else if(watch.Health<watch.MaxHealth)
         {
             float full=watch.MaxHealth>NightWatch.PlayerHealth?240:168;
             var bar=low?Color.Lerp(Theme.Danger,Theme.Chalk,beat*.45f):Theme.Chalk;
@@ -394,7 +400,7 @@ public partial class VillageWalk
             overlay.Right(right,h-172,26,label,18,watch.Packed?Gold:Theme.Chalk);
         }
         bool empty=watch.Ammo<=0,thin=watch.Ammo<=Mathf.Max(1,watch.Capacity/4);
-        overlay.HudAmmo(right,h-152,watch.Ammo,watch.Reserve,empty?Theme.Danger:thin?Gold:Theme.Chalk);
+        overlay.HudAmmo(right,h-152,watch.Ammo,watch.Reserve,empty?Theme.Danger:thin?Gold:Theme.Chalk,watch.Rules.NoReloads,watch.Rules.Ammo);
         float kit=Throwables(right,h-62,KeyName(Bind.Decoy),NightOverlay.LureIcon,watch.Lures,new Color(.55f,.85f,1));
         kit=Throwables(kit-20,h-62,KeyName(Bind.Frag),NightOverlay.GrenadeIcon,watch.Frags,new Color(.73f,.88f,.55f));
         if(watch.Cooking) overlay.Right(kit-12,h-62,32,$"{watch.frag.fuse:0.0}s",22,Gold);

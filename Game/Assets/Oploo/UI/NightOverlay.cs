@@ -628,8 +628,22 @@ internal sealed class NightOverlay
     }
 
     // The magazine is the number you glance at; the reserve hangs off its right side.
-    public void HudAmmo(float right,float top,int ammo,int reserve,Color body)
+    // Without reloads there is only one supply, so it is shown as one number.
+    public void HudAmmo(float right,float top,int ammo,int reserve,Color body,bool noReloads=false,bool endless=false)
     {
+        if(noReloads)
+        {
+            if(endless) Infinite(right-78,top+16,52,body);
+            else DigitsRight(right,top,(ammo+reserve).ToString(),66,body);
+            return;
+        }
+        if(endless)
+        {
+            Infinite(right-45,top+32,30,Theme.Fade(Theme.Haze,.95f));
+            Stroke(right-59,top+47,2.5f,30,-18,Theme.Fade(Theme.Haze,.55f));
+            DigitsRight(right-71,top,ammo.ToString(),66,body);
+            return;
+        }
         float tail=Mathf.Max(46,Measure(reserve.ToString(),30)+4);
         DigitsRight(right,top+28,reserve.ToString(),30,Theme.Fade(Theme.Haze,.95f));
         Stroke(right-tail-8,top+47,2.5f,30,-18,Theme.Fade(Theme.Haze,.55f));
