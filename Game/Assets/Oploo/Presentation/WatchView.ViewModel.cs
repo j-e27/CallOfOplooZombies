@@ -187,7 +187,7 @@ public sealed partial class WatchView
             if(actions[selected].feed==GunAction.Feed.Tube)
             {
                 var wrist=new Vector3(0,-.02f,-.10f);
-                var drop=Quaternion.Euler(-8*eased,0,0);
+                var drop=Quaternion.Euler(-16*eased,0,0);
                 stock.SetLocalPositionAndRotation(wrist-drop*wrist,drop);
             }
             else stock.gameObject.SetActive(eased<.4f);
