@@ -62,6 +62,8 @@ For Grotestraat, compare `Grotestraat.png` and `GrotestraatFar.png` with their `
 
 Compare `StreetDoor.png` with `StreetDoorBaked.png` and inspect the lintels and foundation at an angle in `StreetCorner.png`. Check the same northern entrance in `StreetDoorNorth.png` and `StreetDoorCompact.png`. A lintel needs wall support above both ends. Distant views should retain reflective glass and pale door surrounds.
 
+`HouseFront.png`, `HouseCorner.png` and `HouseBack.png` show the starting house. [HouseFacade.cs](Assets/Oploo/World/HouseFacade.cs) builds its roof, eaves, brick bands, bay balustrade, garage and fence when the game starts, and removes the older baked parts listed in `replaced`.
+
 The `CrossEast`, `CrossWest` and `CrossRow` captures cover the adjoining residential street. Compare each with its `Baked` (original panels with roof corrections), `Far` (forced distant detail) and `Compact` (Survival layout) views. Check the upper windows against the roof edges and look for overlapping trim at shared walls. Review the `Street roof fit` and `Street facades` counts after survey changes. The convoy renderer reads the full village's Sill mesh during startup, so keep that mesh readable.
 
 The graphics Survival test also saves `Pistol*.png` for the Classic at 4:3, 16:9 and 21:9. Inspect hip, aim, sprint, fire, partial and empty reloads, insertion and release. Look for `Pistol views passed=True` and the individual Classic sight, slide and magazine measurements in the log.
@@ -79,6 +81,8 @@ Start the player with `-batchmode -oplooSquadTest 0 2 -oplooSquadCapture` and it
 Both logs should report `Squad test` with `passed=True`. Each run takes about a minute. The guest reconnects twice, once in round one and once during the first hound round, so its log should have two `Rejoined` lines with `restored=True`. In both logs, `Hound sync` should report `passed=True`. That line covers the warning and the pack for two hound rounds; the second warning depends on the schedule sent by the host. This exercises LAN play on the local network. The online service needs a separate test.
 
 Add `-oplooRideTest` to both commands to test the bus instead. The guest pays, gets in, shoots a zombie on board while the bus drives, drops the connection and returns during the ride. Both logs should report `Ride test` with `passed=True`. With `-oplooSquadCapture`, inspect `BusPartner.png` for the guest aboard. It takes about 40 seconds.
+
+Add `-oplooGustTest` to both commands to test De Wiekslag instead. The guest fires one gust at six zombies. Both logs should report `Gust test` with `passed=True`, which means that all six died and their bodies flew on that screen. With `-oplooSquadCapture`, inspect `GustPartner.png` (host) and `GustGuest.png` (guest). It takes about 15 seconds.
 
 To test the online service from one PC, add `-oplooOnline` to both commands. Add `-oplooPublicJoin` to the guest to join from the public room list; the room code argument is still required but unused. Add `-oplooLateDrop` to the host to check that a guest can return before the host notices the drop. The host log should report `Return checks` with `passed=True`. With `-oplooSquadCapture`, inspect `Spectator.png` for the chat line and, for online runs, `RejoinRooms.png` for the rejoin button. Close other copies of the online test first, because the guest picks the public room named `Test0`.
 

@@ -99,7 +99,8 @@ internal sealed class GunAction
     void Swing(string part,Vector3 pivot,Quaternion turn,Vector3 slide=default,bool hidden=false)=>
         Put(part,pivot-turn*pivot+slide,turn,hidden);
 
-    internal void Reset(){since=9;loading=0;}
+    internal void Reset(){since=9;loading=0;StopSails();}
+    internal void StopSails(){spin=turned=0;wound=false;}
 
     // reload: 0 to 1 while reloading, below 0 otherwise. empty: nothing in the weapon.
     internal void Evaluate(float reload,bool empty,bool fired,int shots,float dt)

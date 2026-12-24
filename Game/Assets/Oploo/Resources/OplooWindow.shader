@@ -1,6 +1,6 @@
 Shader "Oploo/Street glazing"
 {
-    Properties { _Clouds ("Cloud cover", 2D) = "gray" {} }
+    Properties { _Clouds ("Cloud cover", 2D) = "gray" {} _Blinds ("Venetian blinds", Float) = 0 }
     SubShader
     {
         Tags { "RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" }
@@ -15,6 +15,7 @@ Shader "Oploo/Street glazing"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DistanceFog.hlsl"
             TEXTURE2D(_Clouds); SAMPLER(sampler_Clouds);
             float _OplooDusk;
+            float _Blinds;
             struct Varyings
             {
                 float4 position:SV_POSITION;
@@ -50,6 +51,12 @@ Shader "Oploo/Street glazing"
                 float curtain=smoothstep(-.006,.006,gap);
                 float3 linen=lerp(float3(.13,.105,.079),float3(.078,.095,.102),seed);
                 float3 room=lerp(float3(.009,.015,.018),linen*fold,curtain);
+                // Closed slats, 35 mm apart and 3 cm behind the glass.
+                float drop=offset.y-.03*eye.y/max(.2,facing);
+                float slat=frac(drop/.035);
+                float fine=saturate(1.6-fwidth(drop)/.0175);
+                float shade=lerp(.72,.5+.5*slat-.38*smoothstep(.9,1,slat),fine);
+                room=lerp(room,float3(.27,.215,.135)*shade,_Blinds);
                 room*=.5+.5*smoothstep(.04,.78,cloth.y);
                 float2 edge=min(uv,1-uv)*size;
                 room*=lerp(.24,1,smoothstep(.08,.2,min(edge.x,edge.y)));

@@ -48,5 +48,6 @@ The survey rebuild maps the 1K textures onto projected UVs, recalculates tangent
 - [Weapons, the crate and the pack](../tools/weapons/build_weapons.py) and the [gloved hands](../tools/weapons/build_hands.py) export to `Game/Assets/Oploo/Resources/Arms`. Run `python tools/weapons/build_weapons.py [name]` with the `bpy` module installed after editing the parts.
 - [Characters](../tools/characters/README.md) export to `Game/Assets/Oploo/Resources/Hollow`. That page lists their sources and licences.
 - [Street props](../tools/make_props.py) and [foliage](../tools/make_leaves.py) have separate generators.
+- The [roof tiles](../tools/make_house_tiles.py) of the starting house are drawn by a script.
 - [Surface credits](../Game/Assets/Oploo/Surfaces/CREDITS.md) and [audio credits](../Game/Assets/Oploo/Resources/Audio/CREDITS.md) accompany the source assets.
 - The UI uses Barlow and Barlow Condensed under the [SIL Open Font License](../Game/Assets/Oploo/Resources/OFL.txt). The place-name signs use a modified Overpass Bold under the [same licence](../Game/Assets/Oploo/Resources/SignLettering-OFL.txt).

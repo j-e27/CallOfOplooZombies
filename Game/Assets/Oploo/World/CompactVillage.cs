@@ -66,6 +66,9 @@ internal sealed class CompactVillage
             int count=HouseVerge.PruneTrees(f.name,vertices,triangles);
             bool fitted=f.name is "Frame" or "Glass" or "Sill";
             if(fitted) count=roofs.Apply(vertices,triangles,count);
+            int pruned=count;
+            count=WatchView.PruneMill(f.name,vertices,triangles,count);
+            count=WatchView.StripHouse(f.name,vertices,triangles,count);
             // The box cars go too: VillageLook puts models in their place. The indices keep their
             // places here, because the facades below are read six at a time.
             var stays=new List<int>(count);
@@ -74,15 +77,16 @@ internal sealed class CompactVillage
                 Vector3 a=vertices[triangles[i]],b=vertices[triangles[i+1]],c=vertices[triangles[i+2]];
                 if(!WatchView.BoxCar(f.name,(a+b+c)/3)) stays.Add(i);
             }
-            bool pruned=fitted || stays.Count*3!=triangles.Length;
-            if(pruned)
+            // VillageLook still reads the Sill batch and those that only lost cars or parts of the mill or house.
+            bool closed=fitted || pruned!=triangles.Length;
+            if(fitted || stays.Count*3!=triangles.Length)
             {
                 original=f.mesh;
                 if(fitted) original.vertices=vertices;
                 var full=new int[stays.Count*3];
                 for(int i=0;i<full.Length;i++) full[i]=triangles[stays[i/3]+i%3];
                 original.SetTriangles(full,0,false);
-                original.UploadMeshData(true);
+                if(closed && f.name!="Sill") original.UploadMeshData(true);
             }
             var kept=new List<int>(count);
             bool facade=f.name is "Glass" or "Frame" or "Door" or "Plinth" or "Sill";
@@ -103,7 +107,7 @@ internal sealed class CompactVillage
             copy.vertices=vertices;
             copy.SetTriangles(kept,0);
             copy.RecalculateBounds();
-            if(pruned) copy.UploadMeshData(true);
+            if(closed) copy.UploadMeshData(true);
             batches.Add((f,original,copy));
         }
     }

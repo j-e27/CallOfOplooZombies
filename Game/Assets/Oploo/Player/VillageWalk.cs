@@ -31,6 +31,7 @@ public partial class VillageWalk : MonoBehaviour
         aftermath=new Aftermath(GetComponentInChildren<Renderer>().sharedMaterial,view);
         grade=new Grade(transform);
         watchView=new WatchView(this,aftermath);
+        finish.Match("Forecourt klinkers","Pavers");
         avatar=GetComponentsInChildren<Renderer>();
         lamps=System.Array.FindAll(FindObjectsByType<Light>(),lamp=>lamp.name=="Porch light");
         start = transform.position;
@@ -273,6 +274,9 @@ public partial class VillageWalk : MonoBehaviour
             Shot("VillageOuter",new(25,1.66f,-143),new(17,2,-123));
             Shot("Hall",new(16,2.1f,160),new(1,4.1f,163));
             Shot("House",new(-3,2.45f,-21.2f),new(9,4.2f,-21.2f));
+            Shot("HouseFront",new(-3.4f,3.3f,-20.9f),new(9,3.35f,-21.3f));
+            Shot("HouseCorner",new(-.5f,2.2f,-33.5f),new(12,3.4f,-25));
+            Shot("HouseBack",new(47,2,-37),new(39.5f,1.9f,-26));
             Shot("HouseWindows",new(6.7f,1.72f,-19.8f),new(8.35f,1.9f,-21.66f));
             Shot("HouseApproach",new(6.05f,1.64f,-20.3f),new(9,1.46f,-18.77f));
             Shot("HouseDoor",new(6.4f,1.64f,-18.55f),new(9,1.48f,-18.77f));
@@ -301,6 +305,8 @@ public partial class VillageWalk : MonoBehaviour
             Shot("Garden",new(28,2.3f,-18.5f),new(39,1,-20));
             Shot("Windmill",new(-13,2,-58),new(-42,10.4f,-58));
             Shot("Sails",new(-32,2,-34),new(-42,10,-58));
+            Shot("KorenbloemSign",new(-14.2f,1.8f,-53),new(-42,8.6f,-57.2f));
+            Shot("KorenbloemDoor",new(-32.4f,1.7f,-62.8f),new(-42.35f,2.6f,-58.1f));
             Shot("Watermill",new(24,3,-143),new(34,3,-135));
             Shot("Church",new(-1,4,138),new(36,14,145));
         }

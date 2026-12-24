@@ -11,6 +11,7 @@ public static class HouseWindows
             yield return (new(9.01f,4.96f,z),Vector3.left,1.04f,1.65f,2);
         foreach(float x in new[]{14.4f,17.42f})
             yield return (new(x,4.9f,-27.68f),Vector3.back,1.08f,1.72f,2);
+        yield return (new(19.29f,4.9f,-24.9f),Vector3.right,1.08f,1.72f,2);
         foreach(float x in new[]{10.83f,14.4f,17.38f})
             yield return (new(x,1.78f,-27.72f),Vector3.back,1.17f,1.93f,2);
         yield return (new(8.95f,1.82f,-16.53f),Vector3.left,1.98f,1.96f,3);
@@ -68,13 +69,21 @@ public sealed partial class WatchView
         var glass=new Material(shader);
         var clouds=LookClouds();
         if(clouds!=null) glass.SetTexture("_Clouds",clouds);
-        var enamel=Tint(boots,new Color(.89f,.855f,.755f));
+        var enamel=Tint(detail.Find("Ivory").GetComponent<MeshRenderer>().sharedMaterial,new Color(.93f,.93f,.91f));
         enamel.SetFloat("_Smoothness",.42f);
         var cube=GameObject.CreatePrimitive(PrimitiveType.Cube);
         cube.SetActive(false);
         var unit=cube.GetComponent<MeshFilter>().sharedMesh;
         Object.Destroy(cube);
-        BuildWindowBatch(lookRoot,HouseWindows.Layout(),unit,enamel,glass);
+        // Beige blinds hang in the front rooms downstairs.
+        var blinds=new Material(glass);
+        blinds.SetFloat("_Blinds",1);
+        var street=new List<Opening>();
+        var other=new List<Opening>();
+        foreach(var w in HouseWindows.Layout())
+            (w.normal.x<-.5f && w.centre.y<3?street:other).Add(w);
+        BuildWindowBatch(lookRoot,street,unit,enamel,blinds);
+        BuildWindowBatch(lookRoot,other,unit,enamel,glass);
 
         var south=Group(lookRoot,"Grotestraat south",Vector3.zero);
         middleWindows=Group(lookRoot,"Grotestraat middle",Vector3.zero);
