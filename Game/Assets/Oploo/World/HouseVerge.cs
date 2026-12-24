@@ -14,6 +14,13 @@ internal sealed partial class HouseVerge
     const float Clipped=.12f;
     static float Area(Vector3 a,Vector3 b,Vector3 c)=>Vector3.Cross(b-a,c-a).magnitude*.5f;
 
+    // Small boxes are the land in a framed picture and the stems of flowers, not shrubs.
+    static bool Boxed(Vector3 a,Vector3 b,Vector3 c)
+    {
+        static bool Square(Vector3 u,Vector3 v)=>Mathf.Abs(Vector3.Dot(u,v))<.002f*u.magnitude*v.magnitude;
+        return Area(a,b,c)<Clipped && (Square(b-a,c-a) || Square(c-b,a-b) || Square(a-c,b-c));
+    }
+
     // Every tree has a trunk collider of .6 times its height. Call before the first PruneTrees.
     public static void Survey()
     {
@@ -56,7 +63,7 @@ internal sealed partial class HouseVerge
             Vector3 a=points[indices[i]],b=points[indices[i+1]],c=points[indices[i+2]];
             if(Tree((a+b+c)/3)) continue;
             // The short map moves everything north of -3 m.
-            if(solid && a.z< -3 && b.z< -3 && c.z< -3)
+            if(solid && a.z< -3 && b.z< -3 && c.z< -3 && !Boxed(a,b,c))
             {
                 shrubs.Add((a,b,c,batch=="Hedge"));
                 if(Area(a,b,c)<Clipped) continue;
