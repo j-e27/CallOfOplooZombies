@@ -22,11 +22,12 @@ public sealed partial class WatchView
     static readonly Vector3 GunOffset=new(0,-.004f,.07f);
     static Vector3 Units(Vector3 metres)=>GunOffset+metres*GunScale;
     // Where a weapon is carried, metres from the eye to the trigger.
-    static readonly Vector3 PistolCarry=new(.078f,-.083f,.32f),SmallCarry=new(.100f,-.113f,.36f),LongCarry=new(.105f,-.120f,.38f);
+    static readonly Vector3 PistolCarry=new(.078f,-.083f,.32f),SmallCarry=new(.100f,-.113f,.36f),LongCarry=new(.105f,-.120f,.38f),SniperCarry=new(.112f,-.128f,.48f);
     static Vector3 Carry(int gun)=>gun switch
     {
         0 or 5 or 6 or 13=>PistolCarry,
         1 or 7 or 12=>SmallCarry,
+        11=>SniperCarry,
         _=>LongCarry
     };
     const float DotHeight=.0274f;          // window centre of the reflex sight above its rail

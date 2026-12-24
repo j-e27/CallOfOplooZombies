@@ -7,7 +7,16 @@ public sealed partial class WatchView
     // Elbows seen from the camera, in metres.
     static readonly Vector3 RightElbow=new(.27f,-.36f,.10f),LeftElbow=new(-.30f,-.40f,.16f);
     const float ViewScale=.36f*GunScale;   // metres of weapon space to metres of world
-    Transform armsRoot;
+    Transform armsRoot,viewFrame;
+
+    // The weapon keeps the size and shape of a 60 degree view at every field of view. A wider
+    // camera would otherwise show the parts of it that reach behind the near plane.
+    internal const float StandardFov=60;
+    internal void FitView(float fov,float standard)
+    {
+        float fit=Mathf.Tan(fov*Mathf.Deg2Rad*.5f)/Mathf.Tan(standard*Mathf.Deg2Rad*.5f);
+        viewFrame.localScale=new(fit,fit,1);
+    }
     GloveRig rightGlove,leftGlove;
 
     void BuildViewmodel()
@@ -24,8 +33,8 @@ public sealed partial class WatchView
     {
         rightGlove.Pose(action.right);
         leftGlove.Pose(action.left);
-        rightGlove.Reach(lens.transform.TransformPoint(RightElbow*ViewScale));
-        leftGlove.Reach(lens.transform.TransformPoint(LeftElbow*ViewScale));
+        rightGlove.Reach(viewFrame.TransformPoint(RightElbow*ViewScale));
+        leftGlove.Reach(viewFrame.TransformPoint(LeftElbow*ViewScale));
     }
 
     // Melee: the left hand drives a combat knife across the view while the weapon dips.
@@ -56,6 +65,6 @@ public sealed partial class WatchView
         var turn=Quaternion.Slerp(Quaternion.Euler(20,10,40),Quaternion.Euler(74,-14,-38),stab);
         turn=Quaternion.Slerp(turn,Quaternion.Euler(50,-20,-70),leave);
         slash.SetLocalPositionAndRotation(at*ViewScale,turn);
-        knifeGlove.Reach(lens.transform.TransformPoint(new Vector3(-.34f,-.44f,.14f)*ViewScale));
+        knifeGlove.Reach(viewFrame.TransformPoint(new Vector3(-.34f,-.44f,.14f)*ViewScale));
     }
 }

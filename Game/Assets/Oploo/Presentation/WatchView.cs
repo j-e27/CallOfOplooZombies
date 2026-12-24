@@ -137,10 +137,11 @@ public sealed partial class WatchView
         BuildRewards(Paint("19242A"),Paint("CBFFE1",true),Paint("CDA866"),new[]{Paint("EF5621"),Paint("D19D41"),Paint("20806B"),
             Paint("FF9B3C",true),Paint("7CFF9B",true)});
         blaster=new GameObject("Starter").transform;
-        blaster.SetParent(player.view.transform,false);
+        viewFrame=Group(player.view.transform,"View model",Vector3.zero);
+        blaster.SetParent(viewFrame,false);
         blaster.localScale=Vector3.one*.36f;
         slash=new GameObject("Melee").transform;
-        slash.SetParent(player.view.transform,false);
+        slash.SetParent(viewFrame,false);
         slash.gameObject.SetActive(false);
         GunMesh.charge=new[]{Paint("3DFF1F",true),Paint("386BFF",true)};
         BuildGear(Paint("22242B"),Paint("855133"),Paint("CDA866"),new[]{amber,Paint("44D9FF",true),Paint("FF5620",true),Paint("FFE070",true),Paint("C181FF",true)});

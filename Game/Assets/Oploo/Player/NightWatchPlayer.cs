@@ -28,10 +28,11 @@ public partial class VillageWalk
         aimProgress=Mathf.MoveTowards(aimProgress,held?1:0,dt/(watch?.AimTime??.15f));
         float ads=Mathf.SmoothStep(0f,1f,aimProgress);
         float kick=3.2f*Mathf.SmoothStep(0f,1f,sprintBlend)*(1f-ads);
-        float zoom=normalFov*.68f;
-        if(watch?.Current?.Class==NightWatch.WeaponClass.Sniper)
-            zoom=2*Mathf.Rad2Deg*Mathf.Atan(Mathf.Tan(normalFov*Mathf.Deg2Rad*.5f)/4);
-        view.fieldOfView=Mathf.Lerp(normalFov+kick,zoom,ads);
+        bool sniper=watch?.Current?.Class==NightWatch.WeaponClass.Sniper;
+        float View(float wide)=>Mathf.Lerp(wide+kick,
+            sniper?2*Mathf.Rad2Deg*Mathf.Atan(Mathf.Tan(wide*Mathf.Deg2Rad*.5f)/4):wide*.68f,ads);
+        view.fieldOfView=View(normalFov);
+        watchView.FitView(view.fieldOfView,View(WatchView.StandardFov));
     }
     const float TickTime=1f/60;
 
