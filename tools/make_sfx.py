@@ -8,6 +8,7 @@ Recorded sources are only read, never changed; CREDITS.md lists which ones each 
     python tools/make_sfx.py       (ffmpeg on PATH)
     python tools/make_sfx.py ray   only the Ray Gun
     python tools/make_sfx.py wind  only De Wiekslag
+    python tools/make_sfx.py more  only the guns of MORE
 """
 import json
 import subprocess
@@ -148,6 +149,12 @@ GUNS = {  # source recording, pitch, slam, tail seconds, extra top end
     "brak": ("gun_rifle_2", .97, .75, .42, .15), "peel": ("gun_rifle_2", 1.1, .55, .34, .25),
     "donder": ("gun_shotgun_2", .9, 1.0, .6, .1), "reiger": ("gun_sniper_1", .88, 1.0, 1.1, .25),
     "msmc": ("gun_smg_3", .97, .65, .26, .2),
+}
+MORE = {  # the same, added later: with their own random numbers, so that nothing above changes
+    "vijf": ("gun_pistol_3", 1.18, .5, .28, .3), "trom": ("gun_smg_3", .84, .85, .3, .1),
+    "galm": ("gun_rifle_1", 1.12, .6, .34, .25), "valk": ("gun_rifle_2", .86, .95, .5, .15),
+    "eik": ("gun_rifle_1", .88, .9, .52, .2), "storm": ("gun_shotgun_1", 1.12, .95, .5, .15),
+    "hamer": ("gun_lmg_1", 1.08, .7, .36, .3), "kanon": ("gun_sniper_1", .76, 1.1, 1.2, .2),
 }
 
 
@@ -359,6 +366,7 @@ def build():
 
     ray()
     wind()
+    more()
     write_manifest()
 
 
@@ -428,6 +436,13 @@ def wind():
                             (turn / loudest(turn), .30, .1)), level=-19)
 
 
+def more():
+    global RNG
+    RNG = np.random.default_rng(1927)
+    for key, spec in MORE.items():
+        save("gun_" + key, *gun(*spec), level=-7.5)
+
+
 def write_manifest():
     path = OUT / "manifest.json"
     manifest = json.loads(path.read_text())
@@ -450,6 +465,9 @@ if __name__ == "__main__":
         write_manifest()
     elif "wind" in sys.argv:
         wind()
+        write_manifest()
+    elif "more" in sys.argv:
+        more()
         write_manifest()
     else:
         build()

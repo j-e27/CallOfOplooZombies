@@ -6,7 +6,7 @@ using UnityEngine;
 public sealed partial class WatchView
 {
     // Muzzle star / smoke / light scale, indexed like NightWatch.Catalogue.
-    static readonly float[] FxMuzzleScale={.85f,.78f,1.25f,.90f,1.00f,.82f,.95f,.78f,.88f,.90f,1.15f,1.45f,.8f,1.15f,1f};
+    static readonly float[] FxMuzzleScale={.85f,.78f,1.25f,.90f,1.00f,.82f,.95f,.78f,.88f,.90f,1.15f,1.45f,.8f,1.15f,1f,.84f,.85f,.92f,1.05f,1.0f,1.15f,1.0f,1.5f};
 
     Fx fx;
     NightWatch fxState;
@@ -102,7 +102,7 @@ public sealed partial class WatchView
         if(IsBoltGun(gun)){fx.FlyBolt(muzzle,end,NightWatch.BoltSpeed,BoltTint(packed));return;}
         if(IsWindGun(gun)){fx.Gust(muzzle,end,WindTint(packed));return;}
         bool pellet=NightWatch.Catalogue[gun].Class==NightWatch.WeaponClass.Shotgun;
-        fx.Tracer(muzzle,end,pellet?.03f:gun==11?.04f:.02f);
+        fx.Tracer(muzzle,end,pellet?.03f:NightWatch.Catalogue[gun].Class==NightWatch.WeaponClass.Sniper?.04f:.02f);
         if(surface<0) return;
         fx.Impact(end,normal,surface,pellet?1.2f:1);
         if(audible) AudioImpact(end,surface==Fx.Masonry);

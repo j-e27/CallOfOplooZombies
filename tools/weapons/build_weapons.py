@@ -1,4 +1,4 @@
-"""Builds the weapons: geometry from guns_a.py, guns_b.py, guns_ray.py and guns_staff.py, one baked texture set each.
+"""Builds the weapons: geometry from guns_a.py, guns_b.py, guns_c.py, guns_ray.py and guns_staff.py, one baked texture set each.
 
     python tools/weapons/build_weapons.py [key ...]        needs: pip install bpy scipy pillow
 
@@ -27,8 +27,9 @@ from shapes import FINISH  # noqa: E402
 from unity_meta import write_meta  # noqa: E402
 
 OUT = os.path.join(ROOT, "Game/Assets/Oploo/Resources/Arms")
-KEYS = ["op12", "spark", "cinder", "vespers", "eclipse", "k12", "wolf", "duin", "brak", "peel", "donder", "reiger", "msmc", "straal", "wiek", "kit", "crate", "pack"]
-GUNS = 15            # the first keys are weapons that hands can hold
+KEYS = ["op12", "spark", "cinder", "vespers", "eclipse", "k12", "wolf", "duin", "brak", "peel", "donder", "reiger", "msmc", "straal", "wiek",
+        "vijf", "trom", "galm", "valk", "eik", "storm", "hamer", "kanon", "kit", "crate", "pack"]
+GUNS = 23            # the first keys are weapons that hands can hold
 SIZE = 2048
 
 # finish: albedo (sRGB 0-255), metal, smoothness, colour under the wear, how easily it wears, grain depth
@@ -145,6 +146,11 @@ def strip_hidden(ob):
                     break
             if seen:
                 break
+        if not seen and p.area > 40:
+            # Of a large face only a strip may show, away from its middle and its corners.
+            a, b, c = corners
+            grid = [(i / 12, j / 12) for i in range(1, 12) for j in range(1, 12 - i)]
+            seen = any(tree.ray_cast(a + (b - a) * i + (c - a) * j + n * .05, w if w.dot(n) > 0 else -w, 3000)[0] is None for i, j in grid for w in ways)
         if not seen:
             gone.append(p.index)
     bm = bmesh.new()
@@ -237,11 +243,12 @@ def build(key):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     import guns_a
     import guns_b
+    import guns_c
     import guns_ray
     import guns_staff
     import kit
     import props
-    gun = next(getattr(m, key) for m in (guns_a, guns_b, guns_ray, guns_staff, kit, props) if hasattr(m, key))()
+    gun = next(getattr(m, key) for m in (guns_a, guns_b, guns_c, guns_ray, guns_staff, kit, props) if hasattr(m, key))()
     for ob in gun.solids:
         soften(ob)
         ob.data.materials.clear()
@@ -308,7 +315,7 @@ def textures(key, gun, names, pos, nor, uv, tris, finish, piece, ao):
     colour = table[kind]
     height = np.zeros(len(p), np.float32)
     named = {f: kind == i for i, f in enumerate(FINISH)}
-    seed = (KEYS[:13] + ["glove", "kit", "crate", "pack", "straal", "wiek"]).index(key) * 17
+    seed = (KEYS[:13] + ["glove", "kit", "crate", "pack"] + KEYS[13:GUNS]).index(key) * 17
 
     fine, mid, broad = noise(p, .55, seed), fbm(p, 4, seed + 5), fbm(p, 38, seed + 9)
     height += (fine - .5) * grain * .035
