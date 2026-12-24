@@ -33,6 +33,8 @@ internal sealed class GloveRig
         skin.rootBone=hand;
         skin.sharedMaterial=leather;
         skin.updateWhenOffscreen=true;
+        // Pictures of several moments in one frame need the pose of each moment.
+        skin.forceMatrixRecalculationPerRender=true;
         skin.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
     }
 
