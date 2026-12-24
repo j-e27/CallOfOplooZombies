@@ -79,14 +79,14 @@ Hold B at the front door or garden gate to keep fitting boards, one every half
 second, for +10 each.
 Press F at either exit to open both ends of the street loop for 750.
 Opening the street removes only the two exit barricades. Hold B at windows
-in the house, garden hedge, church, mill and Kom Thai. Carpenter restores boards.
-Repair income is capped each round. Open the Kom Thai hatch, then press F by
-the bowl on the right ledge to buy Kip Saté Speciaal for 1000 points. The meal
+in the house, garden hedge, church and mill. Carpenter restores boards.
+Repair income is capped each round. Press F by the bowl on the shelf of the
+Kom Thai truck to buy Kip Saté Speciaal for 3000 points. The meal
 halves reload time. Find the white tent across the road southeast of the mill.
 Turn on mill power to start the two spinning rides. Shoot the four boards
 under NOODUITGANG to open the marquee side exit for you and the zombies.
 Try the shooting gallery targets or the bottles on the bar.
-Use F at the church bell, gallery escape, Kom Thai hatch or powered drain pump.
+Use F at the church bell, gallery escape or powered drain pump.
 Avoid blue arcs after powering the mill. See Survival-guide.md for routes.
 The red cabinet on Grotestraat, against the House facade, is
 Juggernog: 2500 points for 250 health once the street is open.

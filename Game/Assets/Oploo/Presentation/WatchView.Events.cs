@@ -12,7 +12,7 @@ public sealed partial class WatchView
     {
         public NightWatch.Phase phase;
         public int round,points,max,revives,lures;
-        public bool street,mill,church,shortcut,hatch,drained,power,meal,tomb,packed,cooking,down;
+        public bool street,mill,church,shortcut,drained,power,meal,tomb,packed,cooking,down;
         public NightWatch.Mod mod;
         public NightWatch.Gear gun;
         public NightWatch.Site box;
@@ -94,7 +94,7 @@ public sealed partial class WatchView
         heard=new Heard
         {
             phase=state.State,round=state.Round,points=state.Points,max=state.MaxHealth,revives=state.Revives,lures=state.Lures,
-            street=state.StreetOpen,mill=state.MillOpen,church=state.ChurchOpen,shortcut=state.ShortcutOpen,hatch=state.HatchOpen,
+            street=state.StreetOpen,mill=state.MillOpen,church=state.ChurchOpen,shortcut=state.ShortcutOpen,
             drained=state.Drained,power=state.Powered,meal=state.MealPerk,tomb=state.Tombstone,packed=state.Packed,cooking=state.Cooking,
             down=state.Down,mod=state.Fitted,gun=state.Current,box=state.ActiveBox,offer=state.OfferTime,melee=state.MeleeTime,
             instant=state.Instant,twice=state.Double,message=state.MessageLeft
@@ -123,7 +123,6 @@ public sealed partial class WatchView
         if(now.mill && !was.mill) Gate(NightWatch.Sites[(int)NightWatch.Site.Mill]);
         if(now.shortcut && !was.shortcut) Gate(NightWatch.Sites[(int)NightWatch.Site.Shortcut]);
         else if(now.church && !was.church) Gate(NightWatch.Sites[(int)NightWatch.Site.Church]);
-        if(now.hatch && !was.hatch) Gate(NightWatch.Hatch);
         if(now.drained && !was.drained) Carry(bank.Pick("power_on"),NightWatch.Pump,.6f,.8f,40);
         if(now.power && !was.power) Carry(bank.Pick("power_on"),NightWatch.Sites[(int)NightWatch.Site.Power],.95f,1,90);
 
