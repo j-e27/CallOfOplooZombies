@@ -123,6 +123,7 @@ public sealed partial class NightWatch
     Vector3 Steer(Walker w,Vector3 goal,Vector3 target,bool direct,float dt)
     {
         w.probeTime-=dt;
+        w.leads-=dt;
         w.bypassTime-=dt;
         Vector3 pos=w.position;
         if(w.bypassTime>0 && (w.bypass-pos).sqrMagnitude>(w.tight?.002f:.06f) && paths.CanPass(pos,w.bypass))
@@ -257,6 +258,11 @@ public sealed partial class NightWatch
             if(other==mover) continue;
             float dy=other.position.y-mover.position.y;
             if(dy>CrowdFloor || dy< -CrowdFloor) continue;
+            // On a stair the one in front goes first, or two of them hold each other and everyone behind.
+            float climb=destination.y-mover.position.y;
+            if(mover.position.y>.09f && other.position.y>.09f && Mathf.Abs(climb)>1e-4f &&
+                (dy*climb<0 || dy==0 && mover.slot<other.slot)) continue;
+            if(mover.leads>0 && other.stuck>0) continue;
             float dx=destination.x-other.position.x,dz=destination.z-other.position.z;
             float sq=dx*dx+dz*dz;
             if(sq>=CrowdBlock*CrowdBlock) continue;
@@ -349,7 +355,7 @@ public sealed partial class NightWatch
     // A walker that has not moved at all for this long asks for another way round. Waiting
     // behind the ring of attackers is normal, so only one without a usable route gets help.
     const float StuckTime=2f,TrappedTime=6f;
-    bool Unstick(Walker w,float dt)
+    bool Unstick(Walker w,float dt,Vector3 target)
     {
         if(!CrowdMobile(w)){w.stuck=0;return false;}
         bool found=paths.Escape(w.position,out var way,out bool free);
@@ -360,6 +366,7 @@ public sealed partial class NightWatch
             {
                 // Still on a route means it only waits its turn. Off it, count towards the nudge.
                 w.trapped=paths.Connected(w.position)?0:w.trapped+.5f;
+                if(Leads(w,target)) w.leads=.6f;
                 return false;
             }
             w.trapped+=.5f;
@@ -376,6 +383,21 @@ public sealed partial class NightWatch
         w.position=step;
         if((step-way).sqrMagnitude<.0004f) w.stuck=w.trapped=0;
         w.ClearGate(StreetOpen);
+        return true;
+    }
+
+    // Two that squeeze towards the same narrow spot hold each other for good, so the front one goes first.
+    // Near the player everyone just waits for room.
+    bool Leads(Walker w,Vector3 target)
+    {
+        if((w.position-target).sqrMagnitude<6.25f) return false;
+        int left=paths.Left(w.position);
+        foreach(var other in active)
+        {
+            if(other==w || other.stuck<=0 || (other.position-w.position).sqrMagnitude>1.7f) continue;
+            int theirs=paths.Left(other.position);
+            if(theirs<left || theirs==left && other.slot<w.slot) return false;
+        }
         return true;
     }
 

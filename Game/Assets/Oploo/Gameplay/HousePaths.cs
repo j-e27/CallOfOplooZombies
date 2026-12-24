@@ -77,6 +77,9 @@ public sealed class HousePaths
                 bool side=j==(int)NightWatch.Site.GraveBox;
                 if(Mathf.Abs(delta.x)<(side?.65f:1.08f) && Mathf.Abs(delta.z)<(side?1.08f:.68f)) chest=true;
             }
+            // Juggernog stands sideways against the front of the house.
+            var jug=p-NightWatch.Sites[(int)NightWatch.Site.Cabinet];
+            chest|=Mathf.Abs(jug.x-.34f)<.65f && Mathf.Abs(jug.z)<.86f;
             foreach(var post in Shuttle.Posts) chest|=Mathf.Abs(p.x-post.x)<.42f && Mathf.Abs(p.z-post.z)<.42f;
             if(chest) continue;
             region[i]=(byte)(Beyond(p)?1:p.z< -12.6f?0:Mathf.Abs(p.x-54)<.46f && Mathf.Abs(p.z-48.5f)<1.65f?3:2);
@@ -230,6 +233,12 @@ public sealed class HousePaths
         return true;
     }
 
+    // Steps left on the route, to see who stands in front.
+    internal int Left(Vector3 p)
+    {
+        int k=Closest(p);
+        return k<0 || next[k]<0?int.MaxValue:distance[k];
+    }
     public bool Connected(Vector3 p)
     {
         int k=Closest(p);
@@ -311,6 +320,10 @@ public sealed class HousePaths
         // resting on a tread legitimately overlaps the next step.
         if(a.y<=.09f && b.y<=.09f && Mathf.Abs(d.y)<.005f && !WalkerClear(b)) return false;
         if(d.sqrMagnitude<.001f) return true;
-        return !Physics.CapsuleCast(a+Vector3.up*.39f,a+Vector3.up*1.39f,.3f,d.normalized,d.magnitude,1);
+        // Just under the size a walker may stand with: a cast that starts against a wall overlooks that wall.
+        if(Physics.CapsuleCast(a+Vector3.up*.39f,a+Vector3.up*1.39f,a.y<=.09f?.289f:.3f,d.normalized,d.magnitude,1)) return false;
+        // A straight line can also leave the village and come back into it.
+        for(float t=.5f;t<d.magnitude;t+=.5f) if(!InBounds(a+d.normalized*t)) return false;
+        return true;
     }
 }

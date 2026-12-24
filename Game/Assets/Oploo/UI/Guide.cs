@@ -187,7 +187,7 @@ public partial class VillageWalk
         foreach(string word in text.Split(' '))
         {
             string longer=line.Length==0?word:line+" "+word;
-            if(line.Length>0 && overlay.Measure(longer,Size)>Width-40){guideLines.Add(line);line=word;}
+            if(line.Length>0 && overlay.Measure(longer,Size)>Width-52){guideLines.Add(line);line=word;}
             else line=longer;
         }
         guideLines.Add(line);
