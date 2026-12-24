@@ -11,11 +11,13 @@ public sealed partial class NightWatch
         public readonly float Head;
         public readonly float Splash;
         public readonly bool Explosive;
-        public Shot(int close,int far,int pellets,float head,bool explosive=false,float splash=0)
-        { Close=close;Far=far;Pellets=pellets;Head=head;Explosive=explosive;Splash=splash; }
+        // A bolt's blast, on top of the direct hit: damage in the middle and at the edge of Splash.
+        public readonly int BlastCentre,BlastEdge;
+        public Shot(int close,int far,int pellets,float head,bool explosive=false,float splash=0,int centre=0,int edge=0)
+        { Close=close;Far=far;Pellets=pellets;Head=head;Explosive=explosive;Splash=splash;BlastCentre=centre;BlastEdge=edge; }
     }
     // Crosshair family / real-weapon handling class, indexed like Catalogue.
-    public enum WeaponClass { Pistol, Smg, Rifle, Lmg, Shotgun, Sniper }
+    public enum WeaponClass { Pistol, Smg, Rifle, Lmg, Shotgun, Sniper, Energy }
     public sealed class Gear
     {
         public readonly string Key,Name,Packed;
@@ -52,8 +54,9 @@ public sealed partial class NightWatch
         // Remington 6/48, AK74u 20/160, RPD 100/400, Python 6/84, MP40 32/192, AN-94 30/300,
         // DSR-50 4/48, MSMC 30/120. Packed: Mustang & Sally 12/50 (48 here), Remington 10/70,
         // AK74u 40/280, RPD 125/750, MP40 64/256, AN-94 50/600, DSR-50 8/96, M16 30/270.
-        public static readonly int[] BaseReserve={10,4,8,8,4,4,14,6,10,4,4,12,4};
-        public static readonly int[] PackedReserve={4,4,7,7,6,4,14,4,12,9,4,12,4};
+        // Ray Gun 20/160, packed 40/200.
+        public static readonly int[] BaseReserve={10,4,8,8,4,4,14,6,10,4,4,12,4,8};
+        public static readonly int[] PackedReserve={4,4,7,7,6,4,14,4,12,9,4,12,4,5};
         public static int ReserveCount(Gear gun,bool packed,int magazine)
         {
             int i=System.Array.IndexOf(Catalogue,gun);
@@ -110,13 +113,20 @@ public sealed partial class NightWatch
             new Shot(800,550,1,8),new Shot(1000,690,1,9),2.9f),
         new("msmc","MSMC","MSMC NIGHT SHIFT",30,45,.083f,.067f,true,0,.74f,
             WeaponClass.Smg,24,7,23,3.3f,.14f,
-            new Shot(85,36,1,4),new Shot(145,85,1,5),1.75f)
+            new Shot(85,36,1,4),new Shot(145,85,1,5),1.75f),
+        // The Ray Gun: 1,000 on a direct hit and 300-1,500 in the blast, 181 rounds a minute.
+        // It fires bolts (Bolts.cs), so MaxRange is how far one flies and nothing falls off.
+        // Black Ops 2 adds only ammo with Pack-a-Punch; here the direct hit doubles too.
+        new("straal","RAY GUN","KORENBLIKSEM",20,40,.331f,.331f,false,0,.74f,
+            WeaponClass.Energy,60,59,60,2.0f,.10f,
+            new Shot(1000,1000,1,1,true,3.2f,1500,300),new Shot(2000,2000,1,1,true,3.2f,1500,300),3f)
     };
     // BO2 ADS move-speed multiplier per class, indexed like Catalogue (additive):
     // op12 pistol 1.0, spark SMG .80, cinder shotgun .80, vespers rifle .70,
     // eclipse LMG .60, k12 pistol 1.0, wolf pistol 1.0, duin SMG .80,
-    // brak rifle .70, peel rifle .70, donder shotgun .80, reiger sniper .45, msmc SMG .80.
-    public static readonly float[] AimMoveScale={1.0f,.80f,.80f,.70f,.60f,1.0f,1.0f,.80f,.70f,.70f,.80f,.45f,.80f};
+    // brak rifle .70, peel rifle .70, donder shotgun .80, reiger sniper .45, msmc SMG .80,
+    // straal 1.0 like the pistols.
+    public static readonly float[] AimMoveScale={1.0f,.80f,.80f,.70f,.60f,1.0f,1.0f,.80f,.70f,.70f,.80f,.45f,.80f,1.0f};
     public Gear Current {get;private set;}
     public bool Scoped(float aim)=>Current.Class==WeaponClass.Sniper && aim>=.8f && !Out && !Finished;
     public Gear Spare {get;private set;}
@@ -205,6 +215,22 @@ public sealed partial class NightWatch
         if(Own(item)) return $"[{key}]   {item.Name} ammo   /   {AmmoCost(item)} pts";
         return $"[{key}]   {item.Name}   /   {item.Price} pts"+(FreeSlot?"":"   /   Replace "+Current.Name);
     }
+    // Like BO2 the box can also hand out the wall-buy guns; a gun already taken from the box
+    // is skipped while a fresh one remains. The Ray Gun turns up half as often as the rest.
+    Gear DrawFromBox()
+    {
+        const int First=1;
+        static int Weight(Gear gun)=>gun.Class==WeaponClass.Energy?1:2;
+        bool fresh=false;
+        for(int i=First;i<Catalogue.Length && !fresh;i++) if(!Own(Catalogue[i]) && !boxTaken.Contains(Catalogue[i])) fresh=true;
+        int available=0;
+        for(int i=First;i<Catalogue.Length;i++) if(!Own(Catalogue[i]) && (!fresh || !boxTaken.Contains(Catalogue[i]))) available+=Weight(Catalogue[i]);
+        if(available==0) return null;
+        int choice=loot.Next(available);
+        for(int i=First;i<Catalogue.Length;i++)
+            if(!Own(Catalogue[i]) && (!fresh || !boxTaken.Contains(Catalogue[i])) && (choice-=Weight(Catalogue[i]))<0) return Catalogue[i];
+        return null;
+    }
     bool BuyGear(Site site)
     {
         if(site>=Site.GardenBox)
@@ -227,17 +253,9 @@ public sealed partial class NightWatch
                 RelocateBox();
                 return true;
             }
-            // Like BO2 the box can also hand out the wall-buy guns; a gun already taken
-            // from the box is skipped while a fresh one remains.
-            const int First=1;
-            bool fresh=false;
-            for(int i=First;i<Catalogue.Length && !fresh;i++) if(!Own(Catalogue[i]) && !boxTaken.Contains(Catalogue[i])) fresh=true;
-            int available=0;
-            for(int i=First;i<Catalogue.Length;i++) if(!Own(Catalogue[i]) && (!fresh || !boxTaken.Contains(Catalogue[i]))) available++;
-            if(available==0) return Notify("Weapon box has nothing left");
-            int choice=loot.Next(available);
-            for(int i=First;i<Catalogue.Length;i++)
-                if(!Own(Catalogue[i]) && (!fresh || !boxTaken.Contains(Catalogue[i])) && choice--==0){Offer=Catalogue[i];break;}
+            var drawn=DrawFromBox();
+            if(drawn==null) return Notify("Weapon box has nothing left");
+            Offer=drawn;
             rolls++;
             Box=site;
             OfferTime=14.5f;
@@ -261,7 +279,9 @@ public sealed partial class NightWatch
         return Notify(item.Name+" reserve filled",true);
     }
 
-    public string PackPrompt(string key)=>Packed
+    // A bolt gun has nowhere to fit an attachment, so its first upgrade is also its last.
+    bool FullyPacked=>Packed && Current.Class==WeaponClass.Energy;
+    public string PackPrompt(string key)=>FullyPacked?$"{Current.Packed}   /   Fully upgraded":Packed
         ?$"[{key}]   Fit {Attachments[(int)NextMod-1]}   /   {Current.Packed}   /   {RepackCost} pts"
         :$"[{key}]   Pack-a-Punch   {Current.Name}   /   {PackCost} pts";
     // The first pass replaces the weapon's numbers, tops the magazine and refills the
@@ -269,6 +289,7 @@ public sealed partial class NightWatch
     bool BuyPack()
     {
         if(!Powered) return Notify("Pack-a-Punch needs the mill generator");
+        if(FullyPacked) return Notify("Already fully upgraded");
         int cost=Packed?RepackCost:PackCost;
         if(Points<cost) return Notify($"Need {cost-Points} more points");
         Points-=cost;
@@ -327,7 +348,7 @@ public sealed partial class NightWatch
             Catalogue[0].AimMove==1f && Catalogue[1].AimMove==.80f && Catalogue[2].AimMove==.80f &&
             Catalogue[3].AimMove==.70f && Catalogue[4].AimMove==.60f && Catalogue[5].AimMove==1f &&
             Catalogue[6].AimMove==1f && Catalogue[7].AimMove==.80f && Catalogue[8].AimMove==.70f &&
-            Catalogue[9].AimMove==.70f && Catalogue[10].AimMove==.80f && Catalogue[11].AimMove==.45f;
+            Catalogue[9].AimMove==.70f && Catalogue[10].AimMove==.80f && Catalogue[11].AimMove==.45f && Catalogue[13].AimMove==1f;
         var scaleList=new System.Text.StringBuilder();
         foreach(var gun in Catalogue) scaleList.Append(gun.Key).Append('=').Append(gun.AimMove).Append(' ');
         Debug.Log($"ADS move scales={ads} {scaleList}");
@@ -430,9 +451,9 @@ public sealed partial class NightWatch
         ok &= Blast(pistol,1,false)==20 && Blast(pistol,1,true)==70 && Blast(pistol,DropEnd+5,false)==11;
         ok &= Blast(Catalogue[3].Fire(false),1,true)==120*5;
         ok &= Catalogue[3].Fire(false).Head==5;
-        // The full armoury: twelve guns, unique keys, BO2 class numbers.
+        // The full armoury: fourteen guns, unique keys, BO2 class numbers.
         var keys=new System.Collections.Generic.HashSet<string>();
-        bool roster=Catalogue.Length==13 && Catalogue[12].Key=="msmc" && Catalogue[12].Class==WeaponClass.Smg &&
+        bool roster=Catalogue.Length==14 && Catalogue[13].Key=="straal" && Catalogue[12].Key=="msmc" && Catalogue[12].Class==WeaponClass.Smg &&
             AimMoveScale.Length==Catalogue.Length && Ads.Length==Catalogue.Length &&
             Empty.Length==Catalogue.Length && Rise.Length==Catalogue.Length;
         foreach(var gun in Catalogue)
@@ -454,7 +475,7 @@ public sealed partial class NightWatch
         // Range/spread model: every gun has a hard range, a falloff window inside it
         // and a hip cone with a tighter ADS multiplier, and the deterministic spread
         // stream reproduces the same cone offsets for the same seed.
-        bool spreadData=Catalogue.Length==13;
+        bool spreadData=Catalogue.Length==14;
         foreach(var gun in Catalogue)
             spreadData &= gun.MaxRange>0 && gun.FalloffStart>0 && gun.FalloffEnd>gun.FalloffStart &&
                 gun.FalloffEnd<=gun.MaxRange && gun.HipSpread>0 && gun.AdsSpread>0 && gun.AdsSpread<1;

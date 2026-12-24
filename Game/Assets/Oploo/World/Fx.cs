@@ -6,7 +6,7 @@ using UnityEngine.Rendering;
 // pickups. All textures and materials are generated once in the constructor; Tick and the
 // Emit/Impact/Blood methods allocate nothing per frame.
 //
-// Budget: 4 ParticleSystems (<= 8), 3 point lights, 8 flash quads, 8 tracers, 24 chip/scorch
+// Budget: 4 ParticleSystems (<= 8), 4 point lights, 6 flash quads, 8 tracers, 8 bolts, 24 chip/scorch
 // decals, 16 blood-pool decals. Live particles are capped at MaxLiveParticles; non-critical
 // effects (dust, footsteps, pickup sparks) are skipped when the cap is approached.
 public sealed class Fx
@@ -34,6 +34,18 @@ public sealed class Fx
         public bool on; public float age,life,grow,startScale,endScale,fade,lastAlpha;
     }
 
+    // A travelling Ray Gun bolt: a hot core, a ring round it and a fading trail.
+    sealed class Bolt
+    {
+        public Transform core,ring,tail;
+        public MeshRenderer[] parts;
+        public Material coreMat,ringMat,tailMat;
+        public bool on;
+        public float age,travelled,length,speed;
+        public Vector3 from,direction;
+        public Color tint;
+    }
+
     readonly Transform holder;
     Camera cam;
     float camRetry;
@@ -47,7 +59,11 @@ public sealed class Fx
     readonly TracerQuad[] tracers=new TracerQuad[8];
     readonly Decal[] decalChip=new Decal[24];
     readonly Decal[] decalPool=new Decal[16];
-    int nextTracer,nextChip,nextPool;
+    readonly Bolt[] bolts=new Bolt[8];
+    int nextTracer,nextChip,nextPool,nextBolt;
+    // One lamp travels with the newest bolt.
+    readonly Light boltLamp;
+    Bolt lampBolt;
 
     readonly Light[] lights=new Light[3];
     readonly float[] lampTimer=new float[3],lampLife=new float[3],lampPeak=new float[3];
@@ -104,20 +120,20 @@ public sealed class Fx
             t.tr=MakeQuad("Fx tracer "+i,t.mat,out t.mr);
             tracers[i]=t;
         }
+        for(int i=0;i<bolts.Length;i++)
+        {
+            var b=new Bolt{coreMat=SparkMaterial(texSpark,1f,1f),ringMat=SparkMaterial(texRing,1f,1f),tailMat=SparkMaterial(texTracer,1f,1f),
+                parts=new MeshRenderer[3]};
+            b.core=MakeQuad("Fx bolt core "+i,b.coreMat,out b.parts[0]);
+            b.ring=MakeQuad("Fx bolt ring "+i,b.ringMat,out b.parts[1]);
+            b.tail=MakeQuad("Fx bolt tail "+i,b.tailMat,out b.parts[2]);
+            bolts[i]=b;
+        }
         for(int i=0;i<decalChip.Length;i++) decalChip[i]=MakeDecal("chip "+i);
         for(int i=0;i<decalPool.Length;i++) decalPool[i]=MakeDecal("pool "+i);
 
-        for(int i=0;i<lights.Length;i++)
-        {
-            var go=new GameObject("Fx light "+i);
-            go.transform.SetParent(holder,false);
-            var l=go.AddComponent<Light>();
-            l.type=LightType.Point;
-            l.shadows=LightShadows.None;
-            l.intensity=0f;
-            l.enabled=false;
-            lights[i]=l;
-        }
+        for(int i=0;i<lights.Length;i++) lights[i]=MakeLamp("Fx light "+i);
+        boltLamp=MakeLamp("Fx bolt light");
 
         sparks=MakeSystem("Fx sparks",sparkMat,112,.9f,ParticleSystemRenderMode.Stretch,1f,.35f,.55f);
         puffs=MakeSystem("Fx puffs",puffMat,144,-.02f,ParticleSystemRenderMode.Billboard,.8f,2.0f,.25f);
@@ -126,6 +142,18 @@ public sealed class Fx
     }
 
     // ------------------------------------------------------------------ materials / meshes
+
+    Light MakeLamp(string name)
+    {
+        var go=new GameObject(name);
+        go.transform.SetParent(holder,false);
+        var l=go.AddComponent<Light>();
+        l.type=LightType.Point;
+        l.shadows=LightShadows.None;
+        l.intensity=0f;
+        l.enabled=false;
+        return l;
+    }
 
     Material SparkMaterial(Texture tex,float frames,float boost)
     {
@@ -299,6 +327,8 @@ public sealed class Fx
             tr.mat.SetFloat("_Boost",tr.boost*fade);
         }
 
+        foreach(var b in bolts) if(b.on) TickBolt(b,dt);
+
         for(int i=0;i<decalChip.Length;i++) TickDecal(decalChip[i],dt);
         for(int i=0;i<decalPool.Length;i++) TickDecal(decalPool[i],dt);
 
@@ -315,6 +345,7 @@ public sealed class Fx
     {
         for(int i=0;i<flashes.Length;i++){flashes[i].on=false;flashes[i].mr.enabled=false;}
         for(int i=0;i<tracers.Length;i++){tracers[i].on=false;tracers[i].mr.enabled=false;}
+        foreach(var b in bolts) StopBolt(b);
         for(int i=0;i<decalChip.Length;i++){decalChip[i].on=false;decalChip[i].mr.enabled=false;}
         for(int i=0;i<decalPool.Length;i++){decalPool[i].on=false;decalPool[i].mr.enabled=false;}
         for(int i=0;i<lights.Length;i++){lampTimer[i]=0f;lights[i].intensity=0f;lights[i].enabled=false;}
@@ -360,10 +391,16 @@ public sealed class Fx
 
     void UpdateTracer(TracerQuad t)
     {
-        Vector3 d=t.to-t.from;
+        if(!Stretch(t.tr,t.from,t.to,t.width)){t.mr.enabled=false;t.on=false;}
+    }
+
+    // Lays a quad along a line and turns its flat side to the camera.
+    bool Stretch(Transform tr,Vector3 from,Vector3 to,float width)
+    {
+        Vector3 d=to-from;
         float len=d.magnitude;
-        if(len<.01f){t.mr.enabled=false;t.on=false;return;}
-        Vector3 dir=d/len,mid=(t.from+t.to)*.5f;
+        if(len<.01f) return false;
+        Vector3 dir=d/len,mid=(from+to)*.5f;
         Quaternion rot;
         if(cam!=null)
         {
@@ -374,8 +411,9 @@ public sealed class Fx
             rot=Quaternion.LookRotation(Vector3.Cross(dir,up),up);
         }
         else rot=Quaternion.LookRotation(dir,Vector3.up);
-        t.tr.SetPositionAndRotation(mid,rot);
-        t.tr.localScale=new Vector3(len,t.width,1f);
+        tr.SetPositionAndRotation(mid,rot);
+        tr.localScale=new Vector3(len,width,1f);
+        return true;
     }
 
     void LightFlash(Vector3 pos,Color color,float range,float intensity,float life)
@@ -526,6 +564,116 @@ public sealed class Fx
         t.mat.SetColor("_Tint",new Color(1f,.82f,.52f,1f));
         t.mat.SetFloat("_Boost",t.boost);
         UpdateTracer(t);
+    }
+
+    // The Ray Gun: a coloured star at the dish and a few sparks, no powder smoke.
+    public void BoltFlash(Vector3 pos,Vector3 forward,Color tint,Transform mount=null)
+    {
+        if(!mount) mount=holder;
+        var q=FreeFlash(FlashMuzzle);
+        if(q!=null)
+        {
+            q.tr.SetParent(mount,false);
+            q.on=true;q.age=0f;q.life=.07f;
+            q.size0=.10f/mount.lossyScale.x;q.size1=q.size0*1.5f;
+            q.roll=Random.value*360f;q.boost=3.4f;
+            q.mr.enabled=true;
+            q.mat.SetColor("_Tint",tint);
+            q.mat.SetFloat("_Boost",q.boost);
+            q.mat.SetFloat("_Frame",0f);
+            PlaceBillboard(q.tr,pos,q.size0,q.roll);
+        }
+        LightFlash(pos+forward*.12f,tint,5f,1.8f,.07f);
+        for(int i=0;i<4 && live<MaxLiveParticles;i++)
+            EmitSpark(pos,forward*(2f+Random.value*3f)+Random.insideUnitSphere*1.2f,.008f+Random.value*.01f,.08f+Random.value*.12f,tint);
+    }
+
+    // Flies until it reaches `end`, unless BoltBurst stops it first.
+    public void FlyBolt(Vector3 from,Vector3 end,float speed,Color tint)
+    {
+        Vector3 d=end-from;
+        float length=d.magnitude;
+        if(length<.05f) return;
+        var b=bolts[nextBolt];
+        nextBolt=(nextBolt+1)%bolts.Length;
+        b.on=true;b.age=b.travelled=0f;b.length=length;b.speed=speed;b.from=from;b.direction=d/length;b.tint=tint;
+        foreach(var part in b.parts) part.enabled=true;
+        // The core burns almost white, the rest carries the colour.
+        b.coreMat.SetColor("_Tint",Color.Lerp(tint,Color.white,.45f));
+        b.ringMat.SetColor("_Tint",tint);
+        b.tailMat.SetColor("_Tint",tint);
+        b.coreMat.SetFloat("_Boost",4.5f);
+        b.ringMat.SetFloat("_Boost",2.4f);
+        b.tailMat.SetFloat("_Boost",2.2f);
+        lampBolt=b;
+        boltLamp.color=tint;boltLamp.range=5.5f;boltLamp.intensity=2.4f;boltLamp.enabled=true;
+        PlaceBolt(b);
+    }
+
+    void TickBolt(Bolt b,float dt)
+    {
+        b.age+=dt;
+        b.travelled+=b.speed*dt;
+        if(b.travelled>=b.length){StopBolt(b);return;}
+        PlaceBolt(b);
+        if(live<MaxLiveParticles*3/4)
+            EmitSpark(b.core.position,Random.insideUnitSphere*.7f-b.direction*.5f,.012f+Random.value*.012f,.12f+Random.value*.14f,b.tint);
+    }
+
+    void PlaceBolt(Bolt b)
+    {
+        var at=b.from+b.direction*b.travelled;
+        float pulse=1f+.18f*Mathf.Sin(b.age*95f);
+        PlaceBillboard(b.core,at,.24f*pulse,0f);
+        PlaceBillboard(b.ring,at,.30f*(2f-pulse),b.age*900f);
+        // The trail texture is brightest at its start, so it runs from the core backwards.
+        b.parts[2].enabled=Stretch(b.tail,at,at-b.direction*Mathf.Min(1.5f,b.travelled),.13f);
+        if(lampBolt==b) boltLamp.transform.position=at;
+    }
+
+    void StopBolt(Bolt b)
+    {
+        b.on=false;
+        foreach(var part in b.parts) part.enabled=false;
+        if(lampBolt!=b) return;
+        lampBolt=null;
+        boltLamp.intensity=0f;
+        boltLamp.enabled=false;
+    }
+
+    // Where a bolt goes off: rings, coloured fire and sparks, and a short glow on the ground.
+    public void BoltBurst(Vector3 point,Color tint)
+    {
+        // End the bolt that was on its way here.
+        Bolt mine=null;
+        float best=2.5f*2.5f;
+        foreach(var b in bolts)
+        {
+            if(!b.on) continue;
+            float along=Mathf.Clamp(Vector3.Dot(point-b.from,b.direction),0f,b.length);
+            float miss=(b.from+b.direction*along-point).sqrMagnitude;
+            if(miss<best){best=miss;mine=b;}
+        }
+        if(mine!=null) StopBolt(mine);
+        var pale=Color.Lerp(tint,Color.white,.35f);
+        RingQuad(point,tint,.3f,3.0f,.34f,3.2f);
+        RingQuad(point,pale,.2f,1.6f,.22f,3.6f);
+        for(int i=0;i<9 && live<MaxLiveParticles;i++)
+        {
+            Vector3 d=Random.insideUnitSphere;
+            EmitFire(point+d*.15f,d*(1.4f+Random.value*2.6f),.34f+Random.value*.42f,.20f+Random.value*.20f,i%3==0?pale:tint);
+        }
+        for(int i=0;i<16 && live<MaxLiveParticles;i++)
+            EmitSpark(point,Random.onUnitSphere*(3f+Random.value*6f),.016f+Random.value*.022f,.18f+Random.value*.35f,tint);
+        for(int i=0;i<3 && live<MaxLiveParticles;i++)
+            EmitPuff(point,Random.insideUnitSphere*.8f+Vector3.up*.5f,.30f+Random.value*.25f,.5f+Random.value*.35f,
+                new Color(.16f+tint.r*.2f,.16f+tint.g*.2f,.16f+tint.b*.2f,.34f));
+        LightFlash(point,tint,8.5f,7f,.26f);
+        if(Physics.Raycast(point+Vector3.up*.2f,Vector3.down,out var hit,1.6f,1,QueryTriggerInteraction.Ignore))
+        {
+            float s=.8f+Random.value*.2f;
+            SpawnDecal(decalChip,ref nextChip,hit.point,hit.normal,texScorch,new Color(.03f,.03f,.028f,.8f),s,s,.15f,14f,3f);
+        }
     }
 
     // T7.3: sparks + surface-tinted dust + a small chip decal aligned to the hit normal.

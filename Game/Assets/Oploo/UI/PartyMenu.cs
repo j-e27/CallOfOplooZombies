@@ -23,7 +23,7 @@ public partial class VillageWalk
         party.returned=RejoinPartner;
         party.snapshot=ReadFrame;
         party.detail=r=>{watch.ReadDetails(r,party);watchView.ReadFair(r);};
-        party.blast=point=>watchView.BlastAt(point);
+        party.blast=(point,burn)=>watchView.BlastAt(point,burn);
         party.marks=ReadMarks;
         party.closed=()=>{
             Application.runInBackground=previousBackground;

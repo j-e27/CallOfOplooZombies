@@ -50,7 +50,7 @@ internal sealed class OplooParty
     public Action start,closed;
     internal const int Edges=527|1024|4096;
     public Action<FastBufferReader> snapshot,detail;
-    public Action<Vector3> blast;
+    public Action<Vector3,NightWatch.Burn> blast;
     public Action<FastBufferReader> marks;
     public int Ping(ulong id)=>id==0?0:(int)net.NetworkConfig.NetworkTransport.GetCurrentRtt(id);
     NetworkManager net;
@@ -62,7 +62,7 @@ internal sealed class OplooParty
     public Action checkpoint;
     public string matchId;
     string ticket,previousRoom="",previousSession="";
-    // Protocol 44 carries the lobby handshake and the hound-round frame flags.
+    // Protocol 45 carries the lobby handshake, the hound-round frame flags and the kind of a blast.
     // Change the release independently so incompatible players can still receive
     // a human-readable refusal.
     internal Version build;
@@ -149,7 +149,7 @@ internal sealed class OplooParty
             net=go.AddComponent<NetworkManager>();
             var transport=go.AddComponent<UnityTransport>();
             net.NetworkConfig=new NetworkConfig{NetworkTransport=transport,EnableSceneManagement=false,
-                AutoSpawnPlayerPrefabClientSide=false,TickRate=30,ProtocolVersion=44,ConnectionApproval=!online};
+                AutoSpawnPlayerPrefabClientSide=false,TickRate=30,ProtocolVersion=45,ConnectionApproval=!online};
             if(!online)
             {
                 net.NetworkConfig.ConnectionData=Encoding.ASCII.GetBytes(pin);
@@ -537,7 +537,7 @@ internal sealed class OplooParty
             return;
         }
         if(kind==6 && playing){detail?.Invoke(r);return;}
-        if(kind==7 && playing){r.ReadValueSafe(out Vector3 point);blast?.Invoke(point);return;}
+        if(kind==7 && playing){r.ReadValueSafe(out Vector3 point);r.ReadValueSafe(out byte burn);blast?.Invoke(point,(NightWatch.Burn)burn);return;}
         if(kind==10 && playing){marks?.Invoke(r);return;}
         if(kind==5 && playing){snapshot?.Invoke(r);return;}
         if(kind!=3) return;

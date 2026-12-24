@@ -28,12 +28,14 @@ public sealed partial class NightWatch
     }
     public bool LureActive=>Signal!=null;
     internal Vector3 DecoyPosition=>Signal.position;
-    internal System.Action<Vector3> Explosion;
+    internal enum Burn : byte { Fire,Green,Blue }
+    internal System.Action<Vector3,Burn> Explosion;
     internal System.Action<Vector3,bool,bool,bool> FleshHit;
     void ResetEquipment()
     {
         remoteSignal.active=false;Frags=2;Lures=1;
         frag.active=lure.active=Cooking=false;
+        bolts.Clear();
     }
     public void EquipmentInput(bool press,bool hold,bool tactical,Vector3 feet,Vector3 aim)
     {
@@ -87,6 +89,7 @@ public sealed partial class NightWatch
     }
     void TickEquipment(float dt)
     {
+        TickBolts(dt);
         if(lure.active)
         {
             Fly(lure,dt);
@@ -98,35 +101,45 @@ public sealed partial class NightWatch
         Cooking=frag.active=false;
         Detonate(frag.position,4.8f,850,false);
     }
+    // From 1 near the middle of a blast to 0 at its edge or behind cover.
+    static float Exposure(Vector3 point,Vector3 to,float radius)
+    {
+        float distance=Vector3.Distance(point,to);
+        if(distance>=radius || Physics.Linecast(point,to,1,QueryTriggerInteraction.Ignore)) return 0;
+        return Mathf.Clamp01((radius-distance)/(.77f*radius));
+    }
+    static Vector3 BlastCentre(Walker e)=>e.PoseOrigin+Vector3.up*(e.hound?.45f:e.crawler?.34f:.88f);
+    Vector3 SeenAt(Walker e,Vector3 centre)=>sight==null?centre:centre+Seen(e).origin-e.PoseOrigin;
     void Detonate(Vector3 point,float radius,int damage,bool gun)
     {
-        Explosion?.Invoke(point);
-        float Exposure(Vector3 to)
-        {
-            float distance=Vector3.Distance(point,to);
-            if(distance>=radius || Physics.Linecast(point,to,1,QueryTriggerInteraction.Ignore)) return 0;
-            return Mathf.Clamp01((radius-distance)/(.77f*radius));
-        }
+        Explosion?.Invoke(point,Burn.Fire);
         for(int i=active.Count-1;i>=0;i--)
         {
             var e=active[i];
             if(e.age<.5f || gun && damageByWalker.ContainsKey(e)) continue;
-            var centre=e.PoseOrigin+Vector3.up*(e.hound?.45f:e.crawler?.34f:.88f);
-            float strength=Exposure(sight==null?centre:centre+Seen(e).origin-e.PoseOrigin);
-            if(strength<=0) continue;
-            e.hp-=Instant>0?e.hp:Mathf.CeilToInt(strength*damage);
-            e.stagger=.32f;e.swing=0;e.critical=false;
-            e.MarkHit(centre,false,e.hp<=0);
-            FleshHit?.Invoke(centre,false,e.hp<=0,false);
-            Hit=.12f;
-            if(e.hp>0){if(!e.hound && strength>.55f)e.crawler=true;continue;}
-            active.RemoveAt(i);fallen.Add(e);Cleared++;
-            if(gun) RecordKill(Current,false);
-            if(e.hound) HoundDown(e); else Drop(e.position);
-            int award=Double>0?100:50;
-            Earn(award,"EXPLOSIVE");
+            var centre=BlastCentre(e);
+            float strength=Exposure(point,SeenAt(e,centre),radius);
+            if(strength>0) BlastWound(e,centre,Mathf.CeilToInt(strength*damage),strength,gun?Current:null);
         }
-        float self=Exposure(lastPlayer+Vector3.up*(EyeHeight*.72f));
-        if(self>0 && Hurt<=0) StrikePlayer(Mathf.CeilToInt((gun?110:160)*self));
+        BlastSelf(point,radius,gun?110:160);
+    }
+    // One walker's share of a blast. `weapon` gets the kill, if a gun caused it.
+    void BlastWound(Walker e,Vector3 centre,int damage,float strength,Gear weapon)
+    {
+        e.hp-=Instant>0?e.hp:damage;
+        e.stagger=.32f;e.swing=0;e.critical=false;
+        e.MarkHit(centre,false,e.hp<=0);
+        FleshHit?.Invoke(centre,false,e.hp<=0,false);
+        Hit=.12f;
+        if(e.hp>0){if(!e.hound && strength>.55f)e.crawler=true;return;}
+        active.Remove(e);fallen.Add(e);Cleared++;
+        if(weapon!=null) RecordKill(weapon,false);
+        if(e.hound) HoundDown(e); else Drop(e.position);
+        Earn(Double>0?100:50,"EXPLOSIVE");
+    }
+    void BlastSelf(Vector3 point,float radius,int damage)
+    {
+        float self=Exposure(point,lastPlayer+Vector3.up*(EyeHeight*.72f),radius);
+        if(self>0 && Hurt<=0) StrikePlayer(Mathf.CeilToInt(damage*self));
     }
 }
