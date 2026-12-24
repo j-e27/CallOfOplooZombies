@@ -79,6 +79,7 @@ public sealed partial class WatchView
         {
             if(vertices.Count==0) return;
             var mesh=new Mesh{name=name};
+            if(vertices.Count>65535) mesh.indexFormat=UnityEngine.Rendering.IndexFormat.UInt32;
             mesh.SetVertices(vertices);
             mesh.SetUVs(0,uv);
             mesh.SetTriangles(triangles,0);

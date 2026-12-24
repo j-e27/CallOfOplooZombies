@@ -241,6 +241,22 @@ public static partial class OplooBuild
         }
     }
 
+    // Apply() with the colourless copy from tools/neutral_surfaces.py, so that the tint is the real colour.
+    static void ApplyNeutral(string set,float repeat,float relief,float sheen,params string[] names)
+    {
+        Apply(set,repeat,relief,sheen,0f,names);
+        string neutral=Folder+"Surfaces/"+set+"_Neutral.jpg";
+        TuneSurfaceTexture(neutral);
+        var texture=AssetDatabase.LoadAssetAtPath<Texture2D>(neutral);
+        if(texture==null) return;
+        foreach(string pair in names)
+        {
+            var material=SurfaceMaterial(pair.Split('/')[0]);
+            material.mainTexture=texture;
+            EditorUtility.SetDirty(material);
+        }
+    }
+
     // ---------- T1.4 procedural noise + grain textures for the remaining flat materials ----------
 
     static float GrainHash(int x,int y,int seed)
@@ -411,10 +427,10 @@ public static partial class OplooBuild
 
         // Existing Poly Haven sets.
         // The brick and the stains are drawn by tools/make_brick.py.
-        Apply("village_brick",1.6f,.64f,.65f,"Brick/efdacc","House/d6e3ea","Sand/ffeedd","Clay/e3c1a8","MillBase/d5bdb4","Rose/d6e3ea","Plinth/634b45");
+        Apply("village_brick",1.6f,.64f,.65f,"Brick/efdacc","House/d6e3ea","Sand/ffeedd","Clay/e3c1a8","MillBase/d5bdb4","Rose/d6e3ea","Plinth/94807a");
         Apply("wood_floor_worn",.75f,.52f,.89f,"Oak/d6c6b3","Deck/d6bead");
         Apply("grey_roof_tiles",.67f,.85f,.86f,"Slate/b6b8bf","MillRoof/c2bcb5");
-        Apply("worn_asphalt",.6f,.68f,1,"Asphalt/c5d3ec");
+        ApplyNeutral("worn_asphalt",.6f,.68f,1,"Asphalt/696d74");
         Apply("rectangular_paving",1,.69f,.87f,"Footway/dce3ef","Drive/eedaca","Parking/dacdc1");
         Apply("square_brick_paving",1,.65f,.92f,"Pavers/ffd7bd","Cycle/f89980");
         // Leaf/Hedge are the solid hedge/tree cores: same green as the OplooFoliage* cards
@@ -422,7 +438,7 @@ public static partial class OplooBuild
         // sheen so they don't glint like wet leaves next to the cards' low specular.
         Apply("grass_ground",.8f,.72f,.42f,"Grass/b2d994");
         Apply("grass_ground",.8f,.72f,.14f,"Leaf/5f773b");
-        Apply("grass_ground",1.3f,.23f,.10f,"Hedge/42552d");
+        Apply("grass_ground",1.3f,.23f,.10f,"Hedge/5f7540");
         // Both wear the leaves of tools/make_leaves.py (their albedo is Foliage.png).
         var leaves=AssetDatabase.LoadAssetAtPath<Texture2D>(Folder+"Foliage_nor.png");
         foreach(var (name,relief) in new[]{("Leaf",1f),("Hedge",.9f)})
@@ -437,16 +453,16 @@ public static partial class OplooBuild
         // Render/Plaster: calm albedo so the peeled patches read as worn plaster, not camouflage.
         ApplyCalm("worn_plaster_wall",.22f,.85f,.40f,.26f,"Render/f4e3bf","Plaster/ede0cb");
         Apply("worn_mossy_plasterwall",.85f,.5f,.22f,"MillPlaster/c2bca6");
-        Apply("granite_tile",1f,.55f,.55f,"Limestone/d4c4a4","Sill/b69c81","Kerb/ded7c3");
-        Apply("brown_planks_05",.8f,.55f,.42f,"Timber/887669","Door/214544","Board/d6d3bd","SlateTrim/303237");
-        Apply("bark_brown_02",1.1f,.7f,.22f,"Bark/6b5745");
-        Apply("metal_plate",.9f,.55f,.55f,1f,"Graphite/363335","Charcoal/252b34");
-        Apply("rusty_metal_02",.8f,.6f,.45f,1f,"Copper/40434c");
-        Apply("dirt_floor",.9f,.55f,.22f,"Soil/594738");
+        ApplyNeutral("worn_plaster_wall",1f,.6f,.4f,"Limestone/a8a08e","Sill/857a6e","Kerb/a39f96");
+        Apply("brown_planks_05",.8f,.55f,.42f,"Timber/887669","Board/d6d3bd");
+        ApplyNeutral("brown_planks_05",.8f,.55f,.42f,"Door/2a5553","SlateTrim/44464b");
+        Apply("bark_brown_02",1.1f,.7f,.22f,"Bark/8f7a66");
+        ApplyNeutral("rusty_metal_02",.8f,.6f,.45f,"Copper/5a6066");
+        Apply("dirt_floor",.9f,.55f,.22f,"Soil/7a6552");
         Apply("clay_roof_tiles_02",.67f,.75f,.5f,"Tile/e6d0c2");
         Apply("cobblestone_floor_08",.9f,.7f,.45f,"Cobble/9a938a");
-        Apply("denim_fabric_03",1.6f,.4f,.28f,"Coat/238380","Fabric/46828a","Linen/928c7e","Rug/ad4937");
-        Apply("brown_leather",1.2f,.5f,.4f,"Couch/245360");
+        ApplyNeutral("denim_fabric_03",1.6f,.4f,.28f,"Coat/238380","Fabric/46828a","Linen/928c7e","Rug/ad4937");
+        ApplyNeutral("brown_leather",1.2f,.5f,.4f,"Couch/245360");
 
         // T1.4 remaining flat materials: procedural noise albedo + normal + real smoothness.
         Procedural("Brass",1.5f,.25f,.58f,.85f,.12f,.05f,101);
@@ -458,6 +474,9 @@ public static partial class OplooBuild
         // Painted window frames share the plain texture of Ivory.
         Procedural("Frame",1.3f,.3f,.42f,0f,.06f,.03f,106,"Ivory");
         Procedural("Ink",1.4f,.3f,.30f,0f,.08f,.04f,107);
+        // Painted steel. Real metal has nothing to reflect here and turned black.
+        Procedural("Graphite",1.4f,.3f,.42f,0f,.08f,.04f,107,"Ink");
+        Procedural("Charcoal",1.4f,.3f,.42f,0f,.08f,.04f,107,"Ink");
 
         Stain(("Brick",15),("House",13),("Sand",17),("Clay",15),("MillBase",14),("Rose",11),("Plinth",9),
             ("Plaster",9),("Render",11),("MillPlaster",10),("Limestone",7),

@@ -63,7 +63,7 @@ public sealed partial class WatchView
             Cushion(seats,new(x,.818f,-24.39f),new(.395f,.45f,1.25f),Quaternion.identity);
         Cushion(rust,new(12.79f,1.111f,-24.26f),new(.57f,.55f,.24f),Quaternion.Euler(-16,23,12));
         Cushion(linen,new(15.15f,1.108f,-24.32f),new(.6f,.54f,.25f),Quaternion.Euler(-12,-19,-8));
-        seats.Attach(lookRoot,"Woven upholstery",Tint(Surface("Fabric"),new Color(.47f,.73f,.72f)));
+        seats.Attach(lookRoot,"Woven upholstery",Tint(Surface("Fabric"),new Color(.27f,.45f,.46f)));
 
         // A striped throw, folded over the near arm and gathered at the hem.
         var fold=new (float x,float y)[]{(15.54f,1.04f),(15.67f,1.061f),(15.87f,1.06f),
@@ -81,8 +81,8 @@ public sealed partial class WatchView
                 var cloth=r==6||r==8?rust:linen;
                 cloth.Quad(Throw(r,c),Throw(r,c+1),Throw(r+1,c+1),Throw(r+1,c));
             }
-        linen.Attach(lookRoot,"Striped throw and cushion",Tint(Surface("Linen"),new Color(1,.91f,.75f)));
-        rust.Attach(lookRoot,"Madder stripes and cushion",Tint(Surface("Fabric"),new Color(.94f,.43f,.23f)));
+        linen.Attach(lookRoot,"Striped throw and cushion",Tint(Surface("Linen"),new Color(.80f,.73f,.60f)));
+        rust.Attach(lookRoot,"Madder stripes and cushion",Tint(Surface("Fabric"),new Color(.66f,.30f,.17f)));
 
         // Letters left beside the book, and a glass hob under the existing pans.
         var paper=new HouseMesh();

@@ -14,6 +14,9 @@ internal sealed partial class HouseVerge
     const float Clipped=.12f;
     static float Area(Vector3 a,Vector3 b,Vector3 c)=>Vector3.Cross(b-a,c-a).magnitude*.5f;
 
+    // The gardens and the churchyard around Sint Matthias, as far as anyone can walk.
+    static bool North(Vector3 p)=>p.z>=107 && p.z<185 && p.x>-25 && p.x<100;
+
     // Small boxes are the land in a framed picture and the stems of flowers, not shrubs.
     static bool Boxed(Vector3 a,Vector3 b,Vector3 c)
     {
@@ -62,8 +65,9 @@ internal sealed partial class HouseVerge
         {
             Vector3 a=points[indices[i]],b=points[indices[i+1]],c=points[indices[i+2]];
             if(Tree((a+b+c)/3)) continue;
-            // The short map moves everything north of -3 m.
-            if(solid && a.z< -3 && b.z< -3 && c.z< -3 && !Boxed(a,b,c))
+            // The short map leaves out the middle of the street and moves what lies north of it.
+            bool planted=a.z< -3 && b.z< -3 && c.z< -3 || North(a) && North(b) && North(c);
+            if(solid && planted && !Boxed(a,b,c))
             {
                 shrubs.Add((a,b,c,batch=="Hedge"));
                 if(Area(a,b,c)<Clipped) continue;
@@ -75,20 +79,22 @@ internal sealed partial class HouseVerge
         return kept;
     }
 
-    readonly Transform root,detail;
+    readonly Transform root,detail,moving;
     readonly System.Random random=new(2841);
     float Range(float min,float max) => Mathf.Lerp(min,max,(float)random.NextDouble());
     static Vector3 Radial(float angle) => new(Mathf.Cos(angle),0,Mathf.Sin(angle));
     static readonly Vector3 up=Vector3.up;
 
-    HouseVerge(Transform root,Transform detail)
+    HouseVerge(Transform root,Transform detail,Transform moving)
     {
+        this.moving=moving;
         this.root=root;
         this.detail=detail;
     }
-    public static void Build(Transform root,Transform detail)
+    // `moving` holds everything that moves along when the village is shortened.
+    public static void Build(Transform root,Transform detail,Transform moving)
     {
-        var verge=new HouseVerge(root,detail);
+        var verge=new HouseVerge(root,detail,moving);
         var canopy=new Material(verge.Surface("OplooFoliage"));
         canopy.SetColor("_BaseColor",new Color(.88f,.90f,.86f));
         canopy.SetFloat("_Ambient",1.14f);
@@ -157,10 +163,10 @@ internal sealed partial class HouseVerge
 
     Material Surface(string name) => detail.Find(name).GetComponent<MeshRenderer>().sharedMaterial;
 
-    void Leaves(string name,Batch near,Batch far,Material material)
+    void Leaves(string name,Batch near,Batch far,Material material,Transform parent=null)
     {
         var group=new GameObject(name).AddComponent<LODGroup>();
-        group.transform.SetParent(root,false);
+        group.transform.SetParent(parent?parent:root,false);
         var dense=near.Attach(group.transform,"Near sprays",material);
         var sparse=far.Attach(group.transform,"Distant sprays",material);
         // Long hedges otherwise stay at maximum detail across the entire district.
@@ -197,7 +203,7 @@ internal sealed partial class HouseVerge
             if(size>=Clipped)
             {
                 // A long clipped hedge is a flat box. The one along House has its own sprays.
-                if(n.y<-.5f || (a.x<19.5f && b.x<19.5f && c.x<19.5f)) continue;
+                if(n.y<-.5f || (a.z<0 && a.x<19.5f && b.x<19.5f && c.x<19.5f)) continue;
                 for(int i=Mathf.FloorToInt(size/.022f);i>0;i--)
                 {
                     float s=Range(0,1),t=Range(0,1);
@@ -219,7 +225,7 @@ internal sealed partial class HouseVerge
         {
             var (x,z,hedge)=plot.Key;
             bool garden=x>=1 && x<=4 && z>=-3 && z<=-2;
-            Leaves("Shrub leaves",plot.Value.near,plot.Value.far,!hedge?Surface("OplooFoliage"):garden?privet:Surface("OplooFoliageHedge"));
+            Leaves("Shrub leaves",plot.Value.near,plot.Value.far,!hedge?Surface("OplooFoliage"):garden?privet:Surface("OplooFoliageHedge"),z>=10?moving:null);
         }
         Debug.Log($"Shrub leaves={leaves} plots={plots.Count}");
     }

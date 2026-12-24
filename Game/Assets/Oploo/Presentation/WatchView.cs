@@ -90,12 +90,15 @@ public sealed partial class WatchView
 
     internal WatchView(VillageWalk player,Aftermath aftermath)
     {
-        var source=player.GetComponentInChildren<Renderer>().sharedMaterial;
+        // Both have a light grey surface, so the code is the colour that you see. The second one glows.
+        // A keyword that is only set at runtime is missing from the build, so it has its own asset.
+        var plain=Resources.Load<Material>("Enamel");
+        var shining=Resources.Load<Material>("Glow");
         Material Paint(string code,bool lit=false)
         {
             ColorUtility.TryParseHtmlString("#"+code,out var colour);
-            var m=new Material(source){color=colour};
-            if(lit){m.EnableKeyword("_EMISSION");m.SetColor("_EmissionColor",colour*2);m.color=colour*3;}
+            var m=new Material(lit?shining:plain){color=lit?colour*.5f:colour};
+            if(lit) m.SetColor("_EmissionColor",colour.linear*1.1f);
             return m;
         }
         porch=Object.FindAnyObjectByType<PorchDoor>();
@@ -113,6 +116,7 @@ public sealed partial class WatchView
         houndEmber.SetColor("_EmissionColor",new Color(1f,.36f,.11f)*1.9f);
         houndEmber.color=new Color(.65f,.25f,.12f);
         wardrobe=new Hollow.Wardrobe(Paint("80D9FF",true));
+        var warning=Paint("D9581C");
         var amber=Paint("FFA43C",true);
         root=new GameObject("Night watch").transform;
         sound=root.gameObject.AddComponent<AudioSource>();
@@ -130,12 +134,12 @@ public sealed partial class WatchView
             Shape(player.limbs[i],"Shoe",new(0,-.755f,.05f),new(.215f,.16f,.34f),boots);
             Shape(player.limbs[i+2],"Glove",new(0,-.54f,0),new(.168f,.187f,.18f),boots);
         }
-        BuildMill(Paint("403C36"),Paint("D0B06C"),Paint("62FFE3",true),amber);
-        Cordons(Paint("827D72"),Paint("333942"),Paint("FF6620",true),Paint("928465"),Paint("345566"));
+        BuildMill(Paint("403C36"),Paint("D0B06C"),Paint("62FFE3",true),amber,warning);
+        Cordons(Paint("3A3F45"),Paint("FF6620",true),warning,Paint("928465"),Paint("345566"));
         BuildChurch(Paint("342C29"),Paint("AD8550"),amber,Paint("74FFE4",true));
         BuildSites(Paint("6C4126"),Paint("203933"),Paint("A52F21"),Paint("EFD8A4",true),amber);
         BuildRewards(Paint("19242A"),Paint("CBFFE1",true),Paint("CDA866"),new[]{Paint("EF5621"),Paint("D19D41"),Paint("20806B"),
-            Paint("FF9B3C",true),Paint("7CFF9B",true)});
+            Paint("FFFFB4"),Paint("FFFFFF")});
         blaster=new GameObject("Starter").transform;
         viewFrame=Group(player.view.transform,"View model",Vector3.zero);
         blaster.SetParent(viewFrame,false);

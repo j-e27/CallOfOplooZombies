@@ -405,6 +405,7 @@ public partial class VillageWalk
         kit=Throwables(kit-20,h-62,KeyName(Bind.Frag),NightOverlay.GrenadeIcon,watch.Frags,new Color(.73f,.88f,.55f));
         if(watch.Cooking) overlay.Right(kit-12,h-62,32,$"{watch.frag.fuse:0.0}s",22,Gold);
         SupplyHud(w,h);
+        GuideHud();
 
         // Per-gun reticle: tightens into the sights while aiming, opens with cadence
         // bloom, and warms toward red on the hit / kill frame.
