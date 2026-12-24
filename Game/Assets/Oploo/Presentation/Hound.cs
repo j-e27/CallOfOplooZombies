@@ -85,7 +85,7 @@ internal sealed class Hound
             shin[i].localPosition=new Vector3(0,-.24f,0);
             Part(shin[i],"Shank",new Vector3(0,-.095f,0),new Vector3(.07f,.15f,.085f),dark,PrimitiveType.Capsule);
             Part(shin[i],"Paw",new Vector3(0,-.18f,.025f),new Vector3(.11f,.07f,.18f),dark);
-            Part(shin[i],"Claw",new Vector3(0,-.195f,.112f),new Vector3(.088f,.036f,.05f),bone);
+            Part(shin[i],"Claw",new Vector3(0,-.188f,.088f),new Vector3(.092f,.044f,.075f),bone);
         }
         var lampl=new GameObject("Hound light");
         lampl.transform.SetParent(root,false);
