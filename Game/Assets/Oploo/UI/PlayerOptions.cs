@@ -37,7 +37,7 @@ public partial class VillageWalk
         =>value<=middle?.5f*Mathf.InverseLerp(min,middle,value):.5f+.5f*Mathf.InverseLerp(middle,max,value);
     static float OffTrack(float t,int min,float middle,int max)
         =>t<.5f?Mathf.Lerp(min,middle,t*2):Mathf.Lerp(middle,max,t*2-1);
-    static float Middle(int i)=>i==(int)Pref.Fov || i==(int)Pref.Ads?options[i].initial:(options[i].min+options[i].max)*.5f;
+    static float Halfway(int i)=>i==(int)Pref.Fov || i==(int)Pref.Ads?options[i].initial:(options[i].min+options[i].max)*.5f;
     bool toggledAim,toggledSprint;
     int Value(Pref p)=>values[(int)p];
     bool On(Pref p)=>Value(p)!=0;
@@ -96,7 +96,7 @@ public partial class VillageWalk
     void SlideOption(int i,float t)
     {
         var o=options[i];
-        int n=Mathf.RoundToInt(OffTrack(t,o.min,Middle(i),o.max)/o.step)*o.step;
+        int n=Mathf.RoundToInt(OffTrack(t,o.min,Halfway(i),o.max)/o.step)*o.step;
         if(n!=values[i]) StoreOption(i,n);
     }
     void StoreOption(int i,int value)
@@ -128,7 +128,7 @@ public partial class VillageWalk
             else
             {
                 var o=options[i];int v=values[i];
-                if(Ranged(i)) Slide(cy,OnTrack(v,o.min,Middle(i),o.max),v+(i==0?"°":"%"));
+                if(Ranged(i)) Slide(cy,OnTrack(v,o.min,Halfway(i),o.max),v+(i==0?"°":"%"));
                 else if(o.labels==null) Switcher(right,cy,v==1);
                 else
                 {
