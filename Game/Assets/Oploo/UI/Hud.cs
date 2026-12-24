@@ -249,7 +249,13 @@ public partial class VillageWalk
         for(int i=0;i<data.weaponKills.Length && i<data.weaponNames.Length;i++)
             if(best<0 || data.weaponKills[i]>data.weaponKills[best]) best=i;
         Best(x,left,"Singleplayer",data.highestRound);
-        Row(x,y+140,left,"Best score",Mathf.Max(0,data.bestScore).ToString("N0"));
+        if(data.EndlessBest)
+        {
+            Row(x,y+140,left,"Best score","");
+            overlay.Infinite(x+left-24-44,y+146,30,Theme.Chalk);
+            if(data.bestEarned>0) overlay.Right(x+left-82,y+140,42,$"{data.bestEarned:N0} without endless money",17,Theme.Haze);
+        }
+        else Row(x,y+140,left,"Best score",Mathf.Max(0,data.bestScore).ToString("N0"));
         Row(x,y+178,left,"Kills",System.Math.Max(0L,data.totalKills).ToString("N0"));
         Row(x,y+216,left,"Headshots",System.Math.Max(0L,data.headshots).ToString("N0"));
         Row(x,y+254,left,"Runs",Mathf.Max(0,data.totalRuns).ToString("N0"));
