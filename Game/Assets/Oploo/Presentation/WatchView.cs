@@ -199,8 +199,11 @@ public sealed partial class WatchView
         foreach(var h in hounds) h.Deactivate();
     }
 
+    // Whether players fight each other in the match on screen.
+    internal bool Contest {get;private set;}
     public void Draw(NightWatch state,float aim=0)
     {
+        Contest=state.Versus;
         bool fired=DrawHooks(state);
         root.gameObject.SetActive(true);
         for(int i=0;i<signals.Count;i++)

@@ -70,7 +70,7 @@ public partial class VillageWalk
     }
 
     enum Item { None, Primary, Secondary, Custom, Settings, Stats, Fullscreen, Quit, Back, Previous, Next, Start,
-        Slider, Reset, Tab0, Tab1, Tab2, Tab3, Tab4, Binding, ResetRecords, ShowFps, Party, HostRoom, JoinRoom, Nick, Invite, Ready, CopyCode, Rejoin, UpdateGame, Confirm, Cancel, Option, Solo, NetworkLan, NetworkOnline, RefreshRooms, Room, Rule, Hounds, Level, RoundTrack, Chat }
+        Slider, Reset, Tab0, Tab1, Tab2, Tab3, Tab4, Binding, ResetRecords, ShowFps, Party, HostRoom, JoinRoom, Nick, Invite, Ready, CopyCode, Rejoin, UpdateGame, Confirm, Cancel, Option, Solo, NetworkLan, NetworkOnline, RefreshRooms, Room, Rule, Hounds, Level, RoundTrack, Chat, Contest, Team }
     readonly List<(Rect bounds,Item item,int index)> targets=new();
     Vector2 pointer;
     (Item item,int index) heardTarget;
@@ -177,6 +177,8 @@ public partial class VillageWalk
                 break;
             case Item.Primary:
                 if(squadMenu) CloseSquadMenu();
+                // Only a finished match against each other has a way back to the room.
+                else if(party.playing){if(watch.Finished && watch.Versus) party.Reopen();}
                 else if(paused) SetPaused(false);
                 else {if(mode==Mode.Menu){startingRound=1;preRound=false;rules=PlainRules(difficulty);} Switch(Mode.Survive);}
                 break;

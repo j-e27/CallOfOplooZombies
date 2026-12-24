@@ -8,7 +8,7 @@ public partial class VillageWalk
     int squadButtons,framesReceived;
     void BeginSquad()
     {
-        startingRound=party.round;
+        startingRound=party.mode==NightWatch.Contest.Zombies?party.round:1;
         preRound=startingRound>1;
         Switch(Mode.Survive);
         settled=party.host;
@@ -41,13 +41,14 @@ public partial class VillageWalk
                 p.survivor.Fired=MarkShot;
             }
         }
-        Debug.Log($"Squad started players={party.people.Count} round={watch.Round} slot={party.Local.slot}");
+        if(party.mode!=NightWatch.Contest.Zombies) BeginVersus();
+        Debug.Log($"Squad started mode={party.mode} players={party.people.Count} round={watch.Round} slot={party.Local.slot}");
     }
     void MakePartner(OplooParty.Member p)
     {
         p.model=new GameObject("Partner "+p.slot).transform;
         p.model.position=p.position;
-        p.rig=new WatchView.PartnerRig(watchView,p.model,Colours[p.slot]);
+        p.rig=new WatchView.PartnerRig(watchView,p.model,Tint(p));
     }
     void RejoinPartner(OplooParty.Member p)
     {
@@ -63,7 +64,8 @@ public partial class VillageWalk
     void SaveSquad()
     {
         var p=localRecord;
-        if(p==null || !party.host && framesReceived==0) return;
+        // The records are about zombies.
+        if(p==null || watch.Versus || !party.host && framesReceived==0) return;
         var data=OplooSave.Current;
         if(data.AddSquad(party.matchId,watch.Round,watch.Cleared,watch.Headshots,p.revives)) OplooSave.Save();
     }
@@ -85,6 +87,10 @@ public partial class VillageWalk
         body.enabled=false;transform.position=p.position;body.enabled=true;
         fallSpeed=diveTime=0;
         squadButtons=0;
+        if(!watch.Versus) return;
+        killerName=killerGun="";
+        stamina=1;
+        FaceOpen();
     }
     void ReadFrame(FastBufferReader r)
     {
@@ -111,13 +117,14 @@ public partial class VillageWalk
         }
         if(squadMenu) squadButtons=0;
         if(watch.Down) squadButtons&=1|2|16|32;
+        PickKit();
         if(party.host)
         {
             TakeSeat();
             watch.SettleRiders();
             local.position=TickPosition;local.pitch=pitch;local.yaw=yaw;local.buttons=squadButtons;
-            if(squadMenu && watch.Cooking) watch.EquipmentInput(false,false,false,transform.position,direction);
-            if(!watch.Down && scripted<0)
+            if(squadMenu && watch.Cooking && !watch.Versus) watch.EquipmentInput(false,false,false,transform.position,direction);
+            if(!watch.Down && scripted<0 && !watch.Versus)
             {
                 if((squadButtons&8)!=0) watch.Swap();
                 bool saving=false;
@@ -135,10 +142,14 @@ public partial class VillageWalk
                 {
                     if(m==local) continue;
                     if(now-m.inputAt>.4f) m.buttons=0;
-                    watch.GuestStep(m,TickTime);
+                    if(!watch.Versus) watch.GuestStep(m,TickTime);
                 }
-                watch.Tick(TickTime,TickPosition,direction,(squadButtons&1)!=0,(squadButtons&2)!=0,meleeRequested,aim,(squadButtons&16)!=0);
-                watch.ReviveTick(TickTime);
+                if(watch.Versus) watch.VersusTick(TickTime);
+                else
+                {
+                    watch.Tick(TickTime,TickPosition,direction,(squadButtons&1)!=0,(squadButtons&2)!=0,meleeRequested,aim,(squadButtons&16)!=0);
+                    watch.ReviveTick(TickTime);
+                }
                 watch.RecordTick(TickTime);
                 PlaceAfterRespawn(local);
                 meleeRequested=false;squadButtons&=~OplooParty.Edges;
@@ -158,7 +169,8 @@ public partial class VillageWalk
                 foreach(var m in party.people)
                 {
                     if(m==local) continue;
-                    party.Send(m.id,details,true);
+                    // The last one carries the final tally.
+                    party.Send(m.id,details,!watch.Finished);
                     using var frame=OplooParty.Packet(5);
                     watch.Frame(frame,m.survivor);
                     party.Send(m.id,frame,!watch.Finished);
@@ -199,8 +211,12 @@ public partial class VillageWalk
             if(p.model==null) continue;
             var t=p.model;
             float motion=Mathf.Clamp01((t.position-watch.bus.OnScreen(p.position)).magnitude*5);
-            MovePartner(p,t);
-            t.rotation=Quaternion.Euler(0,p.yaw,0);
+            if(watch.Versus) MoveRival(p,t);
+            else
+            {
+                MovePartner(p,t);
+                t.rotation=Quaternion.Euler(0,p.yaw,0);
+            }
             p.rig.Draw(p,motion);
         }
         if(now>=saveAt || watch.Finished){SaveSquad();saveAt=now+5;}

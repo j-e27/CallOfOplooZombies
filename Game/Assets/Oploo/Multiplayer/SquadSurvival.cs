@@ -42,6 +42,7 @@ public sealed partial class NightWatch
     {
         // A disconnected survivor cannot leave a cooked grenade in suspended animation.
         Cooking=frag.active=lure.active=false;
+        if(Versus){match.ResumeVersus(p);return;}
         if(Out && wave>Round)
         {
             p.position=p.spawn;p.respawns++;
@@ -141,7 +142,8 @@ public sealed partial class NightWatch
             var from=lastPlayer+Vector3.up*(EyeHeight-.24f);
             foreach(var e in active)
             {
-                var delta=e.position+Vector3.up*(e.hound?.5f:e.crawler?.45f:1.25f)-from;
+                // A guest's knife reaches for where they saw a player, like their bullets.
+                var delta=SeenAt(e,e.position+Vector3.up*(e.hound?.5f:e.crawler?.45f:1.25f-e.stoop))-from;
                 float distance=delta.magnitude;
                 if(e.age<.5f || distance>=best || Vector3.Dot(delta,aim)<.65f*distance ||
                     Physics.Linecast(from,from+delta,1,QueryTriggerInteraction.Ignore)) continue;
@@ -153,6 +155,7 @@ public sealed partial class NightWatch
     }
     internal int DefenceAt(Vector3 p)
     {
+        if(Versus) return Vector3.Distance(p,NightWatch.DropExit)<1.5f?4:-1;
         if(bus.Shown.Holds(p) || bus.Now.Holds(p)) return -1;
         if(!Drained && Vector3.Distance(p,NightWatch.Pump)<2.35f) return 0;
         if(Shuttle.StopAt(p)>=0) return BusAction;
@@ -334,6 +337,7 @@ public sealed partial class NightWatch
         w.WriteValueSafe(clock);
         w.WriteValueSafe((byte)((int)bus.State|bus.Target<<2));
         w.WriteValueSafe(bus.Wait);w.WriteValueSafe(bus.Speed);w.WriteValueSafe(bus.Now.Z);
+        if(Versus) WriteContest(w,self);
     }
     readonly List<Walker> incoming=new(ActiveCap);
     readonly List<Sample> latest=new(ActiveCap);
@@ -430,6 +434,7 @@ public sealed partial class NightWatch
             r.ReadValueSafe(out float speed);r.ReadValueSafe(out float place);
             bus.Receive(sent,(Shuttle.Stage)(ride&3),ride>>2&1,wait,speed,place);
         }
+        if(Versus && r.Position<r.Length) ReadContest(r,party,sent);
         for(int i=0;i<incoming.Count;i++)
         {
             var e=incoming[i];

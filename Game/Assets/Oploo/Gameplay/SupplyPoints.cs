@@ -76,6 +76,8 @@ public sealed partial class NightWatch
 
     public Site Nearby(Vector3 player,Vector3 direction)
     {
+        // The shops are closed when players fight each other.
+        if(Versus) return Site.None;
         var eye=player+Vector3.up*1.52f;
         // Prompts are read from the flat view direction: looking down at a low machine or
         // glancing to the side of a door you are standing at must not drop the prompt. The

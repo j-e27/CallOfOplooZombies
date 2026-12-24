@@ -21,6 +21,8 @@ public partial class VillageWalk
         party.start=BeginSquad;
         party.checkpoint=SaveSquad;
         party.returned=RejoinPartner;
+        party.reopened=BackToRoom;
+        party.killed=NoteKill;
         party.snapshot=ReadFrame;
         party.detail=r=>{watch.ReadDetails(r,party);watchView.ReadFair(r);};
         party.blast=(point,burn)=>watchView.BlastAt(point,burn);
@@ -180,6 +182,13 @@ public partial class VillageWalk
                 party.round=Starts[roundChoice];
                 party.Roster();
             }
+            if(item==Item.Contest && party.host)
+            {
+                int modes=NightWatch.ContestNames.Length;
+                party.mode=(NightWatch.Contest)(((int)party.mode+index+modes)%modes);
+                party.Roster();
+            }
+            if(item==Item.Team) party.SwitchTeam();
             if(item==Item.Level && party.host)
             {
                 SetDifficulty(index);
@@ -290,6 +299,7 @@ public partial class VillageWalk
             string round=info.Properties.TryGetValue("round",out var r) && r!=null && !string.IsNullOrEmpty(r.Value) && r.Value!="1"?"Starts at round "+r.Value:"";
             if(info.Properties.TryGetValue("level",out var level) && !string.IsNullOrEmpty(level?.Value))
                 round=round==""?level.Value:level.Value+", round "+r.Value;
+            if(info.Properties.TryGetValue("mode",out var contest) && !string.IsNullOrEmpty(contest?.Value)) round=contest.Value;
             Caption(x+28,row-1,w*.36f,52,info.Name,21,ink);
             Caption(x+w*.42f,row-1,w*.3f,52,round,17,over?ink:Theme.Haze);
             overlay.Right(x+w-60,row-1,52,inside+" of 8",18,ink);
@@ -312,43 +322,58 @@ public partial class VillageWalk
                 continue;
             }
             var p=party.people[i];
-            var c=Colours[p.slot];
+            var c=Tint(p);
             overlay.Round(cx,cy,cw,ch,12,p==party.Local?Theme.Fade(Theme.Sign,.7f):Theme.Panel);
             overlay.Round(cx+14,cy+16,8,ch-32,4,c);
             Caption(cx+36,cy+12,cw-52,34,p.name+(p==party.Local?" (you)":""),23,Theme.Chalk);
-            Caption(cx+36,cy+44,cw-52,26,p.id==0?"Host":p.ready?"Ready":"Not ready yet",18,p.id==0?Theme.Haze:p.ready?Theme.Good:Gold);
+            Caption(cx+36,cy+44,cw-52,26,(p.id==0?"Host":p.ready?"Ready":"Not ready yet")+(party.mode==NightWatch.Contest.Teams?", "+NightWatch.TeamNames[p.team]:""),18,p.id==0?Theme.Haze:p.ready?Theme.Good:Gold);
         }
-        overlay.Round(rx,y,side,452,12,Theme.Panel);
+        overlay.Round(rx,y,side,504,12,Theme.Panel);
         Caption(rx+24,y+16,side-48,26,"Room code",18,Theme.Haze);
         Caption(rx+24,y+42,side-48,60,party.code,party.code.Length>10?24:46,Theme.Chalk);
         Choice(Item.CopyCode,rx+24,y+106,side-48,46,Time.unscaledTime<copiedUntil?"Copied":"Copy code");
-        Fill(rx+24,y+174,side-48,1,Theme.Line);
-        Caption(rx+24,y+190,side-180,48,"Starting round",19,Theme.Chalk);
+        Fill(rx+24,y+166,side-48,1,Theme.Line);
+        overlay.Round(rx+24,y+180,side-48,44,9,Theme.Fade(Theme.Track,.5f));
+        Caption(rx+68,y+179,side-136,44,NightWatch.ContestNames[(int)party.mode],21,Gold,true);
         if(party.host)
-        {
             for(int way=0;way<2;way++)
             {
-                float bx=rx+side-24-(way==0?136:44);
-                bool over=Hot(way==0?Item.Previous:Item.Next,bx,y+192,44,44);
-                if(over) Selected(bx,y+192,44,44);
-                else overlay.Round(bx,y+192,44,44,9,Theme.Track);
-                overlay.Arrow(bx+22,y+214,16,over?Theme.SignInk:Theme.Chalk,way==0);
+                float bx=way==0?rx+24:rx+side-68;
+                bool over=Hot(Item.Contest,bx,y+180,44,44,way*2-1);
+                if(over) Selected(bx,y+180,44,44);
+                else overlay.Round(bx,y+180,44,44,9,Theme.Track);
+                overlay.Arrow(bx+22,y+202,16,over?Theme.SignInk:Theme.Chalk,way==0);
             }
-            Caption(rx+side-24-92,y+190,48,46,party.round.ToString(),24,Gold,true);
-        }
-        else overlay.Right(rx+side-24,y+190,46,party.round.ToString(),24,Gold);
-        Caption(rx+24,y+242,side-180,36,"Difficulty",19,Theme.Chalk);
-        if(party.host) Options(Item.Level,rx+24,y+280,side-48,NightWatch.LevelNames,(int)party.level+1);
+        if(party.mode!=NightWatch.Contest.Zombies) ContestRoom(rx+24,y+240,side-48);
         else
         {
-            overlay.Right(rx+side-24,y+242,36,NightWatch.LevelName(party.level),24,Gold);
-            overlay.Paragraph(rx+24,y+280,side-48,52,NightWatch.LevelNotes[(int)party.level+1],17,Theme.Haze);
+            Caption(rx+24,y+240,side-180,48,"Starting round",19,Theme.Chalk);
+            if(party.host)
+            {
+                for(int way=0;way<2;way++)
+                {
+                    float bx=rx+side-24-(way==0?136:44);
+                    bool over=Hot(way==0?Item.Previous:Item.Next,bx,y+242,44,44);
+                    if(over) Selected(bx,y+242,44,44);
+                    else overlay.Round(bx,y+242,44,44,9,Theme.Track);
+                    overlay.Arrow(bx+22,y+264,16,over?Theme.SignInk:Theme.Chalk,way==0);
+                }
+                Caption(rx+side-24-92,y+240,48,46,party.round.ToString(),24,Gold,true);
+            }
+            else overlay.Right(rx+side-24,y+240,46,party.round.ToString(),24,Gold);
+            Caption(rx+24,y+292,side-180,36,"Difficulty",19,Theme.Chalk);
+            if(party.host) Options(Item.Level,rx+24,y+330,side-48,NightWatch.LevelNames,(int)party.level+1);
+            else
+            {
+                overlay.Right(rx+side-24,y+292,36,NightWatch.LevelName(party.level),24,Gold);
+                overlay.Paragraph(rx+24,y+330,side-48,52,NightWatch.LevelNotes[(int)party.level+1],17,Theme.Haze);
+            }
         }
         bool ready=party.Local?.ready==true;
-        if(!party.host) Choice(Item.Ready,rx+24,y+374,side-48,58,ready?"Not ready":"I'm ready",!ready);
-        else if(party.CanStart) Choice(Item.Ready,rx+24,y+374,side-48,58,"Start match",true);
-        else Unavailable(rx+24,y+374,side-48,58,"Start match");
-        Caption(rx+24,y+338,side-48,32,LobbyHint(ready),17,party.CanStart?Theme.Good:Theme.Haze);
+        if(!party.host) Choice(Item.Ready,rx+24,y+426,side-48,58,ready?"Not ready":"I'm ready",!ready);
+        else if(party.CanStart) Choice(Item.Ready,rx+24,y+426,side-48,58,"Start match",true);
+        else Unavailable(rx+24,y+426,side-48,58,"Start match");
+        Caption(rx+24,y+388,side-48,32,LobbyHint(ready),17,party.CanStart?Theme.Good:Theme.Haze);
         // Chat has its own strip here instead of floating over the player list.
         float cy2=y+4*(ch+12)+8;
         for(int i=Mathf.Max(0,party.chat.Count-2);i<party.chat.Count;i++)
@@ -367,11 +392,22 @@ public partial class VillageWalk
         }
         if(party.busy) Caption(x,footer,pw,46,party.status,18,Gold);
     }
+    // What the mode is about, how it ends and, in a team match, which side you are on.
+    void ContestRoom(float x,float y,float w)
+    {
+        var mode=party.mode;
+        overlay.Paragraph(x,y,w,72,NightWatch.ContestNotes[(int)mode],18,Theme.Chalk);
+        int goal=NightWatch.ScoreLimit(mode,party.people.Count),minutes=NightWatch.MatchMinutes(mode);
+        Caption(x,y+72,w,28,mode==NightWatch.Contest.GunGame?$"{goal} guns, at most {minutes} minutes":$"First to {goal} kills, or {minutes} minutes",17,Theme.Haze);
+        if(mode==NightWatch.Contest.Teams && party.Local!=null)
+            Choice(Item.Team,x,y+104,w,44,"Switch to "+NightWatch.TeamNames[1-party.Local.team]);
+    }
     string LobbyHint(bool ready)
     {
         if(!party.host) return ready?"Waiting for the host to start.":"Tell the host you are ready.";
         if(party.people.Count<2) return "Share the code. You need at least 2 players.";
         foreach(var p in party.people) if(!p.ready) return $"Waiting for {p.name} to be ready.";
+        if(party.Lopsided) return "Both teams need a player.";
         return "Everyone is ready.";
     }
 }

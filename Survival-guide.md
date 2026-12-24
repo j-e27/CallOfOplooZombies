@@ -72,6 +72,22 @@ Larger squads get shorter gaps between spawns. When you split up, zombies can en
 
 When downed you have 30 seconds to crawl to safety and fire a temporary pistol. Hold the interact key (F by default) within two metres of a teammate to revive them before the timer expires. A revive restores their loadout. If you bleed out, press Fire to switch between surviving teammates. You return at the start of the next round with a starter pistol. Tombstone gives you a chance to recover your gear. The whole team loses if everyone is down.
 
+### Play against each other
+
+The host picks the mode in the room with the arrows under the room code. **Zombies** is the normal game. The other three put two to eight players against each other in daylight, without zombies or shops.
+
+| Mode | How you win |
+| --- | --- |
+| Team deathmatch | Two teams. Every kill is a point for your team. The room shows how many points you need: ten for each player, from 20 to 60. Select **Switch to Team Mill** or **Switch to Team Church** in the room to change sides. You cannot hurt teammates. |
+| Free for all | Everyone for themselves. The first to reach the kill limit wins: 15 with two players and up to 30 with five or more. |
+| Gun game | Everyone starts with the same pistol. A kill with your current gun gives you the next one. A knife kill sets your victim back one gun, and so does blowing yourself up. A kill with the last gun wins. |
+
+If nobody gets there, the best score wins after 10 minutes, or 15 minutes in gun game.
+
+Everyone has 100 health and guns do different damage than against zombies. After you die you return in three seconds at a place away from your enemies. You are protected for two seconds, or until you attack. In team deathmatch and free for all, press 1 to 5 before the start or at any moment in the match to choose your weapons for the next life: rifle, fast, close, heavy or sniper. You also carry two grenades.
+
+With two to four players you fight in and around the house, the garden and the street. With five or more, the road north, the church lawn and the graveyard open too. After the match the host can take everyone back to the room for another one. These matches do not count towards your stats.
+
 ## Movement and equipment
 
 | Default key | Action |

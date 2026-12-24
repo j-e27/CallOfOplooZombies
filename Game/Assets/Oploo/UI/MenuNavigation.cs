@@ -59,6 +59,7 @@ public partial class VillageWalk
             Item.ResetRecords=>"This erases all singleplayer and multiplayer stats on this PC. You can't undo it.",
             Item.Reset=>"Every action goes back to its original key.",
             _ when party.playing && party.host=>"You are the host, so this ends the match for everyone.",
+            _ when party.playing && watch.Versus=>"You leave the others. You can rejoin for a short while.",
             _ when party.playing=>"You leave your squad. You can rejoin for a short while.",
             _ when paused && mode==Mode.Survive=>"This ends your current run.",
             _=>"See you next time."};
@@ -83,7 +84,7 @@ public partial class VillageWalk
         float x=MenuLeft(w),y=h*.5f-262;
         overlay.Sign(x,y,overlay.SignWidth("Oploo",66),66,"Oploo");
         Caption(x-2,y+82,700,100,watch.Finished?"Match over":"Match menu",80,Theme.Chalk);
-        Caption(x,y+194,640,34,watch.Finished?"Your squad was overrun.":"The game keeps running. Your survivor is still out there.",20,watch.Finished?Theme.Haze:Gold);
+        Caption(x,y+194,640,34,watch.Finished?watch.Versus?Verdict():"Your squad was overrun.":"The game keeps running. Your survivor is still out there.",20,watch.Finished?Theme.Haze:Gold);
         float row=y+262;
         MenuButton(Item.Primary,x,row,watch.Finished?"View results":"Back to the match",true);
         MenuButton(Item.Secondary,x,row+66,party.host?"End match for everyone":"Leave match",false);

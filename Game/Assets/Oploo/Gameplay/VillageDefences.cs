@@ -70,6 +70,7 @@ public sealed partial class NightWatch
     }
     public int RepairTarget(Vector3 p,Vector3 facing)
     {
+        if(Versus) return -1;
         int best=-1;
         float range=2.35f;
         for(int i=0;i<Windows.Length;i++)
@@ -185,6 +186,7 @@ public sealed partial class NightWatch
 
     void StrikePlayer(int damage)
     {
+        if(Versus){HurtSelf(damage);return;}
         if(Down || Rules.Health) return;
         Damage(damage);
         if(Health>0) return;

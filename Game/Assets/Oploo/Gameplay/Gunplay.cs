@@ -296,16 +296,16 @@ public sealed partial class NightWatch
         else
         {
             // Before the first rendered pose, and in headless simulations.
-            float y=e.crawler?.48f:1.59f;
+            float y=e.crawler?.48f:1.59f-e.stoop;
             float head=Entry(start,dir,Vector3.up*(y-.055f),Vector3.up*(y+.075f),.15f);
-            float chest=Entry(start,dir,Vector3.up*(e.crawler?.23f:.86f),Vector3.up*(y-.37f),.215f);
+            float chest=Entry(start,dir,Vector3.up*(e.crawler?.23f:.86f-e.stoop),Vector3.up*(y-.37f),.215f);
             if(head<nearest){nearest=head;zone=ZoneHit.Head;}
             if(chest<nearest){nearest=chest;zone=ZoneHit.Torso;}
             if(!e.crawler)
             for(int side=-1;side<=1;side+=2)
             {
                 var foot=new Vector3(.105f*side,.095f,0);
-                float t=Entry(start,dir,foot,foot+Vector3.up*.71f,.11f);
+                float t=Entry(start,dir,foot,foot+Vector3.up*(.71f-e.stoop),.11f);
                 if(t<nearest){nearest=t;zone=ZoneHit.Leg;}
             }
         }
@@ -347,7 +347,8 @@ public sealed partial class NightWatch
                 var c=contacts[i];
                 bool head=c.zone==ZoneHit.Head;
                 float scale=c.zone==ZoneHit.Leg?.65f:c.zone==ZoneHit.Arm?.75f:1;
-                int damage=Mathf.Max(1,Mathf.RoundToInt(PelletDamage(gun,shot,c.distance,head)*scale*energy));
+                int damage=c.walker.rival!=null?RivalDamage(gun,c.distance,c.zone,energy):
+                    Mathf.Max(1,Mathf.RoundToInt(PelletDamage(gun,shot,c.distance,head)*scale*energy));
                 damageByWalker.TryGetValue(c.walker,out var sum);
                 sum.total+=damage;
                 sum.head|=head;
@@ -372,7 +373,7 @@ public sealed partial class NightWatch
             if(sight!=null) sum.point+=e.PoseOrigin-Seen(e).origin;
             e.MarkHit(sum.point,sum.head,e.hp<=0);
             FleshHit?.Invoke(sum.point,sum.head,e.hp<=0,false);
-            LegWound(e);
+            if(e.rival==null) LegWound(e);
         }
         if(shot.Explosive && Traces[0].explosive)
             Detonate(Traces[0].end+(Traces[0].wall!=null?Traces[0].normal:-aim)*.04f,shot.Splash,Mathf.RoundToInt(shot.Close*SplashShare),true);

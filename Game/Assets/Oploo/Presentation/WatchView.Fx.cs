@@ -66,7 +66,8 @@ public sealed partial class WatchView
     internal void BloodAt(Vector3 p,bool head,bool killed,bool melee)
     {
         if(melee && bank!=null) Near("knife_hit",p,.7f,Random.Range(.95f,1.06f));
-        if(fx==null) return;
+        // Your own blood would only cover the view.
+        if(fx==null || Contest && (p-lens.transform.position).sqrMagnitude<1.2f) return;
         fx.BloodHit(p,(p-actor.position).normalized,head,killed,melee);
     }
 

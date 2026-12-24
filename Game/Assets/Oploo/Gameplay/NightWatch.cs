@@ -229,6 +229,7 @@ public sealed partial class NightWatch
     public void Reset(int firstRound=1,bool preRound=false)
     {
         squad=null;Down=Out=false;Bleed=0;Downs=0;
+        ResetVersus();
         ResetGunplay();
         ResetTiming();
         pursuitVelocity=Vector3.zero;
@@ -431,6 +432,7 @@ public sealed partial class NightWatch
     public float FireDelay=>Current.Cadence(Packed)*(DoubleTap?.75f:1);
     void ResolveHit(Walker target,bool critical,bool melee,float distance,int damage)
     {
+        if(target.rival!=null){Wound(target.rival,damage,critical,melee?KnifeKill:GunIndex);if(melee) FleshHit?.Invoke(BlastCentre(target)+Vector3.up*.3f,false,target.hp<=0,true);return;}
         Hit=.12f;
         target.hp-=Instant>0?target.hp:damage;
         target.stagger=.19f;

@@ -150,6 +150,7 @@ public sealed partial class NightWatch
     internal float Threat(Vector3 player)
     {
         if(State!=Phase.Wave) return 0;
+        if(Versus) return Out?.35f:Mathf.Lerp(.75f,.45f,Health/(float)PlayerHealth);
         float close=0;
         foreach(var e in active)
         {

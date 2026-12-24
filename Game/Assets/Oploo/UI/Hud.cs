@@ -280,6 +280,12 @@ public partial class VillageWalk
         wounds.RemoveAll(hit=>now-hit.at>WoundTime);
         if(hudHealth>0 && watch.Health<hudHealth)
         {
+            var shooter=watch.Versus?party.people.Find(m=>m.slot==watch.HitFrom):null;
+            if(shooter!=null)
+            {
+                if(wounds.Count>=4) wounds.RemoveAt(0);
+                wounds.Add((shooter.position,now));
+            }
             // Zombies and hounds only hurt at arm's length: prefer the one mid-swing.
             float best=4.5f;
             bool found=false;
@@ -345,7 +351,8 @@ public partial class VillageWalk
         ChatHud(w,h);
 
         float throb=.5f+.5f*Mathf.Sin(now*5.2f);
-        if(intermission)
+        if(watch.Versus) hudRound=watch.Round;
+        else if(intermission)
         {
             hudRound=watch.Round;
             int countdown=Mathf.CeilToInt(Mathf.Max(0,watch.Timer));
@@ -357,7 +364,7 @@ public partial class VillageWalk
             hudRound=watch.Round;
             bannerAt=now-.2f;
         }
-        if(watch.State==NightWatch.Phase.Wave && now-bannerAt<2.4f)
+        if(watch.State==NightWatch.Phase.Wave && !watch.Versus && now-bannerAt<2.4f)
         {
             float age=now-bannerAt;
             overlay.Banner(x0,h*.16f,watch.Round,watch.HoundRound?"The pack is coming":null,
@@ -366,7 +373,7 @@ public partial class VillageWalk
         hudPhase=watch.State;
 
         // Bottom left: the round, then what is keeping you alive.
-        bool showTally=watch.Timer<=0 || watch.Timer>1.8f || Mathf.FloorToInt(watch.Timer/.3f)%2==0;
+        bool showTally=!watch.Versus && (watch.Timer<=0 || watch.Timer>1.8f || Mathf.FloorToInt(watch.Timer/.3f)%2==0);
         if(showTally && watch.HoundRound && watch.State==NightWatch.Phase.Wave)
         {
             // T6 dog round: the tally counts the hounds still to put down.
@@ -392,8 +399,13 @@ public partial class VillageWalk
         // Bottom right: points, then the gun in your hands.
         float right=w-Edge;
         overlay.Splash(right-190,h-286,230,120,.6f);
-        overlay.HudScore(right,h-262,watch.Points,pop,watch.UnlimitedMoney);
-        overlay.FeedStack(right,h-316,watch);
+        if(!watch.Versus)
+        {
+            overlay.HudScore(right,h-262,watch.Points,pop,watch.UnlimitedMoney);
+            overlay.FeedStack(right,h-316,watch);
+        }
+        else if(watch.Mode==NightWatch.Contest.GunGame && party.Local.tier+1<NightWatch.Ladder.Length)
+            overlay.Right(right,h-200,26,"Next: "+ShortName(NightWatch.Ladder[party.Local.tier+1]),17,Theme.Haze);
         if(watch.Current!=null)
         {
             string label=watch.Packed?watch.Current.Packed:watch.Current.Name;
@@ -402,9 +414,10 @@ public partial class VillageWalk
         }
         bool empty=watch.Ammo<=0,thin=watch.Ammo<=Mathf.Max(1,watch.Capacity/4);
         overlay.HudAmmo(right,h-152,watch.Ammo,watch.Reserve,empty?Theme.Danger:thin?Gold:Theme.Chalk,watch.Rules.NoReloads,watch.Rules.Ammo);
-        float kit=Throwables(right,h-62,KeyName(Bind.Decoy),NightOverlay.LureIcon,watch.Lures,new Color(.55f,.85f,1));
-        kit=Throwables(kit-20,h-62,KeyName(Bind.Frag),NightOverlay.GrenadeIcon,watch.Frags,new Color(.73f,.88f,.55f));
-        if(watch.Cooking) overlay.Right(kit-12,h-62,32,$"{watch.frag.fuse:0.0}s",22,Gold);
+        // Nobody to lure away when players fight each other, and no grenades in gun game.
+        float belt=watch.Versus?right+20:Throwables(right,h-62,KeyName(Bind.Decoy),NightOverlay.LureIcon,watch.Lures,new Color(.55f,.85f,1));
+        if(watch.Mode!=NightWatch.Contest.GunGame) belt=Throwables(belt-20,h-62,KeyName(Bind.Frag),NightOverlay.GrenadeIcon,watch.Frags,new Color(.73f,.88f,.55f));
+        if(watch.Cooking) overlay.Right(belt-12,h-62,32,$"{watch.frag.fuse:0.0}s",22,Gold);
         SupplyHud(w,h);
 
         // Per-gun reticle: tightens into the sights while aiming, opens with cadence
@@ -444,11 +457,11 @@ public partial class VillageWalk
         if(party.playing)
             foreach(var mate in party.people)
             {
-                if(mate==party.Local || mate.outOfPlay) continue;
+                if(mate==party.Local || mate.outOfPlay || !Mate(mate)) continue;
                 Vector3 local=transform.InverseTransformPoint(mate.position+Vector3.up*1.2f);
                 if(local.magnitude>30 || local.z>Mathf.Abs(local.x)) continue;
                 var dir=new Vector2(local.x,-local.z).normalized;
-                overlay.Threat(x0+dir.x*w*.43f,y0+dir.y*h*.29f,Mathf.Atan2(dir.y,-dir.x)*Mathf.Rad2Deg,Theme.Fade(Colours[mate.slot],.9f));
+                overlay.Threat(x0+dir.x*w*.43f,y0+dir.y*h*.29f,Mathf.Atan2(dir.y,-dir.x)*Mathf.Rad2Deg,Theme.Fade(Tint(mate),.9f));
             }
         if(showFps) DrawFps(22);
     }

@@ -18,7 +18,7 @@ public sealed partial class WatchView
         GunAction action;
         int gun=-1,fitting=-1,shots;
         float phase,kick,crouch,crawl,sprint,raise,tilt,stab,moving,course;
-        bool packed;
+        bool packed,corpse;
         Vector3 last,velocity;
 
         internal Vector3 Muzzle=>weapon.TransformPoint(v.muzzles[Mathf.Max(0,gun)]);
@@ -86,9 +86,13 @@ public sealed partial class WatchView
         {
             frag.gameObject.SetActive(p.thrown);frag.position=p.fragPos;
             lure.gameObject.SetActive(p.decoy);lure.position=p.lurePos;
-            body.gameObject.SetActive(!p.outOfPlay);
+            // A player shot by another lies there until they are back in the match.
+            bool lies=v.Contest && p.outOfPlay;
+            if(corpse && !lies){crawl=crouch=0;last=root.position;velocity=Vector3.zero;}
+            corpse=lies;
+            body.gameObject.SetActive(!p.outOfPlay || lies);
             weapon.gameObject.SetActive(!p.outOfPlay);
-            if(p.outOfPlay){last=root.position;return;}
+            if(p.outOfPlay && !lies){last=root.position;return;}
             if(gun!=p.gun || fitting!=p.mod || packed!=p.packed) Equip(p);
             float dt=Mathf.Min(Time.deltaTime,.066f);
             float Blend(float value,float target,float rate=14)=>Mathf.Lerp(value,target,1-Mathf.Exp(-rate*dt));
