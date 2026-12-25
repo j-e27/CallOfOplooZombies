@@ -35,7 +35,7 @@ public partial class VillageWalk
             Caption(x+264,top,150,Row-4,Condition(p),18,InTrouble(p)?Theme.Danger:Theme.Haze);
             int[] stats={p.score,p.kills,p.heads,p.downs,p.revives};
             for(int i=0;i<stats.Length;i++) overlay.Right(x+edge[i],top,Row-4,stats[i].ToString("N0"),19,Theme.Chalk);
-            overlay.Right(x+edge[5],top,Row-4,p.id==0?"Host":p.ping==0?"...":p.ping+" ms",18,PingTint(p));
+            overlay.Right(x+edge[5],top,Row-4,Latency(p),18,PingTint(p));
             top+=Row;
         }
         float cap=overlay.Key(x+28,y+height-44,26,"Esc");

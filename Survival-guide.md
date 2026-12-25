@@ -58,6 +58,12 @@ If the host is behind, ask them to update and create a new room. If the launcher
 
 Online is selected by default. It uses anonymous sign-in and a relay connection. Friends can play from different networks without entering IP addresses or changing router settings. Choose a name and select **Host a room**. Click the room code to copy it. Guests paste the entire code with Ctrl + V, select **Join room** and then **Ready**. Guests can also pick a room from the public list on the same page. The host chooses the starting round and the difficulty, and starts once everyone is ready.
 
+### Bots
+
+The host can fill open places in the room with bots before the match starts. Select **Add a bot** on an open place. A bot counts as a player, so you can start a match with only bots, or mix them with friends. Click **Normal** on a bot to change it to Hard or Easy, and the **X** to remove it. In team deathmatch, click the team sign of a bot to move it to the other side. When a friend joins a full room, one bot makes place.
+
+Bots work in every mode. Against each other they follow the same rules as people, with the same weapons and health. In Zombies they are teammates: they stay near you, shoot, revive you and buy their own guns, ammunition, perks and upgrades. They leave doors, traps and the weapon box to you. Their kills and points do not count in your stats.
+
 ### Local network
 
 For local play, everyone must switch from Online to Local Network before hosting or joining. Use a trusted network. Online and LAN codes are not interchangeable. The LAN code contains the host's local IPv4 address and an invitation token. Keep it private. On a PC with multiple adapters, use the host's reachable LAN address before the hyphen. The game listens on UDP port 28964. LAN rooms do not require a Unity account.

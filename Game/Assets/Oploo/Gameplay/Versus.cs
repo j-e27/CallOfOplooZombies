@@ -99,6 +99,7 @@ public sealed partial class NightWatch
     {
         Mode=Contest.Zombies;
         match=null;me=null;Killed=null;
+        ResetBots();
         bodies.Clear();
         spawns.Clear();
         paths.Limit(null);
@@ -141,6 +142,8 @@ public sealed partial class NightWatch
             s.match=this;s.me=m;
             s.Out=true;
             m.tier=0;
+            m.mind=null;
+            if(m.Bot) m.kit=Kits[loot.Next(Kits.Length)];
             m.body=new Walker{slot=m.slot,rival=m,age=1,hp=PlayerHealth,heading=Vector3.forward};
         }
         FindSpawns();

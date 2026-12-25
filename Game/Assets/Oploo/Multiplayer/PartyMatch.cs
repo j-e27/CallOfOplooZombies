@@ -139,10 +139,11 @@ public partial class VillageWalk
             int ticks=NightWatch.FrameTicks(ref accumulated,Time.deltaTime);
             while(ticks-->0 && !watch.Finished)
             {
+                watch.ThinkBots(TickTime);
                 foreach(var m in party.people)
                 {
                     if(m==local) continue;
-                    if(now-m.inputAt>.4f) m.buttons=0;
+                    if(!m.Bot && now-m.inputAt>.4f) m.buttons=0;
                     if(!watch.Versus) watch.GuestStep(m,TickTime);
                 }
                 if(watch.Versus) watch.VersusTick(TickTime);
@@ -169,7 +170,7 @@ public partial class VillageWalk
                 SendMarks();
                 foreach(var m in party.people)
                 {
-                    if(m==local) continue;
+                    if(m==local || m.Bot) continue;
                     // The last one carries the final tally.
                     party.Send(m.id,details,!watch.Finished);
                     using var frame=OplooParty.Packet(5);

@@ -232,7 +232,7 @@ public partial class VillageWalk
             overlay.Right(x+edge[0],top,Row-4,guns?$"{Score(p)} of {watch.Limit}":p.kills.ToString(),19,Gold);
             int[] stats={p.kills,p.downs,p.assists,p.heads};
             for(int k=0;k<stats.Length;k++) overlay.Right(x+edge[k+1],top,Row-4,stats[k].ToString("N0"),19,Theme.Chalk);
-            overlay.Right(x+edge[5],top,Row-4,p.id==0?"Host":p.ping==0?"...":p.ping+" ms",18,PingTint(p));
+            overlay.Right(x+edge[5],top,Row-4,Latency(p),18,PingTint(p));
             top+=Row;
         }
         // Everyone of one side has left.
