@@ -148,7 +148,7 @@ public sealed partial class NightWatch
             foreach(var e in active)
             {
                 // A guest's knife reaches for where they saw a player, like their bullets.
-                var delta=SeenAt(e,e.position+Vector3.up*(e.hound?.5f:e.crawler?.45f:1.25f-e.stoop))-from;
+                var delta=SeenAt(e,e.position+Vector3.up*(e.sparrow?e.gateLift:e.crawler?.45f:1.25f-e.stoop))-from;
                 float distance=delta.magnitude;
                 if(e.age<.5f || distance>=best || Vector3.Dot(delta,aim)<.65f*distance ||
                     Physics.Linecast(from,from+delta,1,QueryTriggerInteraction.Ignore)) continue;
@@ -188,7 +188,7 @@ public sealed partial class NightWatch
         ActiveBox=from.ActiveBox;rolls=from.rolls;boxUse=from.boxUse;firstBox=from.firstBox;
         StreetOpen=from.StreetOpen;ChurchOpen=from.ChurchOpen;MillOpen=from.MillOpen;
         ShortcutOpen=from.ShortcutOpen;Powered=from.Powered;Drained=from.Drained;
-        HoundRound=from.HoundRound;
+        SparrowRound=from.SparrowRound;
         System.Array.Copy(from.boards,boards,2);System.Array.Copy(from.fitted,fitted,fitted.Length);
     }
     internal void GuestStep(OplooParty.Member member,float dt)
@@ -284,7 +284,7 @@ public sealed partial class NightWatch
     internal void Frame(FastBufferWriter w,NightWatch self)
     {
         w.WriteValueSafe(Round);w.WriteValueSafe((byte)State);w.WriteValueSafe(Timer);w.WriteValueSafe(pending);
-        w.WriteValueSafe((byte)((StreetOpen?1:0)|(MillOpen?2:0)|(ChurchOpen?4:0)|(Powered?8:0)|(ShortcutOpen?16:0)|(Drained?32:0)|(HoundRound?128:0)));
+        w.WriteValueSafe((byte)((StreetOpen?1:0)|(MillOpen?2:0)|(ChurchOpen?4:0)|(Powered?8:0)|(ShortcutOpen?16:0)|(Drained?32:0)|(SparrowRound?128:0)));
         foreach(int b in boards) w.WriteValueSafe((byte)b);
         foreach(int b in fitted) w.WriteValueSafe((byte)b);
         w.WriteValueSafe(Instant);w.WriteValueSafe(Double);
@@ -325,7 +325,7 @@ public sealed partial class NightWatch
         {
             w.WriteValueSafe(e.slot);Put(w,e.position);
             w.WriteValueSafe((short)(Mathf.Atan2(e.heading.x,e.heading.z)*10000));
-            w.WriteValueSafe((byte)((e.runner?1:0)|(e.crawler?2:0)|((int)e.attack<<2)|(e.hound?32:0)));
+            w.WriteValueSafe((byte)((e.runner?1:0)|(e.crawler?2:0)|((int)e.attack<<2)|(e.sparrow?32:0)));
             w.WriteValueSafe((byte)(e.swing*100));w.WriteValueSafe((byte)Mathf.Min(255,e.age*100));
             w.WriteValueSafe((short)(e.gateLift*100));w.WriteValueSafe((byte)(e.vault*100));
             w.WriteValueSafe(e.travel);w.WriteValueSafe((byte)(e.gait*100));
@@ -339,7 +339,7 @@ public sealed partial class NightWatch
         }
         // Only the host rolls the schedule. Every frame repeats it, so a lost frame or a
         // rejoining guest catches up. Kept in the tail so protocol 44 can still read it.
-        w.WriteValueSafe((ushort)NextHoundRound);
+        w.WriteValueSafe((ushort)NextSparrowRound);
         w.WriteValueSafe(clock);
         w.WriteValueSafe((byte)((int)bus.State|bus.Target<<2));
         w.WriteValueSafe(bus.Wait);w.WriteValueSafe(bus.Speed);w.WriteValueSafe(bus.Now.Z);
@@ -355,7 +355,7 @@ public sealed partial class NightWatch
         r.ReadValueSafe(out float time);Timer=time;r.ReadValueSafe(out pending);
         r.ReadValueSafe(out byte gates);
         StreetOpen=(gates&1)!=0;MillOpen=(gates&2)!=0;ChurchOpen=(gates&4)!=0;Powered=(gates&8)!=0;
-        ShortcutOpen=(gates&16)!=0;Drained=(gates&32)!=0;HoundRound=(gates&128)!=0;
+        ShortcutOpen=(gates&16)!=0;Drained=(gates&32)!=0;SparrowRound=(gates&128)!=0;
         for(int i=0;i<boards.Length;i++){r.ReadValueSafe(out byte v);boards[i]=v;}
         for(int i=0;i<fitted.Length;i++){r.ReadValueSafe(out byte v);fitted[i]=v;}
         r.ReadValueSafe(out float insta);Instant=insta;r.ReadValueSafe(out float dbl);Double=dbl;
@@ -411,7 +411,7 @@ public sealed partial class NightWatch
             incoming.Add(e);
             var s=new Sample{position=Get(r)};
             r.ReadValueSafe(out short heading);s.heading=heading*.0001f;
-            r.ReadValueSafe(out byte flags);s.runner=(flags&1)!=0;s.crawler=(flags&2)!=0;s.hound=(flags&32)!=0;s.attack=(Attack)((flags>>2)&7);
+            r.ReadValueSafe(out byte flags);s.runner=(flags&1)!=0;s.crawler=(flags&2)!=0;s.sparrow=(flags&32)!=0;s.attack=(Attack)((flags>>2)&7);
             r.ReadValueSafe(out byte swing);s.swing=swing*.01f;r.ReadValueSafe(out byte age);s.age=age*.01f;
             r.ReadValueSafe(out short lift);s.gateLift=lift*.01f;r.ReadValueSafe(out byte vault);s.vault=vault*.01f;
             r.ReadValueSafe(out s.travel);r.ReadValueSafe(out byte gait);s.gait=gait*.01f;
@@ -430,7 +430,7 @@ public sealed partial class NightWatch
                 awards.Add(new AwardNote(amount,"",remaining*.01f));
             }
         }
-        if(r.Position<r.Length){r.ReadValueSafe(out ushort hounds);NextHoundRound=hounds;}
+        if(r.Position<r.Length){r.ReadValueSafe(out ushort sparrows);NextSparrowRound=sparrows;}
         // Without the host clock, arrival time still gives a usable timeline.
         double sent=local;
         if(r.Position<r.Length) r.ReadValueSafe(out sent);
@@ -459,8 +459,9 @@ public sealed partial class NightWatch
         for(int i=fallen.Count-1;i>=0;i--) 
         {
             Catch(fallen[i]);
+            Tumble(fallen[i]);
             Sail(fallen[i],dt);
-            if((fallen[i].fall+=dt)>2) fallen.RemoveAt(i);
+            if((fallen[i].fall+=dt)>BodyLife(fallen[i])) fallen.RemoveAt(i);
         }
         for(int i=gales.Count-1;i>=0;i--) if((gales[i].age+=dt)>GaleLife) gales.RemoveAt(i);
     }

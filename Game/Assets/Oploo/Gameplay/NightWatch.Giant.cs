@@ -41,7 +41,7 @@ public sealed partial class NightWatch
         if(Round<Giant.FirstRound) return $"Sleeps until round {Giant.FirstRound}";
         if(Round<giant.nextRound) return $"Sleeps until round {giant.nextRound}";
         // A partner's copy of the match does not know the phase, so the host leaves word.
-        if(sharedGiant?giant.Kennel:HoundRound && State==Phase.Wave || IncomingHound) return "Not while the pack is out";
+        if(sharedGiant?giant.Kennel:SparrowRound && State==Phase.Wave || IncomingSparrow) return "Not while the hell mussen are out";
         return null;
     }
     bool OpenWeir()
@@ -68,7 +68,7 @@ public sealed partial class NightWatch
     // Host, once per tick, after the survivors moved.
     void TickGiant(float dt)
     {
-        giant.Kennel=HoundRound && State==Phase.Wave || IncomingHound;
+        giant.Kennel=SparrowRound && State==Phase.Wave || IncomingSparrow;
         if(!giant.Awake){summoned=0;prized=calledIn=false;return;}
         if(!calledIn)
         {

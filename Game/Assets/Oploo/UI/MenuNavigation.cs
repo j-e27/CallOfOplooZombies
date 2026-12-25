@@ -123,7 +123,7 @@ public partial class VillageWalk
         if(page==Page.Custom && side!=0)
         {
             // Left and right walk along a row of choices, and change the round everywhere else.
-            if(focus>=0 && targets[focus].item is Item.Hounds or Item.Level) focus+=Mathf.Clamp(targets[focus].index+side,0,2)-targets[focus].index;
+            if(focus>=0 && targets[focus].item is Item.Sparrows or Item.Level) focus+=Mathf.Clamp(targets[focus].index+side,0,2)-targets[focus].index;
             else StepRound(side);
             return true;
         }

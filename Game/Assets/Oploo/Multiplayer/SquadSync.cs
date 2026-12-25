@@ -20,7 +20,8 @@ public sealed partial class NightWatch
             w.WriteValueSafe(p.heads);w.WriteValueSafe(p.downs);w.WriteValueSafe(p.revives);w.WriteValueSafe(p.ping);
             w.WriteValueSafe(p.reload);w.WriteValueSafe(p.melee);
             w.WriteValueSafe(p.thrown);if(p.thrown) Put(w,p.fragPos);
-            w.WriteValueSafe(p.decoy);if(p.decoy) Put(w,p.lurePos);
+            p.food=s.lure.landed?Mathf.Max(.01f,s.lure.food):0;
+            w.WriteValueSafe(p.decoy);if(p.decoy){Put(w,p.lurePos);w.WriteValueSafe((byte)Mathf.CeilToInt(Mathf.Clamp01(p.food)*255));}
         }
         w.WriteValueSafe(LureActive);
         if(LureActive) Put(w,DecoyPosition);
@@ -39,12 +40,12 @@ public sealed partial class NightWatch
             r.ReadValueSafe(out p.heads);r.ReadValueSafe(out p.downs);r.ReadValueSafe(out p.revives);r.ReadValueSafe(out p.ping);
             r.ReadValueSafe(out p.reload);r.ReadValueSafe(out p.melee);
             r.ReadValueSafe(out p.thrown);if(p.thrown) p.fragPos=Get(r);
-            r.ReadValueSafe(out p.decoy);if(p.decoy) p.lurePos=Get(r);
+            r.ReadValueSafe(out p.decoy);if(p.decoy){p.lurePos=Get(r);r.ReadValueSafe(out byte food);p.food=food/255f;}
             if(p==party.Local)
             {
                 Headshots=p.heads;Downs=p.downs;
                 frag.active=p.thrown;frag.position=p.fragPos;
-                lure.active=p.decoy;lure.position=p.lurePos;
+                lure.active=p.decoy;lure.position=p.lurePos;lure.landed=p.food>0;lure.food=p.food;
             }
         }
         r.ReadValueSafe(out remoteSignal.active);

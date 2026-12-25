@@ -6,7 +6,7 @@ New players get short tips in the top left corner during their first matches. Ea
 
 Choose **Singleplayer → Start Match** to begin at the House on round one. **Custom Match** lets you start on any round up to 100 and has these options:
 
-- **Hounds:** off, normal, or a hound round every round.
+- **Sparrows:** off, normal, or a sparrow round every round.
 - **Unlimited money** and **Unlimited health.**
 - **No reloads:** your gun fires its spare ammo without stopping, until it runs out.
 - **Unlimited ammo:** your spare ammo never runs out, but you still reload. Grenades and lures stay limited.
@@ -37,9 +37,9 @@ Pick **Easy**, **Medium** or **Hard** on the singleplayer page, in a custom matc
 
 | | Easy | Medium | Hard |
 |---|---|---|---|
-| Zombie and hound health | 70% | 100% | 130% |
+| Zombie and sparrow health | 70% | 100% | 130% |
 | Damage of a zombie hit | 34 | 50 | 75 |
-| Damage of a hound bite | 27 | 40 | 60 |
+| Damage of a sparrow bite | 27 | 40 | 60 |
 | Time between arrivals | 25% longer | Normal | 20% shorter |
 | First sprinters | Round 11 | Round 6 | Round 5 |
 | Every zombie sprints | Round 19 | Round 10 | Round 7 |
@@ -261,9 +261,9 @@ Zombies carry 150 health on round 1 and 100 more each round to 950 on round 9, t
 
 Each nonlethal hit earns 10. A regular kill earns 60, a headshot kill 100, a melee kill 130 and an explosive kill 50.
 
-## Hound rounds
+## Sparrow rounds
 
-From the sixth or seventh round on, a hound round replaces the walkers every four or five rounds. The banner reads **HOUND ROUND** and the tally counts the hounds left. The pack arrives from the usual spawn points after a six-second wait, two at a time, sprinting the whole way. Hounds take 400 health to put down in the first hound round, then 900, 1,300 and 1,600; each hound round sends six hounds a player, or eight from the third. A bite costs 40 health, but a hound never boards a window. Hound rounds drop no random power-ups. Put down the last hound and it leaves a guaranteed **Max Ammo** where it fell before the next round begins.
+From the sixth or seventh round on, a sparrow round replaces the walkers every four or five rounds. The banner reads **HOUND ROUND** and the tally counts the sparrows left. The pack arrives from the usual spawn points after a six-second wait, two at a time, sprinting the whole way. Sparrows take 400 health to put down in the first sparrow round, then 900, 1,300 and 1,600; each sparrow round sends six sparrows a player, or eight from the third. A bite costs 40 health, but a sparrow never boards a window. Sparrow rounds drop no random power-ups. Put down the last sparrow and it leaves a guaranteed **Max Ammo** where it fell before the next round begins.
 
 ## Defending windows
 

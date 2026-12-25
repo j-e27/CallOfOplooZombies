@@ -349,17 +349,17 @@ def build():
     t = times(1.6)
     save("revive", mix((whoosh(.9, 300, 4200, .85, .35), .7, 0), *[(ring([f, f * 2], [.5, .25], 1.2), .25, .55 + .09 * i) for i, f in enumerate((440, 587, 880))]), level=-17)
 
-    # Hounds and the dead
+    # Sparrows and the dead
     bark = lambda i, k: load(f"amb_dog_{i}", k)
-    save("hound_growl", *[mix((snarl(k, len(x) / SR), .3, 0), (x, .32, 0)) for k, x in ((.8, growl("zombie_voice_4", .78, 1.2)), (.7, growl("zombie_voice_6", .82, 1.5, 27)), (.9, growl("zombie_attack_3", .7, 1.1, 36)))], level=-14)
-    save("hound_bite", *[mix((np.tanh(bark(i, k) / loudest(bark(i, k)) * .5), 1, 0), (growl("zombie_attack_3", .95, .5, 40), .6, .02), (burst(.03, .003, 1500), .7, .16), (burst(.03, .003, 1700), .6, .2)) for i, k in ((1, .8), (2, .78), (3, .84))], level=-11)
+    save("giant_growl", *[mix((snarl(k, len(x) / SR), .3, 0), (x, .32, 0)) for k, x in ((.8, growl("zombie_voice_4", .78, 1.2)), (.7, growl("zombie_voice_6", .82, 1.5, 27)), (.9, growl("zombie_attack_3", .7, 1.1, 36)))], level=-14)
+    save("sparrow_strike", *[mix((np.tanh(bark(i, k) / loudest(bark(i, k)) * .5), 1, 0), (growl("zombie_attack_3", .95, .5, 40), .6, .02), (burst(.03, .003, 1500), .7, .16), (burst(.03, .003, 1700), .6, .2)) for i, k in ((1, .8), (2, .78), (3, .84))], level=-11)
 
-    save("hound_yelp", *[rec(f"yelp_{i}", k, low=250) * shape(len(rec(f"yelp_{i}", k)), .004, .08) * .25 for i, k in ((1, .66), (2, .72), (3, .62))], level=-15)
-    save("hound_howl", howl(1, .9), howl(2, .84), howl(3, .95), level=-14)
+    save("sparrow_hurt", *[rec(f"yelp_{i}", k, low=250) * shape(len(rec(f"yelp_{i}", k)), .004, .08) * .25 for i, k in ((1, .66), (2, .72), (3, .62))], level=-15)
+    save("sparrow_call", howl(1, .9), howl(2, .84), howl(3, .95), level=-14)
     bolt = rec("thunder", 1.1)
     bolt = bolt[max(0, np.argmax(np.abs(bolt)) - 900):][:int(2.6 * SR)] * shape(int(2.6 * SR), .004, 1.4)
     strike = mix((arc(.35), .7, 0), (burst(.2, .02, 800), 1.0, 0), (bolt, .4, .02))
-    save("hound_spawn", strike, mix((arc(.25), .6, 0), (burst(.2, .03, 600), .9, .01), (resample_poly(bolt, 1000, 880), .4, .03)), level=-11)
+    save("sparrow_spawn", strike, mix((arc(.25), .6, 0), (burst(.2, .03, 600), .9, .01), (resample_poly(bolt, 1000, 880), .4, .03)), level=-11)
     save("zombie_death", zombie_death("zombie_voice_1", .86), zombie_death("zombie_voice_2", .82), zombie_death("zombie_voice_3", .9), zombie_death("zombie_hurt_2", .74), level=-13)
     save("zombie_sprint", *[np.tanh(load(s, k, False) / loudest(load(s, k, False)) * .8) for s, k in (("zombie_attack_1", 1.14), ("zombie_attack_3", 1.1), ("zombie_voice_6", 1.24))], level=-12)
 

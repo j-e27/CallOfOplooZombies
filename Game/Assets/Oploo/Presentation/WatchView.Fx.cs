@@ -38,7 +38,7 @@ public sealed partial class WatchView
         }
         fx.Tick(Time.deltaTime,actor.position);
         FxFootsteps(state);
-        FxHounds(state);
+        FxSparrows(state);
         FxRewards(state);
         fxLastShots=state.Shots;
     }
@@ -169,47 +169,47 @@ public sealed partial class WatchView
         }
     }
 
-    // Hellhound round: the pack sheds embers off its smouldering coat, and embers drift
+    // Sparrow round: the pack sheds embers off its smouldering coat, and embers drift
     // through the air around the player all round. Both draw from the pool's fire system
     // (through Fx.Ember) so the particle budget and pool reset stay in one owner.
-    readonly NightWatch.Walker[] houndEmberPick=new NightWatch.Walker[8];
-    float houndCoatCarry,houndAirCarry;
+    readonly NightWatch.Walker[] sparrowEmberPick=new NightWatch.Walker[8];
+    float sparrowCoatCarry,sparrowAirCarry;
 
-    void FxHounds(NightWatch state)
+    void FxSparrows(NightWatch state)
     {
         if(fx==null) return;
         float dt=Mathf.Clamp(Time.deltaTime,0f,.1f);
         int picks=0;
         float rate=0f;
-        for(int i=0;i<state.Enemies.Count && picks<houndEmberPick.Length;i++)
+        for(int i=0;i<state.Enemies.Count && picks<sparrowEmberPick.Length;i++)
         {
             var e=state.Enemies[i];
-            if(!e.hound || e.hp<=0) continue;
+            if(!e.sparrow || e.hp<=0) continue;
             float sq=(e.position-actor.position).sqrMagnitude;
             if(sq>1600f) continue;
-            houndEmberPick[picks++]=e;
+            sparrowEmberPick[picks++]=e;
             rate+=sq<144f?14f:5f;
         }
-        houndCoatCarry+=dt*rate;
-        while(houndCoatCarry>=1f && picks>0)
+        sparrowCoatCarry+=dt*rate;
+        while(sparrowCoatCarry>=1f && picks>0)
         {
-            houndCoatCarry-=1f;
-            var e=houndEmberPick[(int)(Random.value*picks)%picks];
+            sparrowCoatCarry-=1f;
+            var e=sparrowEmberPick[(int)(Random.value*picks)%picks];
             Vector3 flat=e.Flat,right=new Vector3(flat.z,0,-flat.x);
             Vector3 p=e.position+Vector3.up*(.30f+Random.value*.35f)+flat*(.45f*Random.value-.25f)+right*((Random.value-.5f)*.28f);
             Vector3 v=-flat*(.35f+Random.value*.7f)+right*((Random.value-.5f)*.4f)+Vector3.up*(.6f+Random.value*.9f);
             fx.Ember(p,v,.028f+Random.value*.026f,.55f+Random.value*.6f);
         }
-        if(houndCoatCarry>3f) houndCoatCarry=3f;
-        bool round=state.HoundRound && state.State==NightWatch.Phase.Wave;
+        if(sparrowCoatCarry>3f) sparrowCoatCarry=3f;
+        bool round=state.SparrowRound && state.State==NightWatch.Phase.Wave;
         if(!round)
         {
-            houndAirCarry=0f;
+            sparrowAirCarry=0f;
             return;
         }
-        houndAirCarry+=dt*22f;
-        int air=(int)houndAirCarry;
-        houndAirCarry-=air;
+        sparrowAirCarry+=dt*22f;
+        int air=(int)sparrowAirCarry;
+        sparrowAirCarry-=air;
         Camera cam=lens!=null?lens:Camera.main;
         if(cam==null) return;
         Vector3 fwd=cam.transform.forward;fwd.y=0;

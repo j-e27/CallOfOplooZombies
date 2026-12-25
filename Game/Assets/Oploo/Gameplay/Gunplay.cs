@@ -277,9 +277,9 @@ public sealed partial class NightWatch
                 if(t<nearest){nearest=t;zone=s.zone;}
             }
         }
-        else if(e.hound)
+        else if(e.sparrow)
         {
-            // A hound is a low body capsule, a forward skull and four legs: headshots aim
+            // A sparrow is a low body capsule, a forward skull and four legs: headshots aim
             // at the running head, and the flat body is a wider torso target.
             var f=e.flat;
             float torso=Entry(start,dir,Vector3.up*.42f-f*.30f,Vector3.up*.50f+f*.30f,.20f);

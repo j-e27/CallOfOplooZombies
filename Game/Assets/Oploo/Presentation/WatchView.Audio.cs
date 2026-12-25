@@ -41,7 +41,7 @@ public sealed partial class WatchView
     int voiceLast=-1,voicePrev=-1,attackLast=-1,attackPrev=-1;
     int zombieHurtLast=-1,zombieHurtPrev=-1,hurtLast=-1,hurtPrev=-1;
     int chimeLast=-1,chimePrev=-1,crowLast=-1,crowPrev=-1,dogLast=-1,dogPrev=-1,bellLast=-1,bellPrev=-1;
-    float houndTimer=1.2f;
+    float sparrowTimer=1.2f;
     int flatNext;
 
     // Per-walker animation/audio edge detection (swing start, stagger rise, hurt cooldown).
@@ -143,7 +143,7 @@ public sealed partial class WatchView
     void ResetAmbientTimers()
     {
         ambientTimer=Random.Range(9f,15f);
-        houndTimer=Random.Range(1.0f,1.8f);
+        sparrowTimer=Random.Range(1.0f,1.8f);
         dogTimer=Random.Range(16f,30f);
         bellTimer=Random.Range(42f,72f);
         dogAgainTimer=bellAgainTimer=-1f;
@@ -288,13 +288,13 @@ public sealed partial class WatchView
         EventAudio(state,inside,dt);
 
         // --- walker events: swing-start snarls, stagger hurt grunts, closest groan ---
-        NightWatch.Walker near=null,nearHound=null;
-        float nearSq=16f*16f,nearHoundSq=324f;
+        NightWatch.Walker near=null,nearSparrow=null;
+        float nearSq=16f*16f,nearSparrowSq=324f;
         for(int i=0;i<state.Enemies.Count;i++)
         {
             var e=state.Enemies[i];
             float sq=(actor.position-e.position).sqrMagnitude;
-            if(!e.hound && sq<nearSq && e.age>.65f){ nearSq=sq; near=e; }
+            if(!e.sparrow && sq<nearSq && e.age>.65f){ nearSq=sq; near=e; }
             int at=e.slot&(SlotTable-1);
             if(swingSlot[at]!=e.slot)
             {
@@ -303,30 +303,30 @@ public sealed partial class WatchView
                 swingPrev[at]=0f;
                 staggerPrev[at]=0f;
                 hurtCool[at]=0f;
-                // A hound arriving in the dark announces itself.
-                if(e.hound && sq<400f)
-                    Near("hound_spawn",e.position+Vector3.up*.5f,.7f*VoiceGain(Mathf.Sqrt(sq)),Random.Range(.92f,1.06f));
+                // A sparrow arriving in the dark announces itself.
+                if(e.sparrow && sq<400f)
+                    Near("sparrow_spawn",e.position+Vector3.up*.5f,.7f*VoiceGain(Mathf.Sqrt(sq)),Random.Range(.92f,1.06f));
                 // Some of the sprinters scream as they break into a run.
                 else if(e.runner && sq<196f && e.slot%3==0)
                     Near("zombie_sprint",e.position+Vector3.up*1.5f,.6f*VoiceGain(Mathf.Sqrt(sq)),Random.Range(.92f,1.05f));
             }
             if(hurtCool[at]>0f) hurtCool[at]-=dt;
             float sw=e.swing;
-            if(e.hound)
+            if(e.sparrow)
             {
-                if(sq<nearHoundSq && e.age>.65f){ nearHoundSq=sq; nearHound=e; }
+                if(sq<nearSparrowSq && e.age>.65f){ nearSparrowSq=sq; nearSparrow=e; }
                 if(sw>swingPrev[at] && swingPrev[at]<=.001f && sw>=.55f && sq<225f)
                 {
                     float d=Mathf.Sqrt(sq);
                     threatDuck=.8f;
-                    Near("hound_bite",e.position+Vector3.up*.55f,.85f*VoiceGain(d),Random.Range(.94f,1.06f));
+                    Near("sparrow_strike",e.position+Vector3.up*.55f,.85f*VoiceGain(d),Random.Range(.94f,1.06f));
                 }
                 swingPrev[at]=sw;
                 float hs=e.stagger;
                 if(hs>staggerPrev[at]+.02f && hurtCool[at]<=0f && sq<225f)
                 {
                     hurtCool[at]=.35f;
-                    Near("hound_yelp",e.position+Vector3.up*.5f,.62f*VoiceGain(Mathf.Sqrt(sq)),Random.Range(.95f,1.1f));
+                    Near("sparrow_hurt",e.position+Vector3.up*.5f,.62f*VoiceGain(Mathf.Sqrt(sq)),Random.Range(.95f,1.1f));
                 }
                 staggerPrev[at]=hs;
                 continue;
@@ -368,16 +368,16 @@ public sealed partial class WatchView
                 PitchForSlot(near.slot,near.runner)*(near.runner?1.08f:1f)+Random.Range(-.04f,.04f));
             voiceTimer=Random.Range(1.45f,2.35f)*(near.runner?.85f:1f);
         }
-        // --- hound growl: the nearest hound in 18 m pants and growls on a short cadence ---
-        if(nearHound!=null)
+        // --- sparrow growl: the nearest sparrow in 18 m pants and growls on a short cadence ---
+        if(nearSparrow!=null)
         {
-            houndTimer-=dt;
-            if(houndTimer<=0)
+            sparrowTimer-=dt;
+            if(sparrowTimer<=0)
             {
-                float d=Mathf.Sqrt(nearHoundSq);
-                Near("hound_growl",nearHound.position+Vector3.up*.5f,.62f*VoiceGain(d),
-                    Random.Range(.92f,1.04f)+.02f*(nearHound.slot%3));
-                houndTimer=Random.Range(1.1f,2.0f);
+                float d=Mathf.Sqrt(nearSparrowSq);
+                Near("giant_growl",nearSparrow.position+Vector3.up*.5f,.62f*VoiceGain(d),
+                    Random.Range(.92f,1.04f)+.02f*(nearSparrow.slot%3));
+                sparrowTimer=Random.Range(1.1f,2.0f);
             }
         }
 
@@ -406,7 +406,7 @@ public sealed partial class WatchView
                 Random.Range(.055f,.085f)*(inside?.65f:1f),Random.Range(.94f,1.08f),inside?2200f:9000f);
             ambientTimer=Random.Range(9f,22f);
         }
-        if(dogTimer>0f && !state.HoundRound)
+        if(dogTimer>0f && !state.SparrowRound)
         {
             dogTimer-=dt;
             if(dogTimer<=0f)

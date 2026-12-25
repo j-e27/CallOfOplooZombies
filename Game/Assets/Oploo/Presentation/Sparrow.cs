@@ -1,22 +1,22 @@
 using System.IO;
 using UnityEngine;
 
-// The hellhound's body from tools/characters/build_hound.py: a skinned mesh with a detailed
+// The sparrow's body from tools/characters/build_sparrow.py: a skinned mesh with a detailed
 // and a far level. Every joint rests unrotated, so a pose is just one angle per joint.
-internal sealed class HoundMesh
+internal sealed class SparrowMesh
 {
-    static HoundMesh loaded;
-    internal static HoundMesh Get=>loaded!=null && loaded.detail[0]?loaded:loaded=new HoundMesh();
+    static SparrowMesh loaded;
+    internal static SparrowMesh Get=>loaded!=null && loaded.detail[0]?loaded:loaded=new SparrowMesh();
 
     internal readonly int[] parent;
     internal readonly Vector3[] at;
     internal readonly Mesh[] detail;
     internal readonly Material skin;
 
-    HoundMesh()
+    SparrowMesh()
     {
-        using var file=new BinaryReader(new MemoryStream(Resources.Load<TextAsset>("Hound/hound").bytes));
-        if(new string(file.ReadChars(4))!="OPD1") throw new InvalidDataException("Hound/hound");
+        using var file=new BinaryReader(new MemoryStream(Resources.Load<TextAsset>("Sparrow/sparrow").bytes));
+        if(new string(file.ReadChars(4))!="OPD1") throw new InvalidDataException("Sparrow/sparrow");
         Vector3 V()=>new(file.ReadSingle(),file.ReadSingle(),file.ReadSingle());
         int count=file.ReadInt32();
         parent=new int[count];
@@ -50,28 +50,28 @@ internal sealed class HoundMesh
             }
             var index=new int[corners];
             for(int i=0;i<corners;i++) index[i]=file.ReadUInt16();
-            var mesh=new Mesh{name="Hound "+d,vertices=position,normals=normal,uv=uv,boneWeights=weight,bindposes=bind,triangles=index};
+            var mesh=new Mesh{name="Sparrow "+d,vertices=position,normals=normal,uv=uv,boneWeights=weight,bindposes=bind,triangles=index};
             mesh.RecalculateBounds();
             mesh.RecalculateTangents();
             mesh.UploadMeshData(true);
             detail[d]=mesh;
         }
-        skin=new Material(Resources.Load<Material>("Hound/Hound"));
-        skin.SetTexture("_BaseMap",Resources.Load<Texture2D>("Hound/hound_albedo"));
-        skin.SetTexture("_BumpMap",Resources.Load<Texture2D>("Hound/hound_normal"));
-        var mask=Resources.Load<Texture2D>("Hound/hound_mask");
+        skin=new Material(Resources.Load<Material>("Sparrow/Sparrow"));
+        skin.SetTexture("_BaseMap",Resources.Load<Texture2D>("Sparrow/sparrow_albedo"));
+        skin.SetTexture("_BumpMap",Resources.Load<Texture2D>("Sparrow/sparrow_normal"));
+        var mask=Resources.Load<Texture2D>("Sparrow/sparrow_mask");
         skin.SetTexture("_MetallicGlossMap",mask);
         skin.SetTexture("_OcclusionMap",mask);
-        skin.SetTexture("_EmissionMap",Resources.Load<Texture2D>("Hound/hound_glow"));
+        skin.SetTexture("_EmissionMap",Resources.Load<Texture2D>("Sparrow/sparrow_glow"));
     }
 }
 
-// One hellhound, posed every frame from the simulation's Walker: a rotary gallop with planted
+// One sparrow, posed every frame from the simulation's Walker: a rotary gallop with planted
 // paws, the crouch, leap and snap of an attack, a flinch and a tumble onto its side. All poses
 // are made in the side view of the body (degrees around x); turning adds a bend in the spine.
-// Each hound carries a small ember point light (no shadows); WatchView switches on only the
+// Each sparrow carries a small ember point light (no shadows); WatchView switches on only the
 // nearest few.
-internal sealed class Hound
+internal sealed class Sparrow
 {
     // Joints in the order of the file. A front leg has five joints, a hind leg four.
     const int Loin=0,Pelvis=1,Chest=2,Neck=3,Head=4,Jaw=5,Ear=6,Tail=8,Fore=11,Hind=21;
@@ -81,7 +81,7 @@ internal sealed class Hound
     static readonly float[] landing={.40f,.52f,.0f,.10f};
 
     internal NightWatch.Walker Owner {get;private set;}
-    readonly HoundMesh mesh;
+    readonly SparrowMesh mesh;
     readonly Transform root;
     readonly Transform[] bone;
     readonly SkinnedMeshRenderer[] level;
@@ -93,12 +93,12 @@ internal sealed class Hound
     readonly Vector2[] place;
     float size=1,turn,heading;
 
-    public Hound(Transform parent,int seed)
+    public Sparrow(Transform parent,int seed)
     {
         glowSeed=seed*.731f+1.37f;
-        mesh=HoundMesh.Get;
+        mesh=SparrowMesh.Get;
         int count=mesh.at.Length;
-        root=new GameObject("Hound").transform;
+        root=new GameObject("Sparrow").transform;
         root.SetParent(parent,false);
         bone=new Transform[count];
         angle=new float[count];
@@ -123,7 +123,7 @@ internal sealed class Hound
             body.rootBone=root;
             body.localBounds=new Bounds(new Vector3(0,.5f,0),new Vector3(2.2f,1.8f,2.4f));
         }
-        var lamp=new GameObject("Hound light");
+        var lamp=new GameObject("Sparrow light");
         lamp.transform.SetParent(root,false);
         lamp.transform.localPosition=new Vector3(0,.40f,.34f);
         glow=lamp.AddComponent<Light>();
@@ -210,14 +210,14 @@ internal sealed class Hound
         bool near=distance<13f;
         level[0].enabled=near;
         level[1].enabled=!near;
-        // The fire inside flickers like a coal and goes out with the hound.
+        // The fire inside flickers like a coal and goes out with the sparrow.
         float coal=Mathf.PerlinNoise(glowSeed,Time.time*5.5f);
         float fire=dead?1-.94f*Rise(e.fall,.1f,1.3f):1;
         skin.SetColor("_EmissionColor",Color.white*((1.7f+.9f*coal+.8f*bite)*fire));
         bool on=lit && !dead && distance<34f;
         if(glow.enabled!=on) glow.enabled=on;
         if(on)
-            // Kept low: hounds run side by side, and this light sits very close to the next one.
+            // Kept low: sparrows run side by side, and this light sits very close to the next one.
             glow.intensity=(.75f+.3f*coal)*(1f-.35f*Mathf.Clamp01(distance/34f));
     }
 
@@ -289,7 +289,7 @@ internal sealed class Hound
         float phase=Mathf.Repeat(t-landing[leg],1),ahead,up,tilt,toes;
         if(phase<Stand)
         {
-            // On the ground: straight back at the speed of the hound, heel lifting at the end.
+            // On the ground: straight back at the speed of the sparrow, heel lifting at the end.
             float s=phase/Stand;
             ahead=Reach*(1-2*s);
             up=0;

@@ -112,12 +112,12 @@ public partial class VillageWalk
         bool sent=false,shot=false,down=false,revived=false,advanced=false;
         bool returning=party.Local.slot==1,rejoined=!returning,kicked=false;
         bool interrupt=System.Array.IndexOf(args,"-oplooKickTest")>=0;
-        // Seat 7 leaves early to test departures. Everyone else stays for two hound rounds,
+        // Seat 7 leaves early to test departures. Everyone else stays for two sparrow rounds,
         // and seat 1 reconnects during the first of them.
-        bool roundTwo=false,houndReturn=!returning,partnerLeft=false;
-        int houndStage=0;
-        float houndStageAt=0,houndsDoneAt=0;
-        var hounds=new HoundAudit();
+        bool roundTwo=false,sparrowReturn=!returning,partnerLeft=false;
+        int sparrowStage=0;
+        float sparrowStageAt=0,sparrowsDoneAt=0;
+        var sparrows=new SparrowAudit();
         float duration=server?77:seat==7?22:75;
         while(party.playing && Time.realtimeSinceStartup-began<duration)
         {
@@ -131,12 +131,12 @@ public partial class VillageWalk
                 kicked=true;
                 party.InterruptTestConnection();
             }
-            bool midHounds=returning && rejoined && !houndReturn && watch.HoundRound && watch.State==NightWatch.Phase.Wave;
-            if(returning && !rejoined && elapsed>8 && expired || midHounds)
+            bool midSparrows=returning && rejoined && !sparrowReturn && watch.SparrowRound && watch.State==NightWatch.Phase.Wave;
+            if(returning && !rejoined && elapsed>8 && expired || midSparrows)
             {
                 string match=party.matchId;
                 int kills=watch.Cleared,points=watch.Points,shots=watch.Shots;
-                if(interrupt && !midHounds)
+                if(interrupt && !midSparrows)
                 {
                     float waitUntil=Time.realtimeSinceStartup+5;
                     while(party.live && Time.realtimeSinceStartup<waitUntil){party.Pump();yield return null;}
@@ -159,8 +159,8 @@ public partial class VillageWalk
                 }
                 bool restored=party.playing && party.Local?.slot==1 && party.matchId==match && framesReceived>0 &&
                     watch.Cleared==kills && watch.Points==points && watch.Shots==shots;
-                if(midHounds) houndReturn=restored;else rejoined=restored;
-                Debug.Log($"Rejoined seat={seat} hounds={midHounds} restored={restored} status={party.status}");
+                if(midSparrows) sparrowReturn=restored;else rejoined=restored;
+                Debug.Log($"Rejoined seat={seat} sparrows={midSparrows} restored={restored} status={party.status}");
                 if(!restored) break;
             }
             if(!party.playing) break;
@@ -181,27 +181,27 @@ public partial class VillageWalk
             {
                 watch.TestGuard();
                 var partner=party.people.Find(m=>m.slot==1);
-                if(houndStage==0 && elapsed>22.5f)
+                if(sparrowStage==0 && elapsed>22.5f)
                 {
-                    watch.TestHoundBreak();
-                    houndStage=1;
+                    watch.TestSparrowBreak();
+                    sparrowStage=1;
                 }
-                else if(houndStage==1 && watch.HoundRound)
+                else if(sparrowStage==1 && watch.SparrowRound)
                 {
                     // Hold the pack until seat 1 has left, returned and had time to see it.
                     partnerLeft|=partner==null;
-                    if(!partnerLeft || partner==null || watch.Enemies.Count==0) houndStageAt=elapsed;
-                    else if(elapsed-houndStageAt>1.5f)
+                    if(!partnerLeft || partner==null || watch.Enemies.Count==0) sparrowStageAt=elapsed;
+                    else if(elapsed-sparrowStageAt>1.5f)
                     {
-                        // A normal clear, so the host rolls the next hound round itself.
+                        // A normal clear, so the host rolls the next sparrow round itself.
                         watch.TestRoundClear();
-                        houndStage=2;houndStageAt=elapsed;
+                        sparrowStage=2;sparrowStageAt=elapsed;
                     }
                 }
-                else if(houndStage==2 && watch.State==NightWatch.Phase.Break && elapsed-houndStageAt>2)
+                else if(sparrowStage==2 && watch.State==NightWatch.Phase.Break && elapsed-sparrowStageAt>2)
                 {
-                    watch.TestHoundBreak();
-                    houndStage=3;
+                    watch.TestSparrowBreak();
+                    sparrowStage=3;
                 }
             }
             bool toss=party.Local.slot==1 && !tossed && elapsed>1.5f;
@@ -257,12 +257,12 @@ public partial class VillageWalk
             }
             seen=Mathf.Max(seen,watch.Enemies.Count);
             shot|=watch.Shots>0;
-            hounds.Observe(watch);
-            if(hounds.Passed)
+            sparrows.Observe(watch);
+            if(sparrows.Passed)
             {
                 // The host lingers so every guest receives the second pack.
-                if(houndsDoneAt==0) houndsDoneAt=elapsed;
-                if(elapsed-houndsDoneAt>(server?4:1)) break;
+                if(sparrowsDoneAt==0) sparrowsDoneAt=elapsed;
+                if(elapsed-sparrowsDoneAt>(server?4:1)) break;
             }
             yield return null;
         }
@@ -275,9 +275,9 @@ public partial class VillageWalk
             left&=chatOk && dropOk;
         }
         Debug.Log($"Extended exit={exitDamaged} grenade={grenade} equipment={kit} pistol={sidearm} spectator={expired} respawn={returned}");
-        bool houndsOk=seat==7 || hounds.Passed && houndReturn;
-        Debug.Log($"Hound sync seat={seat} passed={houndsOk} skipped={seat==7} rejoined={houndReturn} {hounds}");
-        bool ok=houndsOk && rejoined && exitDamaged && grenade && kit && sidearm && returned && left && roundTwo && seen>0 && shot && revived && (server || framesReceived>2);
+        bool sparrowsOk=seat==7 || sparrows.Passed && sparrowReturn;
+        Debug.Log($"Sparrow sync seat={seat} passed={sparrowsOk} skipped={seat==7} rejoined={sparrowReturn} {sparrows}");
+        bool ok=sparrowsOk && rejoined && exitDamaged && grenade && kit && sidearm && returned && left && roundTwo && seen>0 && shot && revived && (server || framesReceived>2);
         Debug.Log($"Squad test seat={seat} passed={ok} zombies={seen} shot={shot} revived={revived} wave={watch.Round} snapshots={framesReceived} remaining={party.people.Count}");
         if(party.live) party.Leave();
         while(party.busy) yield return null;
@@ -285,9 +285,9 @@ public partial class VillageWalk
         Application.Quit(ok?0:1);
     }
 
-    // What one seat saw of two hound rounds. The opening hound round comes from a fixed
+    // What one seat saw of two sparrow rounds. The opening sparrow round comes from a fixed
     // seed on every machine, so only the second warning proves that the schedule is shared.
-    sealed class HoundAudit
+    sealed class SparrowAudit
     {
         int firstWarning,firstPack,secondWarning,secondPack;
         bool rescheduled;
@@ -296,16 +296,16 @@ public partial class VillageWalk
         internal void Observe(NightWatch watch)
         {
             int next=watch.Round+1;
-            if(watch.IncomingHound)
+            if(watch.IncomingSparrow)
             {
                 if(firstPack==0) firstWarning=next;
                 else if(next>firstPack) secondWarning=next;
             }
             if(watch.State==NightWatch.Phase.Break && watch.Round==firstPack)
-                rescheduled|=watch.NextHoundRound>next && !watch.IncomingHound;
-            if(watch.State!=NightWatch.Phase.Wave || !watch.HoundRound) return;
+                rescheduled|=watch.NextSparrowRound>next && !watch.IncomingSparrow;
+            if(watch.State!=NightWatch.Phase.Wave || !watch.SparrowRound) return;
             bool pack=false;
-            foreach(var e in watch.Enemies) pack|=e.hound;
+            foreach(var e in watch.Enemies) pack|=e.sparrow;
             if(!pack) return;
             if(firstPack==0) firstPack=watch.Round;
             else if(watch.Round>firstPack) secondPack=watch.Round;
@@ -318,12 +318,12 @@ public partial class VillageWalk
 public sealed partial class NightWatch
 {
     internal void TestRoundClear(){active.Clear();pending=0;}
-    // Jump to the end of the break before the scheduled hound round.
-    internal void TestHoundBreak()
+    // Jump to the end of the break before the scheduled sparrow round.
+    internal void TestSparrowBreak()
     {
         TestRoundClear();
-        HoundRound=false;
-        Round=NextHoundRound-1;
+        SparrowRound=false;
+        Round=NextSparrowRound-1;
         State=Phase.Break;
         Timer=4;
     }

@@ -5,7 +5,7 @@ using UnityEngine;
 // goes away once you have done it, and is never shown twice.
 internal sealed class Guide
 {
-    internal enum Tip { Hounds, Shoot, Repair, WallGun, Street, Grenade, Map, Power, Juggernog, Pack, Box }
+    internal enum Tip { Sparrows, Shoot, Repair, WallGun, Street, Grenade, Map, Power, Juggernog, Pack, Box }
     internal const int Count=(int)Tip.Box+1;
     // Seconds a tip stays at least and at most, and the quiet time after it.
     internal const float Least=4,Most=14,Rest=5,FadeIn=.25f,FadeOut=.4f;
@@ -76,7 +76,7 @@ internal sealed class Guide
         if(w.Versus) return false;
         switch(tip)
         {
-            case Tip.Hounds: return w.HoundRound && w.State==NightWatch.Phase.Wave;
+            case Tip.Sparrows: return w.SparrowRound && w.State==NightWatch.Phase.Wave;
             case Tip.Shoot: return w.Round==1 && w.Cleared==0;
             case Tip.Repair:
                 for(int i=0;i<NightWatch.Windows.Length;i++)
@@ -100,7 +100,7 @@ internal sealed class Guide
         }
     }
     bool Done(NightWatch w)=>Now switch {
-        Tip.Hounds=>!w.HoundRound || w.State!=NightWatch.Phase.Wave,
+        Tip.Sparrows=>!w.SparrowRound || w.State!=NightWatch.Phase.Wave,
         Tip.Shoot=>w.Cleared>0,
         Tip.Repair=>Boards(w)>boards,
         Tip.WallGun=>w.Spare!=null,
@@ -154,7 +154,7 @@ public partial class VillageWalk
     {
         switch(tip)
         {
-            case Guide.Tip.Hounds: return (null,"Hounds","They run straight at you. Keep your back to a wall. The last one leaves a Max Ammo.");
+            case Guide.Tip.Sparrows: return (null,"Sparrows","They run straight at you. Keep your back to a wall. The last one leaves a Max Ammo.");
             case Guide.Tip.Shoot: return (KeyName(Bind.Fire),"Shoot to earn points","Every hit pays, and headshots pay more. Points buy guns, drinks and new areas.");
             case Guide.Tip.Repair: return (KeyName(Bind.Repair),"Repair the window","Stand at the window and hold the key. Boards slow zombies down and earn you points.");
             case Guide.Tip.WallGun: return (KeyName(Bind.Interact),"Buy a better gun",$"The {Guide.Wall.Name.Split(' ')[0]} hangs on the wall beside the kitchen for {Guide.Wall.Price:N0} points.");

@@ -1,8 +1,8 @@
-"""Builds the hellhound: one skinned body, two levels of detail and its textures, into Resources/Hound.
+"""Builds the sparrow: one skinned body, two levels of detail and its textures, into Resources/Sparrow.
 
-    python tools/characters/build_hound.py      (needs bpy, numpy, pillow, scikit-image)
+    python tools/characters/build_sparrow.py      (needs bpy, numpy, pillow, scikit-image)
 
-The animal is sculpted from soft-joined shapes in metres: nose towards +z, y up, standing at rest. Presentation/Hound.cs reads it.
+The animal is sculpted from soft-joined shapes in metres: nose towards +z, y up, standing at rest. Presentation/Sparrow.cs reads it.
 """
 import math
 import os
@@ -20,7 +20,7 @@ import geometry  # noqa: E402
 from unity_meta import write_meta  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(HERE))
-OUT = os.path.join(ROOT, "Game/Assets/Oploo/Resources/Hound")
+OUT = os.path.join(ROOT, "Game/Assets/Oploo/Resources/Sparrow")
 SIZE = 2048
 
 HEAD_AT, HEAD_SIZE = np.array([0, .655, .425]), 1.13
@@ -31,7 +31,7 @@ def on_head(q):
     return tuple(HEAD_AT + (np.asarray(q, float) - HEAD_AT) * HEAD_SIZE)
 
 
-# name, parent, joint. The order matches the constants in Hound.cs. Limbs first on the left (-x), then on the right.
+# name, parent, joint. The order matches the constants in Sparrow.cs. Limbs first on the left (-x), then on the right.
 SPINE = [("Loin", -1, (0, .57, -.06)), ("Pelvis", 0, (0, .575, -.17)), ("Chest", 0, (0, .575, .04)), ("Neck", 2, (0, .605, .27)),
          ("Head", 3, (0, .655, .425)), ("Jaw", 4, on_head((0, .632, .487))), ("Ear L", 4, on_head((-.042, .70, .455))), ("Ear R", 4, on_head((.042, .70, .455))),
          ("Tail 1", 1, (0, .59, -.40)), ("Tail 2", 8, (0, .545, -.52)), ("Tail 3", 9, (0, .47, -.62))]
@@ -647,8 +647,8 @@ def island(uv, loops, mesh):
 
 
 def write(levels):
-    """Little endian: see Presentation/Hound.cs for the reader."""
-    path = os.path.join(OUT, "hound.bytes")
+    """Little endian: see Presentation/Sparrow.cs for the reader."""
+    path = os.path.join(OUT, "sparrow.bytes")
     with open(path, "wb") as f:
         f.write(b"OPD1" + struct.pack("<i", len(BONES)))
         for _, parent, at in BONES:
@@ -679,7 +679,7 @@ def main():
     print("sculpted", len(tris), v.min(0).round(3), v.max(0).round(3), flush=True)
     dense = v, gradient(v.astype(np.float32)), settle(weights(v), tris, 24)
     near = Part()
-    near.name = "hound"
+    near.name = "sparrow"
     near.v, near.uv, near.tris = unwrap(lower(v, tris, 9000))
     from scipy.spatial import cKDTree
     tree = cKDTree(v)
@@ -704,11 +704,11 @@ def main():
         print("level", k, "corners", len(levels[-1][0]), "triangles", len(levels[-1][4]), flush=True)
     shade = geometry.occlusion(near.v, near.tris, near.n, 48, .22)
     C, N, M, G = paint(near.uv, near.tris, near.v, near.n, shade)
-    save(C ** (1 / 2.2), "hound_albedo.jpg", False)
-    save(N * .5 + .5, "hound_normal.jpg", True)
-    save(np.clip(G, 0, 1) ** (1 / 2.2), "hound_glow.jpg", False)
+    save(C ** (1 / 2.2), "sparrow_albedo.jpg", False)
+    save(N * .5 + .5, "sparrow_normal.jpg", True)
+    save(np.clip(G, 0, 1) ** (1 / 2.2), "sparrow_glow.jpg", False)
     zero = np.zeros((SIZE, SIZE), np.float32)
-    save(np.dstack([zero, M[..., 0], zero, M[..., 1]])[::2, ::2], "hound_mask.png", True)
+    save(np.dstack([zero, M[..., 0], zero, M[..., 1]])[::2, ::2], "sparrow_mask.png", True)
     write(levels)
 
 

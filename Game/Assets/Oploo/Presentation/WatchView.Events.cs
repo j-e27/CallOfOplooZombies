@@ -112,9 +112,9 @@ public sealed partial class WatchView
 
         if(now.phase==NightWatch.Phase.Wave && (first || now.round!=was.round || was.phase!=NightWatch.Phase.Wave))
         {
-            Music?.Sting(bank.Pick(state.HoundRound?"mus_hound_start":"mus_round_start"));
+            Music?.Sting(bank.Pick(state.SparrowRound?"mus_sparrow_start":"mus_round_start"));
             // The pack howls from somewhere out in the dark before it arrives.
-            if(state.HoundRound) sound.PlayOneShot(bank.Pick("hound_howl"),inside?.3f:.44f);
+            if(state.SparrowRound) sound.PlayOneShot(bank.Pick("sparrow_call"),inside?.3f:.44f);
         }
         if(first) return;
         if(now.phase==NightWatch.Phase.Break && was.phase==NightWatch.Phase.Wave) Music?.Sting(bank.Pick("mus_round_end"));
@@ -198,8 +198,8 @@ public sealed partial class WatchView
                 deadFall[at]=0;
                 // A shattered skull has nothing left to groan with.
                 if(e.fall<.3f && distance<16 && voices-->0 && !e.LastHitHead)
-                    Near(e.hound?"hound_yelp":"zombie_death",e.position+Vector3.up*.9f,.62f*VoiceGain(distance),
-                        e.hound?Random.Range(.7f,.8f):PitchForSlot(e.slot,false)+.14f);
+                    Near(e.sparrow?"sparrow_hurt":"zombie_death",e.position+Vector3.up*.9f,.62f*VoiceGain(distance),
+                        e.sparrow?Random.Range(.7f,.8f):PitchForSlot(e.slot,false)+.14f);
             }
             const float Landing=.68f;
             if(deadFall[at]<Landing && e.fall>=Landing && distance<11)

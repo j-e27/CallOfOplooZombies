@@ -327,7 +327,7 @@ public partial class VillageWalk
         Debug.Log($"Movement jump={jumpPeak-floor} dive={diveDistance} passed={movement}");
         gunChecks &= movement;
         bool payouts=supply.VerifyBodyBlock() && gunChecks && supply.VerifyBonuses(start) && new NightWatch(new HousePaths()).VerifyTally(start)
-            && new NightWatch(new HousePaths()).VerifyFeed(start) && NightWatch.VerifyHounds() && NightWatch.VerifySquadTiming() && NightWatch.VerifyVersus();
+            && new NightWatch(new HousePaths()).VerifyFeed(start) && NightWatch.VerifySparrows() && NightWatch.VerifySquadTiming() && NightWatch.VerifyVersus();
         for(int i=0;i<5;i++) supply.Tick(TickTime,start,Vector3.up,false);
         supply.Tick(TickTime,start,Vector3.up,true);
         for(int i=0;i<90;i++) supply.Tick(TickTime,start,Vector3.up,false,i==0);
@@ -376,7 +376,7 @@ public partial class VillageWalk
         {
             // The HUD with every endless option on, and with one supply of ammo left to count.
             startingRound=1;
-            rules=new NightWatch.MatchRules{Money=true,Health=true,Ammo=true,Hounds=NightWatch.HoundRule.Every};
+            rules=new NightWatch.MatchRules{Money=true,Health=true,Ammo=true,Sparrows=NightWatch.SparrowRule.Every};
             for(int i=0;i<3;i++)
             {
                 if(i>0) rules.NoReloads=true;
@@ -763,7 +763,7 @@ public partial class VillageWalk
             LateUpdate();
             ok &= Capture("Kills.png",1600,900);
             SetPaused(false);
-            // Hound round look: a pack in the open at night with the ember atmosphere and
+            // Sparrow round look: a pack in the open at night with the ember atmosphere and
             // grade running, captured after a short settle so coat and air embers show.
             Vector3 origin=transform.position,clear=Vector3.zero;
             for(int a=0;a<12;a++)
@@ -789,22 +789,22 @@ public partial class VillageWalk
                 SetLight(true);
                 nightProgress=1;
                 ApplyLight(1);
-                watch.PreviewHounds(origin,clear);
-                for(int f=0;f<18;f++) watch.PreviewHoundsTick(transform.position,TickTime);
-                houndBlend=1f;
-                ApplyHoundAtmosphere();
+                watch.PreviewSparrows(origin,clear);
+                for(int f=0;f<18;f++) watch.PreviewSparrowsTick(transform.position,TickTime);
+                sparrowBlend=1f;
+                ApplySparrowAtmosphere();
                 for(int f=0;f<45;f++)
                 {
                     watchView.Draw(watch);
                     LateUpdate();
                     yield return null;
                 }
-                ok &= Capture("Hounds.png",1600,900);
+                ok &= Capture("Sparrows.png",1600,900);
                 watch.Reset();
-                houndBlend=0f;
-                ApplyHoundAtmosphere();
+                sparrowBlend=0f;
+                ApplySparrowAtmosphere();
             }
-            else Debug.Log("Hound capture skipped: no clear lane");
+            else Debug.Log("Sparrow capture skipped: no clear lane");
         }
         ok &= VerifySupplies() & VerifyBus() & VerifyGiant();
         Switch(Mode.Walk);
