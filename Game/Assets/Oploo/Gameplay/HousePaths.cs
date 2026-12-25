@@ -1,7 +1,7 @@
 using UnityEngine;
 
 // A breadth-first field shared by every walker. Only rebuild when the target changes cells.
-public sealed class HousePaths
+public sealed partial class HousePaths
 {
     const int Width=370, Height=566, Count=Width*Height;
     const float Step=.4f;
@@ -163,6 +163,7 @@ public sealed class HousePaths
             region[i]=(byte)(South(p)?4:Beyond(p)?1:p.z< -12.6f?0:Mathf.Abs(p.x-54)<.46f && Mathf.Abs(p.z-48.5f)<1.65f?3:2);
             open[i]=!Physics.CheckCapsule(p+Vector3.up*.39f,p+Vector3.up*1.39f,.31f,1);
         }
+        RefreshUpstairs();
         if(bus) Vehicle.SetActive(true);
     }
 
@@ -192,7 +193,7 @@ public sealed class HousePaths
     static readonly Vector3 Landing=NightWatch.MillPoint(-4.15f,5.91f,0);
     public void Track(Vector3 p)
     {
-        if(p.y>.3f) p=p.z>15?ChurchFoot:Foot;
+        if(p.y>.3f) p=FootOf(PlaceOf(p));
         int goal=Closest(p);
         if(goal<0 || target>=0 && goal==asked) return;
         asked=goal;
@@ -248,9 +249,9 @@ public sealed class HousePaths
     internal static bool StepOff(Vector3 from,Vector3 player)
     {
         if(from.y<=.09f || from.y>.26f) return false;
-        bool church=from.z>15;
-        if(player.y>.3f && church==(player.z>15)) return false;
-        var foot=church?ChurchFoot:Foot;
+        var place=PlaceOf(from);
+        if(player.y>.3f && place==PlaceOf(player)) return false;
+        var foot=FootOf(place);
         float dx=from.x-foot.x,dz=from.z-foot.z;
         return dx*dx+dz*dz<.36f && (from.y<=.14f || WalkerClear(new Vector3(from.x,.08f,from.z)));
     }
@@ -319,6 +320,7 @@ public sealed class HousePaths
     }
     public bool Connected(Vector3 p)
     {
+        if(Upstairs.On(p)) return target>=0 && Left(Upstairs.Foot)<int.MaxValue && Upstairs.Stands(p);
         int k=Closest(p);
         return target>=0 && k>=0 && next[k]>=0 && (Centre(k)-p).sqrMagnitude<.24f;
     }
@@ -336,14 +338,17 @@ public sealed class HousePaths
     }
     public Vector3 Aim(Vector3 from,Vector3 player,bool perched=false)
     {
-        bool church=from.y>.09f?from.z>15:player.z>15;
-        var foot=church?ChurchFoot:Foot;
+        Rank=-1;
+        var place=PlaceOf(from.y>.09f?from:player);
+        bool church=place==Place.Church;
+        var foot=FootOf(place);
         var top=church?ChurchTop:Top;
         var landing=church?ChurchLanding:Landing;
         float high=top.y-.06f;
-        if(from.y>.09f || (player.y>.3f && (from-foot).sqrMagnitude<.045f))
+        if(from.y>.09f || (player.y>.3f && (place==Place.House?Upstairs.AtFoot(from):(from-foot).sqrMagnitude<.045f)))
         {
-            if(player.y<=.3f || church!=(player.z>15))
+            if(place==Place.House) return AimUpstairs(from,player);
+            if(player.y<=.3f || place!=PlaceOf(player))
             {
                 if(from.y>high && (from-top).sqrMagnitude>.02f) return top;
                 return foot;
@@ -403,9 +408,12 @@ public sealed class HousePaths
         // (y > .09, outside the path grid) keep the plain sweep because a capsule
         // resting on a tread legitimately overlaps the next step.
         if(a.y<=.09f && b.y<=.09f && Mathf.Abs(d.y)<.005f && !WalkerClear(b)) return false;
+        if(Upstairs.On(a) && Mathf.Abs(d.y)<1e-4f && !(Upstairs.Stands(b) && WalkerClear(b))) return false;
+        // The stair of the house lies against a wall, and a body that already touches one would pass through it.
+        if(Upstairs.OffStair(a,b)) return false;
         if(d.sqrMagnitude<.001f) return true;
         // Just under the size a walker may stand with: a cast that starts against a wall overlooks that wall.
-        if(Physics.CapsuleCast(a+Vector3.up*.39f,a+Vector3.up*1.39f,a.y<=.09f?.289f:.3f,d.normalized,d.magnitude,1)) return false;
+        if(Physics.CapsuleCast(a+Vector3.up*.39f,a+Vector3.up*1.39f,a.y<=.09f?.289f:Upstairs.OnStair(a) || Upstairs.OnStair(b)?.25f:.3f,d.normalized,d.magnitude,1)) return false;
         // A straight line can also leave the village and come back into it.
         for(float t=.5f;t<d.magnitude;t+=.5f) if(!InBounds(a+d.normalized*t)) return false;
         return true;

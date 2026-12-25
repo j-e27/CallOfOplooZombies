@@ -82,6 +82,7 @@ public sealed partial class WatchView
         BuildWindows(detail.transform,village);
         BuildEntrance(detail.transform);
         BuildFacade(detail.transform);
+        BuildUpstairs(detail.transform);
         BuildInterior(detail.transform);
         HouseVerge.Build(lookRoot,detail.transform,northWindows);
         BuildChurchyard(detail.transform,northWindows);
