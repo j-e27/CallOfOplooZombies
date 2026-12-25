@@ -47,9 +47,11 @@ public partial class VillageWalk
         if(watch.Waiting)
         {
             // The daylight sky behind these lines is nearly white.
-            overlay.Round(cx-300,h*.17f-12,600,206,14,Theme.Panel);
+            string note=NightWatch.ContestNotes[(int)watch.Mode];
+            float wide=Mathf.Max(600,overlay.Measure(note,20)+64);
+            overlay.Round(cx-wide*.5f,h*.17f-12,wide,206,14,Theme.Panel);
             Caption(cx-400,h*.17f,800,58,NightWatch.ContestNames[(int)watch.Mode],48,Theme.Chalk,true);
-            Caption(cx-400,h*.17f+58,800,32,NightWatch.ContestNotes[(int)watch.Mode],20,Theme.Haze,true);
+            Caption(cx-wide*.5f,h*.17f+58,wide,32,note,20,Theme.Haze,true);
             if(watch.Mode==NightWatch.Contest.Teams)
                 Caption(cx-400,h*.17f+92,800,32,"You are in "+NightWatch.TeamNames[party.Local.team],21,Tint(party.Local),true);
             Caption(cx-400,h*.17f+128,800,60,Mathf.CeilToInt(watch.Timer).ToString(),54,Gold,true);
@@ -132,7 +134,10 @@ public partial class VillageWalk
         const float Cell=172,Gap=10;
         var kits=NightWatch.Kits;
         float x=cx-(kits.Length*(Cell+Gap)-Gap)*.5f,y=h*.62f;
-        Caption(cx-300,y-36,600,30,"Choose your weapons",18,Theme.Haze,true);
+        const string Prompt="Choose your weapons";
+        float wide=overlay.Measure(Prompt,18)+36;
+        overlay.Round(cx-wide*.5f,y-40,wide,32,8,Theme.Panel);
+        Caption(cx-300,y-40,600,32,Prompt,18,Theme.Chalk,true);
         for(int i=0;i<kits.Length;i++,x+=Cell+Gap)
         {
             bool on=i==kit;

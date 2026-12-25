@@ -37,7 +37,7 @@ public sealed partial class NightWatch
             Vector3 direction=step/length,normal=Vector3.zero;
             foreach(var walker in active)
             {
-                if(walker.breaching || Mathf.Abs(walker.position.y-origin.y)>CrowdFloor) continue;
+                if(walker.breaching || walker.sparrow || Mathf.Abs(walker.position.y-origin.y)>CrowdFloor) continue;
                 var r=position-walker.position;
                 r.y=0;
                 float along=-Vector3.Dot(r,direction);
@@ -175,14 +175,14 @@ public sealed partial class NightWatch
         return paths.CanPass(pos,lane)?lane:goal;
     }
 
-    internal enum Attack { Board, Left, Right, Lunge, Grab }
+    internal enum Attack { Board, Left, Right, Lunge, Grab, Eat }
     bool BeginAttack(Walker w,Vector3 player,float range,float perch)
     {
-        // Hounds leap from further out: T6 dogs close a gap before the bite lands.
+        // A low bird darts in from further out than a walker can reach.
         if(perch>0) range-=PerchReach;
-        if(range>(w.hound?2.5f:1.68f)) return false;
+        if(range>(w.sparrow?2.5f:1.68f)) return false;
         int choice=(w.slot+w.strikes)%4;
-        bool lunge=w.hound || (!w.crawler && w.runner && perch<=0 && range>1.1f && w.position.y<=.09f && player.y<=.09f);
+        bool lunge=w.sparrow || (!w.crawler && w.runner && perch<=0 && range>1.1f && w.position.y<=.09f && player.y<=.09f);
         if((!lunge && range>=1.17f) || !CrowdRoom(w)) return false;
         var toward=player-w.position;
         toward.y=0;
@@ -206,7 +206,7 @@ public sealed partial class NightWatch
             float advance=Mathf.Min(before,.64f)-Mathf.Max(w.swing,.45f);
             if(advance>0)
             {
-                var dest=w.position+w.commit*(advance*(w.hound?5.2f:2.85f));
+                var dest=w.position+w.commit*(advance*(w.sparrow?5.2f:2.85f));
                 if(!CrowdTouchPlayer(dest,player) && !CrowdStepBlocked(w,dest) && paths.CanPass(w.position,dest))
                 {
                     w.travel+=Vector3.Distance(w.position,dest);
@@ -217,14 +217,14 @@ public sealed partial class NightWatch
         }
         if(before<=.45f || w.swing>.45f || victim.Hurt>0 || victim.Down || victim.Rules.Health) return;
         var delta=player-w.position;
-        float reach=w.attack==Attack.Grab?1.22f:w.hound?1.85f:1.32f;
+        float reach=w.attack==Attack.Grab?1.22f:w.sparrow?1.85f:1.32f;
         if(victim.Perch>0) reach+=PerchReach;
         if(delta.sqrMagnitude>reach*reach) return;
         delta.y=0;
         if(Vector3.Dot(delta.normalized,w.commit)<(w.attack==Attack.Lunge?.76f:.38f)) return;
-        float arm=(w.hound?.55f:w.crawler?.45f:1)+(victim.Perch>0?PerchLean:0);
+        float arm=(w.sparrow?SparrowHover:w.crawler?.45f:1)+(victim.Perch>0?PerchLean:0);
         if(Physics.Linecast(w.position+Vector3.up*arm,player+Vector3.up*(victim.EyeHeight*.65f+victim.Perch),1,QueryTriggerInteraction.Ignore)) return;
-        victim.StrikePlayer(Strength(w.hound?HoundSwipe:w.weakArm?35:ZombieSwipe));
+        victim.StrikePlayer(Strength(w.sparrow?SparrowSwipe:w.weakArm?35:ZombieSwipe));
         if(w.attack==Attack.Grab && !victim.Finished && !victim.RespawnPending && victim.Hurt<2)
         {
             victim.GrabTime=.48f;

@@ -70,7 +70,7 @@ public partial class VillageWalk
     }
 
     enum Item { None, Primary, Secondary, Custom, Settings, Stats, Fullscreen, Quit, Back, Previous, Next, Start,
-        Slider, Reset, Tab0, Tab1, Tab2, Tab3, Tab4, Binding, ResetRecords, ShowFps, Party, HostRoom, JoinRoom, Nick, Invite, Ready, CopyCode, Rejoin, UpdateGame, Confirm, Cancel, Option, Solo, NetworkLan, NetworkOnline, RefreshRooms, Room, Rule, Hounds, Level, RoundTrack, Chat, Contest, Team }
+        Slider, Reset, Tab0, Tab1, Tab2, Tab3, Tab4, Binding, ResetRecords, ShowFps, Party, HostRoom, JoinRoom, Nick, Invite, Ready, CopyCode, Rejoin, UpdateGame, Confirm, Cancel, Option, Solo, NetworkLan, NetworkOnline, RefreshRooms, Room, Rule, Sparrows, Level, RoundTrack, Chat, Contest, Team }
     readonly List<(Rect bounds,Item item,int index)> targets=new();
     Vector2 pointer;
     (Item item,int index) heardTarget;
@@ -192,7 +192,7 @@ public partial class VillageWalk
             case Item.Previous: StepRound(-1);break;
             case Item.Next: StepRound(1);break;
             case Item.Start: startingRound=customRound;rules=custom;rules.Level=difficulty;preRound=startingRound>1;Switch(Mode.Survive);break;
-            case Item.Hounds: custom.Hounds=(NightWatch.HoundRule)index;break;
+            case Item.Sparrows: custom.Sparrows=(NightWatch.SparrowRule)index;break;
             case Item.Level: SetDifficulty(index);break;
             case Item.Rule:
                 if(index==0) custom.Money=!custom.Money;
@@ -232,7 +232,7 @@ public partial class VillageWalk
         // Arrow keys move the text cursor while you type, and the menu focus otherwise.
         if(EditKeys(key)) return;
         // Holding an arrow key runs through the rounds. Navigate handles the rows of choices.
-        if(page==Page.Custom && !(focus>=0 && focus<targets.Count && targets[focus].item is Item.Hounds or Item.Level))
+        if(page==Page.Custom && !(focus>=0 && focus<targets.Count && targets[focus].item is Item.Sparrows or Item.Level))
         {
             int way=(Tap(key.rightArrowKey)?1:0)-(Tap(key.leftArrowKey)?1:0);
             if(way!=0){StepRound(way);return;}
@@ -393,8 +393,8 @@ public partial class VillageWalk
             $"You get {NightWatch.StartingPoints(customRound):N0} points and {shopping} to spend them.",17,Theme.Haze);
         Fill(x+24,y+142,left-48,1,Theme.Line);
 
-        Caption(x+24,y+150,left-48,32,"Hounds",21,Theme.Chalk);
-        Options(Item.Hounds,x+24,y+186,left-48,Packs,(int)custom.Hounds);
+        Caption(x+24,y+150,left-48,32,"Hell mussen",21,Theme.Chalk);
+        Options(Item.Sparrows,x+24,y+186,left-48,Packs,(int)custom.Sparrows);
         Fill(x+24,y+250,left-48,1,Theme.Line);
 
         float row=y+256;

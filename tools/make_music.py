@@ -368,8 +368,8 @@ def frenzy():
     return s.render(-21, 2.4, 5000)
 
 
-def hounds():
-    """Hound round: fast toms, tritone organ stabs and a tolling bell."""
+def sparrows():
+    """Sparrow round: fast toms, tritone organ stabs and a tolling bell."""
     s = Track(132, 128, 666)
     s.dry += drone(s.rng, s.n, hz("D2")) * .8
     for bar in range(32):
@@ -443,7 +443,7 @@ def round_end():
     return s.render(-19, 3.4)
 
 
-def hound_start():
+def sparrow_start():
     s = sting(100, 13, 13)
     s.add(0, rise(s.rng, 2.1, 120, 4200), .8, 0, .5)
     for note in ("D2", "Ab2", "D3", "F3", "B3"):
@@ -515,9 +515,9 @@ def power_up(notes, chord, seed, low="D2"):
     return s.render(-18, 1.8, 5000)
 
 
-LOOPS = {"mus_menu": menu, "mus_night": night, "mus_battle": battle, "mus_frenzy": frenzy, "mus_hounds": hounds}
+LOOPS = {"mus_menu": menu, "mus_night": night, "mus_battle": battle, "mus_frenzy": frenzy, "mus_sparrows": sparrows}
 SHOTS = {
-    "mus_over": over, "mus_round_start": round_start, "mus_round_end": round_end, "mus_hound_start": hound_start,
+    "mus_over": over, "mus_round_start": round_start, "mus_round_end": round_end, "mus_sparrow_start": sparrow_start,
     "mus_perk": perk, "mus_box_roll": box_roll, "mus_box_move": box_move,
     # In NightWatch.Prize order: insta-kill, double points, nuke, max ammo, carpenter.
     "mus_prize_1": lambda: power_up(("D5", "Ab5", "D6"), ("D3", "F3", "Ab3"), 51),

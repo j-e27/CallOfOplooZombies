@@ -8,8 +8,9 @@ public sealed partial class WatchView
     {
         const int Side=HollowMesh.Side;
         readonly WatchView v;
-        readonly Transform root,body,weapon,frag,lure;
+        readonly Transform root,body,weapon,frag;
         Vector3 fragAt;
+        readonly FeedPile feed;
         readonly Transform[] j=new Transform[HollowMesh.Count];
         readonly HollowMesh look;
         readonly HollowAnim anim;
@@ -55,7 +56,7 @@ public sealed partial class WatchView
             weapon=Group(root,"Weapon",Vector3.zero);
             weapon.localScale=Vector3.one/GunScale;
             frag=Object.Instantiate(v.grenade,root,false);
-            lure=Object.Instantiate(v.beacon,root,false);
+            feed=new FeedPile(root,(tint,surface)=>Finish(tint,surface));
         }
         void Equip(OplooParty.Member p)
         {
@@ -86,7 +87,7 @@ public sealed partial class WatchView
         internal void Draw(OplooParty.Member p,float speed)
         {
             Tumble(frag,p.thrown,p.fragPos,ref fragAt);
-            lure.gameObject.SetActive(p.decoy);lure.position=p.lurePos;
+            feed.Draw(p.decoy,p.lurePos,p.food);
             // A player shot by another lies there until they are back in the match.
             bool lies=v.Contest && p.outOfPlay;
             if(corpse && !lies){crawl=crouch=0;last=root.position;velocity=Vector3.zero;}
