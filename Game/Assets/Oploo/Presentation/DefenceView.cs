@@ -83,12 +83,13 @@ public sealed partial class WatchView
                 Shape(frame,"Brace",new(.74f*side,1.32f,.4f),new(.088f,1.7f,.44f),oak);
         }
         // Sealed side lanes alternate along the northern road.
-        foreach(var p in new[]{new Vector3(-1.64f,.65f,10),new Vector3(8.35f,.65f,17)})
+        for(int i=0;i<2;i++)
         {
-            Solid("Side street closure",p,new(2.84f,1.3f,.46f),steel);
-            for(int j=-3;j<=3;j++)
-                Shape(district,"Reflector",p+new Vector3(.35f*j,.22f,0),new(.115f,.52f,.47f),lamp)
-                    .localRotation=Quaternion.Euler(0,0,-28);
+            var closure=Group(district,"Side street closure",i==0?new(-1.64f,0,10):new(8.35f,0,17));
+            var stop=closure.gameObject.AddComponent<BoxCollider>();
+            stop.center=Vector3.up*.65f;
+            stop.size=new(2.84f,1.3f,.46f);
+            BuildClosure(closure,i);
         }
         var red=Finish(new Color(.82f,.022f,.027f),"Graphite",.26f);
         var gold=Finish(new Color(1,.51f,.024f),"Timber",.38f);

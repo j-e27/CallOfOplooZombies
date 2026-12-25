@@ -289,12 +289,12 @@ public sealed partial class WatchView
             node.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;
             node.gameObject.AddComponent<MeshRenderer>().sharedMaterial=material;
         }
-        var rust=Tint(boots,new Color(.42f,.245f,.136f));
         var timber=Tint(boots,new Color(.49f,.41f,.275f));
         var hedge=detail.Find("OplooFoliageHedge").GetComponent<MeshRenderer>().sharedMaterial;
         var grass=detail.Find("OplooFoliageGrass").GetComponent<MeshRenderer>().sharedMaterial;
         var ivy=new HouseVerge.Batch();
         var enamel=Tint(boots,new Color(.15f,.23f,.25f));
+        int blocks=0;
         foreach(var fence in Object.FindObjectsByType<BoxCollider>())
         {
             if(fence.name=="Picket fence")
@@ -310,25 +310,9 @@ public sealed partial class WatchView
                 }
                 Batch(fence.transform,"Split palings",timber);
             }
-            if(fence.name!="Iron fence") continue;
-            float width=fence.size.x;
-            int bays=Mathf.Max(1,Mathf.RoundToInt(width/2.1f));
-            float span=width/bays;
-            for(int j=0;j<bays;j++)
-            {
-                float x=-width*.5f+(j+.5f)*span;
-                Block(new(x,.48f,.085f),new(span,.05f,.04f));
-                Block(new(x,-.45f,.085f),new(span,.05f,.04f));
-                if(j%3==1)
-                {
-                    Block(new(x,.02f,.124f),new(span,.115f,.047f),13);
-                    Block(new(x,-.13f,.176f),new(span,.135f,.047f),-10);
-                    continue;
-                }
-                for(int k=-4;k<=4;k++)
-                    Block(new(x+k*span/10,.017f,.085f),new(.025f,1.26f,.025f),k==3?8:0);
-            }
-            Batch(fence.transform,"Oxidised fence repairs",rust);
+            if(fence.name=="Iron fence") BuildGraveFence(Group(fence.transform,"Fence",Vector3.down*.7f),fence.size.x,Mathf.RoundToInt(fence.size.x*10));
+            if(fence.name!="Roadblock") continue;
+            BuildRoadblock(Group(fence.transform,"Barrier",Vector3.down*.58f),blocks++);
         }
         var rng=new System.Random(179);
         for(int i=0;i<wreckRoots.Count;i++)

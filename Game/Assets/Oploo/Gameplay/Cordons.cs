@@ -62,18 +62,65 @@ public sealed partial class WatchView
         var floodBags=new List<CombineInstance>();
         batches[sack]=floodBags;
         float nextSignal=0;
+        // A warning lamp: a round lens in a steel collar.
+        void Lamp(Vector3 p,float high,bool pole=true)
+        {
+            var foot=p+Vector3.up*high;
+            if(pole) posts.Tube(p,foot-Vector3.up*.08f,.05f,.05f);
+            posts.Tube(foot-Vector3.up*.10f,foot-Vector3.up*.05f,.095f,.095f,12);
+            lamps.Tube(foot-Vector3.up*.05f,foot+Vector3.up*.06f,.08f,.075f,12);
+            lamps.Tube(foot+Vector3.up*.06f,foot+Vector3.up*.11f,.075f,.035f,12);
+            var beacon=Group(anchor,"Warning",foot).gameObject.AddComponent<Light>();
+            beacon.range=5;
+            beacon.color=new Color(1,.17f,.028f);
+            beacon.shadows=LightShadows.None;
+            signals.Add(beacon);
+        }
+        // Stops players all the way up, whatever it looks like. Zombies keep their distance by themselves.
+        Transform Line(Vector3 a,Vector3 v)
+        {
+            var wall=Group(anchor,"Cordon",a+v*.5f);
+            wall.rotation=Quaternion.LookRotation(Vector3.Cross(v,Vector3.up));
+            wall.gameObject.layer=3;
+            var block=wall.gameObject.AddComponent<BoxCollider>();
+            block.size=new(v.magnitude+.06f,4,.46f);
+            block.center=Vector3.up*2;
+            return wall;
+        }
+        void Boundary(int i)
+        {
+            Vector2 from=VillageBoundary.Street[i],to=VillageBoundary.Street[i+1];
+            var edge=StreetEdges[i];
+            if(edge==Edge.Mesh){Fence(from.x,from.y,to.x,to.y);return;}
+            Vector3 a=new(from.x,0,from.y),v=new Vector3(to.x,0,to.y)-a;
+            float length=v.magnitude;
+            var wall=Line(a,v);
+            float solid=Solid(edge);
+            if(solid>0)
+            {
+                // Bullets and sight stop here too. Thin enough to leave the walking grid as it is.
+                var cover=Group(wall,"Cover",Vector3.up*solid*.5f).gameObject.AddComponent<BoxCollider>();
+                cover.size=new(length,solid,.34f);
+            }
+            // The players walk on the right of the line.
+            var frame=Group(wall,"Look",Vector3.zero);
+            frame.rotation=Quaternion.LookRotation(Vector3.Cross(Vector3.up,v));
+            frame.position=a+v;
+            BuildEdge(edge,frame,length,i,i+1==StreetEdges.Length || StreetEdges[i+1]!=edge);
+            nextSignal-=length;
+            if(nextSignal>0) return;
+            nextSignal+=14;
+            // On the pillar where this stretch begins, or on a pole behind a hedge or bales.
+            bool pole=edge is Edge.Hedge or Edge.Farm;
+            Lamp(a+(pole?frame.forward*-.34f+v*.3f:Vector3.zero),LampHeight(edge),pole);
+        }
         void Fence(float x,float z,float endX,float endZ,bool flood=false)
         {
             Vector3 a=new(x,0,z),v=new Vector3(endX,0,endZ)-a;
             var q=Quaternion.LookRotation(Vector3.Cross(v,Vector3.up));
             int count=Mathf.CeilToInt(v.magnitude/3.6f);
             float w=v.magnitude/count;
-            var wall=Group(anchor,"Cordon",a+v*.5f);
-            wall.rotation=q;
-            wall.gameObject.layer=3;
-            var block=wall.gameObject.AddComponent<BoxCollider>();
-            block.size=new(v.magnitude+.06f,4,.46f);
-            block.center=Vector3.up*2;
+            Line(a,v);
             for(int i=0;i<count;i++)
             {
                 var p=a+v*((i+.5f)/count);
@@ -117,38 +164,32 @@ public sealed partial class WatchView
                 nextSignal-=w;
                 if(nextSignal>0) continue;
                 nextSignal+=14;
-
-                float high=flood?1.32f:2.68f;
-                // A warning lamp: a round lens in a steel collar.
-                var foot=p+Vector3.up*high;
-                posts.Tube(p,foot-Vector3.up*.08f,.05f,.05f);
-                posts.Tube(foot-Vector3.up*.10f,foot-Vector3.up*.05f,.095f,.095f,12);
-                lamps.Tube(foot-Vector3.up*.05f,foot+Vector3.up*.06f,.08f,.075f,12);
-                lamps.Tube(foot+Vector3.up*.06f,foot+Vector3.up*.11f,.075f,.035f,12);
-                var beacon=Group(anchor,"Warning",p+Vector3.up*high).gameObject.AddComponent<Light>();
-                beacon.range=5;
-                beacon.color=new Color(1,.17f,.028f);
-                beacon.shadows=LightShadows.None;
-                signals.Add(beacon);
+                Lamp(p,flood?1.32f:2.68f);
             }
         }
-        void Trace(Vector2[] outline,bool flood)
+        void Trace(Vector2[] outline)
         {
             for(int i=1;i<outline.Length;i++)
             {
                 var a=outline[i-1];var b=outline[i];
                 // The gate to the Watermolen.
                 if(a.y==VillageBoundary.Weir && b.y==a.y) continue;
-                Fence(a.x,a.y,b.x,b.y,flood);
+                Fence(a.x,a.y,b.x,b.y,true);
             }
         }
-        Trace(VillageBoundary.Bank,true);
-        Trace(VillageBoundary.Meadow,true);
-        Trace(VillageBoundary.Street,false);
+        Trace(VillageBoundary.Bank);
+        Trace(VillageBoundary.Meadow);
+        for(int i=0;i<StreetEdges.Length;i++) Boundary(i);
         Fence(-3,-37.4f,-1,-37.4f);
         Fence(3,-37.4f,4,-37.4f);
-        Fence(-3,-12.6f,-1,-12.6f);
-        Fence(3,-12.6f,7,-12.6f);
+        // Low walls with spears beside the gate of the north road, up to its brick piers.
+        foreach(var (x0,x1,pier) in new[]{(-3f,-1f,-1.5f),(3f,7f,3.5f)})
+        {
+            var wing=Line(new(x0,0,-12.6f),Vector3.right*(x1-x0));
+            var frame=Group(wing,"Look",Vector3.zero);
+            frame.SetPositionAndRotation(new(pier,0,-12.6f),Quaternion.Euler(0,x0<0?180:0,0));
+            BuildEdge(Edge.Railing,frame,x0<0?pier-x0:x1-pier,3,false);
+        }
         var kerb=GameObject.Find("Village street detail/Kerb").GetComponent<Renderer>().sharedMaterial;
         void Bake()
         {
@@ -175,7 +216,6 @@ public sealed partial class WatchView
         foreach(var bag in bags) Object.Destroy(bag);
         // The same barriers close off the areas for matches between players.
         closures=new GameObject[NightWatch.GroundCount];
-        var timber=Finish(new Color(.50f,.40f,.27f),"Timber");
         for(int k=1;k<closures.Length;k++)
         {
             anchor=Group(root,"Match area "+k,Vector3.zero);
@@ -184,41 +224,23 @@ public sealed partial class WatchView
             nextSignal=0;
             foreach(var (a,b) in NightWatch.ArenaOf((NightWatch.Battleground)k).Closures) Fence(a.x,a.y,b.x,b.y);
             if(batches.Count>0) Bake();
-            foreach(var (a,b) in NightWatch.ArenaOf((NightWatch.Battleground)k).Boards) Hoarding(anchor,a,b,timber,metal);
+            int board=0;
+            foreach(var (a,b) in NightWatch.ArenaOf((NightWatch.Battleground)k).Boards) Hoarding(anchor,a,b,k+board++,metal);
             closures[k]=anchor.gameObject;
             closures[k].SetActive(false);
         }
     }
-    // Builders' boards on a steel frame, just higher than a player.
-    static void Hoarding(Transform parent,Vector2 from,Vector2 to,Material timber,Material metal)
+    // Boards on a steel frame, just higher than a player.
+    void Hoarding(Transform parent,Vector2 from,Vector2 to,int kind,Material metal)
     {
-        const float High=2.1f,Plank=.2f;
-        Vector3 a=new(from.x,0,from.y),v=new Vector3(to.x,0,to.y)-a,along=v.normalized,side=Vector3.Cross(along,Vector3.up);
+        const float High=2.1f;
+        Vector3 a=new(from.x,0,from.y),v=new Vector3(to.x,0,to.y)-a;
         var wall=Group(parent,"Hoarding",a+v*.5f);
-        wall.rotation=Quaternion.LookRotation(side);
+        wall.rotation=Quaternion.LookRotation(Vector3.Cross(v,Vector3.up));
         var block=wall.gameObject.AddComponent<BoxCollider>();
         block.size=new(v.magnitude,High,.16f);
         block.center=Vector3.up*High*.5f;
-        HouseMesh planks=new(),frame=new();
-        int count=Mathf.RoundToInt(v.magnitude/Plank);
-        float w=v.magnitude/count;
-        for(int i=0;i<count;i++)
-        {
-            // Hand-cut boards never line up exactly.
-            float top=High-.045f*Mathf.Abs(Mathf.Sin(i*2.7f+from.x));
-            planks.Box(a+along*((i+.5f)*w)+Vector3.up*top*.5f+side*(.006f*Mathf.Sin(i*4.1f)),along*(w-.012f),Vector3.up*(top-.06f),side*.03f);
-        }
-        foreach(float s in new[]{-1f,1f})
-        foreach(float y in new[]{.35f,1.75f})
-            planks.Box(a+v*.5f+Vector3.up*y+side*(s*.036f),along*v.magnitude,Vector3.up*.1f,side*.04f);
-        int posts=Mathf.Max(2,Mathf.CeilToInt(v.magnitude/2.2f)+1);
-        for(int i=0;i<posts;i++)
-        {
-            var foot=a+v*Mathf.Lerp(.02f,.98f,i/(posts-1f));
-            foreach(float s in new[]{-1f,1f}) frame.Tube(foot+side*(s*.075f),foot+side*(s*.075f)+Vector3.up*(High+.03f),.022f,.022f);
-        }
-        planks.Attach(parent,"Boards",timber);
-        frame.Attach(parent,"Board frame",metal);
+        BuildHoarding(wall,v.magnitude,High,kind,metal);
     }
     GameObject[] closures;
     // Before the ground is measured for places to come back, and off again before the next game.

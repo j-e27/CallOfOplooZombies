@@ -2,31 +2,12 @@ using UnityEngine;
 
 public sealed partial class WatchView
 {
-    GameObject northGate,graveGate,shrineLight;
+    GameObject shrineLight;
     // Distance along the nave where the player no longer fits under the choir stair.
     internal const float StairHeadroom=5.9f;
     void BuildChurch(Material steel,Material brass,Material amber,Material mint)
     {
-        GameObject Gate(Vector3 at,float yaw,float width)
-        {
-            var g=new GameObject("Sint Matthias gate");
-            g.transform.SetParent(root,false);
-            g.transform.SetPositionAndRotation(at,Quaternion.Euler(0,yaw,0));
-            g.layer=3;
-            var wall=g.AddComponent<BoxCollider>();
-            wall.center=Vector3.up*1.35f;
-            wall.size=new(width,2.7f,.17f);
-            for(int i=-5;i<=5;i++)
-                Shape(g.transform,"Picket",new(i*width/11,1.05f,0),new(.082f,2.1f-.024f*i*i,.09f),steel);
-            foreach(float y in new[]{.41f,1.38f})
-                Shape(g.transform,"Crossbar",new(0,y,0),new(width,.11f,.15f),brass);
-            foreach(float side in new[]{-1f,1f})
-                Shape(g.transform,"Mark",new(side*.18f,1.22f,-.11f),new(.53f,.091f,.35f),amber)
-                    .localRotation=Quaternion.Euler(0,0,-side*36);
-            return g;
-        }
-        northGate=Gate(new(1,0,-12.6f),0,4);
-        graveGate=Gate(new(54,0,48.5f),90,3);
+        BuildChurchGates(brass,amber);
         // The low end of the choir stair and the gallery's sloping roof leave wedges where the
         // character controller jams (it needs 1.92 m with skin width). Seal the dead space.
         void Seal(string name,float u0,float u1,float y0,float y1,float v0,float v1)
@@ -69,8 +50,8 @@ public sealed partial class WatchView
 
     void DrawChurch(NightWatch state)
     {
-        northGate.SetActive(!state.ChurchOpen);
-        graveGate.SetActive(!state.ShortcutOpen);
+        northGate.Draw(state.ChurchOpen);
+        graveGate.Draw(state.ShortcutOpen);
         shrineLight.SetActive(state.Powered && !state.Ward);
     }
 }
