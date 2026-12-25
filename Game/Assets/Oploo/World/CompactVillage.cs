@@ -74,13 +74,13 @@ internal sealed class CompactVillage
             count=Watermill.Prune(f.name,vertices,triangles,count);
             bool replaced=ChurchExterior.Strip(f.name,vertices,triangles,count);
             replaced|=WatchView.StripGraves(f.name,vertices,triangles,count);
-            // The box cars go too: VillageLook puts models in their place. The indices keep their
+            // The box cars, roadblocks and grave fences go too: VillageLook puts models in their place. The indices keep their
             // places here, because the facades below are read six at a time.
             var stays=new List<int>(count);
             for(int i=0;i<count;i+=3)
             {
                 Vector3 a=vertices[triangles[i]],b=vertices[triangles[i+1]],c=vertices[triangles[i+2]];
-                if(!WatchView.BoxCar(f.name,(a+b+c)/3)) stays.Add(i);
+                if(!WatchView.BoxCar(f.name,(a+b+c)/3) && !WatchView.OldBarrier(f.name,(a+b+c)/3)) stays.Add(i);
             }
             // VillageLook still reads the Sill batch and those that only lost cars or parts of a rebuilt landmark.
             // The windows read Plinth and Door, which lost parts of the church.

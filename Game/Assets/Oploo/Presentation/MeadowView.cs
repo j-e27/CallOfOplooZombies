@@ -2,7 +2,6 @@ using UnityEngine;
 
 public sealed partial class WatchView
 {
-    GameObject weir;
     Light[] meadowLamps;
     Material meadowGlow;
 
@@ -10,24 +9,9 @@ public sealed partial class WatchView
     void BuildMeadow(Material iron,Material amber,Material warning)
     {
         const float z=VillageBoundary.Weir,x=VillageBoundary.WeirX;
-        weir=new GameObject("Watermolen • gate"){layer=3};
-        weir.transform.SetParent(root,false);
-        var barrier=weir.AddComponent<BoxCollider>();
-        barrier.center=new Vector3(x,1.4f,z);
-        barrier.size=new Vector3(4,2.8f,.3f);
         void Part(Transform parent,Vector3 centre,Vector3 size,Material paint,float roll=0)
             =>Shape(parent,"Hardware",centre,size,paint).localRotation=Quaternion.Euler(0,0,roll);
-        foreach(float side in new[]{-1f,1f})
-        {
-            var post=new Vector3(x+side*2.02f,1.05f,z);
-            Part(root,post,new(.26f,2.1f,.3f),iron);
-            Part(root,post+Vector3.up*1.08f,new(.3f,.12f,.34f),amber);
-            // Two leaves of a field gate, with a bar across each.
-            for(int i=0;i<5;i++) Part(weir.transform,new(x+side*.97f,.28f+i*.27f,z),new(1.8f,.075f,.07f),iron);
-            Part(weir.transform,new(x+side*.97f,.82f,z+.05f),new(2.06f,.07f,.05f),iron,side*31);
-            Part(weir.transform,new(x+side*.09f,.8f,z),new(.09f,1.35f,.09f),iron);
-            for(int i=0;i<4;i++) Part(weir.transform,new(x+side*(.35f+i*.42f),1.36f,z+.045f),new(.15f,.2f,.02f),warning,-32);
-        }
+        BuildFieldGate(iron,amber,warning);
         var sign=Sign(root,new(x+3.5f,1.72f,z+.42f),"WATERMOLEN   >",.031f,new Color(1,.81f,.46f));
         sign.transform.localRotation=Quaternion.Euler(0,180,0);
         Part(root,new(x+3.5f,1.72f,z+.36f),new(2.3f,.52f,.09f),iron);
@@ -95,7 +79,7 @@ public sealed partial class WatchView
 
     void DrawMeadow(NightWatch state)
     {
-        weir.SetActive(!state.giant.Open);
+        weirGate.Draw(state.giant.Open);
         bool near=actor.position.z< -45;
         float level=near && state.Powered?powerLevel:0;
         for(int i=0;i<meadowLamps.Length;i++)

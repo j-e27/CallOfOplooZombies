@@ -51,7 +51,7 @@ public sealed partial class WatchView
     }
     readonly GameObject[] planks=new GameObject[6];
     readonly Transform[] locks=new Transform[2];
-    void BuildSites(Material oak,Material green,Material red,Material white,Material amber)
+    void BuildSites(Material oak,Material red,Material white,Material amber)
     {
         Transform Part(Transform parent,Material paint,Vector3 centre,Vector3 size)
             =>Shape(parent,"Supply",centre,size,paint);
@@ -68,34 +68,39 @@ public sealed partial class WatchView
             var blocker=frame.gameObject.AddComponent<BoxCollider>();
             blocker.center=new(0,-.8f,0);
             blocker.size=new(width+.12f,1.1f,.14f);
-            if(i==1)
+            // A warning board over the lock, seen from both sides.
+            HouseMesh board=new(),stripes=new(),clamps=new(),lamps=new();
+            const float High=-.47f;
+            WarningBoard(board,stripes,new(0,High,0),width-.04f,.15f,.03f);
+            for(int j=-1;j<=1;j+=2)
             {
-                for(int k=-4;k<=4;k++)
-                    Part(frame,green,new(k*.211f,-.87f,-.083f),new(.195f,.87f,.1f));
-                Part(frame,oak,new(0,-.49f,-.08f),new(width,.1f,.16f));
+                clamps.Box(new(j*(width*.5f-.05f),High,0),new(.05f,.2f,.07f));
+                // Small lamps at both ends mark the way out.
+                foreach(float side in new[]{-1f,1f})
+                {
+                    var at=new Vector3(j*(width*.5f-.05f),High+.14f,side*.02f);
+                    clamps.Tube(at,at+Vector3.forward*side*.02f,.05f,.05f,12);
+                    lamps.Tube(at+Vector3.forward*side*.02f,at+Vector3.forward*side*.045f,.04f,.032f,12);
+                }
             }
-            Part(frame,red,new(0,-.47f,.015f),new(width,.14f,.08f));
-            for(int k=-2;k<=2;k++)
-                Part(frame,white,new(k*.25f,-.47f,.06f),new(.08f,.14f,.014f)).localRotation=Quaternion.Euler(0,0,-28);
+            board.Attach(frame,"Warning board",white);
+            stripes.Attach(frame,"Warning stripes",red);
+            clamps.Attach(frame,"Clamps",EdgeFinishes().iron);
+            lamps.Attach(frame,"Lock lamps",amber);
             for(int j=0;j<3;j++)
             {
                 var plank=Part(frame,oak,new(0,-.72f+j*.36f,0),new(width,.18f,.08f));
                 plank.localRotation=Quaternion.Euler(0,0,j==1?-8:5);
                 planks[i*3+j]=plank.gameObject;
             }
-            // Illuminated chevrons identify the two ends of the route.
-            for(int j=-1;j<=1;j+=2)
-            {
-                Part(frame,green,new(j*width*.48f,-.2f,0),new(.1f,1.98f,.15f));
-                Part(frame,amber,new(j*width*.48f,.47f,.09f),new(.066f,.32f,.035f));
-                Part(frame,amber,new(j*.115f,.51f,0),new(.31f,.056f,.045f)).localRotation=Quaternion.Euler(0,0,-j*36);
-            }
         }
+        BuildGardenGate();
         // Juggernog is a vending machine on the House front wall (built in RewardView).
     }
     void DrawSites(NightWatch state)
     {
         porch.SetAccess(true,state.StreetOpen);
+        gardenGate.Draw(state.StreetOpen);
         for(int i=0;i<2;i++)
         {
             locks[i].gameObject.SetActive(!state.StreetOpen);
@@ -243,6 +248,9 @@ public partial class VillageWalk
                     watchView.Draw(watch);
                     LateUpdate();
                 }
+                watchView.SettleGates();
+                watchView.Draw(watch);
+                LateUpdate();
                 bool stand=name=="Convoy" || name.StartsWith("Bonnet") || name=="Evacuation" || name=="Vermist" || name=="Tombstone" || name.StartsWith("KomThai") || name.StartsWith("Kermis");
                 if(stand){menuPreview=false;overlay.Begin(false);}
                 bool plan=name=="KermisPlan";

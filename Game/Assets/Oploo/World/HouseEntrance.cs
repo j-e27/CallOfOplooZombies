@@ -94,6 +94,39 @@ public sealed partial class WatchView
         }
     }
 
+    // The same door, cut in two at hip height.
+    void BuildHalfDoor(GameObject whole,Material paint,Material steel,Material glass)
+    {
+        const float Cut=.93f,Top=2.24f;
+        var lower=Group(porch.transform,"Lower half",Vector3.zero);
+        var upper=Group(porch.transform.parent,"Upper half",Vector3.zero);
+        upper.SetPositionAndRotation(porch.transform.position,porch.transform.rotation*Quaternion.Euler(0,-104,0));
+        HouseMesh low=new(),high=new(),bolts=new(),latch=new(),light=new();
+        foreach(var face in new[]{Vector3.left,Vector3.right})
+        {
+            low.Profile(new(0,(.04f+Cut)*.5f,.635f),face,1.27f,Cut-.04f,(0,0),(0,.045f),(.005f,.05f));
+            low.Profile(new(0,.5f,.6f),face,.86f,.56f,(0,.049f),(.012f,.066f),(.03f,.066f),(.042f,.052f));
+            bolts.Profile(new(0,.84f,1.13f),face,.17f,.045f,(0,.049f),(0,.058f),(.004f,.062f));
+            bolts.Profile(new(0,.84f,1.17f),face,.13f,.018f,(0,.06f),(0,.078f),(.004f,.082f));
+            high.Profile(new(0,(Cut+.012f+Top)*.5f,.635f),face,1.27f,Top-Cut-.012f,(0,0),(0,.045f),(.005f,.05f));
+            high.Profile(new(0,1.59f,.6f),face,.86f,1.02f,(0,.049f),(.012f,.066f),(.03f,.066f),(.042f,.052f));
+            high.Profile(new(0,1.6f,.635f),face,.25f,.66f,(0,.049f),(0,.068f),(.012f,.074f),(.03f,.074f),(.036f,.06f));
+            light.Profile(new(0,1.6f,.635f),face,.178f,.588f,(0,.06f),(0,.062f));
+            latch.Profile(new(0,1.08f,1.177f),face,.061f,.2f,(0,.049f),(0,.058f),(.005f,.063f));
+            latch.Profile(new(0,1.1f,1.11f),face,.17f,.033f,(0,.104f),(0,.126f),(.007f,.133f));
+        }
+        // A narrow shelf over the cut.
+        low.Box(new(0,Cut+.012f,.635f),new(.15f,.024f,1.27f));
+        low.Attach(lower,"Lower leaf",paint);
+        bolts.Attach(lower,"Bolt",steel);
+        high.Attach(upper,"Upper leaf",paint);
+        latch.Attach(upper,"Latch",steel);
+        light.Attach(upper,"Door light",glass);
+        porch.whole=whole;porch.lower=lower.gameObject;porch.upper=upper.gameObject;
+        lower.gameObject.SetActive(false);
+        upper.gameObject.SetActive(false);
+    }
+
     void BuildEntrance(Transform detail)
     {
         Material Surface(string name) => detail.Find(name).GetComponent<MeshRenderer>().sharedMaterial;
@@ -104,7 +137,7 @@ public sealed partial class WatchView
         var leaf=new HouseMesh();
         var fittings=new HouseMesh();
         var west=Vector3.left;
-        // Both faces meet at the hinge plane. All heights scale with PorchDoor.SetAccess.
+        // Both faces meet at the hinge plane. In survival the halves below take the place of this leaf.
         foreach(var face in new[]{west,Vector3.right})
         {
             leaf.Profile(new(0,1.14f,.635f),face,1.27f,2.2f,(0,0),(0,.045f),(.005f,.05f));
@@ -123,9 +156,12 @@ public sealed partial class WatchView
         foreach(Transform child in porch.transform)
             if(child.name=="Cube" && child.TryGetComponent<MeshRenderer>(out var renderer))
                 renderer.enabled=false;
-        leaf.Attach(porch.transform,"Painted door leaf",grey);
-        pane.Attach(porch.transform,"Door light",Surface("Pane"));
-        fittings.Attach(porch.transform,"Steel lever and letter flap",Tint(Surface("Brass"),new Color(.74f,.75f,.77f)));
+        var steel=Tint(Surface("Brass"),new Color(.74f,.75f,.77f));
+        var whole=Group(porch.transform,"Whole door",Vector3.zero);
+        leaf.Attach(whole,"Painted door leaf",grey);
+        pane.Attach(whole,"Door light",Surface("Pane"));
+        fittings.Attach(whole,"Steel lever and letter flap",steel);
+        BuildHalfDoor(whole.gameObject,grey,steel,Surface("Pane"));
 
         var trim=new HouseMesh();
         var stone=new HouseMesh();

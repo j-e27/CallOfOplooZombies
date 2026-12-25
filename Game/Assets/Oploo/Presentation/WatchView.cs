@@ -130,7 +130,7 @@ public sealed partial class WatchView
         BuildMeadow(Paint("403C36"),amber,warning);
         Cordons(Paint("3A3F45"),Paint("FF6620",true),warning,Paint("928465"),Paint("345566"));
         BuildChurch(Paint("342C29"),Paint("AD8550"),amber,Paint("74FFE4",true));
-        BuildSites(Paint("6C4126"),Paint("203933"),Paint("A52F21"),Paint("EFD8A4",true),amber);
+        BuildSites(Paint("6C4126"),Paint("A52F21"),Paint("D9D3C2"),amber);
         BuildRewards(Paint("19242A"),Paint("CBFFE1",true),Paint("CDA866"),new[]{Paint("EF5621"),Paint("D19D41"),Paint("20806B"),
             Paint("FFFFB4"),Paint("FFFFFF")});
         blaster=new GameObject("Starter").transform;

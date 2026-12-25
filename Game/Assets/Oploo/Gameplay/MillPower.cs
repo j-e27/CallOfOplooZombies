@@ -2,16 +2,11 @@ using UnityEngine;
 
 public sealed partial class WatchView
 {
-    GameObject roadblock,live,offline;
+    GameObject live,offline;
     Transform lever;
     void BuildMill(Material iron,Material brass,Material mint,Material amber,Material warning)
     {
-        roadblock=new GameObject("De Korenbloem • toll").gameObject;
-        roadblock.transform.SetParent(root,false);
-        var barrier=roadblock.AddComponent<BoxCollider>();
-        barrier.center=new Vector3(1,1.4f,-37.4f);
-        barrier.size=new Vector3(4,2.8f,.17f);
-        roadblock.layer=3;
+        BuildMillGate(iron,amber,warning);
         live=new GameObject("Mill power").gameObject;
         live.transform.SetParent(root,false);
         offline=new GameObject("Mill outage").gameObject;
@@ -20,16 +15,6 @@ public sealed partial class WatchView
         {
             var t=Shape(parent,"Hardware",centre,size,paint);
             t.localRotation=Quaternion.Euler(0,0,angle);
-        }
-        foreach(float side in new[]{-1f,1f})
-        {
-            var post=new Vector3(1+side*2.15f,1,-37.4f);
-            Part(root,post,new(.31f,2,.34f),iron);
-            Part(root,post+Vector3.up,new(.32f,.22f,.36f),amber);
-            Part(roadblock.transform,new(1+side*1.6f,.63f,-37.4f),new(.19f,1.26f,.26f),iron);
-            Part(roadblock.transform,new(1,.94f+side*.27f,-37.4f),new(4,.25f,.2f),iron);
-            for(int i=0;i<9;i++)
-                Part(roadblock.transform,new(-.72f+i*.43f,.94f+side*.27f,-37.29f),new(.16f,.24f,.025f),warning,-32);
         }
         var sign=new GameObject("Mill directions").transform;
         sign.SetParent(root,false);
@@ -134,11 +119,12 @@ public sealed partial class WatchView
     {
         poweredAt=Time.unscaledTime-2;
         arcFlash=0;
+        SettleGates();
     }
 
     void DrawMill(NightWatch state)
     {
-        roadblock.SetActive(!state.MillOpen);
+        millGate.Draw(state.MillOpen);
         live.SetActive(state.Powered);
         offline.SetActive(!state.Powered);
         lever.localRotation=Quaternion.Euler(state.Powered?0:-112,0,0);
