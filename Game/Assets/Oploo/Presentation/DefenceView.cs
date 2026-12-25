@@ -5,8 +5,8 @@ public sealed partial class WatchView
     Transform mealTray,district,pumpWheel,bell;
     GameObject floodGate,liveWire;
 
-    Transform grenade,beacon;
-    float chirp;
+    Transform grenade;
+    FeedPile feed;
     float lastBell;
     readonly Transform[,] battens=new Transform[NightWatch.Windows.Length,3];
     readonly Quaternion[,] restAngle=new Quaternion[NightWatch.Windows.Length,3];
@@ -38,11 +38,8 @@ public sealed partial class WatchView
         Shape(grenade,"Shell",Vector3.zero,new(.13f,.16f,.13f),steel,PrimitiveType.Sphere);
         Shape(grenade,"Cap",Vector3.up*.068f,new(.06f,.045f,.06f),brass);
         Shape(grenade,"Stripe",Vector3.zero,new(.132f,.012f,.132f),lamp,PrimitiveType.Cylinder);
-        beacon=Group(district,"Lure",Vector3.zero);
-        Shape(beacon,"Speaker",Vector3.zero,new(.16f,.07f,.16f),steel,PrimitiveType.Cylinder);
-        Shape(beacon,"Signal",Vector3.up*.07f,new(.14f,.02f,.14f),blue,PrimitiveType.Cylinder);
+        feed=new FeedPile(district,(tint,surface)=>Finish(tint,surface));
         grenade.gameObject.SetActive(false);
-        beacon.gameObject.SetActive(false);
         Transform Solid(string name,Vector3 centre,Vector3 size,Material mat)
         {
             var t=Shape(district,name,centre,size,mat);
@@ -197,13 +194,7 @@ public sealed partial class WatchView
     {
         grenade.gameObject.SetActive(state.frag.active && !state.Cooking);
         grenade.position=state.frag.position;
-        beacon.gameObject.SetActive(state.lure.active);
-        beacon.position=state.lure.position;
-        if(state.LureActive && Time.time>=chirp && bank!=null)
-        {
-            PlayNearby(bank.Chime,state.DecoyPosition,.6f,1.3f);
-            chirp=Time.time+.68f;
-        }
+        feed.Draw(state.lure.active,state.lure.position,state.lure.landed?Mathf.Max(.01f,state.lure.food):0);
         for(int i=0;i<NightWatch.Windows.Length;i++)
         for(int j=0;j<3;j++)
         {

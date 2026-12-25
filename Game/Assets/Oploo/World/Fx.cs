@@ -1029,7 +1029,7 @@ public sealed class Fx
         LightFlash(point,new Color(1f,.78f,.42f),3.6f,1.8f,.3f);
     }
 
-    // Hellhound round: one ember — a small additive glow that rises and cools.
+    // Sparrow round: one ember — a small additive glow that rises and cools.
     public void Ember(Vector3 pos,Vector3 vel,float size,float life)
     {
         if(live>=MaxLiveParticles) return;

@@ -270,7 +270,7 @@ public sealed partial class WatchView
     }
     void Growl(Vector3 at,float volume,float pitch)
     {
-        Carry(bank.Pick("hound_growl"),at,volume,pitch,75);
+        Carry(bank.Pick("giant_growl"),at,volume,pitch,75);
         Carry(bank.Pick("zombie_voice"),at,volume*.8f,pitch*.8f,75);
     }
 

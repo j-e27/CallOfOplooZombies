@@ -5,9 +5,9 @@ using UnityEngine;
 // Stings are one-shots that duck the beds. Everything bypasses the camera's room reverb.
 internal sealed class NightMusic
 {
-    internal enum Cue { Silent, Menu, Explore, Night, Hounds, Over }
-    const int Menu=0,Night=1,Battle=2,Frenzy=3,Hounds=4,BedCount=5;
-    static readonly string[] Files={"mus_menu","mus_night","mus_battle","mus_frenzy","mus_hounds"};
+    internal enum Cue { Silent, Menu, Explore, Night, Sparrows, Over }
+    const int Menu=0,Night=1,Battle=2,Frenzy=3,Sparrows=4,BedCount=5;
+    static readonly string[] Files={"mus_menu","mus_night","mus_battle","mus_frenzy","mus_sparrows"};
     // Peak level at 100% music volume. Gunfire and voices stay well on top of this.
     const float Level=.62f;
 
@@ -88,7 +88,7 @@ internal sealed class NightMusic
         Bed(Night,night?1-.35f*battle:0,dt/1.8f);
         Bed(Battle,battle,dt/1.2f);
         Bed(Frenzy,frenzy*.9f,dt/1.2f);
-        Bed(Hounds,cue==Cue.Hounds?1:0,dt/1.2f);
+        Bed(Sparrows,cue==Cue.Sparrows?1:0,dt/1.2f);
         // The three night layers run as one: start together, stop once all are silent.
         if(night)
         {
@@ -101,7 +101,7 @@ internal sealed class NightMusic
         else if(fade[Night]+fade[Battle]+fade[Frenzy]<=0)
             for(int i=Night;i<=Frenzy;i++) if(beds[i].isPlaying) beds[i].Stop();
         Solo(Menu);
-        Solo(Hounds);
+        Solo(Sparrows);
         for(int i=0;i<BedCount;i++)
         {
             beds[i].volume=fade[i]*duck*pauseGain*volume*Level;
@@ -133,7 +133,7 @@ public partial class VillageWalk
         if(music==null) return;
         var cue=mode==Mode.Menu?NightMusic.Cue.Menu:mode==Mode.Walk?NightMusic.Cue.Explore:
             watch.Finished?NightMusic.Cue.Over:
-            watch.giant.Fighting || watch.HoundRound && watch.State==NightWatch.Phase.Wave?NightMusic.Cue.Hounds:NightMusic.Cue.Night;
+            watch.giant.Fighting || watch.SparrowRound && watch.State==NightWatch.Phase.Wave?NightMusic.Cue.Sparrows:NightMusic.Cue.Night;
         bool playing=mode==Mode.Survive && !watch.Finished;
         // Every mode pauses alone; a party match keeps running behind its menu.
         bool hush=playing && (paused || squadMenu);

@@ -127,7 +127,7 @@ public sealed partial class NightWatch
         {
             int pellets=gun.Base.Pellets,close=probe.RivalDamage(gun,3,ZoneHit.Torso,1)*pellets;
             float time=(Mathf.CeilToInt(PlayerHealth/(float)close)-1)*gun.Interval;
-            // From one shot to about a second, which is two shots from the slowest rifle.
+            // Between one shot and about a second of steady fire. The Lee-Enfield needs two shots, 1.05 seconds apart.
             tables &= close>0 && time<=1.1f;
             slow.Append(gun.Key).Append('=').Append(time.ToString("F2")).Append(' ');
         }

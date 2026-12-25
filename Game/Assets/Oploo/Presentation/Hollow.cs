@@ -4,7 +4,6 @@ using UnityEngine;
 internal sealed class Hollow
 {
     const int Looks=6;
-    const float FarDetail=13;
     internal sealed class Wardrobe
     {
         internal readonly HollowMesh[] bodies;
@@ -80,7 +79,7 @@ internal sealed class Hollow
             body.localScale=Vector3.one*(.965f+.014f*((slot/Looks*3+slot)%6));
         }
         // A little slack keeps the detail from flickering at the border.
-        int wanted=distance>FarDetail-(level==1?1:0)?1:0;
+        int wanted=distance>GraphicsLevel.Current.Crowd-(level==1?1:0)?1:0;
         if(!same || level!=wanted) Dress(slot%Looks,level=wanted);
         anim.Pose(e,worn,round,distance);
         Stepped=same && anim.Stepped && e.vault<.1f;

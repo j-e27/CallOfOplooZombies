@@ -97,7 +97,9 @@ SubShader {
             half3 ambient=SampleSH(half3(0,1,0));
             half3 body=_Silt.rgb*(1+1.5*dusk)*(max(ambient,dusk*half3(.10,.12,.17))+sun.color*saturate(sun.direction.y)*.45);
             // Wet ground under a film of water is darker than dry ground.
-            half3 under=lerp(body,SampleSceneColor(ruv)*half3(.70,.69,.63),clear);
+            half3 under=body;
+            UNITY_BRANCH
+            if(_OplooPlain<1.5) under=lerp(body,SampleSceneColor(ruv)*half3(.70,.69,.63),clear);
 
             float3 r=reflect(-v,n);
             r=normalize(float3(r.x,abs(r.y)+.004,r.z));

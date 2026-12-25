@@ -119,7 +119,7 @@ public sealed partial class NightWatch
         Field=ground;
         Limit=ScoreLimit(mode,players);
         var rules=MatchRules.Default;
-        rules.Hounds=HoundRule.Off;
+        rules.Sparrows=SparrowRule.Off;
         rules.Ammo=mode==Contest.GunGame;
         Rules=rules;
         active.Clear();
