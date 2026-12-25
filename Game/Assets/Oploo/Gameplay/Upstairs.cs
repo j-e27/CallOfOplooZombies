@@ -72,8 +72,10 @@ internal static class Upstairs
     internal static bool OnStair(Vector3 p)=>p.y>.09f && p.y<Level-.02f && Inside(p);
     internal static bool OffStair(Vector3 a,Vector3 b)=>OnStair(a) &&
         Mathf.Abs(b.z-StairZ)>.27f && Mathf.Abs(b.z-StairZ)>Mathf.Abs(a.z-StairZ);
+    // Ceiling, roof and walls are gone beyond a slanted line across the corner: x-z*Slant>Break.
+    internal const float Slant=.96f,Break=41.5f;
     // Under the hole in the roof.
-    internal static bool Exposed(Vector3 p)=>p.z< -23.2f && p.x-p.z*.96f>41.5f;
+    internal static bool Exposed(Vector3 p)=>p.z< -23.2f && p.x-p.z*Slant>Break;
     internal static bool Well(Vector3 p)=>p.z>WellSouth && p.x>WellWest && p.x<WellEast;
     internal static bool On(Vector3 p)=>p.y>Level-.02f && p.y<Ceiling && Inside(p);
     // Room for a body with floorboards under it.

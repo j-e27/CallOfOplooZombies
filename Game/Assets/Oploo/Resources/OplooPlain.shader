@@ -1,7 +1,7 @@
 // Stands in for URP's Lit on solid materials at the lowest quality level, for laptops without a
 // graphics card. One texture, and the sun and sky per corner. Lamps stay per pixel, because the
 // night is lit by them. There are no reflections, bumps or shadows. Rooms are
-// known by their size, so that the sun stays outside.
+// known by their size, so that the sun stays outside, except in the ruined second floor.
 Shader "Oploo/Plain" {
     // Every property of Lit, so that a material keeps them while it is painted with this one.
     Properties {
@@ -74,7 +74,9 @@ Shader "Oploo/Plain" {
             TEXTURE2D(_EmissionMap); SAMPLER(sampler_EmissionMap);
             struct V { float4 clip:SV_POSITION; float2 uv:TEXCOORD0; float3 world:TEXCOORD1; half3 normal:TEXCOORD2; half4 light:TEXCOORD3; };
             float4 _OplooRoomPlace[5],_OplooRoomSize[5];
-            float _OplooRoomDay[5],_OplooDusk;
+            float _OplooRoomDay[5],_OplooDusk,_OplooRuinBreak;
+            // West, south, east and north of the second floor. Floor, height of the wall stub, ceiling, slant of the break.
+            float4 _OplooRuin,_OplooRuinRise;
             V Vert(float3 p:POSITION,float3 n:NORMAL,float2 uv:TEXCOORD0) {
                 V o;
                 o.world=TransformObjectToWorld(p);
@@ -99,11 +101,28 @@ Shader "Oploo/Plain" {
                 }
                 return inside;
             }
+            // For a point on the ruined second floor: whether the way to the sun leaves through the
+            // broken corner (x), and how near that corner is (y).
+            half2 Ruin(float3 p) {
+                if(p.y<_OplooRuinRise.x-.05||p.y>_OplooRuinRise.z||any(p.xz<_OplooRuin.xy-.4)||any(p.xz>_OplooRuin.zw+.4)) return 0;
+                float3 way=_MainLightPosition.xyz;
+                way.y=max(way.y,.001);
+                way.xz+=way.xz<0?-.001:.001;
+                float3 side=float3(way.x<0?_OplooRuin.x:_OplooRuin.z,_OplooRuinRise.z,way.z<0?_OplooRuin.y:_OplooRuin.w);
+                float3 reach=max(0,(side-p)/way);
+                float3 leave=p+way*min(reach.x,min(reach.y,reach.z));
+                half open=saturate((leave.x-leave.z*_OplooRuinRise.w-_OplooRuinBreak)*6);
+                // The wall on the street side still stands up to the stub.
+                if(leave.z<_OplooRuin.y+.02) open*=saturate((leave.y-_OplooRuinRise.y)*6);
+                return half2(open,saturate(1+(p.x-p.z*_OplooRuinRise.w-_OplooRuinBreak)/7));
+            }
             half4 Frag(V i):SV_Target {
                 half3 n=normalize(i.normal);
-                half room=Indoors(i.world+n*.12);
+                float3 front=i.world+n*.12;
+                half room=Indoors(front);
+                half2 ruin=room>0?Ruin(front):0;
                 // Outside, a little extra from the sky makes up for the reflections.
-                half3 light=room>0?i.light.rgb*lerp(room,.75,saturate(_OplooDusk)):i.light.rgb*1.1+_MainLightColor.rgb*i.light.w;
+                half3 light=room>0?i.light.rgb*lerp(lerp(room,.75,saturate(_OplooDusk)),1.1,ruin.y)+_MainLightColor.rgb*(i.light.w*ruin.x):i.light.rgb*1.1+_MainLightColor.rgb*i.light.w;
                 #if defined(_ADDITIONAL_LIGHTS)
                 InputData inputData=(InputData)0;
                 inputData.positionWS=i.world;
