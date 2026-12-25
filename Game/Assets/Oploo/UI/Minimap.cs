@@ -175,7 +175,8 @@ internal sealed class AreaChart
         var away=Distance(solid);
         for(int z=Room;z<deep-Room;z++)
         for(int x=Room;x<wide-Room;x++)
-            clear[z*wide+x]=away[z*wide+x]>Room && VillageBoundary.Inside(area.Outline,corner.x+(x+.5f)*Cell,corner.y+(z+.5f)*Cell);
+            // Three free cells side by side: the narrowest gap that a player fits through.
+            clear[z*wide+x]=away[z*wide+x]>=Room && VillageBoundary.Inside(area.Outline,corner.x+(x+.5f)*Cell,corner.y+(z+.5f)*Cell);
         void Visit(int i){if(clear[i]){clear[i]=false;queue.Enqueue(i);}}
         foreach(var end in new[]{area.West,area.East})
         {
