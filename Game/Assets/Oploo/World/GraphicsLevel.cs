@@ -74,6 +74,7 @@ internal sealed class GraphicsLevel
         QualitySettings.lodBias=level.Detail;
         QualitySettings.anisotropicFiltering=level.Slant;
         QualitySettings.globalTextureMipmapLimit=level.SmallTextures?1:0;
+        if(level.Plain) Aftermath.ShareRooms();
         Paint();
         var data=camera.GetUniversalAdditionalCameraData();
         data.SetRenderer(level.Renderer);
