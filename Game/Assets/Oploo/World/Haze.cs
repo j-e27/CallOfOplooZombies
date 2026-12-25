@@ -151,7 +151,7 @@ internal sealed class Haze
         // Metres in the church, straight up from the floor.
         var inside=church.InverseTransformPoint(eye);
         bool close=inside.x>-6 && inside.x<42 && Mathf.Abs(inside.z)<14;
-        var pour=Color.Lerp(new(1.9f,1.9f,1.9f),new(1.25f,1.2f,1.3f),dusk);
+        var pour=Color.Lerp(new(1.5f,1.5f,1.5f),new(1,.96f,1.04f),dusk);
         beamVolume.SetActive(level.Beams && close);
         beams.SetColor("_Glow",pour);
 

@@ -108,7 +108,7 @@ Shader "Oploo/Haze"
                 UNITY_LOOP
                 for(int s=0;s<22;s++)
                     sum+=ChurchLight(o+d*(start+stride*(s+jitter)),.02);
-                half3 light=sum*stride*.05;
+                half3 light=sum*stride*.015;
                 // Where a beam lands it colours the floor and the pews.
                 if(limit<room+.1)
                 {
