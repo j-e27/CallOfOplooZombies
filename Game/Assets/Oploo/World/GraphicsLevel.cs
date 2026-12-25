@@ -90,6 +90,23 @@ internal sealed class GraphicsLevel
         Fit(camera);
     }
 
+    // A camera for small pictures in the menus: the plain renderer, no shadows, and always sharp.
+    internal static void Portrait(Camera camera)
+    {
+        var data=camera.GetUniversalAdditionalCameraData();
+        data.SetRenderer(All[0].Renderer);
+        data.renderPostProcessing=false;
+        data.renderShadows=false;
+        data.requiresColorOption=CameraOverrideOption.Off;
+        data.requiresDepthOption=CameraOverrideOption.Off;
+        var pipeline=UniversalRenderPipeline.asset;
+        float scale=pipeline?pipeline.renderScale:1;
+        bool sharpen=pipeline && !Application.isEditor && scale<1;
+        if(sharpen) pipeline.renderScale=1;
+        try {camera.Render();}
+        finally {if(sharpen) pipeline.renderScale=scale;}
+    }
+
     // Sets the share of the resolution for the present size of the window.
     internal static float Fit(Camera camera)
     {

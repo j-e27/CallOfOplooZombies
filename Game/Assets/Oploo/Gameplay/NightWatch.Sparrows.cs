@@ -168,20 +168,22 @@ public sealed partial class NightWatch
         w.Reset();
         w.spawnTime=999;
         w.pending=0;
-        var low=new Walker{position=start+Vector3.forward*2.1f,sparrow=true,runner=true,wing=Wing.Low,gateLift=SparrowHover,
+        // Clear of the stairs in the living room.
+        var open=start+Vector3.back*1.5f;
+        var low=new Walker{position=open+Vector3.forward*2.1f,sparrow=true,runner=true,wing=Wing.Low,gateLift=SparrowHover,
             hp=SparrowHealth(1),age=1,slot=1,heading=Vector3.back};
         w.active.Add(low);
-        bool bite=w.BeginAttack(low,start,2.1f,0) && low.attack==Attack.Lunge;
+        bool bite=w.BeginAttack(low,open,2.1f,0) && low.attack==Attack.Lunge;
         w.Health=w.MaxHealth;
         w.Hurt=0;
-        for(int i=0;i<60 && low.swing>.45f;i++) w.ResolveAttack(low,start,1f/60,w);
+        for(int i=0;i<60 && low.swing>.45f;i++) w.ResolveAttack(low,open,1f/60,w);
         bite &= w.Health==w.MaxHealth-SparrowSwipe && w.Hurt>0;
         var skull=low.Skull-low.position;
         pack &= skull.y>.5f && skull.z<-.3f;
         w.Reset();
         w.spawnTime=999;
         w.pending=0;
-        var legs=new Walker{position=start+Vector3.forward*3,hp=SparrowHealth(1),sparrow=true,runner=true,age=1};
+        var legs=new Walker{position=open+Vector3.forward*3,hp=SparrowHealth(1),sparrow=true,runner=true,age=1};
         w.active.Add(legs);
         legs.legDamage=9999;
         w.LegWound(legs);

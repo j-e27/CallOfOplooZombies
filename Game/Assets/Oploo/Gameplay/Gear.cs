@@ -122,10 +122,11 @@ public sealed partial class NightWatch
             new Shot(85,36,1,4),new Shot(145,85,1,5),1.75f),
         // The Ray Gun: 1,000 on a direct hit and 300-1,500 in the blast, 181 rounds a minute.
         // It fires bolts (Bolts.cs), so MaxRange is how far one flies and nothing falls off.
-        // Black Ops 2 adds only ammo with Pack-a-Punch; here the direct hit doubles too.
+        // Black Ops 2 adds only ammo with Pack-a-Punch; here the direct hit doubles
+        // too and the blast grows by half, so that a shot at the ground still counts in later rounds.
         new("straal","RAY GUN","KORENBLIKSEM",20,40,.331f,.331f,false,0,.74f,
             WeaponClass.Energy,60,59,60,2.0f,.10f,
-            new Shot(1000,1000,1,1,true,3.2f,1500,300),new Shot(2000,2000,1,1,true,3.2f,1500,300),3f),
+            new Shot(1000,1000,1,1,true,3.2f,1500,300),new Shot(2000,2000,1,1,true,3.2f,2250,450),3f),
         // The Klap v/d molenwiek, the miller's staff. Its gust (Gust.cs) kills whatever it catches in any round,
         // so the damage is only a label. MaxRange is how far it kills; it knocks back to twice that.
         new("wiek","KLAP V/D MOLENWIEK","DE NOORDWESTER",2,4,.6f,.6f,false,0,.78f,
