@@ -36,7 +36,7 @@ public sealed partial class WatchView
     {
         // The double barrel keeps its cases until it breaks open.
         if(gun==6 || gun==25 || NightWatch.Catalogue[gun].Wonder || !lens) return;
-        float wait=gun==2?.24f:gun==11?.46f:0;
+        float wait=gun==2?.24f:gun==11 || gun==36?.46f:0;
         if(wait==0){Throw(gun);return;}
         pendingCase=gun;caseTimer=wait;
     }

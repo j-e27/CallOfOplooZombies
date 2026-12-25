@@ -59,9 +59,10 @@ public sealed partial class NightWatch
         // Ray Gun 20/160, packed 40/200. The Klap v/d molenwiek 2/12, packed 4/24, like the Thundergun.
         // Five-seveN 20/120, M1927 50/350, Galil 35/315, FAL 20/180, M14 8/96, S12 10/60,
         // HAMR 125/375, Barrett 10/60. Uzi 32/160, P90 50/250, Olympia 2/40, StG-44 30/180, SCAR-H 20/160,
-        // FAMAS 25/200, MG42 75/375, SVD 10/80.
-        public static readonly int[] BaseReserve={10,4,8,8,4,4,14,6,10,4,4,12,4,8,6,6,7,9,9,12,6,3,6,5,5,20,6,8,8,5,8};
-        public static readonly int[] PackedReserve={4,4,7,7,6,4,14,4,12,9,4,12,4,5,6,6,5,10,12,12,6,4,6,4,5,30,6,8,8,5,8};
+        // FAMAS 25/200, MG42 75/375, SVD 10/80. Luger 8/64, PPK 7/63, Sten 32/160, Skorpion 20/140,
+        // M1 Carbine 15/120, Lee-Enfield 10/50.
+        public static readonly int[] BaseReserve={10,4,8,8,4,4,14,6,10,4,4,12,4,8,6,6,7,9,9,12,6,3,6,5,5,20,6,8,8,5,8,8,9,5,7,8,5};
+        public static readonly int[] PackedReserve={4,4,7,7,6,4,14,4,12,9,4,12,4,5,6,6,5,10,12,12,6,4,6,4,5,30,6,8,8,5,8,8,8,5,6,8,5};
         public static int ReserveCount(Gear gun,bool packed,int magazine)
         {
             int i=System.Array.IndexOf(Catalogue,gun);
@@ -184,15 +185,37 @@ public sealed partial class NightWatch
         // The lightest of the snipers, and the quickest.
         new("sperwer","SVD SNIPER","SVD HAWK",10,15,.24f,.20f,false,0,.34f,
             WeaponClass.Sniper,60,20,55,5.2f,.01f,
-            new Shot(420,300,1,6),new Shot(700,500,1,7),2.6f)
+            new Shot(420,300,1,6),new Shot(700,500,1,7),2.6f),
+        // Six that nobody hopes for. The box needs them: without a poor prize a good one is no luck.
+        // All are weaker than the AK-74 from the church wall.
+        new("haak","LUGER PISTOL","LUGER VIPER",8,14,.17f,.15f,false,0,.78f,
+            WeaponClass.Pistol,25,8,25,2.1f,.15f,
+            new Shot(100,55,1,3),new Shot(300,190,1,4),1.6f),
+        new("zak","PPK POCKET PISTOL","PPK AGENT",7,12,.14f,.12f,false,0,.80f,
+            WeaponClass.Pistol,22,7,21,2.4f,.15f,
+            new Shot(70,35,1,3),new Shot(260,160,1,4),1.3f),
+        new("pijp","STEN GUN","STEN MIDNIGHT",32,48,.12f,.10f,true,0,.74f,
+            WeaponClass.Smg,24,7,23,3.8f,.17f,
+            new Shot(75,35,1,3),new Shot(190,110,1,4),2.5f),
+        new("prik","SKORPION","SKORPION STING",20,35,.071f,.063f,true,0,.76f,
+            WeaponClass.Smg,20,6,18,4.0f,.18f,
+            new Shot(50,22,1,3),new Shot(120,65,1,4),1.7f),
+        new("licht","M1 CARBINE","M1 CARBINE COURIER",15,25,.15f,.13f,false,0,.56f,
+            WeaponClass.Rifle,38,9,28,2.7f,.12f,
+            new Shot(115,75,1,3),new Shot(280,200,1,4),2.2f),
+        // One round at a time, by hand. A headshot still counts for a lot.
+        new("boer","LEE-ENFIELD","LEE-ENFIELD POACHER",10,15,1.05f,.9f,false,0,.50f,
+            WeaponClass.Rifle,55,15,48,3.6f,.06f,
+            new Shot(400,300,1,4),new Shot(1100,800,1,5),3.0f)
     };
     // BO2 ADS move-speed multiplier per class, indexed like Catalogue (additive):
     // op12 pistol 1.0, spark SMG .80, cinder shotgun .80, vespers rifle .70,
     // eclipse LMG .60, k12 pistol 1.0, wolf pistol 1.0, duin SMG .80,
     // brak rifle .70, peel rifle .70, donder shotgun .80, reiger sniper .45, msmc SMG .80,
     // straal 1.0 like the pistols, wiek .80, vijf 1.0, trom .80, galm, valk and eik .70, storm .80,
-    // hamer .60, kanon .45, kort, zwerm and dubbel .80, oud, schar and haan .70, zaag .60, sperwer .45.
-    public static readonly float[] AimMoveScale={1.0f,.80f,.80f,.70f,.60f,1.0f,1.0f,.80f,.70f,.70f,.80f,.45f,.80f,1.0f,.80f,1.0f,.80f,.70f,.70f,.70f,.80f,.60f,.45f,.80f,.80f,.80f,.70f,.70f,.70f,.60f,.45f};
+    // hamer .60, kanon .45, kort, zwerm and dubbel .80, oud, schar and haan .70, zaag .60, sperwer .45,
+    // haak and zak 1.0, pijp and prik .80, licht and boer .70.
+    public static readonly float[] AimMoveScale={1.0f,.80f,.80f,.70f,.60f,1.0f,1.0f,.80f,.70f,.70f,.80f,.45f,.80f,1.0f,.80f,1.0f,.80f,.70f,.70f,.70f,.80f,.60f,.45f,.80f,.80f,.80f,.70f,.70f,.70f,.60f,.45f,1.0f,1.0f,.80f,.80f,.70f,.70f};
     public Gear Current {get;private set;}
     public bool Scoped(float aim)=>Current.Class==WeaponClass.Sniper && aim>=.8f && !Out && !Finished;
     public Gear Spare {get;private set;}
@@ -284,11 +307,11 @@ public sealed partial class NightWatch
         return $"[{key}]   {item.Name}   /   {item.Price} pts"+(FreeSlot?"":"   /   Replace "+Current.Name);
     }
     // Like BO2 the box can also hand out the wall-buy guns; a gun already taken from the box
-    // is skipped while a fresh one remains. The Ray Gun turns up half as often as the rest, and so does the Klap v/d molenwiek.
+    // is skipped while a fresh one remains. The Ray Gun turns up two times for every three of another gun, and so does the Klap v/d molenwiek.
     Gear DrawFromBox()
     {
         const int First=1;
-        static int Weight(Gear gun)=>gun.Wonder?1:2;
+        static int Weight(Gear gun)=>gun.Wonder?2:3;
         bool fresh=false;
         for(int i=First;i<Catalogue.Length && !fresh;i++) if(!Own(Catalogue[i]) && !boxTaken.Contains(Catalogue[i])) fresh=true;
         int available=0;
@@ -526,9 +549,9 @@ public sealed partial class NightWatch
         ok &= Blast(pistol,1,false)==20 && Blast(pistol,1,true)==70 && Blast(pistol,DropEnd+5,false)==11;
         ok &= Blast(Catalogue[3].Fire(false),1,true)==120*5;
         ok &= Catalogue[3].Fire(false).Head==5;
-        // The full armoury: thirty-one weapons, unique keys, BO2 class numbers.
+        // The full armoury: thirty-seven weapons, unique keys, BO2 class numbers.
         var keys=new System.Collections.Generic.HashSet<string>();
-        bool roster=Catalogue.Length==31 && Catalogue[30].Key=="sperwer" && Catalogue[25].Key=="dubbel" && Catalogue[22].Key=="kanon" && Catalogue[15].Key=="vijf" && Catalogue[14].Key=="wiek" && Catalogue[13].Key=="straal" && Catalogue[12].Key=="msmc" && Catalogue[12].Class==WeaponClass.Smg &&
+        bool roster=Catalogue.Length==37 && Catalogue[36].Key=="boer" && Catalogue[30].Key=="sperwer" && Catalogue[25].Key=="dubbel" && Catalogue[22].Key=="kanon" && Catalogue[15].Key=="vijf" && Catalogue[14].Key=="wiek" && Catalogue[13].Key=="straal" && Catalogue[12].Key=="msmc" && Catalogue[12].Class==WeaponClass.Smg &&
             AimMoveScale.Length==Catalogue.Length && Ads.Length==Catalogue.Length &&
             Empty.Length==Catalogue.Length && Rise.Length==Catalogue.Length;
         foreach(var gun in Catalogue)
@@ -550,7 +573,7 @@ public sealed partial class NightWatch
         // Range/spread model: every gun has a hard range, a falloff window inside it
         // and a hip cone with a tighter ADS multiplier, and the deterministic spread
         // stream reproduces the same cone offsets for the same seed.
-        bool spreadData=Catalogue.Length==31;
+        bool spreadData=Catalogue.Length==37;
         foreach(var gun in Catalogue)
             spreadData &= gun.MaxRange>0 && gun.FalloffStart>0 && gun.FalloffEnd>gun.FalloffStart &&
                 gun.FalloffEnd<=gun.MaxRange && gun.HipSpread>0 && gun.AdsSpread>0 && gun.AdsSpread<1;
