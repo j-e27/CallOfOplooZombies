@@ -354,6 +354,7 @@ public partial class VillageWalk : MonoBehaviour
     {
         var target = RenderTexture.GetTemporary(width,height,24);
         view.targetTexture = target;
+        GraphicsLevel.Fit(view);
         if(menuPreview) WatchHud();
         overlay?.CaptureCamera(view);
         map.CaptureCamera(view);
@@ -452,8 +453,11 @@ public partial class VillageWalk : MonoBehaviour
     {
         float h=Mathf.SmoothStep(0f,1f,houndBlend);
         RenderSettings.fogColor=view.backgroundColor=Color.Lerp(baseFog,new Color(.32f,.16f,.125f),h);
-        RenderSettings.fogStartDistance=Mathf.Lerp(baseFogStart,baseFogStart*.8f,h);
-        RenderSettings.fogEndDistance=Mathf.Lerp(baseFogEnd,baseFogEnd*.8f,h);
+        float sight=GraphicsLevel.Current.Sight*Mathf.Lerp(1,.8f,h);
+        RenderSettings.fogStartDistance=baseFogStart*sight;
+        RenderSettings.fogEndDistance=baseFogEnd*sight;
+        // With the fog this close, nothing behind it needs drawing.
+        view.farClipPlane=GraphicsLevel.Current.Sight<1?baseFogEnd*sight+2:500;
         RenderSettings.ambientSkyColor=Color.Lerp(baseAmbientSky,new Color(.60f,.46f,.44f),h);
         RenderSettings.ambientEquatorColor=Color.Lerp(baseAmbientEquator,new Color(.58f,.40f,.34f),h);
         RenderSettings.ambientGroundColor=Color.Lerp(baseAmbientGround,new Color(.44f,.29f,.23f),h);
@@ -620,6 +624,7 @@ public partial class VillageWalk : MonoBehaviour
     void LateUpdate()
     {
         DriveMusic();
+        GraphicsLevel.Fit(view);
         watchView.DrawVillageLook(Time.time);
         float houndTarget=mode==Mode.Survive && watch!=null && watch.HoundRound?1f:0f;
         float houndNext=Mathf.MoveTowards(houndBlend,houndTarget,Time.deltaTime/1.1f);

@@ -56,8 +56,8 @@ public static class VillageBenchmark
         camera.targetTexture=target;
         var timer=new Stopwatch();
         int renders=0;
-        float scale=UniversalRenderPipeline.asset.renderScale;
-        bool ok=Mathf.Approximately(scale,GraphicsLevel.Current.Scale);
+        float wanted=GraphicsLevel.Fit(camera),scale=UniversalRenderPipeline.asset.renderScale;
+        bool ok=Mathf.Approximately(scale,wanted);
         void Rendered(ScriptableRenderContext context,Camera rendered)
         {
             if(rendered==camera && rendered.pixelWidth==2560 && rendered.pixelHeight==1440) renders++;
