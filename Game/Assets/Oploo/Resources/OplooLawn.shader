@@ -31,6 +31,9 @@ SubShader {
         float4 _Reach;
         CBUFFER_END
 
+        // Heaps of mussenvoer (x, z, radius), set by FeedPile.cs. The grass under them lies flat.
+        float4 _OplooFlat[8];
+
         // blade: lean x, height, lean z, a random number that also decides how far it is drawn.
         // uv: side of the blade and how far along it.
         struct A {float3 root:POSITION;float4 blade:TANGENT;float2 uv:TEXCOORD0;};
@@ -46,6 +49,8 @@ SubShader {
             grow*=step(.5,SAMPLE_TEXTURE2D_LOD(_Mask,sampler_Mask,root.xz/_Reach.w,0).r);
             // Longer and shorter patches.
             grow*=.8+.3*sin(root.x*.83+1.7*sin(root.z*.31))*sin(root.z*.71+root.x*.13);
+            for(int k=0;k<8;k++)
+                grow*=lerp(1,smoothstep(.75,1.15,distance(root.xz,_OplooFlat[k].xy)/max(_OplooFlat[k].z,.01)),_OplooFlat[k].w);
             float along=i.uv.y,tall=i.blade.y*grow;
             float t=_Time.y;
             float gust=sin(t*1.15+root.x*.55+root.z*.41)*.6+sin(t*2.9+root.x*1.7-root.z*1.3)*.25;

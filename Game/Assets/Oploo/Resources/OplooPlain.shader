@@ -1,6 +1,7 @@
 // Stands in for URP's Lit on solid materials at the lowest quality level, for laptops without a
 // graphics card. One texture, and the sun and sky per corner. Lamps stay per pixel, because the
-// night is lit by them. There are no reflections, bumps or shadows.
+// night is lit by them. There are no reflections, bumps or shadows. Rooms are
+// known by their size, so that the sun stays outside.
 Shader "Oploo/Plain" {
     // Every property of Lit, so that a material keeps them while it is painted with this one.
     Properties {
@@ -71,7 +72,8 @@ Shader "Oploo/Plain" {
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
             TEXTURE2D(_EmissionMap); SAMPLER(sampler_EmissionMap);
-            struct V { float4 clip:SV_POSITION; float2 uv:TEXCOORD0; float3 world:TEXCOORD1; half3 normal:TEXCOORD2; half3 light:TEXCOORD3; };
+            struct V { float4 clip:SV_POSITION; float2 uv:TEXCOORD0; float3 world:TEXCOORD1; half3 normal:TEXCOORD2; half4 light:TEXCOORD3; };
+            float4 _OplooRoomPlace[5],_OplooRoomSize[5];
             V Vert(float3 p:POSITION,float3 n:NORMAL,float2 uv:TEXCOORD0) {
                 V o;
                 o.world=TransformObjectToWorld(p);
@@ -79,14 +81,27 @@ Shader "Oploo/Plain" {
                 o.normal=TransformObjectToWorldNormal(n);
                 o.uv=TRANSFORM_TEX(uv,_BaseMap);
                 Light sun=GetMainLight();
-                // A little extra from the sky makes up for the reflections.
-                o.light=SampleSH(o.normal)*1.1+sun.color*(sun.distanceAttenuation*saturate(dot(o.normal,sun.direction)));
+                // The sky, and how much a face turns to the sun.
+                o.light=half4(SampleSH(o.normal),sun.distanceAttenuation*saturate(dot(o.normal,sun.direction)));
                 return o;
             }
+            // Measured just in front of the surface: both sides of a wall lie in the same place.
+            bool Indoors(float3 p) {
+                bool inside=false;
+                UNITY_UNROLL
+                for(int r=0;r<5;r++) {
+                    float2 d=p.xz-_OplooRoomPlace[r].xy,along=_OplooRoomPlace[r].zw;
+                    float2 at=abs(float2(dot(d,along),dot(d,float2(-along.y,along.x))));
+                    float4 size=_OplooRoomSize[r];
+                    inside=inside||(all(at<size.xy)&&p.y<size.z&&at.x+at.y<size.w);
+                }
+                return inside;
+            }
             half4 Frag(V i):SV_Target {
-                half3 light=i.light;
-                #if defined(_ADDITIONAL_LIGHTS)
                 half3 n=normalize(i.normal);
+                // Outside, a little extra from the sky makes up for the reflections.
+                half3 light=Indoors(i.world+n*.12)?i.light.rgb*.75:i.light.rgb*1.1+_MainLightColor.rgb*i.light.w;
+                #if defined(_ADDITIONAL_LIGHTS)
                 InputData inputData=(InputData)0;
                 inputData.positionWS=i.world;
                 inputData.normalizedScreenSpaceUV=GetNormalizedScreenSpaceUV(i.clip);

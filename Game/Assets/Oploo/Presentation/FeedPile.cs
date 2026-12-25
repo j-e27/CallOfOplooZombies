@@ -25,6 +25,11 @@ internal sealed class FeedPile
     readonly MeshFilter pile;
     float spin;
     Vector3 last;
+    // Where the grass lies flat this frame, for OplooLawn.shader: x, z and radius of every heap.
+    const int Trodden=8;
+    static readonly int FlatId=Shader.PropertyToID("_OplooFlat");
+    static readonly Vector4[] flat=new Vector4[Trodden];
+    static int laid,frame;
     // Ten heaps from almost gone to full are enough: nobody counts the seeds.
     const int Steps=10;
 
@@ -53,8 +58,20 @@ internal sealed class FeedPile
     internal void Draw(bool active,Vector3 position,float food)
     {
         if(root.gameObject.activeSelf!=active){root.gameObject.SetActive(active);last=position;spin=0;}
+        if(frame!=Time.frameCount)
+        {
+            frame=Time.frameCount;
+            if(laid>0)
+            {
+                laid=0;
+                System.Array.Clear(flat,0,Trodden);
+                Shader.SetGlobalVectorArray(FlatId,flat);
+            }
+        }
         if(!active) return;
         bool lies=food>0;
+        if(lies && laid<Trodden) flat[laid++]=new Vector4(position.x,position.z,Radius+.12f,1);
+        if(lies) Shader.SetGlobalVectorArray(FlatId,flat);
         pile.gameObject.SetActive(lies);
         if(lies)
         {

@@ -84,6 +84,7 @@ public sealed partial class NightWatch
         item.landed=true;
         if(item==lure)
         {
+            item.position=Spread(item.position);
             if(!paths.Connected(item.position) || !HousePaths.WalkerClear(item.position))
             {
                 item.active=false;
@@ -91,6 +92,43 @@ public sealed partial class NightWatch
             }
             else item.fuse=FeedTime*2;
         }
+    }
+    // The heap is half a metre wide. Beside a tree or a wall it ends up on the nearest open ground,
+    // so that it never lies hidden between the roots. Without open ground it stays where it fell.
+    Vector3 Spread(Vector3 at)
+    {
+        for(int i=0;i<=36;i++)
+        {
+            var to=at+(i==0?Vector3.zero:Quaternion.Euler(0,i*30,0)*Vector3.forward*(.3f*((i+11)/12)));
+            if(Physics.CheckCapsule(to+Vector3.up*.65f,to+Vector3.up*1.15f,.55f,1,QueryTriggerInteraction.Ignore)) continue;
+            if(i>0)
+            {
+                if(Physics.Linecast(at+Vector3.up*.3f,to+Vector3.up*.3f,1,QueryTriggerInteraction.Ignore)) continue;
+                if(!Physics.Raycast(to+Vector3.up*.25f,Vector3.down,out var under,.5f,1,QueryTriggerInteraction.Ignore) || under.normal.y<.55f) continue;
+                to.y=under.point.y+.079f;
+            }
+            if(paths.Connected(to) && HousePaths.WalkerClear(to)) return to;
+        }
+        return at;
+    }
+    // Lands one bag against a pole at `at`, on open ground.
+    internal bool VerifySpread(Vector3 at)
+    {
+        Reset();
+        paths.Track(at);
+        var open=Spread(at);
+        var pole=new GameObject("Spread test").AddComponent<CapsuleCollider>();
+        pole.radius=.16f;pole.height=4;
+        pole.transform.position=open+new Vector3(.3f,1.8f,0);
+        Physics.SyncTransforms();
+        var beside=Spread(open);
+        float gap=new Vector2(beside.x-open.x-.3f,beside.z-open.z).magnitude;
+        Object.DestroyImmediate(pole.gameObject);
+        Physics.SyncTransforms();
+        bool ok=gap>.7f && Mathf.Abs(beside.y-open.y)<.2f && (Spread(open)-open).sqrMagnitude<1e-4f;
+        Debug.Log($"Mussenvoer spread gap={gap:0.00} passed={ok}");
+        Reset();
+        return ok;
     }
     void TickEquipment(float dt)
     {

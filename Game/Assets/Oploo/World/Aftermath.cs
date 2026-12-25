@@ -67,6 +67,30 @@ internal sealed class Aftermath
         return false;
     }
 
+    // The same rooms for OplooPlain, which has no shadows to keep the sun out of them. Per room the
+    // middle and the direction of its length, then half its length, half its width, its height and,
+    // for the eight sides of the mill, how far the corners are cut.
+    internal static void ShareRooms()
+    {
+        var place=new Vector4[5];
+        var size=new Vector4[5];
+        int used=0;
+        void Room(Vector3 centre,Vector3 along,float length,float width,float height,float corner=999)
+        {
+            place[used]=new(centre.x,centre.z,along.x,along.z);
+            size[used++]=new(length,width,height,corner);
+        }
+        void Box(float west,float east,float south,float north)
+            =>Room(new((west+east)*.5f,0,(south+north)*.5f),Vector3.right,(east-west)*.5f,(north-south)*.5f,HouseEave);
+        Box(HouseWest,HouseSplit,LivingSouth,LivingNorth);
+        Box(HouseSplit,HouseEast,KitchenSouth,KitchenNorth);
+        foreach(var church in new[]{NightWatch.ChurchOrigin,SurveyNaveOrigin})
+            Room(church+NightWatch.Nave*((NaveRear+NaveFront)*.5f),NightWatch.Nave,(NaveFront-NaveRear)*.5f,NaveHalfWidth,NaveTrusses);
+        Room(MillCentre,NightWatch.MillRotation*Vector3.right,MillRadius,MillRadius,MillCeiling,MillRadius*1.38f);
+        Shader.SetGlobalVectorArray("_OplooRoomPlace",place);
+        Shader.SetGlobalVectorArray("_OplooRoomSize",size);
+    }
+
     readonly Rainfall weather;
     // The four repairable house windows share these planks with exploration.
     readonly Dictionary<float,Transform[]> houseBoards=new();
