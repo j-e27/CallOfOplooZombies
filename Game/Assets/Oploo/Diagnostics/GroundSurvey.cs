@@ -102,7 +102,7 @@ public partial class VillageWalk
     }
     static void SaveChart(AreaChart chart,string path)
     {
-        var picture=new Texture2D(chart.Wide,chart.Deep,TextureFormat.RGBA32,false);
+        var picture=new Texture2D(chart.Across,chart.Down,TextureFormat.RGBA32,false);
         picture.SetPixels32(chart.Paint());
         System.IO.File.WriteAllBytes(path,picture.EncodeToPNG());
         Destroy(picture);

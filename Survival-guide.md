@@ -33,18 +33,18 @@ Face the highlighted object from a couple of steps away and press **F** once. Ch
 
 ## Difficulty
 
-Pick **Easy**, **Medium** or **Hard** on the singleplayer page, in a custom match, or in a room you host. The host's choice counts for everyone. The number of zombies, the points and the prices stay the same.
+Pick **Easier** or **Normal** on the singleplayer page, in a custom match, or in a room you host. The host's choice counts for everyone. The number of zombies, the points and the prices stay the same.
 
-| | Easy | Medium | Hard |
-|---|---|---|---|
-| Zombie and hell mus health | 70% | 100% | 130% |
-| Damage of a zombie hit | 34 | 50 | 75 |
-| Damage of a hell mus strike | 27 | 40 | 60 |
-| Time between arrivals | 25% longer | Normal | 20% shorter |
-| First sprinters | Round 11 | Round 6 | Round 5 |
-| Every zombie sprints | Round 19 | Round 10 | Round 7 |
+| | Easier | Normal |
+|---|---|---|
+| Zombie and hell mus health | 70% | 100% |
+| Damage of a zombie hit | 34 | 50 |
+| Damage of a hell mus strike | 27 | 40 |
+| Time between arrivals | 25% longer | Normal |
+| First sprinters | Round 11 | Round 6 |
+| Every zombie sprints | Round 19 | Round 10 |
 
-The numbers in the rest of this guide are for medium.
+The numbers in the rest of this guide are for normal.
 
 ## Multiplayer
 
@@ -134,7 +134,7 @@ Each match takes place in one closed-off part of the village. By default the gam
 | Kermis and windmill | 4 to 6 players | Stalls, the pond and the windmill, with an open middle. |
 | Church | 5 to 8 players | The lawn, the nave and the graveyard, with two ways from one side to the other. |
 
-All three modes have a minimap in the top left corner. It turns with you and shows the walls in white and low cover in grey. Teammates are always on it, with an arrow for the way they look. An enemy is a red dot for about two seconds after firing, at the place of the last shot. Someone who sneaks, uses the knife or throws a grenade does not show up. A marker on the edge is farther away. The game against zombies has no minimap: use the map there.
+All three modes have a minimap in the top left corner. It turns with you, with a light cone for the way you look and an N for north. Walls are white lines, buildings are dark, low cover is light grey and the ground under a roof has a warmer colour. Teammates are always on it, with an arrow for the way they look. An enemy is a red dot for about two seconds after firing, at the place of the last shot. Someone who sneaks, uses the knife or throws a grenade does not show up. A marker on the edge is farther away. The game against zombies has no minimap: use the map there.
 
 In team deathmatch each team starts together at its own end of the area. After the match the host can take everyone back to the room for another one. These matches do not count towards your stats.
 
@@ -319,7 +319,7 @@ Each nonlethal hit earns 10. A regular kill earns 60, a headshot kill 100, a mel
 
 ## Hell mussen
 
-From the sixth or seventh round on, a flock of hell mussen replaces the zombies every four or five rounds. They are house sparrows of two metres long. The banner reads **HELL MUSSEN** and the tally counts the birds left. After a six-second wait they come out of the clouds all around you, circle above your head and dive one after another.
+From the sixth or seventh round on, a flock of hell mussen replaces the zombies every four or five rounds. They are tree sparrows (ringmussen) of two metres long, with glowing eyes and teeth. The banner reads **HELL MUSSEN** and the tally counts the birds left. After a six-second wait they come out of the clouds all around you, circle above your head and dive one after another.
 
 - **Listen and look up.** A bird screams and folds its wings before it dives. You have a little more than a second to step aside. It cannot turn sharply at the end of a dive.
 - **Shoot them in the air.** Every part of the body counts, and the head counts as a headshot. A bird that is hit drops out of its dive.
