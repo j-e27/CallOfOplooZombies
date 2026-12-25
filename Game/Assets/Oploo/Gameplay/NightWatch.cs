@@ -435,7 +435,7 @@ public sealed partial class NightWatch
         return (axis+right*(Mathf.Cos(theta)*slope)+up*(Mathf.Sin(theta)*slope)).normalized;
     }
     // Double Tap II fires a third faster and doubles bullet damage.
-    public float FireDelay=>Current.Cadence(Packed)*(DoubleTap?.75f:1);
+    public float FireDelay=>Current.Cadence(Packed)*TapRate;
     void ResolveHit(Walker target,bool critical,bool melee,float distance,int damage)
     {
         if(target.rival!=null){Wound(target.rival,damage,critical,melee?KnifeKill:GunIndex);if(melee) FleshHit?.Invoke(BlastCentre(target)+Vector3.up*.3f,false,target.hp<=0,true);return;}

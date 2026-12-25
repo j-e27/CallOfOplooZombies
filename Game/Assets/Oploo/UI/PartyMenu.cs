@@ -390,6 +390,7 @@ public partial class VillageWalk
             float cap=overlay.Key(x+12,footer-45,24,"Enter");
             Caption(x+cap+24,footer-55,left-cap-40,42,chatText.Length>0?chatText:"Chat with the room",17,chatText.Length>0?Theme.Chalk:Theme.Haze);
         }
+        if(party.mode is NightWatch.Contest.Teams or NightWatch.Contest.Everyone && !party.busy) Choice(Item.Classes,rx,footer,side,46,"Edit classes");
         if(party.busy) Caption(x,footer,pw,46,party.status,18,Gold);
     }
     // What the mode is about, how it ends and, in a team match, which side you are on.

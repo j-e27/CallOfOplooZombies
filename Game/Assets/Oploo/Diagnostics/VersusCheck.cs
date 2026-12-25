@@ -116,11 +116,166 @@ public sealed partial class NightWatch
         return ok;
     }
 
+    // What a class brings, what the host refuses, and what flashes and smoke do.
+    static bool VerifyClasses()
+    {
+        Duel Fresh(Kit first,Kit second,Contest mode=Contest.Everyone)
+        {
+            var d=new Duel(mode,2);
+            d.Line();
+            d.host.ChooseKit(d[0],first);
+            d.host.ChooseKit(d[1],second);
+            return d;
+        }
+        // Every gun with everything that fits on it.
+        bool guns=true;
+        int primaries=0,secondaries=0;
+        foreach(var gun in Catalogue)
+        {
+            if(gun.Wonder){guns &= !Primary(gun) && !Secondary(gun);continue;}
+            guns &= Primary(gun)!=Secondary(gun);
+            if(Primary(gun)) primaries++;else secondaries++;
+            for(var mod=Mod.None;mod<=Mod.Drum;mod++)
+            {
+                var wanted=Kits[0].Copy();
+                if(Primary(gun)){wanted.Main=gun;wanted.MainMod=mod;}
+                else {wanted.Side=gun;wanted.SideMod=mod;}
+                var s=Fresh(wanted,Kits[1])[0].survivor;
+                var expected=Fits(gun,mod)?mod:Mod.None;
+                if(!Primary(gun)) guns &= s.Swap();
+                guns &= s.Current==gun && s.Fitted==expected && s.Ammo==s.Capacity && s.Capacity==MagSize(gun,false,expected) && s.Reserve>0;
+            }
+        }
+        guns &= primaries>=20 && secondaries>=5;
+
+        // Nobody brings more than the page offers, and an old or broken save gives an ordinary class.
+        var greedy=new Kit{Name="a|b\nc",Main=Gun("straal"),MainMod=(Mod)200,Side=Gun("brak"),SideMod=Mod.Stock,First=(Throw)9,Second=Throw.Grenade,Perks=255};
+        var held=greedy.Sound(Kits[0]);
+        bool honest=held.Main==Kits[0].Main && held.MainMod==Kits[0].MainMod && held.Side==Kits[0].Side && held.SideMod==Kits[0].SideMod && held.First==Throw.Grenade && held.Second==Throw.Flash &&
+            held.PerkCount==BoonLimit && held.Name=="abc" && new Kit().Sound(Kits[1]).Main==Kits[1].Main;
+        honest &= Kit.Load("rubbish",Kits[2]).Save()==Kits[2].Save() && Kit.Load(null,Kits[2]).Save()==Kits[2].Save() && Kit.Load("X|no|9|no|9|9|9|999",Kits[2]).Main==Kits[2].Main;
+        foreach(var set in Kits) honest &= Kit.Load(set.Save(),Kits[0]).Save()==set.Save();
+        var full=Kits[0].Copy();
+        honest &= !full.Toggle(Boon.Juggernog) && full.Toggle(Boon.Meal) && full.Toggle(Boon.Juggernog) && full.PerkCount==BoonLimit && Kits[0].Has(Boon.Meal);
+
+        // Chosen during the countdown it counts at once, during a life from the next one on.
+        var duel=Fresh(Kits[0],Kits[1]);
+        var a=duel[0].survivor;
+        bool chosen=a.Current==Kits[0].Main && a.Frags==FirstThrows && a.Lures==SecondThrows && a.MealPerk && a.Deadshot && a.Swift && !a.Tough && a.MaxHealth==PlayerHealth;
+        duel.host.ChooseKit(duel[0],Kits[3]);
+        chosen &= a.Current==Kits[3].Main && a.Tough && !a.Swift && a.SecondThrow==Throw.Smoke;
+        duel.Begin();
+        duel.host.ChooseKit(duel[0],Kits[4]);
+        chosen &= a.Current==Kits[3].Main && duel.Shoot(1,0);
+        duel.Step(RespawnTime+.2f);
+        chosen &= !a.Out && a.Current==Kits[4].Main && a.FirstThrow==Throw.Smoke;
+        // Gun game ignores all of it.
+        var game=Fresh(Kits[3],Kits[3],Contest.GunGame)[0].survivor;
+        chosen &= game.Current==Ladder[0] && game.Frags==0 && game.Lures==0 && !game.Tough && !game.MealPerk;
+
+        // One key press throws one flash. It blinds whoever looks at it, and less so the tough and those who look away.
+        float Blind(int perks,float turned,Contest mode=Contest.Everyone,bool mates=false,int by=0)
+        {
+            var seen=Kits[0].Copy();
+            seen.Perks=perks;
+            var d=Fresh(Kits[0],seen,mode);
+            if(mates) d[1].team=d[0].team;
+            d.Begin();
+            d.Line(9);
+            d[1].yaw=180+turned;
+            var s=d[by].survivor;
+            s.match.Cans.Add(new Can{id=1,kind=Throw.Flash,by=d[by],age=FlashFuse-.01f});
+            var body=s.match.Cans[0].body;
+            body.active=true;body.position=Duel.Sky+new Vector3(0,1.5f,5);
+            d.Step(1f/60);
+            return d[1].survivor.Dazed;
+        }
+        float facing=Blind(0,0),away=Blind(0,180),tough=Blind(1<<(int)Boon.Juggernog,0),mate=Blind(0,0,Contest.Teams,true),self=Blind(0,0,by:1);
+        bool flash=facing>2.5f && away>0 && away<facing*.4f && tough>0 && tough<facing*.6f && mate==0 && self>2.5f;
+        duel=Fresh(Kits[0],Kits[1]);
+        duel.Begin();
+        a=duel[0].survivor;
+        int bangs=0;
+        duel.host.Explosion=(_,burn)=>{if(burn==Burn.White) bangs++;};
+        duel[0].buttons|=4096;
+        duel.Step(1f/60);
+        flash &= a.Lures==0 && a.Frags==FirstThrows && duel.host.Cans.Count==1;
+        duel[0].buttons|=4096;
+        duel.Step(1);
+        flash &= bangs==0 && duel.host.Cans.Count==1;
+        duel.Step(1);
+        flash &= bangs==1 && duel.host.Cans.Count==0 && a.Lures==0;
+        float dazed=a.Dazed=2;
+        duel.Step(1);
+        flash &= Mathf.Abs(dazed-a.Dazed-1)<.05f;
+
+        // Smoke with the grenade key: two of them, each leaves a cloud that goes away again.
+        duel=Fresh(Kits[4],Kits[1]);
+        duel.Begin();
+        a=duel[0].survivor;
+        int most=0;
+        for(int i=0;i<3;i++)
+        {
+            duel[0].buttons|=1024|2048;
+            duel.Step(1f/60);
+            duel[0].buttons=0;
+            duel.Step(1);
+            most=Mathf.Max(most,duel.host.Cans.Count);
+        }
+        bool smoke=a.Frags==0 && a.Lures==1 && !a.Cooking && most==2;
+        duel.Step(5);
+        smoke &= duel.host.Clouds.Count==2 && duel.host.Cans.Count==0 && duel.host.Clouds[0].id!=duel.host.Clouds[1].id;
+        duel.Step(SmokeLife+1);
+        smoke &= duel.host.Clouds.Count==0;
+        // A new life brings new ones.
+        duel.Line();
+        smoke &= duel.Shoot(1,0);
+        duel.Step(RespawnTime+.2f);
+        smoke &= a.Frags==FirstThrows && a.Lures==SecondThrows;
+
+        // Quick Revive heals sooner, and Juggernog softens a grenade.
+        float Healed(int perks)
+        {
+            var set=Kits[0].Copy();
+            set.Perks=perks;
+            var d=Fresh(set,Kits[1]);
+            d.Begin();
+            var s=d[0].survivor;
+            d[1].survivor.Wound(d[0],60,false,0);
+            float t=0;
+            for(;t<20 && s.Health<PlayerHealth;t+=.1f) d.Step(.1f);
+            return t;
+        }
+        int Blasted(int perks)
+        {
+            var set=Kits[0].Copy();
+            set.Perks=perks;
+            var d=Fresh(set,Kits[1]);
+            d.Begin();
+            var frag=d[1].survivor.frag;
+            frag.active=frag.landed=true;frag.fuse=.01f;
+            frag.position=d[0].position+new Vector3(2.6f,.5f,0);
+            d.Step(.05f);
+            return PlayerHealth-d[0].survivor.Health;
+        }
+        float slow=Healed(0),quick=Healed(1<<(int)Boon.QuickRevive);
+        int plain=Blasted(0),soft=Blasted(1<<(int)Boon.Juggernog);
+        bool perks=quick<slow-.8f && soft>0 && soft<plain;
+
+        // Back in a game against zombies nothing of it is left.
+        duel.host.Reset();
+        bool clean=duel.host.Clouds.Count==0 && !duel.host.Swift && !duel.host.Tough && duel.host.Dazed==0;
+        bool ok=guns && honest && chosen && flash && smoke && perks && clean;
+        Debug.Log($"Versus classes guns={guns} ({primaries}/{secondaries}) honest={honest} chosen={chosen} flash={flash} ({facing:F1}/{away:F1}/{tough:F1}/{mate:F1}/{self:F1}) smoke={smoke} perks={perks} ({slow:F1}/{quick:F1}, {plain}/{soft}) clean={clean} passed={ok}");
+        return ok;
+    }
+
     internal static bool VerifyVersus()
     {
         // Every gun has a place in the numbers, and the lists only name guns that exist.
         bool tables=Ladder.Length>=20 && new HashSet<Gear>(Ladder).Count==Ladder.Length && Ladder[^1]==Catalogue[0];
-        foreach(var set in Kits) tables &= set.Main!=null && set.Side!=null;
+        foreach(var set in Kits) tables &= set.Main!=null && set.Side!=null && set.PerkCount==BoonLimit && set.Sound(Kits[0]).Save()==set.Save();
+        tables &= Kits.Length==ClassCount;
         var probe=new NightWatch(new HousePaths());
         var slow=new System.Text.StringBuilder();
         foreach(var gun in Catalogue)
@@ -274,7 +429,7 @@ public sealed partial class NightWatch
         late.host.Reset();
         timed &= !late.host.Versus && late.host.Limit==0 && late.host.Remaining==SquadTotal(1,late.host.Players) && !late.host.StreetOpen;
 
-        bool ok=tables && places && start && kill && respawn && guest && knife && blast && rewound && crouch && everyone && teams && ladder && timed;
+        bool ok=VerifyClasses() && tables && places && start && kill && respawn && guest && knife && blast && rewound && crouch && everyone && teams && ladder && timed;
         Debug.Log($"Versus time to kill {slow}");
         Debug.Log($"Versus areas {layout}passed={places}");
         Debug.Log($"Versus tables={tables} areas={places} start={start} kill={kill} shots={shots} respawn={respawn} guest={guest} knife={knife} blast={blast} rewound={rewound} crouch={crouch} everyone={everyone} teams={teams} ladder={ladder} stuck={stuck} timed={timed} passed={ok}");

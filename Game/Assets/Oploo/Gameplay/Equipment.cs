@@ -32,7 +32,7 @@ public sealed partial class NightWatch
     }
     public bool LureActive=>Signal!=null;
     internal Vector3 DecoyPosition=>Signal.position;
-    internal enum Burn : byte { Fire,Green,Blue }
+    internal enum Burn : byte { Fire,Green,Blue,White }
     internal System.Action<Vector3,Burn> Explosion;
     internal System.Action<Vector3,bool,bool,bool> FleshHit;
     void ResetEquipment()
@@ -47,11 +47,12 @@ public sealed partial class NightWatch
         var origin=feet+Vector3.up*(EyeHeight-.14f);
         if(!Cooking && handsBusy<=0 && Reload<=0 && MeleeTime<=0)
         {
-            if(press && Frags>0 && !frag.active)
+            if(press && Frags>0 && !frag.active && FirstThrow==Throw.Grenade)
             {
                 Frags--;Cooking=frag.active=true;
                 frag.landed=false;frag.fuse=3;
             }
+            else if(Versus){if(press || tactical) Toss(!press,origin,aim);}
             else if(tactical && Lures>0 && !lure.active)
             {
                 Lures--;lure.active=true;lure.landed=lure.eaten=false;lure.food=1;
@@ -79,7 +80,7 @@ public sealed partial class NightWatch
         }
         item.position+=step.normalized*wall.distance+wall.normal*.004f;
         item.velocity=Vector3.Reflect(item.velocity,wall.normal)*.42f;
-        if(wall.normal.y<.55f || item==frag && item.velocity.magnitude>1.5f) return;
+        if(wall.normal.y<.55f || item!=lure && item.velocity.magnitude>1.5f) return;
         item.landed=true;
         if(item==lure)
         {
@@ -137,7 +138,7 @@ public sealed partial class NightWatch
         if(e.rival!=null)
         {
             // A bolt that struck them has no blast strength of its own when they stand in cover.
-            Wound(e.rival,Mathf.CeilToInt(strength*(weapon==null?FragDamage:BoltDamage)),false,
+            Wound(e.rival,Mathf.CeilToInt(strength*(weapon==null?FragDamage:BoltDamage)*(e.rival.survivor.Tough?ToughBlast:1)),false,
                 weapon==null?GrenadeKill:System.Array.IndexOf(Catalogue,weapon));
             FleshHit?.Invoke(centre,false,e.hp<=0,false);
             return;

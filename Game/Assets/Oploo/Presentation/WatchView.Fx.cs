@@ -53,6 +53,7 @@ public sealed partial class WatchView
 
     internal void BlastAt(Vector3 p,NightWatch.Burn burn)
     {
+        if(burn==NightWatch.Burn.White){FlashAt(p);return;}
         if(burn!=NightWatch.Burn.Fire)
         {
             fx?.BoltBurst(p,BoltTint(burn==NightWatch.Burn.Blue));

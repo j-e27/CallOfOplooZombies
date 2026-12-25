@@ -208,7 +208,7 @@ public sealed partial class NightWatch
             burst=gun==9 && !Packed?3:gun==8 && series==0?2:1;
         burst--;
         series++;
-        float interval=burst>0?(gun==9?.08f:.055f)*(DoubleTap?.75f:1):FireDelay;
+        float interval=burst>0?(gun==9?.08f:.055f)*TapRate:FireDelay;
         Cooldown=Mathf.Max(0,interval-overrun);
         Shots++;
         Ammo--;
