@@ -429,7 +429,12 @@ public partial class VillageWalk
             overlay.HudScore(right,h-262,watch.Points,Mathf.Max(pop*.5f,kick),watch.UnlimitedMoney);
         }
         else if(watch.Mode==NightWatch.Contest.GunGame && party.Local.tier+1<NightWatch.Ladder.Length)
-            overlay.Right(right,h-200,26,"Next: "+ShortName(NightWatch.Ladder[party.Local.tier+1]),17,Theme.Haze);
+        {
+            string next="Next: "+ShortName(NightWatch.Ladder[party.Local.tier+1]);
+            float line=overlay.Measure(next,17);
+            overlay.Smear(right-line-26,h-204,line+44,30,Theme.Fade(Theme.Night,.9f));
+            overlay.Right(right,h-202,26,next,17,Theme.Chalk);
+        }
         if(watch.Current!=null)
         {
             string label=watch.Packed?watch.Current.Packed:watch.Current.Name;

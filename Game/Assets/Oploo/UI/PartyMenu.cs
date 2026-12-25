@@ -337,7 +337,9 @@ public partial class VillageWalk
             }
             else Fill(cx+14,cy+16,8,ch-32,c);
             Caption(name,cy+12,cx+cw-16-name,34,p.name+(p==party.Local?" (you)":""),23,Theme.Chalk);
-            Caption(name,cy+44,cx+cw-16-name,26,(p.id==0?"Host":p.ready?"Ready":"Not ready yet")+(teams?", "+NightWatch.TeamNames[p.team]:""),18,p.id==0?Theme.Haze:p.ready?Theme.Good:Gold);
+            string state=p.id==0?"Host":p.ready?"Ready":"Not ready yet",full=teams?state+", "+NightWatch.TeamNames[p.team]:state;
+            // Without room for both, the sign in front already tells the team.
+            Caption(name,cy+44,cx+cw-16-name,26,overlay.Measure(full,18)>cx+cw-20-name?state:full,18,p.id==0?Theme.Haze:p.ready?Theme.Good:Gold);
         }
         overlay.Board(rx,y,side,504,Theme.Panel);
         Caption(rx+24,y+16,side-48,26,"Room code",18,Theme.Haze);

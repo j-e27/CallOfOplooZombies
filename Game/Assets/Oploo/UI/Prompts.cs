@@ -134,8 +134,9 @@ public partial class VillageWalk
         float note=h-(perk>0?238:200);
         void Carry(string title)
         {
+            overlay.Smear(left-18,note-2,overlay.Measure(title,17)+44,29,Theme.Fade(Theme.Night,.9f));
             Caption(left,note,300,24,title,17,Gold);
-            note-=24;
+            note-=29;
         }
         if(watch.Tombstone) Carry("Tombstone Soda");
         if(watch.MealPerk) Carry(NightWatch.MealName);
