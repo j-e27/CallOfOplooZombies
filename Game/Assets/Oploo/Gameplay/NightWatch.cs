@@ -11,7 +11,7 @@ public sealed partial class NightWatch
         public int slot,hp,legDamage;
         public bool crawler,weakArm;
         internal Vector3 bypass,commit;
-        internal float bypassTime,probeTime,stalled,stuck,trapped,steer;
+        internal float bypassTime,probeTime,stalled,stuck,trapped,leads,steer;
         internal bool tight;
         internal int strikes;
         internal Attack attack;
@@ -807,7 +807,7 @@ public sealed partial class NightWatch
                 enemy.stalled=progress<enemy.Speed(Round)*dt*.25f?enemy.stalled+dt:0;
                 if(step==enemy.position) enemy.stuck+=dt;
                 else enemy.stuck=enemy.trapped=0;
-                if(enemy.stuck>StuckTime && Unstick(enemy,dt)) continue;
+                if(enemy.stuck>StuckTime && Unstick(enemy,dt,target)) continue;
                 if(step!=enemy.position)
                 {
                     float moved=Vector3.Distance(step,enemy.position);
