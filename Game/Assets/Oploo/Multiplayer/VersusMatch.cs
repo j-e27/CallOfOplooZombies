@@ -14,7 +14,8 @@ public sealed partial class NightWatch
         w.WriteValueSafe((byte)squad.Count);
         foreach(var p in squad)
         {
-            w.WriteValueSafe((byte)p.slot);w.WriteValueSafe((byte)p.tier);w.WriteValueSafe(p.done);
+            p.assists=p.survivor.Assists;
+            w.WriteValueSafe((byte)p.slot);w.WriteValueSafe((byte)p.tier);w.WriteValueSafe(p.done);w.WriteValueSafe((byte)Mathf.Min(p.assists,255));
             w.WriteValueSafe((byte)((p.buttons&8192)!=0?1:0));
         }
         WriteThrowables(w,self);
@@ -29,10 +30,10 @@ public sealed partial class NightWatch
         bodies.Clear();
         for(int i=0;i<count;i++)
         {
-            r.ReadValueSafe(out byte slot);r.ReadValueSafe(out byte tier);r.ReadValueSafe(out bool done);r.ReadValueSafe(out byte pose);
+            r.ReadValueSafe(out byte slot);r.ReadValueSafe(out byte tier);r.ReadValueSafe(out bool done);r.ReadValueSafe(out byte helped);r.ReadValueSafe(out byte pose);
             var p=party.people.Find(m=>m.slot==slot);
             if(p==null) continue;
-            p.tier=tier;p.done=done;
+            p.tier=tier;p.done=done;p.assists=helped;
             if(p==party.Local || p.outOfPlay) continue;
             // A new life starts somewhere else, so it gets a new trail.
             bool fresh=p.body==null || p.bodyLife!=p.respawns;
@@ -76,6 +77,7 @@ public partial class VillageWalk
         killerName=killerGun="";
         wounds.Clear();
         ResetMinimap();
+        medals.Clear();
         if(!party.host)
         {
             watch.JoinVersus(party.mode,party.people.Count,party.ground);
@@ -92,6 +94,11 @@ public partial class VillageWalk
         watch.Killed=(killer,victim,weapon,head)=>{
             NoteKill(killer,victim,weapon,head);
             party.SendKill(killer,victim,weapon,head);
+        };
+        watch.Honoured=(slot,medal)=>{
+            var p=party.people.Find(m=>m.slot==slot);
+            if(p==party.Local) NoteMedal(medal);
+            else if(p!=null) party.SendMedal(p.id,medal);
         };
         PlaceAfterRespawn(party.Local);
     }
@@ -155,6 +162,7 @@ public partial class VillageWalk
     void BackToRoom()
     {
         watch.Killed=null;
+        watch.Honoured=null;
         Switch(Mode.Menu);
         page=Page.Party;
         ResetFocus();

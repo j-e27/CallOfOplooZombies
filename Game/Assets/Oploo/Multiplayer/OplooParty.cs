@@ -38,7 +38,7 @@ internal sealed class OplooParty
         // On the bus, `seat` is the position within it.
         public bool riding;
         public Vector3 seat;
-        public int respawns,gun,mod,pose,heads,downs,ping;
+        public int respawns,gun,mod,pose,heads,downs,assists,ping;
         public float bleed,reload,melee;
         public WatchView.PartnerRig rig;
         // Player against player: the side in a team match, the chosen weapons, the step in gun game.
@@ -51,7 +51,7 @@ internal sealed class OplooParty
         {
             if(model!=null) UnityEngine.Object.Destroy(model.gameObject);
             model=null;rig=null;survivor=null;body=null;
-            buttons=kills=revives=health=score=shots=respawns=heads=downs=tier=bodyLife=0;
+            buttons=kills=revives=health=score=shots=respawns=heads=downs=assists=tier=bodyLife=0;
             down=outOfPlay=riding=thrown=decoy=packed=done=false;
             view=-1;revive=bleed=reload=melee=0;
         }
@@ -74,6 +74,7 @@ internal sealed class OplooParty
     public Action start,closed,reopened;
     // Killer or 255, victim, weapon and headshot.
     public Action<int,int,int,bool> killed;
+    public Action<NightWatch.Medal> honoured;
     internal const int Edges=527|1024|4096;
     public Action<FastBufferReader> snapshot,detail;
     public Action<Vector3,NightWatch.Burn> blast;
@@ -99,6 +100,7 @@ internal sealed class OplooParty
     // Protocol 54: hell mussen that fly, and mussenvoer that is eaten.
     // Protocol 56: the room carries the area for matches between players.
     // Protocol 57: players choose their own class, and throw flashbangs and smoke.
+    // Protocol 58: medals and assists between players.
     // Change the release independently so incompatible players can still receive
     // a human-readable refusal.
     internal Version build;
@@ -185,7 +187,7 @@ internal sealed class OplooParty
             net=go.AddComponent<NetworkManager>();
             var transport=go.AddComponent<UnityTransport>();
             net.NetworkConfig=new NetworkConfig{NetworkTransport=transport,EnableSceneManagement=false,
-                AutoSpawnPlayerPrefabClientSide=false,TickRate=30,ProtocolVersion=57,ConnectionApproval=!online};
+                AutoSpawnPlayerPrefabClientSide=false,TickRate=30,ProtocolVersion=58,ConnectionApproval=!online};
             if(!online)
             {
                 net.NetworkConfig.ConnectionData=Encoding.ASCII.GetBytes(pin);
@@ -444,6 +446,12 @@ internal sealed class OplooParty
         w.WriteValueSafe((byte)killer);w.WriteValueSafe((byte)victim);w.WriteValueSafe((byte)weapon);w.WriteValueSafe(head);
         foreach(var p in people) if(p.id!=0) Send(p.id,w);
     }
+    public void SendMedal(ulong id,NightWatch.Medal medal)
+    {
+        using var w=Packet(14);
+        w.WriteValueSafe((byte)medal);
+        Send(id,w);
+    }
     // After a match the same people can play again without a new code.
     public void Reopen()
     {
@@ -657,6 +665,12 @@ internal sealed class OplooParty
         {
             r.ReadValueSafe(out byte killer);r.ReadValueSafe(out byte victim);r.ReadValueSafe(out byte weapon);r.ReadValueSafe(out bool head);
             killed?.Invoke(killer,victim,weapon,head);
+            return;
+        }
+        if(kind==14 && playing)
+        {
+            r.ReadValueSafe(out byte medal);
+            if(medal<NightWatch.MedalNames.Length) honoured?.Invoke((NightWatch.Medal)medal);
             return;
         }
         if(kind==10 && playing){marks?.Invoke(r);return;}

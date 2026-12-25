@@ -23,6 +23,7 @@ public partial class VillageWalk
         party.returned=RejoinPartner;
         party.reopened=BackToRoom;
         party.killed=NoteKill;
+        party.honoured=NoteMedal;
         party.snapshot=ReadFrame;
         party.detail=r=>{watch.ReadDetails(r,party);watchView.ReadFair(r);};
         party.blast=(point,burn)=>watchView.BlastAt(point,burn);

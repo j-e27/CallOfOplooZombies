@@ -140,7 +140,11 @@ public partial class VillageWalk
             else if(stage<2){foreach(var p in party.people) inside&=watch.TestInside(p.position);stage=2;FaceOff();placed=now;}
             else if(stage==2)
             {
-                if(capture && now-placed>.6f && placed>0 && !watch.Out){placed=-1;watchView.Draw(watch);VersusShot("Live"+contest);
+                if(capture && now-placed>.6f && placed>0 && !watch.Out){placed=-1;watchView.Draw(watch);
+                    foreach(var medal in new[]{NightWatch.Medal.Triple,NightWatch.Medal.Five,NightWatch.Medal.Revenge,NightWatch.Medal.Assist}) NoteMedal(medal);
+                    for(int i=0;i<medals.Count;i++) medals[i]=(medals[i].medal,medals[i].at-.5f);
+                    VersusShot("Live"+contest);
+                    medals.Clear();
                     if(contest==NightWatch.Contest.Everyone)
                     {
                         watch.TestSmoke(spot+way*5);
@@ -190,7 +194,7 @@ public partial class VillageWalk
             yield return null;
         }
         bool started=party.playing && watch.Mode==contest && watch.Waiting && watch.Field==party.area && watch.Field!=NightWatch.Battleground.Auto;
-        bool shooter=party.Local?.slot==1,shot=false,board=false,thrown=false,flew=false,spotOk=true;
+        bool shooter=party.Local?.slot==1,shot=false,board=false,thrown=false,flew=false,spotOk=true,praised=false;
         int most=0,result=0;
         float swing=0,aimed=0;
         kit=0;
@@ -220,6 +224,7 @@ public partial class VillageWalk
             }
             most=Mathf.Max(most,watch.Cleared);
             flew|=watch.Cans.Count>0;
+            praised|=medals.Exists(m=>m.medal==NightWatch.Medal.FirstBlood);
             if(capture && shooter && !shot && aimed>.8f){shot=true;VersusShot("Guest"+contest);}
             if(watch.Finished)
             {
@@ -238,7 +243,7 @@ public partial class VillageWalk
         int wanted=shooter || contest==NightWatch.Contest.Teams && party.Local?.team==1?1:-1;
         // The class of the guest reached the host, and its flashbang came back over the connection.
         bool tossed=!shooter || flew==(contest!=NightWatch.Contest.GunGame);
-        Debug.Log($"Versus guest mode={contest} started={started} tossed={tossed} minimap={spotOk} kills={most} result={result} wanted={wanted} back={back}");
-        done(started && back && tossed && spotOk && (!shooter || most>=2) && result==wanted);
+        Debug.Log($"Versus guest mode={contest} started={started} tossed={tossed} minimap={spotOk} medal={praised} kills={most} result={result} wanted={wanted} back={back}");
+        done(started && back && tossed && spotOk && praised==shooter && (!shooter || most>=2) && result==wanted);
     }
 }

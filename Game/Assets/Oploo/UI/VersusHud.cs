@@ -44,6 +44,7 @@ public partial class VillageWalk
         }
         if(squadMenu) return;
         if(!watch.Out) Minimap(w);
+        DrawMedals(w*.5f,h);
         float cx=w*.5f,now=Time.unscaledTime;
         if(watch.Waiting)
         {
@@ -197,8 +198,8 @@ public partial class VillageWalk
         int result=over?watch.Outcome(party.Local,party.people):0;
         Caption(x+sign+48,y+22,560,56,over?Verdict():title,34,!over || result==0?Theme.Chalk:result>0?Theme.Good:Theme.Danger);
         overlay.Right(x+Width-28,y+22,56,over?title:WatchView.Clock(watch.Timer),20,Theme.Haze);
-        string[] labels={guns?"Gun":"Score","Kills","Deaths","Headshots","Ping"};
-        float[] edge={522,622,722,850,956};
+        string[] labels={guns?"Gun":"Score","Kills","Deaths","Assists","Headshots","Ping"};
+        float[] edge={440,532,632,738,856,956};
         float head=y+94;
         Caption(x+46,head,200,26,"Player",16,Theme.Haze);
         for(int i=0;i<labels.Length;i++) overlay.Right(x+edge[i],head,26,labels[i],16,Theme.Haze);
@@ -222,9 +223,9 @@ public partial class VillageWalk
             Fill(x+28,top+9,8,Row-22,Tint(p));
             Caption(x+46,top,300,Row-4,p.name,20,p.outOfPlay && !over?Theme.Haze:Theme.Chalk);
             overlay.Right(x+edge[0],top,Row-4,guns?$"{Score(p)} of {watch.Limit}":p.kills.ToString(),19,Gold);
-            int[] stats={p.kills,p.downs,p.heads};
+            int[] stats={p.kills,p.downs,p.assists,p.heads};
             for(int k=0;k<stats.Length;k++) overlay.Right(x+edge[k+1],top,Row-4,stats[k].ToString("N0"),19,Theme.Chalk);
-            overlay.Right(x+edge[4],top,Row-4,p.id==0?"Host":p.ping==0?"...":p.ping+" ms",18,PingTint(p));
+            overlay.Right(x+edge[5],top,Row-4,p.id==0?"Host":p.ping==0?"...":p.ping+" ms",18,PingTint(p));
             top+=Row;
         }
         // Everyone of one side has left.

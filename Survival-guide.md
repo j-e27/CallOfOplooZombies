@@ -106,6 +106,19 @@ You have five classes and can change all of them. Select **Edit classes** in the
 
 A flashbang goes off after a second and a half and blinds everyone who can see it for up to three and a half seconds, including you. Look away and it lasts much shorter. Teammates are not blinded. A smoke grenade makes a cloud of seven metres wide that hides everything behind it for 13 seconds. Your classes are saved on your own PC. Gun game hands out its own guns and ignores classes.
 
+You earn medals for special kills. They appear as road signs under the score, and only you see them.
+
+| Medal | How you earn it |
+| --- | --- |
+| Double, Triple, Quad and Multi kill | Two, three, four, and five or more kills, each within four seconds of the one before |
+| On a roll, Unstoppable, Terror of Oploo, Legend of Oploo | 5, 10, 15 and 20 kills without dying |
+| First blood | The first kill of the match |
+| Revenge | Kill the player who killed you last, in a match with three or more players |
+| Spoilsport | Kill someone who had five or more kills without dying |
+| Assist | Do at least 20 damage to an enemy whom someone else kills before they heal |
+
+The scoreboard counts assists. Medals and assists do not add points.
+
 Each match takes place in one closed-off part of the village. By default the game picks one that fits the number of players and takes another one for a rematch when it can. The host can also choose the area in the room.
 
 | Area | Made for | What it is like |
