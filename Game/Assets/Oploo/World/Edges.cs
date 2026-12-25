@@ -60,7 +60,8 @@ public sealed partial class WatchView
             drum=new[]{Tint(boots,new Color(.11f,.21f,.34f)),Tint(boots,new Color(.36f,.17f,.09f)),Tint(boots,new Color(.17f,.25f,.16f))},
             tin=new[]{Wear("Copper",.62f,.45f,.36f),Tint(boots,new Color(.44f,.47f,.48f)),Tint(boots,new Color(.20f,.29f,.25f)),Tint(boots,new Color(.36f,.38f,.38f))},
             yard=Wear("MillBase",.64f,.56f,.47f),verdigris=Tint(boots,new Color(.07f,.105f,.09f)),
-            garden=new[]{VillageSurface("Rose"),VillageSurface("Clay"),VillageSurface("Brick")},
+            // Clay and Brick are the same bricks in another colour, but the scene has no surface with their name.
+            garden=new[]{VillageSurface("Rose"),Wear("Rose",.890f,.757f,.659f),Wear("Rose",.937f,.855f,.8f)},
             paint=new[]{Wear("Timber",.17f,.30f,.21f),Wear("Timber",.20f,.29f,.38f),Wear("Timber",.42f,.15f,.11f)},
             fence=new[]{Wear("Timber",.52f,.40f,.29f),Wear("Timber",.47f,.47f,.44f),Wear("Timber",.24f,.21f,.19f)},
             sheet=new[]{Wear("Linen",.20f,.40f,.29f),Wear("Linen",.72f,.72f,.68f),Wear("Linen",.20f,.33f,.52f)},
