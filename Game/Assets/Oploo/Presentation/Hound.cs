@@ -217,7 +217,8 @@ internal sealed class Hound
         bool on=lit && !dead && distance<34f;
         if(glow.enabled!=on) glow.enabled=on;
         if(on)
-            glow.intensity=(1.5f+.5f*coal)*(1f-.35f*Mathf.Clamp01(distance/34f));
+            // Kept low: hounds run side by side, and this light sits very close to the next one.
+            glow.intensity=(.75f+.3f*coal)*(1f-.35f*Mathf.Clamp01(distance/34f));
     }
 
     // Falls away from the shot that killed it: 1 onto its left side, -1 onto its right.
