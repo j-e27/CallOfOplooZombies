@@ -64,7 +64,7 @@ public partial class VillageWalk
         if(Application.isBatchMode)
         {
             GraphicsLevel.Use(Value(Pref.Quality),view);
-            if(baseFogEnd>0) ApplyHoundAtmosphere();
+            if(baseFogEnd>0) ApplySparrowAtmosphere();
             return;
         }
         LoadGuide();
@@ -82,7 +82,7 @@ public partial class VillageWalk
         Application.targetFrameRate=new[]{-1,30,60,120,144,240}[Value(Pref.Limit)];
         GraphicsLevel.Use(Value(Pref.Quality),view);
         // The levels differ in how far one can see.
-        if(baseFogEnd>0) ApplyHoundAtmosphere();
+        if(baseFogEnd>0) ApplySparrowAtmosphere();
         AudioListener.volume=OplooSave.Silent?0:Value(Pref.Master)*.01f;
         watchView.SetMix(Value(Pref.Effects)*.01f,Value(Pref.Wind)*.01f);
     }
