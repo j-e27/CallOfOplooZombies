@@ -83,7 +83,14 @@ public partial class VillageWalk
                     {
                         Activate(Item.Classes);VersusShot("Classes");
                         Activate(Item.ClassGun,1);VersusShot("Guns");
-                        Activate(Item.Back);Activate(Item.Back);
+                        Activate(Item.Back);
+                        Activate(Item.ClassGun,2);VersusShot("Pistols");
+                        Activate(Item.Back);
+                        // The attachments have to show on both guns.
+                        var bare=classes[kit].Copy();
+                        classes[kit].MainMod=NightWatch.Mod.Scope;classes[kit].SideMod=NightWatch.Mod.Barrel;
+                        VersusShot("Fitted");
+                        classes[kit]=bare;Activate(Item.Back);
                     }
                     page=Page.Home;}
                 lobby=true;

@@ -77,7 +77,12 @@ public partial class VillageWalk
         overlay.Begin(show);
         if(!show) return;
         float scale=Mathf.Min(view.pixelWidth/1080f,view.pixelHeight/800f);
-        if(page!=focusPage){ResetFocus();focusPage=page;}
+        if(page!=focusPage)
+        {
+            ResetFocus();
+            focusPage=page;
+            if(page!=Page.Classes) gunStage?.Clear();
+        }
         bool scores=testScores || Keyboard.current?.tabKey.isPressed==true;
         bool gameplay=mode==Mode.Survive && !paused && !squadMenu && !watch.Finished && !watch.Out && !scores;
         if(gameplay) scale=Mathf.Min(scale*Value(Pref.Scale)*.01f,view.pixelWidth/1080f,view.pixelHeight/700f);
