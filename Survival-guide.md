@@ -313,7 +313,7 @@ Each nonlethal hit earns 10. A regular kill earns 60, a headshot kill 100, a mel
 
 ## Hell mussen
 
-From the sixth or seventh round on, a flock of hell mussen replaces the zombies every four or five rounds. They are house sparrows of two metres long. The banner reads **HELL MUSSEN** and the tally counts the birds left. After a six-second wait they come out of the clouds all around you, circle above your head and dive one after another.
+From the sixth or seventh round on, a flock of hell mussen replaces the zombies every four or five rounds. They are tree sparrows (ringmussen) of two metres long, with glowing eyes and teeth. The banner reads **HELL MUSSEN** and the tally counts the birds left. After a six-second wait they come out of the clouds all around you, circle above your head and dive one after another.
 
 - **Listen and look up.** A bird screams and folds its wings before it dives. You have a little more than a second to step aside. It cannot turn sharply at the end of a dive.
 - **Shoot them in the air.** Every part of the body counts, and the head counts as a headshot. A bird that is hit drops out of its dive.
