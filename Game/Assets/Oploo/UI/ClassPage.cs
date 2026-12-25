@@ -136,7 +136,7 @@ public partial class VillageWalk
         overlay.Board(rx,y,rw,Tall,Theme.Panel);
         if(picking>0) GunPicker(rx+20,y,rw-40);
         else ClassEditor(rx+20,y,rw-40);
-        Caption(x+140,footer,pw-140,46,watch.Versus && party.playing?"Changes count from your next life.":"For team deathmatch and free for all. Gun game hands out its own guns.",18,Theme.Haze);
+        Caption(x+140,footer,pw-140,46,party.playing && watch.Versus?"Changes count from your next life.":"For team deathmatch and free for all. Gun game hands out its own guns.",18,Theme.Haze);
     }
     void ClassEditor(float x,float y,float w)
     {
