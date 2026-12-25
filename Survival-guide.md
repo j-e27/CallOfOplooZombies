@@ -128,7 +128,7 @@ Each match takes place in one closed-off part of the village. By default the gam
 | Kermis and windmill | 4 to 6 players | Stalls, the pond and the windmill, with an open middle. |
 | Church | 5 to 8 players | The lawn, the nave and the graveyard, with two ways from one side to the other. |
 
-All three modes have a minimap in the top left corner. It turns with you and shows the walls in white and low cover in grey. Teammates are always on it, with an arrow for the way they look. An enemy is a red dot for about two seconds after firing, at the place of the last shot. Someone who sneaks, uses the knife or throws a grenade does not show up. A marker on the edge is farther away. The game against zombies has no minimap: use the map there.
+All three modes have a minimap in the top left corner. It turns with you, with a light cone for the way you look and an N for north. Walls are white lines, buildings are dark, low cover is light grey and the ground under a roof has a warmer colour. Teammates are always on it, with an arrow for the way they look. An enemy is a red dot for about two seconds after firing, at the place of the last shot. Someone who sneaks, uses the knife or throws a grenade does not show up. A marker on the edge is farther away. The game against zombies has no minimap: use the map there.
 
 In team deathmatch each team starts together at its own end of the area. After the match the host can take everyone back to the room for another one. These matches do not count towards your stats.
 
