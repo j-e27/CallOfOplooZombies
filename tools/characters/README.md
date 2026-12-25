@@ -5,9 +5,13 @@ These scripts build the zombie bodies and their movement from freely licensed so
 | Script | Makes |
 | --- | --- |
 | `build_zombies.py [0-5] [survivor]` | `Game/Assets/Oploo/Resources/Hollow/infected*.bytes`, `survivor.bytes` and their textures |
+| `build_farmer.py` | `Game/Assets/Oploo/Resources/Hollow/farmer.bytes` and its textures, out of `infected1` |
+| `build_sparrow.py` | `Game/Assets/Oploo/Resources/Sparrow` |
+| `build_pig.py` | `Game/Assets/Oploo/Resources/Pig` |
 | `build_motion.py` | `Game/Assets/Oploo/Resources/Hollow/motion.bytes` |
 
-They need Python 3.13 with `bpy`, `numpy` and `pillow` from PyPI, and the three source repositories below,
+The farmer, the hell mus and the pig need no other sources, but do need `scipy` and `scikit-image`.
+The others need Python 3.13 with `bpy`, `numpy` and `pillow` from PyPI, and the three source repositories below,
 checked out as `<owner>/<name>` under the folder named by `OPLOO_CHARACTER_SOURCES`.
 
 ## Sources and licences

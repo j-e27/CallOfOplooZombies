@@ -135,9 +135,9 @@ These files are original work rendered by scripts in this repository. They conta
 - **Weapon shots** (`gun_op12` to `gun_msmc`, `gun_vijf` to `gun_boer`): layered by `tools/make_sfx.py` from the CC0 class recordings above plus synthesised punch and tail. Sources: `gun_pistol_1` (op12, zak), `gun_pistol_2` (wolf), `gun_pistol_3` (k12, vijf, haak), `gun_smg_3` (spark, duin, msmc, trom, kort, zwerm, pijp, prik), `gun_shotgun_1` (cinder, storm), `gun_shotgun_2` (donder, dubbel), `gun_rifle_1` (vespers, galm, eik, haan, licht), `gun_rifle_2` (brak, peel, valk, oud, schar), `gun_lmg_1` (eclipse, hamer, zaag), `gun_sniper_1` (reiger, kanon, sperwer, boer).
 - **Effects using a CC0 recording above**: `explosion` and `nuke` (`gun_shotgun_1`), `knife_hit` (`hit_flesh_1` to `3`), `land` (`step_gravel_3`, `4`), `reload_shell` (`reload_magin_1`), `giant_growl` (`zombie_voice_4`, `6`, `zombie_attack_3`), `zombie_death` (`zombie_voice_1` to `3`, `zombie_hurt_2`), `zombie_sprint` (`zombie_attack_1`, `3`, `zombie_voice_6`).
 - **Effects using a recording from OpenGameArt or Freesound**: listed below. The trimmed mono recordings are in `tools/audio_sources`, which is not part of the game build.
-- **Everything else from `tools/make_sfx.py`** is synthesised: the Ray Gun (`gun_straal`, `ray_blast`, `ray_charge`), the Klap v/d molenwiek (`gun_wiek`, `wind_charge`), grenade and knife handling, electricity, shop sounds, the mussenvoer (`feed_*`), the flashbang and smoke (`flash_*`, `smoke_pop`), dirt impacts and menu sounds.
+- **Everything else from `tools/make_sfx.py`** is synthesised: the Ray Gun (`gun_straal`, `ray_blast`, `ray_charge`), the Klap v/d molenwiek (`gun_wiek`, `wind_charge`), grenade and knife handling, electricity, shop sounds, the mussenvoer (`feed_*`), the flashbang and smoke (`flash_*`, `smoke_pop`), the pitchfork and the hooves (`fork_thrust`, `pig_hoof`), dirt impacts and menu sounds.
 
-Each page below listed CC0 as its only licence when the files were downloaded on 2026-12-23, and on 2026-12-25 for the birds.
+Each page below listed CC0 as its only licence when the files were downloaded on 2026-12-23, and on 2026-12-25 for the birds, the pigs and the clogs.
 
 | Source | Author | Files in `tools/audio_sources` | Used in |
 |---|---|---|---|
@@ -157,3 +157,9 @@ Each page below listed CC0 as its only licence when the files were downloaded on
 | [Eagle s](https://freesound.org/s/697363/) | GrayEpic | `eagle` | `sparrow_dive`, `sparrow_strike`, `sparrow_hurt`, `sparrow_call` |
 | [Giant Wings Flapping](https://freesound.org/s/572216/) | shatterstars | `wing_1` to `3` | `sparrow_wing`, `sparrow_strike`, `sparrow_call` |
 | [Wing Flap Heavy](https://freesound.org/s/561364/) | GearArcanaNo37 | `wing_4` | `sparrow_wing` |
+| [Pig grunts, snorts and breaths](https://freesound.org/people/JarredGibb/) ([1](https://freesound.org/s/233177/), [2](https://freesound.org/s/233176/), [4](https://freesound.org/s/233171/), [5](https://freesound.org/s/233173/), [snorts 1](https://freesound.org/s/233182/), [snorts 2](https://freesound.org/s/233183/), [breaths](https://freesound.org/s/233186/)) | JarredGibb | `pig_1`, `pig_2`, `pig_4`, `pig_5`, `pig_snort_1`, `pig_snort_2`, `pig_breath` | `pig_*` |
+| [Swine - Pig; Dinosaur-like Grunt](https://freesound.org/s/842313/) | TheKingOfGeeks360 | `pig_3` | `pig_grunt`, `pig_scrape`, `pig_charge` |
+| [Pig Squealing](https://freesound.org/s/260640/) | TheAcidRomance | `pig_squeal_1` | `pig_charge`, `pig_hurt`, `pig_death`, `pig_call` |
+| [Pig in slop squealing](https://freesound.org/s/344972/) | mrmunk | `pig_squeal_2` | `pig_charge`, `pig_hurt`, `pig_death` |
+| [Angry Pig Oinking](https://freesound.org/s/352698/) | Jofae | `pig_angry` | `pig_scrape`, `pig_call` |
+| [Clogs](https://freesound.org/s/649131/) | Linik53 | `clog_1` to `4` | `clog_step` |

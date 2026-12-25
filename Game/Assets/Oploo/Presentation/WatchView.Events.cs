@@ -198,11 +198,11 @@ public sealed partial class WatchView
                 deadFall[at]=0;
                 // A shattered skull has nothing left to groan with.
                 if(e.fall<.3f && distance<16 && voices-->0 && !e.LastHitHead)
-                    Near(e.sparrow?"sparrow_hurt":"zombie_death",e.position+Vector3.up*.9f,.62f*VoiceGain(distance),
-                        e.sparrow?Random.Range(.76f,.88f):PitchForSlot(e.slot,false)+.14f);
+                    Near(e.sparrow?"sparrow_hurt":e.pig?"pig_death":"zombie_death",e.position+Vector3.up*.9f,.62f*VoiceGain(distance),
+                        e.sparrow?Random.Range(.76f,.88f):e.pig?Random.Range(.94f,1.06f):PitchForSlot(e.slot,false)+.14f);
             }
             // A walker needs a moment to fold; a bird lands when its fall ends.
-            bool down=e.sparrow?e.fall>.05f && e.fling==Vector3.zero:e.fall>=.68f;
+            bool down=e.sparrow?e.fall>.05f && e.fling==Vector3.zero:e.fall>=(e.pig?.38f:.68f);
             if(down && deadFall[at]==0 && distance<(e.sparrow?16:11))
                 Near("body_fall",e.position,(e.sparrow?.6f:.4f)*VoiceGain(distance),Random.Range(.92f,1.08f));
             if(down) deadFall[at]=1;

@@ -544,6 +544,60 @@
     "smoke_pop": [
       "smoke_pop_1.wav",
       "smoke_pop_2.wav"
+    ],
+    "pig_grunt": [
+      "pig_grunt_1.wav",
+      "pig_grunt_2.wav",
+      "pig_grunt_3.wav",
+      "pig_grunt_4.wav",
+      "pig_grunt_5.wav"
+    ],
+    "pig_scrape": [
+      "pig_scrape_1.wav",
+      "pig_scrape_2.wav",
+      "pig_scrape_3.wav"
+    ],
+    "pig_charge": [
+      "pig_charge_1.wav",
+      "pig_charge_2.wav",
+      "pig_charge_3.wav"
+    ],
+    "pig_hurt": [
+      "pig_hurt_1.wav",
+      "pig_hurt_2.wav",
+      "pig_hurt_3.wav",
+      "pig_hurt_4.wav"
+    ],
+    "pig_death": [
+      "pig_death_1.wav",
+      "pig_death_2.wav",
+      "pig_death_3.wav"
+    ],
+    "pig_hoof": [
+      "pig_hoof_1.wav",
+      "pig_hoof_2.wav",
+      "pig_hoof_3.wav",
+      "pig_hoof_4.wav"
+    ],
+    "pig_ram": [
+      "pig_ram_1.wav",
+      "pig_ram_2.wav",
+      "pig_ram_3.wav"
+    ],
+    "pig_call": [
+      "pig_call_1.wav",
+      "pig_call_2.wav"
+    ],
+    "clog_step": [
+      "clog_step_1.wav",
+      "clog_step_2.wav",
+      "clog_step_3.wav",
+      "clog_step_4.wav"
+    ],
+    "fork_thrust": [
+      "fork_thrust_1.wav",
+      "fork_thrust_2.wav",
+      "fork_thrust_3.wav"
     ]
   },
   "notes": "CC0 / public-domain recordings only. All files: mono, 44.1 kHz, PCM16 WAV, metadata stripped, DC removed, silence trimmed, short fades, peak-normalised (guns/voices -1 dBFS, hits/impacts/pickups -2 dBFS, reload/whiz -3 dBFS, footsteps/ambience -6 dBFS). Sliced clips are cut from longer free recordings (single footstep / single shot windows). Freesound sources were fetched as the public HQ preview MP3 (the original WAV download needs a login) and transcoded; Kenney sources are OGG Vorbis transcoded to PCM16 WAV. amb_wind_2.wav is a 20 s equal-power-crossfaded loop cut from a 43.5 s recording; amb_wind_1.wav is the author's 6 s loop untouched in length. Selection avoided low-frequency thump/drum-like material: each gunshot is a dry single shot, footsteps are short and non-tonal. Drum-like low tonal clips (step_wood_5/6 knock, step_gravel_2, gun_rifle_3 low hum, hit_flesh_4 punch) were dropped after RMS/spectral-centroid/tonality screening; zombie_attack_3 (CC0 pumpkins snarl) and zombie_hurt_1/2 (CC0 pain grunts) added for swing-start snarls and hit reactions."

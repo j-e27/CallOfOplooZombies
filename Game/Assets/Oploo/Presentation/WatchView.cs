@@ -10,6 +10,7 @@ public sealed partial class WatchView
     readonly Transform actor;
     readonly List<Hollow> cast=new();
     readonly List<Sparrow> sparrows=new();
+    readonly List<Pig> pigs=new();
     readonly Transform blaster,slash;
     readonly GameObject flash;
     int shots;
@@ -50,6 +51,7 @@ public sealed partial class WatchView
     Vector3 lastPosition;
     float movement,phase;
     float previousHurt;
+    int knocks=-1;
     readonly PorchDoor porch;
 
     static Transform Shape(Transform parent,string name,Vector3 position,Vector3 size,Material mat,PrimitiveType type=PrimitiveType.Cube)
@@ -195,30 +197,36 @@ public sealed partial class WatchView
         lastPosition=actor.position;
         foreach(var f in cast) f.body.gameObject.SetActive(false);
         foreach(var h in sparrows) h.Deactivate();
+        foreach(var p in pigs) p.Deactivate();
         // Outside a match he sits on his bench.
         foreach(var part in statue) part.SetActive(true);
         Tremor=0;
+        knocks=-1;
     }
 
     // Whether players fight each other in the match on screen.
     internal bool Contest {get;private set;}
-    // A sparrow keeps its own body while others fall, because the body remembers how it was turning.
-    Sparrow SparrowOf(NightWatch.Walker e,int place)
+    // A beast keeps its own body while others fall, because the body remembers how it was turning.
+    static T BodyOf<T>(List<T> pool,NightWatch.Walker e,int place,System.Func<int,T> make) where T:class,IBeast
     {
         int pick=-1;
-        for(int i=place;i<sparrows.Count;i++)
+        for(int i=place;i<pool.Count;i++)
         {
-            if(sparrows[i].Owner==e){pick=i;break;}
-            if(pick<0 && sparrows[i].Owner==null) pick=i;
+            if(pool[i].Owner==e){pick=i;break;}
+            if(pick<0 && pool[i].Owner==null) pick=i;
         }
         if(pick<0)
         {
-            pick=sparrows.Count;
-            sparrows.Add(new Sparrow(root,pick));
+            pick=pool.Count;
+            pool.Add(make(pick));
         }
-        (sparrows[place],sparrows[pick])=(sparrows[pick],sparrows[place]);
-        return sparrows[place];
+        (pool[place],pool[pick])=(pool[pick],pool[place]);
+        return pool[place];
     }
+    Sparrow SparrowOf(NightWatch.Walker e,int place)=>BodyOf(sparrows,e,place,newSparrow??=i=>new Sparrow(root,i));
+    Pig PigOf(NightWatch.Walker e,int place)=>BodyOf(pigs,e,place,newPig??=i=>new Pig(root,i));
+    System.Func<int,Sparrow> newSparrow;
+    System.Func<int,Pig> newPig;
 
     public void Draw(NightWatch state,float aim=0)
     {
@@ -238,9 +246,19 @@ public sealed partial class WatchView
         DrawMeadow(state);
         DrawGiant(state);
         DrawRewards(state);
+        // Thrown back by a pig.
+        if(state.KnockCount!=knocks)
+        {
+            if(knocks>=0)
+            {
+                Tremor=Mathf.Max(Tremor,.85f);
+                if(bank!=null) sound.PlayOneShot(bank.Pick("pig_ram"),.9f);
+            }
+            knocks=state.KnockCount;
+        }
         NightWatch.Walker closest=null;
         float closestSq=121;
-        int used=0,sparrowUsed=0,sparrowLights=0;
+        int used=0,sparrowUsed=0,sparrowLights=0,pigUsed=0;
         for(int i=0;i<state.Enemies.Count;i++)
         {
             var e=state.Enemies[i];
@@ -256,11 +274,21 @@ public sealed partial class WatchView
                 if(bird.Beats && sq<484) AudioWing(e,Mathf.Sqrt(sq));
                 continue;
             }
+            if(e.pig)
+            {
+                var pig=PigOf(e,pigUsed++);
+                pig.Pose(e,Mathf.Sqrt(sq));
+                if(pig.Beats && sq<400) AudioHoof(e,Mathf.Sqrt(sq));
+                continue;
+            }
             if(used==cast.Count) cast.Add(new Hollow(root,wardrobe));
             cast[used].Pose(e,state.Round,Mathf.Sqrt(sq));
             if(sq<closestSq && e.age>.65f){closestSq=sq;closest=e;}
             if(cast[used].Stepped && sq<144)   // audio: zombie steps audible within ~12 m
+            {
                 AudioFootstep(e.position,e.slot,e.runner);
+                if(e.farmer) Near("clog_step",e.position,.55f*VoiceGain(Mathf.Sqrt(sq)),Random.Range(.93f,1.07f));
+            }
             used++;
         }
         for(int i=0;i<state.Fallen.Count;i++)
@@ -271,11 +299,17 @@ public sealed partial class WatchView
                 SparrowOf(fallen,sparrowUsed++).Pose(fallen,Vector3.Distance(actor.position,fallen.position),false);
                 continue;
             }
+            if(fallen.pig)
+            {
+                PigOf(fallen,pigUsed++).Pose(fallen,Vector3.Distance(actor.position,fallen.position));
+                continue;
+            }
             if(used==cast.Count) cast.Add(new Hollow(root,wardrobe));
             cast[used++].Pose(fallen,state.Round,Vector3.Distance(actor.position,fallen.position));
         }
         for(int i=used;i<cast.Count;i++) cast[i].body.gameObject.SetActive(false);
         for(int i=sparrowUsed;i<sparrows.Count;i++) sparrows[i].Deactivate();
+        for(int i=pigUsed;i<pigs.Count;i++) pigs[i].Deactivate();
         blaster.gameObject.SetActive(!state.Scoped(aim));
         DrawAudio(state,closest,Time.deltaTime);
         float kick=Mathf.Clamp01(state.Cooldown/state.FireDelay);

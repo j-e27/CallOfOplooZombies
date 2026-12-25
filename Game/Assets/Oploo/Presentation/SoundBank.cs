@@ -53,6 +53,7 @@ public sealed class SoundBank
         "power_on","electric","generator_loop","rain_loop","fire_loop","prize_loop","step_water","buy","deny","drink","box_open",
         "pack","down","revive","giant_growl","sparrow_strike","sparrow_hurt","sparrow_call","sparrow_spawn",
         "sparrow_chirp","sparrow_dive","sparrow_wing","feed_spill","feed_peck","feed_chew","zombie_death","zombie_sprint",
+        "pig_grunt","pig_scrape","pig_charge","pig_hurt","pig_death","pig_hoof","pig_ram","pig_call","clog_step","fork_thrust",
         "flash_bang","flash_ring","smoke_pop","ray_blast","ray_charge","wind_charge"};
     static readonly string[] MusicStings={"mus_over","mus_round_start","mus_round_end","mus_sparrow_start","mus_perk","mus_box_roll",
         "mus_box_move","mus_prize_1","mus_prize_2","mus_prize_3","mus_prize_4","mus_prize_5"};

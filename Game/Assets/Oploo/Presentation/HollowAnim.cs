@@ -113,12 +113,12 @@ internal sealed class HollowAnim
         float rise=1-Mathf.SmoothStep(0,1,age/.65f);
         float sink=Ease(1.25f,2,fall);
         float scale=body.localScale.y;
-        bool grab=e.attack==NightWatch.Attack.Grab,rush=e.attack==NightWatch.Attack.Lunge;
+        bool grab=e.attack==NightWatch.Attack.Grab,rush=e.attack==NightWatch.Attack.Lunge,thrust=e.attack==NightWatch.Attack.Thrust;
         float hand=e.attack==NightWatch.Attack.Left?-1:e.attack==NightWatch.Attack.Right?1:side;
         // Strike lands with .45 left on the clock. Wind up before it, follow through after it.
         float hold=Mathf.Clamp01(e.swing/.13f)*Mathf.Clamp01((.84f-e.swing)/.30f)*(alive?1:0);
         float strike=Ease(0,1,(.62f-e.swing)/.17f),through=Ease(0,1,(.45f-e.swing)/.27f);
-        float lunge=(rush?.30f:grab?.20f:.15f)*hold*strike*(1-.6f*through);
+        float lunge=(thrust?.9f:rush?.30f:grab?.20f:.15f)*hold*strike*(1-.6f*through);
         float windup=hold*(1-strike);
         body.SetPositionAndRotation(e.PoseOrigin+Vector3.down*(rise*1.8f+.6f*sink)
             +face*new Vector3(0,0,lunge*.35f-.05f*windup+(alive?0:effort*.45f*(1-Mathf.Exp(-4*fall)))),face);
@@ -135,7 +135,8 @@ internal sealed class HollowAnim
             var right=face*Vector3.right;
             float lean=Mathf.Clamp(-turnRate/130,-1,1)*(5+6*effort)*gait;
             float hunch=2+2.5f*(slot/5%4)+5*effort*gait;
-            float twist=hand*(-24*windup+34*hold*strike*(1-.5f*through))*(grab || rush?0:1);
+            // The left shoulder goes first when he carries the pitchfork.
+            float twist=e.farmer?(24+8*windup-30*hold*strike*(1-.6f*through))*(1-feast):hand*(-24*windup+34*hold*strike*(1-.5f*through))*(grab || rush?0:1);
             float push=-9*windup+(grab?18:rush?26:15)*hold*strike;
             float bow=(hunch+push+22*e.vault+(44+5*Mathf.Sin(age*4.4f+slot))*feast)/3;
             for(int k=Waist;k<=Chest;k++)
@@ -217,6 +218,15 @@ internal sealed class HollowAnim
                 Bend(Fore+o,-38-24*Mathf.Sin(age*13+i*3.1f),0,0,dig);
             }
             Flinch(e,face,right);
+            if(e.farmer) Fork(face,age,phase,gait,hold,strike,through,feast,1);
+        }
+        else if(e.farmer)
+        {
+            Fork(face,age,phase,gait,0,0,0,0,1-Ease(.05f,.35f,fall));
+            // It ends up flat on the ground.
+            var held=j[Hand+Side];
+            var along=held.forward;
+            held.rotation=Quaternion.Slerp(Quaternion.identity,Quaternion.FromToRotation(along,new Vector3(along.x,0,along.z)),Ease(.2f,.8f,fall))*held.rotation;
         }
 
         // ---- Legs ----
@@ -307,6 +317,57 @@ internal sealed class HollowAnim
         Rotate(Belly,turn);
         if(e.LastHitHead) Rotate(Neck,Quaternion.AngleAxis(30*amount,axis));
         for(int i=0;i<2;i++) Rotate(Upper+i*Side,Quaternion.AngleAxis(12*amount,-axis));
+    }
+
+    // Both hands on the pitchfork, which is part of his right one: held along his side while he walks,
+    // drawn back and thrust straight ahead with the left hand as a guide, and a staff to lean on when he eats.
+    void Fork(Quaternion face,float age,float phase,float gait,float hold,float strike,float through,float feast,float weight)
+    {
+        if(weight<=0) return;
+        float bob=Mathf.Sin(phase*12.566371f)*gait,sway=Mathf.Sin(phase*6.2831853f)*gait,breath=Mathf.Sin(age*1.7f);
+        // Where the right fist is, which way the tines point, and how far ahead of it the left hand is.
+        Vector3 grip=new(.36f+.01f*sway,.99f+.014f*bob+.006f*breath,.03f*sway),way=new(-.24f,.27f+.03f*breath+.05f*bob,1);
+        float ahead=.41f,jab=strike*(1-through);
+        var back=Vector3.Lerp(new(.35f,1.10f,-.13f),new(.23f,1.20f,.36f),jab);
+        var aim=Vector3.Lerp(new(-.20f,.05f,1),new(-.13f,0,1),jab);
+        grip=Vector3.Lerp(grip,back,hold);
+        way=Vector3.Lerp(way,aim,hold);
+        ahead=Mathf.Lerp(ahead,Mathf.Lerp(.38f,.13f,jab),hold);
+        grip=Vector3.Lerp(grip,new(.38f,.78f,.26f),feast);
+        way=Vector3.Lerp(way.normalized,new(.03f,1,.06f),feast);
+        var shaft=(face*way).normalized;
+        float size=body.localScale.y;
+        var fist=body.position+face*grip*size;
+        // Fingers down around it, or forwards around the upright staff.
+        var right=Quaternion.LookRotation(shaft,face*Vector3.Lerp(Vector3.up,Vector3.back,feast));
+        Hold(1,fist-right*new Vector3(-.042f,-.092f,0)*size,right,face,weight);
+        // The left one carries it from below.
+        var left=Quaternion.LookRotation(shaft,face*new Vector3(-.8f,.6f,0));
+        Hold(0,fist+shaft*(ahead*size)-left*new Vector3(.042f,-.092f,0)*size,left,face,weight*(1-feast));
+    }
+
+    // Two-bone reach of an arm to a place and a direction for the hand.
+    void Hold(int i,Vector3 goal,Quaternion grip,Quaternion face,float weight)
+    {
+        if(weight<=0) return;
+        float s=i*2-1,size=body.localScale.y;
+        Transform upper=j[Upper+i*Side],fore=j[Fore+i*Side],hand=j[Hand+i*Side];
+        var a=upper.position;
+        float first=look.local[Fore+i*Side].magnitude*size,second=look.local[Hand+i*Side].magnitude*size;
+        var line=goal-a;
+        float reach=Mathf.Clamp(line.magnitude,.12f,(first+second)*.998f);
+        line.Normalize();
+        // Elbows hang down, a little out and back.
+        var pole=face*new Vector3(s*.7f,-1,-.45f);
+        pole=(pole-line*Vector3.Dot(pole,line)).normalized;
+        float along=(first*first-second*second+reach*reach)/(2*reach);
+        var elbow=a+line*along+pole*Mathf.Sqrt(Mathf.Max(0,first*first-along*along));
+        Quaternion Limb(Vector3 bone,Vector3 front)=>Quaternion.LookRotation(front-bone*Vector3.Dot(front,bone),-bone);
+        var lower=(a+line*reach-elbow).normalized;
+        // Turned from the pose it had, joint by joint, so that a falling body lets go smoothly.
+        upper.rotation=Quaternion.Slerp(upper.rotation,Limb((elbow-a).normalized,-pole),weight);
+        fore.rotation=Quaternion.Slerp(fore.rotation,Limb(lower,grip*Vector3.forward*.7f-pole*.6f),weight);
+        hand.rotation=Quaternion.Slerp(hand.rotation,grip,weight);
     }
 
     void Fall(NightWatch.Walker e,float fall)
