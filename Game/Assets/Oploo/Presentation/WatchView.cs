@@ -10,7 +10,6 @@ public sealed partial class WatchView
     readonly Transform actor;
     readonly List<Hollow> cast=new();
     readonly List<Hound> hounds=new();
-    Material houndFur,houndDark,houndBone,houndEye,houndEmber;
     readonly Transform blaster,slash;
     readonly GameObject flash;
     int shots;
@@ -106,15 +105,6 @@ public sealed partial class WatchView
         boots=Paint("252633");
 
         trim=Paint("E5A94A");
-        // Hellhound coat: charred brown with a darker ruff, bone teeth/claws and glowing
-        // ember seams (ribs, maw, tail tip) alongside the lit eyes.
-        houndFur=Paint("3C2C21");
-        houndDark=Paint("191310");
-        houndBone=Paint("DED2B0");
-        houndEye=Paint("FF4A12",true);
-        houndEmber=Paint("FF6A1E",true);
-        houndEmber.SetColor("_EmissionColor",new Color(1f,.36f,.11f)*1.9f);
-        houndEmber.color=new Color(.65f,.25f,.12f);
         wardrobe=new Hollow.Wardrobe(Paint("80D9FF",true));
         var warning=Paint("D9581C");
         var amber=Paint("FFA43C",true);
@@ -210,6 +200,24 @@ public sealed partial class WatchView
 
     // Whether players fight each other in the match on screen.
     internal bool Contest {get;private set;}
+    // A hound keeps its own body while others fall, because the body remembers how it was turning.
+    Hound HoundOf(NightWatch.Walker e,int place)
+    {
+        int pick=-1;
+        for(int i=place;i<hounds.Count;i++)
+        {
+            if(hounds[i].Owner==e){pick=i;break;}
+            if(pick<0 && hounds[i].Owner==null) pick=i;
+        }
+        if(pick<0)
+        {
+            pick=hounds.Count;
+            hounds.Add(new Hound(root,pick));
+        }
+        (hounds[place],hounds[pick])=(hounds[pick],hounds[place]);
+        return hounds[place];
+    }
+
     public void Draw(NightWatch state,float aim=0)
     {
         Contest=state.Versus;
@@ -236,12 +244,11 @@ public sealed partial class WatchView
             float sq=(actor.position-e.position).sqrMagnitude;
             if(e.hound)
             {
-                if(houndUsed==hounds.Count) hounds.Add(new Hound(root,houndFur,houndDark,houndBone,houndEye,houndEmber,houndUsed));
                 // At most three hounds carry an ember light, and only inside 30 m, so a big
                 // co-op pack never floods URP's additional-light list.
                 bool lit=e.hp>0 && houndLights<3 && sq<900f;
                 if(lit) houndLights++;
-                hounds[houndUsed++].Pose(e,Mathf.Sqrt(sq),lit);
+                HoundOf(e,houndUsed++).Pose(e,Mathf.Sqrt(sq),lit);
                 continue;
             }
             if(used==cast.Count) cast.Add(new Hollow(root,wardrobe));
@@ -256,8 +263,7 @@ public sealed partial class WatchView
             var fallen=state.Fallen[i];
             if(fallen.hound)
             {
-                if(houndUsed==hounds.Count) hounds.Add(new Hound(root,houndFur,houndDark,houndBone,houndEye,houndEmber,houndUsed));
-                hounds[houndUsed++].Pose(fallen,Vector3.Distance(actor.position,fallen.position),false);
+                HoundOf(fallen,houndUsed++).Pose(fallen,Vector3.Distance(actor.position,fallen.position),false);
                 continue;
             }
             if(used==cast.Count) cast.Add(new Hollow(root,wardrobe));
