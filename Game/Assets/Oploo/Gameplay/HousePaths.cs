@@ -30,9 +30,10 @@ public sealed class HousePaths
         south=enabled;
         target=-1;
     }
-    // Keeps every route inside an outline, for the areas where players fight each other.
+    // Keeps every route inside an outline, for the areas where players fight each other. The fences of
+    // such an area let bullets through, so they are not walls, but nobody walks through them.
     bool[] within;
-    internal void Limit(Vector2[] outline)
+    internal void Limit(Vector2[] outline,(Vector2 from,Vector2 to)[] fences=null)
     {
         if(outline==null && within==null) return;
         target=-1;
@@ -41,6 +42,15 @@ public sealed class HousePaths
         {
             var p=Centre(i);
             within[i]=VillageBoundary.Inside(outline,p.x,p.z);
+            if(!within[i] || fences==null) continue;
+            var spot=new Vector2(p.x,p.z);
+            foreach(var (from,to) in fences)
+            {
+                var along=to-from;
+                float t=Mathf.Clamp01(Vector2.Dot(spot-from,along)/along.sqrMagnitude);
+                // Half a fence and a player, and wider than a step of the grid.
+                within[i]&=(from+along*t-spot).sqrMagnitude>.6f*.6f;
+            }
         }
     }
     // Places far apart on the ground that the last flood reached, each with room on all sides.

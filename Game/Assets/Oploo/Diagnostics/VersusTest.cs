@@ -153,7 +153,8 @@ public partial class VillageWalk
                         VersusShot("Flash");
                         watch.TestDaze(0);
                     }}
-                if(watch.Out){stage=3;deaths++;died=now;point=guest.survivor.Cleared==1;
+                if(watch.Out){stage=3;deaths++;died=now;// In an area full of players somebody else can run into the line of fire first.
+                    point=guest.survivor.Cleared>=1 && watch.HitFrom==guest.slot;
                     // Whoever fired is on the minimap. Without captures nothing has drawn it.
                     seen=Seen(guest) && (!capture || chart!=null && chart.Picture && chart.Open(spot));}
             }
