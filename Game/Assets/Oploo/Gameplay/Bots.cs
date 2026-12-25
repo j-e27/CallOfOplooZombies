@@ -371,6 +371,9 @@ public sealed partial class NightWatch
             if(HousePaths.StepOff(Feet,goal)) me.position.y=Mathf.MoveTowards(Feet.y,.08f,dt*2);
             var delta=waypoint-Feet;
             Move(Vector3.ClampMagnitude(delta/Mathf.Max(dt,.001f),speed),dt);
+            var feet=Feet;
+            Upstairs.Lift(ref feet);
+            me.position=feet;
             if((anchorIn-=dt)<=0)
             {
                 bool still=(Feet-anchor).sqrMagnitude<.09f && (Feet-goal).sqrMagnitude>1;

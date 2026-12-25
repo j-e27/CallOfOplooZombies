@@ -90,10 +90,53 @@ public sealed partial class NightWatch
         var corner=new Vector3(10.2f,Upstairs.Level,-26.5f);
         float climbed=Follow(corner,25),jumped=Follow(new Vector3(33,.08f,-24),25);
         bool bots=climbed<9 && jumped<9;
-        bool ok=clear && horde && birds && bots;
+        float emptied=Emptied(out int left);
+        bool ok=clear && horde && birds && bots && left==0;
         Debug.Log($"Upstairs clear={clear} up={up.first:F1}s/{up.there} corner={fell.first:F1}s/{fell.there} again={again.there} down={down.first:F1}s/{down.there} "+
-            $"mussen inside={inside:F1}s hole={hole:F1}s bots up={climbed:F1}m out={jumped:F1}m passed={ok}");
+            $"mussen inside={inside:F1}s hole={hole:F1}s bots up={climbed:F1}m out={jumped:F1}m crowd down={emptied:F1}s left={left} passed={ok}");
         return ok;
+    }
+
+    // A full crowd goes up and down the stair again and again, and turns round at any moment.
+    // The longest time until nobody was left upstairs, and how many never came down.
+    static float Emptied(out int left)
+    {
+        const float dt=1f/60;
+        float longest=0;
+        left=0;
+        for(int run=0;run<8;run++)
+        {
+            var dice=new System.Random(run+1);
+            float Roll(float from,float to)=>from+(to-from)*(float)dice.NextDouble();
+            var w=new NightWatch(new HousePaths());
+            w.Reset(3+run);
+            w.StreetOpen=true;
+            w.active.Clear();
+            for(int i=0;i<ActiveCap;i++)
+                w.active.Add(new Walker{slot=i,position=new Vector3(10.6f+i%6*.8f,.08f,-22.6f+i/6*.8f),heading=Vector3.forward,
+                    hp=1000000,age=2,runner=dice.Next(2)==0,level=w.Level});
+            for(int turn=0;turn<6;turn++)
+            {
+                bool up=turn%2==0;
+                var at=up?new Vector3(Roll(13,18),Upstairs.Level,Roll(-26,-17)):
+                    dice.Next(3)==0?new Vector3(Roll(9.8f,12),.08f,Roll(-26,-18)):new Vector3(Roll(-3,4),.08f,Roll(-25,-14));
+                float seconds=up?Roll(4,35):40;
+                int above=0;
+                for(int i=0;i<60*seconds;i++)
+                {
+                    w.spawnTime=999;w.pending=1;
+                    w.Health=w.MaxHealth;w.Hurt=0;
+                    w.Tick(dt,at,Vector3.forward,false);
+                    if(up) continue;
+                    above=0;
+                    foreach(var e in w.active) if(e.position.y>.3f) above++;
+                    longest=Mathf.Max(longest,above==0?0:i*dt);
+                    if(above==0) break;
+                }
+                if(!up) left+=above;
+            }
+        }
+        return longest;
     }
 }
 

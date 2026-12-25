@@ -70,6 +70,15 @@ internal static class Upstairs
     // Two can start on the stair side by side.
     internal static bool AtFoot(Vector3 p)=>Mathf.Abs(p.x-Foot.x)<.3f && Mathf.Abs(p.z-Foot.z)<.27f && p.y<.3f;
     internal static bool OnStair(Vector3 p)=>p.y>.09f && p.y<Level-.02f && Inside(p);
+    // The height of the way between foot and top.
+    internal static float Tread(float x)=>Mathf.Lerp(Foot.y,Top.y,Mathf.InverseLerp(Foot.x,Top.x,x));
+    // Someone who starts down and is pushed back over the floor would hang inside it, where every step
+    // counts as blocked. Nobody on the stair is ever lower than the treads.
+    internal static void Lift(ref Vector3 p)
+    {
+        if(!OnStair(p) || p.y<(p.x>Top.x?2.5f:.3f) || p.x<Top.x && Mathf.Abs(p.z-StairZ)>StairWidth/2) return;
+        p.y=Mathf.Max(p.y,Tread(p.x));
+    }
     internal static bool OffStair(Vector3 a,Vector3 b)=>OnStair(a) &&
         Mathf.Abs(b.z-StairZ)>.27f && Mathf.Abs(b.z-StairZ)>Mathf.Abs(a.z-StairZ);
     // Ceiling, roof and walls are gone beyond a slanted line across the corner: x-z*Slant>Break.
@@ -174,8 +183,7 @@ public sealed partial class HousePaths
         if(!Upstairs.On(from))
         {
             // One that already stepped off may stand against the first treads. It turns round at the foot.
-            float tread=Mathf.Lerp(Upstairs.Foot.y,Upstairs.Top.y,Mathf.InverseLerp(Upstairs.Foot.x,Upstairs.Top.x,from.x));
-            if(from.y<tread-.2f) return Upstairs.Foot;
+            if(from.y<Upstairs.Tread(from.x)-.2f) return Upstairs.Foot;
             var top=Upstairs.Top;
             top.z=Mathf.Clamp(from.z,top.z-.2f,top.z+.2f);
             if(above) Rank=999-(int)(from.y*10);
