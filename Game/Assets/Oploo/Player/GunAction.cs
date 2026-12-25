@@ -75,6 +75,7 @@ internal sealed class GunAction
     readonly HandPose work=new();
     readonly Dictionary<string,Vector3> anchor;
     bool knobbed=>key=="duin" || key=="trom";     // the cocking handle sits on the bolt
+    bool bolted=>key=="reiger" || key=="boer";     // worked by hand after every shot
     bool belted=>key=="eclipse" || key=="zaag";     // a cover on top, with a belt under it
     readonly float stroke;      // travel of the slide or bolt, metres
     readonly bool locks;        // stays open on an empty magazine
@@ -84,15 +85,16 @@ internal sealed class GunAction
     internal GunAction(string name,Dictionary<string,Vector3> anchors)
     {
         key=name;anchor=anchors;holds=HandPose.For(name);
-        pistol=name=="op12" || name=="k12" || name=="wolf" || name=="straal" || name=="vijf";
-        wrist=name=="cinder" || name=="eik" || name=="dubbel";
+        pistol=name=="op12" || name=="k12" || name=="wolf" || name=="straal" || name=="vijf" || name=="haak" || name=="zak";
+        wrist=name=="cinder" || name=="eik" || name=="dubbel" || name=="licht" || name=="boer";
         feed=name=="cinder"?Feed.Tube:name=="wolf"?Feed.Cylinder:name=="dubbel"?Feed.Break:Feed.Magazine;
         stroke=name switch{"op12"=>.046f,"k12"=>.046f,"spark"=>.05f,"duin"=>.066f,"msmc"=>.05f,"cinder"=>.076f,"reiger"=>.088f,
             "vespers"=>.082f,"brak"=>.074f,"donder"=>.07f,"straal"=>.011f,"wiek"=>0,
             "vijf"=>.042f,"galm"=>.082f,"valk"=>.07f,"eik"=>.07f,"storm"=>.074f,"hamer"=>.066f,"kanon"=>.09f,
-            "kort"=>.05f,"zwerm"=>.045f,"oud"=>.066f,"schar"=>.07f,"haan"=>.06f,"zaag"=>.07f,"sperwer"=>.082f,_=>.062f};
+            "kort"=>.05f,"zwerm"=>.045f,"oud"=>.066f,"schar"=>.07f,"haan"=>.06f,"zaag"=>.07f,"sperwer"=>.082f,
+            "haak"=>.040f,"zak"=>.032f,"pijp"=>.066f,"prik"=>.034f,"licht"=>.055f,"boer"=>.082f,_=>.062f};
         locks=name=="op12" || name=="k12" || name=="peel" || name=="msmc" || name=="donder" ||
-            name=="vijf" || name=="valk" || name=="eik" || name=="kanon" || name=="schar" || name=="sperwer";
+            name=="vijf" || name=="valk" || name=="eik" || name=="kanon" || name=="schar" || name=="sperwer" || name=="haak" || name=="zak" || name=="prik";
     }
 
     static float Ease(float a,float b,float x)=>Mathf.SmoothStep(0,1,Mathf.InverseLerp(a,b,x));
@@ -127,7 +129,7 @@ internal sealed class GunAction
 
         float action=0;         // 0 closed, 1 fully open
         if(key=="cinder") action=Pump();
-        else if(key=="reiger") action=Bolt(busy && empty?Mathf.InverseLerp(.80f,1,t):since<1.1f && !busy?Mathf.InverseLerp(.20f,.86f,since):0);
+        else if(bolted) action=Bolt(busy && empty?Mathf.InverseLerp(.80f,1,t):since<1.1f && !busy?Mathf.InverseLerp(.20f,.86f,since):0);
         else if(key!="wolf" && key!="eclipse" && key!="dubbel") action=since<.085f?Mathf.Sin(Mathf.PI*since/.085f):0;
 
         if(feed==Feed.Tube) Shells(t,busy);
@@ -142,11 +144,23 @@ internal sealed class GunAction
         if(pistol)
         {
             Put("slide",back);
+            if(key=="haak") Toggle(action);
             // The slide pushes the hammer down on its way back.
             Swing("hammer",new(0,-.010f,-.066f),Quaternion.Euler(-34*Mathf.Clamp01(action*2.2f),0,0));
         }
-        else if(key!="reiger") Put("bolt",back);
+        else if(!bolted) Put("bolt",back);
         if(knobbed) Put("handle",back);
+    }
+
+    // The Luger opens like a knee: the rear link swings up, and the front one follows it down to the bolt.
+    void Toggle(float action)
+    {
+        Vector3 heel=At("hinge"),knee=At("knee"),toe=At("linkend");
+        float a=(knee-heel).magnitude,b=(toe-knee).magnitude;
+        float up=62*action,down=Mathf.Asin(a*Mathf.Sin(up*Mathf.Deg2Rad)/b)*Mathf.Rad2Deg;
+        var rear=Quaternion.Euler(-up,0,0);
+        Swing("toggle",heel,rear);
+        Swing("link",knee,Quaternion.Euler(down,0,0),heel+rear*(knee-heel)-knee);
     }
 
     // The sails whirl with every gust and while a fresh bottle fills, and always come to rest crosswise:
@@ -183,7 +197,7 @@ internal sealed class GunAction
         float draw=Ease(.10f,.24f,t)*(1-Ease(.64f,.765f,t)),away=Hold(.19f,.36f,.45f,.66f,t);
         // Kalashnikov, FAL and M14 magazines hook in at the front and rock into place.
         float rock=key is "vespers" or "brak" or "galm" or "storm" or "valk" or "eik" or "sperwer"?Hold(.07f,.17f,.70f,.80f,t):0;
-        float length=pistol?.112f:key is "msmc" or "kort"?.13f:key is "eclipse" or "donder" or "trom" or "hamer" or "zaag"?.06f:key=="zwerm"?.045f:.085f;
+        float length=pistol?.112f:key is "msmc" or "kort"?.13f:key is "eclipse" or "donder" or "trom" or "hamer" or "zaag" or "pijp"?.06f:key=="zwerm"?.045f:.085f;
         var turn=Quaternion.Euler(-30*rock+14*away,18*away,-26*away);
         var slide=way*(length*draw)+new Vector3(-.10f,-.27f,-.09f)*away;
         Swing("mag",seat,turn,slide);
@@ -368,7 +382,7 @@ internal sealed class GunAction
     {
         float lift=Hold(.10f,.26f,.76f,.90f,x),pull=Hold(.26f,.46f,.54f,.76f,x);
         var turn=Quaternion.Euler(0,0,58*lift);
-        var pivot=new Vector3(0,.008f,0);
+        var pivot=new Vector3(0,key=="reiger"?.008f:0,0);
         Swing("bolt",pivot,turn,Vector3.back*(stroke*pull));
         float on=Hold(0,.11f,.88f,1,x);
         if(on<=0) return 0;

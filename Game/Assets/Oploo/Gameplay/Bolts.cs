@@ -184,7 +184,7 @@ public sealed partial class NightWatch
         bool tap=5000-twice.hp==direct && FireDelay<gun.Interval;
         bool wall=BoltAtWall(origin,eye);
         bool guest=GuestBolt(origin,eye);
-        // The box hands it out, but at half the chance of the ordinary guns.
+        // The box hands it out, but a little less often than the ordinary guns.
         Reset();
         int rays=0;
         const int Rolls=4000;

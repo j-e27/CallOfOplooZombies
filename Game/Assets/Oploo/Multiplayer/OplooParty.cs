@@ -176,7 +176,7 @@ internal sealed class OplooParty
             net=go.AddComponent<NetworkManager>();
             var transport=go.AddComponent<UnityTransport>();
             net.NetworkConfig=new NetworkConfig{NetworkTransport=transport,EnableSceneManagement=false,
-                AutoSpawnPlayerPrefabClientSide=false,TickRate=30,ProtocolVersion=53,ConnectionApproval=!online};
+                AutoSpawnPlayerPrefabClientSide=false,TickRate=30,ProtocolVersion=55,ConnectionApproval=!online};
             if(!online)
             {
                 net.NetworkConfig.ConnectionData=Encoding.ASCII.GetBytes(pin);

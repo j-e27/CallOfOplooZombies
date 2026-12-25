@@ -6,7 +6,7 @@ using UnityEngine;
 public sealed partial class WatchView
 {
     // Muzzle star / smoke / light scale, indexed like NightWatch.Catalogue.
-    static readonly float[] FxMuzzleScale={.85f,.78f,1.25f,.90f,1.00f,.82f,.95f,.78f,.88f,.90f,1.15f,1.45f,.8f,1.15f,1f,.84f,.85f,.92f,1.05f,1.0f,1.15f,1.0f,1.5f,.8f,.74f,1.3f,.92f,1.0f,.88f,1.05f,1.3f};
+    static readonly float[] FxMuzzleScale={.85f,.78f,1.25f,.90f,1.00f,.82f,.95f,.78f,.88f,.90f,1.15f,1.45f,.8f,1.15f,1f,.84f,.85f,.92f,1.05f,1.0f,1.15f,1.0f,1.5f,.8f,.74f,1.3f,.92f,1.0f,.88f,1.05f,1.3f,.84f,.76f,.8f,.7f,.9f,1.15f};
 
     Fx fx;
     NightWatch fxState;
