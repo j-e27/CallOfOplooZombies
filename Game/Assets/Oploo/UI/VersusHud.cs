@@ -174,8 +174,8 @@ public partial class VillageWalk
         const float Cell=164,High=42,Gap=8;
         var kits=classes;
         float wide=kits.Length*(Cell+Gap)-Gap,x=(w-wide)*.5f,y=h-92;
-        // On a narrow screen the ammunition is in the way.
-        if(w<wide+2*260) y=h-262;
+        // On a narrow screen the ammunition and the perks are in the way.
+        if(w<wide+2*260) y=h-304;
         string guns=ShortName(kits[kit].Main)+" and "+ShortName(kits[kit].Side);
         float line=overlay.Measure(guns,17)+80;
         overlay.Smear((w-line)*.5f,y-42,line,33,Theme.Fade(Theme.Night,.95f));

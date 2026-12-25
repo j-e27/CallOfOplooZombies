@@ -339,7 +339,9 @@ public partial class VillageWalk
             else Fill(cx+14,cy+16,8,ch-32,c);
             float room=cx+cw-16-name-BotSeat(p,i,cx,cy,cw,ch);
             Caption(name,cy+12,room,34,p.name+(p==party.Local?" (you)":""),23,Theme.Chalk);
-            Caption(name,cy+44,room,26,SeatNote(p)+(teams?", "+NightWatch.TeamNames[p.team]:""),18,p.id==0 || p.Bot?Theme.Haze:p.ready?Theme.Good:Gold);
+            string state=SeatNote(p),full=teams?state+", "+NightWatch.TeamNames[p.team]:state;
+            // Without room for both, the sign in front already tells the team.
+            Caption(name,cy+44,room,26,overlay.Measure(full,18)>room-4?state:full,18,p.id==0 || p.Bot?Theme.Haze:p.ready?Theme.Good:Gold);
         }
         overlay.Board(rx,y,side,504,Theme.Panel);
         Caption(rx+24,y+16,side-48,26,"Room code",18,Theme.Haze);
