@@ -114,6 +114,13 @@ public partial class VillageWalk
         return over?Theme.SignInk:on?Theme.Chalk:Theme.Haze;
     }
 
+    // One line, in smaller lettering when there is no room for it. A caption would wrap.
+    void Fitted(float x,float y,float w,float h,string title,int size,Color ink)
+    {
+        while(size>10 && overlay.Measure(title,size)>w-4) size--;
+        Caption(x,y,w,h,title,size,ink);
+    }
+
     void ClassesPage(float x,float y,float pw)
     {
         const float Tall=518;
@@ -130,8 +137,8 @@ public partial class VillageWalk
             else if(on) overlay.Plaque(x+14,row,Left-28,60,Theme.Sign,Theme.Chalk);
             else overlay.Board(x+14,row,Left-28,60,Theme.Track);
             var ink=over?Theme.SignInk:on?Theme.Chalk:Theme.Haze;
-            Caption(x+30,row+3,Left-60,30,classes[i].Name,21,over?ink:Theme.Chalk);
-            Caption(x+30,row+29,Left-60,24,ShortName(classes[i].Main),16,ink);
+            Fitted(x+28,row+3,Left-52,30,classes[i].Name,21,over?ink:Theme.Chalk);
+            Fitted(x+28,row+29,Left-52,24,ShortName(classes[i].Main),16,ink);
         }
         Field(Item.ClassName,x+14,y+354,Left-28,"Name",classes[kit].Name,NightWatch.Kits[kit].Name);
         Choice(Item.ClassReset,x+14,y+460,Left-28,44,"Reset this class");
