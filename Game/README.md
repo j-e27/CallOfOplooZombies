@@ -74,7 +74,7 @@ Check the DSR-50 in `reigerAim.png`, `ScopeCompact.png` and `ScopeWide.png`. The
 
 The bus check logs `Bus passed=True` at the end. `Bus lane` lists every collider within 10 cm of its road, so rerun it after moving wrecks, barriers or street furniture near the Grotestraat. The lane is fitted in [Shuttle.cs](Assets/Oploo/Gameplay/Shuttle.cs). Inspect `BusStop.png`, `BusInside.png`, `BusLeap.png`, `BusBoarding.png`, `BusRide.png`, `BusDriving.png`, `BusResting.png` and `BusWaiting.png`.
 
-Compare `DrainPump.png` and `DrainIsolated.png` for the running and isolated crossing. Inspect the painted surfaces and powered bulbs in `KermisCarousel.png`, `KermisWhirl.png` and `KermisCars.png`.
+Compare `DrainPump.png` and `DrainIsolated.png` for the running and isolated crossing. Inspect the painted surfaces and powered bulbs in `KermisCarousel.png`, `KermisWhirl.png`, `KermisCars.png`, `KermisClaws.png` and `KermisStalls.png`. The kermis is built by [FairKit.cs](Assets/Oploo/World/FairKit.cs) and the `Kermis*.cs` files beside it. All its paint and lettering is one sheet, `Resources/Atlases/Kermis.png`, drawn by [tools/fair](../tools/fair/art.html).
 
 ### Two-player LAN test
 
