@@ -79,6 +79,8 @@ public sealed partial class WatchView
             }
             if(fitting==0) return;
             mod=Object.Instantiate(v.fittings[fitting],weapon,false);
+            // The first-person sight hides its dot while you aim.
+            if(mod.Find("Dot") is {} dot) dot.gameObject.SetActive(true);
             mod.gameObject.SetActive(Attach(mod,model,worn,gun,(NightWatch.Mod)fitting));
         }
 

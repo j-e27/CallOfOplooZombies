@@ -508,7 +508,7 @@ public partial class VillageWalk : MonoBehaviour
         if (Cursor.lockState == CursorLockMode.Locked)
         {
             var delta = mouse.delta.ReadValue();
-            float multiplier=mode==Mode.Survive?watch.Current.LookScale(AimBlend):1;
+            float multiplier=mode==Mode.Survive?watch.AimLook(AimBlend):1;
             if(On(Pref.Invert)) delta.y=-delta.y;
             multiplier*=Mathf.Lerp(1,Value(Pref.Ads)*.01f,AimBlend);
             var look=delta*(sensitivity*.01f*multiplier);
@@ -522,7 +522,12 @@ public partial class VillageWalk : MonoBehaviour
         // BO2 ADS/sprint coupling: ADS wins when both are held (sprint drops), a
         // sprinting player cannot enter ADS, and no sprint starts while aiming.
         if(Control(Bind.Aim).wasPressedThisFrame) toggledAim=!toggledAim;
-        if(Control(Bind.Sprint).wasPressedThisFrame) toggledSprint=!toggledSprint;
+        if(Control(Bind.Sprint).wasPressedThisFrame)
+        {
+            // Nobody sprints with a scope at the eye, so there the same key zooms.
+            if(Zooming) watch.Zoom(1,true);
+            else toggledSprint=!toggledSprint;
+        }
         bool wantAim=mode==Mode.Survive && (On(Pref.Aim)?toggledAim:Held(Bind.Aim)) && Application.isFocused;
         bool sprinting=(On(Pref.Sprint)?toggledSprint:Held(Bind.Sprint)) && !wantAim && !(mode==Mode.Survive && AimBlend>.5f);
         if(mode==Mode.Survive)

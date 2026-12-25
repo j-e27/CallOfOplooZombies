@@ -756,7 +756,7 @@ public sealed partial class NightWatch
             var gun=s.Current;
             // The Ray Gun would hurt itself up close.
             if(gun.Class==WeaponClass.Energy && distance<4) return;
-            if(distance>gun.MaxRange*s.RangeScale*.95f || gun.Class==WeaponClass.Shotgun && distance>14 || apart>3+60/Mathf.Max(8,distance*4)) return;
+            if(distance>s.Reach*.95f || gun.Class==WeaponClass.Shotgun && distance>14 || apart>3+60/Mathf.Max(8,distance*4)) return;
             if(gun.Class==WeaponClass.Sniper && distance>6 && s.aimHold<.95f) return;
             if(!s.Automatic)
             {

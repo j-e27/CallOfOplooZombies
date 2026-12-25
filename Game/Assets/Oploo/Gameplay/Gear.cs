@@ -217,7 +217,23 @@ public sealed partial class NightWatch
     // haak and zak 1.0, pijp and prik .80, licht and boer .70.
     public static readonly float[] AimMoveScale={1.0f,.80f,.80f,.70f,.60f,1.0f,1.0f,.80f,.70f,.70f,.80f,.45f,.80f,1.0f,.80f,1.0f,.80f,.70f,.70f,.70f,.80f,.60f,.45f,.80f,.80f,.80f,.70f,.70f,.70f,.60f,.45f,1.0f,1.0f,.80f,.80f,.70f,.70f};
     public Gear Current {get;private set;}
-    public bool Scoped(float aim)=>Current.Class==WeaponClass.Sniper && aim>=.8f && !Out && !Finished;
+    // A sight that magnifies fills the view once it is at the eye.
+    public bool Scoped(float aim)=>Magnification>0 && aim>=.8f && !Out && !Finished;
+    static readonly float[] ZoomSteps={2.5f,5,8};
+    int zoomStep=1;
+    // How many times a scope enlarges what you see, or 0 for a gun without one.
+    public float Magnification=>Current.Class==WeaponClass.Sniper?Fitted==Mod.Zoom?ZoomSteps[zoomStep]:4:Fitted==Mod.Scope?3:0;
+    // The scroll wheel stops at either end, a key goes round.
+    public void Zoom(int by,bool round=false)
+    {
+        int next=zoomStep+by;
+        zoomStep=round?(next+ZoomSteps.Length)%ZoomSteps.Length:Mathf.Clamp(next,0,ZoomSteps.Length-1);
+    }
+    // AimScale belongs to the ordinary view over the sights, or to the four times scope of a sniper rifle.
+    // More zoom slows the mouse down by as much, so a target feels equally far away on the screen.
+    const float PlainZoom=1.55f;
+    public float AimLook(float blend)=>Mathf.Lerp(1,Magnification==0?Current.AimScale:
+        Current.AimScale*(Current.Class==WeaponClass.Sniper?4:PlainZoom)/Magnification,blend);
     public Gear Spare {get;private set;}
     public Gear Offer {get;private set;}
     public Site Box {get;private set;}
@@ -225,15 +241,29 @@ public sealed partial class NightWatch
     // Seconds the weapons roll by in the open box, and how long the prize then waits.
     public const float BoxRoll=4.5f,BoxWait=10;
     public const int RollCost=950,PackCost=5000,RepackCost=2000;
-    public static readonly string[] Attachments={"Grip","Reflex sight","Long barrel","Stock","Quickdraw","Drum magazine"};
-    public enum Mod { None,Grip,Reflex,Barrel,Stock,Quickdraw,Drum }
+    public static readonly string[] Attachments={"Grip","Reflex sight","Long barrel","Stock","Quickdraw","Drum magazine","3x scope","Variable scope"};
+    // Classes are saved with these numbers, so new ones go at the end.
+    public enum Mod { None,Grip,Reflex,Barrel,Stock,Quickdraw,Drum,Scope,Zoom }
+    internal const Mod LastMod=Mod.Zoom;
     public Mod Fitted {get;private set;}
     Mod spareMod;
-    Mod NextMod=>Fitted==Mod.Drum?Mod.Grip:Fitted+1;
+    // The Pack-a-Punch passes over a sight that does nothing on this gun.
+    Mod NextMod
+    {
+        get
+        {
+            var next=Fitted;
+            do next=next==LastMod?Mod.Grip:next+1;
+            while(next is Mod.Reflex or Mod.Scope or Mod.Zoom && !Fits(Current,next));
+            return next;
+        }
+    }
     public string ModName=>Fitted==Mod.None?"":Attachments[(int)Fitted-1];
     public float AimedSpeed=>Current.AimMove*(Fitted==Mod.Stock?1.22f:1f);
-    public float AimTime=>Ads[GunIndex]*(Fitted==Mod.Quickdraw?.63f:1);
+    public float AimTime=>Ads[GunIndex]*(Fitted switch{Mod.Quickdraw=>.63f,Mod.Reflex=>.9f,Mod.Scope=>1.15f,_=>1});
     public float RangeScale=>Fitted==Mod.Barrel?1.25f:1f;
+    // How far a bullet still hits. A scope reaches further, but does not keep the damage up.
+    public float Reach=>Current.MaxRange*(Fitted==Mod.Scope?1.5f:RangeScale);
     static int MagSize(Gear gun,bool packed,Mod mod)=>gun.Magazine(packed)+
         (mod==Mod.Drum?Mathf.CeilToInt(gun.PackedSize*.4f):0);
     int SpareCapacity=>MagSize(Spare,SparePacked,spareMod);
@@ -408,6 +438,7 @@ public sealed partial class NightWatch
     // The survival milestone hands the scripted player the loadout a real player owns
     // by Round 5: a bought rifle, packed, both upgrade perks and the field kit. Buying
     // them through the shops is what VerifyUpgrades covers.
+    internal void PreviewSight(Mod mod,int zoom=0){Fitted=mod;Zoom(-9);Zoom(zoom);}
     internal void SimulateLoadout(Gear item,bool packed,bool doubleTap,bool deadshot)
     {
         Equip(item);
@@ -534,6 +565,47 @@ public sealed partial class NightWatch
         return false;
     }
 
+    // Every gun is offered exactly the sights that work on it, and each one is worth having.
+    bool VerifyOptics()
+    {
+        var held=HeldGun;
+        float hold=aimHold;
+        int step=zoomStep;
+        bool ok=true;
+        aimHold=1;
+        foreach(var gun in Catalogue)
+        {
+            if(gun.Wonder) continue;
+            bool sniper=gun.Class==WeaponClass.Sniper;
+            HeldGun=(gun,true,Mod.None,1,0);
+            ok &= Magnification==(sniper?4:0) && Scoped(1)==sniper && !Scoped(.5f);
+            float look=AimLook(1),reach=Reach,time=AimTime,spread=CurrentSpread;
+            var seen=new System.Collections.Generic.HashSet<Mod>();
+            while(seen.Add(NextMod))
+            {
+                Fitted=NextMod;
+                if(Fitted==Mod.Reflex) ok &= Magnification==0 && AimTime<time && CurrentSpread<spread;
+                else if(Fitted==Mod.Scope) ok &= Magnification==3 && Scoped(1) && Reach>reach && AimTime>time && CurrentSpread<spread && AimLook(1)<look;
+                else if(Fitted==Mod.Zoom)
+                {
+                    Zoom(-9);
+                    float near=AimLook(1);
+                    ok &= Scoped(1) && Magnification==ZoomSteps[0] && near>look;
+                    for(int i=1;i<ZoomSteps.Length;i++){Zoom(1);ok &= Magnification==ZoomSteps[i] && AimLook(1)<near;}
+                    Zoom(1);
+                    ok &= Magnification==ZoomSteps[^1];
+                    Zoom(1,true);
+                    ok &= Magnification==ZoomSteps[0];
+                }
+            }
+            foreach(var sight in new[]{Mod.Reflex,Mod.Scope,Mod.Zoom}) ok &= seen.Contains(sight)==Fits(gun,sight);
+        }
+        HeldGun=held;
+        aimHold=hold;
+        zoomStep=step;
+        return ok;
+    }
+
     // Pack-a-Punch, Re-pack, Double Tap II and Deadshot on the real damage rule.
     internal bool VerifyUpgrades(System.Action<Vector3,float,string> shot)
     {
@@ -617,7 +689,8 @@ public sealed partial class NightWatch
             aimHold=old;
             return tighter;
         }
-        for(int i=1;i<=Attachments.Length;i++)
+        // The scopes do not fit a pistol, so its cycle ends with the drum.
+        for(int i=1;i<=(int)Mod.Drum;i++)
         {
             var mod=(Mod)i;
             repack &= Fitted==mod && ModName==Attachments[i-1];
@@ -632,12 +705,15 @@ public sealed partial class NightWatch
                 _=>false
             };
             shot(spot,facing,"Mod"+mod);
-            if(i<Attachments.Length){Points+=RepackCost;repack &= BuyPack();}
+            if(i<(int)Mod.Drum){Points+=RepackCost;repack &= BuyPack();}
         }
         repack &= Capacity==17;
         Equip(Catalogue[1]);
         repack &= Fitted==Mod.None && Swap() && Fitted==Mod.Drum && Capacity==17;
-        Debug.Log($"Pack-a-Punch locked={locked} dark={dark} found={found} packed={pack} {name} splash={FireShot().Splash} re-pack={repack} punch={punch}");
+        repack &= NextMod==Mod.Grip;
+        bool optics=VerifyOptics();
+        repack &= optics;
+        Debug.Log($"Pack-a-Punch locked={locked} dark={dark} found={found} packed={pack} {name} splash={FireShot().Splash} re-pack={repack} punch={punch} optics={optics}");
         // Double Tap II doubles bullets and speeds the cadence, but never the
         // explosive round the packed pistol fires.
         int explosive=Blast(FireShot(),1,false);
