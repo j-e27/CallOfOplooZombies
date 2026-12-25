@@ -179,7 +179,9 @@ public sealed partial class WatchView
         Spring(ref lagRot,ref lagVel,lagTarget,13f,dt);
 
         // From the carry to the line of sight, dipping a little on the way.
-        var aligned=state.Fitted==NightWatch.Mod.Reflex?reflexTargets[selected]:aimTargets[selected];
+        var aligned=state.Fitted switch{NightWatch.Mod.Reflex=>reflexTargets[selected],NightWatch.Mod.Scope=>scopeTargets[selected],_=>aimTargets[selected]};
+        // Aimed, the HUD draws the dot where the bullet goes, also while the gun still shakes.
+        reflexDot.SetActive(eased<.5f);
         Vector3 target=Vector3.Lerp(Carry(selected)*GunScale-GunOffset,aligned,eased);
         target+=new Vector3(0,-.012f,0)*(4*eased*(1-eased));
         target.y-=lowered;

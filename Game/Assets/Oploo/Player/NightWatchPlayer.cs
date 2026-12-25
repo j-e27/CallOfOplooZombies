@@ -28,11 +28,25 @@ public partial class VillageWalk
         aimProgress=Mathf.MoveTowards(aimProgress,held?1:0,dt/(watch?.AimTime??.15f));
         float ads=Mathf.SmoothStep(0f,1f,aimProgress);
         float kick=3.2f*Mathf.SmoothStep(0f,1f,sprintBlend)*(1f-ads);
-        bool sniper=watch?.Current?.Class==NightWatch.WeaponClass.Sniper;
-        float View(float wide)=>Mathf.Lerp(wide+kick,
-            sniper?2*Mathf.Rad2Deg*Mathf.Atan(Mathf.Tan(wide*Mathf.Deg2Rad*.5f)/4):wide*.68f,ads);
-        view.fieldOfView=View(normalFov);
-        watchView.FitView(view.fieldOfView,View(WatchView.StandardFov));
+        float zoom=watch?.Current==null?0:watch.Magnification;
+        view.fieldOfView=Mathf.Lerp(normalFov+kick,
+            zoom>0?2*Mathf.Rad2Deg*Mathf.Atan(Mathf.Tan(normalFov*Mathf.Deg2Rad*.5f)/zoom):normalFov*.68f,ads);
+        // Only the world comes closer through a scope. The gun itself keeps its size.
+        watchView.FitView(view.fieldOfView,Mathf.Lerp(WatchView.StandardFov+kick,WatchView.StandardFov*.68f,ads));
+    }
+    // With a variable scope at the eye the scroll wheel zooms. Otherwise it changes weapons.
+    bool Zooming=>mode==Mode.Survive && watch.Fitted==NightWatch.Mod.Zoom && watch.Scoped(AimBlend);
+    float zoomedAt;
+    bool WheelSwap()
+    {
+        float turn=Mouse.current==null?0:Mouse.current.scroll.ReadValue().y;
+        if(turn==0) return false;
+        // What is left of a spin does not throw the rifle away when you stop aiming.
+        if(!Zooming) return Time.unscaledTime-zoomedAt>.25f;
+        // A smooth wheel reports one notch in several small steps.
+        if(Time.unscaledTime-zoomedAt>.09f) watch.Zoom(turn>0?1:-1);
+        zoomedAt=Time.unscaledTime;
+        return false;
     }
     const float TickTime=1f/60;
 
@@ -190,7 +204,7 @@ public partial class VillageWalk
     {
         if(fire && watch.Ammo==0 && watch.Reserve==0 && watch.Reload<=0 && !watch.Out) watchView.DryFire();
         if(party.playing){SquadFrame(fire,reload,aim);return;}
-        if((Control(Bind.Swap).wasPressedThisFrame || Mouse.current!=null && Mouse.current.scroll.ReadValue().y!=0) && watch.Swap())
+        if((Control(Bind.Swap).wasPressedThisFrame || WheelSwap()) && watch.Swap())
             fireRequested=reloadRequested=meleeRequested=false;
         Interact();
         fireRequested|=fire;
@@ -328,7 +342,7 @@ public partial class VillageWalk
         Debug.Log($"Movement jump={jumpPeak-floor} dive={diveDistance} passed={movement}");
         gunChecks &= movement;
         bool payouts=supply.VerifyBodyBlock() && gunChecks && supply.VerifyBonuses(start) && new NightWatch(new HousePaths()).VerifyTally(start)
-            && new NightWatch(new HousePaths()).VerifyFeed(start) && new NightWatch(new HousePaths()).VerifySpread(start) && NightWatch.VerifySparrows() && NightWatch.VerifySquadTiming() && NightWatch.VerifyVersus() && NightWatch.VerifyBots(start);
+            && new NightWatch(new HousePaths()).VerifyFeed(start) && new NightWatch(new HousePaths()).VerifySpread(start) && NightWatch.VerifySparrows() && NightWatch.VerifySquadTiming() && NightWatch.VerifyVersus() && NightWatch.VerifyBots(start) && NightWatch.VerifyUpstairs();
         for(int i=0;i<5;i++) supply.Tick(TickTime,start,Vector3.up,false);
         supply.Tick(TickTime,start,Vector3.up,true);
         for(int i=0;i<90;i++) supply.Tick(TickTime,start,Vector3.up,false,i==0);
@@ -456,6 +470,7 @@ public partial class VillageWalk
                         watch=live;
                     }
                     else custom &= Capture(gun.Key+"Aim.png",1600,900);
+                    custom &= SightViews(showcase);
                 }
                 showcase.SimulateReload();
                 custom &= showcase.Reload>0;

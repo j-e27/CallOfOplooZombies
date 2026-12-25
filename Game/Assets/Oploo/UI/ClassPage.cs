@@ -12,9 +12,9 @@ public partial class VillageWalk
     int picking;
     string perkNote="";
 
-    static readonly string[] ModNames={"None","Grip","Reflex","Long barrel","Stock","Quickdraw","Drum mag"};
-    static readonly string[] ModNotes={"No attachment","Less recoil and a tighter hip fire","A red dot, and more accurate while aiming","Full damage from further away",
-        "Walk faster while aiming","Aim faster","More rounds before you reload"};
+    static readonly string[] ModNames={"None","Grip","Reflex","Long barrel","Stock","Quickdraw","Drum mag","3x scope","Var. scope"};
+    static readonly string[] ModNotes={"No attachment","Less recoil and a tighter hip fire","A clear red dot, faster and more accurate to aim","Full damage from further away",
+        "Walk faster while aiming","Aim faster","More rounds before you reload","Zoom in, steadier and hits further away","Zoom 2.5, 5 or 8 times while you aim"};
     static readonly int[] ThrowIcons={NightOverlay.GrenadeIcon,NightOverlay.FlashIcon,NightOverlay.SmokeIcon};
     static readonly Color[] ThrowTints={new(.73f,.88f,.55f),new(1,.94f,.62f),new(.78f,.84f,.9f)};
     // In the order of NightWatch.Boon.
@@ -154,7 +154,7 @@ public partial class VillageWalk
             Caption(left+16,y+39,half-60,50,ShortName(gun),23,ink);
             overlay.Arrow(left+half-26,y+65,16,ink);
             var fitting=new List<NightWatch.Mod>();
-            for(var m=NightWatch.Mod.None;m<=NightWatch.Mod.Drum;m++) if(NightWatch.Fits(gun,m)) fitting.Add(m);
+            for(var m=NightWatch.Mod.None;m<=NightWatch.LastMod;m++) if(NightWatch.Fits(gun,m)) fitting.Add(m);
             const int Across=4;
             float cell=(half-(Across-1)*6)/Across;
             string note=mod==NightWatch.Mod.None?"":ModNotes[(int)mod];

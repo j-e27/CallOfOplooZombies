@@ -622,6 +622,7 @@ public sealed partial class WatchView
             if(p.x>HouseWest && p.x<HouseSplit && p.z>LivingSouth && p.z<LivingNorth) return true;
             if(p.x>=HouseSplit && p.x<HouseEast && p.z>KitchenSouth && p.z<KitchenNorth) return true;
         }
+        else if(Upstairs.Inside(p) && p.y<Upstairs.Ceiling && !Upstairs.Exposed(p)) return true;
         if(p.y<NaveTrusses && InChurch(p)) return true;
         if(p.y<MillCeiling)
         {

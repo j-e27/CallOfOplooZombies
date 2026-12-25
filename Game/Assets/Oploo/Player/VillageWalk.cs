@@ -198,6 +198,7 @@ public partial class VillageWalk : MonoBehaviour
         var bottom=Quaternion.Inverse(stairs)*(transform.position-mill);
         passed &= bottom.y<.2f && bottom.x< -11;
         Debug.Log($"OPLOO gallery={gallery} stair return={bottom}");
+        passed &= VerifyHouseClimb();
         Relocate(returned,Quaternion.identity);
         Move(Vector3.zero,0,1f/60);
         if(graphics)
@@ -288,6 +289,10 @@ public partial class VillageWalk : MonoBehaviour
             Shot("House",new(-3,2.45f,-21.2f),new(9,4.2f,-21.2f));
             Shot("HouseFront",new(-3.4f,3.3f,-20.9f),new(9,3.35f,-21.3f));
             Shot("HouseCorner",new(-.5f,2.2f,-33.5f),new(12,3.4f,-25));
+            Shot("HouseHole",new(29,1.7f,-26.2f),new(18.5f,3.6f,-24.3f));
+            Shot("HouseUpstairs",new(11,4.85f,-18.5f),new(18.5f,4,-25.6f));
+            Shot("HouseDrop",new(15.6f,4.85f,-23.8f),new(21,2.6f,-26));
+            Shot("HouseStair",new(10.2f,1.7f,-20.5f),new(14.2f,1.6f,-15.4f));
             Shot("HouseBack",new(47,2,-37),new(39.5f,1.9f,-26));
             Shot("HouseWindows",new(6.7f,1.72f,-19.8f),new(8.35f,1.9f,-21.66f));
             Shot("HouseApproach",new(6.05f,1.64f,-20.3f),new(9,1.46f,-18.77f));
@@ -503,7 +508,7 @@ public partial class VillageWalk : MonoBehaviour
         if (Cursor.lockState == CursorLockMode.Locked)
         {
             var delta = mouse.delta.ReadValue();
-            float multiplier=mode==Mode.Survive?watch.Current.LookScale(AimBlend):1;
+            float multiplier=mode==Mode.Survive?watch.AimLook(AimBlend):1;
             if(On(Pref.Invert)) delta.y=-delta.y;
             multiplier*=Mathf.Lerp(1,Value(Pref.Ads)*.01f,AimBlend);
             var look=delta*(sensitivity*.01f*multiplier);
@@ -517,7 +522,12 @@ public partial class VillageWalk : MonoBehaviour
         // BO2 ADS/sprint coupling: ADS wins when both are held (sprint drops), a
         // sprinting player cannot enter ADS, and no sprint starts while aiming.
         if(Control(Bind.Aim).wasPressedThisFrame) toggledAim=!toggledAim;
-        if(Control(Bind.Sprint).wasPressedThisFrame) toggledSprint=!toggledSprint;
+        if(Control(Bind.Sprint).wasPressedThisFrame)
+        {
+            // Nobody sprints with a scope at the eye, so there the same key zooms.
+            if(Zooming) watch.Zoom(1,true);
+            else toggledSprint=!toggledSprint;
+        }
         bool wantAim=mode==Mode.Survive && (On(Pref.Aim)?toggledAim:Held(Bind.Aim)) && Application.isFocused;
         bool sprinting=(On(Pref.Sprint)?toggledSprint:Held(Bind.Sprint)) && !wantAim && !(mode==Mode.Survive && AimBlend>.5f);
         if(mode==Mode.Survive)
