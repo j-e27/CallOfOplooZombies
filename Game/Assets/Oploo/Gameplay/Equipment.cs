@@ -6,9 +6,13 @@ public sealed partial class NightWatch
     {
         public Vector3 position,velocity;
         public float fuse;
-        public bool active,landed;
+        public bool active,landed,eaten;
+        // What is left of the seeds: 1 is a full pile.
+        public float food;
     }
     internal readonly Canister frag=new(),lure=new();
+    // Seconds that a pile of mussenvoer keeps the horde busy, and how close they stand to eat it.
+    internal const float FeedTime=7,FeedReach=1.17f;
     public int Frags{get;private set;}
     public int Lures{get;private set;}
     public bool Cooking{get;private set;}
@@ -50,7 +54,7 @@ public sealed partial class NightWatch
             }
             else if(tactical && Lures>0 && !lure.active)
             {
-                Lures--;lure.active=true;lure.landed=false;
+                Lures--;lure.active=true;lure.landed=lure.eaten=false;lure.food=1;
                 lure.position=origin;lure.velocity=aim*11+Vector3.up*2;
                 lure.fuse=3;
                 LowerWeapon(.38f);
@@ -82,9 +86,9 @@ public sealed partial class NightWatch
             if(!paths.Connected(item.position) || !HousePaths.WalkerClear(item.position))
             {
                 item.active=false;
-                Notify("Lure out of reach");
+                Notify("Nobody can reach the mussenvoer");
             }
-            else item.fuse=7;
+            else item.fuse=FeedTime*2;
         }
     }
     void TickEquipment(float dt)
@@ -93,7 +97,10 @@ public sealed partial class NightWatch
         if(lure.active)
         {
             Fly(lure,dt);
-            if((lure.fuse-=dt)<=0) lure.active=false;
+            // The pile only gets smaller while something eats from it. Untouched, it lies there twice as long.
+            if(lure.eaten) lure.food-=dt/FeedTime;
+            lure.eaten=false;
+            if((lure.fuse-=dt)<=0 || lure.food<=0) lure.active=false;
         }
         if(!frag.active) return;
         if(!Cooking) Fly(frag,dt);
@@ -108,7 +115,7 @@ public sealed partial class NightWatch
         if(distance>=radius || Physics.Linecast(point,to,1,QueryTriggerInteraction.Ignore)) return 0;
         return Mathf.Clamp01((radius-distance)/(.77f*radius));
     }
-    static Vector3 BlastCentre(Walker e)=>e.PoseOrigin+Vector3.up*(e.hound?.45f:e.crawler?.34f:.88f-e.stoop);
+    static Vector3 BlastCentre(Walker e)=>e.PoseOrigin+Vector3.up*(e.sparrow?0:e.crawler?.34f:.88f-e.stoop);
     Vector3 SeenAt(Walker e,Vector3 centre)=>sight==null?centre:centre+Seen(e).origin-e.PoseOrigin;
     void Detonate(Vector3 point,float radius,int damage,bool gun)
     {
@@ -140,10 +147,10 @@ public sealed partial class NightWatch
         e.MarkHit(centre,false,e.hp<=0);
         FleshHit?.Invoke(centre,false,e.hp<=0,false);
         Hit=.12f;
-        if(e.hp>0){if(!e.hound && strength>.55f)e.crawler=true;return;}
+        if(e.hp>0){if(!e.sparrow && strength>.55f)e.crawler=true;return;}
         active.Remove(e);fallen.Add(e);Cleared++;
         if(weapon!=null) RecordKill(weapon,false);
-        if(e.hound) HoundDown(e); else Drop(e.position);
+        if(e.sparrow) SparrowDown(e); else Drop(e.position);
         Earn(Double>0?100:50,"EXPLOSIVE");
     }
     void BlastSelf(Vector3 point,float radius,int damage)

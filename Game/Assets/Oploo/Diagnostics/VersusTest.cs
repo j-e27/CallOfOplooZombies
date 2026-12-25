@@ -4,6 +4,8 @@ using System.Collections;
 public sealed partial class NightWatch
 {
     internal void TestUnshield()=>shield=0;
+    internal System.Collections.Generic.IEnumerable<Vector3> TestPlaces{get{foreach(var p in spawns) yield return p.at;}}
+    internal bool TestInside(Vector3 p)=>VillageBoundary.Inside(Area.Outline,p.x,p.z);
     // Leaves one kill to go for this player, so a test does not have to play a whole match.
     internal void TestMatchPoint(OplooParty.Member p)
     {
@@ -63,6 +65,9 @@ public partial class VillageWalk
     {
         float limit=Time.realtimeSinceStartup+70;
         party.mode=contest;
+        // Another area for each mode. The host's choice has to hold on every screen.
+        party.area=contest switch {
+            NightWatch.Contest.Teams=>NightWatch.Battleground.Mill,NightWatch.Contest.Everyone=>NightWatch.Battleground.Graves,_=>NightWatch.Battleground.Church};
         party.Roster();
         bool lobby=false;
         while(!party.playing && party.live && Time.realtimeSinceStartup<limit)
@@ -78,8 +83,17 @@ public partial class VillageWalk
         }
         if(!party.playing){done(false);yield break;}
         var guest=party.people.Find(m=>m.slot==1);
-        var spot=new Vector3(3,.15f,-33);
-        var way=OpenWay(spot,out float free);
+        var spot=Vector3.zero;
+        var way=Vector3.forward;
+        float free=0;
+        // The place to come back with the longest clear view.
+        foreach(var at in watch.TestPlaces)
+        {
+            var view=OpenWay(at,out float room);
+            if(room<=free) continue;
+            free=room;spot=at;way=view;
+        }
+        bool inside=watch.Field==party.area;
         // Side by side on one line of fire, the shooter at the far end.
         void Place(OplooParty.Member p,Vector3 at)
         {
@@ -113,7 +127,7 @@ public partial class VillageWalk
                 frozen&=watch.Shots==0 && guest.survivor.Shots==0;
                 if(capture && stage==0 && now-started>2){stage=1;VersusShot("Countdown"+contest);}
             }
-            else if(stage<2){stage=2;FaceOff();placed=now;}
+            else if(stage<2){foreach(var p in party.people) inside&=watch.TestInside(p.position);stage=2;FaceOff();placed=now;}
             else if(stage==2)
             {
                 if(capture && now-placed>.6f && placed>0 && !watch.Out){placed=-1;watchView.Draw(watch);VersusShot("Live"+contest);}
@@ -139,8 +153,8 @@ public partial class VillageWalk
             yield return null;
         }
         int result=party.playing?watch.Outcome(party.Local,party.people):0;
-        bool ok=lobby && frozen && point && respawned && watch.Finished && result==-1 && party.people.Count==size;
-        Debug.Log($"Versus host mode={contest} open={free:F1} frozen={frozen} point={point} respawned={respawned} finished={watch.Finished} result={result} kills={guest.survivor?.Cleared} stage={stage}");
+        bool ok=lobby && inside && frozen && point && respawned && watch.Finished && result==-1 && party.people.Count==size;
+        Debug.Log($"Versus host mode={contest} area={watch.Field} inside={inside} open={free:F1} frozen={frozen} point={point} respawned={respawned} finished={watch.Finished} result={result} kills={guest.survivor?.Cleared} stage={stage}");
         if(party.playing && watch.Finished) party.Reopen();
         ok&=party.live && !party.playing && mode==Mode.Menu && page==Page.Party;
         done(ok);
@@ -155,7 +169,7 @@ public partial class VillageWalk
             if(party.Local!=null && !party.Local.ready){party.Ready();yield return new WaitForSecondsRealtime(.4f);}
             yield return null;
         }
-        bool started=party.playing && watch.Mode==contest && watch.Waiting;
+        bool started=party.playing && watch.Mode==contest && watch.Waiting && watch.Field==party.area && watch.Field!=NightWatch.Battleground.Auto;
         bool shooter=party.Local?.slot==1,shot=false,board=false;
         int most=0,result=0;
         float swing=0,aimed=0;

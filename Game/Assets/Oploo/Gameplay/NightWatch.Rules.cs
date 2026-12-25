@@ -4,13 +4,13 @@ using UnityEngine;
 // apart from the difficulty, which every match can choose.
 public sealed partial class NightWatch
 {
-    public enum HoundRule { Off, Normal, Every }
+    public enum SparrowRule { Off, Normal, Every }
     public struct MatchRules
     {
         public bool Money,Health,NoReloads,Ammo;
-        public HoundRule Hounds;
+        public SparrowRule Sparrows;
         public Difficulty Level;
-        public static MatchRules Default=>new(){Hounds=HoundRule.Normal};
+        public static MatchRules Default=>new(){Sparrows=SparrowRule.Normal};
     }
     public MatchRules Rules=MatchRules.Default;
     public bool UnlimitedMoney=>Rules.Money;
@@ -77,27 +77,27 @@ public sealed partial class NightWatch
         man.StrikePlayer(500);
         health &= man.State==Phase.Lost;
 
-        var none=plain;none.Hounds=HoundRule.Off;
-        var pack=plain;pack.Hounds=HoundRule.Every;
-        bool hounds=true;
+        var none=plain;none.Sparrows=SparrowRule.Off;
+        var pack=plain;pack.Sparrows=SparrowRule.Every;
+        bool sparrows=true;
         var quiet=Match(none);
         var wild=Match(pack,3);
-        hounds &= wild.IncomingHound && !quiet.IncomingHound;
+        sparrows &= wild.IncomingSparrow && !quiet.IncomingSparrow;
         for(int r=1;r<=30;r++)
         {
             quiet.Round=r;
             quiet.StartWave();
-            hounds &= !quiet.HoundRound && quiet.Remaining==SquadTotal(r,1);
+            sparrows &= !quiet.SparrowRound && quiet.Remaining==SquadTotal(r,1);
         }
         for(int r=3;r<=8;r++)
         {
             wild.Round=r;
             wild.StartWave();
-            hounds &= wild.HoundRound && wild.HoundCount==r && wild.Remaining==HoundTotal(r,1);
+            sparrows &= wild.SparrowRound && wild.SparrowCount==r && wild.Remaining==SparrowTotal(r,1);
             // Clear the pack so the match plans the next one itself.
             wild.pending=0;
             wild.Tick(dt,spot,Vector3.up,false);
-            hounds &= wild.State==Phase.Break && wild.IncomingHound;
+            sparrows &= wild.State==Phase.Break && wild.IncomingSparrow;
         }
 
         bool starts=true;
@@ -109,7 +109,7 @@ public sealed partial class NightWatch
             w.Tick(dt,spot,Vector3.up,false);
             starts &= w.Round==first && w.State==Phase.Wave && w.Remaining==SquadTotal(first,1) && ZombieHealth(first)>0;
         }
-        Debug.Log($"Custom match rules ammo={ammo} health={health} hounds={hounds} starts={starts}");
-        return ammo && health && hounds && starts && VerifyDifficulty();
+        Debug.Log($"Custom match rules ammo={ammo} health={health} sparrows={sparrows} starts={starts}");
+        return ammo && health && sparrows && starts && VerifyDifficulty();
     }
 }

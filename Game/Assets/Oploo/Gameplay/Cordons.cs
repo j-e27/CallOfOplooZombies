@@ -149,23 +149,82 @@ public sealed partial class WatchView
         Fence(3,-37.4f,4,-37.4f);
         Fence(-3,-12.6f,-1,-12.6f);
         Fence(3,-12.6f,7,-12.6f);
-        concrete.Attach(anchor,"Concrete barriers",GameObject.Find("Village street detail/Kerb").GetComponent<Renderer>().sharedMaterial);
-        stripes.Attach(anchor,"Barrier stripes",warning);
-        posts.Attach(anchor,"Barrier posts",metal);
-        lamps.Attach(anchor,"Warning lamps",amber);
+        var kerb=GameObject.Find("Village street detail/Kerb").GetComponent<Renderer>().sharedMaterial;
+        void Bake()
+        {
+            concrete.Attach(anchor,"Concrete barriers",kerb);
+            stripes.Attach(anchor,"Barrier stripes",warning);
+            posts.Attach(anchor,"Barrier posts",metal);
+            lamps.Attach(anchor,"Warning lamps",amber);
+            foreach(var pair in batches)
+            {
+                if(pair.Value.Count==0) continue;
+                var t=Group(anchor,pair.Key.name,Vector3.zero);
+                var result=new Mesh{indexFormat=UnityEngine.Rendering.IndexFormat.UInt32};
+                result.CombineMeshes(pair.Value.ToArray());
+                t.gameObject.AddComponent<MeshFilter>().sharedMesh=result;
+                t.gameObject.AddComponent<MeshRenderer>().sharedMaterial=pair.Key;
+            }
+        }
+        Bake();
         FloodLook(water);
         var outside=VillageBoundary.Shore();
         outside.AddRange(new Vector2[]{new(6,-40),new(8,-53),new(51,-57),
             new(51,-175),new(-79,-175),new(-79,-38),new(-12,-38)});
         FloodSurface(anchor,"Floodplain",outside.ToArray(),.29f,water);
-        foreach(var pair in batches)
+        foreach(var bag in bags) Object.Destroy(bag);
+        // The same barriers close off the areas for matches between players.
+        closures=new GameObject[NightWatch.GroundCount];
+        var timber=Finish(new Color(.50f,.40f,.27f),"Timber");
+        for(int k=1;k<closures.Length;k++)
         {
-            var t=Group(anchor,pair.Key.name,Vector3.zero);
-            var result=new Mesh{indexFormat=UnityEngine.Rendering.IndexFormat.UInt32};
-            result.CombineMeshes(pair.Value.ToArray());
-            if(pair.Key==sack) foreach(var bag in bags) Object.Destroy(bag);
-            t.gameObject.AddComponent<MeshFilter>().sharedMesh=result;
-            t.gameObject.AddComponent<MeshRenderer>().sharedMaterial=pair.Key;
+            anchor=Group(root,"Match area "+k,Vector3.zero);
+            batches=new();
+            concrete=new();stripes=new();posts=new();lamps=new();
+            nextSignal=0;
+            foreach(var (a,b) in NightWatch.ArenaOf((NightWatch.Battleground)k).Closures) Fence(a.x,a.y,b.x,b.y);
+            if(batches.Count>0) Bake();
+            foreach(var (a,b) in NightWatch.ArenaOf((NightWatch.Battleground)k).Boards) Hoarding(anchor,a,b,timber,metal);
+            closures[k]=anchor.gameObject;
+            closures[k].SetActive(false);
         }
+    }
+    // Builders' boards on a steel frame, just higher than a player.
+    static void Hoarding(Transform parent,Vector2 from,Vector2 to,Material timber,Material metal)
+    {
+        const float High=2.1f,Plank=.2f;
+        Vector3 a=new(from.x,0,from.y),v=new Vector3(to.x,0,to.y)-a,along=v.normalized,side=Vector3.Cross(along,Vector3.up);
+        var wall=Group(parent,"Hoarding",a+v*.5f);
+        wall.rotation=Quaternion.LookRotation(side);
+        var block=wall.gameObject.AddComponent<BoxCollider>();
+        block.size=new(v.magnitude,High,.16f);
+        block.center=Vector3.up*High*.5f;
+        HouseMesh planks=new(),frame=new();
+        int count=Mathf.RoundToInt(v.magnitude/Plank);
+        float w=v.magnitude/count;
+        for(int i=0;i<count;i++)
+        {
+            // Hand-cut boards never line up exactly.
+            float top=High-.045f*Mathf.Abs(Mathf.Sin(i*2.7f+from.x));
+            planks.Box(a+along*((i+.5f)*w)+Vector3.up*top*.5f+side*(.006f*Mathf.Sin(i*4.1f)),along*(w-.012f),Vector3.up*(top-.06f),side*.03f);
+        }
+        foreach(float s in new[]{-1f,1f})
+        foreach(float y in new[]{.35f,1.75f})
+            planks.Box(a+v*.5f+Vector3.up*y+side*(s*.036f),along*v.magnitude,Vector3.up*.1f,side*.04f);
+        int posts=Mathf.Max(2,Mathf.CeilToInt(v.magnitude/2.2f)+1);
+        for(int i=0;i<posts;i++)
+        {
+            var foot=a+v*Mathf.Lerp(.02f,.98f,i/(posts-1f));
+            foreach(float s in new[]{-1f,1f}) frame.Tube(foot+side*(s*.075f),foot+side*(s*.075f)+Vector3.up*(High+.03f),.022f,.022f);
+        }
+        planks.Attach(parent,"Boards",timber);
+        frame.Attach(parent,"Board frame",metal);
+    }
+    GameObject[] closures;
+    // Before the ground is measured for places to come back, and off again before the next game.
+    internal void ShowClosures(NightWatch.Battleground ground)
+    {
+        if(closures==null) return;
+        for(int k=1;k<closures.Length;k++) closures[k].SetActive((int)ground==k);
     }
 }

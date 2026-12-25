@@ -155,7 +155,7 @@ Left Ctrl   Hold to crouch
 Space       Jump
 C           Dive while sprinting
 G           Frag grenade (release before the three-second fuse runs out)
-X           Throw a noise lure
+X           Throw mussenvoer (seeds that zombies and hell mussen eat first)
 F           Interact or unlock a door immediately
 B           Hold to repair windows or locked House exits
 V           Melee in survival. Rebind under Settings > Combat.

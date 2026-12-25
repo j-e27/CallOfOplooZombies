@@ -257,13 +257,12 @@ internal sealed class NightOverlay
             }
             case LureIcon:
             {
-                // A ringing bell: it makes noise, and that is all it does.
-                float wide=v>.15f?Mathf.Sqrt(Mathf.Max(0,.40f*.40f-(v-.15f)*(v-.15f))):.40f+.17f*Mathf.Pow((.15f-v)/.57f,2);
-                bool bell=v>-.42f && v<.55f && Mathf.Abs(u)<wide || v>-.56f && v<=-.42f && Mathf.Abs(u)<.64f;
-                bool parts=u*u+(v-.62f)*(v-.62f)<.013f || u*u+(v+.74f)*(v+.74f)<.02f;
-                float du=Mathf.Abs(u),dv=v-.12f,r=Mathf.Sqrt(du*du+dv*dv);
-                bool sound=Mathf.Abs(dv)<du*.62f && (r>.60f && r<.70f || r>.84f && r<.95f);
-                return bell || parts || sound;
+                // A paper bag with a folded top and a seed on the front, and more seeds beside it.
+                float side=.44f+.05f*Mathf.Cos(v*2.4f);
+                bool bag=v>-.72f && v<.46f && Mathf.Abs(u+.14f)<side;
+                bool fold=v>.54f && v<.80f && Mathf.Abs(u+.14f)<.40f;
+                return bag && !Kernel(u+.14f,v+.14f,.5f,.36f) || Kernel(u+.14f,v+.14f,.5f,.22f) || fold ||
+                    Kernel(u-.62f,v+.58f,-.9f,.21f) || Kernel(u-.78f,v+.20f,.35f,.19f) || Kernel(u-.56f,v-.12f,-.3f,.17f);
             }
             default:
             {
@@ -271,6 +270,12 @@ internal sealed class NightOverlay
                 return r>.56f && r<.70f || Mathf.Abs(u)<.14f && Mathf.Abs(v)<.40f || Mathf.Abs(v)<.14f && Mathf.Abs(u)<.40f;
             }
         }
+    }
+    // A sunflower seed: round at one end and pointed at the other.
+    static bool Kernel(float u,float v,float turn,float size)
+    {
+        float c=Mathf.Cos(turn),s=Mathf.Sin(turn),x=(c*u+s*v)/size,y=(c*v-s*u)/size;
+        return y>-1 && y<1 && Mathf.Abs(x)<.62f*Mathf.Sqrt(1-y*y)*(1-.42f*y);
     }
     static bool Bar(float u,float v)
         =>Mathf.Abs(u)<.16f && Mathf.Abs(v)<.62f || Mathf.Abs(v)>.68f && Mathf.Abs(v)<.80f && Mathf.Abs(u)<.36f;

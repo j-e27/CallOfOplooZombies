@@ -1,0 +1,139 @@
+// Stands in for URP's Lit on solid materials at the lowest quality level, for laptops without a
+// graphics card. One texture, and the sun and sky per corner. Lamps stay per pixel, because the
+// night is lit by them. There are no reflections, bumps or shadows.
+Shader "Oploo/Plain" {
+    // Every property of Lit, so that a material keeps them while it is painted with this one.
+    Properties {
+        _WorkflowMode("Workflow",Float)=1
+        [MainTexture] _BaseMap("Albedo",2D)="white" {}
+        [MainColor] _BaseColor("Colour",Color)=(1,1,1,1)
+        _Cutoff("Alpha cutoff",Range(0,1))=.5
+        _Smoothness("Smoothness",Range(0,1))=.5
+        _SmoothnessTextureChannel("Smoothness channel",Float)=0
+        _Metallic("Metallic",Range(0,1))=0
+        _MetallicGlossMap("Metallic map",2D)="white" {}
+        _SpecColor("Specular",Color)=(.2,.2,.2)
+        _SpecGlossMap("Specular map",2D)="white" {}
+        _SpecularHighlights("Specular highlights",Float)=1
+        _EnvironmentReflections("Reflections",Float)=1
+        _BumpScale("Bump scale",Float)=1
+        _BumpMap("Bump map",2D)="bump" {}
+        _Parallax("Height scale",Range(.005,.08))=.005
+        _ParallaxMap("Height map",2D)="black" {}
+        _OcclusionStrength("Occlusion strength",Range(0,1))=1
+        _OcclusionMap("Occlusion map",2D)="white" {}
+        [HDR] _EmissionColor("Emission",Color)=(0,0,0)
+        _EmissionMap("Emission map",2D)="white" {}
+        _DetailMask("Detail mask",2D)="white" {}
+        _DetailAlbedoMapScale("Detail albedo scale",Range(0,2))=1
+        _DetailAlbedoMap("Detail albedo",2D)="linearGrey" {}
+        _DetailNormalMapScale("Detail normal scale",Range(0,2))=1
+        [Normal] _DetailNormalMap("Detail normal",2D)="bump" {}
+        _ClearCoatMask("Clear coat mask",Float)=0
+        _ClearCoatSmoothness("Clear coat smoothness",Float)=0
+        _Surface("Surface",Float)=0
+        _Blend("Blend",Float)=0
+        _Cull("Cull",Float)=2
+        _AlphaClip("Alpha clip",Float)=0
+        _SrcBlend("Source blend",Float)=1
+        _DstBlend("Target blend",Float)=0
+        _SrcBlendAlpha("Source blend alpha",Float)=1
+        _DstBlendAlpha("Target blend alpha",Float)=0
+        _ZWrite("Depth write",Float)=1
+        _BlendModePreserveSpecular("Preserve specular",Float)=1
+        _AlphaToMask("Alpha to mask",Float)=0
+        _ReceiveShadows("Receive shadows",Float)=1
+        _QueueOffset("Queue offset",Float)=0
+        _MainTex("Base map",2D)="white" {}
+        _Color("Base colour",Color)=(1,1,1,1)
+    }
+    SubShader {
+        Tags { "RenderType"="Opaque" "RenderPipeline"="UniversalPipeline" }
+        Cull [_Cull]
+        HLSLINCLUDE
+        #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+        CBUFFER_START(UnityPerMaterial)
+        float4 _BaseMap_ST;
+        half4 _BaseColor;
+        half4 _EmissionColor;
+        CBUFFER_END
+        ENDHLSL
+        Pass {
+            Tags { "LightMode"="UniversalForward" }
+            HLSLPROGRAM
+            #pragma vertex Vert
+            #pragma fragment Frag
+            #pragma target 3.0
+            #pragma multi_compile_local_fragment _ _EMISSION
+            #pragma multi_compile_fragment _ _ADDITIONAL_LIGHTS
+            #pragma multi_compile_fragment _ _CLUSTER_LIGHT_LOOP
+            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Fog.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
+            TEXTURE2D(_EmissionMap); SAMPLER(sampler_EmissionMap);
+            struct V { float4 clip:SV_POSITION; float2 uv:TEXCOORD0; float3 world:TEXCOORD1; half3 normal:TEXCOORD2; half3 light:TEXCOORD3; };
+            V Vert(float3 p:POSITION,float3 n:NORMAL,float2 uv:TEXCOORD0) {
+                V o;
+                o.world=TransformObjectToWorld(p);
+                o.clip=TransformWorldToHClip(o.world);
+                o.normal=TransformObjectToWorldNormal(n);
+                o.uv=TRANSFORM_TEX(uv,_BaseMap);
+                Light sun=GetMainLight();
+                // A little extra from the sky makes up for the reflections.
+                o.light=SampleSH(o.normal)*1.1+sun.color*(sun.distanceAttenuation*saturate(dot(o.normal,sun.direction)));
+                return o;
+            }
+            half4 Frag(V i):SV_Target {
+                half3 light=i.light;
+                #if defined(_ADDITIONAL_LIGHTS)
+                half3 n=normalize(i.normal);
+                InputData inputData=(InputData)0;
+                inputData.positionWS=i.world;
+                inputData.normalizedScreenSpaceUV=GetNormalizedScreenSpaceUV(i.clip);
+                uint count=GetAdditionalLightsCount();
+                LIGHT_LOOP_BEGIN(count)
+                    Light lamp=GetAdditionalPerObjectLight(lightIndex,i.world);
+                    light+=lamp.color*(lamp.distanceAttenuation*saturate(dot(n,lamp.direction)));
+                LIGHT_LOOP_END
+                #endif
+                half3 rgb=SAMPLE_TEXTURE2D(_BaseMap,sampler_BaseMap,i.uv).rgb*_BaseColor.rgb*light;
+                #if defined(_EMISSION)
+                rgb+=SAMPLE_TEXTURE2D(_EmissionMap,sampler_EmissionMap,i.uv).rgb*_EmissionColor.rgb;
+                #endif
+                return half4(BlendDistanceFog(rgb,i.clip),1);
+            }
+            ENDHLSL
+        }
+        Pass {
+            Name "ShadowCaster"
+            Tags { "LightMode"="ShadowCaster" }
+            ColorMask 0
+            HLSLPROGRAM
+            #pragma vertex ShadowVert
+            #pragma fragment ShadowFrag
+            #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
+            #include "Assets/Oploo/OplooDepth.hlsl"
+            ENDHLSL
+        }
+        Pass {
+            Name "DepthOnly"
+            Tags { "LightMode"="DepthOnly" }
+            ColorMask R
+            HLSLPROGRAM
+            #pragma vertex DepthVert
+            #pragma fragment DepthFrag
+            #include "Assets/Oploo/OplooDepth.hlsl"
+            ENDHLSL
+        }
+        Pass {
+            Name "DepthNormals"
+            Tags { "LightMode"="DepthNormals" }
+            HLSLPROGRAM
+            #pragma vertex NormalsVert
+            #pragma fragment NormalsFrag
+            #pragma multi_compile_fragment _ _GBUFFER_NORMALS_OCT
+            #include "Assets/Oploo/OplooDepth.hlsl"
+            ENDHLSL
+        }
+    }
+}

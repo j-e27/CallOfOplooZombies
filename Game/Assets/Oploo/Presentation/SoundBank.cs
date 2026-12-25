@@ -51,9 +51,10 @@ public sealed class SoundBank
     static readonly string[] EventRoles={"gun_packed","explosion","nuke","nade_pin","throw","nade_bounce","knife_swing","knife_hit",
         "body_fall","land","gun_raise","dry_fire","reload_shell","board_break","board_fit","gate_open","impact_wood","impact_dirt",
         "power_on","electric","generator_loop","rain_loop","fire_loop","prize_loop","step_water","buy","deny","drink","box_open",
-        "pack","down","revive","hound_growl","hound_bite","hound_yelp","hound_howl","hound_spawn","zombie_death","zombie_sprint",
+        "pack","down","revive","giant_growl","sparrow_strike","sparrow_hurt","sparrow_call","sparrow_spawn",
+        "sparrow_chirp","sparrow_dive","sparrow_wing","feed_spill","feed_peck","feed_chew","zombie_death","zombie_sprint",
         "ray_blast","ray_charge","wind_charge"};
-    static readonly string[] MusicStings={"mus_over","mus_round_start","mus_round_end","mus_hound_start","mus_perk","mus_box_roll",
+    static readonly string[] MusicStings={"mus_over","mus_round_start","mus_round_end","mus_sparrow_start","mus_perk","mus_box_roll",
         "mus_box_move","mus_prize_1","mus_prize_2","mus_prize_3","mus_prize_4","mus_prize_5"};
 
     public static bool IsSniper(int gun)=>gun>=0 && gun<Roster.Length && Roster[gun]==GunClass.Sniper;

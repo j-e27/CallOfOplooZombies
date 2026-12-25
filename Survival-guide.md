@@ -6,10 +6,10 @@ New players get short tips in the top left corner during their first matches. Ea
 
 Choose **Singleplayer → Start Match** to begin at the House on round one. **Custom Match** lets you start on any round up to 100 and has these options:
 
-- **Hounds:** off, normal, or a hound round every round.
+- **Hell mussen:** off, normal, or a flock every round.
 - **Unlimited money** and **Unlimited health.**
 - **No reloads:** your gun fires its spare ammo without stopping, until it runs out.
-- **Unlimited ammo:** your spare ammo never runs out, but you still reload. Grenades and lures stay limited.
+- **Unlimited ammo:** your spare ammo never runs out, but you still reload. Grenades and mussenvoer stay limited.
 
 **Play Again** keeps your choices. They only apply to Singleplayer. Choose **Explore Oploo** to walk the original village layout without enemies.
 
@@ -37,9 +37,9 @@ Pick **Easy**, **Medium** or **Hard** on the singleplayer page, in a custom matc
 
 | | Easy | Medium | Hard |
 |---|---|---|---|
-| Zombie and hound health | 70% | 100% | 130% |
+| Zombie and hell mus health | 70% | 100% | 130% |
 | Damage of a zombie hit | 34 | 50 | 75 |
-| Damage of a hound bite | 27 | 40 | 60 |
+| Damage of a hell mus strike | 27 | 40 | 60 |
 | Time between arrivals | 25% longer | Normal | 20% shorter |
 | First sprinters | Round 11 | Round 6 | Round 5 |
 | Every zombie sprints | Round 19 | Round 10 | Round 7 |
@@ -88,7 +88,16 @@ If nobody gets there, the best score wins after 10 minutes, or 15 minutes in gun
 
 Everyone has 100 health and guns do different damage than against zombies. After you die you return in three seconds at a place away from your enemies. You are protected for two seconds, or until you attack. In team deathmatch and free for all, press 1 to 5 before the start or at any moment in the match to choose your weapons for the next life: rifle, fast, close, heavy or sniper. You also carry two grenades.
 
-With two to four players you fight in and around the house, the garden and the street. With five or more, the road north, the church lawn and the graveyard open too. After the match the host can take everyone back to the room for another one. These matches do not count towards your stats.
+Each match takes place in one closed-off part of the village. By default the game picks one that fits the number of players and takes another one for a rematch when it can. The host can also choose the area in the room.
+
+| Area | Made for | What it is like |
+| --- | --- | --- |
+| House and garden | 2 to 4 players | Short distances, with fights through doors and around parked cars. |
+| Graveyard | 2 or 3 players | Low graves to crouch behind and a few walls of boards. |
+| Kermis and windmill | 4 to 6 players | Stalls, the pond and the windmill, with an open middle. |
+| Church | 5 to 8 players | The lawn, the nave and the graveyard, with two ways from one side to the other. |
+
+In team deathmatch each team starts together at its own end of the area. After the match the host can take everyone back to the room for another one. These matches do not count towards your stats.
 
 ## Movement and equipment
 
@@ -98,9 +107,11 @@ With two to four players you fight in and around the house, the garden and the s
 | Space | Jump from standing. Airborne shots spread more. |
 | C while sprinting | Dive in the current movement direction. The weapon stays down until recovery. |
 | G | Throw a frag, also while sprinting. Hold to cook and release before the three-second fuse expires. |
-| X | Throw a noise lure onto reachable ground to draw walkers for seven seconds. |
+| X | Throw a bag of mussenvoer onto reachable ground. |
 
-Start with two frags and one lure. Each new round grants two frags up to four. Max Ammo restores four frags and two lures. Only one of each can be active at once. Walls shield you from blast damage. Firing Mustang & Sally at your feet can hurt you.
+Mussenvoer is a bag of seeds and cherry pits. Zombies and hell mussen go to eat it before they come for you. The heap is gone after seven seconds of eating, or after fourteen seconds if nothing reaches it. You can shoot them while they eat.
+
+Start with two frags and one bag of mussenvoer. Each new round grants two frags up to four. Max Ammo restores four frags and two bags. Only one of each can be active at once. Walls shield you from blast damage. Firing Mustang & Sally at your feet can hurt you.
 
 ## Breaking out of a horde
 
@@ -267,9 +278,16 @@ Zombies carry 150 health on round 1 and 100 more each round to 950 on round 9, t
 
 Each nonlethal hit earns 10. A regular kill earns 60, a headshot kill 100, a melee kill 130 and an explosive kill 50.
 
-## Hound rounds
+## Hell mussen
 
-From the sixth or seventh round on, a hound round replaces the walkers every four or five rounds. The banner reads **HOUND ROUND** and the tally counts the hounds left. The pack arrives from the usual spawn points after a six-second wait, two at a time, sprinting the whole way. Hounds take 400 health to put down in the first hound round, then 900, 1,300 and 1,600; each hound round sends six hounds a player, or eight from the third. A bite costs 40 health, but a hound never boards a window. Hound rounds drop no random power-ups. Put down the last hound and it leaves a guaranteed **Max Ammo** where it fell before the next round begins.
+From the sixth or seventh round on, a flock of hell mussen replaces the zombies every four or five rounds. They are house sparrows of two metres long. The banner reads **HELL MUSSEN** and the tally counts the birds left. After a six-second wait they come out of the clouds all around you, circle above your head and dive one after another.
+
+- **Listen and look up.** A bird screams and folds its wings before it dives. You have a little more than a second to step aside. It cannot turn sharply at the end of a dive.
+- **Shoot them in the air.** Every part of the body counts, and the head counts as a headshot. A bird that is hit drops out of its dive.
+- **A roof stops a dive, not the flock.** When you stay inside, they land outside and fly in low over the ground, the way the zombies walk.
+- **Mussenvoer** brings them down to the ground, where they peck and leave you alone.
+
+A bird takes 400 health to put down in the first flock, then 900, 1,300 and 1,600. Each flock has six birds a player, or eight from the third flock. A strike costs 40 health. These rounds drop no random power-ups. The last bird leaves a guaranteed **Max Ammo** below the place where it was shot.
 
 ## Defending windows
 

@@ -142,7 +142,7 @@ public sealed partial class NightWatch
         w.critical=false;
         w.MarkHit(w.PoseOrigin+Vector3.up,false,true);
         FleshHit?.Invoke(w.LastHitPoint,false,true,false);
-        if(w.hound) HoundDown(w);
+        if(w.sparrow) SparrowDown(w);
         active.RemoveAt(index);
         fallen.Add(w);
         Cleared++;
@@ -188,7 +188,7 @@ public sealed partial class NightWatch
             var spot=x>=z?new Vector3(side*.55f,Shuttle.Floor,Mathf.Clamp(l.z,-1.4f,1.4f)+shift)
                 :new Vector3(Mathf.Clamp(l.x,-.55f,.55f)+shift,Shuttle.Floor,end*1.4f);
             if(Mathf.Abs(spot.x)>Shuttle.RoomX || Mathf.Abs(spot.z)>Shuttle.RoomZ || !SeatFree(spot,w)) continue;
-            var over=Vector3.up*(w.hound?1.15f:1.25f);
+            var over=Vector3.up*(w.sparrow?1.15f:1.25f);
             if(Physics.Linecast(w.position+over,bus.Now.World(new Vector3(spot.x,.08f,spot.z))+over,1,QueryTriggerInteraction.Ignore)) continue;
             bool doorway=bus.DoorsOpen && side>0 && x>=z && Mathf.Abs(l.z)<Shuttle.DoorHalf && Mathf.Abs(spot.z)<Shuttle.DoorHalf;
             Leap(w,l,spot,doorway?.25f:ThroughWindow(w),false);
@@ -203,7 +203,7 @@ public sealed partial class NightWatch
     void Ambush(float dt)
     {
         ambushWait=Mathf.Max(0,ambushWait-dt);
-        if(ambushWait>0 || State!=Phase.Wave || HoundRound || bus.State!=Shuttle.Stage.Riding || Mathf.Abs(bus.Speed)<4 ||
+        if(ambushWait>0 || State!=Phase.Wave || SparrowRound || bus.State!=Shuttle.Stage.Riding || Mathf.Abs(bus.Speed)<4 ||
             Riders(out _)==0) return;
         float way=Mathf.Sign(bus.Speed),z=bus.Now.Z+way*AmbushAhead;
         // Nobody appears at the stop itself.
@@ -225,7 +225,7 @@ public sealed partial class NightWatch
             }
             else foreach(var e in active)
             {
-                if(e.aboard || e.breaching || e.hound || e.entry>=0 || e.rise>0 || e.position.y>.09f || !Lonely(e.position,StragglerRange)) continue;
+                if(e.aboard || e.breaching || e.sparrow || e.entry>=0 || e.rise>0 || e.position.y>.09f || !Lonely(e.position,StragglerRange)) continue;
                 w=e;
                 break;
             }
@@ -243,8 +243,8 @@ public sealed partial class NightWatch
             if(!m.survivor.Out && (m.position-p).sqrMagnitude<range*range) return false;
         return true;
     }
-    // Over the sill with the legs pulled up, and the head below the roof. A hound is lower.
-    static float ThroughWindow(Walker w)=>w.hound?.95f:.5f;
+    // Over the sill with the legs pulled up, and the head below the roof. A bird folds its wings.
+    static float ThroughWindow(Walker w)=>w.sparrow?.95f:.5f;
     void Leap(Walker w,Vector3 from,Vector3 to,float height,bool leaving)
     {
         w.aboard=true;
@@ -281,10 +281,11 @@ public sealed partial class NightWatch
             float t=1-w.leap;
             w.seat=Vector3.Lerp(w.leapFrom,w.leapTo,t);
             w.vault=Mathf.Sin(t*Mathf.PI);
-            w.gateLift=w.vault*w.hurdle;
+            w.gateLift=Mathf.Max(w.vault*w.hurdle,w.sparrow?SparrowHover:0);
             w.position=bus.Now.World(w.seat);
             if(w.leap>0) return;
-            w.vault=w.gateLift=0;
+            w.vault=0;
+            w.gateLift=w.sparrow?SparrowHover:0;
             if(w.leaving) w.aboard=w.leaving=false;
             return;
         }
@@ -306,7 +307,7 @@ public sealed partial class NightWatch
         if(w.swing>0)
         {
             ResolveAttack(w,player,dt,victim);
-            // A lunging hound stays where the bus puts it.
+            // A lunging bird stays where the bus puts it.
             w.position=bus.Now.World(w.seat);
             return;
         }

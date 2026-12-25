@@ -342,12 +342,12 @@ public sealed partial class NightWatch
         {
             var w=active[i];
             bool bell=BellTime>0 && (w.position-Rope).sqrMagnitude<BellRadius*BellRadius;
-            if(!bell && !(live && LivePool(w.position))) continue;
+            if(!bell && !(live && w.PoseOrigin.y<1.2f && LivePool(w.position))) continue;
             w.hp-=bell?BellDamage:180;
             w.stagger=.18f;
             if(w.hp>0) continue;
             w.MarkHit(w.PoseOrigin,false,true);
-            if(w.hound) HoundDown(w);
+            if(w.sparrow) SparrowDown(w);
             active.RemoveAt(i);
             fallen.Add(w);
             Cleared++;
