@@ -86,7 +86,25 @@ The host picks the mode in the room with the arrows under the room code. **Zombi
 
 If nobody gets there, the best score wins after 10 minutes, or 15 minutes in gun game.
 
-Everyone has 100 health and guns do different damage than against zombies. After you die you return in three seconds at a place away from your enemies. You are protected for two seconds, or until you attack. In team deathmatch and free for all, press 1 to 5 before the start or at any moment in the match to choose your weapons for the next life: rifle, fast, close, heavy or sniper. You also carry two grenades.
+Everyone has 100 health and guns do different damage than against zombies. After you die you return in three seconds at a place away from your enemies. You are protected for two seconds, or until you attack. In team deathmatch and free for all, press 1 to 5 before the start or at any moment in the match to choose the class for your next life.
+
+You have five classes and can change all of them. Select **Edit classes** in the room, or **Classes** in the match menu. A class has:
+
+- A name.
+- A primary weapon and a pistol as secondary weapon, each with one attachment that fits it. Wonder weapons are not available.
+- Two grenades, flashbangs or smoke grenades for **G**, and one flashbang or smoke grenade for **X**.
+- Three perks.
+
+| Perk | What it does against players |
+| --- | --- |
+| Oploo Oranje | Sprint longer and faster |
+| Double Tap II | Shoot a little faster |
+| Deadshot | Less recoil and a tighter hip fire |
+| Kip Saté Speciaal | Reload twice as fast |
+| Quick Revive | Your health returns sooner after a hit |
+| Juggernog | Grenades do less damage and flashbangs blind you for half as long |
+
+A flashbang goes off after a second and a half and blinds everyone who can see it for up to three and a half seconds, including you. Look away and it lasts much shorter. Teammates are not blinded. A smoke grenade makes a cloud of seven metres wide that hides everything behind it for 13 seconds. Your classes are saved on your own PC. Gun game hands out its own guns and ignores classes.
 
 Each match takes place in one closed-off part of the village. By default the game picks one that fits the number of players and takes another one for a rematch when it can. The host can also choose the area in the room.
 

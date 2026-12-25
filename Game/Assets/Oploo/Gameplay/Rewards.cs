@@ -57,6 +57,7 @@ public sealed partial class NightWatch
         recovery+=dt;
         float delay=Health<=50?LowRegenDelay:RegenDelay;
         if(Ward) delay*=.75f;
+        if(Swift) delay*=.6f;
         if(recovery<=delay) return;
         healing+=Mathf.Min(dt,recovery-delay)*MaxHealth*2f;
         int gain=Mathf.FloorToInt(healing);

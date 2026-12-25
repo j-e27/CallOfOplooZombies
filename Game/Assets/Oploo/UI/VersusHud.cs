@@ -72,7 +72,7 @@ public partial class VillageWalk
             float age=now-victimAt;
             if(age<1.8f) Caption(cx-300,h*.77f,600,32,"You killed "+victimName,21,Theme.Fade(Theme.Chalk,Mathf.Clamp01((1.8f-age)/.4f)),true);
             if(watch.Shielded) Caption(cx-300,h*.72f,600,30,"Protected until you attack",18,Theme.Good,true);
-            else if(now-kitAt<2.4f) Caption(cx-300,h*.72f,600,30,"Next life: "+NightWatch.Kits[kit].Name,19,Gold,true);
+            else if(now-kitAt<2.4f) Caption(cx-300,h*.72f,600,30,"Next life: "+classes[kit].Name,19,Gold,true);
         }
     }
     // Team Mill is on the blue signs of the village, Team Church on the yellow ones of a diversion.
@@ -169,11 +169,11 @@ public partial class VillageWalk
     void KitRow(float w,float h)
     {
         if(watch.Mode==NightWatch.Contest.GunGame) return;
-        const float Cell=150,High=42,Gap=8;
-        var kits=NightWatch.Kits;
+        const float Cell=164,High=42,Gap=8;
+        var kits=classes;
         float wide=kits.Length*(Cell+Gap)-Gap,x=(w-wide)*.5f,y=h-92;
         // On a narrow screen the ammunition is in the way.
-        if(w<wide+2*300) y=h-262;
+        if(w<wide+2*260) y=h-262;
         string guns=ShortName(kits[kit].Main)+" and "+ShortName(kits[kit].Side);
         float line=overlay.Measure(guns,17)+80;
         overlay.Smear((w-line)*.5f,y-42,line,33,Theme.Fade(Theme.Night,.95f));

@@ -242,3 +242,81 @@ def strap(g, rows, width, thick):
         loops.append([bm.verts.new(p + side * a * width + out * b * thick) for a, b in ((-1, -.6), (1, -.6), (1, .6), (-1, .6))])
     g._skin(bm, loops)
     g._add(bm, "strap", g.part)
+
+
+def frag():
+    """A cast iron hand grenade with a grid of blocks, a fuse on top, a safety lever and a pull ring. Origin: the middle of the body."""
+    g = Gun("frag")
+
+    # ---- body: an egg whose surface is pressed in along eight upright and four level grooves ----
+    columns, low, high = 8, -40., 31.
+    levels = [-40, -26.5, -12, 2.5, 17, 31]
+    around = []
+    for k in range(columns):
+        around += [(k + q, d) for q, d in ((0, 1), (.075, .92), (.14, .12), (.20, 0), (.35, 0), (.5, 0), (.65, 0), (.80, 0), (.86, .12), (.925, .92))]
+    up = [(low - 5.5, 1.), (low - 5, 1.), (low - 2.5, 1.)]
+    for a, b in zip(levels, levels[1:]):
+        t = b - a
+        up += [(a, 1.), (a + 1.1, .9), (a + 2.1, .12), (a + 3, 0), (a + t * .35, 0), (a + t * .5, 0), (a + t * .65, 0), (b - 3, 0), (b - 2.1, .12), (b - 1.1, .9)]
+    up += [(high, 1.), (high + 2, 1.), (high + 5, 1.)]
+
+    def girth(y):
+        q = (y + 5) / 47
+        return 30.5 * max(0., 1 - abs(q) ** 2.5) ** .5 if abs(q) < .999 else 1.
+    bm = bmesh.new()
+    loops = []
+    for y, level in up:
+        ring = []
+        for c, upright in around:
+            # Where two grooves cross, the deeper one counts.
+            r = max(girth(y), 9.) - 3.3 * max(level, upright)
+            if low < y < high:
+                r += .35 * math.sin(c * 5.1 + y * .31)          # rough casting
+            ring.append(bm.verts.new((r * math.sin(2 * math.pi * c / columns), y, r * math.cos(2 * math.pi * c / columns))))
+        loops.append(ring)
+    g._skin(bm, loops)
+    g._add(bm, "olive")
+    g.lathe([(-49, 8), (-48, 10), (-44, 11), (-40, 11)], axis="y", seg=24, finish="olive")
+    g.lathe([(-49.6, 4.4), (-49, 5), (-46, 5)], axis="y", seg=6, finish="parkerized")
+
+    # ---- shoulder: the yellow ring that says it is live, then the threads of the fuse ----
+    g.lathe([(27, 20), (28.5, 21), (33, 18.6), (35.5, 15.5), (36.5, 14)], axis="y", seg=40, finish="signal")
+    for k in range(3):
+        g.lathe([(35 + 2 * k, 12), (35.8 + 2 * k, 13), (36.2 + 2 * k, 13), (37 + 2 * k, 12)], axis="y", seg=32, finish="parkerized")
+
+    # ---- fuse ----
+    g.lathe([(38, 12), (40, 13.4), (46, 13.4), (47, 12.4), (47, 10)], axis="y", seg=6, finish="parkerized", phase=math.pi / 6)
+    g.lathe([(46, 9.6), (47, 10.4), (56, 10.4), (57, 9.6)], axis="y", seg=28, finish="parkerized")
+    g.side([(-13, 54, 2), (12, 54, 2), (12, 64, 2), (6, 68, 3), (-8, 68, 4), (-13, 62, 3)], 17, 2, 1., finish="parkerized")
+    g.pin(63, -8.5, 2.4, 21.5, "steel")                          # the hinge of the lever
+
+    # ---- lever: a pressed strip over the top and down along the body ----
+    path = [(-12, 66), (-9, 69.6), (-4, 70.8), (4, 71), (14, 70), (22, 66.4), (28, 60), (32, 51), (34.6, 40), (36, 27), (36.4, 13), (36, 0), (34.6, -12), (33.6, -19), (35.4, -25)]
+    path = catmull(path, 5)
+    g.sweep(path, [(-7.5, -1.1), (-6.7, -1.7), (6.7, -1.7), (7.5, -1.1), (7.5, .2), (5.2, .8), (4.2, 1.5), (-4.2, 1.5), (-5.2, .8), (-7.5, .2)], "olive", "lever")
+    for s in (-1, 1):
+        g.side([(-12, 58, 2), (3, 63, 2), (5, 70.5, 1), (-6, 70.5, 2), (-12, 66, 2)], 1.6, 1.4, .5, x=s * 9.4, finish="olive", part="lever")
+    g.box(0, 69.6, -3, 19.6, 1.8, 13, .6, "olive", "lever")
+
+    # ---- pin with its ring, on the left ----
+    g.rod([(-15, 60, 6), (14, 60, 6)], 1.35, "steel", "ring")
+    g.rod([(14, 60, 6), (17, 58.6, 5)], 1.1, "steel", "ring")
+    g.rod([(14, 60, 6), (17, 61.4, 7.4)], 1.1, "steel", "ring")
+    g.lathe([(-17, 2.4), (-16.4, 3), (-13.6, 3), (-13, 2.4)], axis="x", at=(0, 60, 6), seg=14, finish="steel", part="ring")
+    r = 14.5
+    loop = [(-16.5 - 7 * math.sin(math.radians(a) / 2) ** 2, 60 - r + r * math.cos(math.radians(a)), 6 + r * math.sin(math.radians(a))) for a in range(0, 352, 9)]
+    g.rod(loop + [loop[0]], 1.35, "steel", "ring")
+
+    g.anchor.update(hold=(0, -9, 0), bodysize=(29.5, 29.5), pin=(-15, 60, 6))
+    return g
+
+
+def catmull(points, steps):
+    """More points on a smooth line through (z, y) points."""
+    p = [(2 * points[0][k] - points[1][k]) for k in (0, 1)], *points, [(2 * points[-1][k] - points[-2][k]) for k in (0, 1)]
+    out = []
+    for a, b, c, d in zip(p, p[1:], p[2:], p[3:]):
+        for i in range(steps):
+            t = i / steps
+            out.append(tuple(.5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t ** 3) for k in (0, 1)))
+    return out + [tuple(points[-1])]

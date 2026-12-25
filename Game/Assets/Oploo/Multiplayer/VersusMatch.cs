@@ -17,6 +17,7 @@ public sealed partial class NightWatch
             w.WriteValueSafe((byte)p.slot);w.WriteValueSafe((byte)p.tier);w.WriteValueSafe(p.done);
             w.WriteValueSafe((byte)((p.buttons&8192)!=0?1:0));
         }
+        WriteThrowables(w,self);
     }
     void ReadContest(FastBufferReader r,OplooParty party,double sent)
     {
@@ -40,6 +41,7 @@ public sealed partial class NightWatch
             if(fresh) p.body.track.Show(p.body,sent,0);
             bodies.Add(p.body);
         }
+        ReadThrowables(r);
     }
 }
 
@@ -68,6 +70,8 @@ public partial class VillageWalk
 
     void BeginVersus()
     {
+        // The match can start while somebody is still typing the name of a class.
+        if(typing==Item.ClassName) EndClassName();
         killList.Clear();
         victimAt=-99;
         killerName=killerGun="";
@@ -75,11 +79,12 @@ public partial class VillageWalk
         if(!party.host)
         {
             watch.JoinVersus(party.mode,party.people.Count,party.ground);
-            party.SendKit(kit);
+            party.SendKit(classes[kit]);
             FaceOpen();
             return;
         }
-        party.Local.kit=kit;
+        // A copy, so editing a class does not change the life you are in.
+        party.Local.kit=classes[kit].Copy();
         // The boards of this area count as walls.
         watchView.ShowClosures(party.ground);
         watch.RefreshRoutes();
@@ -97,7 +102,7 @@ public partial class VillageWalk
     {
         var words=gun.Name.Split(' ');
         for(int i=0;i<words.Length;i++)
-            if(words[i].Length>3 && words[i] is not ("MSMC" or "HAMR" or "FAMAS") && !System.Array.Exists(words[i].ToCharArray(),char.IsDigit)) words[i]=words[i][0]+words[i].Substring(1).ToLowerInvariant();
+            if((words[i].Length>3 || words[i]=="GUN") && words[i] is not ("MSMC" or "HAMR" or "FAMAS" or "SCAR-H") && !System.Array.Exists(words[i].ToCharArray(),char.IsDigit)) words[i]=string.Join("-",System.Array.ConvertAll(words[i].Split('-'),part=>part.Length==0?part:part[0]+part.Substring(1).ToLowerInvariant()));
         return string.Join(" ",words);
     }
     void NoteKill(int killer,int victim,int weapon,bool head)
@@ -115,18 +120,18 @@ public partial class VillageWalk
     // The number keys pick the weapons for the next life.
     void PickKit()
     {
-        if(!watch.Versus || watch.Mode==NightWatch.Contest.GunGame || watch.Finished || chatting) return;
+        if(!watch.Versus || watch.Mode==NightWatch.Contest.GunGame || watch.Finished || chatting || page!=Page.Home) return;
         var key=Keyboard.current;
         if(key==null) return;
-        for(int i=0;i<NightWatch.Kits.Length;i++)
+        for(int i=0;i<classes.Length;i++)
             if(key[(Key)((int)Key.Digit1+i)].wasPressedThisFrame) ChooseKit(i);
     }
     void ChooseKit(int index)
     {
         kit=index;
         kitAt=Time.unscaledTime;
-        if(party.host) watch.ChooseKit(party.Local,index);
-        else party.SendKit(index);
+        if(party.host) watch.ChooseKit(party.Local,classes[index]);
+        else party.SendKit(classes[index]);
     }
     // Look into the open after a respawn instead of at a wall.
     void FaceOpen()

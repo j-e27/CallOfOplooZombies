@@ -13,19 +13,20 @@ public partial class VillageWalk
     KeyControl repeating;
 
     // A room list that is still loading is no reason to refuse your name.
-    bool CanType=>page==Page.Party && !party.live && !party.Mismatch && (!party.busy || party.browsing);
+    bool CanType=>page==Page.Classes || page==Page.Party && !party.live && !party.Mismatch && (!party.busy || party.browsing);
     bool Writing=>chatting || CanType && typing!=Item.None;
     string Typed
     {
-        get=>chatting?chatText:typing==Item.Nick?party.nickname:typing==Item.Invite?joinCode:"";
+        get=>chatting?chatText:typing==Item.Nick?party.nickname:typing==Item.Invite?joinCode:typing==Item.ClassName?classes[kit].Name:"";
         set
         {
             if(chatting) chatText=value;
             else if(typing==Item.Nick) party.nickname=value;
             else if(typing==Item.Invite) joinCode=value;
+            else if(typing==Item.ClassName) classes[kit].Name=value;
         }
     }
-    int TypedLimit=>chatting?120:typing==Item.Nick?16:40;
+    int TypedLimit=>chatting?120:typing==Item.Nick?16:typing==Item.ClassName?NightWatch.Kit.NameLength:40;
 
     void EditText(Item item)
     {
@@ -57,7 +58,7 @@ public partial class VillageWalk
         if(!Writing || char.IsControl(c)) return;
         if(!chatting)
         {
-            bool allowed=char.IsLetterOrDigit(c) || (typing==Item.Nick?c==' ' || c=='_':c=='.' || c=='-');
+            bool allowed=char.IsLetterOrDigit(c) || (typing is Item.Nick or Item.ClassName?c==' ' || c=='_':c=='.' || c=='-');
             if(!allowed) return;
             if(typing==Item.Invite) c=char.ToUpperInvariant(c);
         }

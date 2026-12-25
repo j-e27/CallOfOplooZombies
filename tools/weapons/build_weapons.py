@@ -29,7 +29,7 @@ from unity_meta import write_meta  # noqa: E402
 OUT = os.path.join(ROOT, "Game/Assets/Oploo/Resources/Arms")
 KEYS = ["op12", "spark", "cinder", "vespers", "eclipse", "k12", "wolf", "duin", "brak", "peel", "donder", "reiger", "msmc", "straal", "wiek",
         "vijf", "trom", "galm", "valk", "eik", "storm", "hamer", "kanon", "kort", "zwerm", "dubbel", "oud", "schar", "haan", "zaag", "sperwer",
-        "haak", "zak", "pijp", "prik", "licht", "boer", "kit", "crate", "pack", "cola", "punch", "power"]
+        "haak", "zak", "pijp", "prik", "licht", "boer", "kit", "crate", "pack", "cola", "punch", "power", "frag"]
 GUNS = 37            # the first keys are weapons that hands can hold
 SIZE = 2048
 
@@ -60,6 +60,8 @@ LOOK = {
     "syrup": ((216, 214, 206), .0, .88, (216, 214, 206), .0, .05),
     "hammer": ((92, 101, 98), .0, .50, (138, 132, 124), .85, .6),
     "crimson": ((122, 12, 14), .30, .70, (158, 152, 144), .85, .12),
+    "olive": ((74, 80, 46), .0, .40, (112, 110, 104), .9, .9),
+    "signal": ((214, 158, 28), .0, .42, (96, 96, 66), .8, .4),
     "glass": ((20, 30, 40), .0, .95, (20, 30, 40), 0, 0),
 }
 
@@ -323,7 +325,7 @@ def textures(key, gun, names, pos, nor, uv, tris, finish, piece, ao):
     colour = table[kind]
     height = np.zeros(len(p), np.float32)
     named = {f: kind == i for i, f in enumerate(FINISH)}
-    seed = (KEYS[:13] + ["glove", "kit", "crate", "pack"] + KEYS[13:23] + ["cola", "punch", "power"] + KEYS[23:GUNS]).index(key) * 17
+    seed = (KEYS[:13] + ["glove", "kit", "crate", "pack"] + KEYS[13:23] + ["cola", "punch", "power"] + KEYS[23:GUNS] + ["frag"]).index(key) * 17
 
     fine, mid, broad = noise(p, .55, seed), fbm(p, 4, seed + 5), fbm(p, 38, seed + 9)
     height += (fine - .5) * grain * .035

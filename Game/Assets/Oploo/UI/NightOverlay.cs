@@ -198,14 +198,14 @@ internal sealed class NightOverlay
         teamIcons=new[]{TeamInk(MillShape),TeamInk(ChurchShape)};
         skull=TeamInk(SkullShape);
         knife=TeamInk(KnifeShape);
-        perkIcons=new Texture2D[8];
+        perkIcons=new Texture2D[11];
         for(int i=0;i<perkIcons.Length;i++) perkIcons[i]=PerkInk(i);
     }
 
     public void PerkIcon(int kind,float x,float y,float size,Color tint)
         =>Stamp(perkIcons[kind],x-size*.5f,y-size*.5f,size,size,0,tint);
 
-    internal const int GrenadeIcon=6,LureIcon=7;
+    internal const int GrenadeIcon=6,LureIcon=7,FlashIcon=8,SmokeIcon=9,MealIcon=10;
     // HUD perk badges: 0 Juggernog, 1 Oploo Oranje, 2 Mule Kick, 3 Double Tap II,
     // 4 Deadshot, 5 Quick Revive. The throwables follow, a little finer.
     static Texture2D PerkInk(int kind)
@@ -228,7 +228,7 @@ internal sealed class NightOverlay
         tex.Apply(true,true);
         return tex;
     }
-    static readonly float[] Lever={.12f,.80f,.42f,.76f,.70f,.40f,.80f,-.12f,.64f,-.14f,.54f,.30f,.34f,.54f,.12f,.58f};
+    static readonly float[] Lever={-.40f,.97f,.34f,.97f,.82f,.60f,.82f,-.34f,.60f,-.34f,.60f,.50f,.25f,.77f,-.40f,.77f};
     static readonly float[] Bolt={.20f,.90f,.62f,.90f,.36f,.22f,.62f,.22f,-.18f,-.90f,.02f,-.16f,-.28f,-.16f};
     static bool PerkShape(int kind,float u,float v)
     {
@@ -249,12 +249,34 @@ internal sealed class NightOverlay
             }
             case GrenadeIcon:
             {
-                // Ribbed body, cap, safety lever and pull ring.
-                float bu=(u+.06f)/.56f,bv=(v+.33f)/.62f;
-                bool body=bu*bu+bv*bv<1 && v<.2f && Mathf.Abs(u+.06f)>.035f && Mathf.Abs(v+.33f)>.035f;
-                bool cap=Mathf.Abs(u+.06f)<.25f && v>.27f && v<.62f;
-                float ru=u+.56f,rv=v-.62f,ring=Mathf.Sqrt(ru*ru+rv*rv);
-                return body || cap || ring>.16f && ring<.29f || InPoly(u,v,Lever);
+                // A stencil: the body in blocks, the fuse, a square safety lever and the pull ring.
+                float bu=Mathf.Abs(u+.12f),bv=Mathf.Abs(v+.31f);
+                bool body=Mathf.Pow(bu/.62f,2.4f)+Mathf.Pow(bv/.66f,2.4f)<1 && v<.17f;
+                bool groove=Mathf.Abs(bu-.20f)<.05f || Mathf.Abs(v+.12f)<.05f || Mathf.Abs(v+.52f)<.05f;
+                bool fuse=bu<.24f && v>.27f && v<.67f;
+                float ru=u+.65f,rv=v-.50f,ring=Mathf.Sqrt(ru*ru+rv*rv);
+                return body && !groove || fuse || ring>.13f && ring<.31f || InPoly(u,v,Lever);
+            }
+            case FlashIcon:
+            {
+                // A canister that bursts into rays.
+                bool can=Mathf.Abs(u+.36f)<.27f && v>-.86f && v<.22f && Mathf.Abs(v+.52f)>.05f || Mathf.Abs(u+.36f)<.17f && v>.30f && v<.50f;
+                float x=u-.42f,y=v-.38f,r=Mathf.Sqrt(x*x+y*y),ray=Mathf.Abs(Mathf.Repeat(Mathf.Atan2(y,x)/(Mathf.PI*.25f)+.5f,1)-.5f)*Mathf.PI*.25f*r;
+                return can || r<.17f || r>.27f && r<.54f && ray<.06f;
+            }
+            case SmokeIcon:
+            {
+                // A canister on its side with a cloud rising from its end.
+                bool can=Mathf.Abs(v+.62f)<.22f && u>-.92f && u<.06f && Mathf.Abs(u+.62f)>.05f;
+                bool Ball(float x,float y,float r)=>(u-x)*(u-x)+(v-y)*(v-y)<r*r;
+                return can || Ball(.32f,-.60f,.17f) || Ball(.52f,-.26f,.27f) || Ball(.44f,.26f,.42f) || Ball(-.10f,.40f,.38f) || Ball(-.52f,.26f,.27f);
+            }
+            case MealIcon:
+            {
+                // Three pieces of chicken on a stick.
+                float a=(u+v)*.7071f,b=(u-v)*.7071f;
+                float piece=Mathf.Abs(Mathf.Repeat(a+.70f,.46f)-.23f);
+                return Mathf.Abs(b)<.055f && a>-1.05f && a<1 || a>-.70f && a<.68f && piece<.18f && Mathf.Abs(b)<.31f;
             }
             case LureIcon:
             {

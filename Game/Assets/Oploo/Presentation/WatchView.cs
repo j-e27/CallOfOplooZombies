@@ -187,6 +187,7 @@ public sealed partial class WatchView
         root.gameObject.SetActive(false);
         blaster.gameObject.SetActive(false);
         slash.gameObject.SetActive(false);
+        DropNade();
         shots=cleared=0;
         previousHurt=lastReload=voiceTimer=movement=phase=0;
         AudioReset();
@@ -232,6 +233,7 @@ public sealed partial class WatchView
         }
         DrawSites(state);
         DrawDefences(state);
+        DrawThrowables(state,Time.deltaTime);
         DrawBus(state);
         DrawMeadow(state);
         DrawGiant(state);
@@ -290,6 +292,7 @@ public sealed partial class WatchView
             PoseKnife(t);
             lowered=.30f*Mathf.Sin(Mathf.PI*Mathf.Pow(t,.65f));
         }
+        lowered=Mathf.Max(lowered,.42f*PoseNade(state,state.Scoped(aim),Time.deltaTime));
         PoseViewModel(state,aim,kick,bob,lowered,Time.deltaTime);
 
         MuzzleWorld=flash.transform.position;

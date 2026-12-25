@@ -27,7 +27,7 @@ FINGERS = ["thumb", "index", "middle", "ring", "pinky"]
 BONES = ["hand", "forearm"] + [f"{f}_0{k}" for f in FINGERS for k in (1, 2, 3)]
 RADIUS = dict(thumb=.0118, index=.0102, middle=.0104, ring=.0098, pinky=.0088)
 SLEEVE = .46
-KEYS = bw.KEYS[:bw.GUNS]
+KEYS = bw.KEYS[:bw.GUNS] + ["frag"]
 
 
 def unit(v):
@@ -241,7 +241,36 @@ def columns(x, y, z):
     return np.stack([np.array(x, float), np.array(y, float), np.array(z, float)], 1)
 
 
+def wrap(shape, forward):
+    def cost(j):
+        g = np.array([shape.gap(along((j[m], j[m + 1]), 3)) - RADIUS["thumb"] for m in (1, 2)])
+        lie = unit(j[3] - j[1])
+        return (np.minimum(g, 0) ** 2).sum() * 3e5 + (g ** 2).sum() * 2e4 + (1 - lie @ forward) * 1.2
+    return cost
+
+
+def upright(left, centre, axis, w, d, high=0., yaw=28, power=3.5):
+    """The left hand round an upright bar, with the back of the hand to the left."""
+    l_middle = left.pivot[BONES.index("middle_01")]
+    down = unit(np.array(axis, float))
+    ahead = unit(np.cross((1, 0, 0), down) * -1)
+    if ahead[2] < 0:
+        ahead = -ahead
+    bar = Bar(centre, down, (1, 0, 0), w, d, power)
+    r0 = turn(down, math.radians(-yaw)) @ columns(-down, (-1, 0, 0), ahead)
+    t0 = centre + np.array([-w - .017, 0, 0]) + ahead * d * .2 - down * high - r0 @ l_middle
+    r, t, f = hold(left, bar, r0, t0, ["index", "middle", "ring", "pinky"], free=(.22, .25, .22, .02, .012, .02))
+    f["thumb"] = reach(left, r, t, "thumb", wrap(bar, unit(ahead + [.35, .2, 0])), (.1, .3, .2, 0), (-.5, -.3, -.2, -.5), (.9, 1., 1.1, .5))
+    return r, t, f
+
+
 def solve(gun, left, right):
+    if gun.key == "frag":
+        # Only the left hand takes a grenade. The other places in the file repeat it.
+        w, d = (s / 1000 for s in gun.anchor["bodysize"])
+        r, t, f = upright(left, np.array(gun.anchor["hold"]) / 1000, (0, -1, 0), w, d, .0, 24, 2.)
+        f["index"] = tuple(np.array(f["middle"]) * (.9, .92, .9, 1))      # it would point past the round body
+        return [(r, t, f)] * 3
     a = {k: (np.array(v, float) / 1000 if isinstance(v, tuple) else v) for k, v in gun.anchor.items()}
     lean = math.radians(gun.anchor["gripangle"])
     down = np.array([0, -math.cos(lean), -math.sin(lean)])
@@ -269,12 +298,6 @@ def solve(gun, left, right):
         return ((pad - trigger - [.005, 0, .008]) ** 2).sum() * 2.5e4 + sum(max(0, RADIUS["index"] + .003 - p[0]) ** 2 for p in along((j[0], j[1]), 4)) * 4e4
     fingers["index"] = reach(right, rr, rt, "index", pull, low=(-.35, 0, 0, -.5), high=(1.3, 1.6, 1.1, .5))
 
-    def wrap(shape, forward):
-        def cost(j):
-            g = np.array([shape.gap(along((j[m], j[m + 1]), 3)) - RADIUS["thumb"] for m in (1, 2)])
-            lie = unit(j[3] - j[1])
-            return (np.minimum(g, 0) ** 2).sum() * 3e5 + (g ** 2).sum() * 2e4 + (1 - lie @ forward) * 1.2
-        return cost
     if "thumb" in a:
         # A wide round body leaves no room beside it: the thumb lies along the frame underneath.
         def lie(j):
@@ -299,22 +322,11 @@ def solve(gun, left, right):
     kind = gun.anchor["hold"]
     l_middle = left.pivot[BONES.index("middle_01")]
 
-    def upright(centre, axis, w, d, high=0., yaw=28, power=3.5):
-        down = unit(np.array(axis, float))
-        ahead = unit(np.cross((1, 0, 0), down) * -1)
-        if ahead[2] < 0:
-            ahead = -ahead
-        bar = Bar(centre, down, (1, 0, 0), w, d, power)
-        r0 = turn(down, math.radians(-yaw)) @ columns(-down, (-1, 0, 0), ahead)
-        t0 = centre + np.array([-w - .017, 0, 0]) + ahead * d * .2 - down * high - r0 @ l_middle
-        r, t, f = hold(left, bar, r0, t0, ["index", "middle", "ring", "pinky"], free=(.22, .25, .22, .02, .012, .02))
-        f["thumb"] = reach(left, r, t, "thumb", wrap(bar, unit(ahead + [.35, .2, 0])), (.1, .3, .2, 0), (-.5, -.3, -.2, -.5), (.9, 1., 1.1, .5))
-        return r, t, f
     if kind == "pistol":
         # Round the fingers of the right hand, a little lower.
-        poses.append(upright(a["grip"] + ahead * .012 + down * .008, down, w + .0185, d + .013, .006, 8, 2.6))
+        poses.append(upright(left, a["grip"] + ahead * .012 + down * .008, down, w + .0185, d + .013, .006, 8, 2.6))
     elif kind == "mag":
-        poses.append(upright(a["fore"], (0, -1, 0), *(s / 1000 for s in gun.anchor["foresize"]), .012))
+        poses.append(upright(left, a["fore"], (0, -1, 0), *(s / 1000 for s in gun.anchor["foresize"]), .012))
     else:
         w, d = (s / 1000 for s in gun.anchor["foresize"])
         bar = Bar(a["fore"], (0, 0, 1), (1, 0, 0), w, d, 2.8)
@@ -331,7 +343,7 @@ def solve(gun, left, right):
                  kort=(.011, .021), zwerm=(.0175, .013), dubbel=(.0112, .0112), oud=(.014, .027), schar=(.014, .031), haan=(.014, .030), zaag=(.031, .05), sperwer=(.014, .031),
                  haak=(.0075, .0145), zak=(.0075, .015), pijp=(.022, .0105), prik=(.0085, .0165), licht=(.0095, .020), boer=(.011, .032))[gun.key]
     axis = unit(a["magaxis"] if "magaxis" in a else a["magdir"])        # a magazine lying on top is held across
-    poses.append(upright(a["maghold"], axis, *sizes, .0, 20))
+    poses.append(upright(left, a["maghold"], axis, *sizes, .0, 20))
     return poses
 
 
@@ -492,8 +504,9 @@ def main():
     import guns_e
     import guns_ray
     import guns_staff
+    import props
     out = [b"OPP1", struct.pack("<i", len(KEYS))]
-    guns = [next(getattr(m, key) for m in (guns_a, guns_b, guns_c, guns_d, guns_e, guns_ray, guns_staff) if hasattr(m, key))() for key in KEYS]
+    guns = [next(getattr(m, key) for m in (guns_a, guns_b, guns_c, guns_d, guns_e, guns_ray, guns_staff, props) if hasattr(m, key))() for key in KEYS]
     for gun in guns:
         gun.solids.clear()                                  # Blender objects cannot cross processes
     with multiprocessing.get_context("fork").Pool() as pool:

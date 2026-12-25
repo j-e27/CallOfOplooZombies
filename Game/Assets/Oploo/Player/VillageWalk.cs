@@ -26,6 +26,7 @@ public partial class VillageWalk : MonoBehaviour
         LoadLook();
         LoadDisplaySettings();
         LoadDifficulty();
+        LoadClasses();
         LoadBindings();
         finish=new NightFinish();
         // The compact layout moves every collider it finds, so the church has to stand before it.

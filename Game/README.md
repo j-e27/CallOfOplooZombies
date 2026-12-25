@@ -11,7 +11,7 @@ The runtime lives in [Assets/Oploo](Assets/Oploo). Several classes use partial d
 | [Gameplay](Assets/Oploo/Gameplay) | `NightWatch` runs the simulation. `Gear` and `Gunplay` define weapons. `SaveData` stores local stats. |
 | [Player](Assets/Oploo/Player) | `VillageWalk` handles movement. `NightWatchPlayer` connects the simulation to the HUD. `OplooBindings` maps input. |
 | [UI](Assets/Oploo/UI) | `OplooMenus`, `PartyMenu`, `MenuNavigation` and `PlayerOptions` handle menus. `Hud`, `Prompts` and `SquadPanels` lay out the match HUD. `Guide` holds the tips for new players. `NightOverlay` draws the shapes and text, `Theme` holds every colour and `VillageMap` draws the map. |
-| [Multiplayer](Assets/Oploo/Multiplayer) | `OplooParty` manages rooms. `PartyMatch` handles the match and scoreboard. `SquadSync` handles synchronization. `VersusMatch` adds the matches between players, with their rules in `Gameplay/Versus`. |
+| [Multiplayer](Assets/Oploo/Multiplayer) | `OplooParty` manages rooms. `PartyMatch` handles the match and scoreboard. `SquadSync` handles synchronization. `VersusMatch` adds the matches between players, with their rules in `Gameplay/Versus`, the classes in `Gameplay/Loadout`, and flashbangs and smoke in `Gameplay/Throwables`. |
 | [Presentation](Assets/Oploo/Presentation) | `WatchView` connects animation, audio and effects. `SupplyView` draws interaction prompts. |
 | [World](Assets/Oploo/World) | Village layout, lighting, weather, doors and landmarks. |
 | [Audio](Assets/Oploo/Resources/Audio) | Recordings, effects and music. `python tools/make_music.py` and `python tools/make_sfx.py` rebuild the generated files; see `CREDITS.md` there for sources. |

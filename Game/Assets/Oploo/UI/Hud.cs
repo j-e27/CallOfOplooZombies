@@ -84,6 +84,7 @@ public partial class VillageWalk
         overlay.Scale(scale);
         drawnScale=scale;
         float w=view.pixelWidth/scale,h=view.pixelHeight/scale;
+        if(mode==Mode.Survive && watch.Versus && !watch.Out && !watch.Finished) Blindness(w,h);
         if(mode==Mode.Walk && !paused) ExploreHud(w,h);
         else if(page!=Page.Home)
         {
@@ -437,9 +438,16 @@ public partial class VillageWalk
         }
         bool empty=watch.Ammo<=0,thin=watch.Ammo<=Mathf.Max(1,watch.Capacity/4);
         overlay.HudAmmo(right,h-152,watch.Ammo,watch.Reserve,empty?Theme.Danger:thin?Gold:Theme.Chalk,watch.Rules.NoReloads,watch.Rules.Ammo);
-        // Nobody to lure away when players fight each other, and no grenades in gun game.
-        float belt=watch.Versus?right+20:Throwables(right,h-62,KeyName(Bind.Decoy),NightOverlay.LureIcon,watch.Lures,new Color(.55f,.85f,1));
-        if(watch.Mode!=NightWatch.Contest.GunGame) belt=Throwables(belt-20,h-62,KeyName(Bind.Frag),NightOverlay.GrenadeIcon,watch.Frags,new Color(.73f,.88f,.55f));
+        // Against other players your class decides what you throw, and in gun game there is nothing.
+        float belt=right+20;
+        if(watch.Mode!=NightWatch.Contest.GunGame)
+        {
+            int first=(int)watch.FirstThrow,second=(int)watch.SecondThrow;
+            belt=watch.Versus?Throwables(right,h-62,KeyName(Bind.Decoy),ThrowIcons[second],watch.Lures,ThrowTints[second]):
+                Throwables(right,h-62,KeyName(Bind.Decoy),NightOverlay.LureIcon,watch.Lures,new Color(.55f,.85f,1));
+            if(!watch.Versus) first=0;
+            belt=Throwables(belt-20,h-62,KeyName(Bind.Frag),ThrowIcons[first],watch.Frags,ThrowTints[first]);
+        }
         if(watch.Cooking) overlay.Right(belt-12,h-62,32,$"{watch.frag.fuse:0.0}s",22,Gold);
         SupplyHud(w,h);
         GuideHud();

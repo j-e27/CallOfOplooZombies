@@ -113,7 +113,8 @@ def pijp():
     g.loft([(24.6, 0, 74, 8, 5, -112), (26, 0, 76, 9, 5, -112), (57, 0, 76, 9, 5, -112), (58.4, 0, 74, 8, 5, -112)], "blued", "mag", 40)
     g.box(-190, 0, 41.6, 5, 21, 38, 1.4, "blued", "mag")
     g.mark("PIJP MK II", -1, -60, 0, 6)
-    g.anchor.update(back=(0, 0, -187), optic=(0, 19.4, -40), comb=(0, 6, -270), grip=(0, -74, -63), gripangle=18, gripsize=(11.4, 18), fore=(0, 0, 134), foresize=(20, 20), muzzle=(0, 0, 238), eject=(18, 7, 40), hold="long",
+    # Aimed further away than its back asks for, or the round end of the tube would cover the view under the sight.
+    g.anchor.update(back=(0, 0, -275), optic=(0, 19.4, -40), comb=(0, 6, -270), grip=(0, -74, -63), gripangle=18, gripsize=(11.4, 18), fore=(0, 0, 134), foresize=(20, 20), muzzle=(0, 0, 238), eject=(18, 7, 40), hold="long",
                     handle=(38, 11, 20), magtop=(-48, 0, 41.6), maghold=(-168, 0, 41.6), magend=(-192, 0, 41.6), magdir=(-1000, 0, 0), magaxis=(0, 0, 1000))
     return g
 

@@ -4,6 +4,8 @@ using System.Collections;
 public sealed partial class NightWatch
 {
     internal void TestUnshield()=>shield=0;
+    internal void TestSmoke(Vector3 point)=>Clouds.Add(new Cloud{id=200,point=point,age=3});
+    internal void TestDaze(float seconds)=>Dazed=seconds;
     internal System.Collections.Generic.IEnumerable<Vector3> TestPlaces{get{foreach(var p in spawns) yield return p.at;}}
     internal bool TestInside(Vector3 p)=>VillageBoundary.Inside(Area.Outline,p.x,p.z);
     // Leaves one kill to go for this player, so a test does not have to play a whole match.
@@ -75,7 +77,14 @@ public partial class VillageWalk
             party.Pump();
             if(party.people.Count==size && party.CanStart)
             {
-                if(capture){page=Page.Party;VersusShot("Lobby"+contest);page=Page.Home;}
+                if(capture){page=Page.Party;VersusShot("Lobby"+contest);
+                    if(contest==NightWatch.Contest.Teams)
+                    {
+                        Activate(Item.Classes);VersusShot("Classes");
+                        Activate(Item.ClassGun,1);VersusShot("Guns");
+                        Activate(Item.Back);Activate(Item.Back);
+                    }
+                    page=Page.Home;}
                 lobby=true;
                 party.Launch();
             }
@@ -130,7 +139,15 @@ public partial class VillageWalk
             else if(stage<2){foreach(var p in party.people) inside&=watch.TestInside(p.position);stage=2;FaceOff();placed=now;}
             else if(stage==2)
             {
-                if(capture && now-placed>.6f && placed>0 && !watch.Out){placed=-1;watchView.Draw(watch);VersusShot("Live"+contest);}
+                if(capture && now-placed>.6f && placed>0 && !watch.Out){placed=-1;watchView.Draw(watch);VersusShot("Live"+contest);
+                    if(contest==NightWatch.Contest.Everyone)
+                    {
+                        watch.TestSmoke(spot+way*5);
+                        watchView.Draw(watch);VersusShot("Smoke");
+                        watch.TestDaze(1.1f);
+                        VersusShot("Flash");
+                        watch.TestDaze(0);
+                    }}
                 if(watch.Out){stage=3;deaths++;died=now;point=guest.survivor.Cleared==1;}
             }
             else if(stage==3)
@@ -170,7 +187,7 @@ public partial class VillageWalk
             yield return null;
         }
         bool started=party.playing && watch.Mode==contest && watch.Waiting && watch.Field==party.area && watch.Field!=NightWatch.Battleground.Auto;
-        bool shooter=party.Local?.slot==1,shot=false,board=false;
+        bool shooter=party.Local?.slot==1,shot=false,board=false,thrown=false,flew=false;
         int most=0,result=0;
         float swing=0,aimed=0;
         kit=0;
@@ -188,6 +205,7 @@ public partial class VillageWalk
                 pitch=-Mathf.Atan2(to.y,new Vector2(to.x,to.z).magnitude)*Mathf.Rad2Deg;
                 keys=32;
                 // A click now and then, because pistols fire once for each. The host gets a photo first.
+                if(!thrown && aimed>.9f){thrown=true;keys|=4096;}
                 if(aimed>1.2f && (swing-=Time.deltaTime)<=0){keys|=1;swing=.2f;}
             }
             transform.rotation=Quaternion.Euler(0,yaw,0);
@@ -198,6 +216,7 @@ public partial class VillageWalk
                 SquadFrame(false,false,false,keys);
             }
             most=Mathf.Max(most,watch.Cleared);
+            flew|=watch.Cans.Count>0;
             if(capture && shooter && !shot && aimed>.8f){shot=true;VersusShot("Guest"+contest);}
             if(watch.Finished)
             {
@@ -209,7 +228,9 @@ public partial class VillageWalk
         // The host brings everyone back to the room, and the connection stays up.
         bool back=party.live && !party.playing && mode==Mode.Menu && page==Page.Party;
         int wanted=shooter || contest==NightWatch.Contest.Teams && party.Local?.team==1?1:-1;
-        Debug.Log($"Versus guest mode={contest} started={started} kills={most} result={result} wanted={wanted} back={back}");
-        done(started && back && (!shooter || most>=2) && result==wanted);
+        // The class of the guest reached the host, and its flashbang came back over the connection.
+        bool tossed=!shooter || flew==(contest!=NightWatch.Contest.GunGame);
+        Debug.Log($"Versus guest mode={contest} started={started} tossed={tossed} kills={most} result={result} wanted={wanted} back={back}");
+        done(started && back && tossed && (!shooter || most>=2) && result==wanted);
     }
 }

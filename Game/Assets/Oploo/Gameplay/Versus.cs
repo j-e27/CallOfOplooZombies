@@ -43,19 +43,16 @@ public sealed partial class NightWatch
     float shield,alone;
     bool promoted;
 
-    public readonly struct Kit
-    {
-        public readonly string Name;
-        public readonly Gear Main,Side;
-        public Kit(string name,string main,string side){Name=name;Main=Gun(main);Side=Gun(side);}
-    }
     static Gear Gun(string key)=>System.Array.Find(Catalogue,g=>g.Key==key);
     // Built on first use, so they do not depend on the order in which the static tables are made.
     static class Armoury
     {
         internal static readonly Kit[] Kits={
-            new("Rifle","brak","k12"),new("Fast","msmc","vijf"),new("Close","donder","wolf"),
-            new("Heavy","hamer","k12"),new("Sniper","reiger","vijf")};
+            new("Rifle","brak",Mod.Reflex,"k12",Mod.None,Throw.Grenade,Throw.Flash,Boon.Deadshot,Boon.Meal,Boon.QuickRevive),
+            new("Fast","msmc",Mod.Quickdraw,"vijf",Mod.None,Throw.Flash,Throw.Smoke,Boon.Oranje,Boon.Meal,Boon.DoubleTap),
+            new("Close","donder",Mod.Grip,"wolf",Mod.None,Throw.Flash,Throw.Smoke,Boon.Oranje,Boon.Juggernog,Boon.QuickRevive),
+            new("Heavy","hamer",Mod.Grip,"k12",Mod.None,Throw.Grenade,Throw.Smoke,Boon.Juggernog,Boon.Meal,Boon.Deadshot),
+            new("Sniper","reiger",Mod.Quickdraw,"vijf",Mod.None,Throw.Smoke,Throw.Flash,Boon.Oranje,Boon.Meal,Boon.QuickRevive)};
         internal static readonly Gear[] Ladder=Climb();
         // Easy guns first, odd ones last. A key that is not in the Catalogue is skipped.
         static Gear[] Climb()
@@ -67,7 +64,6 @@ public sealed partial class NightWatch
             return steps.ToArray();
         }
     }
-    public static Kit[] Kits=>Armoury.Kits;
     public static Gear[] Ladder=>Armoury.Ladder;
 
     public static int ScoreLimit(Contest mode,int players)=>mode switch {
@@ -111,6 +107,7 @@ public sealed partial class NightWatch
         HitFrom=Nobody;
         shield=alone=0;
         promoted=false;
+        ResetThrowables();
     }
     // Everyone's own simulation, on the host and on the guest.
     void Enter(Contest mode,int players,Battleground ground)
@@ -162,39 +159,30 @@ public sealed partial class NightWatch
         s.fullTime=2;
         s.HitFrom=Nobody;
         s.shield=SpawnShield;
+        s.Dazed=0;
         s.Arm();
     }
     void Arm()
     {
-        if(Mode==Contest.GunGame){Hand(Ladder[me.tier],null);Frags=0;}
-        else
-        {
-            var kit=Kits[Mathf.Clamp(me.kit,0,Kits.Length-1)];
-            Hand(kit.Main,kit.Side);
-            Frags=2;
-        }
-        Lures=0;
+        var kit=Mode==Contest.GunGame?null:me.kit??Kits[0];
+        if(kit==null) Hand(Ladder[me.tier],Mod.None,null,Mod.None);
+        else Hand(kit.Main,kit.MainMod,kit.Side,kit.SideMod);
+        TakeKit(kit);
         promoted=false;
     }
-    void Hand(Gear main,Gear side)
+    void Hand(Gear main,Mod mainMod,Gear side,Mod sideMod)
     {
         ResetGear();
         Current=main;
-        Ammo=main.Size;
-        Reserve=Gear.ReserveCount(main,false,Ammo);
-        if(side!=null){Spare=side;stored=side.Size;stock=Gear.ReserveCount(side,false,stored);}
+        Fitted=mainMod;
+        Ammo=Capacity;
+        Reserve=Gear.ReserveCount(main,false,main.Size);
+        if(side!=null){Spare=side;spareMod=sideMod;stored=SpareCapacity;stock=Gear.ReserveCount(side,false,side.Size);}
         Reload=Cooldown=MeleeTime=0;
         burst=0;
         Kick=Vector2.zero;
         NameTime=2.5f;
         ChangeWeapon();
-    }
-    // Used from the next life on, or at once while everyone waits for the start.
-    internal void ChooseKit(OplooParty.Member m,int kit)
-    {
-        if(kit<0 || kit>=Kits.Length || m.kit==kit) return;
-        m.kit=kit;
-        if(Waiting && Mode!=Contest.GunGame) m.survivor.Arm();
     }
     // A player who dropped out comes back at a fresh spot.
     void ResumeVersus(OplooParty.Member m)
@@ -223,6 +211,7 @@ public sealed partial class NightWatch
         alone=opposed?0:alone+dt;
         if(alone>120){Conclude();return;}
         for(int i=0;i<squad.Count && !Finished;i++) VersusStep(squad[i],dt);
+        TickThrowables(dt);
         bodies.Clear();
         foreach(var m in squad) if(!m.survivor.Out){Mirror(m);bodies.Add(m.body);}
     }
@@ -249,6 +238,7 @@ public sealed partial class NightWatch
         s.Hit=Mathf.Max(0,s.Hit-dt);
         s.MeleeTime=Mathf.Max(0,s.MeleeTime-dt);
         s.shield=Mathf.Max(0,s.shield-dt);
+        s.Dazed=Mathf.Max(0,s.Dazed-dt);
         s.AgeAwards(dt);
         s.Timers(dt);
         s.active.Clear();
@@ -284,7 +274,7 @@ public sealed partial class NightWatch
             s.StanceSpread=(keys&8192)!=0?1.75f:(keys&128)!=0?.72f:1;
         }
         if((keys&16384)!=0) s.CarryWeapon(.095f+s.AimTime*.25f);
-        s.EquipmentInput((keys&1024)!=0,(keys&2048)!=0,false,pos,s.Recoiled(dir));
+        s.EquipmentInput((keys&1024)!=0,(keys&2048)!=0,(keys&4096)!=0,pos,s.Recoiled(dir));
         s.TickEquipment(dt);
         if(!s.Out)
         {
