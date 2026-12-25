@@ -1,96 +1,132 @@
+using System.IO;
 using UnityEngine;
 
-// A hell hound built from primitives and posed from the simulation's Walker every
-// frame: a lean, deep-chested body with a charcoal hackle ridge and glowing ember seams
-// along the ribs, a long jawed muzzle with a lit maw, a bounding gallop, the springing
-// lunge and a fallen hound rolling onto its side. Each hound carries a small ember point
-// light (no shadows) under its chest; WatchView switches on only the nearest few.
+// The hellhound's body from tools/characters/build_hound.py: a skinned mesh with a detailed
+// and a far level. Every joint rests unrotated, so a pose is just one angle per joint.
+internal sealed class HoundMesh
+{
+    static HoundMesh loaded;
+    internal static HoundMesh Get=>loaded!=null && loaded.detail[0]?loaded:loaded=new HoundMesh();
+
+    internal readonly int[] parent;
+    internal readonly Vector3[] at;
+    internal readonly Mesh[] detail;
+    internal readonly Material skin;
+
+    HoundMesh()
+    {
+        using var file=new BinaryReader(new MemoryStream(Resources.Load<TextAsset>("Hound/hound").bytes));
+        if(new string(file.ReadChars(4))!="OPD1") throw new InvalidDataException("Hound/hound");
+        Vector3 V()=>new(file.ReadSingle(),file.ReadSingle(),file.ReadSingle());
+        int count=file.ReadInt32();
+        parent=new int[count];
+        at=new Vector3[count];
+        var bind=new Matrix4x4[count];
+        for(int i=0;i<count;i++)
+        {
+            parent[i]=file.ReadInt32();
+            at[i]=V();
+            bind[i]=Matrix4x4.Translate(-at[i]);
+        }
+        detail=new Mesh[file.ReadInt32()];
+        for(int d=0;d<detail.Length;d++)
+        {
+            int points=file.ReadInt32(),corners=file.ReadInt32();
+            var position=new Vector3[points];
+            var normal=new Vector3[points];
+            var uv=new Vector2[points];
+            var weight=new BoneWeight[points];
+            for(int i=0;i<points;i++)
+            {
+                position[i]=V();
+                normal[i]=V();
+                uv[i]=new(file.ReadSingle(),file.ReadSingle());
+            }
+            for(int i=0;i<points;i++)
+            {
+                var b=file.ReadBytes(8);
+                weight[i]=new BoneWeight{boneIndex0=b[0],boneIndex1=b[1],boneIndex2=b[2],boneIndex3=b[3],
+                    weight0=b[4]/255f,weight1=b[5]/255f,weight2=b[6]/255f,weight3=b[7]/255f};
+            }
+            var index=new int[corners];
+            for(int i=0;i<corners;i++) index[i]=file.ReadUInt16();
+            var mesh=new Mesh{name="Hound "+d,vertices=position,normals=normal,uv=uv,boneWeights=weight,bindposes=bind,triangles=index};
+            mesh.RecalculateBounds();
+            mesh.RecalculateTangents();
+            mesh.UploadMeshData(true);
+            detail[d]=mesh;
+        }
+        skin=new Material(Resources.Load<Material>("Hound/Hound"));
+        skin.SetTexture("_BaseMap",Resources.Load<Texture2D>("Hound/hound_albedo"));
+        skin.SetTexture("_BumpMap",Resources.Load<Texture2D>("Hound/hound_normal"));
+        var mask=Resources.Load<Texture2D>("Hound/hound_mask");
+        skin.SetTexture("_MetallicGlossMap",mask);
+        skin.SetTexture("_OcclusionMap",mask);
+        skin.SetTexture("_EmissionMap",Resources.Load<Texture2D>("Hound/hound_glow"));
+    }
+}
+
+// One hellhound, posed every frame from the simulation's Walker: a rotary gallop with planted
+// paws, the crouch, leap and snap of an attack, a flinch and a tumble onto its side. All poses
+// are made in the side view of the body (degrees around x); turning adds a bend in the spine.
+// Each hound carries a small ember point light (no shadows); WatchView switches on only the
+// nearest few.
 internal sealed class Hound
 {
-    readonly Transform root,torso,head,jaw,tail;
-    readonly Transform[] leg=new Transform[4],shin=new Transform[4];
+    // Joints in the order of the file. A front leg has five joints, a hind leg four.
+    const int Loin=0,Pelvis=1,Chest=2,Neck=3,Head=4,Jaw=5,Ear=6,Tail=8,Fore=11,Hind=21;
+    // How far a paw travels either way of its rest place, and the share of a stride it stands.
+    const float Reach=.26f,Stand=.27f,Stride=2*Reach/Stand;
+    // When each paw lands, as a share of the stride: fore left, fore right, hind left, hind right.
+    static readonly float[] landing={.40f,.52f,.0f,.10f};
+
+    internal NightWatch.Walker Owner {get;private set;}
+    readonly HoundMesh mesh;
+    readonly Transform root;
+    readonly Transform[] bone;
+    readonly SkinnedMeshRenderer[] level;
+    readonly Material skin;
     readonly Light glow;
     readonly float glowSeed;
-    int slot=-1;
+    // Angle and place of every joint in the side view (x stays put).
+    readonly float[] angle;
+    readonly Vector2[] place;
+    float size=1,turn,heading;
 
-    public Hound(Transform parent,Material fur,Material dark,Material bone,Material eye,Material ember,int seed)
+    public Hound(Transform parent,int seed)
     {
         glowSeed=seed*.731f+1.37f;
+        mesh=HoundMesh.Get;
+        int count=mesh.at.Length;
         root=new GameObject("Hound").transform;
         root.SetParent(parent,false);
-        torso=new GameObject("Torso").transform;
-        torso.SetParent(root,false);
-        torso.localPosition=new Vector3(0,.50f,0);
-        // Lean barrel, deep chest, tucked waist.
-        Part(torso,"Barrel",new Vector3(0,0,0),new Vector3(.26f,.27f,.62f),fur);
-        Part(torso,"Chest",new Vector3(0,.03f,.24f),new Vector3(.33f,.35f,.34f),fur);
-        Part(torso,"Keel",new Vector3(0,-.08f,.29f),new Vector3(.19f,.19f,.24f),fur);
-        Part(torso,"Haunch",new Vector3(0,-.01f,-.29f),new Vector3(.27f,.30f,.34f),fur);
-        Part(torso,"Neck",new Vector3(0,.14f,.44f),new Vector3(.20f,.24f,.24f),fur);
-        Part(torso,"Ruff",new Vector3(0,.10f,.40f),new Vector3(.29f,.27f,.15f),dark);
-        // Hackles: a charcoal ridge of raised fur along the spine.
-        Part(torso,"Hackle0",new Vector3(0,.17f,.28f),new Vector3(.075f,.12f,.10f),dark,PrimitiveType.Capsule).localRotation=Quaternion.Euler(34,0,0);
-        Part(torso,"Hackle1",new Vector3(0,.175f,.13f),new Vector3(.08f,.14f,.10f),dark,PrimitiveType.Capsule).localRotation=Quaternion.Euler(22,0,0);
-        Part(torso,"Hackle2",new Vector3(0,.16f,-.03f),new Vector3(.085f,.15f,.10f),dark,PrimitiveType.Capsule).localRotation=Quaternion.Euler(8,0,0);
-        Part(torso,"Hackle3",new Vector3(0,.145f,-.19f),new Vector3(.08f,.13f,.10f),dark,PrimitiveType.Capsule).localRotation=Quaternion.Euler(-8,0,0);
-        // Ember seams along the ribs, either side of the barrel.
-        for(int s=-1;s<=1;s+=2)
-            for(int i=0;i<3;i++)
-                Part(torso,"Rib"+i+(s<0?"L":"R"),new Vector3(s*(.134f-.005f*i),-.01f,.14f-i*.13f),
-                    new Vector3(.028f,.17f-.012f*i,.038f),ember).localRotation=Quaternion.Euler(-9-i*3,0,s*4);
-        Part(torso,"ShoulderL",new Vector3(-.135f,-.02f,.28f),new Vector3(.145f,.20f,.19f),fur);
-        Part(torso,"ShoulderR",new Vector3(.135f,-.02f,.28f),new Vector3(.145f,.20f,.19f),fur);
-        Part(torso,"HipL",new Vector3(-.10f,.02f,-.29f),new Vector3(.12f,.18f,.18f),fur);
-        Part(torso,"HipR",new Vector3(.10f,.02f,-.29f),new Vector3(.12f,.18f,.18f),fur);
-        // Head carried low and forward, long muzzle, upright ears, fangs above and below.
-        head=new GameObject("Head").transform;
-        head.SetParent(torso,false);
-        head.localPosition=new Vector3(0,.20f,.58f);
-        Part(head,"Skull",new Vector3(0,.02f,.04f),new Vector3(.195f,.175f,.23f),fur);
-        Part(head,"Brow",new Vector3(0,.078f,.115f),new Vector3(.205f,.065f,.135f),dark);
-        Part(head,"Muzzle",new Vector3(0,-.025f,.195f),new Vector3(.115f,.10f,.25f),fur);
-        Part(head,"Nose",new Vector3(0,-.02f,.325f),new Vector3(.062f,.055f,.055f),dark);
-        Part(head,"EarL",new Vector3(-.088f,.105f,-.005f),new Vector3(.06f,.17f,.05f),fur,PrimitiveType.Capsule).localRotation=Quaternion.Euler(-10,0,20);
-        Part(head,"EarR",new Vector3(.088f,.105f,-.005f),new Vector3(.06f,.17f,.05f),fur,PrimitiveType.Capsule).localRotation=Quaternion.Euler(-10,0,-20);
-        Part(head,"EarTipL",new Vector3(-.108f,.172f,-.014f),new Vector3(.03f,.055f,.03f),dark,PrimitiveType.Capsule).localRotation=Quaternion.Euler(-10,0,20);
-        Part(head,"EarTipR",new Vector3(.108f,.172f,-.014f),new Vector3(.03f,.055f,.03f),dark,PrimitiveType.Capsule).localRotation=Quaternion.Euler(-10,0,-20);
-        Part(head,"EyeL",new Vector3(-.060f,.038f,.148f),new Vector3(.042f,.028f,.022f),eye).localRotation=Quaternion.Euler(0,14,0);
-        Part(head,"EyeR",new Vector3(.060f,.038f,.148f),new Vector3(.042f,.028f,.022f),eye).localRotation=Quaternion.Euler(0,-14,0);
-        Part(head,"FangL",new Vector3(-.040f,-.070f,.245f),new Vector3(.017f,.055f,.02f),bone,PrimitiveType.Capsule);
-        Part(head,"FangR",new Vector3(.040f,-.070f,.245f),new Vector3(.017f,.055f,.02f),bone,PrimitiveType.Capsule);
-        jaw=new GameObject("Jaw").transform;
-        jaw.SetParent(head,false);
-        jaw.localPosition=new Vector3(0,-.075f,.07f);
-        Part(jaw,"Chin",new Vector3(0,-.018f,.105f),new Vector3(.105f,.05f,.21f),fur);
-        Part(jaw,"Maw",new Vector3(0,.012f,.085f),new Vector3(.08f,.035f,.13f),ember);
-        Part(jaw,"FangL",new Vector3(-.040f,.014f,.165f),new Vector3(.016f,.045f,.018f),bone,PrimitiveType.Capsule);
-        Part(jaw,"FangR",new Vector3(.040f,.014f,.165f),new Vector3(.016f,.045f,.018f),bone,PrimitiveType.Capsule);
-        // Tail with a smouldering tip.
-        tail=new GameObject("Tail").transform;
-        tail.SetParent(torso,false);
-        tail.localPosition=new Vector3(0,.055f,-.44f);
-        Part(tail,"Brush",new Vector3(0,.085f,-.10f),new Vector3(.075f,.19f,.075f),fur,PrimitiveType.Capsule).localRotation=Quaternion.Euler(-52,0,0);
-        Part(tail,"Ember",new Vector3(0,.155f,-.175f),new Vector3(.055f,.065f,.055f),ember);
-        // Front pair 0/1, rear pair 2/3: a bounding gallop, the front pair leading and
-        // the rear pair driving.
-        float[] x={-.135f,.135f,-.15f,.15f},z={.29f,.29f,-.29f,-.29f};
-        for(int i=0;i<4;i++)
+        bone=new Transform[count];
+        angle=new float[count];
+        place=new Vector2[count];
+        for(int i=0;i<count;i++)
         {
-            leg[i]=new GameObject("Leg"+i).transform;
-            leg[i].SetParent(torso,false);
-            leg[i].localPosition=new Vector3(x[i],-.045f,z[i]);
-            Part(leg[i],"Thigh",new Vector3(0,-.125f,0),new Vector3(i<2?.098f:.108f,.27f,.14f),fur,PrimitiveType.Capsule);
-            shin[i]=new GameObject("Shin"+i).transform;
-            shin[i].SetParent(leg[i],false);
-            shin[i].localPosition=new Vector3(0,-.24f,0);
-            Part(shin[i],"Shank",new Vector3(0,-.095f,0),new Vector3(.07f,.15f,.085f),dark,PrimitiveType.Capsule);
-            Part(shin[i],"Paw",new Vector3(0,-.18f,.025f),new Vector3(.11f,.07f,.18f),dark);
-            Part(shin[i],"Claw",new Vector3(0,-.188f,.088f),new Vector3(.092f,.044f,.075f),bone);
+            int p=mesh.parent[i];
+            bone[i]=new GameObject("Joint "+i).transform;
+            bone[i].SetParent(p<0?root:bone[p],false);
+            bone[i].localPosition=p<0?mesh.at[i]:mesh.at[i]-mesh.at[p];
         }
-        var lampl=new GameObject("Hound light");
-        lampl.transform.SetParent(root,false);
-        lampl.transform.localPosition=new Vector3(0,.40f,.34f);
-        glow=lampl.AddComponent<Light>();
+        skin=new Material(mesh.skin);
+        level=new SkinnedMeshRenderer[mesh.detail.Length];
+        for(int d=0;d<level.Length;d++)
+        {
+            var item=new GameObject("Body "+d);
+            item.transform.SetParent(root,false);
+            var body=level[d]=item.AddComponent<SkinnedMeshRenderer>();
+            body.sharedMesh=mesh.detail[d];
+            body.sharedMaterial=skin;
+            body.bones=bone;
+            body.rootBone=root;
+            body.localBounds=new Bounds(new Vector3(0,.5f,0),new Vector3(2.2f,1.8f,2.4f));
+        }
+        var lamp=new GameObject("Hound light");
+        lamp.transform.SetParent(root,false);
+        lamp.transform.localPosition=new Vector3(0,.40f,.34f);
+        glow=lamp.AddComponent<Light>();
         glow.type=LightType.Point;
         glow.range=4.4f;
         glow.shadows=LightShadows.None;
@@ -99,21 +135,9 @@ internal sealed class Hound
         glow.enabled=false;
     }
 
-    static Transform Part(Transform parent,string name,Vector3 position,Vector3 size,Material mat,PrimitiveType type=PrimitiveType.Sphere)
-    {
-        var item=GameObject.CreatePrimitive(type);
-        item.name=name;
-        var collider=item.GetComponent<Collider>();
-        if(collider!=null) Object.Destroy(collider);
-        item.transform.SetParent(parent,false);
-        item.transform.localPosition=position;
-        item.transform.localScale=size;
-        item.GetComponent<Renderer>().sharedMaterial=mat;
-        return item.transform;
-    }
-
     public void Deactivate()
     {
+        Owner=null;
         if(glow.enabled) glow.enabled=false;
         root.gameObject.SetActive(false);
     }
@@ -121,60 +145,212 @@ internal sealed class Hound
     public void Pose(NightWatch.Walker e,float distance,bool lit)
     {
         if(!root.gameObject.activeSelf) root.gameObject.SetActive(true);
-        if(slot!=e.slot)
-        {
-            slot=e.slot;
-            float width=.94f+.06f*(slot%4);
-            root.localScale=new Vector3(width,.97f+.03f*(slot%3),width);
-        }
         var flat=e.Flat;
-        float phase=e.travel*3.1f+slot*1.7f;
+        float yaw=Mathf.Atan2(flat.x,flat.z)*Mathf.Rad2Deg;
+        if(Owner!=e)
+        {
+            Owner=e;
+            size=.95f+.035f*(e.slot%4);
+            root.localScale=Vector3.one*size;
+            turn=0;
+            heading=yaw;
+        }
         bool dead=e.hp<=0;
-        float gait=dead?0:Mathf.Clamp01(e.gait);
-        float bob=Mathf.Sin(phase*2+.6f)*.028f*gait;
-        // The lunge: 0 as the swing starts, 1 at the bite. The body springs and the front
-        // legs reach out; a stagger rocks the frame sideways.
-        float reach=!dead && e.swing>0?Mathf.Clamp01((.84f-e.swing)/.39f):0;
-        float spring=Mathf.Sin(Mathf.Clamp01(reach*1.25f)*Mathf.PI);
-        float pitch=14f*spring+gait*3f*Mathf.Sin(phase*2+1f);
-        float roll=dead?0:Mathf.Clamp01(e.stagger/.19f)*Mathf.Sin(e.stagger*70f)*9f;
-        float lift=.065f*spring;
-        float drop=0,sink=0;
-        if(dead)
+        // Degrees per second, eased: the body leans into a bend and looks where it is going.
+        float dt=Time.deltaTime;
+        if(dt>0)
         {
-            float f=Mathf.Clamp01(e.fall/.32f);
-            drop=.26f*f;
-            sink=Mathf.Max(0,e.fall-1.2f)*.28f;
-            roll=78f*f;
+            float rate=dead?0:Mathf.Clamp(Mathf.DeltaAngle(heading,yaw)/dt,-260,260);
+            turn=Mathf.Lerp(turn,rate,1-Mathf.Exp(-9*dt));
+            heading=yaw;
         }
+
+        float stride=e.travel/(Stride*size)+e.slot*.271f;
+        float gait=Mathf.Clamp01(e.gait),swing=dead?0:e.swing;
+        float crouch=0,leap=0,bite=0,snap=0;
+        if(swing>0)
+        {
+            // The bite lands at .45: sink, spring with the jaws open, snap shut, land.
+            crouch=Fall(swing,.84f,.70f)*(1-Fall(swing,.66f,.56f));
+            leap=Fall(swing,.66f,.54f)*(1-Fall(swing,.44f,.28f));
+            bite=Fall(swing,.84f,.56f)*(1-Fall(swing,.47f,.41f));
+            snap=Fall(swing,.45f,.40f)*(1-Fall(swing,.22f,.05f));
+            gait*=1-Mathf.Max(crouch,leap);
+        }
+        // Death: the front legs give way first, then the body rolls onto its side.
+        float buckle=dead?Rise(e.fall,0,.16f):0,roll=dead?Rise(e.fall,.08f,.42f):0;
+        gait*=1-buckle;
+        Body(stride,gait,crouch,leap,bite,snap,buckle,roll,e.slot);
+        for(int i=0;i<4;i++) Leg(i,stride,gait,crouch,leap,roll,e.fall);
+
+        float flinch=dead?0:Mathf.Clamp01(e.stagger/.19f)*Mathf.Sin(e.stagger*46f+e.slot);
+        float bend=Mathf.Clamp(turn*.07f,-14,14)*(1-buckle);
+        float shake=snap*Mathf.Sin(swing*75f)*16f;
+        for(int i=0;i<bone.Length;i++)
+        {
+            int p=mesh.parent[i];
+            bone[i].localRotation=Quaternion.Euler(p<0?angle[i]:angle[i]-angle[p],0,0);
+        }
+        bone[Loin].localPosition=new Vector3(0,place[Loin].x,place[Loin].y);
+        Twist(Pelvis,-bend*.5f,0);
+        Twist(Chest,bend*.4f+flinch*5,flinch*4);
+        Twist(Neck,bend*.8f+flinch*14+shake*.4f,0);
+        Twist(Head,bend*.7f+flinch*10+shake,shake*.5f-bend*.4f+roll*Side(e)*8);
+        for(int i=0;i<3;i++) Twist(Tail+i,-bend*.9f+Mathf.Sin(stride*6.283f+i*-.9f)*(3+3*gait),0);
+
+        float side=Side(e),sink=dead?Mathf.Max(0,e.fall-1.2f)*.5f:0;
+        float hop=.15f*Fall(swing,.65f,.52f)*(1-Fall(swing,.46f,.30f));
+        if(swing<=0) hop=0;
+        // Leaning into a turn, as far as the speed asks for.
+        float lean=Mathf.Clamp(-turn*.075f,-15,15)*gait+flinch*4;
         var look=Quaternion.LookRotation(flat,Vector3.up);
-        root.localPosition=e.PoseOrigin+Vector3.up*(lift-drop-sink);
-        root.localRotation=look*Quaternion.Euler(0,0,roll);
-        torso.localPosition=new Vector3(0,.50f+bob,0);
-        torso.localRotation=Quaternion.Euler(pitch+(dead?6f:0),0,0);
-        for(int i=0;i<4;i++)
-        {
-            if(dead)
-            {
-                leg[i].localRotation=Quaternion.Euler(i<2?-24f:20f,0,0);
-                shin[i].localRotation=Quaternion.Euler(i<2?46f:-30f,0,0);
-                continue;
-            }
-            float a=(i<2?Mathf.Sin(phase+(i==0?.16f:0f)):Mathf.Sin(phase+2.35f+(i==2?.2f:0f)))*gait;
-            float air=spring*(i<2?-70f:46f);
-            leg[i].localRotation=Quaternion.Euler(a*42f+air+(i<2?0f:4f),0,0);
-            shin[i].localRotation=Quaternion.Euler(Mathf.Max(0,-a)*38f*gait-(i<2?spring*30f:spring*18f),0,0);
-        }
-        float bite=!dead && e.swing>0?Mathf.Clamp01((.84f-e.swing)/.22f):0;
-        float pant=dead?0:.06f+.055f*Mathf.Sin(phase*2+1)*gait;
-        jaw.localRotation=Quaternion.Euler(Mathf.Max(bite,pant)*32f,0,0);
-        head.localRotation=Quaternion.Euler(-5f*gait*Mathf.Sin(phase*2+1)-10f*bite+8f*spring,0,0);
-        tail.localRotation=Quaternion.Euler(-6f+11f*Mathf.Sin(phase*2.2f)*gait+spring*14f,0,0);
-        // Ember glow under the chest: on only when WatchView marks this hound as one of
-        // the nearest few, flickering like a coal, fading out as the body falls.
+        root.localPosition=e.PoseOrigin+Vector3.up*(hop+(.105f*roll)*size-sink)+look*new Vector3(.36f*roll*side*size,0,0);
+        root.localRotation=look*Quaternion.Euler(0,-24*roll*side,86*roll*side+lean);
+
+        bool near=distance<13f;
+        level[0].enabled=near;
+        level[1].enabled=!near;
+        // The fire inside flickers like a coal and goes out with the hound.
+        float coal=Mathf.PerlinNoise(glowSeed,Time.time*5.5f);
+        float fire=dead?1-.94f*Rise(e.fall,.1f,1.3f):1;
+        skin.SetColor("_EmissionColor",Color.white*((1.7f+.9f*coal+.8f*bite)*fire));
         bool on=lit && !dead && distance<34f;
         if(glow.enabled!=on) glow.enabled=on;
         if(on)
-            glow.intensity=(1.5f+.5f*Mathf.PerlinNoise(glowSeed,Time.time*5.5f))*(1f-.35f*Mathf.Clamp01(distance/34f));
+            glow.intensity=(1.5f+.5f*coal)*(1f-.35f*Mathf.Clamp01(distance/34f));
+    }
+
+    // Falls away from the shot that killed it: 1 onto its left side, -1 onto its right.
+    static float Side(NightWatch.Walker e)
+    {
+        var f=e.Flat;
+        float right=Vector3.Dot(e.LastHitPoint-e.position,new Vector3(f.z,0,-f.x));
+        return e.LastHitTime>0 && Mathf.Abs(right)>.03f && Mathf.Abs(right)<1?Mathf.Sign(right):e.slot%2==0?1:-1;
+    }
+
+    void Twist(int joint,float yaw,float roll)=>
+        bone[joint].localRotation=Quaternion.Euler(0,yaw,roll)*bone[joint].localRotation;
+
+    static float Rise(float x,float from,float to)=>Mathf.SmoothStep(0,1,(x-from)/(to-from));
+    // The same for a value that counts down.
+    static float Fall(float x,float from,float to)=>Mathf.SmoothStep(0,1,(from-x)/(from-to));
+    static float Wave(float t,float peak)=>Mathf.Cos(2*Mathf.PI*(t-peak));
+
+    // Turns a side view offset (up, ahead) by an angle.
+    static Vector2 Turn(Vector2 v,float degrees)
+    {
+        float c=Mathf.Cos(degrees*Mathf.Deg2Rad),s=Mathf.Sin(degrees*Mathf.Deg2Rad);
+        return new(c*v.x-s*v.y,s*v.x+c*v.y);
+    }
+
+    Vector2 Flat(int joint)=>new(mesh.at[joint].y,mesh.at[joint].z);
+
+    // Hangs a joint on its parent, which must have its angle already.
+    void Seat(int joint)
+    {
+        int p=mesh.parent[joint];
+        place[joint]=place[p]+Turn(Flat(joint)-Flat(p),angle[p]);
+    }
+
+    void Set(int joint,float degrees)
+    {
+        Seat(joint);
+        angle[joint]=degrees;
+    }
+
+    void Body(float t,float gait,float crouch,float leap,float bite,float snap,float buckle,float roll,int slot)
+    {
+        float breath=Mathf.Sin(Time.time*5+slot),knees=buckle*(1-roll);
+        // The spine folds while the hind legs swing forward and stretches as they push off.
+        float flex=15*gait*Wave(t,.97f)+14*crouch-12*leap+8*roll+(1-gait)*(1-buckle)*breath*.6f;
+        float pitch=6*gait*Wave(t,.62f)+5*crouch-10*leap+16*knees;
+        place[Loin]=Flat(Loin)+new Vector2(.028f*gait*Wave(t,.92f)-.015f*gait-.075f*crouch-.10f*knees,0);
+        angle[Loin]=pitch;
+        Set(Pelvis,pitch-flex);
+        Set(Chest,pitch+.6f*flex);
+        // The head stays level while the body rocks under it, low as in a hunt.
+        Set(Neck,.35f*angle[Chest]+14*gait+12*crouch-10*leap-26*roll);
+        Set(Head,.25f*angle[Neck]+4*gait-8*leap+6*crouch-20*roll);
+        Set(Jaw,angle[Head]+Mathf.Lerp(-9+4*gait*Wave(t,.3f)+2*breath*(1-buckle),24,bite)-6*snap+8*roll);
+        float back=angle[Head]-(24*gait+30*Mathf.Max(crouch,leap)+10);
+        Set(Ear,back);
+        Set(Ear+1,back);
+        Set(Tail,.4f*angle[Pelvis]+20*gait+10*gait*Wave(t,.1f)+18*leap-12*roll);
+        Set(Tail+1,angle[Tail]+7*gait+11*gait*Wave(t,.25f));
+        Set(Tail+2,angle[Tail+1]+6*gait+13*gait*Wave(t,.4f));
+    }
+
+    // One leg: where the paw is in the stride, then the two long bones reach for it.
+    void Leg(int leg,float t,float gait,float crouch,float leap,float roll,float fall)
+    {
+        bool front=leg<2;
+        int joints=front?5:4,first=(front?Fore:Hind)+leg%2*joints,paw=first+joints-1,mid=paw-1;
+        float phase=Mathf.Repeat(t-landing[leg],1),ahead,up,tilt,toes;
+        if(phase<Stand)
+        {
+            // On the ground: straight back at the speed of the hound, heel lifting at the end.
+            float s=phase/Stand;
+            ahead=Reach*(1-2*s);
+            up=0;
+            tilt=Mathf.Lerp(front?-12:-4,front?38:40,s*s);
+            toes=14*Rise(s,.7f,1);
+        }
+        else
+        {
+            // Through the air: starts and ends moving back, so the paw never skids.
+            float w=(phase-Stand)/(1-Stand),h=w*w*(3-2*w);
+            ahead=-Reach+2*Reach*h-.55f*Reach*(w*(1-w)*(1-w)-w*w*(1-w));
+            up=(front?.17f:.13f)*Mathf.Sin(Mathf.PI*Mathf.Pow(w,.8f));
+            tilt=front?Mathf.Lerp(38,112,Rise(w,0,.38f))-124*Rise(w,.42f,.96f):
+                Mathf.Lerp(40,74,Rise(w,0,.3f))-78*Rise(w,.42f,.98f);
+            toes=tilt*.8f+14*(1-Rise(w,0,.2f));
+        }
+        ahead=(ahead+(front?.055f:.115f))*gait;
+        up*=gait;tilt*=gait;toes*=gait;
+        if(front)
+        {
+            ahead+=.02f*crouch+.30f*leap;
+            up+=.33f*leap;
+            tilt-=28*leap;
+            toes+=20*leap;
+        }
+        else
+        {
+            ahead+=.10f*crouch-.20f*leap;
+            up+=.10f*leap;
+            tilt+=58*leap+10*crouch;
+            toes+=62*leap;
+        }
+        if(roll>0)
+        {
+            // Limp, with a last few kicks.
+            float kick=.02f*Mathf.Sin(fall*34+leg*2)*(1-Rise(fall,.5f,1.2f));
+            ahead+=((front?.13f:-.05f)+(leg%2==1?.07f:-.03f)+kick)*roll;
+            up+=(front?.09f:.07f)*roll;
+            tilt+=(front?46:40)*roll;
+            toes+=60*roll;
+        }
+        var target=Flat(paw)+new Vector2(up,ahead)+Turn(Flat(mid)-Flat(paw),tilt);
+        int upper=first;
+        if(front)
+        {
+            // The shoulder blade slides along with the leg.
+            Set(first,.6f*angle[Chest]-16*Mathf.Clamp(ahead/.28f,-1.2f,1.2f));
+            upper++;
+        }
+        Seat(upper);
+        int lower=upper+1;
+        Vector2 a=Flat(lower)-Flat(upper),b=Flat(mid)-Flat(lower),way=target-place[upper];
+        float la=a.magnitude,lb=b.magnitude,length=Mathf.Clamp(way.magnitude,Mathf.Abs(la-lb)+.01f,la+lb-.003f);
+        // Angles from straight down towards the front. An elbow points back and a knee ahead.
+        float line=Mathf.Atan2(way.y,-way.x);
+        float open=Mathf.Acos(Mathf.Clamp((la*la+length*length-lb*lb)/(2*la*length),-1,1))*(front?-1:1);
+        float thigh=line+open;
+        var knee=new Vector2(-la*Mathf.Cos(thigh),la*Mathf.Sin(thigh));
+        var end=new Vector2(-length*Mathf.Cos(line),length*Mathf.Sin(line))-knee;
+        angle[upper]=(Mathf.Atan2(a.y,-a.x)-thigh)*Mathf.Rad2Deg;
+        Set(lower,(Mathf.Atan2(b.y,-b.x)-Mathf.Atan2(end.y,-end.x))*Mathf.Rad2Deg);
+        Set(mid,tilt);
+        Set(paw,toes);
     }
 }
