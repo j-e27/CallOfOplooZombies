@@ -113,7 +113,7 @@ public sealed partial class WatchView
         if(now.phase==NightWatch.Phase.Wave && (first || now.round!=was.round || was.phase!=NightWatch.Phase.Wave))
         {
             Music?.Sting(bank.Pick(state.SparrowRound?"mus_sparrow_start":"mus_round_start"));
-            // The pack howls from somewhere out in the dark before it arrives.
+            // The flock is heard above the clouds before it arrives.
             if(state.SparrowRound) sound.PlayOneShot(bank.Pick("sparrow_call"),inside?.3f:.44f);
         }
         if(first) return;
@@ -155,7 +155,7 @@ public sealed partial class WatchView
         (text.StartsWith("Need ",System.StringComparison.Ordinal) || text.StartsWith("Pack-a-Punch needs",System.StringComparison.Ordinal) ||
          text.IndexOf("/ short ",System.StringComparison.Ordinal)>=0 || text=="Reserve full" ||
          text.EndsWith("perks is the limit",System.StringComparison.Ordinal) ||
-         text=="Weapon box has nothing left" || text=="Lure out of reach");
+         text=="Weapon box has nothing left" || text=="Nobody can reach the mussenvoer");
 
     void BoardAudio(NightWatch state,bool first)
     {
@@ -199,19 +199,24 @@ public sealed partial class WatchView
                 // A shattered skull has nothing left to groan with.
                 if(e.fall<.3f && distance<16 && voices-->0 && !e.LastHitHead)
                     Near(e.sparrow?"sparrow_hurt":"zombie_death",e.position+Vector3.up*.9f,.62f*VoiceGain(distance),
-                        e.sparrow?Random.Range(.7f,.8f):PitchForSlot(e.slot,false)+.14f);
+                        e.sparrow?Random.Range(.76f,.88f):PitchForSlot(e.slot,false)+.14f);
             }
-            const float Landing=.68f;
-            if(deadFall[at]<Landing && e.fall>=Landing && distance<11)
-                Near("body_fall",e.position,.4f*VoiceGain(distance),Random.Range(.92f,1.08f));
-            deadFall[at]=e.fall;
+            // A walker needs a moment to fold; a bird lands when its fall ends.
+            bool down=e.sparrow?e.fall>.05f && e.fling==Vector3.zero:e.fall>=.68f;
+            if(down && deadFall[at]==0 && distance<(e.sparrow?16:11))
+                Near("body_fall",e.position,(e.sparrow?.6f:.4f)*VoiceGain(distance),Random.Range(.92f,1.08f));
+            if(down) deadFall[at]=1;
         }
     }
 
+    bool spilled;
     void EquipmentAudio(NightWatch state)
     {
         Toss(0,state.frag,state.frag.active && !state.Cooking);
         Toss(1,state.lure,state.lure.active);
+        // The bag bursts where it comes to rest.
+        if(state.LureActive && !spilled) Near("feed_spill",state.DecoyPosition,.8f,Random.Range(.95f,1.05f));
+        spilled=state.LureActive;
         if(!heardReady) return;
         if(state.Cooking && !heard.cooking) Flat("nade_pin",.6f);
         if(heard.cooking && !state.Cooking && state.frag.active && !state.Down) Flat("throw",.6f);

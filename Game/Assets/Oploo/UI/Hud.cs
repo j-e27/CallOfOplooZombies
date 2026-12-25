@@ -286,7 +286,7 @@ public partial class VillageWalk
                 if(wounds.Count>=4) wounds.RemoveAt(0);
                 wounds.Add((shooter.position,now));
             }
-            // Zombies and sparrows only hurt at arm's length: prefer the one mid-swing.
+            // Zombies and hell mussen only hurt at arm's length: prefer the one mid-swing.
             float best=4.5f;
             bool found=false;
             Vector3 from=default;
@@ -375,7 +375,7 @@ public partial class VillageWalk
             hudRound=watch.Round;
             int countdown=Mathf.CeilToInt(Mathf.Max(0,watch.Timer));
             overlay.Banner(x0,h*.16f,watch.Round+1,
-                watch.IncomingSparrow?"The pack is coming":countdown>0?$"Starts in {countdown}":null,.84f+.16f*(1-throb));
+                watch.IncomingSparrow?"The flock is coming":countdown>0?$"Starts in {countdown}":null,.84f+.16f*(1-throb));
         }
         else if(watch.Round!=hudRound || hudPhase!=NightWatch.Phase.Wave)
         {
@@ -385,8 +385,8 @@ public partial class VillageWalk
         if(watch.State==NightWatch.Phase.Wave && !watch.Versus && now-bannerAt<2.4f)
         {
             float age=now-bannerAt;
-            overlay.Banner(x0,h*.16f,watch.Round,watch.SparrowRound?"The pack is coming":null,
-                Mathf.Clamp01(age/.12f)*Mathf.Clamp01((2.4f-age)/.4f),watch.SparrowRound?"Sparrow round":null);
+            overlay.Banner(x0,h*.16f,watch.Round,watch.SparrowRound?"The flock is coming":null,
+                Mathf.Clamp01(age/.12f)*Mathf.Clamp01((2.4f-age)/.4f),watch.SparrowRound?"Hell mussen":null);
         }
         hudPhase=watch.State;
         if(watch.giant.Fighting) GiantBar(x0,now);
@@ -395,9 +395,9 @@ public partial class VillageWalk
         bool showTally=!watch.Versus && (watch.Timer<=0 || watch.Timer>1.8f || Mathf.FloorToInt(watch.Timer/.3f)%2==0);
         if(showTally && watch.SparrowRound && watch.State==NightWatch.Phase.Wave)
         {
-            // T6 dog round: the tally counts the sparrows still to put down.
+            // The tally counts the hell mussen still in the air.
             overlay.Digits(Edge,h-158,watch.Remaining.ToString(),82,Theme.Danger);
-            Caption(Edge+overlay.Measure(watch.Remaining.ToString(),82)+14,h-106,160,24,"sparrows left",18,Theme.Chalk);
+            Caption(Edge+overlay.Measure(watch.Remaining.ToString(),82)+14,h-106,160,24,"mussen left",18,Theme.Chalk);
         }
         else if(showTally) overlay.Tally(Edge,h-150,watch.Round+(intermission?1:0));
         if(watch.Rules.Health)

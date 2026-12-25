@@ -8,6 +8,7 @@ Recorded sources are only read, never changed; CREDITS.md lists which ones each 
     python tools/make_sfx.py       (ffmpeg on PATH)
     python tools/make_sfx.py ray   only the Ray Gun
     python tools/make_sfx.py wind  only the Klap v/d molenwiek
+    python tools/make_sfx.py birds only the hell mussen and the mussenvoer
     python tools/make_sfx.py more  only the guns of MORE and MORE_TOO
 """
 import json
@@ -209,13 +210,6 @@ def snarl(pitch, seconds):
     return out[:n] * shape(n, .05, .25)
 
 
-def howl(i, pitch):
-    """A lone wolf, tuned down, with the valley answering."""
-    x = rec(f"howl_{i}", pitch, low=180)
-    x = x * shape(len(x), .05, .4)
-    return mix((x, 1, 0), (band(x, high=1400), .3, .19), (band(x, high=900), .18, .43), (band(x, high=600), .1, .74)) * .25
-
-
 def zombie_death(source, pitch):
     x = load(source, pitch, False)
     t = np.arange(len(x)) / SR
@@ -349,13 +343,8 @@ def build():
     t = times(1.6)
     save("revive", mix((whoosh(.9, 300, 4200, .85, .35), .7, 0), *[(ring([f, f * 2], [.5, .25], 1.2), .25, .55 + .09 * i) for i, f in enumerate((440, 587, 880))]), level=-17)
 
-    # Sparrows and the dead
-    bark = lambda i, k: load(f"amb_dog_{i}", k)
+    # The giant, the arrival of the hell mussen and the dead
     save("giant_growl", *[mix((snarl(k, len(x) / SR), .3, 0), (x, .32, 0)) for k, x in ((.8, growl("zombie_voice_4", .78, 1.2)), (.7, growl("zombie_voice_6", .82, 1.5, 27)), (.9, growl("zombie_attack_3", .7, 1.1, 36)))], level=-14)
-    save("sparrow_strike", *[mix((np.tanh(bark(i, k) / loudest(bark(i, k)) * .5), 1, 0), (growl("zombie_attack_3", .95, .5, 40), .6, .02), (burst(.03, .003, 1500), .7, .16), (burst(.03, .003, 1700), .6, .2)) for i, k in ((1, .8), (2, .78), (3, .84))], level=-11)
-
-    save("sparrow_hurt", *[rec(f"yelp_{i}", k, low=250) * shape(len(rec(f"yelp_{i}", k)), .004, .08) * .25 for i, k in ((1, .66), (2, .72), (3, .62))], level=-15)
-    save("sparrow_call", howl(1, .9), howl(2, .84), howl(3, .95), level=-14)
     bolt = rec("thunder", 1.1)
     bolt = bolt[max(0, np.argmax(np.abs(bolt)) - 900):][:int(2.6 * SR)] * shape(int(2.6 * SR), .004, 1.4)
     strike = mix((arc(.35), .7, 0), (burst(.2, .02, 800), 1.0, 0), (bolt, .4, .02))
@@ -373,6 +362,7 @@ def build():
     ray()
     wind()
     more()
+    birds()
     write_manifest()
 
 
@@ -450,6 +440,67 @@ def more():
             save("gun_" + key, *gun(*spec), level=-7.5)
 
 
+def birds():
+    """The hell mussen: real sparrows and an eagle tuned down to the size of the bird, over wings as
+    wide as a car. And the mussenvoer they and the dead come for."""
+    global RNG
+    RNG = np.random.default_rng(1953)
+
+    def chirp(i, k, sag=.12):
+        # Tuned down two octaves a sparrow is a large animal; the drop at the end makes it a threat.
+        x = rec(f"chirp_{i}", k)
+        x = np.interp(np.cumsum(1 - sag * np.arange(len(x)) / len(x)), np.arange(len(x)), x)
+        x = np.tanh(x / loudest(x) * 1.1) * shape(len(x), .006, .06)
+        t = np.arange(len(x)) / SR
+        return x * (.72 + .28 * np.sin(2 * np.pi * 44 * t)) * .3
+
+    def scream(k, seconds, at=0.0):
+        x = rec("eagle", k, low=350)[int(at * SR):]
+        x = x[:int(seconds * SR)]
+        return np.tanh(x / loudest(x) * .9) * shape(len(x), .012, seconds * .35) * .3
+
+    def wing(i, k, high=2600):
+        x = rec(f"wing_{i}", k, low=45, high=high)
+        return x * shape(len(x), .004, .2) * .25
+
+    def seeds(n, seconds, low, high, decay=.004, bunch=1.0):
+        """Many small dry shells knocking together."""
+        layers = [(np.zeros(int(seconds * SR)), 1, 0)]
+        for _ in range(n):
+            k = RNG.uniform(low, high)
+            layers.append((ring([k, k * 1.7], [decay, decay * .5], .03) + .6 * burst(.03, decay * .4, low, 9000),
+                           RNG.uniform(.04, .3), seconds * .9 * RNG.random() ** bunch))
+        return mix(*layers)
+
+    # On its round: a couple of short calls, never quite the same.
+    save("sparrow_chirp", mix((chirp(1, .34), 1, 0), (chirp(3, .37), .8, .42)), mix((chirp(2, .31), 1, 0), (chirp(4, .33), .7, .36), (chirp(1, .36), .8, .84)),
+         chirp(5, .42, .2), mix((chirp(4, .3), 1, 0), (chirp(5, .46, .2), .6, .5)), level=-17)
+    # The warning before a dive: the scream, and air tearing past folded wings.
+    save("sparrow_dive", *[mix((scream(k, 1.25, at), 1, 0), (chirp(c, .4, .3), .5, .02), (whoosh(1.35, 260, 3600, .72, .3), .32, .1))
+                           for k, at, c in ((.86, .25, 5), (.78, .3, 2), (.93, .2, 1))], level=-12)
+    # Claws and wings in the face.
+    save("sparrow_strike", *[mix((scream(k, .42, .7), .9, 0), (wing(w, 1.15), 1.1, .03), (burst(.05, .004, 1400), .6, .10), (burst(.05, .004, 1700), .5, .145), (burst(.16, .03, 90, 500), .9, .1))
+                             for k, w in ((1.05, 1), (.97, 2), (1.12, 3))], level=-11)
+    save("sparrow_hurt", *[mix((chirp(c, k, .35), 1, 0), (scream(1.25 * k / .5, .22, .8), .6, .01)) for c, k in ((5, .56), (2, .48), (1, .52))], level=-15)
+    # The whole flock, somewhere above the clouds.
+    def flock(k):
+        layers = [(scream(.62 * k, 2.2, .1), .7, .25)]
+        for _ in range(26):
+            layers.append((chirp(RNG.integers(1, 6), RNG.uniform(.32, .52) * k), RNG.uniform(.15, .55), 2.7 * RNG.random()))
+        layers += [(wing(RNG.integers(1, 4), RNG.uniform(.8, 1)), .35, .28 * i + RNG.uniform(0, .08)) for i in range(9)]
+        x = mix(*layers)
+        return mix((x, 1, 0), (band(x, high=1500), .35, .21), (band(x, high=950), .2, .47), (band(x, high=600), .12, .8))
+    save("sparrow_call", flock(1), flock(.92), flock(1.07), level=-14)
+    save("sparrow_wing", wing(1, 1.05), wing(2, 1), wing(3, 1.1), wing(4, .9), level=-19)
+
+    # Mussenvoer: the bag bursting open, beaks picking, and teeth on a cherry pit.
+    save("feed_spill", mix((burst(.12, .02, 500, 5200), .5, 0), (seeds(130, .75, 1500, 5200, .005, 2.2), .9, .01), (burst(.3, .08, 900, 4200, .02), .25, .02)), level=-17)
+    save("feed_peck", *[mix(*[(mix((wood(2.3, .012), .5, 0), (seeds(7, .09, 1900, 5200), .8, .004)), RNG.uniform(.6, 1), at) for at in gaps])
+                        for gaps in ((0, .13, .31), (0, .17), (0, .11, .23, .41))], level=-20)
+    save("feed_chew", *[mix(*[(mix((burst(.07, .012, 700, 4200), .7, 0), (ring([k * 1150, k * 2100], [.008, .005], .05), .5, .004), (burst(.05, .02, 120, 420), .4, .02)), RNG.uniform(.5, 1), at + RNG.uniform(0, .03))
+                              for at in np.arange(count) * .19]) for k, count in ((1, 4), (.85, 3), (1.15, 5))], level=-20)
+
+
 def write_manifest():
     path = OUT / "manifest.json"
     manifest = json.loads(path.read_text())
@@ -472,6 +523,9 @@ if __name__ == "__main__":
         write_manifest()
     elif "wind" in sys.argv:
         wind()
+        write_manifest()
+    elif "birds" in sys.argv:
+        birds()
         write_manifest()
     elif "more" in sys.argv:
         more()

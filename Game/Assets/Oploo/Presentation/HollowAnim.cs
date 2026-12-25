@@ -11,7 +11,7 @@ internal sealed class HollowAnim
     readonly HollowPose other=new();
     internal HollowMesh look;
     int lastSlot=-1,lastStep;
-    float lastYaw,turnRate,lastAge,pace;
+    float lastYaw,turnRate,lastAge,pace,eating;
     HollowMotion clip,previous;
     float blend;
     public bool Stepped {get;private set;}
@@ -58,7 +58,7 @@ internal sealed class HollowAnim
         var wanted=Gait(e,round);
         if(slot!=lastSlot || age<lastAge)
         {
-            lastSlot=slot;lastYaw=yaw;turnRate=0;pace=e.gait;
+            lastSlot=slot;lastYaw=yaw;turnRate=eating=0;pace=e.gait;
             clip=previous=wanted;blend=1;
         }
         lastAge=age;
@@ -67,6 +67,9 @@ internal sealed class HollowAnim
         // Keep a little weight moving after a stop, but settle before the swipe.
         pace=Mathf.Lerp(pace,Mathf.Clamp01(e.gait),1-Mathf.Exp(-(e.swing>0?24:13)*dt));
         float gait=pace;
+        // Down on its haunches over the mussenvoer, one hand in the seeds and one at the mouth.
+        eating=Mathf.MoveTowards(eating,alive && e.attack==NightWatch.Attack.Eat?1:0,dt*(alive?2.4f:6));
+        float feast=Mathf.SmoothStep(0,1,eating);
         if(dt>0) turnRate=Mathf.Lerp(turnRate,Mathf.Clamp(Mathf.DeltaAngle(lastYaw,yaw)/dt,-170,170),1-Mathf.Exp(-9*dt));
         lastYaw=yaw;
         var tempo=e.PaceAt(round);
@@ -103,6 +106,8 @@ internal sealed class HollowAnim
             }
             pose.Toward(other,1-gait);
         }
+        pose.hips.y-=.40f*feast;
+        pose.hips.z-=.16f*feast;
 
         // ---- Place the body ----
         float rise=1-Mathf.SmoothStep(0,1,age/.65f);
@@ -132,7 +137,7 @@ internal sealed class HollowAnim
             float hunch=2+2.5f*(slot/5%4)+5*effort*gait;
             float twist=hand*(-24*windup+34*hold*strike*(1-.5f*through))*(grab || rush?0:1);
             float push=-9*windup+(grab?18:rush?26:15)*hold*strike;
-            float bow=(hunch+push+22*e.vault)/3;
+            float bow=(hunch+push+22*e.vault+(44+5*Mathf.Sin(age*4.4f+slot))*feast)/3;
             for(int k=Waist;k<=Chest;k++)
                 Rotate(k,face*Quaternion.Euler(bow,twist/3,lean/3)*Quaternion.Inverse(face));
 
@@ -144,11 +149,12 @@ internal sealed class HollowAnim
             Aim(Neck,face,14+hunch,0,tilt*.4f+lean*.4f,.45f);
             Aim(Head,face,6+4*Mathf.Sin(age*.7f+slot)*(1-near)-8*hold*strike,droop*5*(1-near)+loll,
                 tilt*(1-.5f*near)+lean*.5f,.8f);
+            Aim(Head,face,30+9*Mathf.Sin(age*4.4f+slot),0,0,feast*.8f);
             float snarl=.5f+.5f*Mathf.Sin(age*2.3f+slot*2);
-            j[Jaw].localRotation=Quaternion.Euler(5+7*snarl+7*effort+22*hold*(1-through),0,2*Mathf.Sin(age*1.7f+slot));
+            j[Jaw].localRotation=Quaternion.Euler(5+7*snarl+7*effort+22*hold*(1-through)+9*feast*(.5f+.5f*Mathf.Sin(age*13+slot)),0,2*Mathf.Sin(age*1.7f+slot));
 
             // ---- Arms ----
-            float reach=near*(1-hold);
+            float reach=near*(1-hold)*(1-feast);
             int style=(slot+slot/3)%3;
             for(int i=0;i<2;i++)
             {
@@ -195,6 +201,13 @@ internal sealed class HollowAnim
                 Aim(Upper+o,face,x,y,z,hold);
                 Bend(Fore+o,f,0,0,hold);
                 Bend(Hand+o,w,0,0,hold);
+
+                // From the ground to the mouth, left and right in turn.
+                float bite=.5f+.5f*Mathf.Sin(age*4.4f+slot+i*Mathf.PI);
+                bite=bite*bite*(3-2*bite);
+                Aim(Upper+o,face,Mathf.Lerp(-38,-58,bite),-s*Mathf.Lerp(4,22,bite),s*Mathf.Lerp(6,16,bite),feast);
+                Bend(Fore+o,Mathf.Lerp(-14,-128,bite),0,0,feast);
+                Bend(Hand+o,Mathf.Lerp(24,-34,bite),0,0,feast);
 
                 // Climbing over a wall or gate, and clawing out of the ground.
                 Aim(Upper+o,face,-58+24*s*side,0,s*20,e.vault);

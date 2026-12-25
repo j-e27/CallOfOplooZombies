@@ -169,11 +169,11 @@ public sealed partial class WatchView
         }
     }
 
-    // Sparrow round: the pack sheds embers off its smouldering coat, and embers drift
+    // Hell mussen: the flock sheds embers off its smouldering feathers, and embers drift
     // through the air around the player all round. Both draw from the pool's fire system
     // (through Fx.Ember) so the particle budget and pool reset stay in one owner.
     readonly NightWatch.Walker[] sparrowEmberPick=new NightWatch.Walker[8];
-    float sparrowCoatCarry,sparrowAirCarry;
+    float sparrowCoalCarry,sparrowAirCarry;
 
     void FxSparrows(NightWatch state)
     {
@@ -185,22 +185,23 @@ public sealed partial class WatchView
         {
             var e=state.Enemies[i];
             if(!e.sparrow || e.hp<=0) continue;
-            float sq=(e.position-actor.position).sqrMagnitude;
+            float sq=(e.PoseOrigin-actor.position).sqrMagnitude;
             if(sq>1600f) continue;
             sparrowEmberPick[picks++]=e;
-            rate+=sq<144f?14f:5f;
+            rate+=sq<196f?(e.Tucked?30f:14f):6f;
         }
-        sparrowCoatCarry+=dt*rate;
-        while(sparrowCoatCarry>=1f && picks>0)
+        sparrowCoalCarry+=dt*rate;
+        while(sparrowCoalCarry>=1f && picks>0)
         {
-            sparrowCoatCarry-=1f;
+            sparrowCoalCarry-=1f;
             var e=sparrowEmberPick[(int)(Random.value*picks)%picks];
             Vector3 flat=e.Flat,right=new Vector3(flat.z,0,-flat.x);
-            Vector3 p=e.position+Vector3.up*(.30f+Random.value*.35f)+flat*(.45f*Random.value-.25f)+right*((Random.value-.5f)*.28f);
+            float reach=e.Tucked || e.attack==NightWatch.Attack.Eat?.6f:2.2f;
+            Vector3 p=e.PoseOrigin+Vector3.up*(Random.value*.4f-.25f)-flat*(.6f*Random.value)+right*((Random.value-.5f)*reach);
             Vector3 v=-flat*(.35f+Random.value*.7f)+right*((Random.value-.5f)*.4f)+Vector3.up*(.6f+Random.value*.9f);
             fx.Ember(p,v,.028f+Random.value*.026f,.55f+Random.value*.6f);
         }
-        if(sparrowCoatCarry>3f) sparrowCoatCarry=3f;
+        if(sparrowCoalCarry>3f) sparrowCoalCarry=3f;
         bool round=state.SparrowRound && state.State==NightWatch.Phase.Wave;
         if(!round)
         {

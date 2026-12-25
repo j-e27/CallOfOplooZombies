@@ -41,12 +41,12 @@ public sealed partial class WatchView
     int voiceLast=-1,voicePrev=-1,attackLast=-1,attackPrev=-1;
     int zombieHurtLast=-1,zombieHurtPrev=-1,hurtLast=-1,hurtPrev=-1;
     int chimeLast=-1,chimePrev=-1,crowLast=-1,crowPrev=-1,dogLast=-1,dogPrev=-1,bellLast=-1,bellPrev=-1;
-    float sparrowTimer=1.2f;
+    float sparrowTimer=1.2f,feedTimer,wingAt;
     int flatNext;
 
     // Per-walker animation/audio edge detection (swing start, stagger rise, hurt cooldown).
     readonly int[] swingSlot=new int[SlotTable],staggerSlot=new int[SlotTable];
-    readonly float[] swingPrev=new float[SlotTable],staggerPrev=new float[SlotTable],hurtCool=new float[SlotTable];
+    readonly float[] swingPrev=new float[SlotTable],tuckPrev=new float[SlotTable],staggerPrev=new float[SlotTable],hurtCool=new float[SlotTable];
 
     // Outdoor slap-back taps, played a frame-accurate delay after the shot.
     readonly AudioClip[] echoClip=new AudioClip[EchoCount];
@@ -134,7 +134,7 @@ public sealed partial class WatchView
         for(int i=0;i<SlotTable;i++)
         {
             swingSlot[i]=staggerSlot[i]=-1;
-            swingPrev[i]=staggerPrev[i]=hurtCool[i]=0f;
+            swingPrev[i]=tuckPrev[i]=staggerPrev[i]=hurtCool[i]=0f;
         }
         for(int i=0;i<EchoCount;i++){ echoClip[i]=null; echoLeft[i]=echoGain[i]=0f; echoPitch[i]=1f; echoCutoff[i]=22000f; }
         flatNext=0;
@@ -288,24 +288,25 @@ public sealed partial class WatchView
         EventAudio(state,inside,dt);
 
         // --- walker events: swing-start snarls, stagger hurt grunts, closest groan ---
-        NightWatch.Walker near=null,nearSparrow=null;
-        float nearSq=16f*16f,nearSparrowSq=324f;
+        NightWatch.Walker near=null,nearSparrow=null,eater=null;
+        float nearSq=16f*16f,nearSparrowSq=784f,eaterSq=225f;
         for(int i=0;i<state.Enemies.Count;i++)
         {
             var e=state.Enemies[i];
-            float sq=(actor.position-e.position).sqrMagnitude;
+            float sq=(actor.position-e.PoseOrigin).sqrMagnitude;
+            if(e.attack==NightWatch.Attack.Eat && sq<eaterSq && Random.value<.7f){ eaterSq=sq; eater=e; }
             if(!e.sparrow && sq<nearSq && e.age>.65f){ nearSq=sq; near=e; }
             int at=e.slot&(SlotTable-1);
             if(swingSlot[at]!=e.slot)
             {
                 swingSlot[at]=e.slot;
                 staggerSlot[at]=e.slot;
-                swingPrev[at]=0f;
+                swingPrev[at]=tuckPrev[at]=0f;
                 staggerPrev[at]=0f;
                 hurtCool[at]=0f;
-                // A sparrow arriving in the dark announces itself.
-                if(e.sparrow && sq<400f)
-                    Near("sparrow_spawn",e.position+Vector3.up*.5f,.7f*VoiceGain(Mathf.Sqrt(sq)),Random.Range(.92f,1.06f));
+                // Lightning lets each of them out of the clouds.
+                if(e.sparrow && sq<1600f)
+                    Carry(bank.Pick("sparrow_spawn"),e.PoseOrigin,.55f,Random.Range(.92f,1.06f),44);
                 // Some of the sprinters scream as they break into a run.
                 else if(e.runner && sq<196f && e.slot%3==0)
                     Near("zombie_sprint",e.position+Vector3.up*1.5f,.6f*VoiceGain(Mathf.Sqrt(sq)),Random.Range(.92f,1.05f));
@@ -315,18 +316,22 @@ public sealed partial class WatchView
             if(e.sparrow)
             {
                 if(sq<nearSparrowSq && e.age>.65f){ nearSparrowSq=sq; nearSparrow=e; }
-                if(sw>swingPrev[at] && swingPrev[at]<=.001f && sw>=.55f && sq<225f)
+                // The scream when it folds its wings is the warning to look up and step aside.
+                if(e.vault>.08f && tuckPrev[at]<=.08f && sq<900f)
                 {
-                    float d=Mathf.Sqrt(sq);
                     threatDuck=.8f;
-                    Near("sparrow_strike",e.position+Vector3.up*.55f,.85f*VoiceGain(d),Random.Range(.94f,1.06f));
+                    Carry(bank.Pick("sparrow_dive"),e.PoseOrigin,.95f,Random.Range(.95f,1.06f),34);
                 }
+                tuckPrev[at]=e.vault;
+                // The end of the dive, hit or miss, right past the face.
+                if(sw<=.46f && swingPrev[at]>.46f && sq<144f)
+                    Near("sparrow_strike",e.PoseOrigin,.85f*VoiceGain(Mathf.Sqrt(sq)),Random.Range(.94f,1.06f));
                 swingPrev[at]=sw;
                 float hs=e.stagger;
-                if(hs>staggerPrev[at]+.02f && hurtCool[at]<=0f && sq<225f)
+                if(hs>staggerPrev[at]+.02f && hurtCool[at]<=0f && sq<484f)
                 {
                     hurtCool[at]=.35f;
-                    Near("sparrow_hurt",e.position+Vector3.up*.5f,.62f*VoiceGain(Mathf.Sqrt(sq)),Random.Range(.95f,1.1f));
+                    Near("sparrow_hurt",e.PoseOrigin,.62f*VoiceGain(Mathf.Sqrt(sq)),Random.Range(.95f,1.1f));
                 }
                 staggerPrev[at]=hs;
                 continue;
@@ -368,17 +373,25 @@ public sealed partial class WatchView
                 PitchForSlot(near.slot,near.runner)*(near.runner?1.08f:1f)+Random.Range(-.04f,.04f));
             voiceTimer=Random.Range(1.45f,2.35f)*(near.runner?.85f:1f);
         }
-        // --- sparrow growl: the nearest sparrow in 18 m pants and growls on a short cadence ---
+        // --- the nearest hell mus within 28 m calls now and then ---
         if(nearSparrow!=null)
         {
             sparrowTimer-=dt;
             if(sparrowTimer<=0)
             {
                 float d=Mathf.Sqrt(nearSparrowSq);
-                Near("giant_growl",nearSparrow.position+Vector3.up*.5f,.62f*VoiceGain(d),
+                Near("sparrow_chirp",nearSparrow.PoseOrigin,.8f*VoiceGain(d),
                     Random.Range(.92f,1.04f)+.02f*(nearSparrow.slot%3));
-                sparrowTimer=Random.Range(1.1f,2.0f);
+                sparrowTimer=Random.Range(1.3f,2.6f);
             }
+        }
+        // --- beaks and teeth in the mussenvoer ---
+        feedTimer-=dt;
+        if(eater!=null && feedTimer<=0)
+        {
+            Near(eater.sparrow?"feed_peck":"feed_chew",eater.position+Vector3.up*(eater.sparrow?0:.7f),
+                .8f*VoiceGain(Mathf.Sqrt(eaterSq)),Random.Range(.92f,1.1f));
+            feedTimer=Random.Range(.24f,.46f);
         }
 
         // --- T8.4: player footsteps at VillageWalk's stride rate (stride += step*2.4),
@@ -546,6 +559,14 @@ public sealed partial class WatchView
     // T8.4: zombie footsteps from Hollow.Stepped (called in the Draw enemy loop where
     // PlayNearby(scuff,...) was); runners are louder and higher. Audible only within
     // ~12 m, falling off quickly towards that edge.
+    // One wing at a time: a whole flock would use up every voice.
+    void AudioWing(NightWatch.Walker e,float distance)
+    {
+        if(bank==null || Time.time<wingAt) return;
+        wingAt=Time.time+.13f;
+        Near("sparrow_wing",e.PoseOrigin,.62f*Mathf.Lerp(1,.2f,Mathf.Clamp01((distance-3)/18)),.92f+.05f*(e.slot%4)+Random.Range(-.03f,.03f));
+    }
+
     void AudioFootstep(Vector3 position,int slot,bool runner)
     {
         if(bank==null) return;

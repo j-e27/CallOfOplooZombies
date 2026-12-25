@@ -241,14 +241,16 @@ public sealed partial class WatchView
         for(int i=0;i<state.Enemies.Count;i++)
         {
             var e=state.Enemies[i];
-            float sq=(actor.position-e.position).sqrMagnitude;
+            float sq=(actor.position-e.PoseOrigin).sqrMagnitude;
             if(e.sparrow)
             {
                 // At most three sparrows carry an ember light, and only inside 30 m, so a big
-                // co-op pack never floods URP's additional-light list.
+                // co-op flock never floods URP's additional-light list.
                 bool lit=e.hp>0 && sparrowLights<3 && sq<900f;
                 if(lit) sparrowLights++;
-                SparrowOf(e,sparrowUsed++).Pose(e,Mathf.Sqrt(sq),lit);
+                var bird=SparrowOf(e,sparrowUsed++);
+                bird.Pose(e,Mathf.Sqrt(sq),lit);
+                if(bird.Beats && sq<484) AudioWing(e,Mathf.Sqrt(sq));
                 continue;
             }
             if(used==cast.Count) cast.Add(new Hollow(root,wardrobe));

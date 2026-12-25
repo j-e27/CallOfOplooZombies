@@ -1,7 +1,7 @@
 using System.IO;
 using UnityEngine;
 
-// The sparrow's body from tools/characters/build_sparrow.py: a skinned mesh with a detailed
+// The body of a hell mus from tools/characters/build_sparrow.py: a skinned mesh with a detailed
 // and a far level. Every joint rests unrotated, so a pose is just one angle per joint.
 internal sealed class SparrowMesh
 {
@@ -66,32 +66,26 @@ internal sealed class SparrowMesh
     }
 }
 
-// One sparrow, posed every frame from the simulation's Walker: a rotary gallop with planted
-// paws, the crouch, leap and snap of an attack, a flinch and a tumble onto its side. All poses
-// are made in the side view of the body (degrees around x); turning adds a bend in the spine.
-// Each sparrow carries a small ember point light (no shadows); WatchView switches on only the
+// One hell mus, posed every frame from the simulation's Walker: bounding wingbeats, wings folded
+// for the dive, claws thrown forward in a strike, pecking at the mussenvoer and a dead drop out of
+// the sky. The simulation gives the place, the speed, the flapping and the folding; leaning into a
+// turn and the nose up or down follow from the speed. SparrowPose turns that into joints.
+// Each bird carries a small ember point light (no shadows); WatchView switches on only the
 // nearest few.
 internal sealed class Sparrow
 {
-    // Joints in the order of the file. A front leg has five joints, a hind leg four.
-    const int Loin=0,Pelvis=1,Chest=2,Neck=3,Head=4,Jaw=5,Ear=6,Tail=8,Fore=11,Hind=21;
-    // How far a paw travels either way of its rest place, and the share of a stride it stands.
-    const float Reach=.26f,Stand=.27f,Stride=2*Reach/Stand;
-    // When each paw lands, as a share of the stride: fore left, fore right, hind left, hind right.
-    static readonly float[] landing={.40f,.52f,.0f,.10f};
-
     internal NightWatch.Walker Owner {get;private set;}
     readonly SparrowMesh mesh;
+    readonly SparrowPose pose=new();
     readonly Transform root;
     readonly Transform[] bone;
     readonly SkinnedMeshRenderer[] level;
     readonly Material skin;
     readonly Light glow;
     readonly float glowSeed;
-    // Angle and place of every joint in the side view (x stays put).
-    readonly float[] angle;
-    readonly Vector2[] place;
-    float size=1,turn,heading;
+    float size=1,heading,turn,beat,flap,tuck,stand,pitch,roll,rest;
+    // True in the frame that the wings start down.
+    internal bool Beats {get;private set;}
 
     public Sparrow(Transform parent,int seed)
     {
@@ -101,8 +95,6 @@ internal sealed class Sparrow
         root=new GameObject("Sparrow").transform;
         root.SetParent(parent,false);
         bone=new Transform[count];
-        angle=new float[count];
-        place=new Vector2[count];
         for(int i=0;i<count;i++)
         {
             int p=mesh.parent[i];
@@ -121,14 +113,14 @@ internal sealed class Sparrow
             body.sharedMaterial=skin;
             body.bones=bone;
             body.rootBone=root;
-            body.localBounds=new Bounds(new Vector3(0,.5f,0),new Vector3(2.2f,1.8f,2.4f));
+            body.localBounds=new Bounds(Vector3.zero,new Vector3(3.6f,3.4f,2.8f));
         }
         var lamp=new GameObject("Sparrow light");
         lamp.transform.SetParent(root,false);
-        lamp.transform.localPosition=new Vector3(0,.40f,.34f);
+        lamp.transform.localPosition=new Vector3(0,-.55f,.35f);
         glow=lamp.AddComponent<Light>();
         glow.type=LightType.Point;
-        glow.range=4.4f;
+        glow.range=5.5f;
         glow.shadows=LightShadows.None;
         glow.color=new Color(1f,.42f,.16f);
         glow.intensity=0f;
@@ -146,212 +138,88 @@ internal sealed class Sparrow
     {
         if(!root.gameObject.activeSelf) root.gameObject.SetActive(true);
         var flat=e.Flat;
-        float yaw=Mathf.Atan2(flat.x,flat.z)*Mathf.Rad2Deg;
-        if(Owner!=e)
+        float yaw=Mathf.Atan2(flat.x,flat.z)*Mathf.Rad2Deg,dt=Time.deltaTime;
+        bool dead=e.hp<=0,eats=!dead && e.attack==NightWatch.Attack.Eat;
+        float speed=e.velocity.magnitude;
+        // The nose follows the flight, and comes up when it hangs on its wings.
+        float nose=Mathf.Lerp(-26,speed>.1f?-Mathf.Asin(Mathf.Clamp(e.velocity.y/speed,-1,1))*Mathf.Rad2Deg*.8f-6:0,Mathf.Clamp01(speed/6));
+        bool fresh=Owner!=e;
+        if(fresh)
         {
             Owner=e;
-            size=.95f+.035f*(e.slot%4);
+            size=.9f+.035f*(e.slot%4);
             root.localScale=Vector3.one*size;
-            turn=0;
             heading=yaw;
+            turn=roll=rest=0;
+            beat=e.slot*.37f;
+            flap=e.gait;tuck=e.vault;stand=eats?1:0;pitch=nose;
         }
-        bool dead=e.hp<=0;
-        // Degrees per second, eased: the body leans into a bend and looks where it is going.
-        float dt=Time.deltaTime;
+        float Ease(float value,float target,float rate)=>Mathf.Lerp(value,target,1-Mathf.Exp(-rate*dt));
         if(dt>0)
         {
-            float rate=dead?0:Mathf.Clamp(Mathf.DeltaAngle(heading,yaw)/dt,-260,260);
-            turn=Mathf.Lerp(turn,rate,1-Mathf.Exp(-9*dt));
+            turn=Ease(turn,dead?0:Mathf.Clamp(Mathf.DeltaAngle(heading,yaw)/dt,-220,220),7);
             heading=yaw;
         }
+        float swing=dead?0:e.swing;
+        // The claws arrive at .46 on the clock and trail behind again soon after.
+        float claws=Fall(swing,.84f,.60f)*(1-Fall(swing,.40f,.15f));
+        stand=Mathf.MoveTowards(stand,eats?1:0,dt*(eats?3.5f:6));
+        flap=Ease(flap,dead?0:Mathf.Max(e.gait,claws),12);
+        tuck=Ease(tuck,dead?0:e.vault,14);
+        float peck=eats && stand>=1?SparrowPose.Peck(e.age,e.slot):0;
+        pitch=Ease(pitch,Mathf.Lerp(Mathf.Lerp(nose,-30,claws),-24+46*peck,stand),stand>.5f?20:9);
+        // Hard strokes when it climbs or hangs still, easy ones on its round.
+        float before=beat;
+        beat+=dt*(3+1.3f*Mathf.Clamp01(e.velocity.y/5)+1.2f*(1-Mathf.Clamp01(speed/5))+claws);
+        Beats=!dead && flap>.5f && tuck<.5f && stand<.5f && Mathf.Floor(before-.25f)!=Mathf.Floor(beat-.25f);
 
-        float stride=e.travel/(Stride*size)+e.slot*.271f;
-        float gait=Mathf.Clamp01(e.gait),swing=dead?0:e.swing;
-        float crouch=0,leap=0,bite=0,snap=0;
-        if(swing>0)
+        // Shot: it rolls over while it drops and comes to rest on its back.
+        float side=Side(e),lift=0;
+        if(dead)
         {
-            // The bite lands at .45: sink, spring with the jaws open, snap shut, land.
-            crouch=Fall(swing,.84f,.70f)*(1-Fall(swing,.66f,.56f));
-            leap=Fall(swing,.66f,.54f)*(1-Fall(swing,.44f,.28f));
-            bite=Fall(swing,.84f,.56f)*(1-Fall(swing,.47f,.41f));
-            snap=Fall(swing,.45f,.40f)*(1-Fall(swing,.22f,.05f));
-            gait*=1-Mathf.Max(crouch,leap);
+            bool down=e.fling==Vector3.zero;
+            roll=Mathf.MoveTowards(roll,164,dt*300);
+            rest=Mathf.MoveTowards(rest,down?1:0,dt*7);
+            pitch=Ease(pitch,down?-4:34,down?12:4);
+            lift=.22f*rest*size-Mathf.Max(0,e.fall-2.1f)*.6f;
         }
-        // Death: the front legs give way first, then the body rolls onto its side.
-        float buckle=dead?Rise(e.fall,0,.16f):0,roll=dead?Rise(e.fall,.08f,.42f):0;
-        gait*=1-buckle;
-        Body(stride,gait,crouch,leap,bite,snap,buckle,roll,e.slot);
-        for(int i=0;i<4;i++) Leg(i,stride,gait,crouch,leap,roll,e.fall);
-
+        float limp=dead?Mathf.SmoothStep(0,1,e.fall/.22f):0;
+        float bend=Mathf.Clamp(turn*.12f,-24,24)*(1-stand);
         float flinch=dead?0:Mathf.Clamp01(e.stagger/.19f)*Mathf.Sin(e.stagger*46f+e.slot);
-        float bend=Mathf.Clamp(turn*.07f,-14,14)*(1-buckle);
-        float shake=snap*Mathf.Sin(swing*75f)*16f;
-        for(int i=0;i<bone.Length;i++)
+        pose.Solve(new SparrowPose.State
         {
-            int p=mesh.parent[i];
-            bone[i].localRotation=Quaternion.Euler(p<0?angle[i]:angle[i]-angle[p],0,0);
-        }
-        bone[Loin].localPosition=new Vector3(0,place[Loin].x,place[Loin].y);
-        Twist(Pelvis,-bend*.5f,0);
-        Twist(Chest,bend*.4f+flinch*5,flinch*4);
-        Twist(Neck,bend*.8f+flinch*14+shake*.4f,0);
-        Twist(Head,bend*.7f+flinch*10+shake,shake*.5f-bend*.4f+roll*Side(e)*8);
-        for(int i=0;i<3;i++) Twist(Tail+i,-bend*.9f+Mathf.Sin(stride*6.283f+i*-.9f)*(3+3*gait),0);
+            beat=beat,flap=flap*(1-limp),tuck=tuck*(1-limp),stand=stand*(1-limp),claws=claws,
+            scream=Mathf.Clamp01(Mathf.Max(claws,.7f*tuck)+(dead?.4f*(1-rest):0)+Mathf.Abs(flinch)*.5f),
+            peck=peck,limp=limp,pitch=pitch,bend=bend,time=e.age+e.slot*1.7f
+        });
+        for(int i=0;i<bone.Length;i++) bone[i].localRotation=pose.turn[i];
 
-        float side=Side(e),sink=dead?Mathf.Max(0,e.fall-1.2f)*.5f:0;
-        float hop=.15f*Fall(swing,.65f,.52f)*(1-Fall(swing,.46f,.30f));
-        if(swing<=0) hop=0;
-        // Leaning into a turn, as far as the speed asks for.
-        float lean=Mathf.Clamp(-turn*.075f,-15,15)*gait+flinch*4;
-        var look=Quaternion.LookRotation(flat,Vector3.up);
-        root.localPosition=e.PoseOrigin+Vector3.up*(hop+(.105f*roll)*size-sink)+look*new Vector3(.36f*roll*side*size,0,0);
-        root.localRotation=look*Quaternion.Euler(0,-24*roll*side,86*roll*side+lean);
+        // It leans into a turn like an aeroplane, and rises on every stroke.
+        float bank=Mathf.Clamp(-turn*.36f,-48,48)*(1-stand)+flinch*16+roll*side;
+        float bob=-.06f*Mathf.Sin(2*Mathf.PI*beat)*flap*(1-stand)*(1-limp)-(1-size)*NightWatch.SparrowStand*stand;
+        root.localPosition=e.PoseOrigin+Vector3.up*(lift+bob);
+        root.localRotation=Quaternion.LookRotation(flat,Vector3.up)*Quaternion.Euler(pitch,0,bank);
 
-        bool near=distance<13f;
+        bool near=distance<20f;
         level[0].enabled=near;
         level[1].enabled=!near;
-        // The fire inside flickers like a coal and goes out with the sparrow.
+        // The fire inside flickers like a coal and goes out with the bird.
         float coal=Mathf.PerlinNoise(glowSeed,Time.time*5.5f);
-        float fire=dead?1-.94f*Rise(e.fall,.1f,1.3f):1;
-        skin.SetColor("_EmissionColor",Color.white*((1.7f+.9f*coal+.8f*bite)*fire));
+        float fire=dead?1-.94f*Mathf.SmoothStep(0,1,(e.fall-.1f)/1.6f):1;
+        skin.SetColor("_EmissionColor",Color.white*((1.7f+.9f*coal+.9f*Mathf.Max(claws,tuck))*fire));
         bool on=lit && !dead && distance<34f;
         if(glow.enabled!=on) glow.enabled=on;
-        if(on)
-            // Kept low: sparrows run side by side, and this light sits very close to the next one.
-            glow.intensity=(.75f+.3f*coal)*(1f-.35f*Mathf.Clamp01(distance/34f));
+        if(on) glow.intensity=(1f+.4f*coal+.6f*tuck)*(1f-.35f*Mathf.Clamp01(distance/34f));
     }
 
-    // Falls away from the shot that killed it: 1 onto its left side, -1 onto its right.
+    // Rolls away from the shot that killed it.
     static float Side(NightWatch.Walker e)
     {
         var f=e.Flat;
-        float right=Vector3.Dot(e.LastHitPoint-e.position,new Vector3(f.z,0,-f.x));
-        return e.LastHitTime>0 && Mathf.Abs(right)>.03f && Mathf.Abs(right)<1?Mathf.Sign(right):e.slot%2==0?1:-1;
+        float right=Vector3.Dot(e.LastHitPoint-e.PoseOrigin,new Vector3(f.z,0,-f.x));
+        return e.LastHitTime>0 && Mathf.Abs(right)>.03f && Mathf.Abs(right)<1.6f?Mathf.Sign(right):e.slot%2==0?1:-1;
     }
 
-    void Twist(int joint,float yaw,float roll)=>
-        bone[joint].localRotation=Quaternion.Euler(0,yaw,roll)*bone[joint].localRotation;
-
-    static float Rise(float x,float from,float to)=>Mathf.SmoothStep(0,1,(x-from)/(to-from));
-    // The same for a value that counts down.
+    // Eases from 0 to 1 while a value counts down.
     static float Fall(float x,float from,float to)=>Mathf.SmoothStep(0,1,(from-x)/(from-to));
-    static float Wave(float t,float peak)=>Mathf.Cos(2*Mathf.PI*(t-peak));
-
-    // Turns a side view offset (up, ahead) by an angle.
-    static Vector2 Turn(Vector2 v,float degrees)
-    {
-        float c=Mathf.Cos(degrees*Mathf.Deg2Rad),s=Mathf.Sin(degrees*Mathf.Deg2Rad);
-        return new(c*v.x-s*v.y,s*v.x+c*v.y);
-    }
-
-    Vector2 Flat(int joint)=>new(mesh.at[joint].y,mesh.at[joint].z);
-
-    // Hangs a joint on its parent, which must have its angle already.
-    void Seat(int joint)
-    {
-        int p=mesh.parent[joint];
-        place[joint]=place[p]+Turn(Flat(joint)-Flat(p),angle[p]);
-    }
-
-    void Set(int joint,float degrees)
-    {
-        Seat(joint);
-        angle[joint]=degrees;
-    }
-
-    void Body(float t,float gait,float crouch,float leap,float bite,float snap,float buckle,float roll,int slot)
-    {
-        float breath=Mathf.Sin(Time.time*5+slot),knees=buckle*(1-roll);
-        // The spine folds while the hind legs swing forward and stretches as they push off.
-        float flex=15*gait*Wave(t,.97f)+14*crouch-12*leap+8*roll+(1-gait)*(1-buckle)*breath*.6f;
-        float pitch=6*gait*Wave(t,.62f)+5*crouch-10*leap+16*knees;
-        place[Loin]=Flat(Loin)+new Vector2(.028f*gait*Wave(t,.92f)-.015f*gait-.075f*crouch-.10f*knees,0);
-        angle[Loin]=pitch;
-        Set(Pelvis,pitch-flex);
-        Set(Chest,pitch+.6f*flex);
-        // The head stays level while the body rocks under it, low as in a hunt.
-        Set(Neck,.35f*angle[Chest]+14*gait+12*crouch-10*leap-26*roll);
-        Set(Head,.25f*angle[Neck]+4*gait-8*leap+6*crouch-20*roll);
-        Set(Jaw,angle[Head]+Mathf.Lerp(-9+4*gait*Wave(t,.3f)+2*breath*(1-buckle),24,bite)-6*snap+8*roll);
-        float back=angle[Head]-(24*gait+30*Mathf.Max(crouch,leap)+10);
-        Set(Ear,back);
-        Set(Ear+1,back);
-        Set(Tail,.4f*angle[Pelvis]+20*gait+10*gait*Wave(t,.1f)+18*leap-12*roll);
-        Set(Tail+1,angle[Tail]+7*gait+11*gait*Wave(t,.25f));
-        Set(Tail+2,angle[Tail+1]+6*gait+13*gait*Wave(t,.4f));
-    }
-
-    // One leg: where the paw is in the stride, then the two long bones reach for it.
-    void Leg(int leg,float t,float gait,float crouch,float leap,float roll,float fall)
-    {
-        bool front=leg<2;
-        int joints=front?5:4,first=(front?Fore:Hind)+leg%2*joints,paw=first+joints-1,mid=paw-1;
-        float phase=Mathf.Repeat(t-landing[leg],1),ahead,up,tilt,toes;
-        if(phase<Stand)
-        {
-            // On the ground: straight back at the speed of the sparrow, heel lifting at the end.
-            float s=phase/Stand;
-            ahead=Reach*(1-2*s);
-            up=0;
-            tilt=Mathf.Lerp(front?-12:-4,front?38:40,s*s);
-            toes=14*Rise(s,.7f,1);
-        }
-        else
-        {
-            // Through the air: starts and ends moving back, so the paw never skids.
-            float w=(phase-Stand)/(1-Stand),h=w*w*(3-2*w);
-            ahead=-Reach+2*Reach*h-.55f*Reach*(w*(1-w)*(1-w)-w*w*(1-w));
-            up=(front?.17f:.13f)*Mathf.Sin(Mathf.PI*Mathf.Pow(w,.8f));
-            tilt=front?Mathf.Lerp(38,112,Rise(w,0,.38f))-124*Rise(w,.42f,.96f):
-                Mathf.Lerp(40,74,Rise(w,0,.3f))-78*Rise(w,.42f,.98f);
-            toes=tilt*.8f+14*(1-Rise(w,0,.2f));
-        }
-        ahead=(ahead+(front?.055f:.115f))*gait;
-        up*=gait;tilt*=gait;toes*=gait;
-        if(front)
-        {
-            ahead+=.02f*crouch+.30f*leap;
-            up+=.33f*leap;
-            tilt-=28*leap;
-            toes+=20*leap;
-        }
-        else
-        {
-            ahead+=.10f*crouch-.20f*leap;
-            up+=.10f*leap;
-            tilt+=58*leap+10*crouch;
-            toes+=62*leap;
-        }
-        if(roll>0)
-        {
-            // Limp, with a last few kicks.
-            float kick=.02f*Mathf.Sin(fall*34+leg*2)*(1-Rise(fall,.5f,1.2f));
-            ahead+=((front?.13f:-.05f)+(leg%2==1?.07f:-.03f)+kick)*roll;
-            up+=(front?.09f:.07f)*roll;
-            tilt+=(front?46:40)*roll;
-            toes+=60*roll;
-        }
-        var target=Flat(paw)+new Vector2(up,ahead)+Turn(Flat(mid)-Flat(paw),tilt);
-        int upper=first;
-        if(front)
-        {
-            // The shoulder blade slides along with the leg.
-            Set(first,.6f*angle[Chest]-16*Mathf.Clamp(ahead/.28f,-1.2f,1.2f));
-            upper++;
-        }
-        Seat(upper);
-        int lower=upper+1;
-        Vector2 a=Flat(lower)-Flat(upper),b=Flat(mid)-Flat(lower),way=target-place[upper];
-        float la=a.magnitude,lb=b.magnitude,length=Mathf.Clamp(way.magnitude,Mathf.Abs(la-lb)+.01f,la+lb-.003f);
-        // Angles from straight down towards the front. An elbow points back and a knee ahead.
-        float line=Mathf.Atan2(way.y,-way.x);
-        float open=Mathf.Acos(Mathf.Clamp((la*la+length*length-lb*lb)/(2*la*length),-1,1))*(front?-1:1);
-        float thigh=line+open;
-        var knee=new Vector2(-la*Mathf.Cos(thigh),la*Mathf.Sin(thigh));
-        var end=new Vector2(-length*Mathf.Cos(line),length*Mathf.Sin(line))-knee;
-        angle[upper]=(Mathf.Atan2(a.y,-a.x)-thigh)*Mathf.Rad2Deg;
-        Set(lower,(Mathf.Atan2(b.y,-b.x)-Mathf.Atan2(end.y,-end.x))*Mathf.Rad2Deg);
-        Set(mid,tilt);
-        Set(paw,toes);
-    }
 }

@@ -763,8 +763,8 @@ public partial class VillageWalk
             LateUpdate();
             ok &= Capture("Kills.png",1600,900);
             SetPaused(false);
-            // Sparrow round look: a pack in the open at night with the ember atmosphere and
-            // grade running, captured after a short settle so coat and air embers show.
+            // Hell mussen: two birds over an open place at night with the ember atmosphere and
+            // grade running, captured after a short settle so feather and air embers show.
             Vector3 origin=transform.position,clear=Vector3.zero;
             for(int a=0;a<12;a++)
             {
@@ -785,7 +785,7 @@ public partial class VillageWalk
             if(clear!=Vector3.zero)
             {
                 yaw=Mathf.Atan2(clear.x,clear.z)*Mathf.Rad2Deg;
-                pitch=7;
+                pitch=-19;
                 SetLight(true);
                 nightProgress=1;
                 ApplyLight(1);
@@ -800,6 +800,16 @@ public partial class VillageWalk
                     yield return null;
                 }
                 ok &= Capture("Sparrows.png",1600,900);
+                // Birds and walkers at a heap of mussenvoer.
+                watch.PreviewFeed(origin+clear*3.6f);
+                pitch=20;
+                for(int f=0;f<70;f++)
+                {
+                    watchView.Draw(watch);
+                    LateUpdate();
+                    yield return null;
+                }
+                ok &= Capture("Mussenvoer.png",1600,900);
                 watch.Reset();
                 sparrowBlend=0f;
                 ApplySparrowAtmosphere();

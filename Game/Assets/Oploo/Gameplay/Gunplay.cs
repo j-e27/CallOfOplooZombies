@@ -279,18 +279,19 @@ public sealed partial class NightWatch
         }
         else if(e.sparrow)
         {
-            // A sparrow is a low body capsule, a forward skull and four legs: headshots aim
-            // at the running head, and the flat body is a wider torso target.
-            var f=e.flat;
-            float torso=Entry(start,dir,Vector3.up*.42f-f*.30f,Vector3.up*.50f+f*.30f,.20f);
+            // A hell mus is a round body along its flight, a skull ahead of it and two arm-thick
+            // wings. The feathers beyond them let shots through.
+            var way=e.way;
+            float torso=Entry(start,dir,way*-.34f,way*.26f,.30f);
             if(torso<nearest){nearest=torso;zone=ZoneHit.Torso;}
-            float skull=Entry(start,dir,Vector3.up*.60f+f*.44f,Vector3.up*.64f+f*.50f,.14f);
+            float skull=Entry(start,dir,way*.52f+Vector3.up*.08f,way*.66f+Vector3.up*.1f,.20f);
             if(skull<nearest){nearest=skull;zone=ZoneHit.Head;}
+            if(!e.tucked)
             for(int side=-1;side<=1;side+=2)
             {
-                var foot=f*(side*.28f)+Vector3.Cross(Vector3.up,f)*(side*.15f);
-                float t=Entry(start,dir,foot+Vector3.up*.06f,foot+Vector3.up*.42f,.09f);
-                if(t<nearest){nearest=t;zone=ZoneHit.Leg;}
+                var wing=Vector3.Cross(Vector3.up,e.flat)*side;
+                float t=Entry(start,dir,wing*.25f+Vector3.up*.08f,wing*.85f+Vector3.up*.1f,.11f);
+                if(t<nearest){nearest=t;zone=ZoneHit.Arm;}
             }
         }
         else

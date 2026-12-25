@@ -9,7 +9,7 @@ public partial class VillageWalk
     static readonly int[] Defaults={(int)Key.W,(int)Key.S,(int)Key.A,(int)Key.D,(int)Key.LeftShift,(int)Key.LeftCtrl,(int)Key.Space,(int)Key.C,
         Lmb,Rmb,(int)Key.R,(int)Key.F,(int)Key.Q,(int)Key.V,(int)Key.B,(int)Key.G,(int)Key.X,(int)Key.M,(int)Key.H,(int)Key.T};
     static readonly string[] Names={"Forward","Backward","Move left","Move right","Sprint","Crouch (hold)","Jump","Dive while sprinting","Fire",
-        "Aim down sights","Reload","Interact","Swap weapon","Melee","Repair","Grenade (hold to cook)","Noise lure","Village map","Exploration labels","Change light"};
+        "Aim down sights","Reload","Interact","Swap weapon","Melee","Repair","Grenade (hold to cook)","Mussenvoer","Village map","Exploration labels","Change light"};
     static readonly string[] MouseNames={"","Left mouse","Right mouse","Middle mouse","Mouse 4","Mouse 5"};
     static readonly int[] First={0,0,8,17}, Last={0,8,17,20};
     readonly int[] bindings=(int[])Defaults.Clone();

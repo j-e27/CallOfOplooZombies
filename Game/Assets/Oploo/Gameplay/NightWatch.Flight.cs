@@ -139,7 +139,7 @@ public sealed partial class NightWatch
             return;
         }
         if(w.wing!=Wing.Dive) w.swing=Mathf.Max(0,Mathf.Min(w.swing,.45f)-dt*.88f);
-        w.vault=Mathf.MoveTowards(w.vault,w.wing==Wing.Dive && (feet-w.position).sqrMagnitude>16?1:0,dt*6);
+        w.vault=Mathf.MoveTowards(w.vault,w.wing==Wing.Dive && (feet-w.position).sqrMagnitude>16?1:w.wing==Wing.Stoop?.3f:0,dt*6);
         if(feed && w.roofed<=0 && w.wing!=Wing.Feed) w.wing=Wing.Feed;
         if(!feed && w.wing==Wing.Feed) Away(w);
         var chest=feet+Vector3.up*.95f;

@@ -393,7 +393,7 @@ public partial class VillageWalk
             $"You get {NightWatch.StartingPoints(customRound):N0} points and {shopping} to spend them.",17,Theme.Haze);
         Fill(x+24,y+142,left-48,1,Theme.Line);
 
-        Caption(x+24,y+150,left-48,32,"Sparrows",21,Theme.Chalk);
+        Caption(x+24,y+150,left-48,32,"Hell mussen",21,Theme.Chalk);
         Options(Item.Sparrows,x+24,y+186,left-48,Packs,(int)custom.Sparrows);
         Fill(x+24,y+250,left-48,1,Theme.Line);
 

@@ -1,8 +1,10 @@
-"""Builds the sparrow: one skinned body, two levels of detail and its textures, into Resources/Sparrow.
+"""Builds the hell mus: one skinned body, two levels of detail and its textures, into Resources/Sparrow.
 
     python tools/characters/build_sparrow.py      (needs bpy, numpy, pillow, scikit-image)
 
-The animal is sculpted from soft-joined shapes in metres: nose towards +z, y up, standing at rest. Presentation/Sparrow.cs reads it.
+A house sparrow, two metres long, sculpted from soft-joined shapes in metres: beak towards +z, y up, in flight with
+its wings stretched out. The origin is the middle of the body. Every large feather is a thin blade of its own on
+the bone that carries it. Presentation/Sparrow.cs reads the result.
 """
 import math
 import os
@@ -23,26 +25,16 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 OUT = os.path.join(ROOT, "Game/Assets/Oploo/Resources/Sparrow")
 SIZE = 2048
 
-HEAD_AT, HEAD_SIZE = np.array([0, .655, .425]), 1.13
-
-
-def on_head(q):
-    """The head was drawn at its natural size and is a little larger on the finished animal."""
-    return tuple(HEAD_AT + (np.asarray(q, float) - HEAD_AT) * HEAD_SIZE)
-
-
-# name, parent, joint. The order matches the constants in Sparrow.cs. Limbs first on the left (-x), then on the right.
-SPINE = [("Loin", -1, (0, .57, -.06)), ("Pelvis", 0, (0, .575, -.17)), ("Chest", 0, (0, .575, .04)), ("Neck", 2, (0, .605, .27)),
-         ("Head", 3, (0, .655, .425)), ("Jaw", 4, on_head((0, .632, .487))), ("Ear L", 4, on_head((-.042, .70, .455))), ("Ear R", 4, on_head((.042, .70, .455))),
-         ("Tail 1", 1, (0, .59, -.40)), ("Tail 2", 8, (0, .545, -.52)), ("Tail 3", 9, (0, .47, -.62))]
-FORE = [("Scapula", 2, (.068, .60, .205)), ("Humerus", None, (.098, .45, .295)), ("Radius", None, (.104, .385, .19)),
-        ("Carpus", None, (.098, .168, .213)), ("Toes", None, (.099, .045, .246))]
-HIND = [("Femur", 1, (.082, .545, -.295)), ("Tibia", None, (.112, .368, -.207)), ("Hock", None, (.099, .212, -.402)), ("Hind toes", None, (.10, .045, -.378))]
+# name, parent, joint. The order matches the constants in SparrowPose.cs. Limbs first on the left (-x), then on the right.
+SPINE = [("Body", -1, (0, 0, 0)), ("Neck", 0, (0, .06, .27)), ("Head", 1, (0, .12, .43)), ("Beak", 2, (0, .075, .545)), ("Tail", 0, (0, .035, -.46))]
+WING = [("Upper wing", 0, (.165, .105, .19)), ("Fore wing", None, (.41, .125, .06)), ("Hand", None, (.72, .130, .20))]
+LEG = [("Thigh", 0, (.10, -.13, -.10)), ("Shank", None, (.115, -.265, -.055)), ("Foot", None, (.115, -.40, -.13))]
 BONES = list(SPINE)
-for limb in (FORE, HIND):
+for limb in (WING, LEG):
     for side in (-1, 1):
         for name, parent, (x, y, z) in limb:
             BONES.append((name + (" L" if side < 0 else " R"), len(BONES) - 1 if parent is None else parent, (x * side, y, z)))
+WING_TIP = (.93, .125, .10)
 
 
 # ---- shapes ----
@@ -74,112 +66,80 @@ def ball(p, c, r, pitch=0., yaw=0., roll=0.):
     return k0 * (k0 - 1) / np.maximum(k1, 1e-6)
 
 
-def paw(p, x, y, z):
-    """Four toes in front of a pad."""
-    d = ball(p, (x, y, z), (.034, .026, .040), 8)
-    for off, ahead in ((-.027, .026), (-.010, .040), (.010, .040), (.027, .026)):
-        d = smin(d, ball(p, (x + off, y - .004, z + ahead), (.0125, .019, .027), 14), .009)
+def torso(p):
+    """Round as a ball, as a mus is, running out into the root of the tail. p already has x >= 0."""
+    d = ball(p, (0, -.010, .045), (.232, .235, .345), 6)
+    d = smin(d, ball(p, (0, -.055, .170), (.205, .200, .215), 0), .08)          # the puffed breast
+    d = smin(d, cone(p, (0, .020, -.22), (0, .035, -.50), .165, .062, (1.05, .85, 1)), .10)
+    d = smin(d, ball(p, (.115, .085, .150), (.085, .075, .150), 0, 14), .06)     # shoulder
     return d
 
 
-def trunk(p):
-    """Chest, loin and haunches. p already has x >= 0."""
-    d = ball(p, (0, .472, .135), (.108, .158, .255), 7)
-    d = smin(d, ball(p, (0, .395, .235), (.058, .078, .105), 12), .05)                       # keel of the breast
-    d = smin(d, cone(p, (0, .545, .02), (0, .553, -.24), .076, .078, (.95, 1.08, 1)), .07)      # loin, drawn up behind the ribs
-    d = smin(d, ball(p, (0, .545, -.31), (.088, .092, .115), -14), .05)
-    d = smin(d, cone(p, (0, .632, .20), (0, .616, -.10), .020, .017), .035)
-    d = smin(d, cone(p, (0, .616, -.10), (0, .628, -.31), .017, .020), .035)
-    d = smin(d, ball(p, (.050, .612, -.255), (.022, .020, .036), 12), .025)                  # hip bones stand out
-    d = smin(d, cone(p, (0, .612, -.33), (0, .590, -.41), .046, .027), .04)
-    for a, b, ra, rb in (((0, .59, -.40), (0, .548, -.52), .026, .019), ((0, .548, -.52), (0, .472, -.62), .019, .015), ((0, .472, -.62), (0, .405, -.735), .015, .005)):
-        d = smin(d, cone(p, a, b, ra, rb), .014)
+def head(p):
+    d = ball(p, (0, .130, .435), (.163, .152, .172), -4)
+    d = smin(d, cone(p, (0, .040, .24), (0, .105, .40), .190, .140), .09)        # hardly any neck
+    d = smin(d, ball(p, (.078, .088, .470), (.080, .078, .086)), .04)            # cheek
+    d = smin(d, cone(p, (.040, .196, .565), (.132, .222, .462), .020, .024), .020)  # frowning brow
+    return -smin(-d, ball(p, (.1235, .1560, .528), (.034, .028, .036), 0, 40), .010)  # eye socket
+
+
+def upper_beak(p):
+    d = cone(p, (0, .118, .545), (0, .082, .785), .074, .006, (.90, .84, 1))
+    d = smin(d, cone(p, (0, .160, .560), (0, .094, .760), .020, .008), .018)      # ridge
+    return -smin(-d, ball(p, (.030, .150, .610), (.007, .006, .014), 14), .004)   # nostril
+
+
+def lower_beak(p):
+    return cone(p, (0, .050, .550), (0, .036, .745), .052, .006, (1.05, .62, 1))
+
+
+def arm(p):
+    """The meat and bone in the front of the wing; the feathers come later."""
+    d = cone(p, (.12, .100, .17), (.41, .125, .06), .070, .036, (1, .72, 1))
+    d = smin(d, cone(p, (.41, .125, .06), (.72, .130, .20), .036, .026, (1, .8, 1)), .035)
+    d = smin(d, cone(p, (.72, .130, .20), WING_TIP, .027, .012, (1, .8, 1)), .02)
+    # The skin between shoulder and wrist.
+    for z, thick in ((.165, .024), (.125, .024), (.09, .022)):
+        d = smin(d, cone(p, (.20, .112, z + .01), (.40 + (.165 - z) * -.6 + .26 * (z > .15), .128, z + .012), thick, .016, (1, .6, 1)), .05)
     return d
 
 
-def neck(p):
-    d = cone(p, (0, .592, .235), (0, .655, .420), .080, .054, (.84, 1, 1))
-    d = smin(d, cone(p, (0, .520, .300), (0, .612, .432), .050, .042, (.9, 1, 1)), .05)
-    d = smin(d, cone(p, (.050, .478, .330), (.040, .652, .425), .020, .017), .022)             # the long muscle to the ear
-    return smin(d, cone(p, (0, .652, .22), (0, .706, .405), .020, .016), .03)
-
-
-def skull(p):
-    d = ball(p, (0, .667, .470), (.054, .046, .072), 6)
-    d = smin(d, ball(p, (.041, .651, .487), (.021, .036, .044), 10, 10), .020)                 # jaw muscle
-    d = smin(d, cone(p, (.036, .668, .520), (.050, .664, .465), .010, .010), .012)            # cheek bone
-    d = smin(d, cone(p, (0, .655, .525), (0, .643, .676), .041, .0290, (.82, .86, 1)), .022)
-    d = smin(d, cone(p, (.0195, .632, .560), (.0165, .627, .682), .0145, .0130), .012)        # lips
-    d = smin(d, cone(p, (0, .679, .545), (0, .659, .688), .0125, .0105), .012)                # bridge of the nose
-    d = smin(d, ball(p, (0, .650, .698), (.0165, .0135, .0135)), .006)
-    d = smin(d, cone(p, (.013, .697, .520), (.044, .690, .505), .0105, .009), .010)            # brow, frowning
-    d = smin(d, cone(p, (0, .712, .44), (0, .702, .50), .006, .005), .014)
-    d = -smin(-d, ball(p, (.0345, .6735, .5345), (.0135, .0095, .0135), 0, 35), .005)            # eye socket
-    d = -smin(-d, cone(p, (.0085, .6485, .7115), (.016, .647, .700), .0038, .0028), .003)          # nostril
-    ear = cone(p, (.040, .698, .452), (.063, .786, .424), .0255, .0035, (1, 1, .52))
-    ear = -smin(-ear, cone(p, (.041, .704, .470), (.063, .782, .436), .0175, .001, (1, 1, .60)), .004)
-    d = smin(d, ear, .014)
-    # The roof of the mouth.
-    return -smin(-d, cone(p, (0, .612, .535), (0, .608, .70), .024, .015, (.78, 1, 1)), .004)
-
-
-def jaw(p):
-    """Hangs open by about twenty degrees at rest."""
-    d = cone(p, (.036, .634, .487), (.017, .588, .598), .0215, .0155, (.75, 1, 1))
-    d = smin(d, cone(p, (.017, .588, .598), (.007, .578, .652), .0150, .0140), .008)
-    d = smin(d, cone(p, (0, .604, .52), (0, .577, .648), .0140, .0130, (1.9, .78, 1)), .010)
-    return d
-
-
-def fore(p):
-    d = ball(p, (.077, .545, .235), (.027, .100, .056), -24, 0, 6)                         # blade
-    d = smin(d, cone(p, (.090, .508, .262), (.101, .448, .288), .040, .037), .03)
-    d = smin(d, cone(p, (.101, .448, .288), (.105, .388, .200), .038, .031), .02)
-    d = smin(d, ball(p, (.100, .445, .205), (.030, .064, .042), 28), .022)                     # triceps
-    d = smin(d, cone(p, (.105, .395, .172), (.104, .372, .176), .016, .013), .012)              # point of the elbow
-    d = smin(d, cone(p, (.104, .378, .196), (.099, .182, .213), .0365, .0190, (.86, 1, 1.05)), .014)
-    d = smin(d, ball(p, (.099, .168, .215), (.0225, .025, .0235)), .012)
-    d = smin(d, cone(p, (.099, .160, .213), (.099, .055, .240), .0185, .0185), .010)
-    return smin(d, paw(p, .099, .030, .250), .012)
-
-
-def hind(p):
-    d = ball(p, (.083, .475, -.272), (.044, .118, .088), 22, 0, 6)                           # thigh
-    d = smin(d, ball(p, (.076, .470, -.335), (.034, .095, .048), 10), .03)                     # and the muscle behind it
-    d = smin(d, ball(p, (.108, .372, -.212), (.030, .040, .034)), .028)
-    d = smin(d, cone(p, (.110, .362, -.226), (.100, .228, -.385), .036, .0155, (.86, 1, 1)), .022)
-    d = smin(d, ball(p, (.102, .335, -.292), (.024, .060, .032), -36), .018)                   # calf
-    d = smin(d, cone(p, (.102, .325, -.315), (.099, .226, -.422), .0100, .0110), .016)         # tendon to the heel
-    d = smin(d, ball(p, (.099, .212, -.405), (.0185, .025, .021)), .010)
-    d = smin(d, cone(p, (.099, .205, -.404), (.100, .058, -.384), .0180, .0180), .010)
-    return smin(d, paw(p, .100, .030, -.372), .012)
-
-
-def ribs(p):
-    """Height of the skin over the ribs, and how far the animal is a skeleton there."""
-    x, y, z = p[..., 0], p[..., 1], p[..., 2]
-    along = z + .42 * (y - .47) - .9 * np.maximum(0, .42 - y) ** 1.3
-    on = np.clip((.255 - along) / .07, 0, 1) * np.clip((along + .115) / .06, 0, 1) * np.clip((y - .345) / .05, 0, 1) * np.clip((.60 - y) / .05, 0, 1)
-    return .5 + .5 * np.cos(along * 2 * math.pi / .0365), on * np.clip((x - .03) / .04, 0, 1)
+def leg(p):
+    d = cone(p, (.095, -.110, -.105), (.115, -.262, -.058), .080, .038)
+    d = smin(d, cone(p, (.115, -.265, -.055), (.115, -.395, -.128), .0225, .0165), .012)
+    return smin(d, ball(p, (.115, -.400, -.128), (.024, .022, .026)), .012)
 
 
 def body(p):
-    """Signed distance to the skin. The animal is the same on both sides."""
+    """Signed distance to the skin. The bird is the same on both sides."""
     p = np.asarray(p, np.float32) * (1, 1, 1)
     p[..., 0] = np.abs(p[..., 0])
     p = p.astype(np.float32)
-    d = trunk(p)
-    d = smin(d, neck(p), .05)
-    d = smin(d, fore(p), .026)
-    d = smin(d, hind(p), .030)
-    q = (HEAD_AT + (p - HEAD_AT) / HEAD_SIZE).astype(np.float32)
-    d = smin(d, skull(q) * HEAD_SIZE, .022)
-    d = smin(d, jaw(q) * HEAD_SIZE, .006)
-    wave, on = ribs(p)
-    d = d - on * (wave - .62) * .0062
-    # Knobs of the backbone.
-    knob = np.exp(-(p[..., 0] / .014) ** 2) * np.clip((p[..., 1] - .57) / .03, 0, 1) * np.clip((.24 - p[..., 2]) / .04, 0, 1) * np.clip((p[..., 2] + .40) / .05, 0, 1)
-    return d - knob * (.5 + .5 * np.cos(p[..., 2] * 2 * math.pi / .036)) * .0045
+    d = smin(torso(p), head(p), .055)
+    d = smin(d, arm(p), .050)
+    d = smin(d, leg(p), .030)
+    d = smin(d, upper_beak(p), .010)
+    d = smin(d, lower_beak(p), .005)
+    # Ruffled plumage: rows of overlapping tips, standing up a little more on the breast and the nape.
+    tip, on = scales(p)
+    return d - on * tip * .0085
+
+
+def scales(p):
+    """Height of the plumage, with rounded tips in staggered rows that lie backwards, and where there is plumage."""
+    x, y, z = p[..., 0], p[..., 1], p[..., 2]
+    turn = np.arctan2(x, y - .02) * np.sqrt(x * x + (y - .02) ** 2 + .004) / .062
+    row = z / .050
+    best = np.zeros(z.shape, np.float32)
+    for k in (0, 1):
+        n = np.floor(row) + k
+        u = turn + .5 * np.mod(n, 2)
+        u = u - np.floor(u) - .5
+        t = n - row + .15 + 2.2 * u * u          # from 0 at the tip to 1 at the root
+        h = np.where((t > 0) & (t < 1.25), 1 - t * .75, 0)
+        best = np.maximum(best, h)
+    on = np.clip((.47 - z) / .10, 0, 1) * np.clip((z + .47) / .05, 0, 1) * np.clip((.24 - x) / .05, 0, 1) * np.clip((y + .235) / .03, 0, 1)
+    return best, on
 
 
 def chunks(f, p, size=400000):
@@ -192,8 +152,8 @@ def gradient(p, h=.0012):
     return n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)
 
 
-def sculpt(step=.0036):
-    lo, hi = np.array([0, -.002, -.752]), np.array([.150, .826, .770])
+def sculpt(step=.0050):
+    lo, hi = np.array([0, -.450, -.585]), np.array([.960, .315, .815])
     count = np.ceil((hi - lo) / step).astype(int) + 1
     axes = [lo[k] + np.arange(count[k]) * step for k in range(3)]
     out = np.empty(count, np.float32)
@@ -236,27 +196,22 @@ def weights(v):
             t = np.clip(v[:, 0] * side / .03 + .5, 0, 1)
             w = w * t * t * (3 - 2 * t)
         out[:, index[name]] = w
-    give("Loin", (0, .555, -.12), (0, .53, .0), .085)
-    give("Pelvis", (0, .56, -.21), (0, .55, -.35), .085)
-    give("Chest", (0, .46, .05), (0, .50, .24), .150)
-    give("Neck", (0, .60, .29), (0, .645, .39), .060)
-    give("Head", on_head((0, .667, .455)), on_head((0, .650, .69)), .044)
-    for i, (a, b) in enumerate((((0, .59, -.41), (0, .55, -.51)), ((0, .54, -.53), (0, .48, -.61)), ((0, .465, -.63), (0, .405, -.735))), 1):
-        give(f"Tail {i}", a, b, .02)
+    give("Body", (0, 0, -.30), (0, -.02, .20), .200)
+    give("Neck", (0, .06, .30), (0, .09, .36), .165)
+    give("Head", (0, .13, .43), (0, .12, .62), .130)
+    give("Tail", (0, .035, -.47), (0, .035, -.54), .060)
     for side, tag in ((-1, " L"), (1, " R")):
-        for limb, end, radii in ((FORE, (.099, .030, .300), (.040, .040, .028, .019, .030)), (HIND, (.10, .030, -.325), (.066, .030, .019, .030))):
+        for limb, end, radii in ((WING, WING_TIP, (.045, .032, .024)), (LEG, (.115, -.42, -.13), (.070, .020, .022))):
             at = [q for _, _, q in limb] + [end]
             for k, (name, _, _) in enumerate(limb):
-                a, b = np.array(at[k]), np.array(at[k + 1])
-                give(name + tag, a + (b - a) * .12, b - (b - a) * .12, radii[k], side)
-        give("Ear" + tag, on_head((.045, .725, .447)), on_head((.063, .786, .424)), .018, side)
-    # The jaw is whatever lies on the lower side of the mouth.
-    q = np.abs(v) * [1, 0, 0] + v * [0, 1, 1]
-    q = (HEAD_AT + (q - HEAD_AT) / HEAD_SIZE).astype(np.float32)
-    lower = np.clip((chunks(skull, q) - chunks(jaw, q)) / .012 + .5, 0, 1) * np.clip((q[:, 2] - .485) / .03, 0, 1)
+                a, b = np.array(at[k], float), np.array(at[k + 1], float)
+                give(name + tag, a + (b - a) * (.30 if k == 0 else .10), b - (b - a) * .10, radii[k], side)
+    # The lower beak is whatever lies on the lower side of the mouth.
+    q = (np.abs(v) * [1, 0, 0] + v * [0, 1, 1]).astype(np.float32)
+    lower = np.clip((chunks(upper_beak, q) - chunks(lower_beak, q)) / .010 + .5, 0, 1) * np.clip((q[:, 2] - .575) / .02, 0, 1)
     out /= out.sum(1, keepdims=True)
     out *= 1 - lower[:, None]
-    out[:, index["Jaw"]] = lower
+    out[:, index["Beak"]] = lower
     return out
 
 
@@ -273,25 +228,57 @@ def settle(w, tris, times):
     return w
 
 
-# ---- loose parts: teeth, claws, eyes, tongue and tufts of fur ----
-# Where they lie in the texture: x, y, width, height.
-STRIP = dict(tuft=(.01, .915, .28, .075), bone=(.32, .915, .16, .075), claw=(.50, .915, .12, .075), eye=(.64, .915, .10, .075), tongue=(.76, .915, .22, .075))
-BODY_HIGH = .90
+# ---- feathers and other loose parts ----
+# Where they lie in the texture: x, y, width, height. The bird's skin takes the rest, up to BODY_HIGH.
+BODY_HIGH = .70
+STRIP = dict(flight=(.01, .715, .13, .27), covert=(.155, .715, .13, .27), bar=(.30, .715, .13, .27), under=(.445, .715, .13, .27), tail=(.59, .715, .13, .27),
+             tuft=(.735, .715, .06, .27), bone=(.81, .715, .05, .27), claw=(.875, .715, .05, .27), eye=(.94, .86, .05, .05), tongue=(.94, .715, .05, .12))
 
 
 class Extra:
     def __init__(self):
         self.v, self.n, self.uv, self.w, self.t, self.count = [], [], [], [], [], 0
 
-    def add(self, v, uv, tris, w, sheet):
+    def add(self, v, uv, tris, w, sheet, n=None):
         v, uv, tris = np.asarray(v, float), np.asarray(uv, float), np.asarray(tris, int)
         x, y, wide, high = STRIP[sheet]
         self.v.append(v)
-        self.n.append(geometry.normals(v, tris))
+        self.n.append(geometry.normals(v, tris) if n is None else n)
         self.uv.append(uv * [wide, high] + [x, y])
         self.w.append(np.broadcast_to(w, (len(v), len(BONES))))
         self.t.append(tris + self.count)
         self.count += len(v)
+
+    def blade(self, root, way, up, long, wide, w, sheet, rows=5, droop=.06, blunt=.75, mirror=False):
+        """One feather: two skins around a raised shaft, bent down a little towards the tip."""
+        way, up = np.asarray(way, float), np.asarray(up, float)
+        way = way / np.linalg.norm(way)
+        up = up - way * (up @ way)
+        up /= np.linalg.norm(up)
+        side = np.cross(up, way) * (-1 if mirror else 1)
+        t = np.linspace(0, 1, rows + 1)
+        half = wide / 2 * np.minimum(np.clip(.30 + 2.6 * t, 0, 1), np.sqrt(np.clip((1.0 - t) / (1 - blunt), 0, 1)) * .94 + .06)
+        v, uv, n = [], [], []
+        for face in (1, -1):
+            for i, k in enumerate(t):
+                mid = root + way * long * k - up * droop * long * k * k
+                for s in (-1, 0, 1):
+                    v.append(mid + side * half[i] * s + up * ((.0035 if s == 0 else -.0005) * face + (.004 if s == 0 else 0)))
+                    uv.append((.5 + s * .5 * half[i] / (wide / 2), k))
+                    n.append(up * face + side * s * .30 + way * droop * k)
+        tris = []
+        for f in range(2):
+            for i in range(rows):
+                for s in range(2):
+                    a = f * (rows + 1) * 3 + i * 3 + s
+                    quad = [(a, a + 3, a + 4), (a, a + 4, a + 1)]
+                    tris += quad if (f == 0) != mirror else [q[::-1] for q in quad]
+        v, n, tris = np.array(v), np.array(n), np.array(tris)
+        # The winding has to agree with the side it is on.
+        g = np.cross(v[tris[:, 1]] - v[tris[:, 0]], v[tris[:, 2]] - v[tris[:, 0]])
+        bad = (g * n[tris[:, 0]]).sum(1) < 0
+        tris[bad] = tris[bad][:, ::-1]
+        self.add(v, uv, tris, w, sheet, n / np.linalg.norm(n, axis=1, keepdims=True))
 
     def spike(self, path, radii, w, sheet, seg=6, flat=1.):
         """A curved horn through a few points."""
@@ -334,71 +321,112 @@ class Extra:
         self.add(np.asarray(c) + q * r, q[:, [0, 1]] * .5 + .5, tris, w, sheet)
 
 
-def only(name):
+def only(name, other=None, share=0.):
+    names = [n for n, _, _ in BONES]
     w = np.zeros(len(BONES))
-    w[[n for n, _, _ in BONES].index(name)] = 1
+    w[names.index(name)] = 1 - share
+    if other:
+        w[names.index(other)] = share
     return w
+
+
+def plumes():
+    """Every feather of the right wing: root, angle outwards from straight back, length, width, weights, group."""
+    shoulder, elbow, wrist = (np.array(q) for _, _, q in WING)
+    tip = np.array(WING_TIP)
+    out = []
+    for i in range(4):
+        t = (i + .8) / 4.4
+        out.append((shoulder + (elbow - shoulder) * t, -9 + 2 * i, .30 + .035 * i, .105, ("Upper wing", "Fore wing", .1 * i)))
+    for i in range(9):
+        t = i / 8.6
+        out.append((elbow + (wrist - elbow) * t, -2 + 15 * t, .435 - .012 * abs(i - 4), .088, ("Fore wing", "Hand", .06 * max(0, i - 5))))
+    for i, long in enumerate((.45, .49, .53, .565, .59, .60, .58, .53, .45)):
+        t = i / 8
+        out.append((wrist + (tip - wrist) * t, 17 + 60 * t ** 1.15, long, .080 - .022 * t, ("Hand", "Fore wing", max(0, .30 - .12 * i))))
+    return out
 
 
 def fittings(level, skin):
     """level 0 is the close model, 1 the far one."""
     e = Extra()
     rng = np.random.default_rng(21)
+    rows = 6 if level == 0 else 2
     seg = 6 if level == 0 else 3
+    wing = plumes()
     for s in (-1, 1):
-        def tooth(a, b, r, bone):
-            a, b = np.array(on_head(a)), np.array(on_head(b))
-            a[0] *= s
-            b[0] *= s
-            bow = (a + b) / 2 + [0, 0, .003]
-            e.spike([a, bow, b], [r, r * .72], only(bone), "bone", seg)
-        tooth((.0165, .626, .668), (.0195, .583, .676), .0070, "Head")
-        tooth((.0115, .592, .650), (.0150, .628, .660), .0062, "Jaw")
-        if level == 0:
-            for k, z in enumerate(np.linspace(.555, .652, 6)):
-                tooth((.0205 - .002 * k / 5, .625, z), (.0200 - .002 * k / 5, .606 + .004 * (k % 2), z + .003), .0052, "Head")
-            for k, t in enumerate(np.linspace(.38, .92, 5)):
-                z = .487 + (.598 - .487) * t
-                x, y = .036 + (.017 - .036) * t, .634 + (.588 - .634) * t + .010
-                tooth((x - .002, y, z), (x - .003, y + .017, z + .003), .0048, "Jaw")
-            for x in (.004, .0105):
-                tooth((x, .624, .694 - x * .3), (x, .607, .697 - x * .3), .0042, "Head")
-                tooth((x * .8, .590, .664 - x * .3), (x * .8, .606, .668 - x * .3), .0036, "Jaw")
-        e.ball(np.array(on_head((.0335, .6735, .5325))) * [s, 1, 1], np.array((.0118, .0118, .0118)), only("Head"), "eye", 12 if level == 0 else 6)
-        for tag, x, z, name in (("fore", .099, .250, "Toes"), ("hind", .100, -.372, "Hind toes")):
-            for off, ahead in ((-.027, .026), (-.010, .040), (.010, .040), (.027, .026)):
-                a = np.array([(x + off) * s, .025, z + ahead + .020])
-                e.spike([a, a + [off * .1 * s, -.002, .016], a + [off * .16 * s, -.021, .030]], [.0062, .0046], only(f"{name} {'L' if s < 0 else 'R'}"), "claw", seg)
-    if level == 0:
-        a, b = np.array(on_head((0, .606, .53))), np.array(on_head((0, .597, .655)))
-        e.spike([a, a * .6 + b * .4 + [0, .004, 0], a * .2 + b * .8 + [0, .002, 0], b], [.014, .0165, .0125], only("Jaw"), "tongue", 10, .38)
+        tag = " L" if s < 0 else " R"
+        flip = np.array([s, 1, 1])
 
-    # Burnt fur stands up along the back, hangs from the tail, the throat and the back of the legs.
+        def feather(root, angle, long, wide, bones, sheet, lift, tilt=0., droop=.07, blunt=.72):
+            a = math.radians(angle)
+            way = np.array([math.sin(a), math.tan(math.radians(tilt)), -math.cos(a)])
+            a_, b_, share = bones
+            e.blade((np.asarray(root) + [0, lift, 0]) * flip, way * flip, (0, 1, 0), long, wide, only(a_ + tag, b_ + tag, share) if b_ else only(a_), sheet, rows, droop, blunt, s < 0)
+        for i, (root, angle, long, wide, bones) in enumerate(wing):
+            hand = i >= 13
+            jit = rng.normal(0, 1, 4)
+            back = root - [0, 0, .008]
+            # The inner feathers lie over the outer ones.
+            feather(back, angle + jit[0] * 1.4, long * (1 + .035 * jit[1]), wide, bones, "flight", -.004 - .0016 * i, -1 + jit[2] * .8, .05 if hand else .10, .62 if hand else .80)
+            feather(back + [0, 0, .012], angle + jit[1] * 1.2, long * (.40 if hand else .50), wide * .95, bones, "covert", .012 - .0010 * i, 0, .10)
+            if not hand or i % 2 == 0:
+                feather(back + [0, 0, .018], angle + jit[2] * 2, long * (.20 if hand else .29), wide * 1.0, bones, "bar", .021 - .0008 * i, 3, .16)
+            if level == 0:
+                feather(back + [0, 0, .014], angle + jit[3] * 1.2, long * .46, wide * .95, bones, "under", -.017 - .0014 * i, -2, .02)
+        for i in range(6):
+            t = (i + .5) / 6
+            feather((.004 + .040 * t, .040, -.47), 2 + 19 * t, .47 + .035 * t, .085, ("Tail", None, 0), "tail", -.003 * i, -1, .03, .84)
+            if i % 2 == 0:
+                feather((.004 + .040 * t, .055, -.44), 2 + 17 * t, .20, .085, ("Tail", None, 0), "covert", .003 - .003 * i, -4, .03)
+
+        # Three toes in front and one behind, each with a long talon.
+        foot = np.array([.115, -.402, -.128])
+        for ang, long in ((-24, .105), (2, .125), (28, .105), (182, .085)):
+            a = math.radians(ang)
+            way = np.array([math.sin(a), 0, math.cos(a)])
+            joint, end = foot + way * long * .55 + [0, .012, 0], foot + way * long + [0, -.012, 0]
+            e.spike([foot * flip, joint * flip, end * flip, (end + way * .012) * flip], [.0165, .0150, .0125], only("Foot" + tag), "claw", seg, 1)
+            e.spike([(end - way * .012) * flip, (end + way * .040 + [0, .004, 0]) * flip, (end + way * .070 + [0, -.022, 0]) * flip, (end + way * .078 + [0, -.060, 0]) * flip],
+                    [.0125, .0115, .0072], only("Foot" + tag), "bone", seg, 1)
+
+        # Teeth along the cutting edges: no mus ever had these.
+        def tooth(a, b, r, bone):
+            a, b = np.array(a) * flip, np.array(b) * flip
+            e.spike([a, (a + b) / 2 + [0, 0, .003], b], [r, r * .7], only(bone), "bone", seg)
+        for k, t in enumerate(np.linspace(.08, .86, 7 if level == 0 else 3)):
+            wide = .056 * (1 - t) + .008
+            z = .575 + .195 * t
+            tooth((wide * .86, .098 - .010 * t, z), (wide * .84, .070 - .006 * t, z + .006), .0088 - .003 * t, "Head")
+            if t < .8:
+                tooth((wide * .74, .066 - .020 * t, z - .010), (wide * .72, .092 - .022 * t, z - .004), .0078 - .003 * t, "Beak")
+        e.ball(np.array([.1215, .1560, .5255]) * flip, np.array((.030, .027, .032)), only("Head"), "eye", 14 if level == 0 else 6)
+    if level == 0:
+        e.spike([(0, .070, .550), (0, .078, .620), (0, .070, .680), (0, .066, .715)], [.022, .021, .012], only("Beak"), "tongue", 8, .4)
+
+    # Loose feathers stand up on the crown and the nape and hang from the breast, the thighs and the rump.
     v, n, w = skin
     y, z, x = v[:, 1], v[:, 2], np.abs(v[:, 0])
-    zones = [((x < .030) & (y > .60) & (z > -.10) & (z < .36), 150, .070, .85, (0, .42, -1)),
-             ((x < .024) & (y > .60) & (z > -.34) & (z <= -.10), 40, .036, .75, (0, .35, -1)),
-             ((z > .22) & (z < .40) & (y > .54) & (x > .03), 90, .044, .38, (0, -.25, -1)),
-             ((z > .27) & (z < .42) & (y < .55) & (x < .06), 34, .045, .5, (0, -1, -.5)),
-             ((z < -.46), 84, .060, .42, (0, -.75, -1)),
-             ((z < -.31) & (y > .36) & (y < .52) & (x > .03), 44, .040, .40, (0, -1, -.5)),
-             ((z < .175) & (z > .10) & (y > .34) & (y < .44) & (x > .08), 22, .034, .4, (0, -.8, -1)),
-             ((y > .675) & (z > .40) & (z < .50) & (x < .03), 16, .026, .5, (0, .3, -1))]
-    for on, many, long, lift, way in zones:
-        at = np.nonzero(on)[0]
+    zones = [((y > .235) & (z > .36) & (z < .53) & (x < .09), 34, .085, .60, (0, .35, -1)),
+             ((y > .13) & (z > .20) & (z < .38) & (x < .13), 60, .085, .42, (0, .2, -1)),
+             ((y > .10) & (z > -.25) & (z < .20) & (x < .15), 60, .075, .22, (0, .1, -1)),
+             ((y < -.02) & (z > .22) & (z < .42) & (x < .15), 80, .075, .42, (0, -.4, -1)),
+             ((y < -.15) & (z > -.15) & (z < .25) & (x < .16), 70, .070, .38, (0, -.4, -1)),
+             ((y < -.10) & (y > -.25) & (z > -.20) & (z < .02) & (x > .05) & (x < .20), 60, .075, .40, (0, -1, -.6)),
+             ((x > .13) & (y > -.12) & (y < .06) & (z > -.25) & (z < .30) & (x < .25), 60, .070, .25, (0, -.2, -1)),
+             ((z > .38) & (z < .50) & (y < .06) & (x > .06), 40, .055, .35, (0, -.4, -1)),
+             ((z < -.36) & (z > -.52), 50, .080, .22, (0, 0, -1))]
+    for on, many, long, lift, flow in zones:
+        at = np.nonzero(on & (v[:, 2] < .53))[0]
         if not len(at):
             continue
-        for i in rng.choice(at, many if level == 0 else many // 3):
-            size = long * rng.uniform(.65, 1.25)
-            flow = np.array(way, float) + rng.normal(0, .16, 3)
-            flow -= n[i] * (flow @ n[i])
-            flow /= np.linalg.norm(flow)
-            aim = flow * (1 - lift) + n[i] * lift
-            aim /= np.linalg.norm(aim)
-            a = v[i] - n[i] * .006
-            tip = a + aim * size * .55 + (aim * .45 + flow * .55 + [0, -.12, 0]) * size * .5
-            thick = (.0052 if level == 0 else .0085) * rng.uniform(.8, 1.3)
-            e.spike([a, a + aim * size * .5, tip], [thick, thick * .72], w[i], "tuft", 3)
+        for i in rng.choice(at, many if level == 0 else many // 4):
+            size = long * rng.uniform(.7, 1.3)
+            way = np.array(flow, float) + rng.normal(0, .15, 3)
+            way -= n[i] * (way @ n[i])
+            way /= np.linalg.norm(way)
+            aim = way * (1 - lift) + n[i] * lift
+            e.blade(v[i] - n[i] * .006, aim, n[i], size, size * rng.uniform(.30, .46), w[i], "tuft", 2 if level == 0 else 1, .14, .35)
     return [np.concatenate(q) for q in (e.v, e.n, e.uv, e.w, e.t)]
 
 
@@ -437,63 +465,75 @@ def paint(uv, tris, v, n, shade):
     q = np.c_[np.abs(p[:, 0]), p[:, 1:]].astype(np.float32)
     x, y, z = q.T
 
-    # Fur lies backwards on the body and down on the legs.
-    leg = step(.40, .30, y)
-    along_body = noise(p * [1, 1, .07], 330, 3, 2)
-    along_leg = noise(p * [1, .07, 1], 330, 4, 2)
-    hair = along_body * (1 - leg) + along_leg * leg
-    clump = noise(p * [1, 1, .22], 74, 6, 2) * (1 - leg) + noise(p * [1, .22, 1], 74, 7, 2) * leg
+    # The markings of a cock sparrow, burnt: grey crown, chestnut nape, pale cheek, black bib and a streaked back.
+    tip, on = scales(q)
     broad, mid, fine = noise(p, 7, 11), noise(p, 26, 12), noise(p, 130, 13)
-    # Bare, burnt skin where the fur came off: on the ribs, the haunches and the face.
-    wave, on = ribs(q)
-    face = step(.50, .56, z)
-    bare = step(.50, .60, broad * .62 + mid * .38 + .13 * on + .07 * face - .05 * leg + (clump - .5) * .12)
-    raw = step(.60, .70, noise(p, 15, 17) * .8 + mid * .28) * bare
+    barb = noise(p * [1, 1, .10], 300, 3, 2)
+    wobble = (mid - .5) * .05
+    grey, chestnut, soot = np.array([.058, .052, .050]), np.array([.150, .050, .020]), np.array([.016, .012, .011])
+    ash, buff = np.array([.520, .470, .410]), np.array([.150, .105, .070])
+    colour = np.broadcast_to(grey * 1.05, p.shape).copy()
 
-    fur = np.array([.034, .025, .021]) * (.55 + .95 * hair + .35 * (clump - .5))[:, None]
-    fur = fur + np.array([.050, .024, .012]) * (step(.55, .75, broad) * hair)[:, None]
-    skin = np.array([.085, .047, .038]) * (.62 + .5 * mid + .3 * fine)[:, None]
-    flesh = np.array([.21, .030, .021]) * (.55 + .8 * fine)[:, None]
-    colour = fur * (1 - bare[:, None]) + skin * bare[:, None]
-    colour = colour * (1 - raw[:, None] * .85) + flesh * raw[:, None] * .85
-    # Bone shows on the tops of the ribs and at the worst burns.
-    bone = on * step(.80, .97, wave) * raw * step(.45, .6, fine + .15)
-    colour = colour * (1 - bone[:, None]) + np.array([.36, .29, .20]) * bone[:, None]
-    height = (hair * .0011 + clump * .0016) * (1 - bare) + (fine * .0005 + noise(p, 260, 19, 1) * .0004) * bare - raw * .0011
+    def lay(tint, amount):
+        nonlocal colour
+        colour = colour * (1 - amount[:, None]) + np.asarray(tint) * amount[:, None]
+    back = step(.015, .075, y + wobble) * step(.36, .28, z)
+    lay(chestnut * .75, back)
+    streak = step(.10, .45, np.cos(x * 2 * math.pi / .072) + (mid - .5) * 1.1)
+    lay(soot, back * streak * .9)
+    lay(buff, back * step(-.55, -.95, np.cos(x * 2 * math.pi / .072) + (mid - .5) * .6) * .5)
+    lay(buff * .9, step(.02, -.05, y + wobble) * step(.30, .15, z) * .45)
+    on_head = step(.31, .36, z + wobble * .5)
+    lay(ash, on_head * step(.155, .120, y + wobble * .4))
+    lay(chestnut, step(.17, .22, z) * step(.055, .100, x + wobble) * step(.10, .13, y + wobble * .5) * (1 - step(.50, .53, z)))
+    lay(grey * .9, step(.20, .27, z) * step(.100, .070, x + wobble * .6) * step(.17, .20, y))
+    bib = step(.095, .060, x + wobble * .8 - .08 * step(.34, .20, z) * step(-.02, -.10, y)) * step(.075, .045, y + wobble * .3) * step(.17, .23, z) * step(.60, .56, z)
+    lay(soot, bib)
+    mask = step(.075, .035, np.linalg.norm((q - np.array([.120, .148, .545], np.float32)) * [1, 1.6, .9], axis=1) + wobble * .4)
+    lay(soot, mask)
+    # Each small feather is darker at its root, with a pale worn edge.
+    colour *= (1 - on * .55 * tip + .10 * (barb - .5) * 4)[:, None]
+    colour *= (.72 + .56 * barb)[:, None]
+    # Burnt, bare patches with raw flesh.
+    bare = step(.60, .68, broad * .66 + mid * .34 + .03 * on) * on * step(.03, -.06, y)
+    lay(np.array([.110, .022, .016]) * 1.0, bare * .85)
+    colour *= (.75 + .5 * fine)[:, None]
+    char = step(.52, .70, noise(p, 11, 17) * .7 + mid * .3) * on
+    lay(soot, char * .55)
 
-    # Cracks with fire in them: thin lines along the borders of a cell pattern, widest between the ribs.
-    warp = p + (np.stack([noise(p, 20, 31), noise(p, 20, 32), noise(p, 20, 33)], 1) - .5) * .05
-    a, b = noise(warp, 13, 34, 2), noise(warp, 27, 35, 2)
+    # Fire shows between the feathers of the breast and in cracks along the flanks.
+    warp = p + (np.stack([noise(p, 20, 31), noise(p, 20, 32), noise(p, 20, 33)], 1) - .5) * .06
+    a, b = noise(warp, 9, 34, 2), noise(warp, 19, 35, 2)
     line = np.minimum(np.abs(a - .5) / .5, np.abs(b - .5) / .62)
-    where = step(.50, .66, noise(p, 6.5, 37, 2) + .13 * on + .04 * step(.34, .5, y) * step(.36, .1, z) - .5 * step(.40, .47, z) - .25 * step(.34, .20, y) - .2 * step(-.36, -.44, z))
-    crack = step(.034, .008, line + (fine - .5) * .02) * where
-    gap = on * step(.30, .06, wave + (mid - .5) * .5) * step(.46, .62, noise(p, 9, 39, 2) + .02)
-    fire = np.maximum(crack, gap * .85)
-    around = np.maximum(step(.15, .02, line) * where, on * step(.55, .1, wave) * .6)
-    char = around * (1 - fire)
-    colour = colour * (1 - .72 * char[:, None])
-    height -= fire * .0030 + char * .0007
+    where = step(.44, .60, noise(p, 5, 37, 2) + .16 * step(.05, -.10, y) - .25 * step(.06, .14, y)) * on
+    crack = step(.045, .008, line + (fine - .5) * .02) * where
+    gap = on * step(.30, .02, tip) * step(.52, .66, noise(p, 7, 39, 2)) * step(.03, -.05, y)
+    fire = np.maximum(crack, gap * .8)
+    around = step(.18, .03, line) * where
+    lay(soot * .6, around * (1 - fire) * .8)
+    height = (barb * .0010 + fine * .0004) * on - fire * .0025 - bare * .0010
 
-    # Mouth, nose, eye rims and paws.
-    h = (HEAD_AT + (q - HEAD_AT) / HEAD_SIZE).astype(np.float32)
-    mouth = step(.0085, .0015, cone(h, (0, .613, .53), (0, .600, .675), .0215, .0160, (.95, .80, 1)))
-    colour = colour * (1 - mouth[:, None]) + np.array([.17, .022, .016]) * (.6 + .7 * mid)[:, None] * mouth[:, None]
-    nose = step(.006, .001, ball(h, (0, .650, .700), (.0175, .0145, .0135)))
-    colour = colour * (1 - nose[:, None]) + np.array([.012, .011, .011]) * nose[:, None]
-    socket = step(.022, .011, np.linalg.norm(h - [.0335, .6735, .5325], axis=1))
-    colour *= (1 - .8 * socket)[:, None]
-    lips = step(.012, .004, np.abs(h[:, 1] - .620)) * step(.54, .57, h[:, 2])
-    colour *= (1 - .45 * lips)[:, None]
-    low_dirt = step(.17, .02, y)
-    colour = colour * (1 - .35 * low_dirt[:, None]) + np.array([.040, .031, .023]) * .35 * low_dirt[:, None]
-    blood = step(.55, .66, noise(p, 34, 41) * .7 + .34 * step(.10, .0, np.linalg.norm((h - [0, .615, .67]) * [1, .8, .55], axis=1))) * step(.47, .56, z)
-    colour = colour * (1 - .8 * blood[:, None]) + np.array([.085, .006, .005]) * .8 * blood[:, None]
+    # Beak, mouth, eyes and legs.
+    horn = np.minimum(chunks(upper_beak, q), chunks(lower_beak, q))
+    beak = step(.007, .001, horn) * step(.555, .575, z)
+    lay(np.array([.022, .020, .020]) * 1.0, beak)
+    colour += (beak * step(.70, .80, z) * .05)[:, None] * [1, .85, .6]
+    inner = beak * step(-.25, .35, np.where(chunks(upper_beak, q) < chunks(lower_beak, q), -high[:, 1], high[:, 1])) * step(.115, .100, y) * step(.050, .035, x)
+    lay(np.array([.17, .018, .012]), inner)
+    socket = step(.048, .030, np.linalg.norm(q - np.array([.1235, .1560, .528], np.float32), axis=1))
+    lay(soot * .5, socket)
+    shin = step(-.235, -.265, y) * step(.17, .14, x)
+    lay(np.array([.070, .034, .026]) * 1.0, shin)
+    ring = np.cos(y * 2 * math.pi / .017)
+    colour *= (1 - shin * .45 * step(.4, .95, ring))[:, None]
+    height -= shin * step(.4, .95, ring) * .0012
+    blood = step(.58, .70, noise(p, 24, 41) * .7 + .42 * step(.16, .0, np.linalg.norm((q - np.array([0, .05, .66], np.float32)) * [1, .8, .6], axis=1)))
+    lay(np.array([.085, .006, .005]), blood * .8 * np.maximum(step(.40, .50, z), shin))
 
-    gloss = .16 + .10 * hair * (1 - bare) + .22 * bare + .24 * raw + .30 * blood + .45 * mouth + .50 * nose - .15 * char
+    gloss = .20 + .12 * barb * on + .25 * bare + .34 * beak + .15 * inner + .25 * blood + .12 * shin - .10 * char
     heat = fire * (.55 + .75 * noise(p, 45, 43, 2))
     glow = np.stack([heat, heat ** 1.7 * .42, heat ** 3 * .10], 1)
-    throat = mouth * step(.66, .55, h[:, 2]) * .22
-    glow += throat[:, None] * [1, .22, .04]
+    glow += (inner * step(.70, .57, z) * .55)[:, None] * [1, .24, .04]
     glow += (socket * .10)[:, None] * [1, .25, .03]
 
     def picture(values):
@@ -542,29 +582,51 @@ def paint(uv, tris, v, n, shade):
         M[ys.start - pad:ys.stop + pad, xs.start - pad:xs.stop + pad, 1] = np.pad(sm, pad, "edge")
     grain = np.random.default_rng(9)
 
-    def tuft(u, w):
-        strand = np.repeat(np.interp(np.arange(u.shape[1]), np.arange(0, u.shape[1] + 6, 5), grain.random(len(np.arange(0, u.shape[1] + 6, 5))))[None], u.shape[0], 0)
-        c = np.array([.034, .026, .022]) * (.5 + 1.1 * strand * (.5 + .7 * w))[..., None]
-        ember = np.clip((w - .86) / .14, 0, 1) ** 2 * (strand > .74)
-        return c, ember[..., None] * [.8, .20, .03], np.full(u.shape, .2)
+    def vane(u, w, base, edge, worn, coal, barbs=38):
+        """A feather: shaft, slanting barbs, a rufous outer edge, splits and a scorched tip."""
+        off = np.abs(u - .5) * 2
+        slant = np.sin((w * 5.2 - off * .55) * barbs) * .5 + .5
+        speck = np.repeat(np.repeat(grain.random((u.shape[0] // 6 + 1, u.shape[1] // 3 + 1)), 6, 0), 3, 1)[:u.shape[0], :u.shape[1]]
+        c = np.asarray(base) * (.62 + .45 * slant + .35 * speck)[..., None]
+        rim = step(.40, .92, (u - .5) * 2 + (speck - .5) * .3)
+        c = c * (1 - rim[..., None] * .85) + np.asarray(edge) * rim[..., None] * .85 * (.7 + .5 * slant)[..., None]
+        pale = step(worn[0], worn[0] + .07, w + (speck - .5) * .05 - off * .05)
+        c = c * (1 - pale[..., None]) + np.asarray(worn[1]) * pale[..., None] * (.7 + .4 * slant)[..., None]
+        split = step(.965, .995, np.sin((w * 5.2 - off * .55) * 5.3 + 1.3) * .5 + .5) * step(.25, .5, off)
+        c *= (1 - .85 * split)[..., None]
+        shaft = step(.075, .03, off)
+        c = c * (1 - shaft[..., None]) + np.array([.10, .055, .035]) * shaft[..., None]
+        scorch = step(.82, 1, w + (speck - .5) * .12 + off * .06)
+        c *= (1 - .85 * scorch * (1 if coal else 0))[..., None]
+        hot = (step(.05, .015, off) * step(.85, .15, w) * .55 + split * .35 * step(.2, .6, w) + step(.93, 1.0, w + (speck - .5) * .16 + off * .05) * .9) * coal
+        return c, np.stack([hot, hot ** 1.6 * .36, hot ** 3 * .07], -1), np.full(u.shape, .30)
 
     def ivory(u, w):
-        stain = np.clip(1 - w * 1.7, 0, 1)
-        c = np.array([.56, .47, .30]) * (1 - stain[..., None]) + np.array([.17, .07, .03]) * stain[..., None]
-        return c, np.zeros(c.shape), np.full(u.shape, .62)
+        stain = np.clip(1 - w * 1.5, 0, 1)
+        c = np.array([.42, .34, .22]) * (1 - stain[..., None]) + np.array([.05, .028, .020]) * stain[..., None]
+        red = step(.55, .9, w)[..., None] * .55
+        return c * (1 - red) + np.array([.12, .010, .008]) * red, np.zeros(c.shape), np.full(u.shape, .62)
 
-    def horn(u, w):
-        return np.array([.030, .024, .021]) * (.7 + 1.5 * w)[..., None], np.zeros((*u.shape, 3)), np.full(u.shape, .5)
+    def toe(u, w):
+        ring = step(.3, .9, np.cos(w * 2 * math.pi * 7))
+        return np.array([.075, .036, .028]) * (1.1 - .6 * ring)[..., None], np.zeros((*u.shape, 3)), np.full(u.shape, .42)
 
     def eye(u, w):
         d = np.hypot(u - .5, w - .5) * 2
-        slit = np.clip(1 - np.abs(u - .5) * 14, 0, 1) * (d < .6)
-        hot = np.clip(1.15 - d, 0, 1) * (1 - .85 * slit)
-        return np.array([.10, .03, .01]) * np.ones((*u.shape, 1)), np.stack([hot * 1.6, hot ** 2 * .62, hot ** 3 * .10], -1), np.full(u.shape, .85)
+        pupil = step(.34, .22, d)
+        hot = step(1.05, .55, d) * (1 - .97 * pupil) * (.75 + .25 * np.cos(np.arctan2(w - .5, u - .5) * 14))
+        return np.array([.05, .012, .005]) * np.ones((*u.shape, 1)), np.stack([hot, hot ** 2 * .30, hot ** 3 * .02], -1), np.full(u.shape, .85)
 
     def tongue(u, w):
-        return np.array([.20, .030, .026]) * (.6 + .5 * w)[..., None], (np.clip(.4 - w, 0, 1) * .3)[..., None] * [1, .2, .03], np.full(u.shape, .72)
-    for name, make in (("tuft", tuft), ("bone", ivory), ("claw", horn), ("eye", eye), ("tongue", tongue)):
+        return np.array([.20, .030, .026]) * (.6 + .5 * w)[..., None], (np.clip(.4 - w, 0, 1) * .5)[..., None] * [1, .2, .03], np.full(u.shape, .72)
+    rust, pale = np.array([.150, .052, .022]), np.array([.330, .295, .250])
+    fill("flight", lambda u, w: vane(u, w, (.026, .020, .018), rust * .8, (2, pale), 1))
+    fill("covert", lambda u, w: vane(u, w, (.030, .021, .018), rust * 1.1, (2, pale), .35))
+    fill("bar", lambda u, w: vane(u, w, rust * .9, rust, (.66, pale), 0))
+    fill("under", lambda u, w: vane(u, w, (.075, .066, .060), (.10, .085, .075), (2, pale), .55))
+    fill("tail", lambda u, w: vane(u, w, (.022, .017, .016), (.075, .040, .025), (2, pale), 1))
+    fill("tuft", lambda u, w: vane(u, w, (.050, .036, .030), (.070, .040, .028), (.80, (.12, .09, .07)), 0, 20))
+    for name, make in (("bone", ivory), ("claw", toe), ("eye", eye), ("tongue", tongue)):
         fill(name, make)
     return C, N, M, G
 
@@ -614,7 +676,7 @@ def unwrap(ob):
     z, y = co[loops][:, 2], co[loops][:, 1]
     for k in np.unique(group):
         on = group == k
-        if z[on].mean() > .44 and y[on].mean() > .55:
+        if z[on].mean() > .40:
             uv[on] = uv[on].mean(0) + (uv[on] - uv[on].mean(0)) * 1.75
     mesh.uv_layers.active.data.foreach_set("uv", uv.astype(np.float32).ravel())
     bpy.ops.object.mode_set(mode="EDIT")
@@ -677,7 +739,7 @@ def main():
     write_meta(OUT, ROOT)
     v, tris = sculpt()
     print("sculpted", len(tris), v.min(0).round(3), v.max(0).round(3), flush=True)
-    dense = v, gradient(v.astype(np.float32)), settle(weights(v), tris, 24)
+    dense = v, gradient(v.astype(np.float32)), settle(weights(v), tris, 10)
     near = Part()
     near.name = "sparrow"
     near.v, near.uv, near.tris = unwrap(lower(v, tris, 9000))
@@ -686,7 +748,7 @@ def main():
 
     def dress(part):
         own = geometry.normals(part.v, part.tris)
-        part.n = gradient(part.v.astype(np.float32), .003)
+        part.n = gradient(part.v.astype(np.float32), .006)
         off = (part.n * own).sum(1) < .5
         part.n[off] = own[off]
         part.w = dense[2][tree.query(part.v)[1]]
@@ -702,7 +764,7 @@ def main():
         e = fittings(k, dense)
         levels.append([np.concatenate([a, b]) for a, b in zip((part.v, part.n, part.uv, part.w), e[:4])] + [np.concatenate([part.tris, e[4] + len(part.v)])])
         print("level", k, "corners", len(levels[-1][0]), "triangles", len(levels[-1][4]), flush=True)
-    shade = geometry.occlusion(near.v, near.tris, near.n, 48, .22)
+    shade = geometry.occlusion(near.v, near.tris, near.n, 48, .30)
     C, N, M, G = paint(near.uv, near.tris, near.v, near.n, shade)
     save(C ** (1 / 2.2), "sparrow_albedo.jpg", False)
     save(N * .5 + .5, "sparrow_normal.jpg", True)
