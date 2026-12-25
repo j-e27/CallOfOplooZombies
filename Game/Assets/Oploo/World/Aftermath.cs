@@ -94,6 +94,10 @@ internal sealed class Aftermath
         Shader.SetGlobalVectorArray("_OplooRoomPlace",place);
         Shader.SetGlobalVectorArray("_OplooRoomSize",size);
         Shader.SetGlobalFloatArray("_OplooRoomDay",day);
+        // The sun does shine through the broken corner of the second floor.
+        Shader.SetGlobalVector("_OplooRuin",new(Upstairs.West,Upstairs.South,Upstairs.East,Upstairs.North));
+        Shader.SetGlobalVector("_OplooRuinRise",new(Upstairs.Floor,Upstairs.Stub,Upstairs.Ceiling,Upstairs.Slant));
+        Shader.SetGlobalFloat("_OplooRuinBreak",Upstairs.Break);
     }
 
     readonly Rainfall weather;
