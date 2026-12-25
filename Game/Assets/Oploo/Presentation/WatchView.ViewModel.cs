@@ -9,9 +9,9 @@ public sealed partial class WatchView
     const float SwitchTime=.18f,FlashTime=.055f;
     // Per-gun view-model data, indexed like NightWatch.Catalogue.
     // Recoil: peak travel (blaster units) and peak muzzle rise / yaw (degrees).
-    static readonly float[] RecoilTravel={.048f,.030f,.115f,.030f,.036f,.055f,.040f,.060f,.040f,.105f,.085f,.120f,.034f,.050f,.130f,.052f,.034f,.034f,.075f,.085f,.090f,.036f,.125f,.034f,.026f,.120f,.036f,.055f,.030f,.034f,.100f};
-    static readonly float[] RecoilRise={3.0f,2.0f,6.0f,2.0f,1.9f,3.2f,2.4f,2.8f,2.2f,6.0f,5.5f,8.0f,2.1f,3.4f,7.0f,3.0f,2.2f,2.1f,4.4f,4.8f,5.4f,1.9f,7.5f,2.2f,1.6f,7.0f,2.2f,3.4f,1.9f,1.8f,6.0f};
-    static readonly float[] RecoilYaw={.9f,.6f,1.4f,.5f,.5f,.8f,.6f,.8f,.6f,1.3f,1.2f,1.6f,.64f,.7f,1.2f,.8f,.6f,.6f,1.0f,1.1f,1.2f,.5f,1.5f,.65f,.5f,1.5f,.6f,.8f,.6f,.6f,1.2f};
+    static readonly float[] RecoilTravel={.048f,.030f,.115f,.030f,.036f,.055f,.040f,.060f,.040f,.105f,.085f,.120f,.034f,.050f,.130f,.052f,.034f,.034f,.075f,.085f,.090f,.036f,.125f,.034f,.026f,.120f,.036f,.055f,.030f,.034f,.100f,.050f,.042f,.036f,.026f,.058f,.100f};
+    static readonly float[] RecoilRise={3.0f,2.0f,6.0f,2.0f,1.9f,3.2f,2.4f,2.8f,2.2f,6.0f,5.5f,8.0f,2.1f,3.4f,7.0f,3.0f,2.2f,2.1f,4.4f,4.8f,5.4f,1.9f,7.5f,2.2f,1.6f,7.0f,2.2f,3.4f,1.9f,1.8f,6.0f,3.0f,2.6f,2.2f,1.9f,3.4f,6.2f};
+    static readonly float[] RecoilYaw={.9f,.6f,1.4f,.5f,.5f,.8f,.6f,.8f,.6f,1.3f,1.2f,1.6f,.64f,.7f,1.2f,.8f,.6f,.6f,1.0f,1.1f,1.2f,.5f,1.5f,.65f,.5f,1.5f,.6f,.8f,.6f,.6f,1.2f,.8f,.7f,.7f,.8f,.8f,1.2f};
     Camera lens;
     Vector3 springPos,springVel,springRot,springVelRot;
     Vector3 lagRot,lagVel,lagTarget;

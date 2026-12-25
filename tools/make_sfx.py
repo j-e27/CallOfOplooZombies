@@ -8,7 +8,7 @@ Recorded sources are only read, never changed; CREDITS.md lists which ones each 
     python tools/make_sfx.py       (ffmpeg on PATH)
     python tools/make_sfx.py ray   only the Ray Gun
     python tools/make_sfx.py wind  only the Klap v/d molenwiek
-    python tools/make_sfx.py more  only the guns of MORE and MORE_TOO
+    python tools/make_sfx.py more  only the guns of MORE, MORE_TOO and MORE_POOR
 """
 import json
 import subprocess
@@ -161,6 +161,11 @@ MORE_TOO = {
     "dubbel": ("gun_shotgun_2", .84, 1.15, .75, .12), "oud": ("gun_rifle_2", .94, .75, .34, .12),
     "schar": ("gun_rifle_2", .80, .9, .42, .22), "haan": ("gun_rifle_1", 1.2, .55, .26, .3),
     "zaag": ("gun_lmg_1", 1.2, .6, .24, .22), "sperwer": ("gun_sniper_1", .98, .9, .8, .25),
+}
+MORE_POOR = {
+    "haak": ("gun_pistol_3", .92, .6, .3, .2), "zak": ("gun_pistol_1", 1.24, .35, .2, .3),
+    "pijp": ("gun_smg_3", .78, .6, .2, .08), "prik": ("gun_smg_3", 1.34, .35, .16, .3),
+    "licht": ("gun_rifle_1", 1.04, .6, .3, .16), "boer": ("gun_sniper_1", 1.14, .8, .75, .3),
 }
 
 
@@ -444,7 +449,7 @@ def wind():
 
 def more():
     global RNG
-    for seed, guns in ((1927, MORE), (1942, MORE_TOO)):
+    for seed, guns in ((1927, MORE), (1942, MORE_TOO), (1961, MORE_POOR)):
         RNG = np.random.default_rng(seed)
         for key, spec in guns.items():
             save("gun_" + key, *gun(*spec), level=-7.5)

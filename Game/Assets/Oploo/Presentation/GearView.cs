@@ -29,8 +29,8 @@ public sealed partial class WatchView
         BullpupCarry=new(.112f,-.142f,.46f);
     static Vector3 Carry(int gun)=>IsWindGun(gun)?StaffCarry:gun switch
     {
-        0 or 5 or 6 or 13 or 15=>PistolCarry,
-        1 or 7 or 12 or 16 or 23=>SmallCarry,
+        0 or 5 or 6 or 13 or 15 or 31 or 32=>PistolCarry,
+        1 or 7 or 12 or 16 or 23 or 33 or 34=>SmallCarry,
         11=>SniperCarry,
         22 or 30=>HeavyCarry,
         24 or 28=>BullpupCarry,
@@ -89,7 +89,7 @@ public sealed partial class WatchView
         {
             var item=NightWatch.Catalogue[i];
             if(i>0)
-                voices[i]=Tone(item.Name,new[]{0,325,76,185,470,235,150,262,196,392,110,494,346,620,130,250,290,180,140,155,84,440,520,300,360,120,210,230,410,100,480}[i],item.Interval+.1f,.42f);
+                voices[i]=Tone(item.Name,new[]{0,325,76,185,470,235,150,262,196,392,110,494,346,620,130,250,290,180,140,155,84,440,520,300,360,120,210,230,410,100,480,285,365,200,315,210,125}[i],item.Interval+.1f,.42f);
             Mount(i);
             if(i>0) skins[i].SetActive(false);
         }
@@ -193,13 +193,14 @@ public sealed partial class WatchView
     static readonly Vector2[] GripMount={new(-.024f,.062f),new(-.033f,.222f),new(-.055f,.285f),new(-.031f,.255f),new(-.038f,.285f),
         new(-.024f,.062f),new(-.024f,.062f),new(-.021f,.200f),new(-.035f,.285f),new(-.029f,.300f),new(-.057f,.222f),new(-.045f,.265f),new(-.018f,.235f),new(-.024f,.062f),new(-.045f,.200f),
         new(-.029f,.062f),new(-.017f,.215f),new(-.031f,.250f),new(-.027f,.285f),new(-.027f,.270f),new(-.032f,.255f),new(-.026f,.290f),new(-.043f,.275f),new(-.052f,.092f),new(-.054f,.104f),new(-.049f,.215f),
-        new(-.025f,.210f),new(-.026f,.222f),new(-.043f,.180f),new(-.045f,.215f),new(-.021f,.215f)};
+        new(-.025f,.210f),new(-.026f,.222f),new(-.043f,.180f),new(-.045f,.215f),new(-.021f,.215f),new(-.0095f,.062f),new(-.0205f,.050f),
+        new(-.020f,.134f),new(-.033f,.048f),new(-.0285f,.180f),new(-.031f,.210f)};
 
     // Hangs an attachment on a weapon. It goes on the part that carries it, so a sight rides the
     // slide of a pistol and a drum leaves with the magazine. Returns false where nothing shows.
     internal static bool Attach(Transform fitting,Transform model,GunMesh gun,int index,NightWatch.Mod mod)
     {
-        bool pistol=index==0 || index==5 || index==6 || index==13 || index==15;
+        bool pistol=index is 0 or 5 or 6 or 13 or 15 or 31 or 32;
         bool inGrip=index==12 || index==23;       // the magazine goes in through the grip
         var mag=model.Find("mag");
         var carrier=mod==NightWatch.Mod.Reflex && model.Find("slide")?model.Find("slide"):
@@ -222,9 +223,11 @@ public sealed partial class WatchView
         bool along=mod==NightWatch.Mod.Quickdraw || mod==NightWatch.Mod.Drum && (pistol || inGrip);
         fitting.SetLocalPositionAndRotation(at,along?down:Quaternion.identity);
         fitting.localScale=mod==NightWatch.Mod.Grip && (pistol || index==7 || inGrip || index==24) || mod==NightWatch.Mod.Drum && pistol?Vector3.one*.62f:Vector3.one;
-        // A revolver, a pump gun and a double barrel have no magazine to change, and that of the P90 lies on top.
+        // A revolver, a pump gun and a double barrel have no magazine to change, that of the P90 lies on top
+        // and that of the Sten sticks out sideways.
         // A pistol has no stock.
-        bool shows=!(index is 2 or 6 or 24 or 25 && (mod==NightWatch.Mod.Drum || mod==NightWatch.Mod.Quickdraw)) && !(pistol && mod==NightWatch.Mod.Stock);
+        bool shows=!(index is 2 or 6 or 24 or 25 && (mod==NightWatch.Mod.Drum || mod==NightWatch.Mod.Quickdraw)) &&
+            !(index==33 && mod==NightWatch.Mod.Drum) && !(pistol && mod==NightWatch.Mod.Stock);
         bool drum=mod==NightWatch.Mod.Drum && shows;
         // The drum takes the place of the box magazine. In a pistol grip it hangs from the magazine.
         if(mag && mag.TryGetComponent<MeshRenderer>(out var box)) box.enabled=!drum || pistol || inGrip;

@@ -1,4 +1,4 @@
-"""Builds the weapons: geometry from guns_a.py, guns_b.py, guns_c.py, guns_d.py, guns_ray.py, guns_staff.py and machines.py, one baked texture set each.
+"""Builds the weapons: geometry from guns_a.py, guns_b.py, guns_c.py, guns_d.py, guns_e.py, guns_ray.py, guns_staff.py and machines.py, one baked texture set each.
 
     python tools/weapons/build_weapons.py [key ...]        needs: pip install bpy scipy pillow
 
@@ -28,8 +28,9 @@ from unity_meta import write_meta  # noqa: E402
 
 OUT = os.path.join(ROOT, "Game/Assets/Oploo/Resources/Arms")
 KEYS = ["op12", "spark", "cinder", "vespers", "eclipse", "k12", "wolf", "duin", "brak", "peel", "donder", "reiger", "msmc", "straal", "wiek",
-        "vijf", "trom", "galm", "valk", "eik", "storm", "hamer", "kanon", "kort", "zwerm", "dubbel", "oud", "schar", "haan", "zaag", "sperwer", "kit", "crate", "pack", "cola", "punch", "power"]
-GUNS = 31            # the first keys are weapons that hands can hold
+        "vijf", "trom", "galm", "valk", "eik", "storm", "hamer", "kanon", "kort", "zwerm", "dubbel", "oud", "schar", "haan", "zaag", "sperwer",
+        "haak", "zak", "pijp", "prik", "licht", "boer", "kit", "crate", "pack", "cola", "punch", "power"]
+GUNS = 37            # the first keys are weapons that hands can hold
 SIZE = 2048
 
 # finish: albedo (sRGB 0-255), metal, smoothness, colour under the wear, how easily it wears, grain depth
@@ -248,12 +249,13 @@ def build(key):
     import guns_b
     import guns_c
     import guns_d
+    import guns_e
     import guns_ray
     import guns_staff
     import kit
     import machines
     import props
-    gun = next(getattr(m, key) for m in (guns_a, guns_b, guns_c, guns_d, guns_ray, guns_staff, kit, props, machines) if hasattr(m, key))()
+    gun = next(getattr(m, key) for m in (guns_a, guns_b, guns_c, guns_d, guns_e, guns_ray, guns_staff, kit, props, machines) if hasattr(m, key))()
     for ob in gun.solids:
         soften(ob)
         ob.data.materials.clear()
