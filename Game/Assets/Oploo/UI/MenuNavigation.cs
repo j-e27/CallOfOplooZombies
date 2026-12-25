@@ -121,6 +121,13 @@ public partial class VillageWalk
             if(t.item==Item.Slider){ChangeLook(side);return true;}
             if(t.item==Item.Option){AdjustOption(t.index,side);return true;}
         }
+        // The difficulty row is shorter than the other rows of choices, so it has its own end.
+        if(page==Page.Custom && side!=0 && focus>=0 && targets[focus].item==Item.Level)
+        {
+            int at=targets[focus].index;
+            focus+=Mathf.Clamp(at+side,0,NightWatch.LevelNames.Length-1)-at;
+            return true;
+        }
         if(page==Page.Custom && side!=0)
         {
             // Left and right walk along a row of choices, and change the round everywhere else.

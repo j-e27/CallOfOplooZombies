@@ -33,18 +33,18 @@ Face the highlighted object from a couple of steps away and press **F** once. Ch
 
 ## Difficulty
 
-Pick **Easy**, **Medium** or **Hard** on the singleplayer page, in a custom match, or in a room you host. The host's choice counts for everyone. The number of zombies, the points and the prices stay the same.
+Pick **Easier** or **Normal** on the singleplayer page, in a custom match, or in a room you host. The host's choice counts for everyone. The number of zombies, the points and the prices stay the same.
 
-| | Easy | Medium | Hard |
-|---|---|---|---|
-| Zombie and hell mus health | 70% | 100% | 130% |
-| Damage of a zombie hit | 34 | 50 | 75 |
-| Damage of a hell mus strike | 27 | 40 | 60 |
-| Time between arrivals | 25% longer | Normal | 20% shorter |
-| First sprinters | Round 11 | Round 6 | Round 5 |
-| Every zombie sprints | Round 19 | Round 10 | Round 7 |
+| | Easier | Normal |
+|---|---|---|
+| Zombie and hell mus health | 70% | 100% |
+| Damage of a zombie hit | 34 | 50 |
+| Damage of a hell mus strike | 27 | 40 |
+| Time between arrivals | 25% longer | Normal |
+| First sprinters | Round 11 | Round 6 |
+| Every zombie sprints | Round 19 | Round 10 |
 
-The numbers in the rest of this guide are for medium.
+The numbers in the rest of this guide are for normal.
 
 ## Multiplayer
 

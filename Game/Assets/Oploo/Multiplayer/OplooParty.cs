@@ -677,7 +677,7 @@ internal sealed class OplooParty
         if(kind==5 && playing){snapshot?.Invoke(r);return;}
         if(kind!=3) return;
         r.ReadValueSafe(out bool play);r.ReadValueSafe(out round);
-        r.ReadValueSafe(out sbyte hardness);level=(NightWatch.Difficulty)Mathf.Clamp(hardness,-1,1);
+        r.ReadValueSafe(out sbyte hardness);level=(NightWatch.Difficulty)Mathf.Clamp(hardness,-1,0);
         r.ReadValueSafe(out byte contest);mode=(NightWatch.Contest)Mathf.Min(contest,NightWatch.ContestNames.Length-1);
         r.ReadValueSafe(out byte chosen);area=(NightWatch.Battleground)Mathf.Min(chosen,NightWatch.GroundCount-1);
         r.ReadValueSafe(out byte field);ground=(NightWatch.Battleground)Mathf.Clamp(field,1,NightWatch.GroundCount-1);

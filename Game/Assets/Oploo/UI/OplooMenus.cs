@@ -31,7 +31,7 @@ public partial class VillageWalk
     void LoadDifficulty()
     {
         // Scripted checks always play the normal game.
-        if(!OplooSave.Scripted) difficulty=(NightWatch.Difficulty)Mathf.Clamp(PlayerPrefs.GetInt("Oploo.Difficulty",0),-1,1);
+        if(!OplooSave.Scripted) difficulty=(NightWatch.Difficulty)Mathf.Clamp(PlayerPrefs.GetInt("Oploo.Difficulty",0),-1,0);
     }
     void SetDifficulty(int index)
     {

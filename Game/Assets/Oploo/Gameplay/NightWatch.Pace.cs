@@ -9,8 +9,8 @@ public static class ZombieTuning
     // BO2 style roll: (round-1) * PacePerRound + 0..PaceSpread-1.
     // Up to WalkRoll walks, up to JogRoll jogs, above that sprints.
     public const int PacePerRound=8,PaceSpread=35,WalkRoll=35,JogRoll=70;
-    // Easy and hard only change how fast the mix shifts.
-    public const int EasyPacePerRound=4,HardPacePerRound=12;
+    // Easier only changes how fast the mix shifts.
+    public const int EasierPacePerRound=4;
     // Leg phase in radians a metre. Lower means longer, slower steps.
     public const float WalkStride=4.2f,JogStride=3f,SprintStride=2.4f;
     // Share of the original side-to-side upper body swing. The head hitbox follows it.
@@ -29,10 +29,9 @@ public sealed partial class NightWatch
 
     // The spread is walked in even steps by arrival number, so small rounds still get the
     // intended mix. Guests know the round and the slot, so nothing extra is sent to them.
-    public static Pace PaceOf(int round,int slot,Difficulty level=Difficulty.Medium)
+    public static Pace PaceOf(int round,int slot,Difficulty level=Difficulty.Normal)
     {
-        int step=level==Difficulty.Easy?ZombieTuning.EasyPacePerRound:
-            level==Difficulty.Hard?ZombieTuning.HardPacePerRound:ZombieTuning.PacePerRound;
+        int step=level==Difficulty.Easier?ZombieTuning.EasierPacePerRound:ZombieTuning.PacePerRound;
         int roll=(Mathf.Max(1,round)-1)*step+slot*13%ZombieTuning.PaceSpread;
         return roll<=ZombieTuning.WalkRoll?Pace.Walk:roll<=ZombieTuning.JogRoll?Pace.Jog:Pace.Sprint;
     }
