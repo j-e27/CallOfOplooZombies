@@ -74,6 +74,7 @@ Shader "Oploo/Plain" {
             TEXTURE2D(_EmissionMap); SAMPLER(sampler_EmissionMap);
             struct V { float4 clip:SV_POSITION; float2 uv:TEXCOORD0; float3 world:TEXCOORD1; half3 normal:TEXCOORD2; half4 light:TEXCOORD3; };
             float4 _OplooRoomPlace[5],_OplooRoomSize[5];
+            float _OplooRoomDay[5],_OplooDusk;
             V Vert(float3 p:POSITION,float3 n:NORMAL,float2 uv:TEXCOORD0) {
                 V o;
                 o.world=TransformObjectToWorld(p);
@@ -86,21 +87,23 @@ Shader "Oploo/Plain" {
                 return o;
             }
             // Measured just in front of the surface: both sides of a wall lie in the same place.
-            bool Indoors(float3 p) {
-                bool inside=false;
+            // Gives the share of the sky inside, or 0 outside.
+            half Indoors(float3 p) {
+                half inside=0;
                 UNITY_UNROLL
                 for(int r=0;r<5;r++) {
                     float2 d=p.xz-_OplooRoomPlace[r].xy,along=_OplooRoomPlace[r].zw;
                     float2 at=abs(float2(dot(d,along),dot(d,float2(-along.y,along.x))));
                     float4 size=_OplooRoomSize[r];
-                    inside=inside||(all(at<size.xy)&&p.y<size.z&&at.x+at.y<size.w);
+                    if(all(at<size.xy)&&p.y<size.z&&at.x+at.y<size.w) inside=_OplooRoomDay[r];
                 }
                 return inside;
             }
             half4 Frag(V i):SV_Target {
                 half3 n=normalize(i.normal);
+                half room=Indoors(i.world+n*.12);
                 // Outside, a little extra from the sky makes up for the reflections.
-                half3 light=Indoors(i.world+n*.12)?i.light.rgb*.75:i.light.rgb*1.1+_MainLightColor.rgb*i.light.w;
+                half3 light=room>0?i.light.rgb*lerp(room,.75,saturate(_OplooDusk)):i.light.rgb*1.1+_MainLightColor.rgb*i.light.w;
                 #if defined(_ADDITIONAL_LIGHTS)
                 InputData inputData=(InputData)0;
                 inputData.positionWS=i.world;
