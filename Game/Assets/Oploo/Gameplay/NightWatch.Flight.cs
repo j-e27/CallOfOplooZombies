@@ -13,6 +13,8 @@ public sealed partial class NightWatch
     const float StoopTime=.5f;
     // A strike lands within this distance of the chest.
     const float TalonReach=1.2f;
+    // How long a low bird stays this near its prey without striking.
+    const float LowPatience=6,LowRange=5;
     // Two of them never dive at the same instant.
     float diveGap;
 
@@ -280,10 +282,20 @@ public sealed partial class NightWatch
         w.gateLift=Mathf.MoveTowards(w.gateLift,eating?SparrowStand:SparrowHover,dt*2.4f);
         w.velocity=Vector3.Lerp(w.velocity,(w.position-w.trail)/Mathf.Max(dt,1e-4f),1-Mathf.Exp(-12*dt));
         w.trail=w.position;
+        // Close to its prey without getting a strike in, for whatever reason: up, and in again by another way.
+        if(w.swing>0 || eating || w.stagger>0) w.waited=0;
+        else if((w.waited+=dt)>LowPatience)
+        {
+            w.turned=!w.turned;
+            TakeOff(w);
+            return true;
+        }
         if(w.stagger>0 || w.swing>0 || (w.wingTime-=dt)>0) return false;
         w.wingTime=.5f;
         Prey(w,out var feet);
         if(LureActive) feet=DecoyPosition;
+        // On its way in from afar it may take its time.
+        if((feet-w.position).sqrMagnitude>LowRange*LowRange) w.waited=0;
         if(eating || Roofed(feet) || Physics.Raycast(w.PoseOrigin,Vector3.up,9,1,QueryTriggerInteraction.Ignore)) return false;
         TakeOff(w);
         return true;
