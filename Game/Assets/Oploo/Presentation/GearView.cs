@@ -184,17 +184,23 @@ public sealed partial class WatchView
     int fittedGun=-1;
     NightWatch.Mod fittedMod;
 
-    void BuildHardware(Material glow)
+    // One attachment, not yet on a gun.
+    internal static Transform BuildFitting(Transform parent,NightWatch.Mod mod)
     {
         var kit=GunMesh.Get("kit");
+        string name=mod.ToString();
+        var t=Group(parent,name+" fitting",Vector3.zero);
+        // A sniper rifle already carries its scope, so the variable one shows nothing new.
+        if(kit.parts.ContainsKey(name)) kit.Part(t,name);
+        if(kit.parts.ContainsKey(name+"Glass")) kit.Part(t,name+"Glass");
+        if(mod is NightWatch.Mod.Reflex or NightWatch.Mod.Scope) kit.Part(t,"Riser");
+        return t;
+    }
+    void BuildHardware(Material glow)
+    {
         for(int i=1;i<fittings.Length;i++)
         {
-            string name=((NightWatch.Mod)i).ToString();
-            var t=fittings[i]=Group(blaster,name+" fitting",Vector3.zero);
-            // A sniper rifle already carries its scope, so the variable one shows nothing new.
-            if(kit.parts.ContainsKey(name)) kit.Part(t,name);
-            if(kit.parts.ContainsKey(name+"Glass")) kit.Part(t,name+"Glass");
-            if((NightWatch.Mod)i is NightWatch.Mod.Reflex or NightWatch.Mod.Scope) kit.Part(t,"Riser");
+            var t=fittings[i]=BuildFitting(blaster,(NightWatch.Mod)i);
             if(i==(int)NightWatch.Mod.Reflex)
             {
                 Shape(t,"Dot",new(0,DotHeight,.012f),Vector3.one*.0011f,glow,PrimitiveType.Sphere);

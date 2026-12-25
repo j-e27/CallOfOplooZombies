@@ -1,0 +1,146 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+// Pictures of the guns and attachments for the menus, taken from the models of the game itself. A new
+// gun or attachment therefore needs no picture of its own. The studio is far below the village.
+internal sealed class GunStage
+{
+    // Behind every picture, in linear light like the other menu colours, and light enough for a black gun. The page paints the rest of a frame in the same colour.
+    internal static readonly Color Backdrop=new(.05f,.063f,.09f);
+    static readonly Vector3 Studio=new(0,-400,0);
+    // A little from above and from the front, with the muzzle to the right.
+    static readonly Vector3 Side=new(1,.16f,.13f),Corner=new(1,.42f,.75f);
+    const float Away=4;
+
+    readonly Light sun;
+    readonly Dictionary<int,RenderTexture> pictures=new();
+    Transform root;
+    Camera lens;
+    int taken=-1;
+    // Scripted captures want everything at once; a player gets one new picture every frame.
+    internal bool Hurry;
+
+    internal GunStage(Light sun)=>this.sun=sun;
+
+    internal Texture Gun(int index,NightWatch.Mod mod)=>Take(index*16+(int)mod,1024,256,Side,parent=>
+    {
+        var gun=GunMesh.Get(NightWatch.Catalogue[index].Key);
+        var model=gun.Build(parent,"Gun");
+        if(mod==NightWatch.Mod.None) return;
+        var fitting=WatchView.BuildFitting(parent,mod);
+        fitting.gameObject.SetActive(WatchView.Attach(fitting,model,gun,index,mod));
+    });
+    internal Texture Fitting(NightWatch.Mod mod)=>Take(-(int)mod,256,96,Corner,parent=>
+    {
+        // The variable scope is the scope that every sniper rifle carries.
+        var fitting=WatchView.BuildFitting(parent,mod==NightWatch.Mod.Zoom?NightWatch.Mod.Scope:mod);
+        var riser=fitting.Find("Riser");
+        if(riser) riser.gameObject.SetActive(false);
+    });
+
+    Texture Take(int name,int width,int height,Vector3 from,System.Action<Transform> build)
+    {
+        // The graphics card can lose a picture, for instance when the window changes.
+        if(pictures.TryGetValue(name,out var known))
+        {
+            if(known && known.IsCreated()) return known;
+            Drop(known);
+            pictures.Remove(name);
+        }
+        if(!Hurry && taken==Time.frameCount) return null;
+        taken=Time.frameCount;
+        if(!root) Build();
+        var subject=new GameObject("Subject").transform;
+        subject.SetParent(root,false);
+        build(subject);
+        var sheet=RenderTexture.GetTemporary(width,height,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.sRGB,4);
+        var picture=new RenderTexture(width,height,0,RenderTextureFormat.ARGB32,RenderTextureReadWrite.sRGB)
+            {name="Gun picture",useMipMap=true,autoGenerateMips=true,filterMode=FilterMode.Trilinear,wrapMode=TextureWrapMode.Clamp};
+        // The light of the village is borrowed for a moment, because every graphics level has a sun.
+        var (turned,tint,strength,shade)=(sun.transform.rotation,sun.color,sun.intensity,sun.shadows);
+        root.gameObject.SetActive(true);
+        try
+        {
+            Frame(subject,from,width/(float)height);
+            sun.transform.rotation=Quaternion.LookRotation(new Vector3(-.75f,-.62f,-.35f));
+            sun.color=new Color(1,.97f,.92f);
+            sun.intensity=2.6f;
+            sun.shadows=LightShadows.None;
+            lens.targetTexture=sheet;
+            GraphicsLevel.Portrait(lens);
+            Graphics.Blit(sheet,picture);
+        }
+        finally
+        {
+            lens.targetTexture=null;
+            sun.transform.rotation=turned;
+            sun.color=tint;sun.intensity=strength;sun.shadows=shade;
+            subject.gameObject.SetActive(false);
+            Object.Destroy(subject.gameObject);
+            root.gameObject.SetActive(false);
+            RenderTexture.ReleaseTemporary(sheet);
+        }
+        pictures[name]=picture;
+        return picture;
+    }
+    void Build()
+    {
+        root=new GameObject("Gun studio").transform;
+        root.position=Studio;
+        lens=new GameObject("Gun camera").AddComponent<Camera>();
+        lens.transform.SetParent(root,false);
+        lens.enabled=false;
+        lens.orthographic=true;
+        lens.nearClipPlane=.05f;lens.farClipPlane=Away*2;
+        lens.clearFlags=CameraClearFlags.SolidColor;
+        lens.backgroundColor=Backdrop.gamma;
+        lens.allowHDR=false;
+        // Cool light from behind draws the outline of a dark gun.
+        foreach(var (at,strength) in new[]{(new Vector3(-1.1f,1.2f,.5f),3.2f),(new Vector3(1.3f,-.9f,-.6f),1.1f)})
+        {
+            var lamp=new GameObject("Studio lamp").AddComponent<Light>();
+            lamp.transform.SetParent(root,false);
+            lamp.transform.localPosition=at;
+            lamp.type=LightType.Point;
+            lamp.color=new Color(.8f,.89f,1);
+            lamp.range=5;
+            lamp.intensity=strength;
+            lamp.shadows=LightShadows.None;
+        }
+    }
+    // Fits everything that shows, whatever its size.
+    void Frame(Transform subject,Vector3 from,float shape)
+    {
+        var view=lens.transform;
+        view.rotation=Quaternion.LookRotation(-from);
+        view.position=root.position;
+        Vector3 low=Vector3.one*1e6f,high=-low;
+        foreach(var skin in subject.GetComponentsInChildren<MeshRenderer>())
+        {
+            if(!skin.enabled) continue;
+            var box=skin.GetComponent<MeshFilter>().sharedMesh.bounds;
+            for(int i=0;i<8;i++)
+            {
+                var corner=box.center+Vector3.Scale(box.extents,new Vector3((i&1)*2-1,(i&2)-1,(i&4)*.5f-1));
+                var at=view.InverseTransformPoint(skin.transform.TransformPoint(corner));
+                low=Vector3.Min(low,at);high=Vector3.Max(high,at);
+            }
+        }
+        var middle=(low+high)*.5f;
+        view.position=view.TransformPoint(middle-Vector3.forward*Away);
+        lens.orthographicSize=Mathf.Max(high.y-low.y,(high.x-low.x)/shape)*.54f;
+    }
+
+    // Everything is taken again when the page opens another time.
+    internal void Clear()
+    {
+        foreach(var picture in pictures.Values) Drop(picture);
+        pictures.Clear();
+    }
+    static void Drop(RenderTexture picture)
+    {
+        if(!picture) return;
+        picture.Release();
+        Object.Destroy(picture);
+    }
+}
