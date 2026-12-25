@@ -67,7 +67,7 @@ public sealed partial class NightWatch
             active.Remove(e);fallen.Add(e);Cleared++;
             Launch(e,GustPush(e.slot,eye,seen,aim));
             RecordKill(gun,false);
-            if(e.sparrow) SparrowDown(e); else Drop(e.position);
+            if(e.sparrow) SparrowDown(e); else if(!e.Special) Drop(e.position);
             int award=Mathf.Min(Double>0?100:50,cap-paid);
             paid+=award;
             if(award>0) Earn(award,"KILL");

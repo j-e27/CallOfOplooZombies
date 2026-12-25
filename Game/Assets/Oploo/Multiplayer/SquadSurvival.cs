@@ -148,7 +148,7 @@ public sealed partial class NightWatch
             foreach(var e in active)
             {
                 // A guest's knife reaches for where they saw a player, like their bullets.
-                var delta=SeenAt(e,e.position+Vector3.up*(e.sparrow?e.gateLift:e.crawler?.45f:1.25f-e.stoop))-from;
+                var delta=SeenAt(e,e.position+Vector3.up*(e.sparrow?e.gateLift:e.pig?.5f:e.crawler?.45f:1.25f-e.stoop))-from;
                 float distance=delta.magnitude;
                 if(e.age<.5f || distance>=best || Vector3.Dot(delta,aim)<.65f*distance ||
                     Physics.Linecast(from,from+delta,1,QueryTriggerInteraction.Ignore)) continue;
@@ -283,7 +283,7 @@ public sealed partial class NightWatch
     }
     internal void Frame(FastBufferWriter w,NightWatch self)
     {
-        w.WriteValueSafe(Round);w.WriteValueSafe((byte)State);w.WriteValueSafe(Timer);w.WriteValueSafe(pending);
+        w.WriteValueSafe(Round);w.WriteValueSafe((byte)State);w.WriteValueSafe(Timer);w.WriteValueSafe(pending+partyLeft);
         w.WriteValueSafe((byte)((StreetOpen?1:0)|(MillOpen?2:0)|(ChurchOpen?4:0)|(Powered?8:0)|(ShortcutOpen?16:0)|(Drained?32:0)|(SparrowRound?128:0)));
         foreach(int b in boards) w.WriteValueSafe((byte)b);
         foreach(int b in fitted) w.WriteValueSafe((byte)b);
@@ -307,6 +307,8 @@ public sealed partial class NightWatch
         }
         w.WriteValueSafe(self.Ammo);w.WriteValueSafe(self.Reserve);w.WriteValueSafe(self.Reload);w.WriteValueSafe(self.ReloadDuration);
         w.WriteValueSafe(self.Hit);w.WriteValueSafe(self.Hurt);w.WriteValueSafe(self.Kick);w.WriteValueSafe(self.GrabTime);
+        w.WriteValueSafe(self.KnockCount);
+        w.WriteValueSafe((sbyte)Mathf.RoundToInt(self.Knock.x*12));w.WriteValueSafe((sbyte)Mathf.RoundToInt(self.Knock.z*12));
         w.WriteValueSafe(self.CurrentSpread);
         w.WriteValueSafe((byte)self.GunIndex);w.WriteValueSafe(self.Packed);w.WriteValueSafe((byte)self.Fitted);
         w.WriteValueSafe(self.MaxHealth);w.WriteValueSafe(self.Revives);
@@ -325,7 +327,7 @@ public sealed partial class NightWatch
         {
             w.WriteValueSafe(e.slot);Put(w,e.position);
             w.WriteValueSafe((short)(Mathf.Atan2(e.heading.x,e.heading.z)*10000));
-            w.WriteValueSafe((byte)((e.runner?1:0)|(e.crawler?2:0)|((int)e.attack<<2)|(e.sparrow?32:0)));
+            w.WriteValueSafe((byte)((e.runner?1:0)|(e.crawler?2:0)|((int)e.attack<<2)|(e.sparrow?32:0)|(e.farmer?64:0)|(e.pig?128:0)));
             w.WriteValueSafe((byte)(e.swing*100));w.WriteValueSafe((byte)Mathf.Min(255,e.age*100));
             w.WriteValueSafe((short)(e.gateLift*100));w.WriteValueSafe((byte)(e.vault*100));
             w.WriteValueSafe(e.travel);w.WriteValueSafe((byte)(e.gait*100));
@@ -380,6 +382,8 @@ public sealed partial class NightWatch
         r.ReadValueSafe(out float reload);Reload=reload;r.ReadValueSafe(out float duration);ReloadDuration=duration;
         r.ReadValueSafe(out float hit);Hit=hit;r.ReadValueSafe(out float hurt);Hurt=hurt;
         r.ReadValueSafe(out Vector2 kick);Kick=kick;r.ReadValueSafe(out float grab);GrabTime=grab;
+        r.ReadValueSafe(out byte knocks);KnockCount=knocks;
+        r.ReadValueSafe(out sbyte knockX);r.ReadValueSafe(out sbyte knockZ);Knock=new Vector3(knockX,0,knockZ)/12f;
         r.ReadValueSafe(out sharedCone);
         r.ReadValueSafe(out byte gun);Current=Catalogue[gun];r.ReadValueSafe(out bool pack);Packed=pack;
         r.ReadValueSafe(out byte mod);Fitted=(Mod)mod;r.ReadValueSafe(out int max);MaxHealth=max;
@@ -411,7 +415,7 @@ public sealed partial class NightWatch
             incoming.Add(e);
             var s=new Sample{position=Get(r)};
             r.ReadValueSafe(out short heading);s.heading=heading*.0001f;
-            r.ReadValueSafe(out byte flags);s.runner=(flags&1)!=0;s.crawler=(flags&2)!=0;s.sparrow=(flags&32)!=0;s.attack=(Attack)((flags>>2)&7);
+            r.ReadValueSafe(out byte flags);s.runner=(flags&1)!=0;s.crawler=(flags&2)!=0;s.sparrow=(flags&32)!=0;s.farmer=(flags&64)!=0;s.pig=(flags&128)!=0;s.attack=(Attack)((flags>>2)&7);
             r.ReadValueSafe(out byte swing);s.swing=swing*.01f;r.ReadValueSafe(out byte age);s.age=age*.01f;
             r.ReadValueSafe(out short lift);s.gateLift=lift*.01f;r.ReadValueSafe(out byte vault);s.vault=vault*.01f;
             r.ReadValueSafe(out s.travel);r.ReadValueSafe(out byte gait);s.gait=gait*.01f;

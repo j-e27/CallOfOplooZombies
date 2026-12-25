@@ -37,7 +37,7 @@ public sealed partial class NightWatch
             Vector3 direction=step/length,normal=Vector3.zero;
             foreach(var walker in active)
             {
-                if(walker.breaching || walker.sparrow || Mathf.Abs(walker.position.y-origin.y)>CrowdFloor) continue;
+                if(walker.breaching || walker.sparrow || walker.Runs || Mathf.Abs(walker.position.y-origin.y)>CrowdFloor) continue;
                 var r=position-walker.position;
                 r.y=0;
                 float along=-Vector3.Dot(r,direction);
@@ -175,18 +175,19 @@ public sealed partial class NightWatch
         return paths.CanPass(pos,lane)?lane:goal;
     }
 
-    internal enum Attack { Board, Left, Right, Lunge, Grab, Eat }
+    internal enum Attack { Board, Left, Right, Lunge, Grab, Eat, Thrust, Charge }
     bool BeginAttack(Walker w,Vector3 player,float range,float perch)
     {
+        if(w.farmer) return BeginThrust(w,player,range,perch);
         // A low bird darts in from further out than a walker can reach.
         if(perch>0) range-=PerchReach;
         if(range>(w.sparrow?2.5f:1.68f)) return false;
         int choice=(w.slot+w.strikes)%4;
-        bool lunge=w.sparrow || (!w.crawler && w.runner && perch<=0 && range>1.1f && w.position.y<=.09f && player.y<=.09f);
-        if((!lunge && range>=1.17f) || !CrowdRoom(w)) return false;
+        bool lunge=w.sparrow || w.pig || (!w.crawler && w.runner && perch<=0 && range>1.1f && w.position.y<=.09f && player.y<=.09f);
+        if((!lunge && range>=1.17f) || w.pig && range>1.4f || !CrowdRoom(w)) return false;
         var toward=player-w.position;
         toward.y=0;
-        if(toward.sqrMagnitude<.001f || Physics.Linecast(w.position+Vector3.up*(perch>0?1+PerchLean:1),player+Vector3.up*(1+perch),1)) return false;
+        if(toward.sqrMagnitude<.001f || Physics.Linecast(w.position+Vector3.up*(w.pig?.6f:perch>0?1+PerchLean:1),player+Vector3.up*(1+perch),1)) return false;
         w.attack=lunge?Attack.Lunge:choice==2 && !w.crawler && !w.weakArm?Attack.Grab:
             choice%2==0?Attack.Left:Attack.Right;
         w.strikes++;
@@ -199,7 +200,7 @@ public sealed partial class NightWatch
     void ResolveAttack(Walker w,Vector3 player,float dt,NightWatch victim)
     {
         float before=w.swing;
-        float rate=w.attack==Attack.Grab?.76f:w.attack==Attack.Lunge?.88f:w.attack==Attack.Right?1.09f:1;
+        float rate=w.attack==Attack.Thrust?ForkRate:w.attack==Attack.Grab?.76f:w.attack==Attack.Lunge?.88f:w.attack==Attack.Right?1.09f:1;
         w.swing=Mathf.Max(0,before-dt*rate);
         if(w.attack==Attack.Lunge && before>.45f)
         {
@@ -217,14 +218,14 @@ public sealed partial class NightWatch
         }
         if(before<=.45f || w.swing>.45f || victim.Hurt>0 || victim.Down || victim.Rules.Health) return;
         var delta=player-w.position;
-        float reach=w.attack==Attack.Grab?1.22f:w.sparrow?1.85f:1.32f;
+        float reach=w.farmer?ForkReach:w.attack==Attack.Grab?1.22f:w.sparrow?1.85f:1.32f;
         if(victim.Perch>0) reach+=PerchReach;
         if(delta.sqrMagnitude>reach*reach) return;
         delta.y=0;
-        if(Vector3.Dot(delta.normalized,w.commit)<(w.attack==Attack.Lunge?.76f:.38f)) return;
-        float arm=(w.sparrow?SparrowHover:w.crawler?.45f:1)+(victim.Perch>0?PerchLean:0);
+        if(Vector3.Dot(delta.normalized,w.commit)<(w.farmer?.86f:w.attack==Attack.Lunge?.76f:.38f)) return;
+        float arm=(w.sparrow?SparrowHover:w.pig?.6f:w.crawler?.45f:1)+(victim.Perch>0?PerchLean:0);
         if(Physics.Linecast(w.position+Vector3.up*arm,player+Vector3.up*(victim.EyeHeight*.65f+victim.Perch),1,QueryTriggerInteraction.Ignore)) return;
-        victim.StrikePlayer(Strength(w.sparrow?SparrowSwipe:w.weakArm?35:ZombieSwipe));
+        victim.StrikePlayer(Strength(w.sparrow?SparrowSwipe:w.farmer?ForkDamage:w.pig?BiteDamage:w.weakArm?35:ZombieSwipe));
         if(w.attack==Attack.Grab && !victim.Finished && !victim.RespawnPending && victim.Hurt<2)
         {
             victim.GrabTime=.48f;
@@ -245,7 +246,7 @@ public sealed partial class NightWatch
     }
 
     // Walkers that can be pushed: on the floor, and not committed to an authored vault lane.
-    static bool CrowdMobile(Walker w)=>w.entry<0 && w.rise<=0 && !w.breaching && !w.aboard && w.position.y<=.09f;
+    static bool CrowdMobile(Walker w)=>w.entry<0 && w.rise<=0 && !w.breaching && !w.aboard && !w.Runs && w.position.y<=.09f;
 
     // True when a step to `destination` would bring this walker inside the comfort
     // spacing of another body. Only a step that closes the gap counts, so a walker that

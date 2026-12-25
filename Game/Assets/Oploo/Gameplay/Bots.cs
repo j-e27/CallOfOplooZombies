@@ -131,6 +131,9 @@ public sealed partial class NightWatch
             {
                 if(game.Versus) Hunt(dt,ref keys,ref face);else Survive(dt,ref keys,ref face);
                 Part(dt);
+                // Thrown back by a pig, like everybody.
+                var push=Self.TakeKnock(Vector3.zero,dt);
+                if(push!=Vector3.zero) Try(push);
             }
             if(toss>0 && !Self.Down) Throw(dt,ref keys);
             else Fight(dt,ref keys,face);
@@ -180,7 +183,7 @@ public sealed partial class NightWatch
         }
         static Vector3 Chest(Walker w)
         {
-            if(w.rival==null) return w.PoseOrigin+Vector3.up*(w.sparrow?0:w.crawler?.36f:1.08f);
+            if(w.rival==null) return w.PoseOrigin+Vector3.up*(w.sparrow?0:w.pig?.5f:w.crawler?.36f:1.08f);
             return w.position+Vector3.up*(w.crawler?.35f:1.12f-w.stoop);
         }
         static Vector3 Head(Walker w)=>w.rival==null?w.Skull:w.position+Vector3.up*(w.crawler?.48f:1.59f-w.stoop);
@@ -462,7 +465,7 @@ public sealed partial class NightWatch
         void Survive(float dt,ref int keys,ref Vector3 face)
         {
             if(game.bus.Now.Holds(Feet)) return;
-            if(StepAside(dt)) return;
+            if(StepAside(dt) || Dodge(dt)) return;
             float distance=sees?(target.position-Feet).magnitude:99;
             if(sees && distance>4 && Self.Reload<=0 && Self.Current.Class!=WeaponClass.Shotgun) keys|=32;
             var leader=Leader();
@@ -584,6 +587,26 @@ public sealed partial class NightWatch
             if(!Move(side.normalized*WalkSpeed,dt)) Move(-side.normalized*WalkSpeed,dt);
             routed=false;
             return true;
+        }
+        // A pig that is about to run this way: out of its line, to the side it already stands on.
+        bool Dodge(float dt)
+        {
+            foreach(var w in game.active)
+            {
+                if(!w.Scrapes && !w.Runs) continue;
+                var off=Feet-w.position;
+                off.y=0;
+                float along=Vector3.Dot(off,w.commit);
+                var side=Vector3.Cross(Vector3.up,w.commit);
+                float aside=Vector3.Dot(off,side);
+                // Too early and it just turns along.
+                if(w.swing>2.2f || along<0 || along>ChargeFar+2 || Mathf.Abs(aside)>1.5f) continue;
+                side*=aside<0?-1:1;
+                routed=false;
+                if(!Move(side*RunSpeed,dt)) Move(-side*RunSpeed,dt);
+                return true;
+            }
+            return false;
         }
         // A grenade for a group that is still far enough away.
         void Group()

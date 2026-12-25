@@ -585,6 +585,7 @@ public partial class VillageWalk : MonoBehaviour
         if(aiming) speed*=Mathf.Lerp(1f,watch.AimedSpeed,AimBlend);
         var step = transform.TransformDirection(input.normalized) * (speed*dt);
         if(diveTime>0) step=diveDirection*(dt*7.7f*Mathf.SmoothStep(0,1,diveTime/.47f));
+        if(mode==Mode.Survive && watch!=null) step=watch.TakeKnock(step,dt);
         if(mode==Mode.Survive && watch!=null && step.sqrMagnitude>0)
             step=watch.LimitPlayerStep(transform.position,step);
         Move(step,input.magnitude,dt);
