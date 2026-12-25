@@ -195,14 +195,25 @@ internal sealed class GunAction
             return locks && empty && since>.05f?1:0;
         }
         float draw=Ease(.10f,.24f,t)*(1-Ease(.64f,.765f,t)),away=Hold(.19f,.36f,.45f,.66f,t);
+        // The Ray Gun: the hand holds the fresh power cell up beside the gun before it goes in.
+        bool cell=key=="straal";
+        float show=0;
+        if(cell)
+        {
+            draw=Ease(.10f,.24f,t)*(1-Ease(.665f,.765f,t));
+            away=Hold(.17f,.32f,.34f,.52f,t);
+            show=Hold(.34f,.52f,.58f,.68f,t);
+        }
         // Kalashnikov, FAL and M14 magazines hook in at the front and rock into place.
         float rock=key is "vespers" or "brak" or "galm" or "storm" or "valk" or "eik" or "sperwer"?Hold(.07f,.17f,.70f,.80f,t):0;
         float length=pistol?.112f:key is "msmc" or "kort"?.13f:key is "eclipse" or "donder" or "trom" or "hamer" or "zaag" or "pijp"?.06f:key=="zwerm"?.045f:.085f;
-        var turn=Quaternion.Euler(-30*rock+14*away,18*away,-26*away);
-        var slide=way*(length*draw)+new Vector3(-.10f,-.27f,-.09f)*away;
+        var turn=Quaternion.Euler(-30*rock+14*away-30*show,18*away+70*show,-26*away+20*show);
+        var slide=way*(length*draw)+new Vector3(-.10f,-.27f,-.09f)*away+new Vector3(-.12f,.10f,.05f)*show;
         Swing("mag",seat,turn,slide);
         var grab=holds[2];
         work.Set(grab);
+        // Low on the power cell, so that its bars show above the fingers.
+        if(cell) work.at+=way*.03f;
         work.Move(seat-turn*seat+slide,turn);
         // A slap to seat it.
         float slap=Bump(.775f,.016f,t);
