@@ -4,6 +4,10 @@ Fight through the night in Oploo, a Dutch village rebuilt from real survey data.
 
 Survive endless rounds solo or with **2–8 players** online or over LAN. For a quieter visit, explore the village in daylight or at dusk.
 
+![Scenes from the promotion video: Oploo by day, nightfall, zombie fights, the weapon box, the bus and co-op](docs/video/preview.webp)
+
+**[Download the full video with sound](https://github.com/j-e27/CallOfOplooZombies/raw/main/docs/video/call-of-oploo-zombies.mp4)** (1 minute, 9 MB)
+
 **[Download for Windows](https://github.com/j-e27/CallOfOplooZombies/releases/latest)** · [How to install](#install-the-game) · [Survival guide](Survival-guide.md) · [Build from source](Game/README.md) · [Village and credits](Survey/README.md)
 
 ## Install the game
