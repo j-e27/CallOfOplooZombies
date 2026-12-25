@@ -106,6 +106,7 @@ public sealed partial class WatchView
         DrawGear(state);
         DrawMill(state);
         DrawChurch(state);
+        ShowClosures(state.Field);
     }
     // The latch click under every action that worked; EventAudio adds what the action was.
     public void ConfirmPurchase()=>sound.PlayOneShot(click,.3f);

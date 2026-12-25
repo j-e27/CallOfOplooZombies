@@ -77,14 +77,17 @@ public partial class VillageWalk
         wounds.Clear();
         if(!party.host)
         {
-            watch.JoinVersus(party.mode,party.people.Count);
+            watch.JoinVersus(party.mode,party.people.Count,party.ground);
             party.SendKit(classes[kit]);
             FaceOpen();
             return;
         }
         // A copy, so editing a class does not change the life you are in.
         party.Local.kit=classes[kit].Copy();
-        watch.StartVersus(party.mode);
+        // The boards of this area count as walls.
+        watchView.ShowClosures(party.ground);
+        watch.RefreshRoutes();
+        watch.StartVersus(party.mode,party.ground);
         watch.Killed=(killer,victim,weapon,head)=>{
             NoteKill(killer,victim,weapon,head);
             party.SendKill(killer,victim,weapon,head);
@@ -133,7 +136,7 @@ public partial class VillageWalk
     void FaceOpen()
     {
         float best=-1;
-        var middle=new Vector3(20,0,-24)-transform.position;
+        var middle=watch.Area.Middle-transform.position;
         for(int i=0;i<12;i++)
         {
             float angle=i*30;

@@ -75,6 +75,11 @@ public partial class VillageWalk : MonoBehaviour
                 StartCoroutine(AudioPass());
             else StartCoroutine(VerifySurvival());
         }
+        else if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-oplooGround") >= 0)
+        {
+            enabled=false;
+            StartCoroutine(SurveyGround());
+        }
         else if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-oplooFuzz") >= 0)
         {
             enabled=false;

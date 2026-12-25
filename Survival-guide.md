@@ -88,7 +88,16 @@ If nobody gets there, the best score wins after 10 minutes, or 15 minutes in gun
 
 Everyone has 100 health and guns do different damage than against zombies. After you die you return in three seconds at a place away from your enemies. You are protected for two seconds, or until you attack. In team deathmatch and free for all, press 1 to 5 before the start or at any moment in the match to choose your weapons for the next life: rifle, fast, close, heavy or sniper. You also carry two grenades.
 
-With two to four players you fight in and around the house, the garden and the street. With five or more, the road north, the church lawn and the graveyard open too. After the match the host can take everyone back to the room for another one. These matches do not count towards your stats.
+Each match takes place in one closed-off part of the village. By default the game picks one that fits the number of players and takes another one for a rematch when it can. The host can also choose the area in the room.
+
+| Area | Made for | What it is like |
+| --- | --- | --- |
+| House and garden | 2 to 4 players | Short distances, with fights through doors and around parked cars. |
+| Graveyard | 2 or 3 players | Low graves to crouch behind and a few walls of boards. |
+| Kermis and windmill | 4 to 6 players | Stalls, the pond and the windmill, with an open middle. |
+| Church | 5 to 8 players | The lawn, the nave and the graveyard, with two ways from one side to the other. |
+
+In team deathmatch each team starts together at its own end of the area. After the match the host can take everyone back to the room for another one. These matches do not count towards your stats.
 
 ## Movement and equipment
 
