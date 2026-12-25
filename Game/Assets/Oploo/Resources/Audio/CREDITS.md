@@ -133,11 +133,11 @@ These files are original work rendered by scripts in this repository. They conta
 
 - **Music and jingles** (`mus_*.ogg`): composed and synthesised by `tools/make_music.py`. No samples and no quoted melodies.
 - **Weapon shots** (`gun_op12` to `gun_msmc`, `gun_vijf` to `gun_boer`): layered by `tools/make_sfx.py` from the CC0 class recordings above plus synthesised punch and tail. Sources: `gun_pistol_1` (op12, zak), `gun_pistol_2` (wolf), `gun_pistol_3` (k12, vijf, haak), `gun_smg_3` (spark, duin, msmc, trom, kort, zwerm, pijp, prik), `gun_shotgun_1` (cinder, storm), `gun_shotgun_2` (donder, dubbel), `gun_rifle_1` (vespers, galm, eik, haan, licht), `gun_rifle_2` (brak, peel, valk, oud, schar), `gun_lmg_1` (eclipse, hamer, zaag), `gun_sniper_1` (reiger, kanon, sperwer, boer).
-- **Effects using a CC0 recording above**: `explosion` and `nuke` (`gun_shotgun_1`), `knife_hit` (`hit_flesh_1` to `3`), `land` (`step_gravel_3`, `4`), `reload_shell` (`reload_magin_1`), `hound_growl` (`zombie_voice_4`, `6`, `zombie_attack_3`), `hound_bite` (`amb_dog_1` to `3`, `zombie_attack_3`), `zombie_death` (`zombie_voice_1` to `3`, `zombie_hurt_2`), `zombie_sprint` (`zombie_attack_1`, `3`, `zombie_voice_6`).
+- **Effects using a CC0 recording above**: `explosion` and `nuke` (`gun_shotgun_1`), `knife_hit` (`hit_flesh_1` to `3`), `land` (`step_gravel_3`, `4`), `reload_shell` (`reload_magin_1`), `giant_growl` (`zombie_voice_4`, `6`, `zombie_attack_3`), `zombie_death` (`zombie_voice_1` to `3`, `zombie_hurt_2`), `zombie_sprint` (`zombie_attack_1`, `3`, `zombie_voice_6`).
 - **Effects using a recording from OpenGameArt or Freesound**: listed below. The trimmed mono recordings are in `tools/audio_sources`, which is not part of the game build.
-- **Everything else from `tools/make_sfx.py`** is synthesised: the Ray Gun (`gun_straal`, `ray_blast`, `ray_charge`), the Klap v/d molenwiek (`gun_wiek`, `wind_charge`), grenade and knife handling, electricity, shop sounds, dirt impacts and menu sounds.
+- **Everything else from `tools/make_sfx.py`** is synthesised: the Ray Gun (`gun_straal`, `ray_blast`, `ray_charge`), the Klap v/d molenwiek (`gun_wiek`, `wind_charge`), grenade and knife handling, electricity, shop sounds, the mussenvoer (`feed_*`), dirt impacts and menu sounds.
 
-Each page below listed CC0 as its only licence when the files were downloaded on 2026-12-23.
+Each page below listed CC0 as its only licence when the files were downloaded on 2026-12-23, and on 2026-12-25 for the birds.
 
 | Source | Author | Files in `tools/audio_sources` | Used in |
 |---|---|---|---|
@@ -145,12 +145,15 @@ Each page below listed CC0 as its only licence when the files were downloaded on
 | [Hungry ghoul](https://opengameart.org/content/hungry-ghoul) | Darsycho | `ghoul_*` | `zombie_voice_10` to `12` |
 | [35 wooden cracks/hits/destructions](https://opengameart.org/content/35-wooden-crackshitsdestructions) | qubodup | `crack_*` | `board_break` |
 | [100 CC0 metal and wood SFX](https://opengameart.org/content/100-cc0-metal-and-wood-sfx) | rubberduck | `wood_*`, `metal_*`, `hammer_*` | `board_break`, `board_fit`, `gate_open`, `impact_wood`, `power_on` |
-| [100 CC0 SFX #2](https://opengameart.org/content/100-cc0-sfx-2) | rubberduck | `machine_*`, `thunder`, `step_wet_*` | `generator_loop`, `power_on`, `hound_spawn`, `nuke`, `step_water` |
+| [100 CC0 SFX #2](https://opengameart.org/content/100-cc0-sfx-2) | rubberduck | `machine_*`, `thunder`, `step_wet_*` | `generator_loop`, `power_on`, `sparrow_spawn`, `nuke`, `step_water` |
 | [40 CC0 water / splash / slime SFX](https://opengameart.org/content/40-cc0-water-splash-slime-sfx) | rubberduck | `splash_*` | `step_water` |
 | [SFX: Circuit breaker](https://opengameart.org/content/sfx-circuit-breaker) | CleytonKauffman | `switch_on` | `power_on` |
 | [Rain (loopable)](https://opengameart.org/content/rain-loopable) | Ylmir | `rain` | `rain_loop` |
 | [Fire Crackling](https://opengameart.org/content/fire-crackling) | AntumDeluge | `fire` | `fire_loop` |
-| [Dog growl](https://opengameart.org/content/dog-growl) | bonebrah | `dog_growl` | `hound_growl` |
+| [Dog growl](https://opengameart.org/content/dog-growl) | bonebrah | `dog_growl` | `giant_growl` |
 | [Chunky Explosion](https://opengameart.org/content/chunky-explosion) | Joth | `explosion` | `explosion`, `nuke` |
-| [Cooper Creek solitary wolf howl](https://freesound.org/s/500646/) | betchkal | `howl_*` | `hound_howl` |
-| [bsperan and pete668, Jake the puppy (cut)](https://freesound.org/s/110817/), from [Jake the puppy](https://freesound.org/s/31243/) | bsperan, pete668 | `yelp_*` | `hound_yelp` |
+| [House sparrows](https://freesound.org/s/512805/) | deleted_user_11205508 | `chirp_1` to `4` | `sparrow_chirp`, `sparrow_dive`, `sparrow_hurt`, `sparrow_call` |
+| [Sparrow chirp](https://freesound.org/s/451766/) | kyles | `chirp_5` | the same |
+| [Eagle s](https://freesound.org/s/697363/) | GrayEpic | `eagle` | `sparrow_dive`, `sparrow_strike`, `sparrow_hurt`, `sparrow_call` |
+| [Giant Wings Flapping](https://freesound.org/s/572216/) | shatterstars | `wing_1` to `3` | `sparrow_wing`, `sparrow_strike`, `sparrow_call` |
+| [Wing Flap Heavy](https://freesound.org/s/561364/) | GearArcanaNo37 | `wing_4` | `sparrow_wing` |

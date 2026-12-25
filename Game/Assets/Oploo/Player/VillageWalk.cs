@@ -392,9 +392,9 @@ public partial class VillageWalk : MonoBehaviour
 
     const float DawnSeconds=.65f, DuskSeconds=3f;
     float nightProgress;
-    // Hellhound round atmosphere blend (0 normal .. 1 ember storm). Gated on HoundRound,
+    // Sparrow round atmosphere blend (0 normal .. 1 ember storm). Gated on SparrowRound,
     // which the simulation keeps set through the round and the Max Ammo break that follows.
-    float houndBlend;
+    float sparrowBlend;
     Color baseFog,baseAmbientSky,baseAmbientEquator,baseAmbientGround,baseSunColor;
     float baseFogStart,baseFogEnd,baseSunIntensity;
 
@@ -442,15 +442,15 @@ public partial class VillageWalk : MonoBehaviour
         RenderSettings.fogEndDistance=baseFogEnd;
         sun.color=baseSunColor;
         sun.intensity=baseSunIntensity;
-        ApplyHoundAtmosphere();
+        ApplySparrowAtmosphere();
     }
 
-    // Hellhound round look on top of the day/night base: the fog, sky horizon (OplooSky
+    // Sparrow round look on top of the day/night base: the fog, sky horizon (OplooSky
     // reads the fog colour), ambient and sun shift to a smoke-red ember haze and the fog
     // closes in a little. The post grade runs the same blend in Grade.Tick.
-    void ApplyHoundAtmosphere()
+    void ApplySparrowAtmosphere()
     {
-        float h=Mathf.SmoothStep(0f,1f,houndBlend);
+        float h=Mathf.SmoothStep(0f,1f,sparrowBlend);
         RenderSettings.fogColor=view.backgroundColor=Color.Lerp(baseFog,new Color(.32f,.16f,.125f),h);
         RenderSettings.fogStartDistance=Mathf.Lerp(baseFogStart,baseFogStart*.8f,h);
         RenderSettings.fogEndDistance=Mathf.Lerp(baseFogEnd,baseFogEnd*.8f,h);
@@ -621,10 +621,10 @@ public partial class VillageWalk : MonoBehaviour
     {
         DriveMusic();
         watchView.DrawVillageLook(Time.time);
-        float houndTarget=mode==Mode.Survive && watch!=null && watch.HoundRound?1f:0f;
-        float houndNext=Mathf.MoveTowards(houndBlend,houndTarget,Time.deltaTime/1.1f);
-        if(houndNext!=houndBlend){houndBlend=houndNext;ApplyHoundAtmosphere();}
-        if(grade!=null) grade.Tick(view.transform,mode==Mode.Survive && watch!=null?watch.Hurt:0f,Time.deltaTime,houndBlend);
+        float sparrowTarget=mode==Mode.Survive && watch!=null && watch.SparrowRound?1f:0f;
+        float sparrowNext=Mathf.MoveTowards(sparrowBlend,sparrowTarget,Time.deltaTime/1.1f);
+        if(sparrowNext!=sparrowBlend){sparrowBlend=sparrowNext;ApplySparrowAtmosphere();}
+        if(grade!=null) grade.Tick(view.transform,mode==Mode.Survive && watch!=null?watch.Hurt:0f,Time.deltaTime,sparrowBlend);
         if(mode==Mode.Menu && (enabled || menuPreview))
         {
             view.transform.position=new Vector3(-1,1.44f,138);

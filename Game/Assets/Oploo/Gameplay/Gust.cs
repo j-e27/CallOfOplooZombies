@@ -56,7 +56,7 @@ public sealed partial class NightWatch
             {
                 var away=Vector3.ProjectOnPlane(seen-eye,Vector3.up).normalized;
                 e.shove=away*Mathf.Lerp(9,5,(along-kill)/(reach-kill));
-                e.stagger=e.hound?.8f:1.7f;
+                e.stagger=e.sparrow?.8f:1.7f;
                 e.swing=0;e.critical=false;
                 continue;
             }
@@ -67,7 +67,7 @@ public sealed partial class NightWatch
             active.Remove(e);fallen.Add(e);Cleared++;
             Launch(e,GustPush(e.slot,eye,seen,aim));
             RecordKill(gun,false);
-            if(e.hound) HoundDown(e); else Drop(e.position);
+            if(e.sparrow) SparrowDown(e); else Drop(e.position);
             int award=Mathf.Min(Double>0?100:50,cap-paid);
             paid+=award;
             if(award>0) Earn(award,"KILL");
@@ -91,8 +91,9 @@ public sealed partial class NightWatch
     {
         // Someone who rode along in the bus stays on its floor.
         if(e.aboard) return;
+        if(e.sparrow) Unhook(e);
+        else e.floor=e.position.y;
         e.fling=push;
-        e.floor=e.position.y;
         // They look at what hit them, and land on their backs.
         e.heading=-Vector3.ProjectOnPlane(push,Vector3.up).normalized;
     }
@@ -104,7 +105,7 @@ public sealed partial class NightWatch
         var step=e.fling*dt;
         var flat=new Vector3(step.x,0,step.z);
         float length=flat.magnitude;
-        if(length>1e-5f && Physics.SphereCast(e.position+Vector3.up*.7f,.25f,flat/length,out var wall,length+.05f,1,QueryTriggerInteraction.Ignore))
+        if(length>1e-5f && Physics.SphereCast(e.position+Vector3.up*(e.sparrow?0:.7f),.25f,flat/length,out var wall,length+.05f,1,QueryTriggerInteraction.Ignore))
         {
             // Slap against it and slide down.
             var back=Vector3.ProjectOnPlane(wall.normal,Vector3.up).normalized*.8f;
@@ -126,6 +127,14 @@ public sealed partial class NightWatch
     // Pushed back on its feet, never through a wall or off the paths it can walk.
     void Reel(Walker e,float dt)
     {
+        if(e.Airborne)
+        {
+            // Blown off course, up and away from the shooter.
+            e.velocity=e.shove+Vector3.up*4;
+            e.shove=Vector3.zero;
+            Away(e);
+            return;
+        }
         var to=e.position+e.shove*dt;
         if(e.breaching || e.entry>=0 || e.aboard || !paths.CanPass(e.position,to)){e.shove=Vector3.zero;return;}
         e.position=to;

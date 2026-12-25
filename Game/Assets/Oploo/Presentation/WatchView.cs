@@ -9,7 +9,7 @@ public sealed partial class WatchView
     readonly Hollow.Wardrobe wardrobe;
     readonly Transform actor;
     readonly List<Hollow> cast=new();
-    readonly List<Hound> hounds=new();
+    readonly List<Sparrow> sparrows=new();
     readonly Transform blaster,slash;
     readonly GameObject flash;
     int shots;
@@ -192,7 +192,7 @@ public sealed partial class WatchView
         ResetViewModel();
         lastPosition=actor.position;
         foreach(var f in cast) f.body.gameObject.SetActive(false);
-        foreach(var h in hounds) h.Deactivate();
+        foreach(var h in sparrows) h.Deactivate();
         // Outside a match he sits on his bench.
         foreach(var part in statue) part.SetActive(true);
         Tremor=0;
@@ -200,22 +200,22 @@ public sealed partial class WatchView
 
     // Whether players fight each other in the match on screen.
     internal bool Contest {get;private set;}
-    // A hound keeps its own body while others fall, because the body remembers how it was turning.
-    Hound HoundOf(NightWatch.Walker e,int place)
+    // A sparrow keeps its own body while others fall, because the body remembers how it was turning.
+    Sparrow SparrowOf(NightWatch.Walker e,int place)
     {
         int pick=-1;
-        for(int i=place;i<hounds.Count;i++)
+        for(int i=place;i<sparrows.Count;i++)
         {
-            if(hounds[i].Owner==e){pick=i;break;}
-            if(pick<0 && hounds[i].Owner==null) pick=i;
+            if(sparrows[i].Owner==e){pick=i;break;}
+            if(pick<0 && sparrows[i].Owner==null) pick=i;
         }
         if(pick<0)
         {
-            pick=hounds.Count;
-            hounds.Add(new Hound(root,pick));
+            pick=sparrows.Count;
+            sparrows.Add(new Sparrow(root,pick));
         }
-        (hounds[place],hounds[pick])=(hounds[pick],hounds[place]);
-        return hounds[place];
+        (sparrows[place],sparrows[pick])=(sparrows[pick],sparrows[place]);
+        return sparrows[place];
     }
 
     public void Draw(NightWatch state,float aim=0)
@@ -237,18 +237,20 @@ public sealed partial class WatchView
         DrawRewards(state);
         NightWatch.Walker closest=null;
         float closestSq=121;
-        int used=0,houndUsed=0,houndLights=0;
+        int used=0,sparrowUsed=0,sparrowLights=0;
         for(int i=0;i<state.Enemies.Count;i++)
         {
             var e=state.Enemies[i];
-            float sq=(actor.position-e.position).sqrMagnitude;
-            if(e.hound)
+            float sq=(actor.position-e.PoseOrigin).sqrMagnitude;
+            if(e.sparrow)
             {
-                // At most three hounds carry an ember light, and only inside 30 m, so a big
-                // co-op pack never floods URP's additional-light list.
-                bool lit=e.hp>0 && houndLights<3 && sq<900f;
-                if(lit) houndLights++;
-                HoundOf(e,houndUsed++).Pose(e,Mathf.Sqrt(sq),lit);
+                // At most three sparrows carry an ember light, and only inside 30 m, so a big
+                // co-op flock never floods URP's additional-light list.
+                bool lit=e.hp>0 && sparrowLights<3 && sq<900f;
+                if(lit) sparrowLights++;
+                var bird=SparrowOf(e,sparrowUsed++);
+                bird.Pose(e,Mathf.Sqrt(sq),lit);
+                if(bird.Beats && sq<484) AudioWing(e,Mathf.Sqrt(sq));
                 continue;
             }
             if(used==cast.Count) cast.Add(new Hollow(root,wardrobe));
@@ -261,16 +263,16 @@ public sealed partial class WatchView
         for(int i=0;i<state.Fallen.Count;i++)
         {
             var fallen=state.Fallen[i];
-            if(fallen.hound)
+            if(fallen.sparrow)
             {
-                HoundOf(fallen,houndUsed++).Pose(fallen,Vector3.Distance(actor.position,fallen.position),false);
+                SparrowOf(fallen,sparrowUsed++).Pose(fallen,Vector3.Distance(actor.position,fallen.position),false);
                 continue;
             }
             if(used==cast.Count) cast.Add(new Hollow(root,wardrobe));
             cast[used++].Pose(fallen,state.Round,Vector3.Distance(actor.position,fallen.position));
         }
         for(int i=used;i<cast.Count;i++) cast[i].body.gameObject.SetActive(false);
-        for(int i=houndUsed;i<hounds.Count;i++) hounds[i].Deactivate();
+        for(int i=sparrowUsed;i<sparrows.Count;i++) sparrows[i].Deactivate();
         blaster.gameObject.SetActive(!state.Scoped(aim));
         DrawAudio(state,closest,Time.deltaTime);
         float kick=Mathf.Clamp01(state.Cooldown/state.FireDelay);

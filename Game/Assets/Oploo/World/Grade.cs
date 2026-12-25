@@ -17,9 +17,9 @@ internal sealed class Grade
     readonly ChromaticAberration chroma;
     readonly LensDistortion lens;
     float dusk;
-    // 0 = normal grade, 1 = hellhound round: a red ember filter, hotter bloom, a blood-red
-    // vignette and heavier grain. Driven by VillageWalk.LateUpdate from watch.HoundRound.
-    float hound,lastHound=-1f;
+    // 0 = normal grade, 1 = sparrow round: a red ember filter, hotter bloom, a blood-red
+    // vignette and heavier grain. Driven by VillageWalk.LateUpdate from watch.SparrowRound.
+    float sparrow,lastSparrow=-1f;
     float hurtPulse,lastHurt;
     float timer;
     Light[] lamps;
@@ -70,10 +70,10 @@ internal sealed class Grade
     }
 
     // Writes every graded parameter: the accepted day/night base, shifted toward the
-    // hound-round look by the smoothed hound blend.
+    // sparrow-round look by the smoothed sparrow blend.
     void Push()
     {
-        float d=dusk,h=Mathf.SmoothStep(0f,1f,hound);
+        float d=dusk,h=Mathf.SmoothStep(0f,1f,sparrow);
         // Day: sun-warm highlights, cool shadows, contrast. Night: teal shadows, amber highlights.
         var filter=Color.Lerp(new Color(1f,.985f,.955f),new Color(.94f,.98f,1.04f),d);
         var shadows=Vector4.Lerp(new Vector4(.93f,.98f,1.09f,0),new Vector4(.94f,.99f,1.07f,0),d);
@@ -93,14 +93,14 @@ internal sealed class Grade
         vignette.smoothness.Override(Mathf.Lerp(Mathf.Lerp(.34f,.44f,d),.52f,h));
         vignette.color.Override(Color.Lerp(new Color(0f,0f,0f,1f),new Color(.45f,.07f,.03f,1f),h));
         grain.intensity.Override(Mathf.Lerp(.045f,.073f,d)+.012f*h);
-        lastHound=h;
+        lastSparrow=h;
     }
 
-    // Every frame: hurt + hound-round grade, and the rotating lamp shadow pool.
-    public void Tick(Transform view,float hurt,float dt,float houndRound=0f)
+    // Every frame: hurt + sparrow-round grade, and the rotating lamp shadow pool.
+    public void Tick(Transform view,float hurt,float dt,float sparrowRound=0f)
     {
-        hound=Mathf.Clamp01(houndRound);
-        if(Mathf.Abs(hound-lastHound)>.0005f) Push();
+        sparrow=Mathf.Clamp01(sparrowRound);
+        if(Mathf.Abs(sparrow-lastSparrow)>.0005f) Push();
         if(hurt>lastHurt) hurtPulse=1;
         lastHurt=hurt;
         hurtPulse=Mathf.MoveTowards(hurtPulse,0,dt*2.6f);
@@ -121,7 +121,7 @@ internal sealed class Grade
                 // Short gun and pickup pulses should never displace a room shadow.
                 // The bus lamp hangs over a roof that it has to shine through.
                 if(l.name=="Muzzle light" || l.name=="Hand light" || l.name=="Display light" || l.name=="Bus light" || l.name.StartsWith("Fx light ") || l.name.StartsWith("Drop light ")
-                    || l.name=="Hound light") continue;
+                    || l.name=="Sparrow light") continue;
                 list.Add(l);
             }
             lamps=list.ToArray();

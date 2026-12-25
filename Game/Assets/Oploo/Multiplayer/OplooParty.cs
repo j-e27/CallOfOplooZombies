@@ -33,6 +33,8 @@ internal sealed class OplooParty
         public float revive;
         public bool down,outOfPlay,packed,thrown,decoy;
         public Vector3 spawn,fragPos,lurePos;
+        // Seeds left of their mussenvoer; zero while it is in the air.
+        public float food;
         // On the bus, `seat` is the position within it.
         public bool riding;
         public Vector3 seat;
@@ -82,7 +84,7 @@ internal sealed class OplooParty
     public Action checkpoint;
     public string matchId;
     string ticket,previousRoom="",previousSession="";
-    // Protocol 45 carries the lobby handshake, the hound-round frame flags and the kind of a blast.
+    // Protocol 45 carries the lobby handshake, the sparrow-round frame flags and the kind of a blast.
     // Protocol 46 adds the bus to the snapshots and the seat on it to the player input.
     // Protocol 48: the Klap v/d molenwiek joins the catalogue, and guests work out the flight of what it blows away.
     // Protocol 49: eight more guns in the catalogue.
@@ -90,6 +92,7 @@ internal sealed class OplooParty
     // Protocol 51: the room carries its mode, and players can fight each other.
     // Protocol 52: eight more guns in the catalogue.
     // Protocol 53: the snapshots carry the giant.
+    // Protocol 54: hell mussen that fly, and mussenvoer that is eaten.
     // Change the release independently so incompatible players can still receive
     // a human-readable refusal.
     internal Version build;
