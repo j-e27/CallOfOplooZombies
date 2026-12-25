@@ -234,7 +234,7 @@ You can carry **four perks** at a time. Every row in this table counts as one, s
 
 Look southeast from De Korenbloem. Cross the diagonal road to find the white marquee beside Kom Thai. Its entrance faces the street. Before drainage, skirt the north edge of the deep water and turn south on the far side.
 
-The bumper cars sit southwest of the mill, beyond the children's carousel and claw machines. Follow the west curve past the shooting gallery, bakery and sweet stall to the generator and string game. The trampoline is north of the mill, the speed ride is northeast and the fish stall is southeast on the mill side of the road. Mill power starts both roundabouts and brightens the bulbs. The bumper cars and stalls provide cover. Shoot the round targets at the **Schiettent** to knock them down. They stand back up after three seconds. Bottles on the marquee bar break when hit.
+The bumper cars sit southwest of the mill, beyond the children's carousel and claw machines. Follow the west curve past the shooting gallery, bakery and sweet stall to the generator and string game. The trampoline is north of the mill, the Cycloon with its painted beach is northeast and the fish stall is southeast on the mill side of the road. Mill power starts both roundabouts and brightens the bulbs. The bumper cars and stalls provide cover. Shoot the round targets at the **Wild West** shooting gallery to knock them down. They stand back up after three seconds. Bottles on the marquee bar break when hit.
 
 **Emergency exit** — Find the boards below **NOODUITGANG** inside the marquee. Four bullet hits remove the boards and open a second way out towards Kom Thai. Zombies can use the opening too. The exit stays open until a new run.
 

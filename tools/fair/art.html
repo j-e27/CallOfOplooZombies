@@ -1,0 +1,146 @@
+<!doctype html><meta charset="utf-8">
+<!-- The printed sheet of the kermis (Resources/Atlases/Kermis.png). Render it with render.js.
+     The rectangles match the ones in World/FairKit.cs. All drawings are made for this game. -->
+<style>
+@font-face{font-family:Rye;src:url(fonts/rye.woff2)}
+@font-face{font-family:Bangers;src:url(fonts/bangers.woff2)}
+@font-face{font-family:Lobster;src:url(fonts/lobster.woff2)}
+@font-face{font-family:Chango;src:url(fonts/chango.woff2)}
+body{margin:0;width:2048px;height:2048px;background:#444;position:relative;overflow:hidden}
+svg{position:absolute;overflow:hidden}
+</style><body><script>
+let seed=7;const rnd=(a=1,b)=>{seed=(seed*16807)%2147483647;const r=seed/2147483647;return b===undefined?r*a:a+r*(b-a)};
+const P=(...a)=>a.join(' ');let ids=0;
+function sheet(x,y,w,h,draw){document.body.insertAdjacentHTML('beforeend',`<svg x="0" style="left:${x}px;top:${y}px" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${draw(w,h)}</svg>`)}
+function grad(stops,x2=0,y2=1,extra=''){const id='g'+ids++;return[`<linearGradient id="${id}" x1="0" y1="0" x2="${x2}" y2="${y2}" ${extra}>${stops.map((c,i)=>`<stop offset="${c[1]??i/(stops.length-1)}" stop-color="${c[0]??c}"/>`).join('')}</linearGradient>`,`url(#${id})`]}
+const G=(...s)=>grad(s.map((c,i)=>[c,i/(s.length-1)]));
+const GH=(...s)=>grad(s.map((c,i)=>[c,i/(s.length-1)]),1,0);
+function radial(...s){const id='g'+ids++;return[`<radialGradient id="${id}">${s.map((c,i)=>`<stop offset="${i/(s.length-1)}" stop-color="${c}"/>`).join('')}</radialGradient>`,`url(#${id})`]}
+const blur=(n,inner)=>{const id='b'+ids++;return`<filter id="${id}" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="${n}"/></filter><g filter="url(#${id})">${inner}</g>`};
+const rect=(x,y,w,h,f,o='')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}" ${o}/>`;
+const poly=(p,f,o='')=>`<polygon points="${p.map(q=>q.join()).join(' ')}" fill="${f}" ${o}/>`;
+const path=(d,f='none',o='')=>`<path d="${d}" fill="${f}" ${o}/>`;
+const circ=(x,y,r,f,o='')=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" ${o}/>`;
+const ell=(x,y,a,b,f,o='')=>`<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" fill="${f}" ${o}/>`;
+// Lettering with a dark block shadow, an outline and a two-tone face, like an airbrushed fairground front.
+function word(t,x,y,size,font,face,edge,o={}){
+  const [d,f]=G(...face),at=`text-anchor="${o.anchor||'middle'}" font-family="${font}" font-size="${size}" ${o.wide?`textLength="${o.wide}" lengthAdjust="spacingAndGlyphs"`:''}`;
+  let s=d;const depth=o.depth??size*.09;
+  for(let i=Math.ceil(depth);i>0;i-=1.5)s+=`<text x="${x+i*.6}" y="${y+i}" ${at} fill="${o.shade||'#120a18'}" stroke="${o.shade||'#120a18'}" stroke-width="${size*.09}" stroke-linejoin="round">${t}</text>`;
+  s+=`<text x="${x}" y="${y}" ${at} fill="${edge}" stroke="${edge}" stroke-width="${size*.085}" stroke-linejoin="round">${t}</text><text x="${x}" y="${y}" ${at} fill="${f}">${t}</text>`;
+  return o.turn?`<g transform="rotate(${o.turn} ${x} ${y})">${s}</g>`:s}
+function burst(x,y,r,n,f,o=''){let p=[];for(let i=0;i<n*2;i++){const a=i*Math.PI/n,q=(i%2?.35:1)*r*rnd(.75,1.1);p.push([x+q*Math.cos(a),y+q*Math.sin(a)])}return poly(p,f,o)}
+function rays(x,y,r,n,f,o=''){let s='';for(let i=0;i<n;i++){const a=i*2*Math.PI/n,b=a+Math.PI/n;s+=poly([[x,y],[x+r*Math.cos(a),y+r*Math.sin(a)],[x+r*Math.cos(b),y+r*Math.sin(b)]],f,o)}return s}
+const star=(x,y,r)=>path(`M${x-r} ${y}Q${x} ${y} ${x} ${y-r}Q${x} ${y} ${x+r} ${y}Q${x} ${y} ${x} ${y+r}Q${x} ${y} ${x-r} ${y}`,'#fff');
+const stars=(w,h,n)=>Array.from({length:n},()=>rnd()<.25?star(rnd(w),rnd(h),rnd(5,13)):circ(rnd(w),rnd(h),rnd(.6,2),'#cfe3ff')).join('');
+function bolt(x0,y,x1,j,c='#fff'){let d=`M${x0} ${y}`;for(let x=x0;x<x1;x+=rnd(14,34))d+=`L${x} ${y+rnd(-j,j)}`;return blur(4,path(d,'none',`stroke="#7fb4ff" stroke-width="7"`))+path(d,'none',`stroke="${c}" stroke-width="2.4"`)}
+const wear=(w,h)=>{const id='n'+ids++;return`<filter id="${id}"><feTurbulence type="fractalNoise" baseFrequency=".035 .06" numOctaves="4" seed="${ids}"/><feColorMatrix values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1.1 -.5"/></filter><rect width="${w}" height="${h}" filter="url(#${id})" opacity=".17"/>`};
+const palm=(x,y,s,c='#0d3b2c')=>{let r=path(`M${x-4*s} ${y}Q${x+8*s} ${y-40*s} ${x+2*s} ${y-78*s}L${x+7*s} ${y-78*s}Q${x+15*s} ${y-40*s} ${x+5*s} ${y}`,'#7a4a22');
+  for(const a of[-170,-140,-105,-70,-35,-5,20,195]){const t=a*Math.PI/180,l=46*s,ex=x+4*s+l*Math.cos(t),ey=y-78*s+l*Math.sin(t)*.75+12*s;r+=path(`M${x+4*s} ${y-78*s}Q${(x+4*s+ex)/2} ${Math.min(y-78*s,ey)-22*s} ${ex} ${ey}Q${(x+4*s+ex)/2} ${Math.min(y-78*s,ey)-8*s} ${x+4*s} ${y-74*s}`,rnd()<.5?c:'#1c8a43')}return r};
+
+// ---- Bumper cars: a night sky with lightning, between frames that carry the real bulbs.
+sheet(0,0,1536,176,(w,h)=>{const[d,f]=G('#0c1035','#241a5e','#0b0d2a');let s=d+rect(0,0,w,h,f)+stars(w,h,150);
+  for(let i=0;i<6;i++){const x=i*256;
+    s+=poly([[x+16,18],[x+150,18],[x+236,158],[x+102,158]],'none','stroke="#ffd21c" stroke-width="22" stroke-linejoin="miter"')+poly([[x+16,18],[x+150,18],[x+236,158],[x+102,158]],'none','stroke="#fff3a0" stroke-width="5"');
+    s+=poly([[x+62,42],[x+138,42],[x+190,134],[x+114,134]],'#101447','stroke="#f0501a" stroke-width="15"')+star(x+126,88,26);
+    s+=poly([[x+190,14],[x+258,14],[x+268,60],[x+226,72]],'#e5261f','stroke="#ff8a2a" stroke-width="5"')+poly([[x-6,112],[x+30,104],[x+66,162],[x-6,162]],'#e5261f','stroke="#ff8a2a" stroke-width="5"')}
+  return s+wear(w,h)});
+sheet(0,176,1536,112,(w,h)=>{const[d,f]=G('#3a0e14','#160a1c');let s=d+rect(0,0,w,h,f);
+  for(let i=0;i<8;i++){const x=i*192;s+=poly([[x+4,104],[x+70,8],[x+112,8],[x+60,104]],i%2?'#58cfe8':'#ffc61e',`stroke="#fff" stroke-width="3"`)+poly([[x+84,104],[x+140,20],[x+170,20],[x+124,104]],i%2?'#ff7a1a':'#e02a22')}
+  return s+bolt(0,40,w,16)+bolt(0,74,w,14)+stars(w,h,40)+wear(w,h)});
+sheet(0,288,1024,240,(w,h)=>{const[d,f]=G('#1b1560','#6a1c93','#ff5a2a','#ffd23a');const[e,g]=GH('#e8202a','#ff8420');let s=d+e+rect(0,0,w,h,f)+rays(512,230,700,26,'#fff','opacity=".09"')+stars(w,110,60);
+  for(const m of[1,-1])s+=`<g transform="translate(512 0) scale(${m} 1) translate(-512 0) translate(-34 40) scale(.8)">`+blur(9,poly([[40,214],[330,120],[330,200]],'#fff','opacity=".5"'))+
+    path('M60 206Q70 156 140 150L186 118Q230 104 262 132L300 160Q318 180 300 206Z',g,'stroke="#1a0b12" stroke-width="7"')+path('M150 148L190 124Q222 114 246 138L240 150Z','#121425')+ell(84,178,16,11,'#fff7c0')+path('M66 190H300','none','stroke="#fff" stroke-width="5"')+path('M56 206H306','none','stroke="#0a0a10" stroke-width="20" stroke-linecap="round"')+'</g>';
+  return s+bolt(20,40,1000,20)+word("BOTSAUTO'S",512,160,128,'Bangers',['#fffbd0','#ffd31a','#ff7d10'],'#7a0b1c',{wide:560,depth:14})+wear(w,h)});
+// The wall behind the floor.
+sheet(1024,288,1024,240,(w,h)=>{const[d,f]=G('#1a0b45','#5a1690','#c2207e','#ff6a2a');let s=d+rect(0,0,w,h,f)+stars(w,130,120);
+  s+=path(`M0 240V170L60 130L110 160L190 96L260 150L340 110L420 164L520 90L620 160L700 118L780 158L860 100L940 150L1024 120V240Z`,'#2a0a4a');
+  for(let i=0;i<26;i++){const x=512+(i-12.5)*22;s+=path(`M${x} 176L${512+(i-12.5)*120} 240`,'none','stroke="#46e6ff" stroke-width="2.5" opacity=".8"')}
+  for(const y of[178,184,194,210,232])s+=path(`M0 ${y}H1024`,'none','stroke="#46e6ff" stroke-width="2.5" opacity=".8"');
+  for(let i=0;i<32;i++)for(let k=0;k<2;k++)s+=rect(i*32,k*16,32,16,(i+k)%2?'#f2ede0':'#15131c');
+  s+=word('OPLOO',512,142,92,'Bangers',['#fff','#8ff0ff','#2a8cff'],'#160a35',{wide:330})+burst(170,110,70,9,'#ffd21c')+burst(850,110,70,9,'#ffd21c')+word('CRASH!',170,126,46,'Bangers',['#ff4a2a','#c3101c'],'#fff',{turn:-9})+word('BOEM!',850,126,46,'Bangers',['#ff4a2a','#c3101c'],'#fff',{turn:8});
+  return s+wear(w,h)});
+
+// ---- Claw machines: a sparrow in sunglasses and a teddy in the claw.
+const clawBack=(w,h,x)=>{const[d,f]=GH('#c3141c','#ff5a1a','#ffc22a');return d+rect(0,0,w,h,f)+burst(x,h*.5,h*.95,17,'#ff2a4e')+burst(x,h*.5,h*.7,15,'#5b1a8c')};
+sheet(0,528,768,300,(w,h)=>{let s=clawBack(w,h,205);
+  s+=path('M205 0V46','none','stroke="#222" stroke-width="10"')+circ(205,52,20,'#d6dbe6','stroke="#222" stroke-width="6"');
+  for(const m of[1,-1])s+=path(`M${205+m*12} 60Q${205+m*96} 84 ${205+m*74} 158L${205+m*52} 176`,'none','stroke="#1b1b26" stroke-width="20" stroke-linejoin="round"')+path(`M${205+m*12} 60Q${205+m*96} 84 ${205+m*74} 158L${205+m*52} 176`,'none','stroke="#cdd4e2" stroke-width="10" stroke-linejoin="round"');
+  const[d,f]=radial('#d99350','#9a5a26');s+=d;const o='stroke="#3a1c0c" stroke-width="6"';
+  s+=circ(166,112,20,f,o)+circ(244,112,20,f,o)+ell(205,232,62,58,f,o)+ell(205,238,36,38,'#efcf9c')+ell(146,206,17,34,f,o+' transform="rotate(38 146 206)"')+ell(264,206,17,34,f,o+' transform="rotate(-38 264 206)"')+circ(205,142,54,f,o)+ell(205,162,24,18,'#efcf9c')+circ(186,134,8,'#180c08')+circ(224,134,8,'#180c08')+circ(189,131,3,'#fff')+circ(227,131,3,'#fff')+ell(205,154,9,6,'#180c08')+path('M192 168Q205 180 218 168','none','stroke="#180c08" stroke-width="4"');
+  return s+word('PLAY',540,172,150,'Bangers',['#e8f0ff','#8f8ce0','#4a3a9c'],'#1c1140',{wide:330,turn:-5})+word('SPEEL MEE',560,252,54,'Bangers',['#fff7b0','#ffc21a'],'#5a0a18',{turn:-5})+wear(w,h)});
+sheet(768,528,768,300,(w,h)=>{let s=clawBack(w,h,572);
+  s+=word('AND WIN',240,120,96,'Bangers',['#e8f0ff','#8f8ce0','#4a3a9c'],'#1c1140',{wide:330,turn:4})+word('WIN WIN',230,226,94,'Bangers',['#fff7b0','#ffc21a','#ff7a14'],'#5a0a18',{wide:350,turn:4});
+  const o='stroke="#24130c" stroke-width="6"';
+  s+=path('M470 250Q400 236 372 262Q430 286 500 272Z','#4b3020',o)+ell(560,220,104,72,'#d9c3a2',o)+path('M500 176Q470 236 560 262Q520 200 560 172Z','#7a4b2a',o)+path('M512 196Q500 236 548 252','none','stroke="#e9d6b4" stroke-width="7"')+circ(610,130,66,'#efe0c4',o)+path('M546 118Q560 58 620 62Q676 72 676 122Q620 96 546 118Z','#8c4a24',o)+path('M604 172Q622 196 650 176L640 214Q604 214 596 190Z','#1d1512');
+  s+=path('M664 128L728 146L664 162Z','#3a3a44',o)+rect(572,112,46,32,'#0e0e16','rx="10" stroke="#fff" stroke-width="3"')+rect(630,112,42,32,'#0e0e16','rx="10" stroke="#fff" stroke-width="3"')+path('M560 118H672','none','stroke="#0e0e16" stroke-width="8"')+path('M580 118L594 134','none','stroke="#fff" stroke-width="4"')+star(700,60,34)+star(470,70,22);
+  return s+wear(w,h)});
+
+// ---- Shooting gallery: a desert at sunset.
+sheet(0,828,1024,300,(w,h)=>{const[d,f]=G('#3c1748','#a32a34','#f0701e','#ffc24a');let s=d+rect(0,0,w,h,f)+circ(520,176,120,'#ffe08a')+blur(18,circ(520,176,130,'#ffd060','opacity=".6"'));
+  s+=path('M0 300V150L50 146L64 96L150 92L168 150L250 164L270 120L330 116L350 170L640 186L700 176L716 104L742 98L760 60L830 58L846 108L880 112L900 160L1024 150V300Z','#7a2a22')+path('M0 300V204Q180 176 380 216T760 206T1024 196V300Z','#3a1418');
+  for(const[x,y,k]of[[360,262,1],[905,262,1.15]])s+=`<g transform="translate(${x} ${y}) scale(${k})">`+path('M0 0V-86M0 -30H-26V-58M0 -44H26V-76','none','stroke="#1f3a22" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"')+path('M-3 0V-86','none','stroke="#4f7a3c" stroke-width="4"')+'</g>';
+  // A rider in silhouette.
+  s+=`<g transform="translate(96 96) scale(1.15)" fill="#160a10">`+path('M10 128L22 84Q14 66 34 58L88 58Q100 40 118 26L126 14L132 26Q148 40 146 50L130 50L112 84L122 120L112 122L98 88L50 88L34 104L30 132L20 130L22 100Z','#160a10')+path('M54 60Q50 24 66 16L86 18Q92 40 86 60Z','#160a10')+path('M50 12Q76 -2 102 10Q90 14 84 12L82 -8Q74 -14 66 -8L64 12Z','#160a10')+path('M82 26L108 40','none','stroke="#160a10" stroke-width="9"')+path('M22 66Q0 70 4 104Q12 84 26 80','#160a10')+'</g>';
+  s+=word('WILD',556,140,130,'Rye',['#fff3b8','#ffc838','#c9640e'],'#3b0d0a',{wide:270,depth:13})+word('WEST',600,254,130,'Rye',['#fff3b8','#ffc838','#c9640e'],'#3b0d0a',{wide:310,depth:13});
+  return s+wear(w,h)});
+sheet(1024,828,1024,200,(w,h)=>{const[d,f]=G('#ff9a2a','#e0501a','#8c1f18');const[e,g]=G('#1f6b7a','#0e2f45');let s=d+e+rect(0,0,w,h,f);
+  for(let i=0;i<3;i++){const x=i*400-40;s+=path(`M${x} 200Q${x+60} 20 ${x+190} 0H${x+250}Q${x+120} 60 ${x+110} 200Z`,g,'stroke="#ffc62e" stroke-width="10"')}
+  const gun=(x,m)=>`<g transform="translate(${x} 58) scale(${m*1.25} 1.25)">`+path('M0 14L96 8L100 0H112L114 8Q150 6 158 26L184 74Q170 90 154 84L136 48Q124 58 108 46L96 32L0 28Z','#23252e','stroke="#0a0a0e" stroke-width="5"')+path('M138 26L158 30L180 74Q168 84 156 80L136 44Z','#8a4a22')+rect(88,12,34,24,'#4b505e','rx="7"')+path('M4 18H92','none','stroke="#9aa3b5" stroke-width="3"')+path('M112 46Q116 66 132 58','none','stroke="#0a0a0e" stroke-width="5"')+'</g>';
+  s+=gun(170,1)+gun(860,-1)+circ(512,102,74,'#e9b949','stroke="#5a2c0c" stroke-width="7"');let p=[];for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?26:62;p.push([512+r*Math.cos(a),102+r*Math.sin(a)])}
+  return s+poly(p,'#8c3a14')+wear(w,h)});
+const plate=(x,y,t)=>sheet(x,y,192,64,(w,h)=>rect(0,0,w,h,'#17120c')+rect(5,5,w-10,h-10,'#f6efd8')+`<text x="96" y="47" text-anchor="middle" font-family="Rye" font-size="38" fill="#1b1410" textLength="${Math.min(160,t.length*27)}" lengthAdjust="spacingAndGlyphs">${t}</text>`);
+['ROOSJES','HAAI','HARTEN','FOTO'].forEach((t,i)=>plate(1024+i*192,1028,t));
+// Boards on its back wall: cards, coloured caps and a prize wheel.
+sheet(1536,528,256,256,(w,h)=>{let s=rect(0,0,w,h,'#39424c');for(let i=0;i<4;i++)for(let j=0;j<3;j++){const x=36+i*61,y=46+j*80;s+=`<g transform="rotate(45 ${x} ${y})">`+rect(x-22,y-22,44,44,'#f8f4ea')+[[0,0],[-11,-11],[11,11],[-11,11],[11,-11]].map(q=>circ(x+q[0],y+q[1],4.5,'#c81e2a')).join('')+'</g>'}return s});
+sheet(1792,528,256,256,(w,h)=>{let s=rect(0,0,w,h,'#1d8a55');const c=['#f2f2e8','#2456c8','#e33a2c','#ffd02a','#36c06a','#f07fb4'];for(let i=0;i<13;i++)for(let j=0;j<13;j++)s+=circ(14+i*19,14+j*19,7,c[Math.floor(rnd(6))]);return s});
+sheet(1536,784,512,44,(w,h)=>{const[d,f]=G('#ffd53a','#e88a12');let s=d+rect(0,0,w,h,f);for(let i=0;i<16;i++)s+=poly([[i*32+16,6],[i*32+28,22],[i*32+16,38],[i*32+4,22]],'#a01822');return s});
+sheet(1792,1028,256,256,(w,h)=>{const c=['#e33a2c','#f7edd2','#2456c8','#ffd02a','#1d8a55','#f7edd2'];let s=rect(0,0,w,h,'#101018')+circ(128,128,126,'#e9b949');for(let i=0;i<18;i++){const a=i*Math.PI/9,b=a+Math.PI/9;s+=path(`M128 128L${128+114*Math.cos(a)} ${128+114*Math.sin(a)}A114 114 0 0 1 ${128+114*Math.cos(b)} ${128+114*Math.sin(b)}Z`,c[i%6])+`<text transform="translate(128 128) rotate(${i*20+10}) translate(88 7)" text-anchor="middle" font-family="Chango" font-size="19" fill="#1b1410">${i%9+1}</text>`}return s+circ(128,128,26,'#e9b949','stroke="#5a2c0c" stroke-width="5"')+star(128,128,18)});
+
+// ---- Cycloon: a beach with rolling waves.
+sheet(0,1128,1792,300,(w,h)=>{const[d,f]=G('#0f5fa8','#35a8d8','#9fe0ea');let s=d+rect(0,0,w,h,f);
+  for(let i=0;i<9;i++)s+=blur(7,ell(rnd(w),rnd(20,120),rnd(50,110),rnd(9,20),'#fff','opacity=".6"'));
+  const[e,g]=G('#1c86c0','#0a4a86');s+=e;
+  const wave=(y,a,l,f,o)=>{let q=`M0 300V${y}`;for(let x=0;x<w;x+=l)q+=`q${l*.3} ${-a*1.7} ${l*.62} ${-a*.5}q${-l*.2} ${a*.1} ${-l*.14} ${a*.9}q${l*.26} ${a*.5} ${l*.52} ${-a*.4}`;return path(q+`V300Z`,f,o)};
+  s+=wave(196,44,298.7,g,'stroke="#e8fbff" stroke-width="7"')+wave(236,26,199.1,'#2aa7cf','stroke="#fff" stroke-width="5" opacity=".95"');
+  s+=path('M0 300V276Q220 252 460 272T960 268T1420 274T1792 262V300Z','#f1d28a');
+  for(const[x,k]of[[70,1.9],[180,1.3],[640,1.25],[1180,1.35],[1610,1.4],[1730,2]])s+=palm(x,292,k);
+  // Surfers in silhouette on bright boards.
+  for(const[x,y,c,m]of[[430,196,'#ff4a2a',1],[1370,196,'#ffd21c',-1]])s+=`<g transform="translate(${x} ${y}) scale(${m*1.5} 1.5) rotate(-12)">`+ell(0,12,56,8,c,'stroke="#fff" stroke-width="2.5"')+path('M-16 8L-8 -14L2 -20L-4 -44L6 -52L14 -40L10 -20L20 -6L16 8L8 6L10 -4L-2 -10L-8 10ZM-2 -40L-34 -34L-34 -39L0 -47ZM10 -42L38 -52L39 -47L12 -36Z','#5a2a1a')+circ(7,-58,8,'#5a2a1a')+'</g>';
+  return s+word('CYCLOON',896,190,170,'Bangers',['#fff6a8','#ff9a1f','#e8341c'],'#5a0f3c',{wide:660,depth:16})+wear(w,h)});
+sheet(0,1428,1792,120,(w,h)=>{const[d,f]=G('#5a1590','#2a0b55');let s=d+rect(0,0,w,h,f);
+  for(let i=0;i<14;i++){const x=i*128+64;s+=path(`M${x-64} 14Q${x} 90 ${x+64} 14`,'none','stroke="#ffc62e" stroke-width="11"')+path(`M${x-64} 14Q${x} 90 ${x+64} 14`,'none','stroke="#fff2a0" stroke-width="3"');
+    s+=i%2?palm(x-3,116,1.02):circ(x,66,40,'#ffc62e')+circ(x,66,33,['#e8341c','#1f8fd0','#20a060'][i%3])+`<g transform="translate(${x} 66)">`+(i%4?star(0,0,28):rays(0,0,30,9,'#fff3b0')+circ(0,0,13,'#ffd21c'))+'</g>'}
+  return s+rect(0,0,w,8,'#ffc62e')+rect(0,112,w,8,'#ffc62e')});
+
+// ---- Fronts of the other stalls, the tent banner and the boards of the children's carousel.
+const front=(x,y,bg,deco,t,font,face,edge,o={})=>sheet(x,y,1024,150,(w,h)=>{const[d,f]=G(...bg);return d+rect(0,0,w,h,f)+rays(512,75,620,34,'#fff','opacity=".1"')+deco(w,h)+word(t,512,o.y||108,o.size||96,font,face,edge,{wide:o.wide,depth:9})+rect(0,0,w,6,'#ffd76a')+rect(0,h-6,w,6,'#ffd76a')+wear(w,h)});
+const both=(w,s)=>s+`<g transform="translate(${w} 0) scale(-1 1)">${s}</g>`;
+front(0,1548,['#a3141c','#e2401c','#8a1018'],w=>{let s='';for(const[x,y,r]of[[60,104,34],[128,108,32],[94,58,33],[190,112,27]]){const[d,f]=radial('#e0a050','#a5601e','#6e380e');s+=d+circ(x,y,r,f,'stroke="#4a2008" stroke-width="4"');for(let i=0;i<22;i++)s+=circ(x+rnd(-r*.6,r*.6),y-rnd(r*.75),rnd(1.5,4),'#fff','opacity=".92"')}return both(w,s)},'OLIEBOLLEN','Chango',['#fff','#ffeaa0','#ffb52a'],'#4a0a10',{wide:560,size:84,y:104});
+front(1024,1548,['#ff7ac0','#e23c98','#a01e86'],w=>{let s='';[[70,70,46,'#ff3b4e'],[170,86,34,'#35c6e8'],[250,62,26,'#ffd21c']].forEach(([x,y,r,c])=>{s+=path(`M${x} ${y}V160`,'none','stroke="#fff" stroke-width="7"')+circ(x,y,r,'#fff')+path(Array.from({length:60},(_,i)=>{const q=r*i/60,a=i*.32;return(i?'L':'M')+(x+q*Math.cos(a))+' '+(y+q*Math.sin(a))}).join(''),'none',`stroke="${c}" stroke-width="${r*.22}"`)});return both(w,s)},'SNOEP','Lobster',['#fff','#fff0fa','#ffd0ea'],'#5a0a52',{wide:330,size:118,y:112});
+front(0,1698,['#123a8c','#2a78d8','#10286a'],w=>{let s='';for(let i=0;i<9;i++){const x=24+i*30;s+=path(`M${x} 0Q${x+rnd(-14,14)} 50 ${x} ${rnd(70,120)}`,'none',`stroke="${['#ffd21c','#ff4a3a','#fff'][i%3]}" stroke-width="5"`)}return both(w,s)},'TOUWTREKKEN','Bangers',['#fffbd0','#ffd31a','#ff9a10'],'#0a1440',{wide:540,size:104,y:112});
+front(1024,1698,['#e9f4f6','#bfe0ea','#8cc0d4'],w=>both(w,path('M40 78Q100 26 190 70L232 40V116L190 88Q100 132 40 78Z','#3a86b8','stroke="#0d3350" stroke-width="6"')+path('M60 90Q120 118 184 84Q120 100 60 90Z','#e6f2f6')+circ(80,72,7,'#0d2030')+path('M108 54Q124 78 108 100','none','stroke="#0d3350" stroke-width="4"')),'VISKRAAM','Chango',['#1a5a94','#0c2c58'],'#ffffff',{wide:460,size:80,y:92});
+sheet(1536,0,512,46,(w,h)=>rect(0,0,w,h,'#0c2c58')+`<text x="256" y="31" text-anchor="middle" font-family="Chango" font-size="19" fill="#fff">HARING • KIBBELING • LEKKERBEK</text>`);
+sheet(0,1848,1024,136,(w,h)=>{const[d,f]=G('#17265c','#0d1738');let s=d+rect(0,0,w,h,f);const c=['#e33a2c','#ffd02a','#f4efe2','#2fa0d8'];for(let i=0;i<32;i++)s+=poly([[i*32,6],[i*32+32,6],[i*32+16,34]],c[i%4]);
+  return s+word('KERMIS OPLOO',512,112,84,'Rye',['#fff8d8','#ffd76a','#e89a2a'],'#3a0c10',{wide:720,depth:8})+star(76,84,30)+star(948,84,30)+rect(0,0,w,6,'#ffd76a')+rect(0,h-6,w,6,'#ffd76a')});
+sheet(1024,1848,512,128,(w,h)=>{const[d,f]=G('#fbf0cf','#f0d090');let s=d+rect(0,0,w,h,f);const sc=(x,c,a)=>ell(x,64,68,46,c,'stroke="#c8871e" stroke-width="9"')+a;
+  s+=sc(256,'#7cc4e8',palm(236,104,.62)+path('M196 88Q256 74 316 88Q256 116 196 88Z','#2c8a4a'))+path('M20 64Q60 10 100 64T170 64M342 64Q382 10 422 64T492 64','none','stroke="#c0242e" stroke-width="9" stroke-linecap="round"')+path('M20 72Q60 118 100 72T170 72M342 72Q382 118 422 72T492 72','none','stroke="#c8871e" stroke-width="6"');
+  return s+rect(0,0,w,9,'#c0242e')+rect(0,h-9,w,9,'#c0242e')});
+
+// Below the counter of the other stalls.
+sheet(1536,100,512,184,(w,h)=>{const[d,f]=G('#8c1a24','#6a1020');const[e,g]=radial('#2f6b8a','#17324c');let s=d+e+rect(0,0,w,h,f);
+  for(const x of[0,256]){s+=rect(x+12,12,232,160,'none','rx="16" stroke="#d8a63a" stroke-width="7"')+ell(x+128,92,62,52,g,'stroke="#ffcf5a" stroke-width="7"')+star(x+128,92,40);
+    for(const m of[1,-1])for(const n of[1,-1])s+=`<g transform="translate(${x+128} 92) scale(${m} ${n})">`+path('M66 10Q104 14 100 44Q92 66 74 54Q66 40 84 38','none','stroke="#ffcf5a" stroke-width="6" stroke-linecap="round"')+'</g>'}
+  return s+wear(w,h)});
+// ---- Materials: tread plate, shutter, tent window, pellets, menu, bar board.
+sheet(1536,1848,128,128,(w,h)=>{let s=rect(0,0,w,h,'#8b8d8c');for(let i=0;i<8;i++)for(let j=0;j<8;j++){const x=i*16+8,y=j*16+8,a=(i+j)%2?45:-45;s+=`<g transform="rotate(${a} ${x} ${y})">`+rect(x-7,y-1.2,14,4.4,'#55585a','rx="2"')+rect(x-7,y-2.4,14,3.6,'#c9cbc8','rx="2"')+'</g>'}return s});
+sheet(1664,1848,128,128,(w,h)=>{const[d,f]=G('#d9dcda','#c3c7c6','#8f9594');let s=d;for(let i=0;i<8;i++)s+=rect(0,i*16,w,16,f);return s});
+sheet(1792,1284,256,264,(w,h)=>{const[d,f]=G('#d9a45c','#a86a34','#5a3a28');const a='M26 256V120Q26 14 128 14T230 120V256Z';let s=d+rect(0,0,w,h,'#dedcd2')+path(a,f,'stroke="#f4f2ea" stroke-width="14"')+path('M60 250V96L170 40L120 250Z','#fff','opacity=".12"');for(const x of[77,128,179])s+=path(`M${x} 256V${x==128?14:38}`,'none','stroke="#f4f2ea" stroke-width="8"');for(const y of[100,150,200])s+=path(`M26 ${y}H230`,'none','stroke="#f4f2ea" stroke-width="8"');return s});
+sheet(1792,1848,128,128,(w,h)=>{let s=rect(0,0,w,h,'#b9c0c4');for(let i=0;i<420;i++){const x=rnd(w),y=rnd(h);s+=circ(x,y+1.5,5,'#8c979d')+circ(x,y,4.6,'#f4f6f6')}return s});
+sheet(1536,50,512,46,(w,h)=>{let s='';for(let i=0;i<32;i++)s+=rect(i*16,0,16,h,i%2?'#f1ecdc':'#c0242e');return s});
+sheet(1920,1848,128,128,(w,h)=>rect(0,0,w,h,'#23282a')+rect(0,0,w,h,'none','stroke="#8a5a30" stroke-width="10"')+['BIER  2','FRIS  2','WIJN  3','MUNTEN'].map((t,i)=>`<text x="64" y="${34+i*25}" text-anchor="middle" font-family="Chango" font-size="17" fill="#f1ecdc">${t}</text>`).join(''));
+// Plain paints, 32 to the row. The order is FairKit.Hue.
+const paints=['#f0eee6','#d6cba8','#8d918f','#2b2d33','#6b1626','#e0367f','#d8242a','#ffcf24','#f47a1c','#2458c4','#2fb4c4','#6a2aa6','#2fa04c','#9a5c2c','#d8a63a','#17324c',
+ '#ffcf7a','#ff2a26','#fff3da','#4a7dff','#c84aff','#e6c08a','#f49ac0','#f2e04a','#84b8e8','#5c3a22','#c98a44','#2a1a48','#b8c4c8','#8a5630','#4a5054','#16181c'];
+paints.forEach((c,i)=>sheet(i*64,1984,64,64,(w,h)=>rect(0,0,w,h,c)));
+</script>
