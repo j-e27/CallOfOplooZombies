@@ -6,10 +6,12 @@ using UnityEngine;
 internal static class Theme
 {
     public static readonly Color Night=new(.022f,.03f,.047f);
-    public static readonly Color Panel=new(.03f,.042f,.066f,.86f);
+    public static readonly Color Panel=new(.038f,.047f,.064f,.97f);
     public static readonly Color Chalk=new(.95f,.95f,.92f);
     public static readonly Color Haze=new(.69f,.735f,.79f);
     public static readonly Color Sign=new(.075f,.265f,.62f);
+    // Yellow diversion signs: the other side, in a match between teams.
+    public static readonly Color Detour=new(1,.67f,.05f);
     public static readonly Color SignInk=new(.05f,.17f,.42f);
     // The game blends in linear space, where thin white washes turn into pale grey.
     // These are slate tints instead, so quiet buttons stay dark behind their labels.

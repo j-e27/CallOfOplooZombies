@@ -14,7 +14,7 @@ public partial class VillageWalk
         float height=170+Mathf.Max(2,party.people.Count)*Row+52;
         float x=(w-Width)*.5f,y=(h-height)*.5f;
         overlay.Panel(0,0,w,h,Theme.Fade(Theme.Night,.55f));
-        overlay.Round(x,y,Width,height,14,Theme.Fade(Theme.Panel,1.09f));
+        overlay.Board(x,y,Width,height,Theme.Panel);
         float sign=overlay.SignWidth("Oploo",52);
         overlay.Sign(x+28,y+24,sign,52,"Oploo");
         if(watch.Finished) overlay.SignStrike(x+28,y+24,sign,52);
@@ -30,8 +30,8 @@ public partial class VillageWalk
         foreach(var p in party.people)
         {
             var c=Colours[p.slot];
-            if(p==party.Local) overlay.Round(x+16,top,Width-32,Row-4,8,Theme.Fade(Theme.Sign,.75f));
-            overlay.Round(x+28,top+9,8,Row-22,4,c);
+            if(p==party.Local) overlay.Board(x+16,top,Width-32,Row-4,Theme.Fade(Theme.Sign,.75f));
+            Fill(x+28,top+9,8,Row-22,c);
             Caption(x+46,top,214,Row-4,p.name,20,Theme.Chalk);
             Caption(x+264,top,150,Row-4,Condition(p),18,InTrouble(p)?Theme.Danger:Theme.Haze);
             int[] stats={p.score,p.kills,p.heads,p.downs,p.revives};
@@ -55,8 +55,8 @@ public partial class VillageWalk
         {
             var c=Colours[p.slot];
             float tall=row-4;
-            overlay.Round(left,y,Width,tall,8,Theme.Panel);
-            overlay.Round(left+8,y+7,6,tall-14,3,c);
+            overlay.Board(left,y,Width,tall,Theme.Panel);
+            Fill(left+8,y+7,6,tall-14,c);
             float line=roomy?26:tall,lift=roomy?3:0;
             Caption(left+24,y+lift,150,line,p.name,roomy?18:16,p.outOfPlay?Theme.Haze:Theme.Chalk);
             // Ping only speaks up when it is bad; the scoreboard always has it.
@@ -64,9 +64,9 @@ public partial class VillageWalk
             overlay.Right(left+Width-12,y+lift,line,trouble?Condition(p):lag?p.ping+" ms":p.score.ToString("N0"),roomy?18:16,trouble||lag?Theme.Danger:c);
             if(roomy)
             {
-                overlay.Round(left+24,y+32,Width-36,4,2,Theme.Track);
+                Fill(left+24,y+32,Width-36,4,Theme.Track);
                 float share=p.outOfPlay || p.down?0:Mathf.Clamp01(p.health/(float)NightWatch.PlayerHealth);
-                overlay.Round(left+24,y+32,(Width-36)*share,4,2,trouble?Theme.Danger:Theme.Chalk);
+                Fill(left+24,y+32,(Width-36)*share,4,trouble?Theme.Danger:Theme.Chalk);
             }
             y+=row;
             if(p==party.Local || p.outOfPlay) continue;
@@ -76,8 +76,8 @@ public partial class VillageWalk
             Caption(sx-125,sy,250,25,p.down?"Revive "+p.name:p.name,p.down?19:16,p.down?Gold:c,true);
             if(p.down)
             {
-                overlay.Round(sx-40,sy+26,80,5,2.5f,Theme.Fade(Theme.Night,.8f));
-                overlay.Round(sx-40,sy+26,80*Mathf.Clamp01(p.revive),5,2.5f,Gold);
+                Fill(sx-40,sy+26,80,5,Theme.Fade(Theme.Night,.8f));
+                Fill(sx-40,sy+26,80*Mathf.Clamp01(p.revive),5,Gold);
             }
         }
         // The match menu keeps the squad list in view and nothing else.
@@ -90,8 +90,8 @@ public partial class VillageWalk
             Caption(w*.5f-350,h*.2f+52,700,32,line,20,Theme.Chalk,true);
             if(party.Local.revive>0)
             {
-                overlay.Round(w*.5f-130,h*.2f+92,260,8,4,Theme.Fade(Theme.Night,.8f));
-                overlay.Round(w*.5f-130,h*.2f+92,260*Mathf.Clamp01(party.Local.revive),8,4,Gold);
+                Fill(w*.5f-130,h*.2f+92,260,8,Theme.Fade(Theme.Night,.8f));
+                Fill(w*.5f-130,h*.2f+92,260*Mathf.Clamp01(party.Local.revive),8,Gold);
             }
         }
         else foreach(var p in party.people) if(p.down && !p.outOfPlay && Vector3.Distance(p.position,transform.position)<2)
@@ -106,11 +106,11 @@ public partial class VillageWalk
         const float Width=620;
         var followed=Followed();
         float x=(w-Width)*.5f,y=h-152;
-        overlay.Round(x,y,Width,124,14,Theme.Panel);
+        overlay.Board(x,y,Width,124,Theme.Panel);
         string back=watch.State==NightWatch.Phase.Break?$"You return in {Mathf.CeilToInt(watch.Timer)}s":"You return next round";
         if(followed!=null)
         {
-            overlay.Round(x+20,y+20,8,38,4,Colours[followed.slot]);
+            Fill(x+20,y+20,8,38,Colours[followed.slot]);
             Caption(x+42,y+14,330,32,"Watching "+followed.name,26,Theme.Chalk);
             var gun=NightWatch.Catalogue[Mathf.Clamp(followed.gun,0,NightWatch.Catalogue.Length-1)];
             Caption(x+42,y+44,330,24,$"{Condition(followed)}, {(followed.packed?gun.Packed:gun.Name)}",17,Theme.Haze);

@@ -196,8 +196,8 @@ public partial class VillageWalk
         // Only the first tip says how to be rid of them.
         bool first=guide.Seen==0;
         float height=62+guideLines.Count*Line+(first?26:0);
-        overlay.Round(X,Y,Width,height,12,Theme.Fade(Theme.Panel,alpha));
-        overlay.Round(X,Y+14,4,height-28,2,Theme.Fade(Gold,alpha));
+        overlay.Board(X,Y,Width,height,Theme.Fade(Theme.Panel,alpha));
+        Fill(X,Y+14,4,height-28,Theme.Fade(Gold,alpha));
         float at=X+20;
         // The key cap has no transparency of its own, so it waits for the panel.
         if(key!=null)

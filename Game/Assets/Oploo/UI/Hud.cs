@@ -197,7 +197,7 @@ public partial class VillageWalk
             ("Points",Money(lastRunPoints)),("Time",FormatPlayTime(lastRunSeconds)),("Difficulty",NightWatch.LevelName(watch.Level)));
         if(personalBest)
         {
-            overlay.Round(x+sign+18,y+17,204,34,17,Gold);
+            overlay.Board(x+sign+18,y+17,204,34,Gold);
             Caption(x+sign+18,y+16,204,34,"New personal best",18,Theme.SignInk,true);
         }
         float row=y+326;
@@ -240,7 +240,7 @@ public partial class VillageWalk
         }
         void Best(float at,float width,string title,int round)
         {
-            overlay.Round(at,y,width,412,12,Theme.Panel);
+            overlay.Board(at,y,width,412,Theme.Panel);
             Caption(at+24,y+16,300,34,title,26,Theme.Chalk);
             overlay.DigitsRight(at+width-24,y+16,Mathf.Max(0,round).ToString(),84,Gold);
             Caption(at+24,y+62,260,28,"Highest round reached",18,Theme.Haze);
@@ -326,10 +326,10 @@ public partial class VillageWalk
         // The lost part drains a moment later, so that one sees what a hit was worth.
         giantShown=share>giantShown?share:Mathf.MoveTowards(giantShown,share,Time.unscaledDeltaTime*.12f);
         overlay.Label(x0-Width/2,18,Width,30,"Tôntje d'n Giant",24,Theme.Chalk,true);
-        overlay.Round(x0-Width/2-3,50,Width+6,16,8,Theme.Fade(Theme.Night,.85f));
-        if(giantShown>0) overlay.Round(x0-Width/2,53,Mathf.Max(10,Width*giantShown),10,5,Theme.Fade(Theme.Chalk,.55f));
+        Fill(x0-Width/2-3,50,Width+6,16,Theme.Fade(Theme.Night,.85f));
+        if(giantShown>0) Fill(x0-Width/2,53,Mathf.Max(10,Width*giantShown),10,Theme.Fade(Theme.Chalk,.55f));
         var heat=giant.now.broken?Color.Lerp(Theme.Danger,Gold,.35f+.35f*Mathf.Sin(now*9)):Gold;
-        if(share>0) overlay.Round(x0-Width/2,53,Mathf.Max(10,Width*share),10,5,heat);
+        if(share>0) Fill(x0-Width/2,53,Mathf.Max(10,Width*share),10,heat);
         overlay.Panel(x0-1,50,2,16,Theme.Fade(Theme.Night,.9f));
     }
 
@@ -402,16 +402,16 @@ public partial class VillageWalk
         else if(showTally) overlay.Tally(Edge,h-150,watch.Round+(intermission?1:0));
         if(watch.Rules.Health)
         {
-            overlay.Round(Edge-2,h-42,172,13,6.5f,Theme.Fade(Theme.Night,.8f));
-            overlay.Round(Edge,h-40,168,9,4.5f,Theme.Chalk);
+            Fill(Edge-2,h-42,172,13,Theme.Fade(Theme.Night,.8f));
+            Fill(Edge,h-40,168,9,Theme.Chalk);
             overlay.Infinite(Edge+180,h-47,22,Theme.Chalk);
         }
         else if(watch.Health<watch.MaxHealth)
         {
             float full=watch.MaxHealth>NightWatch.PlayerHealth?240:168;
             var bar=low?Color.Lerp(Theme.Danger,Theme.Chalk,beat*.45f):Theme.Chalk;
-            overlay.Round(Edge-2,h-42,full+4,13,6.5f,Theme.Fade(Theme.Night,.8f));
-            overlay.Round(Edge,h-40,Mathf.Max(9,full*watch.Health/watch.MaxHealth),9,4.5f,bar);
+            Fill(Edge-2,h-42,full+4,13,Theme.Fade(Theme.Night,.8f));
+            Fill(Edge,h-40,Mathf.Max(9,full*watch.Health/watch.MaxHealth),9,bar);
             Caption(Edge+full+12,h-48,60,24,watch.Health.ToString(),17,bar);
         }
 
@@ -455,8 +455,8 @@ public partial class VillageWalk
         // Ammo trouble is told where you are already looking.
         if(watch.Reload>0)
         {
-            overlay.Round(x0-51,y0+57,102,8,4,Theme.Fade(Theme.Night,.75f));
-            overlay.Round(x0-49,y0+59,Mathf.Max(4,98*(1-watch.Reload/watch.ReloadDuration)),4,2,Theme.Chalk);
+            Fill(x0-51,y0+57,102,8,Theme.Fade(Theme.Night,.75f));
+            Fill(x0-49,y0+59,Mathf.Max(4,98*(1-watch.Reload/watch.ReloadDuration)),4,Theme.Chalk);
         }
         else if(thin && watch.Reserve>0 && !watch.Down)
         {

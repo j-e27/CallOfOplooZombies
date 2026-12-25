@@ -3,17 +3,26 @@ using UnityEngine.UI;
 using System.Collections.Generic;
 using System.Globalization;
 
-// A RawImage that can round its corners. One disc texture is stretched nine ways, so a
-// plate of any size costs one quad batch and keeps its place in the drawing order.
+// A RawImage with a shape of its own. A round plate stretches one disc texture nine ways. A worn
+// plate repeats a sheet of chipped paint at its real size, so wear never stretches with the plate,
+// and it can end in a point like a direction sign. Either way it is one quad batch that keeps its
+// place in the drawing order.
 internal sealed class Plate : RawImage
 {
-    float radius;
-    public float Radius
+    // The sheet covers 256 units, with its chipped rim in the outer twelve.
+    internal const float Sheet=256,Rim=12;
+    float radius,tip,wear;
+    bool worn;
+    // A negative tip points left. The wear picks where on the sheet the plate is cut from.
+    public void Shape(float radius,bool worn=false,float tip=0,float wear=0)
     {
-        set { if(radius==value) return; radius=value; SetVerticesDirty(); }
+        if(this.radius==radius && this.worn==worn && this.tip==tip && this.wear==wear) return;
+        this.radius=radius;this.worn=worn;this.tip=tip;this.wear=wear;
+        SetVerticesDirty();
     }
     protected override void OnPopulateMesh(VertexHelper vh)
     {
+        if(worn){Worn(vh);return;}
         if(radius<=0){base.OnPopulateMesh(vh);return;}
         vh.Clear();
         var r=GetPixelAdjustedRect();
@@ -27,6 +36,49 @@ internal sealed class Plate : RawImage
             int k=j*4+i;
             vh.AddTriangle(k,k+4,k+5);
             vh.AddTriangle(k+5,k+1,k);
+        }
+    }
+    static readonly List<(float from,float to,float u,float v)> across=new(),down=new();
+    static void Cut(List<(float from,float to,float u,float v)> cells,float length,float rim,float start,float stop)
+    {
+        const float Inner=Sheet-2*Rim;
+        cells.Clear();
+        cells.Add((0,rim,0,rim/Sheet));
+        float at=rim,offset=start*Inner;
+        while(at<length-rim-.01f)
+        {
+            float size=Mathf.Min(Inner-offset,length-rim-at);
+            if(at<stop-.01f) size=Mathf.Min(size,stop-at);
+            cells.Add((at,at+size,(Rim+offset)/Sheet,(Rim+offset+size)/Sheet));
+            at+=size;
+            offset=offset+size>=Inner-.01f?0:offset+size;
+        }
+        cells.Add((length-rim,length,1-rim/Sheet,1));
+    }
+    void Worn(VertexHelper vh)
+    {
+        vh.Clear();
+        var r=GetPixelAdjustedRect();
+        float w=r.width,h=r.height,rim=Mathf.Min(Rim,Mathf.Min(w,h)*.5f),reach=Mathf.Abs(tip);
+        Cut(across,w,rim,wear,0);
+        // The point sits halfway up, so the plate needs a seam there.
+        Cut(down,h,rim,Mathf.Repeat(wear*3.7f,1),reach>0?h*.5f:0);
+        float Along(float x,float y)
+        {
+            float end=w-reach*Mathf.Abs(2*y/h-1);
+            x=x>w-rim*.5f?end:x>w-rim-.01f?end-rim:Mathf.Min(x,end-rim);
+            return tip<0?r.xMax-x:r.xMin+x;
+        }
+        foreach(var row in down)
+        foreach(var cell in across)
+        {
+            int k=vh.currentVertCount;
+            vh.AddVert(new Vector3(Along(cell.from,row.from),r.yMin+row.from),color,new Vector2(cell.u,row.u));
+            vh.AddVert(new Vector3(Along(cell.from,row.to),r.yMin+row.to),color,new Vector2(cell.u,row.v));
+            vh.AddVert(new Vector3(Along(cell.to,row.to),r.yMin+row.to),color,new Vector2(cell.v,row.v));
+            vh.AddVert(new Vector3(Along(cell.to,row.from),r.yMin+row.from),color,new Vector2(cell.v,row.u));
+            vh.AddTriangle(k,k+1,k+2);
+            vh.AddTriangle(k+2,k+3,k);
         }
     }
 }
@@ -46,7 +98,8 @@ internal sealed class NightOverlay
     internal static Font Lettering => Resources.Load<Font>("SignLettering");
     readonly Font font=Body,head=Head,signFont=Lettering;
     readonly Texture2D shade,grit,ramp;
-    readonly Texture2D scratch,stain,infinity,disc,arc;
+    readonly Texture2D scratch,stain,infinity,disc,arc,paint,stripes,brush;
+    readonly Texture2D[] teamIcons;
     readonly Texture2D[] perkIcons;
     int cards,lines;
     const float FeedTime=NightWatch.AwardLife;
@@ -140,6 +193,10 @@ internal sealed class NightOverlay
         disc=Disc();
         arc=ArcInk();
         infinity=InfinityInk();
+        paint=PaintInk();
+        stripes=StripeInk();
+        brush=BrushInk();
+        teamIcons=new[]{TeamInk(MillShape),TeamInk(ChurchShape)};
         perkIcons=new Texture2D[8];
         for(int i=0;i<perkIcons.Length;i++) perkIcons[i]=PerkInk(i);
     }
@@ -523,7 +580,7 @@ internal sealed class NightOverlay
         }
         var item=pool[index];
         item.enabled=true;
-        if(item is Plate plate) plate.Radius=0;
+        if(item is Plate plate) plate.Shape(0);
         item.rectTransform.localRotation=Quaternion.identity;
         item.rectTransform.localScale=Vector3.one;
         // Anchors stay at the parent's top-left; only the pivot moves, so x/y always
@@ -740,7 +797,203 @@ internal sealed class NightOverlay
         image.texture=disc;
         image.uvRect=new Rect(0,0,1,1);
         image.color=c;
-        image.Radius=radius;
+        image.Shape(radius);
+    }
+
+    // A plate of sheet metal with chipped paint: every panel, button and card. With a tip it
+    // becomes a direction sign, pointing left when the tip is negative.
+    public void Board(float x,float y,float w,float h,Color c,float tip=0)
+    {
+        if(w<=0 || h<=0) return;
+        var image=Take(images,art,cards++,x,y,w,h);
+        image.texture=paint;
+        image.uvRect=new Rect(0,0,1,1);
+        image.color=c;
+        // Neighbours get a different piece of the sheet; a plate that slides a little keeps its own.
+        image.Shape(0,true,tip,Mathf.Repeat(Mathf.Round(x/48)*.37f+Mathf.Round(y/48)*.61f,1));
+    }
+    // The same plate with the painted border of a road sign.
+    public void Plaque(float x,float y,float w,float h,Color plate,Color edge,float tip=0)
+    {
+        const float Edge=3;
+        Board(x,y,w,h,edge,tip);
+        Board(x+Edge,y+Edge,w-2*Edge,h-2*Edge,plate,tip*(h-2*Edge)/h);
+    }
+    // The red and white board that closes a road.
+    public void Barrier(float x,float y,float w,float h,float alpha=1)
+    {
+        var image=Take(images,art,cards++,x,y,w,h);
+        image.texture=stripes;
+        image.uvRect=new Rect(0,0,w/(h*3),1);
+        image.color=new Color(1,1,1,alpha);
+    }
+    // One dry stroke of a wide brush, for lines that come and go.
+    public void Smear(float x,float y,float w,float h,Color c)=>Stamp(brush,x,y,w,h,0,c);
+    // Blood behind a line that has to be read over a bright sky.
+    public void Blood(float cx,float y,float w,float h,float alpha)
+    {
+        Stamp(brush,cx-w*.5f,y+h*.19f,w*1.04f,h*.64f,0,new Color(.1f,.002f,.005f,.97f*alpha));
+        Stamp(stain,cx-w*.5f,y,w,h,0,new Color(.3f,.004f,.01f,alpha));
+    }
+    // 0 is the windmill, 1 the church.
+    public void TeamIcon(int team,float cx,float cy,float size,Color c)
+        =>Stamp(teamIcons[team&1],cx-size*.5f,cy-size*.5f,size,size,0,c);
+
+    static float Bump(int seed)
+    {
+        uint n=(uint)seed*2654435761u;
+        n^=n>>15;n*=2246822519u;n^=n>>13;
+        return (n&0xffff)/65535f;
+    }
+    // Smooth noise along a line that closes on itself after `period` steps.
+    static float Wave(float t,int period,int seed)
+    {
+        int i=Mathf.FloorToInt(t);
+        float f=t-i;
+        f=f*f*(3-2*f);
+        return Mathf.Lerp(Bump(seed+((i%period)+period)%period),Bump(seed+((i+1)%period+period)%period),f);
+    }
+    // Painted sheet metal. The rim is chipped, the middle carries scratches and thin rust.
+    static Texture2D PaintInk()
+    {
+        const int n=512;
+        const float S=Plate.Sheet/n,R=Plate.Rim,Inner=Plate.Sheet-2*R;
+        // How far the paint has gone from each side, for every place along it.
+        var bite=new float[4,n];
+        for(int side=0;side<4;side++)
+        for(int i=0;i<n;i++)
+        {
+            float at=((i+.5f)*S-R)/Inner;
+            float rough=.55f*Wave(at*96,96,side*977)+.6f*Wave(at*31,31,side*977+300);
+            float chip=Mathf.Clamp01((Wave(at*23,23,side*977+600)-.82f)*6);
+            bite[side,i]=.35f+rough+chip*(1.6f+2.4f*Wave(at*61,61,side*977+800));
+        }
+        var pixels=new Color32[n*n];
+        for(int y=0;y<n;y++)
+        for(int x=0;x<n;x++)
+        {
+            float u=(x+.5f)*S,v=(y+.5f)*S;
+            float left=u-bite[0,y],right=Plate.Sheet-u-bite[1,y],low=v-bite[2,x],high=Plate.Sheet-v-bite[3,x];
+            float a=Mathf.Clamp01(Mathf.Min(Mathf.Min(left,right),Mathf.Min(low,high))/S+.5f);
+            float edge=Mathf.Min(Mathf.Min(u,Plate.Sheet-u),Mathf.Min(v,Plate.Sheet-v));
+            // Dirt gathers along the rim.
+            float tone=1-.16f*Mathf.Clamp01(1-edge/7)-.07f*Bump(y*n+x);
+            pixels[y*n+x]=new Color(tone,tone,tone,a);
+        }
+        var random=new System.Random(94);
+        float Rand()=>(float)random.NextDouble();
+        void Dab(float px,float py,float tone,float alpha)
+        {
+            int x=Mathf.RoundToInt(px),y=Mathf.RoundToInt(py);
+            if(x<0 || y<0 || x>=n || y>=n) return;
+            var p=pixels[y*n+x];
+            p.r=(byte)(p.r*tone);p.g=(byte)(p.g*tone);p.b=(byte)(p.b*tone);p.a=(byte)(p.a*alpha);
+            pixels[y*n+x]=p;
+        }
+        // Scratches stay clear of the rim, so the sheet still closes on itself.
+        for(int i=0;i<26;i++)
+        {
+            float length=20+Rand()*90,angle=(Rand()-.5f)*1.1f+(Rand()<.3f?1.3f:0);
+            float dx=Mathf.Cos(angle),dy=Mathf.Sin(angle),px=40+Rand()*(n-180),py=40+Rand()*(n-180);
+            float tone=.62f+Rand()*.24f;
+            for(int k=0;k<length;k++)
+            {
+                if(Rand()<.12f) continue;
+                Dab(px+dx*k,py+dy*k,tone,.93f);
+            }
+        }
+        for(int i=0;i<60;i++)
+        {
+            float px=30+Rand()*(n-60),py=30+Rand()*(n-60),r=.8f+Mathf.Pow(Rand(),4)*4;
+            for(int y=-5;y<=5;y++)
+            for(int x=-5;x<=5;x++)
+                if(x*x+y*y<r*r*(.6f+.6f*Rand())) Dab(px+x,py+y,.62f,.88f);
+        }
+        var tex=new Texture2D(n,n,TextureFormat.RGBA32,true){wrapMode=TextureWrapMode.Clamp};
+        tex.SetPixels32(pixels);
+        tex.Apply(true,true);
+        return tex;
+    }
+    static Texture2D StripeInk()
+    {
+        const int W=192,H=64;
+        var pixels=new Color32[W*H];
+        for(int y=0;y<H;y++)
+        for(int x=0;x<W;x++)
+        {
+            // Two pairs of stripes for every three heights of board.
+            float t=Mathf.Repeat((x+y*.75f)/(W*.5f),1)*W*.5f,half=W*.25f;
+            float red=Mathf.Clamp01(Mathf.Min(t,half-t)+.5f)+Mathf.Clamp01(t-2*half+.5f);
+            var c=Color.Lerp(new Color(.93f,.92f,.88f),new Color(.78f,.07f,.045f),red);
+            float wide=Wave(x*24f/W,24,41),fine=Bump(y*W+x);
+            float bite=1+3*Wave(x*48f/W,48,90)+9*Mathf.Clamp01((wide-.78f)*5);
+            float a=Mathf.Clamp01(Mathf.Min(y,H-1-y)-bite+.5f),tone=1-.1f*fine-.2f*Mathf.Clamp01(1-Mathf.Min(y,H-1-y)/12f);
+            pixels[y*W+x]=new Color(c.r*tone,c.g*tone,c.b*tone,a);
+        }
+        var tex=new Texture2D(W,H,TextureFormat.RGBA32,true){wrapMode=TextureWrapMode.Repeat};
+        tex.SetPixels32(pixels);
+        tex.Apply(true,true);
+        return tex;
+    }
+    static Texture2D BrushInk()
+    {
+        const int W=512,H=64;
+        var pixels=new Color32[W*H];
+        for(int y=0;y<H;y++)
+        {
+            float v=(y+.5f)/H,hair=Wave(y*.5f,64,7),rim=Mathf.Clamp01(Mathf.Min(v,1-v)*9-.35f+.5f*hair);
+            // Every hair of the brush starts and lifts at its own place.
+            float from=(.004f+.035f*hair)*W,to=(1-.004f-.09f*Wave(y*.4f,64,200))*W;
+            for(int x=0;x<W;x++)
+            {
+                float a=Mathf.Clamp01((x-from)/5)*Mathf.Clamp01((to-x)/7)*rim;
+                float dry=Mathf.Clamp01((x/(float)W-.72f)*2.6f)*Wave(x*.06f+y*3,96,500);
+                pixels[y*W+x]=new Color(1,1,1,a*(1-dry)*(.93f+.07f*Bump(y*W+x)));
+            }
+        }
+        var tex=new Texture2D(W,H,TextureFormat.RGBA32,true){wrapMode=TextureWrapMode.Clamp};
+        tex.SetPixels32(pixels);
+        tex.Apply(true,true);
+        return tex;
+    }
+    static Texture2D TeamInk(System.Func<float,float,bool> shape)
+    {
+        const int S=96,SS=3;
+        var tex=new Texture2D(S,S,TextureFormat.RGBA32,true){wrapMode=TextureWrapMode.Clamp};
+        for(int y=0;y<S;y++)
+        for(int x=0;x<S;x++)
+        {
+            int hits=0;
+            for(int sy=0;sy<SS;sy++)
+            for(int sx=0;sx<SS;sx++)
+                if(shape((x+(sx+.5f)/SS)/S*2-1,(y+(sy+.5f)/SS)/S*2-1)) hits++;
+            tex.SetPixel(x,y,new Color(1,1,1,hits/(float)(SS*SS)));
+        }
+        tex.Apply(true,true);
+        return tex;
+    }
+    static readonly float[] Cap={-.24f,.12f,-.2f,.34f,0,.46f,.2f,.34f,.24f,.12f};
+    static bool MillShape(float u,float v)
+    {
+        // Four lattice sails with a gap around them, in front of a tapering body.
+        float dx=u,dy=v-.27f,cos=.819f,sin=.574f,a=dx*cos+dy*sin,b=dy*cos-dx*sin;
+        bool Sail(float along,float side)
+            =>Mathf.Abs(along)<.92f && (Mathf.Abs(side)<.045f || Mathf.Abs(along)>.24f && (along>0?side:-side)>0 && Mathf.Abs(side)<.2f);
+        bool Near(float along,float side)
+            =>Mathf.Abs(along)<1 && ((along>0?side:-side)>-.12f && Mathf.Abs(side)<.27f && Mathf.Abs(along)>.17f || Mathf.Abs(side)<.11f);
+        if(Sail(a,b) || Sail(b,-a)) return true;
+        if(Near(a,b) || Near(b,-a)) return false;
+        return v>-.95f && v<.1f && Mathf.Abs(u)<.25f+(.1f-v)*.19f || InPoly(u,v,Cap);
+    }
+    static readonly float[] Spire={.06f,.36f,.31f,.99f,.56f,.36f};
+    static readonly float[] Nave={-.92f,-.28f,-.7f,.12f,.06f,.12f,.06f,-.28f};
+    static bool ChurchShape(float u,float v)
+    {
+        bool tower=u>.09f && u<.53f && v>-.92f && v<.3f;
+        bool light=Mathf.Abs(u-.31f)<.075f && v>-.12f && v<.14f || (u-.31f)*(u-.31f)+(v-.14f)*(v-.14f)<.0056f;
+        bool wall=u>-.86f && u<.03f && v>-.92f && v<-.34f;
+        bool window=v>-.74f && v<-.5f && (Mathf.Abs(u+.64f)<.065f || Mathf.Abs(u+.2f)<.065f || Mathf.Abs(u+.42f)<.065f);
+        return tower && !light || wall && !window || InPoly(u,v,Spire) || InPoly(u,v,Nave);
     }
 
     // The Dutch place-name sign as it stands at Oploo: a 94 by 34 cm blue plate, a white
@@ -781,8 +1034,8 @@ internal sealed class NightOverlay
     {
         int size=Mathf.RoundToInt(h*.58f);
         float w=Mathf.Max(h,Measure(label,Mathf.Max(16,size))+h*.55f);
-        Round(x,y,w,h+2,h*.2f,new Color(.3f,.34f,.4f));
-        Round(x,y,w,h-1,h*.2f,lit?Theme.Lamp:Theme.Chalk);
+        Round(x,y,w,h+2,h*.12f,new Color(.3f,.34f,.4f));
+        Round(x,y,w,h-1,h*.12f,lit?Theme.Lamp:Theme.Chalk);
         Glyph(x,y-1,w,h-1,label,size,Theme.SignInk,TextAnchor.MiddleCenter,new Vector2(0,1),false);
         return w;
     }

@@ -46,22 +46,23 @@ public partial class VillageWalk
         float cx=w*.5f,now=Time.unscaledTime;
         if(watch.Waiting)
         {
-            // The daylight sky behind these lines is nearly white.
             string note=NightWatch.ContestNotes[(int)watch.Mode];
-            float wide=Mathf.Max(600,overlay.Measure(note,20)+64);
-            overlay.Round(cx-wide*.5f,h*.17f-12,wide,206,14,Theme.Panel);
-            Caption(cx-400,h*.17f,800,58,NightWatch.ContestNames[(int)watch.Mode],48,Theme.Chalk,true);
-            Caption(cx-wide*.5f,h*.17f+58,wide,32,note,20,Theme.Haze,true);
-            if(watch.Mode==NightWatch.Contest.Teams)
-                Caption(cx-400,h*.17f+92,800,32,"You are in "+NightWatch.TeamNames[party.Local.team],21,Tint(party.Local),true);
-            Caption(cx-400,h*.17f+128,800,60,Mathf.CeilToInt(watch.Timer).ToString(),54,Gold,true);
+            bool teams=watch.Mode==NightWatch.Contest.Teams;
+            float wide=Mathf.Max(600,overlay.Measure(note,20)+64),top=h*.14f,tall=teams?254:212;
+            overlay.Board(cx-wide*.5f,top,wide,tall,Theme.Panel);
+            overlay.Barrier(cx-wide*.5f-10,top-10,wide+20,24);
+            Caption(cx-400,top+22,800,58,NightWatch.ContestNames[(int)watch.Mode],48,Theme.Chalk,true);
+            Caption(cx-wide*.5f,top+74,wide,30,watch.Area.Name,22,Gold,true);
+            Caption(cx-wide*.5f,top+102,wide,30,note,19,Theme.Haze,true);
+            if(teams) TeamSign(cx-120,top+140,240,38,party.Local.team,"You are in "+NightWatch.TeamNames[party.Local.team],18);
+            Caption(cx-400,top+tall-70,800,64,Mathf.CeilToInt(watch.Timer).ToString(),58,Gold,true);
             KitRow(cx,h);
         }
         else if(watch.Out)
         {
-            float wide=Mathf.Max(360,overlay.Measure("Killed by "+killerName,44)+64);
-            overlay.Round(cx-wide*.5f,h*.2f-8,wide,106,14,Theme.Panel);
-            Caption(cx-400,h*.2f,800,58,killerName==""?"You died":"Killed by "+killerName,44,Theme.Danger,true);
+            float wide=Mathf.Max(420,overlay.Measure("Killed by "+killerName,44)+170);
+            overlay.Blood(cx,h*.2f-42,wide,176,1);
+            Caption(cx-400,h*.2f,800,58,killerName==""?"You died":"Killed by "+killerName,44,Theme.Chalk,true);
             string back=$"Back in {Mathf.Max(1,Mathf.CeilToInt(watch.Bleed))}";
             Caption(cx-400,h*.2f+56,800,32,killerGun==""?back:killerGun+".   "+back,21,Theme.Chalk,true);
             KitRow(cx,h);
@@ -74,44 +75,71 @@ public partial class VillageWalk
             else if(now-kitAt<2.4f) Caption(cx-300,h*.72f,600,30,"Next life: "+NightWatch.Kits[kit].Name,19,Gold,true);
         }
     }
+    // Team Mill is on the blue signs of the village, Team Church on the yellow ones of a diversion.
+    static Color SignOf(int team)=>team==0?Theme.Sign:Theme.Detour;
+    static Color InkOf(int team)=>team==0?Theme.Chalk:Theme.Night;
+    void TeamSign(float x,float y,float w,float h,int team,string title,int size)
+    {
+        var ink=InkOf(team);
+        overlay.Plaque(x,y,w,h,SignOf(team),ink);
+        float text=overlay.Measure(title,size),icon=h*.72f,left=x+(w-text-icon-8)*.5f;
+        overlay.TeamIcon(team,left+icon*.5f,y+h*.5f,icon,ink);
+        Caption(left+icon+8,y-1,text+8,h,title,size,ink);
+    }
+    // One arm of the signpost at the top: who, and how many.
+    void ScoreArm(float inner,float y,float w,bool leftward,Color plate,Color ink,int icon,string name,string score)
+    {
+        const float High=48,Tip=20;
+        float x=leftward?inner-w:inner;
+        overlay.Plaque(x,y,w,High,plate,ink,leftward?-Tip:Tip);
+        float outer=leftward?x+Tip+8:x+w-Tip-8;
+        if(icon>=0)
+        {
+            overlay.TeamIcon(icon,outer+(leftward?16:-16),y+High*.5f,32,ink);
+            outer+=leftward?40:-40;
+        }
+        float room=w-Tip-(icon>=0?48:8)-74;
+        int size=overlay.Measure(name,19)>room?16:19;
+        // The score hangs beside the post, where both can be compared at a glance.
+        if(leftward)
+        {
+            Caption(outer,y-1,room,High,name,size,ink);
+            overlay.Right(inner-22,y-1,High,score,34,ink);
+        }
+        else
+        {
+            overlay.Right(outer,y-1,High,name,size,ink);
+            Caption(inner+22,y-1,60,High,score,34,ink);
+        }
+    }
     void ScoreStrip(float w)
     {
-        const float Half=262;
+        const float Post=132,Arm=252;
         float cx=w*.5f,y=18;
-        overlay.Round(cx-Half,y,Half*2,52,12,Theme.Panel);
-        overlay.Round(cx-80,y+55,160,26,8,Theme.Panel);
-        var time=watch.Timer<30 && !watch.Waiting?Theme.Danger:Theme.Chalk;
-        Caption(cx-60,y,120,50,watch.Waiting?"Ready":WatchView.Clock(watch.Timer),26,time,true);
         var me=party.Local;
-        string left,right,leftScore,rightScore;
-        Color a,b;
         if(watch.Mode==NightWatch.Contest.Teams)
         {
-            int own=me.team;
-            left=NightWatch.TeamNames[own];right=NightWatch.TeamNames[1-own];
-            leftScore=watch.TeamScore[own].ToString();rightScore=watch.TeamScore[1-own].ToString();
-            a=SideTint[own];b=SideTint[1-own];
+            int own=me.team,other=1-own;
+            ScoreArm(cx-Post*.5f+6,y+5,Arm,true,SignOf(own),InkOf(own),own,NightWatch.TeamNames[own],watch.TeamScore[own].ToString());
+            ScoreArm(cx+Post*.5f-6,y+5,Arm,false,SignOf(other),InkOf(other),other,NightWatch.TeamNames[other],watch.TeamScore[other].ToString());
         }
         else
         {
             OplooParty.Member rival=null;
             foreach(var p in Ranking()) if(p!=me){rival=p;break;}
-            left="You";leftScore=Score(me).ToString();a=Tint(me);
-            right=rival?.name??"";rightScore=rival==null?"":Score(rival).ToString();
-            b=rival==null?Theme.Haze:Tint(rival);
+            ScoreArm(cx-Post*.5f+6,y+5,Arm,true,Theme.Sign,Theme.Chalk,-1,"You",Score(me).ToString());
+            if(rival!=null) ScoreArm(cx+Post*.5f-6,y+5,Arm,false,Theme.Chalk,Theme.Night,-1,rival.name,Score(rival).ToString());
         }
-        overlay.Round(cx-Half+10,y+11,6,30,3,a);
-        overlay.Round(cx+Half-16,y+11,6,30,3,b);
-        Caption(cx-Half+26,y,126,50,left,left.Length>9?16:18,Theme.Chalk);
-        overlay.Right(cx-64,y,50,leftScore,30,a);
-        Caption(cx+64,y,50,50,rightScore,30,b);
-        overlay.Right(cx+Half-26,y,50,right,right.Length>9?16:18,Theme.Chalk);
+        overlay.Board(cx-Post*.5f,y,Post,80,new Color(Theme.Panel.r,Theme.Panel.g,Theme.Panel.b));
+        var time=watch.Timer<30 && !watch.Waiting?Theme.Danger:Theme.Chalk;
+        Caption(cx-60,y+4,120,46,watch.Waiting?"Ready":WatchView.Clock(watch.Timer),32,time,true);
         string goal=watch.Mode==NightWatch.Contest.GunGame?$"Gun {me.tier+1} of {watch.Limit}":$"First to {watch.Limit}";
-        Caption(cx-150,y+54,300,26,goal,16,Theme.Haze,true);
+        Caption(cx-64,y+48,128,24,goal,16,Theme.Haze,true);
     }
     void KillFeed(float w)
     {
-        float now=Time.unscaledTime,y=24;
+        // On a narrow screen the list would run into the signpost, so it starts below it.
+        float now=Time.unscaledTime,y=w<1360?276:24;
         foreach(var line in killList)
         {
             float a=Mathf.Clamp01((KillTime-(now-line.at))/.6f);
@@ -119,7 +147,8 @@ public partial class VillageWalk
             string what=line.what+(line.head?", head":"");
             float x=w-28,wv=overlay.Measure(line.victim,17),wh=overlay.Measure(what,16),wk=overlay.Measure(line.killer,17);
             float wide=wv+wh+wk+(wk>0?56:42);
-            overlay.Round(x-wide,y,wide,28,7,Theme.Fade(line.own?Theme.Sign:Theme.Panel,a*(line.own?.8f:1)));
+            // Your own lines are painted in blood, the others in soot.
+            overlay.Smear(x-wide-14,y-3,wide+44,34,Theme.Fade(line.own?new Color(.3f,.008f,.012f):Theme.Night,a*.95f));
             float at=x-wide+14;
             if(wk>0){Caption(at,y-1,wk+20,28,line.killer,17,Theme.Fade(line.by,a));at+=wk+14;}
             // A death without a killer reads "Name died".
@@ -135,17 +164,20 @@ public partial class VillageWalk
         var kits=NightWatch.Kits;
         float x=cx-(kits.Length*(Cell+Gap)-Gap)*.5f,y=h*.62f;
         const string Prompt="Choose your weapons";
-        float wide=overlay.Measure(Prompt,18)+36;
-        overlay.Round(cx-wide*.5f,y-40,wide,32,8,Theme.Panel);
-        Caption(cx-300,y-40,600,32,Prompt,18,Theme.Chalk,true);
+        float wide=overlay.Measure(Prompt,18)+90;
+        overlay.Smear(cx-wide*.5f,y-46,wide,36,Theme.Fade(Theme.Night,.95f));
+        Caption(cx-300,y-45,600,32,Prompt,18,Theme.Chalk,true);
         for(int i=0;i<kits.Length;i++,x+=Cell+Gap)
         {
             bool on=i==kit;
-            overlay.Round(x,y,Cell,96,10,on?Theme.Sign:Theme.Panel);
-            float cap=overlay.Key(x+12,y+12,24,(i+1).ToString(),on);
-            Caption(x+cap+22,y+9,Cell-cap-30,30,kits[i].Name,20,Theme.Chalk);
-            Caption(x+12,y+41,Cell-18,24,ShortName(kits[i].Main),16,on?Theme.Chalk:Theme.Haze);
-            Caption(x+12,y+64,Cell-18,24,ShortName(kits[i].Side),16,on?Theme.Chalk:Theme.Haze);
+            // The chosen one is a road sign, raised a little above the bare plates.
+            float top=on?y-7:y;
+            if(on) overlay.Plaque(x,top,Cell,100,Theme.Sign,Theme.Chalk);
+            else overlay.Board(x,top,Cell,96,Theme.Panel);
+            float cap=overlay.Key(x+13,top+13,24,(i+1).ToString(),on);
+            Caption(x+cap+22,top+10,Cell-cap-32,30,kits[i].Name,21,Theme.Chalk);
+            Caption(x+13,top+42,Cell-22,24,ShortName(kits[i].Main),16,on?Theme.Chalk:Theme.Haze);
+            Caption(x+13,top+65,Cell-22,24,ShortName(kits[i].Side),16,on?Theme.Chalk:Theme.Haze);
         }
     }
 
@@ -157,7 +189,7 @@ public partial class VillageWalk
         float height=170+Mathf.Max(2,order.Count)*Row+(teams?2*46:0)+(over?76:52);
         float x=(w-Width)*.5f,y=(h-height)*.5f;
         overlay.Panel(0,0,w,h,Theme.Fade(Theme.Night,.55f));
-        overlay.Round(x,y,Width,height,14,Theme.Fade(Theme.Panel,1.09f));
+        overlay.Board(x,y,Width,height,Theme.Panel);
         float sign=overlay.SignWidth("Oploo",52);
         overlay.Sign(x+28,y+24,sign,52,"Oploo");
         string title=NightWatch.ContestNames[(int)watch.Mode];
@@ -173,8 +205,11 @@ public partial class VillageWalk
         float top=y+132;
         void Side(int team)
         {
-            Caption(x+28,top+2,400,38,NightWatch.TeamNames[team],23,SideTint[team]);
-            overlay.Right(x+edge[0],top+2,38,watch.TeamScore[team].ToString(),26,SideTint[team]);
+            var ink=InkOf(team);
+            overlay.Plaque(x+20,top+1,Width-40,40,SignOf(team),ink,18);
+            overlay.TeamIcon(team,x+46,top+21,30,ink);
+            Caption(x+70,top,400,40,NightWatch.TeamNames[team],23,ink);
+            overlay.Right(x+edge[0],top,40,watch.TeamScore[team].ToString(),30,ink);
             top+=46;
         }
         int side=-1;
@@ -182,8 +217,8 @@ public partial class VillageWalk
         {
             var p=order[i];
             if(teams && p.team!=side){side=p.team;Side(side);}
-            if(p==party.Local) overlay.Round(x+16,top,Width-32,Row-4,8,Theme.Fade(Theme.Sign,.75f));
-            overlay.Round(x+28,top+9,8,Row-22,4,Tint(p));
+            if(p==party.Local) overlay.Board(x+16,top,Width-32,Row-4,Theme.Fade(Theme.Sign,.75f));
+            Fill(x+28,top+9,8,Row-22,Tint(p));
             Caption(x+46,top,300,Row-4,p.name,20,p.outOfPlay && !over?Theme.Haze:Theme.Chalk);
             overlay.Right(x+edge[0],top,Row-4,guns?$"{Score(p)} of {watch.Limit}":p.kills.ToString(),19,Gold);
             int[] stats={p.kills,p.downs,p.heads};
