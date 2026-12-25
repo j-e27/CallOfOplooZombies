@@ -171,7 +171,7 @@ public partial class VillageWalk
         MenuShade(w,h);
         float x=MenuLeft(w),y=h*.5f-262;
         bool walk=mode==Mode.Walk;
-        overlay.Sign(x,y,overlay.SignWidth("Oploo",66),66,"Oploo");
+        overlay.Village(x,y,66);
         Caption(x-2,y+82,600,112,"Paused",92,Theme.Chalk);
         if(walk) Caption(x,y+194,590,34,WalkPlace(),20,Theme.Haze);
         else RunLine(x,y+200,("Round",(watch.Round+(watch.State==NightWatch.Phase.Break?1:0)).ToString()),("Kills",watch.Cleared.ToString("N0")),("Points",Money(watch.Points)),
@@ -187,10 +187,9 @@ public partial class VillageWalk
     {
         MenuShade(w,h);
         float x=MenuLeft(w),y=h*.5f-290;
-        float sign=overlay.SignWidth("Oploo",66);
-        overlay.Sign(x,y,sign,66,"Oploo");
-        overlay.SignStrike(x,y,sign,66);
-        Caption(x-2,y+80,700,112,"Overrun",92,Theme.Danger);
+        float sign=NightOverlay.VillageWidth(66);
+        overlay.Village(x,y,66,true);
+        Caption(x-2,y+80,700,112,"Game over",92,Theme.Danger);
         int lasted=Mathf.Max(0,watch.Round-1);
         Caption(x,y+180,640,38,lasted==0?"You fell in the first round":$"You survived {lasted} round{(lasted==1?"":"s")}",27,Theme.Chalk);
         RunLine(x,y+236,("Kills",Mathf.Max(0,lastRunKills).ToString("N0")),("Headshots",Mathf.Max(0,lastRunHeadshots).ToString("N0")),

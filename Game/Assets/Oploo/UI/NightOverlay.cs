@@ -1007,10 +1007,9 @@ internal sealed class NightOverlay
     static int SignSize(float h)=>Mathf.RoundToInt(h*SignCap/CapPerEm);
     public void Sign(float x,float y,float w,float h,string title)
     {
-        float edge=Mathf.Max(2,h*SignEdge),radius=h*.075f;
-        Round(x-2,y-1,w+4,h+5,radius+2,new Color(0,0,0,.5f));
-        Round(x,y,w,h,radius,Theme.Chalk);
-        Round(x+edge,y+edge,w-2*edge,h-2*edge,Mathf.Max(1,radius-edge*.6f),Theme.Sign);
+        float edge=Mathf.Max(2,h*SignEdge);
+        Board(x,y,w,h,Theme.Chalk);
+        Board(x+edge,y+edge,w-2*edge,h-2*edge,Theme.Sign);
         // The capitals stand slightly high, which leaves room for the tail of the p.
         var text=Glyph(x,y-h*.045f,w,h,title,SignSize(h),Theme.Chalk,TextAnchor.MiddleCenter,new Vector2(0,1),false);
         if(signFont) text.font=signFont;
@@ -1018,20 +1017,23 @@ internal sealed class NightOverlay
     // The margins of the real sign, so "Oploo" comes out at its 94:34.
     public float SignWidth(string title,float h)=>Measure(title,SignSize(h),signFont)+h*1.092f;
 
+    // The sign of the village itself has been shot at. It is a rendered picture of a 100 by 40 cm
+    // view with the 94 by 34 cm plate in the middle; tools/make_sign.py makes both.
+    readonly Texture2D village=Resources.Load<Texture2D>("VillageSign"),leaving=Resources.Load<Texture2D>("VillageSignCrossed");
+    public static float VillageWidth(float h)=>h*94/34;
+    // Leaving a village, the same sign carries a red diagonal.
+    public void Village(float x,float y,float h,bool left=false)
+    {
+        float cm=h/34;
+        Stamp(left?leaving:village,x-3*cm,y-3*cm,100*cm,40*cm,0,Color.white);
+    }
+
     // The name of the game on the sign you pass when you enter the village.
     public void GameName(float x,float y)
     {
         Label(x+2,y,300,48,"Call of",40,Theme.Chalk,false);
-        Sign(x,y+52,SignWidth("Oploo",128),128,"Oploo");
+        Village(x,y+52,128);
         Label(x-2,y+178,500,128,"Zombies",104,Theme.Danger,false);
-    }
-
-    // Leaving a village, the same sign carries a red diagonal.
-    public void SignStrike(float x,float y,float w,float h)
-    {
-        float edge=Mathf.Max(2,h*SignEdge),iw=w-2*edge-2,ih=h-2*edge-2;
-        float angle=Mathf.Atan2(ih,iw)*Mathf.Rad2Deg,thick=h*.085f;
-        Stroke(x+w*.5f,y+h*.5f,Mathf.Sqrt(iw*iw+ih*ih)-thick*1.4f,thick,angle,new Color(.86f,.09f,.07f));
     }
 
     // Keyboard key drawn as a cap; returns its width so text can follow it.

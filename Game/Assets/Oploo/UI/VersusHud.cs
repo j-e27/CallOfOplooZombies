@@ -190,8 +190,8 @@ public partial class VillageWalk
         float x=(w-Width)*.5f,y=(h-height)*.5f;
         overlay.Panel(0,0,w,h,Theme.Fade(Theme.Night,.55f));
         overlay.Board(x,y,Width,height,Theme.Panel);
-        float sign=overlay.SignWidth("Oploo",52);
-        overlay.Sign(x+28,y+24,sign,52,"Oploo");
+        float sign=NightOverlay.VillageWidth(52);
+        overlay.Village(x+28,y+24,52);
         string title=NightWatch.ContestNames[(int)watch.Mode];
         int result=over?watch.Outcome(party.Local,party.people):0;
         Caption(x+sign+48,y+22,560,56,over?Verdict():title,34,!over || result==0?Theme.Chalk:result>0?Theme.Good:Theme.Danger);
