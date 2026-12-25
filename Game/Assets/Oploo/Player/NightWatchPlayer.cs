@@ -802,8 +802,8 @@ public partial class VillageWalk
                 }
                 ok &= Capture("Sparrows.png",1600,900);
                 // Birds and walkers at a heap of mussenvoer.
-                watch.PreviewFeed(origin+clear*3.6f);
-                pitch=20;
+                watch.PreviewFeed(origin+clear*2.7f,-clear);
+                pitch=27;
                 for(int f=0;f<70;f++)
                 {
                     watchView.Draw(watch);

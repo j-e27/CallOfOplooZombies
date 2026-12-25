@@ -28,6 +28,7 @@ internal sealed class FeedPile
     // Ten heaps from almost gone to full are enough: nobody counts the seeds.
     const int Steps=10;
 
+    // `finish` gives the shells a faint glow of their own, or the heap would be lost on a dark street.
     internal FeedPile(Transform parent,System.Func<Color,string,Material> finish)
     {
         if(!heap) Build(finish);

@@ -56,7 +56,7 @@ public sealed partial class WatchView
             weapon=Group(root,"Weapon",Vector3.zero);
             weapon.localScale=Vector3.one/GunScale;
             frag=Object.Instantiate(v.grenade,root,false);
-            feed=new FeedPile(root,(tint,surface)=>Finish(tint,surface));
+            feed=new FeedPile(root,(tint,surface)=>Finish(tint,surface,.25f));
         }
         void Equip(OplooParty.Member p)
         {

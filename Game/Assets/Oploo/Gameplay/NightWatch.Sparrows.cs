@@ -65,8 +65,9 @@ public sealed partial class NightWatch
         active.Add(new Walker{position=eye+forward*8.5f+side*2.6f+Vector3.up*4.6f,sparrow=true,runner=true,hp=SparrowHealth(1),age=2.4f,slot=2,
             heading=side,velocity=side*-6,gait=1,wing=Wing.Circle,wingTime=9});
     }
-    // The same for the seeds: two birds and three walkers round a pile of mussenvoer.
-    internal void PreviewFeed(Vector3 at)
+    // The same for the seeds: two birds and three walkers behind a pile of mussenvoer,
+    // which stays in view from the side of `open`.
+    internal void PreviewFeed(Vector3 at,Vector3 open)
     {
         active.Clear();
         lure.active=lure.landed=true;
@@ -75,8 +76,7 @@ public sealed partial class NightWatch
         lure.position=at+Vector3.up*.07f;
         for(int i=0;i<5;i++)
         {
-            float turn=(i*72+20)*Mathf.Deg2Rad;
-            var out_=new Vector3(Mathf.Cos(turn),0,Mathf.Sin(turn));
+            var out_=Quaternion.Euler(0,80+i*50,0)*open;
             bool bird=i%2==1;
             active.Add(new Walker{position=at+out_*(bird?.9f:1.05f)+(bird?Vector3.up*SparrowStand:Vector3.zero),sparrow=bird,runner=bird,
                 hp=1000,age=3,slot=i,heading=-out_,attack=Attack.Eat,wing=bird?Wing.Feed:default});
