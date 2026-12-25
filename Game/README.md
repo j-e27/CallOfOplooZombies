@@ -66,6 +66,8 @@ Check the church and the statue in `Church.png`, `ChurchTower.png`, `ChurchLawn.
 
 `HouseFront.png`, `HouseCorner.png` and `HouseBack.png` show the starting house. [HouseFacade.cs](Assets/Oploo/World/HouseFacade.cs) builds its roof, eaves, brick bands, bay balustrade, garage and fence when the game starts, and removes the older baked parts listed in `replaced`.
 
+The second floor is a ruin: [HouseUpstairs.cs](Assets/Oploo/World/HouseUpstairs.cs) builds it when the game starts, and [Upstairs.cs](Assets/Oploo/Gameplay/Upstairs.cs) holds its measurements, colliders and walking routes. Compare `HouseHole.png` (from the garden), `HouseUpstairs.png`, `HouseDrop.png` and `HouseStair.png`. The smoke test walks up the stair and out through the broken corner (`House climb ... passed=True`). The Survival test sends walkers, hell mussen and bots after a player up there and down again (`Upstairs ... passed=True`).
+
 The `CrossEast`, `CrossWest` and `CrossRow` captures cover the adjoining residential street. Compare each with its `Baked` (original panels with roof corrections), `Far` (forced distant detail) and `Compact` (Survival layout) views. Check the upper windows against the roof edges and look for overlapping trim at shared walls. Review the `Street roof fit` and `Street facades` counts after survey changes. The convoy renderer reads the full village's Sill mesh during startup, so keep that mesh readable.
 
 The graphics Survival test also saves `Pistol*.png` for the Classic at 4:3, 16:9 and 21:9. Inspect hip, aim, sprint, fire, partial and empty reloads, insertion and release. Look for `Pistol views passed=True` and the individual Classic sight, slide and magazine measurements in the log.

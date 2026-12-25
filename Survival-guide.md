@@ -160,7 +160,7 @@ In open areas, about one zombie in three will head for your escape route while t
 
 Watch the arms. A single arm signals a swipe. A two-handed reach signals a grab that briefly slows movement and interrupts sprinting. Runners can commit to a short forward lunge. Step sideways during the wind-up to leave their attack line. You can still fire while grabbed.
 
-A sprint into a walker stops at body contact. Strafe along its shoulder or back away to open a firing lane. Watch for striped barriers behind the house, on the north road and near the mill. Leave yourself a path around the ends before drawing a crowd through a gap.
+A sprint into a walker stops at body contact. Strafe along its shoulder or back away to open a firing lane. Watch for striped barriers behind the house, on the north road and near the mill. Leave yourself a path around the ends before drawing a crowd through a gap. The stairs in the living room lead to a ruined second floor. Its back corner is gone, so you can jump down into the garden when the horde follows you up. Zombies jump after you.
 
 ## Gun handling
 
