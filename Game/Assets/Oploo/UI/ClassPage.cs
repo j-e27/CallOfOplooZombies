@@ -1,0 +1,265 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+// The page where players make their own classes for matches against each other. A change counts at
+// once: it is saved, and in a match it is what you carry from the next life on.
+public partial class VillageWalk
+{
+    const string ClassesKey="Oploo.Classes",ClassKey="Oploo.Class";
+    NightWatch.Kit[] classes;
+    Page classReturn;
+    // Which gun is being picked: 0 none, 1 the primary, 2 the secondary.
+    int picking;
+    string perkNote="";
+
+    static readonly string[] ModNames={"None","Grip","Reflex","Long barrel","Stock","Quickdraw","Drum mag"};
+    static readonly string[] ModNotes={"No attachment","Less recoil and a tighter hip fire","A red dot, and more accurate while aiming","Full damage from further away",
+        "Walk faster while aiming","Aim faster","More rounds before you reload"};
+    static readonly int[] ThrowIcons={NightOverlay.GrenadeIcon,NightOverlay.FlashIcon,NightOverlay.SmokeIcon};
+    static readonly Color[] ThrowTints={new(.73f,.88f,.55f),new(1,.94f,.62f),new(.78f,.84f,.9f)};
+    // In the order of NightWatch.Boon.
+    static readonly int[] PerkIcons={1,3,4,NightOverlay.MealIcon,5,0};
+    static readonly (string title,NightWatch.WeaponClass[] kinds)[] Racks={
+        ("Submachine guns",new[]{NightWatch.WeaponClass.Smg}),("Rifles",new[]{NightWatch.WeaponClass.Rifle}),
+        ("Shotguns",new[]{NightWatch.WeaponClass.Shotgun}),("Machine guns",new[]{NightWatch.WeaponClass.Lmg}),("Snipers",new[]{NightWatch.WeaponClass.Sniper})};
+
+    void LoadClasses()
+    {
+        var ordinary=NightWatch.Kits;
+        classes=new NightWatch.Kit[NightWatch.ClassCount];
+        // Scripted checks always start with the same classes.
+        var lines=OplooSave.Scripted?new string[0]:PlayerPrefs.GetString(ClassesKey,"").Split('\n');
+        for(int i=0;i<classes.Length;i++) classes[i]=NightWatch.Kit.Load(i<lines.Length?lines[i]:null,ordinary[i]);
+        if(!OplooSave.Scripted) kit=Mathf.Clamp(PlayerPrefs.GetInt(ClassKey,0),0,classes.Length-1);
+    }
+    void SaveClasses()
+    {
+        if(OplooSave.Scripted) return;
+        PlayerPrefs.SetString(ClassesKey,string.Join("\n",System.Array.ConvertAll(classes,k=>k.Save())));
+        PlayerPrefs.SetInt(ClassKey,kit);
+        PlayerPrefs.Save();
+    }
+    void OpenClasses()
+    {
+        classReturn=page;
+        page=Page.Classes;
+        picking=0;
+        perkNote="";
+        typing=Item.None;
+        ResetFocus();
+    }
+    // An empty name gets its old one back.
+    void EndClassName()
+    {
+        typing=Item.None;
+        for(int i=0;i<classes.Length;i++) classes[i].Name=NightWatch.Kit.CleanName(classes[i].Name,NightWatch.Kits[i].Name);
+        SaveClasses();
+    }
+    void ClassChanged()
+    {
+        SaveClasses();
+        if(party.playing && watch.Versus && watch.Mode!=NightWatch.Contest.GunGame && !watch.Finished) ChooseKit(kit);
+    }
+    void ClassAction(Item item,int index)
+    {
+        if(item==Item.ClassName)
+        {
+            if(typing!=item) EditText(item);
+            return;
+        }
+        if(typing==Item.ClassName) EndClassName();
+        perkNote="";
+        var set=classes[kit];
+        switch(item)
+        {
+            case Item.Back:
+                if(picking>0){ClosePicker();return;}
+                page=classReturn;
+                ResetFocus();
+                return;
+            case Item.ClassPick: kit=index;picking=0;break;
+            case Item.ClassReset: classes[kit]=NightWatch.Kits[kit].Copy();break;
+            case Item.ClassGun: picking=index;ResetFocus();return;
+            case Item.ClassTake:
+                var gun=NightWatch.Catalogue[index];
+                if(picking==1){set.Main=gun;if(!NightWatch.Fits(gun,set.MainMod)) set.MainMod=NightWatch.Mod.None;}
+                else {set.Side=gun;if(!NightWatch.Fits(gun,set.SideMod)) set.SideMod=NightWatch.Mod.None;}
+                ClosePicker();
+                break;
+            case Item.ClassMain: set.MainMod=(NightWatch.Mod)index;break;
+            case Item.ClassSide: set.SideMod=(NightWatch.Mod)index;break;
+            case Item.ClassFirst: set.First=(NightWatch.Throw)index;break;
+            case Item.ClassSecond: set.Second=(NightWatch.Throw)index;break;
+            case Item.ClassPerk:
+                if(set.Toggle((NightWatch.Boon)index)) break;
+                perkNote="Take one off first";
+                return;
+            default: return;
+        }
+        ClassChanged();
+    }
+    void ClosePicker()
+    {
+        picking=0;
+        ResetFocus();
+    }
+
+    // A choice that stays lit while it is chosen. Returns the colour for what is written on it.
+    Color Cell(Item item,float x,float y,float w,float h,int index,bool on,out bool over)
+    {
+        over=Hot(item,x,y,w,h,index);
+        if(over) Selected(x,y,w,h);
+        else overlay.Round(x,y,w,h,9,on?Theme.Sign:Theme.Track);
+        if(on) Fill(x+w*.5f-12,y+h-6,24,3,Gold);
+        return over?Theme.SignInk:on?Theme.Chalk:Theme.Haze;
+    }
+
+    void ClassesPage(float x,float y,float pw)
+    {
+        const float Tall=518,Left=248;
+        float rx=x+Left+20,rw=pw-Left-20;
+        overlay.Round(x,y,Left,Tall,12,Theme.Panel);
+        for(int i=0;i<classes.Length;i++)
+        {
+            float row=y+14+i*66;
+            var ink=Cell(Item.ClassPick,x+14,row,Left-28,60,i,i==kit,out bool over);
+            Caption(x+30,row+3,Left-60,30,classes[i].Name,21,over?ink:Theme.Chalk);
+            Caption(x+30,row+29,Left-60,24,ShortName(classes[i].Main),16,ink);
+        }
+        Field(Item.ClassName,x+14,y+354,Left-28,"Name",classes[kit].Name,NightWatch.Kits[kit].Name);
+        Choice(Item.ClassReset,x+14,y+460,Left-28,44,"Reset this class");
+        overlay.Round(rx,y,rw,Tall,12,Theme.Panel);
+        if(picking>0) GunPicker(rx+20,y,rw-40);
+        else ClassEditor(rx+20,y,rw-40);
+        Caption(x+140,footer,pw-140,46,watch.Versus && party.playing?"Changes count from your next life.":"For team deathmatch and free for all. Gun game hands out its own guns.",18,Theme.Haze);
+    }
+    void ClassEditor(float x,float y,float w)
+    {
+        var set=classes[kit];
+        float half=(w-24)*.5f;
+        void Weapon(float left,int slot,string title,NightWatch.Gear gun,NightWatch.Mod mod,Item item)
+        {
+            Caption(left,y+10,half,28,title,19,Theme.Chalk);
+            bool over=Hot(Item.ClassGun,left,y+40,half,50,slot);
+            if(over) Selected(left,y+40,half,50);
+            else overlay.Round(left,y+40,half,50,9,Theme.Sign);
+            var ink=over?Theme.SignInk:Theme.Chalk;
+            Caption(left+16,y+39,half-60,50,ShortName(gun),23,ink);
+            overlay.Arrow(left+half-26,y+65,16,ink);
+            var fitting=new List<NightWatch.Mod>();
+            for(var m=NightWatch.Mod.None;m<=NightWatch.Mod.Drum;m++) if(NightWatch.Fits(gun,m)) fitting.Add(m);
+            const int Across=4;
+            float cell=(half-(Across-1)*6)/Across;
+            string note=mod==NightWatch.Mod.None?"":ModNotes[(int)mod];
+            for(int i=0;i<fitting.Count;i++)
+            {
+                int m=(int)fitting[i];
+                float cx=left+i%Across*(cell+6),cy=y+124+i/Across*44;
+                var tint=Cell(item,cx,cy,cell,38,m,mod==fitting[i],out bool hot);
+                Caption(cx+2,cy-2,cell-4,38,ModNames[m],16,tint,true);
+                if(hot) note=ModNotes[m];
+            }
+            Caption(left,y+94,half,26,NightWatch.GunNote(gun,mod),16,Theme.Haze);
+            Caption(left,y+212,half,24,note,16,Theme.Haze);
+        }
+        Weapon(x,1,"Primary weapon",set.Main,set.MainMod,Item.ClassMain);
+        Weapon(x+half+24,2,"Secondary weapon",set.Side,set.SideMod,Item.ClassSide);
+        Fill(x,y+242,w,1,Theme.Line);
+
+        void Throws(float left,string title,Bind key,Item item,int from,int chosen)
+        {
+            float cap=overlay.Key(left,y+252,24,KeyName(key));
+            Caption(left+cap+10,y+248,half-cap-10,30,title,19,Theme.Chalk);
+            int count=3-from;
+            float cell=(half-(count-1)*6)/count;
+            for(int i=0;i<count;i++)
+            {
+                int kind=from+i;
+                float cx=left+i*(cell+6);
+                var tint=Cell(item,cx,y+284,cell,46,kind,chosen==kind,out bool hot);
+                string name=NightWatch.ThrowNames[kind];
+                float wide=overlay.Measure(name,17)+34,at=cx+(cell-wide)*.5f;
+                overlay.PerkIcon(ThrowIcons[kind],at+12,y+305,26,hot?tint:ThrowTints[kind]);
+                Caption(at+32,y+282,wide,44,name,17,tint);
+            }
+        }
+        Throws(x,$"Throw {NightWatch.FirstThrows} of these",Bind.Frag,Item.ClassFirst,0,(int)set.First);
+        Throws(x+half+24,$"And {NightWatch.SecondThrows} of these",Bind.Decoy,Item.ClassSecond,1,(int)set.Second);
+        Fill(x,y+342,w,1,Theme.Line);
+
+        int perks=set.PerkCount;
+        Caption(x,y+348,half,32,"Perks",19,Theme.Chalk);
+        overlay.Right(x+w,y+348,32,perkNote!=""?perkNote:$"{perks} of {NightWatch.BoonLimit} chosen",17,perkNote!=""?Gold:Theme.Haze);
+        float third=(w-16)/3;
+        for(int i=0;i<NightWatch.BoonNames.Length;i++)
+        {
+            bool on=set.Has((NightWatch.Boon)i),full=!on && perks>=NightWatch.BoonLimit;
+            float cx=x+i%3*(third+8),cy=y+384+i/3*64;
+            var tint=Cell(Item.ClassPerk,cx,cy,third,58,i,on,out bool hot);
+            if(full && !hot) tint=Theme.Fade(tint,.6f);
+            overlay.PerkIcon(PerkIcons[i],cx+26,cy+28,26,hot?tint:on?Gold:tint);
+            Caption(cx+50,cy+2,third-56,30,NightWatch.BoonNames[i],18,hot?tint:full?tint:Theme.Chalk);
+            Caption(cx+50,cy+25,third-54,24,NightWatch.BoonNotes[i],14,tint);
+        }
+    }
+    void GunPicker(float x,float y,float w)
+    {
+        bool main=picking==1;
+        var set=classes[kit];
+        var now=main?set.Main:set.Side;
+        var shown=now;
+        Caption(x,y+10,w,34,main?"Choose a primary weapon":"Choose a secondary weapon",23,Theme.Chalk);
+        float top=y+52;
+        void Gun(float cx,float cy,float wide,int i)
+        {
+            var gun=NightWatch.Catalogue[i];
+            var tint=Cell(Item.ClassTake,cx,cy,wide,36,i,gun==now,out bool hot);
+            Caption(cx+10,cy-2,wide-12,36,ShortName(gun),15,hot?tint:Theme.Chalk);
+            if(hot) shown=gun;
+        }
+        if(main)
+        {
+            float cell=(w-(Racks.Length-1)*8)/Racks.Length;
+            for(int r=0;r<Racks.Length;r++)
+            {
+                float cx=x+r*(cell+8),cy=top+30;
+                Caption(cx,top-2,cell,28,Racks[r].title,16,Theme.Haze);
+                for(int i=0;i<NightWatch.Catalogue.Length;i++)
+                {
+                    var gun=NightWatch.Catalogue[i];
+                    if(!NightWatch.Primary(gun) || System.Array.IndexOf(Racks[r].kinds,gun.Class)<0) continue;
+                    Gun(cx,cy,cell,i);
+                    cy+=39;
+                }
+            }
+        }
+        else
+        {
+            int n=0;
+            float cell=(w-16)/3;
+            for(int i=0;i<NightWatch.Catalogue.Length;i++)
+                if(NightWatch.Secondary(NightWatch.Catalogue[i])){Gun(x+n%3*(cell+8),top+n/3*42,cell,i);n++;}
+        }
+        // The gun under the pointer, and otherwise the one you have.
+        Caption(x,y+482,w,30,ShortName(shown)+":  "+NightWatch.GunNote(shown,NightWatch.Mod.None),17,Gold);
+    }
+
+    // ---- what flashes and smoke do to your view
+
+    float dazeShown;
+    // Behind the lettering, but also behind the menus, so opening one does not help.
+    void Blindness(float w,float h)
+    {
+        float daze=watch.Dazed;
+        if(daze>dazeShown+.12f)
+        {
+            dazeShown=daze;
+            watchView?.Ringing(daze);
+        }
+        // Guests hear about it twenty times a second, so it counts down by itself in between.
+        else dazeShown=dazeShown-daze>.3f?daze:Mathf.Max(0,dazeShown-Time.unscaledDeltaTime);
+        float smoke=watchView==null?0:watchView.SmokeCover;
+        if(smoke>.01f) overlay.Panel(0,0,w,h,new Color(.66f,.665f,.68f,smoke*.94f));
+        if(dazeShown>0) overlay.Panel(0,0,w,h,new Color(.97f,.97f,.93f,Mathf.SmoothStep(0,1,dazeShown/1.6f)));
+    }
+}

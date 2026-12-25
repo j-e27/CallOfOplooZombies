@@ -231,6 +231,7 @@ public sealed partial class WatchView
         }
         DrawSites(state);
         DrawDefences(state);
+        DrawThrowables(state,Time.deltaTime);
         DrawBus(state);
         DrawMeadow(state);
         DrawGiant(state);

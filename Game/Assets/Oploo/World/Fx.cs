@@ -928,6 +928,20 @@ public sealed class Fx
         }
     }
 
+    // A flashbang: a white light and sparks, with hardly any smoke.
+    public void FlashBurst(Vector3 point)
+    {
+        for(int i=0;i<18 && live<MaxLiveParticles;i++)
+            EmitSpark(point,Random.onUnitSphere*Random.Range(3f,9f),.022f+Random.value*.02f,.18f+Random.value*.3f,new Color(1f,.97f,.88f,1f));
+        for(int i=0;i<3 && live<MaxLiveParticles;i++)
+            EmitFire(point,Random.insideUnitSphere*.6f,.9f+Random.value*.4f,.12f+Random.value*.08f,new Color(1f,1f,.96f,1f));
+        for(int i=0;i<3 && live<MaxLiveParticles;i++)
+            EmitPuff(point,Random.insideUnitSphere*.7f+Vector3.up*.5f,.5f,1.2f,new Color(.8f,.8f,.8f,.35f));
+        LightFlash(point,new Color(1f,.98f,.92f),16f,14f,.22f);
+    }
+    // For the clouds of smoke grenades, which WatchView draws itself.
+    internal Material SmokeMaterial()=>PuffMaterial(texPuff,.7f);
+
     internal void AdvanceBurstPreview(float seconds)
     {
         foreach(var system in new[]{puffs,sparks,fire})

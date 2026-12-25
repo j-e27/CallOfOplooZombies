@@ -42,7 +42,8 @@ internal sealed class OplooParty
         public float bleed,reload,melee;
         public WatchView.PartnerRig rig;
         // Player against player: the side in a team match, the chosen weapons, the step in gun game.
-        public int team,kit,tier,bodyLife;
+        public int team,tier,bodyLife;
+        internal NightWatch.Kit kit;
         public bool done;
         // Who the others shoot at: every player on the host, everyone else on a guest.
         internal NightWatch.Walker body;
@@ -93,6 +94,7 @@ internal sealed class OplooParty
     // Protocol 52: eight more guns in the catalogue.
     // Protocol 53: the snapshots carry the giant.
     // Protocol 54: hell mussen that fly, and mussenvoer that is eaten.
+    // Protocol 57: players choose their own class, and throw flashbangs and smoke.
     // Change the release independently so incompatible players can still receive
     // a human-readable refusal.
     internal Version build;
@@ -179,7 +181,7 @@ internal sealed class OplooParty
             net=go.AddComponent<NetworkManager>();
             var transport=go.AddComponent<UnityTransport>();
             net.NetworkConfig=new NetworkConfig{NetworkTransport=transport,EnableSceneManagement=false,
-                AutoSpawnPlayerPrefabClientSide=false,TickRate=30,ProtocolVersion=55,ConnectionApproval=!online};
+                AutoSpawnPlayerPrefabClientSide=false,TickRate=30,ProtocolVersion=57,ConnectionApproval=!online};
             if(!online)
             {
                 net.NetworkConfig.ConnectionData=Encoding.ASCII.GetBytes(pin);
@@ -423,10 +425,13 @@ internal sealed class OplooParty
         Local.team=1-Local.team;
         Roster();
     }
-    public void SendKit(int kit)
+    public void SendKit(NightWatch.Kit kit)
     {
         using var w=Packet(11);
-        w.WriteValueSafe((byte)kit);
+        static byte Place(NightWatch.Gear gun)=>(byte)Array.IndexOf(NightWatch.Catalogue,gun);
+        w.WriteValueSafe(Place(kit.Main));w.WriteValueSafe((byte)kit.MainMod);
+        w.WriteValueSafe(Place(kit.Side));w.WriteValueSafe((byte)kit.SideMod);
+        w.WriteValueSafe((byte)kit.First);w.WriteValueSafe((byte)kit.Second);w.WriteValueSafe((byte)kit.Perks);
         Send(0,w);
     }
     public void SendKill(int killer,int victim,int weapon,bool head)
@@ -586,8 +591,14 @@ internal sealed class OplooParty
             else if(kind==13 && !playing && p!=null){p.team=1-p.team;Roster();}
             else if(kind==11 && playing && p!=null)
             {
-                r.ReadValueSafe(out byte choice);
-                if(p.survivor.Versus) people[0].survivor.ChooseKit(p,choice);
+                if(!r.TryBeginRead(7)) return;
+                static NightWatch.Gear Named(byte place)=>place<NightWatch.Catalogue.Length?NightWatch.Catalogue[place]:null;
+                r.ReadValueSafe(out byte main);r.ReadValueSafe(out byte mainMod);
+                r.ReadValueSafe(out byte side);r.ReadValueSafe(out byte sideMod);
+                r.ReadValueSafe(out byte first);r.ReadValueSafe(out byte second);r.ReadValueSafe(out byte perks);
+                // The host checks it, so nobody can bring what the class page does not offer.
+                if(p.survivor.Versus) people[0].survivor.ChooseKit(p,new NightWatch.Kit{Main=Named(main),MainMod=(NightWatch.Mod)mainMod,
+                    Side=Named(side),SideMod=(NightWatch.Mod)sideMod,First=(NightWatch.Throw)first,Second=(NightWatch.Throw)second,Perks=perks});
             }
             else if(kind==4 && playing && p!=null)
             {

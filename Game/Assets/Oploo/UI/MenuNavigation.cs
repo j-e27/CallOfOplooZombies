@@ -92,6 +92,7 @@ public partial class VillageWalk
         MenuButton(Item.Secondary,x,row+66,party.host?"End match for everyone":"Leave match",false);
         SmallButton(Item.Settings,x,row+144,"Settings");
         SmallButton(Item.Stats,x+134,row+144,"Stats");
+        if(watch.Versus && !watch.Finished && watch.Mode!=NightWatch.Contest.GunGame) SmallButton(Item.Classes,x+268,row+144,"Classes");
         if(party.playing && !watch.Finished && !watch.Out) SquadHud(w,h);
     }
 
@@ -131,6 +132,7 @@ public partial class VillageWalk
         // The settings tabs sit side by side, so left and right walk along them.
         if(step==0 && page==Page.Settings && focus>=0 && focus<Tabs.Length) step=side;
         if(step!=0){
+            if(typing==Item.ClassName) EndClassName();
             typing=Item.None;
             focus=focus<0?(step>0?0:targets.Count-1):(focus+step+targets.Count)%targets.Count;
             return true;

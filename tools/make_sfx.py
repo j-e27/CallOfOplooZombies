@@ -9,6 +9,7 @@ Recorded sources are only read, never changed; CREDITS.md lists which ones each 
     python tools/make_sfx.py ray   only the Ray Gun
     python tools/make_sfx.py wind  only the Klap v/d molenwiek
     python tools/make_sfx.py birds only the hell mussen and the mussenvoer
+    python tools/make_sfx.py throwables   only the flashbangs and smoke of PvP
     python tools/make_sfx.py more  only the guns of MORE, MORE_TOO and MORE_POOR
 """
 import json
@@ -506,6 +507,37 @@ def birds():
                               for at in np.arange(count) * .19]) for k, count in ((1, 4), (.85, 3), (1.15, 5))], level=-20)
 
 
+def throwables():
+    """Flashbangs and smoke for matches between players, synthesised from scratch."""
+    global RNG
+    RNG = np.random.default_rng(1975)
+
+    def bang(k):
+        # A hard dry crack without the low roll of a grenade, and the street answering it.
+        crack = mix((burst(.35, .006, 900, 14000, .0002), 1.3, 0), (burst(.4, .028, 260 * k, 4200), .9, 0), (burst(.5, .07, 60, 240 * k, .001), .7, 0),
+                    (ring([2900 * k, 4700 * k], [.03, .02], .2), .25, 0))
+        crack = np.tanh(crack / loudest(crack) * 1.3)
+        return mix((crack, 1, 0), (band(crack, high=2600), .22, .11), (band(crack, high=1700), .15, .23), (band(crack, high=1000), .1, .41),
+                   (burst(1.5, .4, 90, 900, .02), .035, .03))
+    save("flash_bang", bang(1), bang(.92), bang(1.08), level=-7)
+
+    # What it leaves in your ears.
+    n = int(3.2 * SR)
+    t = np.arange(n) / SR
+    tone = sum(g * np.sin(2 * np.pi * f * t + p) for f, g, p in ((3150, 1, 0), (3163, .6, 1), (4720, .22, 2)))
+    save("flash_ring", tone * np.exp(-t / .95) * shape(n, .05, .8), level=-21)
+
+    # The fuse pops, and the canister hisses while the cloud grows.
+    def hiss(k):
+        n = int(3.4 * SR)
+        t = np.arange(n) / SR
+        wobble = 1 + .22 * np.interp(t, np.linspace(0, 3.4, 90), RNG.uniform(-1, 1, 90))
+        air = band(noise(n), 1500 * k, 8200) * .7 + band(noise(n), 350 * k, 1500 * k) * .6
+        air = air * wobble * np.exp(-t / 1.3) * shape(n, .05, 1)
+        return mix((burst(.2, .022, 140, 1500), 1.4, 0), (burst(.05, .004, 2000), .7, 0), (air / loudest(air), .34, .02))
+    save("smoke_pop", hiss(1), hiss(.9), level=-15)
+
+
 def write_manifest():
     path = OUT / "manifest.json"
     manifest = json.loads(path.read_text())
@@ -531,6 +563,9 @@ if __name__ == "__main__":
         write_manifest()
     elif "birds" in sys.argv:
         birds()
+        write_manifest()
+    elif "throwables" in sys.argv:
+        throwables()
         write_manifest()
     elif "more" in sys.argv:
         more()

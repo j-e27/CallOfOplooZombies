@@ -4,7 +4,7 @@ using UnityEngine.InputSystem;
 
 public partial class VillageWalk
 {
-    enum Page { Home, Solo, Party, Custom, Settings, Stats, Confirm }
+    enum Page { Home, Solo, Party, Custom, Settings, Stats, Confirm, Classes }
     Page page;
     int tab, roundChoice, startingRound=1;
     int sensitivity=PlayerPrefsDefault;
@@ -70,7 +70,8 @@ public partial class VillageWalk
     }
 
     enum Item { None, Primary, Secondary, Custom, Settings, Stats, Fullscreen, Quit, Back, Previous, Next, Start,
-        Slider, Reset, Tab0, Tab1, Tab2, Tab3, Tab4, Binding, ResetRecords, ShowFps, Party, HostRoom, JoinRoom, Nick, Invite, Ready, CopyCode, Rejoin, UpdateGame, Confirm, Cancel, Option, Solo, NetworkLan, NetworkOnline, RefreshRooms, Room, Rule, Sparrows, Level, RoundTrack, Chat, Contest, Team }
+        Slider, Reset, Tab0, Tab1, Tab2, Tab3, Tab4, Binding, ResetRecords, ShowFps, Party, HostRoom, JoinRoom, Nick, Invite, Ready, CopyCode, Rejoin, UpdateGame, Confirm, Cancel, Option, Solo, NetworkLan, NetworkOnline, RefreshRooms, Room, Rule, Sparrows, Level, RoundTrack, Chat, Contest, Team,
+        Classes, ClassPick, ClassName, ClassReset, ClassGun, ClassTake, ClassMain, ClassSide, ClassFirst, ClassSecond, ClassPerk }
     readonly List<(Rect bounds,Item item,int index)> targets=new();
     Vector2 pointer;
     (Item item,int index) heardTarget;
@@ -164,6 +165,8 @@ public partial class VillageWalk
             if(online && party.OnlineAvailable && !party.live){Application.runInBackground=true;party.Browse();}
             return;
         }
+        if(item==Item.Classes){OpenClasses();return;}
+        if(page==Page.Classes){ClassAction(item,index);return;}
         if(page==Page.Party){PartyAction(item,index);return;}
         if(item==Item.Quit || item==Item.ResetRecords || item==Item.Secondary && (party.playing || paused && mode==Mode.Survive) ||
            item==Item.Reset && tab==KeysTab)
@@ -247,10 +250,11 @@ public partial class VillageWalk
             else if(hit.item!=Item.None)
             {
                 Activate(hit.item,hit.index);
-                if((hit.item==Item.Nick || hit.item==Item.Invite) && typing==hit.item && CanType) PressText();
+                if(hit.item is Item.Nick or Item.Invite or Item.ClassName && typing==hit.item && CanType) PressText();
                 suppressClick=true;
                 return;
             }
+            else if(typing==Item.ClassName) EndClassName();
             else typing=Item.None;
         }
         if(draggingLook || draggingOption>=0 || draggingRound)
@@ -272,6 +276,13 @@ public partial class VillageWalk
             return;
         }
         if(page==Page.Party){PartyKeys(key,enter);return;}
+        if(page==Page.Classes)
+        {
+            // The first Escape or Enter only ends typing.
+            if(typing==Item.ClassName){if(enter || key.escapeKey.wasPressedThisFrame) EndClassName();}
+            else if(key.escapeKey.wasPressedThisFrame) Activate(Item.Back);
+            return;
+        }
         if(page==Page.Home)
         {
             if(mode==Mode.Menu && key.pKey.wasPressedThisFrame) Activate(Item.Party);
@@ -314,7 +325,7 @@ public partial class VillageWalk
         float pw=Mathf.Min(1180,w-.148f*w),x=(w-pw)*.5f,y=h*.5f-338;
         footer=h*.5f+286;
         if(page==Page.Confirm){DrawConfirm(w,h);return;}
-        string title=page switch{Page.Solo=>"Singleplayer",Page.Custom=>"Custom match",Page.Stats=>"Stats",Page.Settings=>"Settings",_=>party.live?"Your room":"Multiplayer"};
+        string title=page switch{Page.Solo=>"Singleplayer",Page.Custom=>"Custom match",Page.Stats=>"Stats",Page.Settings=>"Settings",Page.Classes=>"Classes",_=>party.live?"Your room":"Multiplayer"};
         overlay.Sign(x,y,overlay.SignWidth(title,66),66,title);
         y+=92;
         switch(page)
@@ -323,6 +334,7 @@ public partial class VillageWalk
             case Page.Custom: CustomPage(x,y,pw);break;
             case Page.Stats: DrawRecordsPage(x,y,pw);break;
             case Page.Settings: SettingsPage(x,y,pw);break;
+            case Page.Classes: ClassesPage(x,y,pw);break;
             default: PartyPage(x,y,pw);break;
         }
         bool room=page==Page.Party && party.live;

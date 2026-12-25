@@ -140,14 +140,14 @@ internal sealed class NightOverlay
         disc=Disc();
         arc=ArcInk();
         infinity=InfinityInk();
-        perkIcons=new Texture2D[8];
+        perkIcons=new Texture2D[11];
         for(int i=0;i<perkIcons.Length;i++) perkIcons[i]=PerkInk(i);
     }
 
     public void PerkIcon(int kind,float x,float y,float size,Color tint)
         =>Stamp(perkIcons[kind],x-size*.5f,y-size*.5f,size,size,0,tint);
 
-    internal const int GrenadeIcon=6,LureIcon=7;
+    internal const int GrenadeIcon=6,LureIcon=7,FlashIcon=8,SmokeIcon=9,MealIcon=10;
     // HUD perk badges: 0 Juggernog, 1 Oploo Oranje, 2 Mule Kick, 3 Double Tap II,
     // 4 Deadshot, 5 Quick Revive. The throwables follow, a little finer.
     static Texture2D PerkInk(int kind)
@@ -197,6 +197,27 @@ internal sealed class NightOverlay
                 bool cap=Mathf.Abs(u+.06f)<.25f && v>.27f && v<.62f;
                 float ru=u+.56f,rv=v-.62f,ring=Mathf.Sqrt(ru*ru+rv*rv);
                 return body || cap || ring>.16f && ring<.29f || InPoly(u,v,Lever);
+            }
+            case FlashIcon:
+            {
+                // A canister that bursts into rays.
+                bool can=Mathf.Abs(u+.36f)<.27f && v>-.86f && v<.22f && Mathf.Abs(v+.52f)>.05f || Mathf.Abs(u+.36f)<.17f && v>.30f && v<.50f;
+                float x=u-.40f,y=v-.34f,r=Mathf.Sqrt(x*x+y*y),ray=Mathf.Abs(Mathf.Repeat(Mathf.Atan2(y,x)/(Mathf.PI*.25f)+.5f,1)-.5f)*Mathf.PI*.25f*r;
+                return can || r<.17f || r>.26f && r<.58f && ray<.055f;
+            }
+            case SmokeIcon:
+            {
+                // A canister under its own cloud.
+                bool can=Mathf.Abs(u)<.27f && v>-.90f && v<-.12f && Mathf.Abs(v+.62f)>.05f;
+                bool Ball(float x,float y,float r)=>(u-x)*(u-x)+(v-y)*(v-y)<r*r;
+                return can || v>-.02f && (Ball(-.52f,.24f,.30f) || Ball(-.12f,.50f,.40f) || Ball(.36f,.40f,.34f) || Ball(.62f,.18f,.24f)) || v>-.02f && v<.2f && Mathf.Abs(u)<.6f;
+            }
+            case MealIcon:
+            {
+                // Three pieces of chicken on a stick.
+                float a=(u+v)*.7071f,b=(u-v)*.7071f;
+                float piece=Mathf.Abs(Mathf.Repeat(a+.70f,.46f)-.23f);
+                return Mathf.Abs(b)<.055f && a>-1.05f && a<1 || a>-.70f && a<.68f && piece<.18f && Mathf.Abs(b)<.31f;
             }
             case LureIcon:
             {

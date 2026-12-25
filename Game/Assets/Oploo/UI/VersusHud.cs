@@ -71,7 +71,7 @@ public partial class VillageWalk
             float age=now-victimAt;
             if(age<1.8f) Caption(cx-300,h*.5f+92,600,32,"You killed "+victimName,21,Theme.Fade(Theme.Chalk,Mathf.Clamp01((1.8f-age)/.4f)),true);
             if(watch.Shielded) Caption(cx-300,h*.72f,600,30,"Protected until you attack",18,Theme.Good,true);
-            else if(now-kitAt<2.4f) Caption(cx-300,h*.72f,600,30,"Next life: "+NightWatch.Kits[kit].Name,19,Gold,true);
+            else if(now-kitAt<2.4f) Caption(cx-300,h*.72f,600,30,"Next life: "+classes[kit].Name,19,Gold,true);
         }
     }
     void ScoreStrip(float w)
@@ -132,9 +132,9 @@ public partial class VillageWalk
     {
         if(watch.Mode==NightWatch.Contest.GunGame) return;
         const float Cell=172,Gap=10;
-        var kits=NightWatch.Kits;
+        var kits=classes;
         float x=cx-(kits.Length*(Cell+Gap)-Gap)*.5f,y=h*.62f;
-        const string Prompt="Choose your weapons";
+        const string Prompt="Choose your class";
         float wide=overlay.Measure(Prompt,18)+36;
         overlay.Round(cx-wide*.5f,y-40,wide,32,8,Theme.Panel);
         Caption(cx-300,y-40,600,32,Prompt,18,Theme.Chalk,true);

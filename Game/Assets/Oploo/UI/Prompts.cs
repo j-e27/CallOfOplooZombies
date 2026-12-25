@@ -125,12 +125,12 @@ public partial class VillageWalk
         float left=48,cx=w*.5f;
         int perk=0;
         void Perk(int kind,Color tint)=>PerkBadge(left+44*perk++,h-206,kind,tint);
-        if(watch.MaxHealth>NightWatch.PlayerHealth) Perk(0,new Color(.95f,.36f,.27f));
+        if(watch.MaxHealth>NightWatch.PlayerHealth || watch.Tough) Perk(0,new Color(.95f,.36f,.27f));
         if(watch.Has(0)) Perk(1,new Color(1,.73f,.31f));
         if(watch.Has(1)) Perk(2,new Color(.85f,.65f,1));
         if(watch.Has(2)) Perk(3,new Color(1,.95f,.6f));
         if(watch.Has(3)) Perk(4,new Color(.49f,1,.61f));
-        if(watch.Revives>0) Perk(5,new Color(.55f,.85f,1));
+        if(watch.Revives>0 || watch.Swift) Perk(5,new Color(.55f,.85f,1));
         float note=h-(perk>0?238:200);
         void Carry(string title)
         {
