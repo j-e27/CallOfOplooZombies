@@ -93,6 +93,8 @@ public sealed partial class NightWatch
             Mod.None or Mod.Barrel or Mod.Grip=>true,
             Mod.Quickdraw=>!loose && gun.Key!="zwerm",
             Mod.Reflex=>gun.Class!=WeaponClass.Sniper,
+            Mod.Scope=>gun.Class is WeaponClass.Rifle or WeaponClass.Lmg,
+            Mod.Zoom=>gun.Class==WeaponClass.Sniper,
             Mod.Stock=>!pistol,
             Mod.Drum=>!loose && gun.Key is not ("zwerm" or "pijp"),
             _=>false};

@@ -144,7 +144,7 @@ public sealed partial class NightWatch
             if(gun==null) return 0f;
             float deg=gun.HipSpread*(moving?1.4f:1f);
             if(Fitted==Mod.Grip) deg*=.78f;
-            return deg*StanceSpread*(1+bloom)*Mathf.Lerp(Deadshot?.65f:1f,gun.AdsSpread*(Fitted==Mod.Reflex?.55f:1f),aimHold);
+            return deg*StanceSpread*(1+bloom)*Mathf.Lerp(Deadshot?.65f:1f,gun.AdsSpread*(Fitted is Mod.Reflex or Mod.Scope?.55f:1f),aimHold);
         }
     }
     // Fuzz harness probe (`-oplooFuzz`): read-only view of the walker flow field.

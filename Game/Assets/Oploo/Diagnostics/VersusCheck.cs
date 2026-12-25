@@ -135,7 +135,7 @@ public sealed partial class NightWatch
             if(gun.Wonder){guns &= !Primary(gun) && !Secondary(gun);continue;}
             guns &= Primary(gun)!=Secondary(gun);
             if(Primary(gun)) primaries++;else secondaries++;
-            for(var mod=Mod.None;mod<=Mod.Drum;mod++)
+            for(var mod=Mod.None;mod<=LastMod;mod++)
             {
                 var wanted=Kits[0].Copy();
                 if(Primary(gun)){wanted.Main=gun;wanted.MainMod=mod;}

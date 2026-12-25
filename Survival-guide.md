@@ -290,22 +290,28 @@ Base damage per shot never scales with the round; each weapon has its own damage
 
 **Klap v/d molenwiek** — A miller's staff with the cap and sails of the Oploo mill on top. One gust kills everything up to 11 metres in front of you, in any round, and throws the bodies through the air. Zombies up to twice as far away are pushed back and need a moment to recover. The gust passes no walls and never hurts you. It holds 2 shots with 12 in reserve, takes 3.4 seconds to reload, and only Max Ammo refills it. Each kill pays 50 points, up to 300 per shot.
 
+## Aiming
+
+The crosshair disappears while you aim, and the sights of your gun take over. A small pale dot on the front sight keeps it visible at night. The Ray Gun and the Klap v/d molenwiek keep their crosshair. Every sniper rifle has a scope that enlarges four times. The mouse slows down with the zoom.
+
 ## Pack-a-Punch and attachments
 
 Start the generator at De Korenbloem and use the machine on the mill floor. The first **5,000 points** upgrades your equipped weapon and fills its magazine and reserve. The M1911 becomes Mustang & Sally and gains explosive splash damage. The Ray Gun becomes the Korenbliksem: blue bolts, 2,000 on a direct hit, and 40 shots with 200 in reserve. The Klap v/d molenwiek becomes De Noordwester: 15 metres, a wider gust, and 4 shots with 24 in reserve. These two take no attachments, so they need no re-pack.
 
-Each **2,000-point re-pack** replaces the current attachment with the next one in this cycle. Check the prompt before paying. Each gun keeps its own attachment when you switch slots.
+Each **2,000-point re-pack** replaces the current attachment with the next one in this cycle. Sights that do not work on your gun are skipped. Check the prompt before paying. Each gun keeps its own attachment when you switch slots.
 
 | Attachment | Effect |
 |---|---|
 | Grip | Reduces spread by 22% and recoil impulses by 32%. |
-| Reflex sight | Adds a sight dot and tightens fully aimed spread by 45%. |
+| Reflex sight | A large, clear window with a red dot. Aims 10% faster and tightens fully aimed spread by 45%. Not for sniper rifles. |
 | Long barrel | Extends effective range and damage falloff distances by 25%. |
 | Stock | Increases fully aimed movement speed by 22%. |
 | Quickdraw | Cuts aiming time from 150 to 95 milliseconds. |
 | Drum magazine | Adds 40% capacity, rounded up. Reload to fill it. |
+| 3x scope | Rifles and machine guns. Enlarges three times, hits 50% further away, tightens fully aimed spread by 45% and kicks 20% less while aiming. Aims 15% slower. |
+| Variable scope | Sniper rifles. Zoom 2.5, 5 or 8 times with the scroll wheel or the sprint key while aiming. |
 
-After the drum, the cycle returns to the grip. Extra loaded rounds return to your reserve when the drum comes off.
+After the last one, the cycle returns to the grip. Extra loaded rounds return to your reserve when the drum comes off.
 
 ## Free drops and earning points
 

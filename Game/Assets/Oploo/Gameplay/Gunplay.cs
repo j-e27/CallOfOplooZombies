@@ -177,7 +177,7 @@ public sealed partial class NightWatch
     }
     void Recoil(int index)
     {
-        float control=(1-.39f*aimHold)*(Fitted==Mod.Grip?.68f:1)*(Deadshot?.75f:1)*
+        float control=(1-.39f*aimHold)*(Fitted==Mod.Grip?.68f:Fitted==Mod.Scope?1-.2f*aimHold:1)*(Deadshot?.75f:1)*
             (Packed?.9f:1)*Mathf.Min(1,StanceSpread);
         float impulse=Rise[index]*control*(series==1?1.12f:1+.025f*Mathf.Min(series,10));
         float drift=.38f*Mathf.Sin(Shots*2.37f+index)+.16f*Mathf.Sin(series*.71f);
@@ -320,7 +320,7 @@ public sealed partial class NightWatch
     {
         var gun=Current;
         var shot=FireShot();
-        float cone=CurrentSpread,range=gun.MaxRange*RangeScale;
+        float cone=CurrentSpread,range=Reach;
         uint seed=ShotSeed^((uint)Shots*0x9E3779B9u);
         int depth=gun.Class switch {
             WeaponClass.Sniper=>6,WeaponClass.Lmg=>4,WeaponClass.Rifle=>3,WeaponClass.Smg=>2,

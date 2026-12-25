@@ -342,7 +342,18 @@ public partial class VillageWalk
         const float Edge=48;
         // Corners darken just enough for lettering over a bright scene; the view stays clear.
         overlay.Panel(0,0,w,h,Theme.Fade(Theme.Night,.6f),false,true);
-        if(watch.Scoped(AimBlend)) overlay.Scope(w,h);
+        if(watch.Scoped(AimBlend))
+        {
+            bool sniper=watch.Current.Class==NightWatch.WeaponClass.Sniper;
+            overlay.Scope(w,h,sniper,Mathf.InverseLerp(.8f,1,AimBlend));
+            if(Zooming)
+            {
+                string key=KeyName(Bind.Sprint),zoom=watch.Magnification.ToString("0.#",System.Globalization.CultureInfo.InvariantCulture)+"x";
+                float cap=overlay.KeyWidth(key,24),left=w/2-(cap+8+overlay.Measure(zoom,20))*.5f,top=h/2+Mathf.Min(w,h)*.32f;
+                overlay.Key(left,top,24,key);
+                Caption(left+cap+8,top-3,80,30,zoom,20,Theme.Chalk);
+            }
+        }
         float now=Time.unscaledTime,x0=w/2,y0=h/2;
         bool intermission=watch.State==NightWatch.Phase.Break;
         // Hit / kill confirmation, driven by state.Hit and state.Cleared.
@@ -465,8 +476,14 @@ public partial class VillageWalk
         bool showKill=killAge>=0f && killAge<.40f;
         bool showHit=hitAge>=0f && hitAge<.22f;
         float flash=showKill?Mathf.Clamp01(1-killAge/.28f):showHit?Mathf.Clamp01(1-hitAge/.16f)*.6f:0f;
+        // Aimed, the sights of the gun take over from the crosshair. A wonder weapon keeps it.
+        float hip=watch.Current.Wonder?1:1-AimBlend;
         if(watch.MeleeTime<=0f && !watch.Scoped(AimBlend))
-            overlay.Reticle(x0,y0,gun,AimBlend,Mathf.Tan((party.playing && !party.host?watch.sharedCone:watch.CurrentSpread)*Mathf.Deg2Rad)*h*.5f/Mathf.Tan(view.fieldOfView*Mathf.Deg2Rad*.5f),Mathf.Lerp(.86f,.5f,AimBlend),flash);
+        {
+            if(hip<1 && watch.Current.Class!=NightWatch.WeaponClass.Sniper)
+                overlay.SightDot(x0,y0,watch.Fitted==NightWatch.Mod.Reflex,Mathf.InverseLerp(.6f,1,AimBlend),flash);
+            overlay.Reticle(x0,y0,gun,AimBlend,Mathf.Tan((party.playing && !party.host?watch.sharedCone:watch.CurrentSpread)*Mathf.Deg2Rad)*h*.5f/Mathf.Tan(view.fieldOfView*Mathf.Deg2Rad*.5f),Mathf.Lerp(.86f,.5f,AimBlend)*hip,flash);
+        }
         if(showKill) overlay.Hitmarker(x0,y0,killAge,killHead,true);
         else if(showHit) overlay.Hitmarker(x0,y0,hitAge,hitHead,false);
         // Ammo trouble is told where you are already looking.

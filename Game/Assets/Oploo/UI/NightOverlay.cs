@@ -142,8 +142,35 @@ internal sealed partial class NightOverlay
         return lens;
     }
 
-    public void Scope(float w,float h)
+    // Three times magnification keeps the surroundings in sight: a wide lens in a thin ring, dim around it.
+    readonly Texture2D window=ScopeWindow();
+    const float WindowEdge=.86f,WindowDim=.62f;
+    static Texture2D ScopeWindow()
     {
+        const int n=512;
+        var tex=new Texture2D(n,n,TextureFormat.RGBA32,false){wrapMode=TextureWrapMode.Clamp};
+        var pixels=new Color[n*n];
+        for(int y=0;y<n;y++)
+        for(int x=0;x<n;x++)
+        {
+            float dx=(2*x+1f)/n-1,dy=(2*y+1f)/n-1,r=Mathf.Sqrt(dx*dx+dy*dy);
+            float inside=Mathf.Clamp01((WindowEdge-r)*n*.5f),outside=Mathf.Clamp01((r-.98f)*n*.5f);
+            // The ring catches a little light from above.
+            float shine=Mathf.Pow(Mathf.Clamp01(1-Mathf.Abs(r-.93f)/.05f),2)*(.05f+.07f*Mathf.Clamp01(dy/Mathf.Max(r,.01f)));
+            var ring=new Color(.02f+shine,.022f+shine,.026f+shine,1);
+            var c=Color.Lerp(ring,new Color(0,0,0,.55f*Mathf.Pow(Mathf.Min(1,r/WindowEdge),14)),inside);
+            pixels[y*n+x]=Color.Lerp(c,new Color(0,0,0,WindowDim),outside);
+        }
+        tex.SetPixels(pixels);
+        tex.Apply(false,true);
+        return tex;
+    }
+
+    // `near` runs from 0 to 1 while the eye settles behind the lens.
+    public void Scope(float w,float h,bool sniper,float near)
+    {
+        if(near<1) Panel(0,0,w,h,new Color(0,0,0,.9f*(1-near)));
+        if(!sniper){Window(w,h);return;}
         float x=w*.5f,y=h*.5f,d=Mathf.Min(w,h),r=d*.46f;
         Stamp(lens,x-d*.5f,y-d*.5f,d,d,0,Color.white);
         if(w>d)
@@ -170,7 +197,48 @@ internal sealed partial class NightOverlay
                 Stroke(x,y+offset,tick,hair,0,Color.black);
             }
         }
+        // The middle is lit, because black hairs are lost against the night.
+        Stroke(x,y,r*.11f,1.3f*hair,0,Ember);
+        Stroke(x,y,1.3f*hair,r*.11f,0,Ember);
         Stroke(x,y,3*hair,3*hair,0,new Color(1,.31f,.12f));
+    }
+
+    static readonly Color Ember=new(1,.17f,.09f);
+    void Window(float w,float h)
+    {
+        float x=w*.5f,y=h*.5f,d=Mathf.Min(w,h)*.98f,r=d*.5f*WindowEdge;
+        Stamp(window,x-d*.5f,y-d*.5f,d,d,0,Color.white);
+        var dim=new Color(0,0,0,WindowDim);
+        Panel(0,0,x-d*.5f,h,dim);
+        Panel(x+d*.5f,0,x-d*.5f,h,dim);
+        Panel(x-d*.5f,0,d,y-d*.5f,dim);
+        Panel(x-d*.5f,y+d*.5f,d,y-d*.5f,dim);
+        // A lit arrow that points at the target, with thin lines leading to it.
+        float hair=1.6f/canvas.scaleFactor,arm=r*.055f;
+        for(int s=-1;s<=1;s+=2)
+        {
+            Stroke(x+s*r*.72f,y,r*.5f,hair,0,Color.black);
+            Stroke(x+s*arm*.36f,y+arm*.42f,arm*1.2f,5*hair,s*-49,new Color(0,0,0,.5f));
+            Stroke(x+s*arm*.36f,y+arm*.42f,arm*1.1f,2.6f*hair,s*-49,Ember);
+        }
+        Stroke(x,y+r*.72f,hair,r*.5f,0,Color.black);
+    }
+
+    // The mark over the sights while you aim: red in a reflex sight, and a pale pip on the front
+    // post of any other gun, because a black post is lost against the night.
+    public void SightDot(float x,float y,bool reflex,float alpha,float flash)
+    {
+        if(alpha<=.01f) return;
+        void Spot(float size,Color c)=>Round(x-size*.5f,y-size*.5f,size,size,size*.5f,c);
+        if(reflex)
+        {
+            Spot(17,Theme.Fade(Ember,.16f*alpha));
+            Spot(10,Theme.Fade(Ember,.30f*alpha));
+            Spot(5.5f,Theme.Fade(Color.Lerp(new Color(1,.25f,.16f),Color.white,flash*.6f),alpha));
+            return;
+        }
+        Spot(5.5f,new Color(0,0,0,.5f*alpha));
+        Spot(3.2f,Theme.Fade(Color.Lerp(Color.white,Theme.Danger,flash),.8f*alpha));
     }
 
     public NightOverlay()

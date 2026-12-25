@@ -39,6 +39,32 @@ def kit():
     g.loft([(9.4, 27.4, 15.4, 14.6, 4.2), (10.4, 27.4, 15.4, 14.6, 4.2)])
     end(n)
 
+    # Block under a sight that has to look over the rear sight of the gun. Origin: its top, 10 mm deep.
+    n = begin("Riser", "anodised")
+    g.box(0, -5, 0, 24, 11, 44, 1.6)
+    for z in (-13, 13):
+        g.pin(-5, z, 3, 26)
+    end(n)
+
+    # Scope with three times magnification. Origin: on the rail, the line of sight is 34 mm up.
+    n = begin("Scope", "anodised")
+    g.box(0, 5, 0, 27, 10, 58, 2)
+    for z in (-18, 18):
+        g.pin(5, z, 4, 32)
+    g.side([(-26, 9), (28, 9), (20, 24), (-18, 24)], 18, 3, 2)
+    # Eyepiece, prism housing and front lens, with both ends hollowed out.
+    g.lathe([(-60, 15), (-71, 16), (-72, 17), (-72, 20), (-70, 21), (-56, 21), (-52, 17.5), (-40, 17.5)], y=34, seg=44, finish="rubber")
+    g.loft([(-44, 34, 17, 17, 2.2), (-34, 34, 18, 18, 3.4), (18, 34, 18, 18, 3.4), (34, 34, 19, 19, 2.2)])
+    g.lathe([(30, 18.5), (40, 21.5), (70, 21.5), (72, 20.5), (72, 18), (71, 17), (60, 16.5)], y=34, seg=44)
+    g.side([(-28, 50), (26, 50), (22, 55), (-24, 55)], 7, 1.6, 1.2)
+    g.box(0, 55, 0, 2.6, 2.4, 38, .8, "red")
+    g.lathe([(0, 9), (7, 9), (8, 8)], axis="x", at=(16, 34, -6), seg=24, finish="rubber")
+    end(n)
+    n = begin("ScopeGlass", "glass")
+    g.lathe([(-61, 15.6), (-60.4, 15.6)], y=34, seg=32)
+    g.lathe([(60.4, 17), (61, 17)], y=34, seg=32)
+    end(n)
+
     # Barrel extension with ports. Origin: at the muzzle.
     n = begin("Barrel", "parkerized")
     m = g.lathe([(-14, 13), (-12, 15), (14, 15), (16, 14), (18, 14), (20, 16), (92, 16), (94, 14.6)], bore=6.4, seg=40)
