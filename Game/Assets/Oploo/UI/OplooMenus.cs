@@ -31,7 +31,7 @@ public partial class VillageWalk
     void LoadDifficulty()
     {
         // Scripted checks always play the normal game.
-        if(!OplooSave.Scripted) difficulty=(NightWatch.Difficulty)Mathf.Clamp(PlayerPrefs.GetInt("Oploo.Difficulty",0),-1,1);
+        if(!OplooSave.Scripted) difficulty=(NightWatch.Difficulty)Mathf.Clamp(PlayerPrefs.GetInt("Oploo.Difficulty",0),-1,0);
     }
     void SetDifficulty(int index)
     {
@@ -71,6 +71,7 @@ public partial class VillageWalk
 
     enum Item { None, Primary, Secondary, Custom, Settings, Stats, Fullscreen, Quit, Back, Previous, Next, Start,
         Slider, Reset, Tab0, Tab1, Tab2, Tab3, Tab4, Binding, ResetRecords, ShowFps, Party, HostRoom, JoinRoom, Nick, Invite, Ready, CopyCode, Rejoin, UpdateGame, Confirm, Cancel, Option, Solo, NetworkLan, NetworkOnline, RefreshRooms, Room, Rule, Sparrows, Level, RoundTrack, Chat, Contest, Team, Area,
+        AddBot, DropBot, BotSkill, BotTeam,
         Classes, ClassPick, ClassName, ClassReset, ClassGun, ClassTake, ClassMain, ClassSide, ClassFirst, ClassSecond, ClassPerk }
     readonly List<(Rect bounds,Item item,int index)> targets=new();
     Vector2 pointer;

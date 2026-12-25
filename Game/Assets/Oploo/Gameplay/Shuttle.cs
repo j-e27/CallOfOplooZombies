@@ -157,7 +157,7 @@ public sealed class Shuttle
         Now=new Pose(Now.Z+side*step);
     }
     // Free road ahead for one person on the street, looking along the lane.
-    const float LookAhead=9;
+    internal const float LookAhead=9;
     public float GapTo(Vector3 person)
     {
         if(DoorsOpen && Wait>0) return LookAhead;

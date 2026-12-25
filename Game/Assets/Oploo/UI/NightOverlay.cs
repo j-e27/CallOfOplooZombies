@@ -116,11 +116,10 @@ internal sealed partial class NightOverlay
     readonly Texture2D shade,grit,ramp;
     readonly Texture2D scratch,stain,infinity,disc,arc,paint,stripes,brush;
     readonly Texture2D[] teamIcons;
+    readonly Texture2D skull,knife;
     readonly Texture2D[] perkIcons;
     int cards,lines;
     const float FeedTime=NightWatch.AwardLife;
-    const int FeedRows=5;
-    const float FeedRowStep=34;
     static string Scored(int value)=>value.ToString("N0",CultureInfo.InvariantCulture);
 
     // Transparent centre shows the same camera and recoil used by the shot.
@@ -213,6 +212,8 @@ internal sealed partial class NightOverlay
         stripes=StripeInk();
         brush=BrushInk();
         teamIcons=new[]{TeamInk(MillShape),TeamInk(ChurchShape)};
+        skull=TeamInk(SkullShape);
+        knife=TeamInk(KnifeShape);
         perkIcons=new Texture2D[11];
         for(int i=0;i<perkIcons.Length;i++) perkIcons[i]=PerkInk(i);
     }
@@ -717,17 +718,23 @@ internal sealed partial class NightOverlay
     }
 
     // Points: right aligned at `right`, swelling for a moment when they change.
+    const int ScoreSize=46;
+    public float ScoreWidth(int points,bool infinite)=>infinite?ScoreSize*1.68f:Measure(Scored(points),ScoreSize);
     public void HudScore(float right,float top,int points,float pulse,bool infinite=false)
     {
-        float pop=Mathf.Clamp01(pulse);
-        int size=Mathf.RoundToInt(46+9*pop*pop);
+        float pop=Mathf.Clamp01(pulse),grow=1+.34f*pop*pop,cy=top+ScoreSize*.65f;
         var tint=Color.Lerp(Theme.Chalk,Theme.Lamp,pop);
         if(infinite)
         {
-            float h=size*1.12f;
-            Infinite(right-h*1.5f,top,h,tint);
+            float h=ScoreSize*1.12f*grow;
+            Infinite(right-h*1.5f,cy-h*.5f,h,tint);
+            return;
         }
-        else DigitsRight(right,top-(size-46)*.5f,Scored(points),size,tint);
+        for(int i=1;i>=0;i--)
+        {
+            var text=Glyph(right+2*i,cy+2*i,620,ScoreSize*1.3f,Scored(points),ScoreSize,i==1?new Color(0,0,0,.88f):tint,TextAnchor.MiddleRight,new Vector2(1,.5f),false);
+            text.rectTransform.localScale=new Vector3(grow,grow,1);
+        }
     }
 
     // The magazine is the number you glance at; the reserve hangs off its right side.
@@ -753,24 +760,77 @@ internal sealed partial class NightOverlay
         DigitsRight(right-tail-20,top,ammo.ToString(),66,body);
     }
 
-    // Keep individual recent hits and fold overflow into the oldest visible slot.
-    public void FeedStack(float right,float top,NightWatch watch)
+    // Earned points jump out of the total and fan out over the free space beside it. The list of
+    // the match has no names for its notes, so new ones are found by laying it over the last one.
+    struct Spark
+    {
+        public int value;
+        public float at,angle,reach,tilt;
+    }
+    const float SparkLife=1.05f,SparkStep=.035f;
+    readonly List<Spark> sparks=new();
+    readonly List<NightWatch.AwardNote> seen=new();
+    int sparkCount;
+    static int Fresh(List<NightWatch.AwardNote> before,IReadOnlyList<NightWatch.AwardNote> now)
+    {
+        for(int gone=0;gone<=before.Count;gone++)
+        {
+            int kept=before.Count-gone;
+            if(kept>now.Count) continue;
+            bool same=true;
+            // A guest hears the time left from the host, which can be a little behind.
+            for(int i=0;i<kept && same;i++)
+                same=before[gone+i].Award==now[i].Award && now[i].Time<=before[gone+i].Time+.06f;
+            if(same) return kept;
+        }
+        return 0;
+    }
+    void NoteSparks(NightWatch watch,float now)
     {
         var awards=watch.Awards;
-        for(int i=awards.Count-1,row=0;i>=0 && row<FeedRows;i--,row++)
+        float last=0;
+        for(int i=Fresh(seen,awards);i<awards.Count;i++)
         {
-            var note=awards[i];
-            int value=note.Award;
-            if(row==FeedRows-1)
-                for(int j=0;j<i;j++) value+=awards[j].Award;
-            float age=FeedTime-note.Time;
-            float fade=Mathf.Clamp01(note.Time/.18f)*(1-row*.11f);
-            float enter=Mathf.Clamp01(1-age/.12f);
-            float y=top-row*FeedRowStep+enter*5;
-            int size=row==0?30:24;
-            var tint=Theme.Fade(row==0?Theme.Lamp:Color.Lerp(Theme.Lamp,Theme.Chalk,.55f),fade);
-            DigitsRight(right+enter*8,y,"+"+Scored(value),size,tint);
+            // Hits of one shot leave right after each other, each on its own way.
+            float at=Mathf.Max(now-(FeedTime-awards[i].Time),last+SparkStep);
+            last=at;
+            float turn=Mathf.Repeat(sparkCount*.618f,1),far=Mathf.Repeat(sparkCount*.381f+.2f,1);
+            sparkCount++;
+            if(sparks.Count>=40) sparks.RemoveAt(0);
+            sparks.Add(new Spark{value=awards[i].Award,at=at,angle=Mathf.Lerp(-14,80,turn)*Mathf.Deg2Rad,
+                reach=Mathf.Lerp(46,132,far)+Mathf.Min(40,awards[i].Award*.2f),tilt=(far-.5f)*16});
         }
+        seen.Clear();
+        for(int i=0;i<awards.Count;i++) seen.Add(awards[i]);
+    }
+    // `right` and `cy` are where the total begins. Returns how hard the total should jump.
+    public float PointBurst(float right,float cy,NightWatch watch,float now)
+    {
+        NoteSparks(watch,now);
+        sparks.RemoveAll(s=>now-s.at>SparkLife || s.at-now>2);
+        float kick=0;
+        foreach(var s in sparks)
+        {
+            float age=now-s.at;
+            if(age<0) continue;
+            float t=age/SparkLife,run=1-Mathf.Pow(1-Mathf.Clamp01(t*1.5f),4);
+            float fade=Mathf.Clamp01((1-t)/.38f);
+            // Out fast, then hanging and sinking a little.
+            float x=right-14-Mathf.Cos(s.angle)*s.reach*run*1.15f,y=cy-Mathf.Sin(s.angle)*s.reach*run+22*t*t;
+            int size=s.value>=300?46:s.value>=100?36:s.value>=50?30:24;
+            var tint=s.value>=100?new Color(1,.62f,.16f):s.value>=50?Theme.Lamp:Color.Lerp(Theme.Lamp,Theme.Chalk,.5f);
+            float pop=age<.07f?Mathf.Lerp(.5f,1.45f,age/.07f):Mathf.Lerp(1.45f,1,Mathf.Clamp01((age-.07f)/.16f));
+            tint=Color.Lerp(tint,Color.white,Mathf.Clamp01(1-age/.14f)*.8f);
+            string text="+"+Scored(s.value);
+            for(int i=1;i>=0;i--)
+            {
+                var label=Glyph(x+2*i,y+2*i,200,60,text,size,i==1?new Color(0,0,0,.85f*fade):Theme.Fade(tint,fade),TextAnchor.MiddleCenter,new Vector2(.5f,.5f),false);
+                label.rectTransform.localScale=new Vector3(pop,pop,1);
+                label.rectTransform.localRotation=Quaternion.Euler(0,0,s.tilt*(1-t));
+            }
+            kick=Mathf.Max(kick,Mathf.Clamp01(1-age/.3f)*(s.value>=100?1:s.value>=50?.75f:.4f));
+        }
+        return kick;
     }
 
     // Round-start / intermission banner: blood-red round heading over one quiet line.
@@ -881,6 +941,44 @@ internal sealed partial class NightOverlay
     // 0 is the windmill, 1 the church.
     public void TeamIcon(int team,float cx,float cy,float size,Color c)
         =>Stamp(teamIcons[team&1],cx-size*.5f,cy-size*.5f,size,size,0,c);
+
+    // What someone was killed with. Guns are outlines of the real models, from
+    // tools/weapons/make_icons.py; a gun without one has no width and is written out instead.
+    readonly Dictionary<string,Texture2D> killIcons=new();
+    Texture2D KillInk(string key)
+    {
+        if(killIcons.TryGetValue(key,out var icon)) return icon;
+        return killIcons[key]=key=="knife"?knife:key=="grenade"?perkIcons[GrenadeIcon]:Resources.Load<Texture2D>("Kills/"+key);
+    }
+    public float KillIconWidth(string key,float wide,float high)
+    {
+        var icon=KillInk(key);
+        return icon?Mathf.Min(wide,high*icon.width/icon.height):0;
+    }
+    public void KillIcon(string key,float x,float cy,float w,Color c)
+    {
+        var icon=KillInk(key);
+        float h=w*icon.height/icon.width;
+        Stamp(icon,x+1,cy-h*.5f+1,w,h,0,new Color(0,0,0,.7f*c.a));
+        Stamp(icon,x,cy-h*.5f,w,h,0,c);
+    }
+    public void Skull(float cx,float cy,float size,Color c)=>Stamp(skull,cx-size*.5f,cy-size*.5f,size,size,0,c);
+    static bool SkullShape(float u,float v)
+    {
+        float s=Mathf.Abs(u);
+        bool head=u*u/.6f+(v-.2f)*(v-.2f)/.52f<1 || s<.4f && v>-.86f && v<-.2f;
+        float ex=s-.31f,ey=v-.06f;
+        bool eye=ex*ex/.044f+ey*ey/.056f<1;
+        bool nose=v<-.2f && v>-.42f && s<(v+.42f)*-.5f+.13f;
+        bool teeth=v<-.6f && (s<.035f || Mathf.Abs(s-.21f)<.035f);
+        // The shot went in high on the forehead.
+        float hx=u-.2f,hy=v-.6f;
+        return head && !eye && !nose && !teeth && hx*hx+hy*hy>.014f;
+    }
+    static readonly float[] Blade={-.1f,-.02f,.72f,.0f,.95f,.2f,.62f,.24f,-.1f,.22f};
+    static bool KnifeShape(float u,float v)
+        =>InPoly(u,v,Blade) || Mathf.Abs(u+.17f)<.055f && Mathf.Abs(v-.1f)<.25f ||
+          u>-.95f && u<-.25f && Mathf.Abs(v-.08f+(u+.25f)*.12f)<.125f;
 
     static float Bump(int seed)
     {
@@ -1045,10 +1143,9 @@ internal sealed partial class NightOverlay
     static int SignSize(float h)=>Mathf.RoundToInt(h*SignCap/CapPerEm);
     public void Sign(float x,float y,float w,float h,string title)
     {
-        float edge=Mathf.Max(2,h*SignEdge),radius=h*.075f;
-        Round(x-2,y-1,w+4,h+5,radius+2,new Color(0,0,0,.5f));
-        Round(x,y,w,h,radius,Theme.Chalk);
-        Round(x+edge,y+edge,w-2*edge,h-2*edge,Mathf.Max(1,radius-edge*.6f),Theme.Sign);
+        float edge=Mathf.Max(2,h*SignEdge);
+        Board(x,y,w,h,Theme.Chalk);
+        Board(x+edge,y+edge,w-2*edge,h-2*edge,Theme.Sign);
         // The capitals stand slightly high, which leaves room for the tail of the p.
         var text=Glyph(x,y-h*.045f,w,h,title,SignSize(h),Theme.Chalk,TextAnchor.MiddleCenter,new Vector2(0,1),false);
         if(signFont) text.font=signFont;
@@ -1056,20 +1153,23 @@ internal sealed partial class NightOverlay
     // The margins of the real sign, so "Oploo" comes out at its 94:34.
     public float SignWidth(string title,float h)=>Measure(title,SignSize(h),signFont)+h*1.092f;
 
+    // The sign of the village itself has been shot at. It is a rendered picture of a 100 by 40 cm
+    // view with the 94 by 34 cm plate in the middle; tools/make_sign.py makes both.
+    readonly Texture2D village=Resources.Load<Texture2D>("VillageSign"),leaving=Resources.Load<Texture2D>("VillageSignCrossed");
+    public static float VillageWidth(float h)=>h*94/34;
+    // Leaving a village, the same sign carries a red diagonal.
+    public void Village(float x,float y,float h,bool left=false)
+    {
+        float cm=h/34;
+        Stamp(left?leaving:village,x-3*cm,y-3*cm,100*cm,40*cm,0,Color.white);
+    }
+
     // The name of the game on the sign you pass when you enter the village.
     public void GameName(float x,float y)
     {
         Label(x+2,y,300,48,"Call of",40,Theme.Chalk,false);
-        Sign(x,y+52,SignWidth("Oploo",128),128,"Oploo");
+        Village(x,y+52,128);
         Label(x-2,y+178,500,128,"Zombies",104,Theme.Danger,false);
-    }
-
-    // Leaving a village, the same sign carries a red diagonal.
-    public void SignStrike(float x,float y,float w,float h)
-    {
-        float edge=Mathf.Max(2,h*SignEdge),iw=w-2*edge-2,ih=h-2*edge-2;
-        float angle=Mathf.Atan2(ih,iw)*Mathf.Rad2Deg,thick=h*.085f;
-        Stroke(x+w*.5f,y+h*.5f,Mathf.Sqrt(iw*iw+ih*ih)-thick*1.4f,thick,angle,new Color(.86f,.09f,.07f));
     }
 
     // Keyboard key drawn as a cap; returns its width so text can follow it.

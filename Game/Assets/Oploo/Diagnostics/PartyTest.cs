@@ -69,6 +69,11 @@ public partial class VillageWalk
             while(party.busy) yield return null;
             Application.Quit(pass?0:1);yield break;
         }
+        if(System.Array.IndexOf(args,"-oplooBotTest")>=0)
+        {
+            yield return BotTest(System.Array.IndexOf(args,"-oplooSquadCapture")>=0);
+            yield break;
+        }
         if(System.Array.IndexOf(args,"-oplooVersusTest")>=0)
         {
             // The rooms start and stop their own matches here.

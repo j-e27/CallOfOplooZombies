@@ -131,14 +131,17 @@ public partial class VillageWalk
         if(watch.Has(2)) Perk(3,new Color(1,.95f,.6f));
         if(watch.Has(3)) Perk(4,new Color(.49f,1,.61f));
         if(watch.Revives>0 || watch.Swift) Perk(5,new Color(.55f,.85f,1));
+        // The row of classes can be where the name would go, so against other players it is a badge too.
+        if(watch.Versus && watch.MealPerk) Perk(NightOverlay.MealIcon,Gold);
         float note=h-(perk>0?238:200);
         void Carry(string title)
         {
+            overlay.Smear(left-18,note-2,overlay.Measure(title,17)+44,29,Theme.Fade(Theme.Night,.9f));
             Caption(left,note,300,24,title,17,Gold);
-            note-=24;
+            note-=29;
         }
         if(watch.Tombstone) Carry("Tombstone Soda");
-        if(watch.MealPerk) Carry(NightWatch.MealName);
+        if(watch.MealPerk && !watch.Versus) Carry(NightWatch.MealName);
 
         // Timed power-ups sit bottom centre and drain, so the time left reads at a glance.
         int running=(watch.Instant>0?1:0)+(watch.Double>0?1:0);

@@ -62,12 +62,13 @@ public partial class VillageWalk
             // The minimap has to show all of it, and every place to come back.
             var chart=new AreaChart(area);
             chart.Work(60000);
-            int off=places.FindAll(p=>!chart.Open(p)).Count;
+            var missing=places.FindAll(p=>!chart.Open(p));
+            int off=missing.Count;
             float drawn=chart.Size/size;
             bool good=way=="" && cut==0 && places.Count>=area.Most+4 && size/area.Most>=120 && off==0 && drawn>.85f && drawn<1.4f;
             SaveChart(chart,folder+"Chart"+place+".png");
             ok&=good;
-            Debug.Log($"Match area {place} size={size:F0} places={places.Count} cut={cut} leak={way} minimap={drawn:F2} off={off} passed={good}");
+            Debug.Log($"Match area {place} size={size:F0} places={places.Count} cut={cut} leak={way} minimap={drawn:F2} off={off} {string.Join(" ",missing.ConvertAll(p=>$"({p.x:F1} {p.z:F1})"))} passed={good}");
             if(SystemInfo.graphicsDeviceType==UnityEngine.Rendering.GraphicsDeviceType.Null) continue;
             menuPreview=true;
             SetLight(false);
@@ -102,7 +103,7 @@ public partial class VillageWalk
     }
     static void SaveChart(AreaChart chart,string path)
     {
-        var picture=new Texture2D(chart.Wide,chart.Deep,TextureFormat.RGBA32,false);
+        var picture=new Texture2D(chart.Across,chart.Down,TextureFormat.RGBA32,false);
         picture.SetPixels32(chart.Paint());
         System.IO.File.WriteAllBytes(path,picture.EncodeToPNG());
         Destroy(picture);

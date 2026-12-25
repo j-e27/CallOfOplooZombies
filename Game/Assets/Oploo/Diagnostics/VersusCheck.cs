@@ -270,6 +270,61 @@ public sealed partial class NightWatch
         return ok;
     }
 
+    // Series, streaks, help and what ends them.
+    static bool VerifyMedals()
+    {
+        var given=new List<(int slot,Medal medal)>();
+        Duel Fresh(int size,Contest mode=Contest.Everyone)
+        {
+            var d=new Duel(mode,size);
+            given.Clear();
+            d.host.Honoured=(slot,medal)=>given.Add((slot,medal));
+            d.Begin();
+            return d;
+        }
+        // Straight through the rules, without waiting for bullets.
+        void Hit(Duel d,int by,int at,int damage)
+        {
+            d[at].survivor.shield=0;
+            if(d[at].survivor.Out){d.host.Spawn(d[at]);d[at].survivor.shield=0;}
+            d[by].survivor.Wound(d[at],damage,false,0);
+        }
+        int Count(int slot,Medal medal)=>given.FindAll(g=>g==(slot,medal)).Count;
+
+        var a=Fresh(3);
+        Hit(a,0,1,200);Hit(a,0,2,200);Hit(a,0,1,200);Hit(a,0,2,200);
+        bool series=Count(0,Medal.FirstBlood)==1 && Count(0,Medal.Double)==1 && Count(0,Medal.Triple)==1 && Count(0,Medal.Quad)==1 && Count(0,Medal.Multi)==0;
+        a.Step(ChainTime+.5f);
+        Hit(a,0,1,200);
+        bool streak=Count(0,Medal.Five)==1 && given.Count==5 && a[0].survivor.Streak==5;
+        // The victim takes revenge and ends the streak at the same time.
+        Hit(a,1,0,200);
+        streak &= Count(1,Medal.Spoilsport)==1 && Count(1,Medal.Revenge)==1 && Count(1,Medal.FirstBlood)==0 && a[0].survivor.Streak==0 && a[1].survivor.Streak==1;
+        a.Step(ChainTime+.5f);
+        given.Clear();
+        for(int i=0;i<20;i++){Hit(a,2,i%2,200);a.Step(.5f);}
+        streak &= Count(2,Medal.Five)==1 && Count(2,Medal.Ten)==1 && Count(2,Medal.Fifteen)==1 && Count(2,Medal.Twenty)==1 && Count(2,Medal.Multi)==16 && a.host.Finished;
+
+        // Help counts, a scratch or a wound that healed does not, and nobody helps themselves.
+        var b=Fresh(4);
+        Hit(b,1,0,40);Hit(b,2,0,HelpDamage-1);Hit(b,3,0,200);
+        bool help=Count(1,Medal.Assist)==1 && Count(2,Medal.Assist)==0 && Count(3,Medal.Assist)==0 && b[1].survivor.Assists==1 && b[1].survivor.Cleared==0;
+        Hit(b,1,0,40);
+        b.Step(12);
+        help &= b[0].survivor.Health==PlayerHealth;
+        Hit(b,3,0,200);
+        help &= b[1].survivor.Assists==1;
+        // Two players never take revenge, and a match starts without anything of the last one.
+        var c=Fresh(2);
+        Hit(c,0,1,200);Hit(c,1,0,200);
+        bool clean=Count(1,Medal.Revenge)==0 && given.Count==1;
+        c.host.Reset();
+        clean &= c.host.Assists==0 && c.host.Streak==0 && c.host.Honoured==null && MedalNames.Length==(int)Medal.Assist+1;
+        bool ok=series && streak && help && clean;
+        Debug.Log($"Versus medals series={series} streak={streak} help={help} clean={clean} passed={ok}");
+        return ok;
+    }
+
     internal static bool VerifyVersus()
     {
         // Every gun has a place in the numbers, and the lists only name guns that exist.
@@ -419,6 +474,8 @@ public sealed partial class NightWatch
         }
         ladder &= climb.host.Finished && climb[0].done && climb.host.Outcome(climb[0],climb.people)==1;
 
+        bool medals=VerifyMedals();
+
         // Time runs out.
         var late=new Duel(Contest.Everyone,2);
         late.Begin();
@@ -429,10 +486,10 @@ public sealed partial class NightWatch
         late.host.Reset();
         timed &= !late.host.Versus && late.host.Limit==0 && late.host.Remaining==SquadTotal(1,late.host.Players) && !late.host.StreetOpen;
 
-        bool ok=VerifyClasses() && tables && places && start && kill && respawn && guest && knife && blast && rewound && crouch && everyone && teams && ladder && timed;
+        bool ok=VerifyClasses() && tables && places && start && kill && respawn && guest && knife && blast && rewound && crouch && everyone && teams && ladder && medals && timed;
         Debug.Log($"Versus time to kill {slow}");
         Debug.Log($"Versus areas {layout}passed={places}");
-        Debug.Log($"Versus tables={tables} areas={places} start={start} kill={kill} shots={shots} respawn={respawn} guest={guest} knife={knife} blast={blast} rewound={rewound} crouch={crouch} everyone={everyone} teams={teams} ladder={ladder} stuck={stuck} timed={timed} passed={ok}");
+        Debug.Log($"Versus tables={tables} areas={places} start={start} kill={kill} shots={shots} respawn={respawn} guest={guest} knife={knife} blast={blast} rewound={rewound} crouch={crouch} everyone={everyone} teams={teams} ladder={ladder} medals={medals} stuck={stuck} timed={timed} passed={ok}");
         return ok;
     }
 }

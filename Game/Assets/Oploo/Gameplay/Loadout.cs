@@ -9,8 +9,8 @@ public sealed partial class NightWatch
     // Perks in a match between players, one bit each in Kit.Perks.
     public enum Boon { Oranje, DoubleTap, Deadshot, Meal, QuickRevive, Juggernog }
     public static readonly string[] BoonNames={"Oploo Oranje","Double Tap II","Deadshot",MealName,"Quick Revive","Juggernog"};
-    public static readonly string[] BoonNotes={"Sprint longer and faster","Shoot a little faster","Less recoil, better hip fire",
-        "Reload twice as fast","Heal sooner after a hit","Resist grenades and flashes"};
+    public static readonly string[] BoonNotes={"Sprint longer and faster","Shoot a little faster","Less recoil and spread",
+        "Reload twice as fast","Heal sooner after a hit","Resist blasts and flashes"};
     public const int BoonLimit=3,ClassCount=5;
     // The first kind is thrown with the grenade key, the second with the key of the lure.
     public const int FirstThrows=2,SecondThrows=1;

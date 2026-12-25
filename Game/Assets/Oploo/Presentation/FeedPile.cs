@@ -10,12 +10,14 @@ internal sealed class FeedPile
     // They are a little larger than life, or nobody would see them from ten steps away.
     static readonly (int count,Vector3 half,Color tint)[] Kinds=
     {
-        (210,new(.027f,.0125f,.009f),new(.12f,.105f,.095f)),
-        (120,new(.027f,.0125f,.009f),new(.71f,.64f,.51f)),
-        (300,new(.012f,.011f,.010f),new(.80f,.55f,.17f)),
-        (70,new(.023f,.020f,.019f),new(.48f,.20f,.10f)),
+        (240,new(.027f,.0125f,.009f),new(.12f,.105f,.095f)),
+        (170,new(.027f,.0125f,.009f),new(.71f,.64f,.51f)),
+        (340,new(.012f,.011f,.010f),new(.80f,.55f,.17f)),
+        (80,new(.023f,.020f,.019f),new(.48f,.20f,.10f)),
     };
-    const float Radius=.56f,Height=.085f;
+    const float Radius=.46f,Height=.19f;
+    // The paths of the village lie a little above the ground that the game walks on.
+    const float Bed=.045f;
     static Mesh heap,sack;
     static Mesh[] left;
     static Material[] shells;
@@ -79,7 +81,7 @@ internal sealed class FeedPile
             int step=Mathf.Clamp(Mathf.CeilToInt(food*Steps),1,Steps);
             pile.sharedMesh=left[step-1];
             // Burst open and flat beside the heap.
-            bag.localPosition=new Vector3(.30f,.055f,.34f);
+            bag.localPosition=new Vector3(.28f,.085f,.34f);
             bag.localRotation=Quaternion.Euler(84,38,0);
             bag.localScale=new Vector3(1.12f,.95f,.42f);
             return;
@@ -118,14 +120,15 @@ internal sealed class FeedPile
             for(int i=0;i<Kinds[k].count;i++)
             {
                 // Thick in the middle, with strays around it. Drawn first, so every step draws the same.
-                float far=Mathf.Pow(R(),.8f),angle=R()*Mathf.PI*2,deep=R(),yaw=R()*360,tip=R()*70-35,roll=R()*50-25;
+                float far=Mathf.Pow(R(),.72f),angle=R()*Mathf.PI*2,deep=R(),yaw=R()*360,tip=R()*70-35,roll=R()*50-25;
                 if(i>=Kinds[k].count*Mathf.Lerp(.06f,1,food)) continue;
-                float top=height*Mathf.Pow(Mathf.Max(0,1-far*1.35f),1.2f);
-                var at=new Vector3(Mathf.Cos(angle)*far*radius,Mathf.Max(Kinds[k].half.z*.8f,top*Mathf.Lerp(.55f,1,deep)),Mathf.Sin(angle)*far*radius);
+                float top=Slope(far,height);
+                var at=new Vector3(Mathf.Cos(angle)*far*radius,Bed+top+Kinds[k].half.z*Mathf.Lerp(.2f,1.1f,deep),Mathf.Sin(angle)*far*radius);
                 var turn=Quaternion.Euler(0,yaw,0)*Quaternion.Euler(top>.01f?tip:tip*.15f,0,roll);
                 Seed(at,turn,Kinds[k].half,points,normals,faces[k]);
             }
         }
+        Mound(radius,height,points,normals,faces[2]);
         var mesh=new Mesh{name="Mussenvoer "+food,subMeshCount=Kinds.Length};
         mesh.SetVertices(points);
         mesh.SetNormals(normals);
@@ -133,6 +136,29 @@ internal sealed class FeedPile
         mesh.RecalculateBounds();
         mesh.UploadMeshData(true);
         return mesh;
+    }
+
+    // Height of the heap from the middle (0) to the edge (1).
+    static float Slope(float far,float height)=>height*Mathf.Pow(Mathf.Max(0,1-far*1.2f),1.25f);
+    // Millet fills the heap under the loose seeds, down into the ground.
+    static void Mound(float radius,float height,List<Vector3> points,List<Vector3> normals,List<int> faces)
+    {
+        const int Around=18,Rings=6;
+        int first=points.Count;
+        for(int r=0;r<=Rings;r++)
+        for(int i=0;i<Around;i++)
+        {
+            float far=.84f*r/Rings,a=i*Mathf.PI*2/Around,uneven=1+.10f*Mathf.Sin(a*3+1)+.06f*Mathf.Sin(a*7);
+            var way=new Vector3(Mathf.Cos(a),0,Mathf.Sin(a));
+            points.Add(way*(far*radius*uneven)+Vector3.up*(r==Rings?0:Bed+Slope(far,height)));
+            normals.Add((Vector3.up+way*(r==0?0:height/radius*1.4f)).normalized);
+        }
+        for(int r=0;r<Rings;r++)
+        for(int i=0;i<Around;i++)
+        {
+            int a=first+r*Around+i,b=first+r*Around+(i+1)%Around;
+            faces.AddRange(new[]{a,b,a+Around,b,b+Around,a+Around});
+        }
     }
 
     // Two pointed ends and a belt of six: enough at this size.

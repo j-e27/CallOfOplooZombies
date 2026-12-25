@@ -40,7 +40,7 @@ public sealed partial class WatchView
         grenade.localScale=Vector3.one*1.7f;
         foreach(string part in new[]{"body","lever"})
             GunMesh.Get("frag").Part(grenade,part).GetComponent<Renderer>().shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.On;
-        feed=new FeedPile(district,(tint,surface)=>Finish(tint,surface,.25f));
+        feed=new FeedPile(district,(tint,surface)=>Finish(tint,surface,.5f));
         grenade.gameObject.SetActive(false);
         Transform Solid(string name,Vector3 centre,Vector3 size,Material mat)
         {

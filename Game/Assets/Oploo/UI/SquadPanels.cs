@@ -15,10 +15,9 @@ public partial class VillageWalk
         float x=(w-Width)*.5f,y=(h-height)*.5f;
         overlay.Panel(0,0,w,h,Theme.Fade(Theme.Night,.55f));
         overlay.Board(x,y,Width,height,Theme.Panel);
-        float sign=overlay.SignWidth("Oploo",52);
-        overlay.Sign(x+28,y+24,sign,52,"Oploo");
-        if(watch.Finished) overlay.SignStrike(x+28,y+24,sign,52);
-        Caption(x+sign+48,y+22,600,56,(watch.Finished?$"Overrun in round {watch.Round}":"Round "+watch.Round)+", "+NightWatch.LevelName(watch.Level).ToLowerInvariant(),34,watch.Finished?Theme.Danger:Theme.Chalk);
+        float sign=NightOverlay.VillageWidth(52);
+        overlay.Village(x+28,y+24,52,watch.Finished);
+        Caption(x+sign+48,y+22,600,56,(watch.Finished?$"Game over in round {watch.Round}":"Round "+watch.Round)+", "+NightWatch.LevelName(watch.Level).ToLowerInvariant(),34,watch.Finished?Theme.Danger:Theme.Chalk);
         string[] labels={"Points","Kills","Headshots","Downs","Revives","Ping"};
         float[] edge={506,592,702,782,868,956};
         float head=y+94;
@@ -36,7 +35,7 @@ public partial class VillageWalk
             Caption(x+264,top,150,Row-4,Condition(p),18,InTrouble(p)?Theme.Danger:Theme.Haze);
             int[] stats={p.score,p.kills,p.heads,p.downs,p.revives};
             for(int i=0;i<stats.Length;i++) overlay.Right(x+edge[i],top,Row-4,stats[i].ToString("N0"),19,Theme.Chalk);
-            overlay.Right(x+edge[5],top,Row-4,p.id==0?"Host":p.ping==0?"...":p.ping+" ms",18,PingTint(p));
+            overlay.Right(x+edge[5],top,Row-4,Latency(p),18,PingTint(p));
             top+=Row;
         }
         float cap=overlay.Key(x+28,y+height-44,26,"Esc");

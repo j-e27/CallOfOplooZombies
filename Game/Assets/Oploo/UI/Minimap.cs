@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using UnityEngine;
 
 // The minimap for matches between players. It turns with you and shows the walls, your teammates
@@ -43,6 +44,8 @@ public partial class VillageWalk
         overlay.Board(MapEdge,top,MapSize,MapSize,Theme.Panel);
         // A capture draws only a few frames, so it does not wait.
         if(chart.Work(menuPreview?60000:1.5f)) overlay.Chart(chart,MapEdge+MapInset,top+MapInset,side,transform.position,yaw,MapReach);
+        // What you have in front of you, on a map that turns along.
+        overlay.Sight(cx,cy,side);
         var turn=Quaternion.Euler(0,-yaw,0);
         // Someone beyond the edge is drawn on it, smaller.
         Vector2 Place(Vector3 at,out bool beyond)
@@ -54,6 +57,10 @@ public partial class VillageWalk
             if(beyond) d/=over;
             return new(cx+d.x,cy-d.z);
         }
+        var way=turn*Vector3.forward;
+        way*=(half-9)/Mathf.Max(Mathf.Abs(way.x),Mathf.Abs(way.z));
+        overlay.Round(cx+way.x-9,cy-way.z-9,18,18,9,Theme.Fade(Theme.Night,.85f));
+        Caption(cx+way.x-12,cy-way.z-13,24,24,"N",16,Theme.Haze,true);
         float now=Time.unscaledTime;
         foreach(var p in party.people)
         {
@@ -67,7 +74,9 @@ public partial class VillageWalk
             float age=now-spotted[p.slot%spotted.Length].at;
             if(age<0 || age>SpotTime) continue;
             var spot=Place(spotted[p.slot%spotted.Length].from,out bool far);
-            float alpha=Mathf.Clamp01((SpotTime-age)/.8f),size=far?9:13;
+            // A fresh shot jumps out for a moment.
+            float alpha=Mathf.Clamp01((SpotTime-age)/.8f),size=(far?9:13)*(1+.6f*Mathf.Clamp01(1-age/.18f));
+            overlay.Round(spot.x-size,spot.y-size,2*size,2*size,99,Theme.Fade(Theme.Danger,.28f*alpha));
             overlay.Round(spot.x-size*.5f-2,spot.y-size*.5f-2,size+4,size+4,99,Theme.Fade(Theme.Night,.9f*alpha));
             overlay.Round(spot.x-size*.5f,spot.y-size*.5f,size,size,99,Theme.Fade(Theme.Danger,alpha));
         }
@@ -75,22 +84,26 @@ public partial class VillageWalk
     }
 }
 
-// A floor plan of one match area, measured from the walls themselves. That takes too long for one
-// frame, so it is spread over the countdown.
+// A floor plan of one match area, measured from the walls themselves. The measuring is spread over
+// the countdown, and the painting happens beside the game, so neither holds up a frame.
 internal sealed class AreaChart
 {
-    const float Cell=.25f,Margin=2;
+    const float Cell=.125f,Margin=2;
+    // Pixels of the picture for each measured cell, both ways.
+    const int Fine=2,Block=8;
     // What stops a player, also the fences that let bullets through.
     const int Solid=1|1<<3|1<<4;
-    const byte Inside=1,Low=2,Tall=4,Floor=8;
-    static readonly Color32 Ground=new(70,80,97,255),Wall=new(214,217,214,255),Cover=new(128,137,150,255);
+    const byte Low=2,Tall=4,Floor=8,Roof=16;
     readonly NightWatch.Arena area;
-    internal readonly int Wide,Deep;
+    readonly int wide,deep;
     readonly Vector2 corner;
     readonly byte[] cells;
     int done;
+    Task<Color32[]> painting;
     Texture2D picture;
     internal Texture2D Picture=>picture;
+    internal int Across=>wide*Fine;
+    internal int Down=>deep*Fine;
 
     internal AreaChart(NightWatch.Arena area)
     {
@@ -98,95 +111,218 @@ internal sealed class AreaChart
         Vector2 low=area.Outline[0],high=low;
         foreach(var p in area.Outline){low=Vector2.Min(low,p);high=Vector2.Max(high,p);}
         corner=low-Vector2.one*Margin;
-        Wide=Mathf.CeilToInt((high.x-low.x+2*Margin)/Cell);
-        Deep=Mathf.CeilToInt((high.y-low.y+2*Margin)/Cell);
-        cells=new byte[Wide*Deep];
+        wide=Mathf.CeilToInt((high.x-low.x+2*Margin)/(Cell*Block))*Block;
+        deep=Mathf.CeilToInt((high.y-low.y+2*Margin)/(Cell*Block))*Block;
+        cells=new byte[wide*deep];
     }
-    // True once the plan can be drawn.
+    // True once the plan can be drawn. With enough time it is finished at once.
     internal bool Work(float milliseconds)
     {
         if(picture) return true;
         double until=Time.realtimeSinceStartupAsDouble+milliseconds*.001;
-        while(done<cells.Length)
+        int across=wide/Block,blocks=across*(deep/Block);
+        while(done<blocks)
         {
-            Measure(done++);
-            if(done%64==0 && Time.realtimeSinceStartupAsDouble>until) return false;
+            Measure(done%across*Block,done/across*Block,Block);
+            done++;
+            if(Time.realtimeSinceStartupAsDouble>until) return false;
         }
-        picture=new Texture2D(Wide,Deep,TextureFormat.RGBA32,false){wrapMode=TextureWrapMode.Clamp};
-        picture.SetPixels32(Paint());
-        picture.Apply(false,true);
+        painting??=Task.Run(Paint);
+        if(milliseconds<1000 && !painting.IsCompleted || painting.IsFaulted) return false;
+        // Smaller copies keep it calm on a screen that shows fewer pixels than it has.
+        picture=new Texture2D(Across,Down,TextureFormat.RGBA32,true){wrapMode=TextureWrapMode.Clamp,filterMode=FilterMode.Trilinear,mipMapBias=-.4f};
+        picture.SetPixels32(painting.Result);
+        picture.Apply(true,true);
         return true;
     }
     internal void Clear(){if(picture) Object.Destroy(picture);}
     // Where a spot in the village is on the picture, from 0 to 1.
-    internal Vector2 Spot(float x,float z)=>new((x-corner.x)/(Wide*Cell),(z-corner.y)/(Deep*Cell));
+    internal Vector2 Spot(float x,float z)=>new((x-corner.x)/(wide*Cell),(z-corner.y)/(deep*Cell));
 
     // For the checks: the square metres a player can walk on, and whether a spot is part of that.
     internal float Size{get{int n=0;foreach(var c in cells) if((c&Floor)!=0) n++;return n*Cell*Cell;}}
     internal bool Open(Vector3 p)
     {
         int x=(int)((p.x-corner.x)/Cell),z=(int)((p.z-corner.y)/Cell);
-        return x>=0 && z>=0 && x<Wide && z<Deep && (cells[z*Wide+x]&Floor)!=0;
+        return x>=0 && z>=0 && x<wide && z<deep && (cells[z*wide+x]&Floor)!=0;
     }
 
-    void Measure(int i)
+    // Open ground takes one question for a whole square metre. Only where something stands does it go into detail.
+    void Measure(int x,int z,int size)
     {
-        float x=corner.x+(i%Wide+.5f)*Cell,z=corner.y+(i/Wide+.5f)*Cell;
-        if(VillageBoundary.Inside(area.Outline,x,z)) cells[i]=Inside;
-        bool Blocked(float from,float to)=>Physics.CheckBox(new(x,(from+to)*.5f,z),new(Cell*.5f,(to-from)*.5f,Cell*.5f),
+        float half=size*Cell*.5f,east=corner.x+x*Cell+half,north=corner.y+z*Cell+half;
+        bool Blocked(float from,float to)=>Physics.CheckBox(new(east,(from+to)*.5f,north),new(half,(to-from)*.5f,half),
             Quaternion.identity,Solid,QueryTriggerInteraction.Ignore);
-        // You can look over the low part when you stand.
-        if(Blocked(1.4f,1.6f)) cells[i]|=Tall;
-        else if(Blocked(.45f,1.4f)) cells[i]|=Low;
+        if(size==Block/2 && Physics.Raycast(new(east,1.7f,north),Vector3.up,30,1,QueryTriggerInteraction.Ignore))
+            for(int j=z;j<z+size;j++) for(int i=x;i<x+size;i++) cells[j*wide+i]|=Roof;
+        if(size==Block || Blocked(.45f,1.6f))
+        {
+            // You can look over the low part when you stand.
+            if(size==1){cells[z*wide+x]|=Blocked(1.4f,1.6f)?Tall:Low;return;}
+            size/=2;
+            Measure(x,z,size);Measure(x+size,z,size);Measure(x,z+size,size);Measure(x+size,z+size,size);
+        }
     }
-    internal Color32[] Paint()
+
+    // The ground is everything a player can walk to from either end.
+    void Explore()
     {
-        // The ground is everything a player can walk to from either end.
+        const int Room=2;
         var queue=new Queue<int>();
         var clear=new bool[cells.Length];
-        var seen=new bool[cells.Length];
-        for(int i=0;i<cells.Length;i++) clear[i]=(cells[i]&Inside)!=0 && !Near(i,1,Low|Tall);
-        void Start(Vector2 end)
+        var solid=new bool[cells.Length];
+        for(int i=0;i<cells.Length;i++){cells[i]&=Low|Tall|Roof;solid[i]=(cells[i]&(Low|Tall))!=0;}
+        var away=Distance(solid);
+        for(int z=Room;z<deep-Room;z++)
+        for(int x=Room;x<wide-Room;x++)
+            // Three free cells side by side: the narrowest gap that a player fits through.
+            clear[z*wide+x]=away[z*wide+x]>=Room && VillageBoundary.Inside(area.Outline,corner.x+(x+.5f)*Cell,corner.y+(z+.5f)*Cell);
+        void Visit(int i){if(clear[i]){clear[i]=false;queue.Enqueue(i);}}
+        foreach(var end in new[]{area.West,area.East})
         {
             int x=(int)((end.x-corner.x)/Cell),z=(int)((end.y-corner.y)/Cell);
-            for(int dz=-3;dz<=3;dz++)
-            for(int dx=-3;dx<=3;dx++)
-            {
-                int i=(z+dz)*Wide+x+dx;
-                if(clear[i] && !seen[i]){seen[i]=true;queue.Enqueue(i);}
-            }
+            for(int dz=-5;dz<=5;dz++) for(int dx=-5;dx<=5;dx++) Visit((z+dz)*wide+x+dx);
         }
-        Start(area.West);Start(area.East);
         while(queue.Count>0)
         {
             int i=queue.Dequeue();
-            for(int z=-1;z<=1;z++)
-            for(int x=-1;x<=1;x++)
-            {
-                int k=i+z*Wide+x;
-                if((cells[k]&(Low|Tall))==0) cells[k]|=Floor;
-                if((x==0)==(z==0) || !clear[k] || seen[k]) continue;
-                seen[k]=true;
-                queue.Enqueue(k);
-            }
+            for(int z=-Room;z<=Room;z++) for(int x=-Room;x<=Room;x++) if(!solid[i+z*wide+x]) cells[i+z*wide+x]|=Floor;
+            Visit(i-1);Visit(i+1);Visit(i-wide);Visit(i+wide);
         }
-        var pixels=new Color32[cells.Length];
-        for(int i=0;i<pixels.Length;i++)
+    }
+    // Every colour comes from the distance to an edge, so edges stay smooth at any size.
+    internal Color32[] Paint()
+    {
+        Explore();
+        int n=cells.Length;
+        bool[] floor=new bool[n],tall=new bool[n],low=new bool[n],block=new bool[n],core=new bool[n],thin=new bool[n];
+        for(int i=0;i<n;i++){floor[i]=(cells[i]&Floor)!=0;tall[i]=(cells[i]&Tall)!=0;low[i]=(cells[i]&Low)!=0;}
+        var beyond=Beyond(floor);
+        var near=Distance(floor);
+        // Buildings and other things in the area. Of what stands around it only the edge.
+        for(int i=0;i<n;i++) block[i]=!floor[i] && (!beyond[i] || (tall[i] || low[i]) && near[i]<.6f/Cell);
+        for(int i=0;i<n;i++) low[i]&=block[i];
+        // Whatever is nowhere thicker than a wall is drawn as one solid line.
+        for(int i=0;i<n;i++) core[i]=!floor[i] && near[i]>.42f/Cell;
+        var middle=Distance(core);
+        for(int i=0;i<n;i++) thin[i]=tall[i] && block[i] && middle[i]>.6f/Cell;
+        float[] ground=Edge(floor),wall=Edge(tall),cover=Edge(low),mass=Edge(block),sheet=Edge(thin),roof=new float[n];
+        for(int i=0;i<n;i++) roof[i]=(cells[i]&Roof)!=0?1:0;
+        for(int i=0;i<4;i++) Soften(roof);
+        var pixels=new Color32[n*Fine*Fine];
+        for(int j=0;j<Down;j++)
+        for(int i=0;i<Across;i++)
         {
-            // Thin things and the outside of thick ones. What is behind them stays dark.
-            if((cells[i]&Floor)!=0) pixels[i]=Ground;
-            else if((cells[i]&(Low|Tall))!=0 && Near(i,2,Floor)) pixels[i]=(cells[i]&Tall)!=0?Wall:Cover;
+            // Between the middles of the four cells around this pixel.
+            float u=Mathf.Clamp((i+.5f)/Fine-.5f,0,wide-1.001f),v=Mathf.Clamp((j+.5f)/Fine-.5f,0,deep-1.001f);
+            int x=(int)u,z=(int)v,k=z*wide+x;
+            u-=x;v-=z;
+            float At(float[] f)=>(f[k]*(1-u)+f[k+1]*u)*(1-v)+(f[k+wide]*(1-u)+f[k+wide+1]*u)*v;
+            float g=At(ground),w=At(wall),c=At(cover);
+            // How much of the pixel lies within an edge, from metres.
+            static float Within(float inside)=>Mathf.Clamp01(inside*Fine/Cell+.5f);
+            var paint=Tone(Mass);
+            float alpha=Within(.04f-At(mass));
+            // Walls throw a soft shadow over the ground, and so does cover.
+            float shade=1-.42f*Mathf.Exp(-w*w*2.6f)-.22f*Mathf.Exp(-c*c*9);
+            var open=Mix(Tone(Outdoors),Tone(Indoors),Mathf.Clamp01((At(roof)-.35f)*3.3f))*shade;
+            float a=Within(.04f-g);
+            paint=Mix(paint,open,a);alpha=Mathf.Max(alpha,a);
+            a=Within(.03f-c);
+            paint=Mix(paint,Tone(Cover),a);alpha=Mathf.Max(alpha,a);
+            // A line along every wall that you can walk up to.
+            a=Mathf.Max(Within(.05f-At(sheet)),Within(.13f-Mathf.Abs(g))*Mathf.Clamp01((.3f-w)*8));
+            paint=Mix(paint,Tone(Wall),a);alpha=Mathf.Max(alpha,a);
+            pixels[j*Across+i]=new Color32((byte)paint.x,(byte)paint.y,(byte)paint.z,(byte)(alpha*255));
         }
         return pixels;
     }
-    // Also true along the rim of the picture, which has to stay empty.
-    bool Near(int i,int reach,int what)
+    static readonly Color32 Outdoors=new(88,101,120,255),Indoors=new(124,121,112,255),Mass=new(33,39,49,255),Cover=new(146,155,167,255),Wall=new(236,238,232,255);
+    static Vector3 Tone(Color32 c)=>new(c.r,c.g,c.b);
+    static Vector3 Mix(Vector3 a,Vector3 b,float t)=>a+(b-a)*t;
+
+    // Everything that hangs together with the rim of the picture without crossing the ground.
+    bool[] Beyond(bool[] floor)
     {
-        int x=i%Wide,z=i/Wide;
-        if(x<reach || z<reach || x>=Wide-reach || z>=Deep-reach) return what!=Floor;
-        for(int dz=-reach;dz<=reach;dz++)
-        for(int dx=-reach;dx<=reach;dx++) if((cells[i+dz*Wide+dx]&what)!=0) return true;
-        return false;
+        var outside=new bool[cells.Length];
+        var queue=new Queue<int>();
+        void Visit(int x,int z)
+        {
+            int i=z*wide+x;
+            if(x<0 || z<0 || x>=wide || z>=deep || floor[i] || outside[i]) return;
+            outside[i]=true;
+            queue.Enqueue(i);
+        }
+        Visit(0,0);
+        while(queue.Count>0)
+        {
+            int i=queue.Dequeue(),x=i%wide,z=i/wide;
+            Visit(x-1,z);Visit(x+1,z);Visit(x,z-1);Visit(x,z+1);
+        }
+        return outside;
+    }
+    // Metres to the edge of a shape: negative inside, and a little smoothed against the steps of the cells.
+    float[] Edge(bool[] shape)
+    {
+        var rest=System.Array.ConvertAll(shape,s=>!s);
+        float[] outside=Distance(shape),inside=Distance(rest);
+        for(int i=0;i<outside.Length;i++) outside[i]=(shape[i]?.5f-inside[i]:outside[i]-.5f)*Cell;
+        Soften(outside);Soften(outside);
+        return outside;
+    }
+    void Soften(float[] field)
+    {
+        void Line(int from,int step,int count)
+        {
+            float before=field[from];
+            for(int i=0;i<count;i++)
+            {
+                int k=from+i*step;
+                float here=field[k],after=i+1<count?field[k+step]:here;
+                field[k]=(before+2*here+after)*.25f;
+                before=here;
+            }
+        }
+        for(int z=0;z<deep;z++) Line(z*wide,1,wide);
+        for(int x=0;x<wide;x++) Line(x,wide,deep);
+    }
+    // Cells to the nearest cell of a shape, in a straight line. Felzenszwalb and Huttenlocher's method.
+    float[] Distance(bool[] shape)
+    {
+        const float Far=1e6f;
+        var field=new float[shape.Length];
+        for(int i=0;i<field.Length;i++) field[i]=shape[i]?0:Far;
+        int longest=Mathf.Max(wide,deep);
+        var line=new float[longest];
+        var from=new int[longest];
+        var limit=new float[longest+1];
+        void Pass(int start,int step,int count)
+        {
+            for(int i=0;i<count;i++) line[i]=field[start+i*step];
+            int last=0;
+            from[0]=0;limit[0]=-Far*Far;limit[1]=Far*Far;
+            for(int q=1;q<count;q++)
+            {
+                float cross;
+                while(true)
+                {
+                    int p=from[last];
+                    cross=(line[q]-line[p]+(float)(q*q-p*p))/(2*(q-p));
+                    if(cross>limit[last]) break;
+                    last--;
+                }
+                from[++last]=q;limit[last]=cross;limit[last+1]=Far*Far;
+            }
+            for(int q=0,k=0;q<count;q++)
+            {
+                while(limit[k+1]<q) k++;
+                field[start+q*step]=(q-from[k])*(q-from[k])+line[from[k]];
+            }
+        }
+        for(int z=0;z<deep;z++) Pass(z*wide,1,wide);
+        for(int x=0;x<wide;x++) Pass(x,wide,deep);
+        for(int i=0;i<field.Length;i++) field[i]=Mathf.Sqrt(field[i]);
+        return field;
     }
 }
 
@@ -202,6 +338,28 @@ internal sealed partial class NightOverlay
         image.texture=chart.Picture;
         image.color=Color.white;
         image.Corners(Corner(-1,-1),Corner(-1,1),Corner(1,1),Corner(1,-1));
+    }
+
+    static Texture2D sight;
+    // The cone of view, fading out towards the edge of the map.
+    internal void Sight(float cx,float cy,float size)
+    {
+        if(!sight)
+        {
+            const int n=256;
+            var pixels=new Color32[n*n];
+            for(int y=0;y<n;y++)
+            for(int x=0;x<n;x++)
+            {
+                float u=(x+.5f)/n*2-1,v=(y+.5f)/n*2-1,r=Mathf.Sqrt(u*u+v*v);
+                float side=Mathf.Clamp01((v*.62f-Mathf.Abs(u)*.785f)*n*.25f+.5f);
+                pixels[y*n+x]=new Color(1,1,1,side*.3f*Mathf.Pow(Mathf.Clamp01(1-r),.8f));
+            }
+            sight=new Texture2D(n,n,TextureFormat.RGBA32,true){wrapMode=TextureWrapMode.Clamp};
+            sight.SetPixels32(pixels);
+            sight.Apply(true,true);
+        }
+        Stamp(sight,cx-size*.5f,cy-size*.5f,size,size,0,Color.white);
     }
 
     static Texture2D dart;

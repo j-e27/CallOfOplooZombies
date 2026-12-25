@@ -86,9 +86,9 @@ public sealed partial class HousePaths
     static readonly Vector3 UpOrigin=new(9.5f,Upstairs.Level,-27.1f);
     // One route map per destination. The stair and the broken corner never move.
     sealed class Route{internal readonly int[] next=new int[UpCount],left=new int[UpCount];internal int goal=-1;}
-    readonly bool[] upOpen=new bool[UpCount];
+    readonly bool[] upOpen;
     readonly int[] upQueue=new int[UpCount];
-    readonly Route toStair=new(),toCorner=new(),toPlayer=new();
+    readonly Route toStair,toCorner,toPlayer=new();
 
     static Vector3 UpCentre(int cell)=>UpOrigin+new Vector3(cell%UpWide*Step,0,cell/UpWide*Step);
     void RefreshUpstairs()
@@ -226,16 +226,19 @@ public sealed partial class NightWatch
         // Its place in the queue upstairs, see HousePaths.Rank.
         internal int rank=-1;
     }
+    // Over the edge and down. True on landing.
+    static bool Plunge(ref Vector3 p,ref float speed,float dt)
+    {
+        speed+=14*dt;
+        p+=new Vector3(Mathf.Clamp(Upstairs.Drop.x-p.x,-2.4f*dt,2.4f*dt),-speed*dt,0);
+        if(p.y>.08f) return false;
+        p.y=.08f;
+        speed=0;
+        return true;
+    }
     static void Plunge(Walker w,float dt)
     {
-        w.plunge+=14*dt;
-        var way=Upstairs.Drop-w.position;
-        way.y=way.z=0;
         w.heading=Vector3.RotateTowards(w.heading,Vector3.right,dt*8,1);
-        w.position+=Vector3.ClampMagnitude(way,2.4f*dt)+Vector3.down*(w.plunge*dt);
-        if(w.position.y>.08f) return;
-        w.position.y=.08f;
-        w.plunge=0;
-        w.stalled=w.stuck=w.trapped=0;
+        if(Plunge(ref w.position,ref w.plunge,dt)) w.stalled=w.stuck=w.trapped=0;
     }
 }

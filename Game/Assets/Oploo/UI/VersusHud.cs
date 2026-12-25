@@ -44,6 +44,7 @@ public partial class VillageWalk
         }
         if(squadMenu) return;
         if(!watch.Out) Minimap(w);
+        DrawMedals(w*.5f,h);
         float cx=w*.5f,now=Time.unscaledTime;
         if(watch.Waiting)
         {
@@ -57,7 +58,7 @@ public partial class VillageWalk
             Caption(cx-wide*.5f,top+102,wide,30,note,19,Theme.Haze,true);
             if(teams) TeamSign(cx-120,top+140,240,38,party.Local.team,"You are in "+NightWatch.TeamNames[party.Local.team],18);
             Caption(cx-400,top+tall-70,800,64,Mathf.CeilToInt(watch.Timer).ToString(),58,Gold,true);
-            KitRow(cx,h);
+            KitRow(w,h);
         }
         else if(watch.Out)
         {
@@ -66,12 +67,12 @@ public partial class VillageWalk
             Caption(cx-400,h*.2f,800,58,killerName==""?"You died":"Killed by "+killerName,44,Theme.Chalk,true);
             string back=$"Back in {Mathf.Max(1,Mathf.CeilToInt(watch.Bleed))}";
             Caption(cx-400,h*.2f+56,800,32,killerGun==""?back:killerGun+".   "+back,21,Theme.Chalk,true);
-            KitRow(cx,h);
+            KitRow(w,h);
         }
         else
         {
             float age=now-victimAt;
-            if(age<1.8f) Caption(cx-300,h*.5f+92,600,32,"You killed "+victimName,21,Theme.Fade(Theme.Chalk,Mathf.Clamp01((1.8f-age)/.4f)),true);
+            if(age<1.8f) Caption(cx-300,h*.77f,600,32,"You killed "+victimName,21,Theme.Fade(Theme.Chalk,Mathf.Clamp01((1.8f-age)/.4f)),true);
             if(watch.Shielded) Caption(cx-300,h*.72f,600,30,"Protected until you attack",18,Theme.Good,true);
             else if(now-kitAt<2.4f) Caption(cx-300,h*.72f,600,30,"Next life: "+classes[kit].Name,19,Gold,true);
         }
@@ -145,40 +146,47 @@ public partial class VillageWalk
         {
             float a=Mathf.Clamp01((KillTime-(now-line.at))/.6f);
             if(a<=0) continue;
-            string what=line.what+(line.head?", head":"");
-            float x=w-28,wv=overlay.Measure(line.victim,17),wh=overlay.Measure(what,16),wk=overlay.Measure(line.killer,17);
-            float wide=wv+wh+wk+(wk>0?56:42);
+            bool made=line.killer!="";
+            string icon=!made?null:line.weapon==NightWatch.KnifeKill?"knife":line.weapon==NightWatch.GrenadeKill?"grenade":
+                line.weapon<NightWatch.Catalogue.Length?NightWatch.Catalogue[line.weapon].Key:null;
+            const float Gap=11,Head=21;
+            float gun=icon==null?0:overlay.KillIconWidth(icon,74,line.weapon<NightWatch.Catalogue.Length?22:icon=="knife"?46:26);
+            float wk=overlay.Measure(line.killer,17),wv=overlay.Measure(line.victim,17),wh=gun>0?gun:overlay.Measure(line.what,16);
+            float wide=(made?wk+Gap:0)+wh+Gap+(line.head?Head+Gap:0)+wv+28,x=w-28-wide,at=x+14;
             // Your own lines are painted in blood, the others in soot.
-            overlay.Smear(x-wide-14,y-3,wide+44,34,Theme.Fade(line.own?new Color(.3f,.008f,.012f):Theme.Night,a*.95f));
-            float at=x-wide+14;
-            if(wk>0){Caption(at,y-1,wk+20,28,line.killer,17,Theme.Fade(line.by,a));at+=wk+14;}
+            overlay.Smear(x-14,y-3,wide+44,34,Theme.Fade(line.own?new Color(.3f,.008f,.012f):Theme.Night,a*.95f));
+            void Name(string name,float width,Color c){Caption(at,y-1,width+20,28,name,17,Theme.Fade(c,a));at+=width+Gap;}
+            if(made) Name(line.killer,wk,line.by);
             // A death without a killer reads "Name died".
-            if(wk>0){Caption(at,y-1,wh+20,28,what,16,Theme.Fade(Theme.Haze,a));at+=wh+14;Caption(at,y-1,wv+20,28,line.victim,17,Theme.Fade(line.of,a));}
-            else {Caption(at,y-1,wv+20,28,line.victim,17,Theme.Fade(line.of,a));Caption(at+wv+14,y-1,wh+20,28,what,16,Theme.Fade(Theme.Haze,a));}
+            else Name(line.victim,wv,line.of);
+            if(gun>0) overlay.KillIcon(icon,at,y+14,gun,Theme.Fade(Theme.Chalk,a));
+            else Caption(at,y-1,wh+20,28,line.what,16,Theme.Fade(Theme.Haze,a));
+            at+=wh+Gap;
+            if(line.head){overlay.Skull(at+Head*.5f,y+14,Head,Theme.Fade(Gold,a));at+=Head+Gap;}
+            if(made) Name(line.victim,wv,line.of);
             y+=33;
         }
     }
-    void KitRow(float cx,float h)
+    // One low row at the bottom, so the view stays free. Only the chosen one names its guns.
+    void KitRow(float w,float h)
     {
         if(watch.Mode==NightWatch.Contest.GunGame) return;
-        const float Cell=172,Gap=10;
+        const float Cell=164,High=42,Gap=8;
         var kits=classes;
-        float x=cx-(kits.Length*(Cell+Gap)-Gap)*.5f,y=h*.62f;
-        const string Prompt="Choose your class";
-        float wide=overlay.Measure(Prompt,18)+90;
-        overlay.Smear(cx-wide*.5f,y-46,wide,36,Theme.Fade(Theme.Night,.95f));
-        Caption(cx-300,y-45,600,32,Prompt,18,Theme.Chalk,true);
+        float wide=kits.Length*(Cell+Gap)-Gap,x=(w-wide)*.5f,y=h-92;
+        // On a narrow screen the ammunition and the perks are in the way.
+        if(w<wide+2*260) y=h-304;
+        string guns=ShortName(kits[kit].Main)+" and "+ShortName(kits[kit].Side);
+        float line=overlay.Measure(guns,17)+80;
+        overlay.Smear((w-line)*.5f,y-42,line,33,Theme.Fade(Theme.Night,.95f));
+        Caption(w*.5f-300,y-41,600,30,guns,17,Theme.Chalk,true);
         for(int i=0;i<kits.Length;i++,x+=Cell+Gap)
         {
             bool on=i==kit;
-            // The chosen one is a road sign, raised a little above the bare plates.
-            float top=on?y-7:y;
-            if(on) overlay.Plaque(x,top,Cell,100,Theme.Sign,Theme.Chalk);
-            else overlay.Board(x,top,Cell,96,Theme.Panel);
-            float cap=overlay.Key(x+13,top+13,24,(i+1).ToString(),on);
-            Caption(x+cap+22,top+10,Cell-cap-32,30,kits[i].Name,21,Theme.Chalk);
-            Caption(x+13,top+42,Cell-22,24,ShortName(kits[i].Main),16,on?Theme.Chalk:Theme.Haze);
-            Caption(x+13,top+65,Cell-22,24,ShortName(kits[i].Side),16,on?Theme.Chalk:Theme.Haze);
+            if(on) overlay.Plaque(x,y-3,Cell,High+4,Theme.Sign,Theme.Chalk);
+            else overlay.Board(x,y,Cell,High,Theme.Panel);
+            float cap=overlay.Key(x+10,y+9,22,(i+1).ToString(),on);
+            Caption(x+cap+19,y-1,Cell-cap-26,High,kits[i].Name,18,on?Theme.Chalk:Theme.Haze);
         }
     }
 
@@ -191,14 +199,14 @@ public partial class VillageWalk
         float x=(w-Width)*.5f,y=(h-height)*.5f;
         overlay.Panel(0,0,w,h,Theme.Fade(Theme.Night,.55f));
         overlay.Board(x,y,Width,height,Theme.Panel);
-        float sign=overlay.SignWidth("Oploo",52);
-        overlay.Sign(x+28,y+24,sign,52,"Oploo");
+        float sign=NightOverlay.VillageWidth(52);
+        overlay.Village(x+28,y+24,52);
         string title=NightWatch.ContestNames[(int)watch.Mode];
         int result=over?watch.Outcome(party.Local,party.people):0;
         Caption(x+sign+48,y+22,560,56,over?Verdict():title,34,!over || result==0?Theme.Chalk:result>0?Theme.Good:Theme.Danger);
         overlay.Right(x+Width-28,y+22,56,over?title:WatchView.Clock(watch.Timer),20,Theme.Haze);
-        string[] labels={guns?"Gun":"Score","Kills","Deaths","Headshots","Ping"};
-        float[] edge={522,622,722,850,956};
+        string[] labels={guns?"Gun":"Score","Kills","Deaths","Assists","Headshots","Ping"};
+        float[] edge={440,532,632,738,856,956};
         float head=y+94;
         Caption(x+46,head,200,26,"Player",16,Theme.Haze);
         for(int i=0;i<labels.Length;i++) overlay.Right(x+edge[i],head,26,labels[i],16,Theme.Haze);
@@ -222,9 +230,9 @@ public partial class VillageWalk
             Fill(x+28,top+9,8,Row-22,Tint(p));
             Caption(x+46,top,300,Row-4,p.name,20,p.outOfPlay && !over?Theme.Haze:Theme.Chalk);
             overlay.Right(x+edge[0],top,Row-4,guns?$"{Score(p)} of {watch.Limit}":p.kills.ToString(),19,Gold);
-            int[] stats={p.kills,p.downs,p.heads};
+            int[] stats={p.kills,p.downs,p.assists,p.heads};
             for(int k=0;k<stats.Length;k++) overlay.Right(x+edge[k+1],top,Row-4,stats[k].ToString("N0"),19,Theme.Chalk);
-            overlay.Right(x+edge[4],top,Row-4,p.id==0?"Host":p.ping==0?"...":p.ping+" ms",18,PingTint(p));
+            overlay.Right(x+edge[5],top,Row-4,Latency(p),18,PingTint(p));
             top+=Row;
         }
         // Everyone of one side has left.

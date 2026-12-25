@@ -114,7 +114,7 @@ public sealed partial class NightWatch
         var area=Area;
         paths.SetNorth(area.Church,area.Church);
         paths.SetMill(true);
-        paths.Limit(area.Outline);
+        paths.Limit(area.Outline,area.Closures);
         paths.Track(Flat(area.East));
         var places=paths.Spread(Flat(area.West),PostGap,MostPosts);
         var east=places.ConvertAll(paths.Left);

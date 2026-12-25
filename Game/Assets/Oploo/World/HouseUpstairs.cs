@@ -124,7 +124,7 @@ public sealed partial class WatchView
             float z=x<15.4f?south:Mathf.Lerp(south,-23.4f,(x-15.3f)/3.75f);
             Slab(beams,x-.035f,x+.035f,ceiling+.05f,ceiling+.2f,z-.25f*Rubble((int)(x*9)),back);
         }
-        // Rafters under the tiles. Those above the corner snapped off.
+        // Rafters under the tiles. Those above the corner snapped off, and went down with the hip rafter.
         Vector3 deck=up*.16f;
         for(int i=0;i<10;i++)
         {
@@ -132,14 +132,14 @@ public sealed partial class WatchView
             float t=Mathf.Clamp01((EaveEast-x)/(EaveEast-RidgeSouth.x));
             var foot=new Vector3(x,EaveTop,EaveSouth);
             var head=Vector3.Lerp(foot,new Vector3(x,RidgeSouth.y,RidgeSouth.z),x<RidgeSouth.x?1:t);
-            if(x>15.2f) foot=Vector3.Lerp(foot,head,x>18.6f?.8f:.35f+.3f*Rubble(i+400));
-            Beam(beams,foot-deck,head-deck,.07f,.15f);
+            if(x>15.2f) foot=Vector3.Lerp(foot,head,t<RoofBreak-.1f?1:.35f+.3f*Rubble(i+400));
+            if(foot!=head) Beam(beams,foot-deck,head-deck,.07f,.15f);
             float z=-27.4f+i*.62f;
             t=Mathf.Clamp01((z-EaveSouth)/(RidgeSouth.z-EaveSouth));
             foot=new Vector3(EaveEast,EaveTop,z);
             head=Vector3.Lerp(foot,new Vector3(RidgeSouth.x,RidgeSouth.y,z),t);
-            if(z<-23.2f) foot=Vector3.Lerp(foot,head,z<-26.6f?.8f:.4f+.3f*Rubble(i+430));
-            Beam(beams,foot-deck,head-deck,.07f,.15f);
+            if(z<-23.2f) foot=Vector3.Lerp(foot,head,t<RoofBreak-.1f?1:.4f+.3f*Rubble(i+430));
+            if(foot!=head) Beam(beams,foot-deck,head-deck,.07f,.15f);
         }
         // The hip rafter, broken halfway.
         var corner=new Vector3(EaveEast,EaveTop,EaveSouth);
@@ -153,6 +153,7 @@ public sealed partial class WatchView
         Lining(GardenAt(GardenRoof(0)+.1f,0),GardenAt(EaveNorth,0),RidgeNorth,RidgeSouth,new(-.6f,-1,0));
         Lining(GardenAt(GardenRoof(0)+.1f,0),RidgeSouth,Hip(RoofBreak),GardenAt(GardenRoof(.3f)+.1f,.3f),new(-.6f,-1,0));
         Lining(new(EaveWest,EaveTop,EaveSouth),RidgeSouth,RidgeNorth,new(EaveWest,EaveTop,EaveNorth),new(.6f,-1,0));
+        Lining(new(EaveWest,EaveTop,EaveNorth),RidgeNorth,RidgeNorth,new(EaveEast,EaveTop,EaveNorth),new(0,-1,-.6f));
         // A rafter came down across the corner, out of the way of the hole.
         Beam(beams,new(15.3f,5.95f,-26.95f),new(16.9f,floor+.06f,-26.75f),.09f,.17f);
         Beam(beams,new(15.1f,floor+.05f,-26.4f),new(17.6f,floor+.12f,-26.85f),.08f,.13f);
@@ -282,7 +283,7 @@ public sealed partial class WatchView
         paper.Attach(lookRoot,"Torn wallpaper",Tint(Surface("Render"),new Color(.55f,.68f,.62f)));
         slate.Attach(lookRoot,"Fallen tiles",Tint(Surface("Ivory"),new Color(.13f,.13f,.14f)));
         cloth.Attach(lookRoot,"Mattress and pillow",Surface("Linen"));
-        rug.Attach(lookRoot,"Blanket and rug",Surface("Rug"));
+        rug.Attach(lookRoot,"Blanket and rug",Tint(Surface("Rug"),new Color(.34f,.17f,.14f)));
         brass.Attach(lookRoot,"Wardrobe handle",Surface("Brass"));
         void Lamp(Vector3 position,float range,float intensity)
         {
@@ -301,6 +302,22 @@ public sealed partial class WatchView
         beams.Attach(lookRoot,"Bulb cord",Surface("Graphite"),false);
         Lamp(new(14.1f,4.95f,-19.5f),8,1.5f);
         Lamp(new(13.4f,4.6f,-15.9f),4.5f,.8f);
+    }
+
+    // What is left of the shell, and the tiles of the main roof: they stop birds and grenades.
+    static Mesh Cover(Mesh shell)
+    {
+        var corner=Vector3.Lerp(new(EaveEast,EaveTop,EaveSouth),RidgeSouth,RoofBreak);
+        var points=new List<Vector3>(shell.vertices);
+        int first=points.Count;
+        points.AddRange(new Vector3[]{new(EaveWest,EaveTop,EaveSouth),new(EaveWest,EaveTop,EaveNorth),new(EaveEast,EaveTop,EaveNorth),
+            RidgeSouth,RidgeNorth,corner,new(SideRoof(0),EaveTop,EaveSouth),new(EaveEast,EaveTop,GardenRoof(0))});
+        var faces=new List<int>(shell.triangles);
+        foreach(int i in new[]{0,1,4,0,4,3,1,2,4,0,3,5,0,5,6,2,7,5,2,5,3,2,3,4}) faces.Add(first+i);
+        var mesh=new Mesh{name="House cover"};
+        mesh.SetVertices(points);
+        mesh.SetTriangles(faces,0);
+        return mesh;
     }
 
     // The surveyed shell is one closed box. Only the kitchen wing of it stays, and the ceiling of
@@ -325,7 +342,7 @@ public sealed partial class WatchView
             }
             mesh.RecalculateBounds();
             filter.sharedMesh=mesh;
-            shell.sharedMesh=mesh;
+            shell.sharedMesh=Cover(mesh);
         }
         foreach(var slab in Object.FindObjectsByType<BoxCollider>())
         {

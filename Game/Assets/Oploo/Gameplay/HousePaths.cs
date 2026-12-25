@@ -6,41 +6,51 @@ public sealed partial class HousePaths
     const int Width=370, Height=566, Count=Width*Height;
     const float Step=.4f;
     static readonly Vector3 Origin=new(-65,.08f,-157);
-    readonly bool[] open=new bool[Count];
+    readonly bool[] open;
     readonly int[] next=new int[Count], queue=new int[Count], distance=new int[Count];
     readonly int[] offsets={1,-1,Width,-Width};
     int target=-1;
     bool mill,north,shortcut,south;
-    readonly byte[] region=new byte[Count];
+    readonly byte[] region;
     public void SetNorth(bool enabled,bool gate)
     {
         north=enabled;
         shortcut=gate;
-        target=-1;
+        Change();
     }
     public void SetMill(bool enabled)
     {
         if(enabled==mill) return;
         mill=enabled;
-        target=-1;
+        Change();
     }
     public void SetSouth(bool enabled)
     {
         if(enabled==south) return;
         south=enabled;
-        target=-1;
+        Change();
     }
-    // Keeps every route inside an outline, for the areas where players fight each other.
+    // Keeps every route inside an outline, for the areas where players fight each other. The fences of
+    // such an area let bullets through, so they are not walls, but nobody walks through them.
     bool[] within;
-    internal void Limit(Vector2[] outline)
+    internal void Limit(Vector2[] outline,(Vector2 from,Vector2 to)[] fences=null)
     {
         if(outline==null && within==null) return;
-        target=-1;
+        Change();
         within=outline==null?null:new bool[Count];
         for(int i=0;i<Count && within!=null;i++)
         {
             var p=Centre(i);
             within[i]=VillageBoundary.Inside(outline,p.x,p.z);
+            if(!within[i] || fences==null) continue;
+            var spot=new Vector2(p.x,p.z);
+            foreach(var (from,to) in fences)
+            {
+                var along=to-from;
+                float t=Mathf.Clamp01(Vector2.Dot(spot-from,along)/along.sqrMagnitude);
+                // Half a fence and a player, and wider than a step of the grid.
+                within[i]&=(from+along*t-spot).sqrMagnitude>.6f*.6f;
+            }
         }
     }
     // Places far apart on the ground that the last flood reached, each with room on all sides.
@@ -103,14 +113,14 @@ public sealed partial class HousePaths
     internal static bool South(Vector3 p)=>p.z<Weir && (p.x>-14.3f || p.z< -75.6f);
     // The bus stands on ground that is open again once it drives off.
     readonly System.Collections.Generic.List<int> parked=new();
-    readonly bool[] covered=new bool[Count];
+    readonly bool[] covered;
     internal static GameObject Vehicle;
     internal void Park(Shuttle.Pose? pose)
     {
         if(pose==null && parked.Count==0) return;
         foreach(int i in parked) covered[i]=false;
         parked.Clear();
-        target=-1;
+        Change();
         if(pose==null) return;
         var centre=pose.Value.Position-Origin;
         const int reach=9;
@@ -124,7 +134,7 @@ public sealed partial class HousePaths
             parked.Add(i);
         }
     }
-    bool Available(int i)=>open[i] && !covered[i] && (within==null || within[i]) && (region[i] switch {1=>mill,2=>north,3=>shortcut,4=>south,_=>true});
+    bool Available(int i)=>open[i] && !covered[i] && (barred==null || !barred[i]) && (within==null || within[i]) && (region[i] switch {1=>mill,2=>north,3=>shortcut,4=>south,_=>true});
     public static bool InBounds(Vector3 p)
     {
         if(Mathf.Abs(p.z+12.6f)<.5f && p.x<=7.5f || Mathf.Abs(p.z+37.4f)<.5f && p.x<=4.5f)
@@ -134,10 +144,80 @@ public sealed partial class HousePaths
         return VillageBoundary.Inside(Beyond(p)?VillageBoundary.Bank:VillageBoundary.Street,p.x,p.z,.52f);
     }
 
-    public HousePaths()=>Refresh();
+    public HousePaths()
+    {
+        open=new bool[Count];
+        region=new byte[Count];
+        covered=new bool[Count];
+        upOpen=new bool[UpCount];
+        toStair=new();
+        toCorner=new();
+        Refresh();
+    }
+
+    // ---- routes for the players that the computer plays
+
+    // They walk on the same ground, but the gates, fences and machines that only stop players stop
+    // them too. The horde climbs over those.
+    const int PlayerWalls=1|1<<3|1<<4;
+    int solid=1,edition,copied=-1;
+    bool[] barred;
+    HousePaths(HousePaths lead)
+    {
+        open=lead.open;
+        region=lead.region;
+        covered=lead.covered;
+        barred=lead.barred??new bool[Count];
+        solid=PlayerWalls;
+        upOpen=lead.upOpen;
+        toStair=lead.toStair;
+        toCorner=lead.toCorner;
+        Follow(lead);
+    }
+    // Shares the ground with this one, and keeps a route of its own.
+    internal HousePaths Scout()=>new(this);
+    // Takes over which gates are open. Cheap when nothing changed.
+    internal bool Follow(HousePaths lead)
+    {
+        if(copied==lead.edition) return false;
+        copied=lead.edition;
+        (mill,north,shortcut,south,within)=(lead.mill,lead.north,lead.shortcut,lead.south,lead.within);
+        Change();
+        return true;
+    }
+    // Marks the ground under everything that only stops players. Needed again after a gate opens.
+    internal void Bar()
+    {
+        System.Array.Clear(barred,0,Count);
+        var middle=Origin+new Vector3(Width*Step*.5f,1,Height*Step*.5f);
+        foreach(var wall in Physics.OverlapBox(middle,new Vector3(Width*Step*.5f,1.2f,Height*Step*.5f),Quaternion.identity,PlayerWalls&~1,QueryTriggerInteraction.Ignore))
+        {
+            // The bus drives off again.
+            if(Vehicle && wall.transform.IsChildOf(Vehicle.transform)) continue;
+            Vector3 low=wall.bounds.min-Origin,high=wall.bounds.max-Origin;
+            int left=Mathf.Max(1,Mathf.FloorToInt((low.x-.35f)/Step)),right=Mathf.Min(Width-2,Mathf.CeilToInt((high.x+.35f)/Step));
+            for(int z=Mathf.Max(1,Mathf.FloorToInt((low.z-.35f)/Step));z<=Mathf.Min(Height-2,Mathf.CeilToInt((high.z+.35f)/Step));z++)
+            for(int x=left;x<=right;x++)
+            {
+                int i=z*Width+x;
+                if(open[i] && !barred[i]) barred[i]=!Fits(Centre(i),.31f,PlayerWalls&~1);
+            }
+        }
+        Change();
+    }
+    // Whether the last route could have started here. Some corners are cut off from the rest.
+    internal bool Joined(Vector3 p)
+    {
+        int x=Mathf.FloorToInt((p.x-Origin.x)/Step),z=Mathf.FloorToInt((p.z-Origin.z)/Step);
+        if(x<0 || z<0 || x>Width-2 || z>Height-2) return false;
+        int i=z*Width+x;
+        return next[i]>=0 || next[i+1]>=0 || next[i+Width]>=0 || next[i+Width+1]>=0;
+    }
+    void Change(){target=-1;edition++;}
+
     public void Refresh()
     {
-        target=-1;
+        Change();
         // The bus is not part of the village.
         bool bus=Vehicle && Vehicle.activeSelf;
         if(bus) Vehicle.SetActive(false);
@@ -281,13 +361,13 @@ public sealed partial class HousePaths
         return best<float.MaxValue;
     }
     // Last resort: the nearest ground on the route, whatever stands in between.
-    internal bool Nearest(Vector3 from,out Vector3 waypoint)
+    internal bool Nearest(Vector3 from,out Vector3 waypoint,int reach=4)
     {
         waypoint=from;
         int x=Mathf.RoundToInt((from.x-Origin.x)/Step),z=Mathf.RoundToInt((from.z-Origin.z)/Step);
         float best=float.MaxValue;
-        for(int j=Mathf.Max(1,z-4);j<=Mathf.Min(Height-2,z+4);j++)
-        for(int i=Mathf.Max(1,x-4);i<=Mathf.Min(Width-2,x+4);i++)
+        for(int j=Mathf.Max(1,z-reach);j<=Mathf.Min(Height-2,z+reach);j++)
+        for(int i=Mathf.Max(1,x-reach);i<=Mathf.Min(Width-2,x+reach);i++)
         {
             int cell=j*Width+i;
             if(!Available(cell) || next[cell]<0) continue;
@@ -380,8 +460,9 @@ public sealed partial class HousePaths
     // collider it already overlaps, so a body that grazes a thin wall would keep
     // casting "clear" and walk straight through; destination points are therefore
     // overlap-tested as well.
-    public static bool WalkerClear(Vector3 p,float radius=.29f)=>
-        !Physics.CheckCapsule(p+Vector3.up*.39f,p+Vector3.up*1.39f,radius,1);
+    public static bool WalkerClear(Vector3 p,float radius=.29f)=>Fits(p,radius,1);
+    static bool Fits(Vector3 p,float radius,int walls)=>
+        !Physics.CheckCapsule(p+Vector3.up*.39f,p+Vector3.up*1.39f,radius,walls);
 
     public bool CanPass(Vector3 a,Vector3 b)
     {
@@ -407,13 +488,13 @@ public sealed partial class HousePaths
         // Ground walkers are overlap-tested against thin colliders; stair walkers
         // (y > .09, outside the path grid) keep the plain sweep because a capsule
         // resting on a tread legitimately overlaps the next step.
-        if(a.y<=.09f && b.y<=.09f && Mathf.Abs(d.y)<.005f && !WalkerClear(b)) return false;
-        if(Upstairs.On(a) && Mathf.Abs(d.y)<1e-4f && !(Upstairs.Stands(b) && WalkerClear(b))) return false;
+        if(a.y<=.09f && b.y<=.09f && Mathf.Abs(d.y)<.005f && !Fits(b,.29f,solid)) return false;
+        if(Upstairs.On(a) && Mathf.Abs(d.y)<1e-4f && !(Upstairs.Stands(b) && Fits(b,.29f,solid))) return false;
         // The stair of the house lies against a wall, and a body that already touches one would pass through it.
         if(Upstairs.OffStair(a,b)) return false;
         if(d.sqrMagnitude<.001f) return true;
         // Just under the size a walker may stand with: a cast that starts against a wall overlooks that wall.
-        if(Physics.CapsuleCast(a+Vector3.up*.39f,a+Vector3.up*1.39f,a.y<=.09f?.289f:Upstairs.OnStair(a) || Upstairs.OnStair(b)?.25f:.3f,d.normalized,d.magnitude,1)) return false;
+        if(Physics.CapsuleCast(a+Vector3.up*.39f,a+Vector3.up*1.39f,a.y<=.09f?.289f:Upstairs.OnStair(a) || Upstairs.OnStair(b)?.25f:.3f,d.normalized,d.magnitude,solid)) return false;
         // A straight line can also leave the village and come back into it.
         for(float t=.5f;t<d.magnitude;t+=.5f) if(!InBounds(a+d.normalized*t)) return false;
         return true;

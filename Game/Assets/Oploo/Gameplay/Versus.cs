@@ -99,6 +99,7 @@ public sealed partial class NightWatch
     {
         Mode=Contest.Zombies;
         match=null;me=null;Killed=null;
+        ResetBots();
         bodies.Clear();
         spawns.Clear();
         paths.Limit(null);
@@ -107,6 +108,7 @@ public sealed partial class NightWatch
         HitFrom=Nobody;
         shield=alone=0;
         promoted=false;
+        ResetMedals();
         ResetThrowables();
     }
     // Everyone's own simulation, on the host and on the guest.
@@ -140,6 +142,8 @@ public sealed partial class NightWatch
             s.match=this;s.me=m;
             s.Out=true;
             m.tier=0;
+            m.mind=null;
+            if(m.Bot) m.kit=Kits[loot.Next(Kits.Length)];
             m.body=new Walker{slot=m.slot,rival=m,age=1,hp=PlayerHealth,heading=Vector3.forward};
         }
         FindSpawns();
@@ -155,6 +159,7 @@ public sealed partial class NightWatch
         s.Down=s.Out=false;
         s.Bleed=0;
         s.Health=s.MaxHealth=PlayerHealth;
+        System.Array.Clear(s.harm,0,s.harm.Length);
         s.recovery=s.healing=s.Hurt=0;
         s.fullTime=2;
         s.HitFrom=Nobody;
@@ -311,6 +316,7 @@ public sealed partial class NightWatch
         if(v.Out || v.shield>0 || State!=Phase.Wave) return;
         Hit=.12f;
         v.HitFrom=me.slot;
+        v.NoteHarm(me.slot,damage);
         v.Damage(damage);
         target.body.hp=v.Health;
         if(v.Health<=0) match.Fell(v,this,weapon,head);
@@ -334,6 +340,7 @@ public sealed partial class NightWatch
         bool setBack=killer==null || weapon==KnifeKill;
         if(Mode==Contest.GunGame && setBack) v.me.tier=Mathf.Max(0,v.me.tier-1);
         Killed?.Invoke(killer==null?Nobody:killer.me.slot,v.me.slot,weapon,head);
+        Honour(killer,v);
         if(killer==null) return;
         killer.Cleared++;
         if(head) killer.Headshots++;
