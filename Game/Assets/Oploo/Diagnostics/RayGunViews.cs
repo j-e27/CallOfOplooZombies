@@ -58,11 +58,13 @@ public partial class VillageWalk
             watchView.ClearPreviewFx();
             yield return null;
 
-            // The hand has just drawn the power cell. A little later both are below the picture.
-            sample.StagePistolReload(.25f,false);
+            // The hand holds the fresh power cell up beside the gun.
+            sample.StagePistolReload(.55f,false);
             watchView.Draw(sample);
+            bool cell=watchView.CellShows(13);
+            ok &= cell;
             ok &= Capture(name+"Cell.png",1600,900);
-            Debug.Log($"Ray Gun view {name} glow={glow} distance={Vector3.Distance(eye,end):F1}");
+            Debug.Log($"Ray Gun view {name} glow={glow} cell={cell} distance={Vector3.Distance(eye,end):F1}");
         }
         sample.Reset(1);
         sample.StagePrize(NightWatch.Catalogue[13]);

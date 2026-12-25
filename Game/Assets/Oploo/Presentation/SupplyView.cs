@@ -34,6 +34,12 @@ public sealed partial class WatchView
                 part.Value.GetComponent<MeshRenderer>().sharedMaterial==GunMesh.Charge(part.Key,packed)) seen++;
         return seen==count;
     }
+    // Whether the middle of the power cell of the Ray Gun is well inside the picture.
+    internal bool CellShows(int gun)
+    {
+        var at=lens.WorldToViewportPoint(moving[gun]["chargecell"].GetComponent<MeshRenderer>().bounds.center);
+        return at.z>lens.nearClipPlane && at.x>.05f && at.x<.95f && at.y>.1f && at.y<.9f;
+    }
     internal bool PreviewImpact()
     {
         if(!Physics.Raycast(lens.transform.position,lens.transform.forward,out var hit,8,1)) return false;
