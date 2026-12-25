@@ -144,7 +144,7 @@ public sealed partial class NightWatch
             if(gun==null) return 0f;
             float deg=gun.HipSpread*(moving?1.4f:1f);
             if(Fitted==Mod.Grip) deg*=.78f;
-            return deg*StanceSpread*(1+bloom)*Mathf.Lerp(Deadshot?.65f:1f,gun.AdsSpread*(Fitted==Mod.Reflex?.55f:1f),aimHold);
+            return deg*StanceSpread*(1+bloom)*Mathf.Lerp(Deadshot?.65f:1f,gun.AdsSpread*(Fitted is Mod.Reflex or Mod.Scope?.55f:1f),aimHold);
         }
     }
     // Fuzz harness probe (`-oplooFuzz`): read-only view of the walker flow field.
@@ -679,6 +679,7 @@ public sealed partial class NightWatch
         for(int i=fallen.Count-1;i>=0;i--)
         {
             fallen[i].fall+=dt;
+            if(fallen[i].plunge>0) Plunge(fallen[i],dt);
             Sail(fallen[i],dt);
             if(fallen[i].fall>=BodyLife(fallen[i])) fallen.RemoveAt(i);
         }
@@ -788,6 +789,7 @@ public sealed partial class NightWatch
                 if(Finished || RespawnPending) return;
                 continue;
             }
+            if(enemy.plunge>0){Plunge(enemy,dt);continue;}
             if(enemy.sparrow && FlyLow(enemy,dt)) continue;
             if(enemy.shove!=Vector3.zero) Reel(enemy,dt);
             if(enemy.stagger>0 || enemy.age<.65f) continue;
@@ -827,6 +829,8 @@ public sealed partial class NightWatch
             if(!LureActive && !rider && BeginAttack(enemy,player,distance,victim.Perch)) continue;
             if(HousePaths.StepOff(enemy.position,target)) enemy.position.y=Mathf.MoveTowards(enemy.position.y,.08f,dt*2);
             var goal=paths.Aim(enemy.position,target,!LureActive && victim.Perch>0);
+            enemy.rank=paths.Rank;
+            if(goal==Upstairs.Drop && Upstairs.On(enemy.position)){enemy.plunge=.01f;enemy.swing=0;continue;}
             bool direct=(goal-target).sqrMagnitude<.001f;
             if(CrowdMobile(enemy) && goal.y<=.09f && distance>1.18f)
                 goal=Steer(enemy,goal,target,direct,dt);

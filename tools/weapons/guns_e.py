@@ -77,7 +77,10 @@ def zak():
 def pijp():
     g = Gun("pijp")                                     # Sten Mk II
     g.finish = "parkerized"
-    tube = g.lathe([(-172, 17), (-170, 19), (104, 19), (106, 17.6)], seg=44)
+    # The back of the tube belongs to the stock, which is put away while aiming. It would fill the view under the sight.
+    tail = g.lathe([(-172, 17), (-170, 19), (-73, 19)], seg=44, part="stock")
+    g.cut(tail, g.box(18, 6, -30, 16, 7, 130, 1.5))
+    tube = g.lathe([(-73, 19), (104, 19), (106, 17.6)], seg=44)
     g.cut(tube, g.box(17, 7, 40, 16, 16, 54, 2), g.box(18, 6, -30, 16, 7, 130, 1.5))
     g.lathe([(-4, 15), (68, 15)], finish="steel", part="bolt", seg=28)
     g.rod([(12, 6, 20), (30, 9, 20), (39, 11, 20)], 4.4, "steel", "bolt")
@@ -91,12 +94,12 @@ def pijp():
     g.cut(nut, *[g.lathe([(-30, 5), (30, 5)], axis="x", at=(0, 0, z), seg=20) for z in (118, 134, 150)],
           *[g.lathe([(-30, 5), (30, 5)], axis="y", at=(0, 0, z), seg=20) for z in (118, 134, 150)])
     g.lathe([(98, 9), (236, 8.4), (238, 7.6)], bore=4.8, finish="blued")
-    g.side([(88, 17), (100, 17), (97, 32), (91, 32)], 8, 1.6, 1)
+    g.side([(88, 17), (100, 17), (96, 42), (92, 42)], 6, 1.6, 1)
     for s in (-1, 1):
-        g.side([(86, 16), (102, 16), (100, 33, 2), (88, 33, 2)], 2.4, 1.6, .8, x=s * 7)
-    r = g.side([(-158, 15), (-140, 15), (-142, 36, 5), (-156, 36, 5)], 18, 4, 1.6)
-    g.cut(r, g.lathe([(-190, 2.8), (-100, 2.8)], y=31, seg=20))
-    g.anchor["front"], g.anchor["rear"] = (0, 31, 94), (0, 31, -149)
+        g.side([(86, 16), (102, 16), (99, 42, 2), (89, 42, 2)], 2.4, 1.6, .8, x=s * 7)
+    r = g.side([(-70, 15), (-50, 15), (-54, 46, 4), (-66, 46, 4)], 13, 4, 1.6)
+    g.cut(r, g.lathe([(-90, 2.8), (-30, 2.8)], y=41, seg=20))
+    g.anchor["front"], g.anchor["rear"] = (0, 41, 94), (0, 41, -60)
     # Trigger box and the plain steel stock.
     g.side([(36, -14), (36, -34, 3), (-64, -34, 3), (-64, -14)], 27, 3, 2)
     for z in (28, -56):
@@ -112,9 +115,8 @@ def pijp():
     # The magazine sticks out to the left.
     g.loft([(24.6, 0, 74, 8, 5, -112), (26, 0, 76, 9, 5, -112), (57, 0, 76, 9, 5, -112), (58.4, 0, 74, 8, 5, -112)], "blued", "mag", 40)
     g.box(-190, 0, 41.6, 5, 21, 38, 1.4, "blued", "mag")
-    g.mark("PIJP MK II", -1, -60, 0, 6)
-    # Aimed further away than its back asks for, or the round end of the tube would cover the view under the sight.
-    g.anchor.update(back=(0, 0, -275), optic=(0, 19.4, -40), comb=(0, 6, -270), grip=(0, -74, -63), gripangle=18, gripsize=(11.4, 18), fore=(0, 0, 134), foresize=(20, 20), muzzle=(0, 0, 238), eject=(18, 7, 40), hold="long",
+    g.mark("PIJP MK II", -1, -26, 0, 6)
+    g.anchor.update(back=(0, 0, -230), optic=(0, 19.4, -16), comb=(0, 6, -270), grip=(0, -74, -63), gripangle=18, gripsize=(11.4, 18), fore=(0, 0, 134), foresize=(20, 20), muzzle=(0, 0, 238), eject=(18, 7, 40), hold="long",
                     handle=(38, 11, 20), magtop=(-48, 0, 41.6), maghold=(-168, 0, 41.6), magend=(-192, 0, 41.6), magdir=(-1000, 0, 0), magaxis=(0, 0, 1000))
     return g
 

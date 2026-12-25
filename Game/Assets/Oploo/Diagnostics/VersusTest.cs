@@ -232,8 +232,9 @@ public partial class VillageWalk
                 if(result==0)
                 {
                     result=watch.Outcome(party.Local,party.people);
-                    // The host never fired. The guest who did is only marked for enemies, not for teammates.
-                    foreach(var p in party.people) if(p!=party.Local) spotOk&=Seen(p)==(p.slot==1 && !Mate(p));
+                    // The guest who fired is only marked for enemies, not for teammates. The host holds the trigger
+                    // during the countdown and may get a shot off when it ends, so it does not count here.
+                    foreach(var p in party.people) if(p!=party.Local && p.slot!=0) spotOk&=Seen(p)==(p.slot==1 && !Mate(p));
                 }
                 if(capture && shooter && !board){board=true;VersusShot("GuestBoard"+contest);}
             }

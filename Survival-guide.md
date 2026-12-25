@@ -160,7 +160,7 @@ In open areas, about one zombie in three will head for your escape route while t
 
 Watch the arms. A single arm signals a swipe. A two-handed reach signals a grab that briefly slows movement and interrupts sprinting. Runners can commit to a short forward lunge. Step sideways during the wind-up to leave their attack line. You can still fire while grabbed.
 
-A sprint into a walker stops at body contact. Strafe along its shoulder or back away to open a firing lane. Watch for striped barriers behind the house, on the north road and near the mill. Leave yourself a path around the ends before drawing a crowd through a gap.
+A sprint into a walker stops at body contact. Strafe along its shoulder or back away to open a firing lane. Watch for striped barriers behind the house, on the north road and near the mill. Leave yourself a path around the ends before drawing a crowd through a gap. The stairs in the living room lead to a ruined second floor. Its back corner is gone, so you can jump down into the garden when the horde follows you up. Zombies jump after you.
 
 ## Gun handling
 
@@ -234,7 +234,7 @@ You can carry **four perks** at a time. Every row in this table counts as one, s
 
 Look southeast from De Korenbloem. Cross the diagonal road to find the white marquee beside Kom Thai. Its entrance faces the street. Before drainage, skirt the north edge of the deep water and turn south on the far side.
 
-The bumper cars sit southwest of the mill, beyond the children's carousel and claw machines. Follow the west curve past the shooting gallery, bakery and sweet stall to the generator and string game. The trampoline is north of the mill, the speed ride is northeast and the fish stall is southeast on the mill side of the road. Mill power starts both roundabouts and brightens the bulbs. The bumper cars and stalls provide cover. Shoot the round targets at the **Schiettent** to knock them down. They stand back up after three seconds. Bottles on the marquee bar break when hit.
+The bumper cars sit southwest of the mill, beyond the children's carousel and claw machines. Follow the west curve past the shooting gallery, bakery and sweet stall to the generator and string game. The trampoline is north of the mill, the Cycloon with its painted beach is northeast and the fish stall is southeast on the mill side of the road. Mill power starts both roundabouts and brightens the bulbs. The bumper cars and stalls provide cover. Shoot the round targets at the **Wild West** shooting gallery to knock them down. They stand back up after three seconds. Bottles on the marquee bar break when hit.
 
 **Emergency exit** — Find the boards below **NOODUITGANG** inside the marquee. Four bullet hits remove the boards and open a second way out towards Kom Thai. Zombies can use the opening too. The exit stays open until a new run.
 
@@ -290,22 +290,28 @@ Base damage per shot never scales with the round; each weapon has its own damage
 
 **Klap v/d molenwiek** — A miller's staff with the cap and sails of the Oploo mill on top. One gust kills everything up to 11 metres in front of you, in any round, and throws the bodies through the air. Zombies up to twice as far away are pushed back and need a moment to recover. The gust passes no walls and never hurts you. It holds 2 shots with 12 in reserve, takes 3.4 seconds to reload, and only Max Ammo refills it. Each kill pays 50 points, up to 300 per shot.
 
+## Aiming
+
+The crosshair disappears while you aim, and the sights of your gun take over. A small pale dot on the front sight keeps it visible at night. The Ray Gun and the Klap v/d molenwiek keep their crosshair. Every sniper rifle has a scope that enlarges four times. The mouse slows down with the zoom.
+
 ## Pack-a-Punch and attachments
 
 Start the generator at De Korenbloem and use the machine on the mill floor. The first **5,000 points** upgrades your equipped weapon and fills its magazine and reserve. The M1911 becomes Mustang & Sally and gains explosive splash damage. The Ray Gun becomes the Korenbliksem: blue bolts, 2,000 on a direct hit, and 40 shots with 200 in reserve. The Klap v/d molenwiek becomes De Noordwester: 15 metres, a wider gust, and 4 shots with 24 in reserve. These two take no attachments, so they need no re-pack.
 
-Each **2,000-point re-pack** replaces the current attachment with the next one in this cycle. Check the prompt before paying. Each gun keeps its own attachment when you switch slots.
+Each **2,000-point re-pack** replaces the current attachment with the next one in this cycle. Sights that do not work on your gun are skipped. Check the prompt before paying. Each gun keeps its own attachment when you switch slots.
 
 | Attachment | Effect |
 |---|---|
 | Grip | Reduces spread by 22% and recoil impulses by 32%. |
-| Reflex sight | Adds a sight dot and tightens fully aimed spread by 45%. |
+| Reflex sight | A large, clear window with a red dot. Aims 10% faster and tightens fully aimed spread by 45%. Not for sniper rifles. |
 | Long barrel | Extends effective range and damage falloff distances by 25%. |
 | Stock | Increases fully aimed movement speed by 22%. |
 | Quickdraw | Cuts aiming time from 150 to 95 milliseconds. |
 | Drum magazine | Adds 40% capacity, rounded up. Reload to fill it. |
+| 3x scope | Rifles and machine guns. Enlarges three times, hits 50% further away, tightens fully aimed spread by 45% and kicks 20% less while aiming. Aims 15% slower. |
+| Variable scope | Sniper rifles. Zoom 2.5, 5 or 8 times with the scroll wheel or the sprint key while aiming. |
 
-After the drum, the cycle returns to the grip. Extra loaded rounds return to your reserve when the drum comes off.
+After the last one, the cycle returns to the grip. Extra loaded rounds return to your reserve when the drum comes off.
 
 ## Free drops and earning points
 

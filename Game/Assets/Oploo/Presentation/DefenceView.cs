@@ -148,14 +148,7 @@ public sealed partial class WatchView
             Solid("Stone kerb",p,new(.52f,.96f,3.1f),stone);
             Shape(district,"Coping",p+Vector3.up*.5f,new(.59f,.09f,3.16f),coping);
         }
-        // Only the lamps emit light. Use separate enamel finishes so the arcade
-        // cabinets and pickup indicators keep their own colours.
-        BuildFair(Finish(new(.81f,.77f,.65f),"Graphite"),
-            Finish(new(.17f,.29f,.37f),"Graphite"),
-            Finish(new(.66f,.22f,.19f),"Graphite"),
-            Finish(new(1,.74f,.39f),"Graphite"),black,Finish(new(.55f,.55f,.49f),"Graphite"),
-            Finish(new(.48f,.12f,.09f),"Graphite"),Finish(new(.8f,.55f,.23f),"Timber"),
-            Finish(new(.28f,.52f,.52f),"Graphite"),oak);
+        BuildFair(oak,Finish(new(.55f,.55f,.49f),"Graphite"));
         BuildBales();
         KeepPlayersDown();
         DressVillage(black,silver,oak,Finish(new(.82f,.79f,.68f),"Oak",.17f),gold,red,

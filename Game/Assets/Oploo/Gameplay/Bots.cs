@@ -88,6 +88,8 @@ public sealed partial class NightWatch
         float routeIn,waypointIn,anchorIn,escapeFor,fleeIn,strafeIn,breath=1,glanceIn,glance,lost;
         int strafe=1;
         bool winded;
+        // Downward speed after a step through the broken corner of the house.
+        float fall;
 
         // 1 cooks a grenade, 2 and 3 throw what is in the first and the second pocket.
         int toss;
@@ -119,6 +121,12 @@ public sealed partial class NightWatch
             if(me.respawns!=life) Awake();
             if(Self.Out || game.Waiting){me.buttons=0;return;}
             way.Follow(game.footpaths);
+            if(fall>0)
+            {
+                var feet=Feet;
+                if(NightWatch.Plunge(ref feet,ref fall,dt)) waypointIn=0;
+                me.position=feet;
+            }
             Age(dt);
             if((lookIn-=dt)<=0)
             {
@@ -127,7 +135,7 @@ public sealed partial class NightWatch
             }
             int keys=0;
             var face=Vector3.zero;
-            if(!Self.Down)
+            if(!Self.Down && fall<=0)
             {
                 if(game.Versus) Hunt(dt,ref keys,ref face);else Survive(dt,ref keys,ref face);
                 Part(dt);
@@ -144,6 +152,7 @@ public sealed partial class NightWatch
         void Awake()
         {
             life=me.respawns;
+            fall=0;
             target=null;sees=atGiant=roaming=routed=following=false;
             spotAge=99;seenFor=lookIn=escapeFor=0;
             toss=0;errand=Site.None;
@@ -358,6 +367,7 @@ public sealed partial class NightWatch
                 }
             }
             lost=0;
+            if(waypoint==Upstairs.Drop && Upstairs.On(Feet)){fall=.01f;return true;}
             if(HousePaths.StepOff(Feet,goal)) me.position.y=Mathf.MoveTowards(Feet.y,.08f,dt*2);
             var delta=waypoint-Feet;
             Move(Vector3.ClampMagnitude(delta/Mathf.Max(dt,.001f),speed),dt);
@@ -371,6 +381,8 @@ public sealed partial class NightWatch
         }
         bool Free()
         {
+            // Upstairs in the house there are no dead corners, and the way out below is not one from here.
+            if(Upstairs.On(Feet) || Upstairs.OnStair(Feet)){strafe=-strafe;lost=0;return true;}
             bool found=way.Escape(Feet,out escape,out bool free);
             if(!found) found=way.Nearest(Feet,out escape,lost>2?30:4);
             // Something that is not on the map, such as another player: the other way round.
@@ -767,7 +779,7 @@ public sealed partial class NightWatch
             var gun=s.Current;
             // The Ray Gun would hurt itself up close.
             if(gun.Class==WeaponClass.Energy && distance<4) return;
-            if(distance>gun.MaxRange*s.RangeScale*.95f || gun.Class==WeaponClass.Shotgun && distance>14 || apart>3+60/Mathf.Max(8,distance*4)) return;
+            if(distance>s.Reach*.95f || gun.Class==WeaponClass.Shotgun && distance>14 || apart>3+60/Mathf.Max(8,distance*4)) return;
             if(gun.Class==WeaponClass.Sniper && distance>6 && s.aimHold<.95f) return;
             if(!s.Automatic)
             {

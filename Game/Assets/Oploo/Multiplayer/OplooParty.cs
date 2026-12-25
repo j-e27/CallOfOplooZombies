@@ -109,7 +109,8 @@ internal sealed class OplooParty
     // Protocol 57: players choose their own class, and throw flashbangs and smoke.
     // Protocol 58: medals and assists between players.
     // Protocol 59: the room says which players are bots.
-    // Protocol 60: the zombie farmer, his pigs and the push that throws a player back.
+    // Protocol 62: a 3x scope and a variable scope. 60 and 61 are taken by other work.
+    // Protocol 63: the zombie farmer, his pigs and the push that throws a player back.
     // Change the release independently so incompatible players can still receive
     // a human-readable refusal.
     internal Version build;
@@ -196,7 +197,7 @@ internal sealed class OplooParty
             net=go.AddComponent<NetworkManager>();
             var transport=go.AddComponent<UnityTransport>();
             net.NetworkConfig=new NetworkConfig{NetworkTransport=transport,EnableSceneManagement=false,
-                AutoSpawnPlayerPrefabClientSide=false,TickRate=30,ProtocolVersion=60,ConnectionApproval=!online};
+                AutoSpawnPlayerPrefabClientSide=false,TickRate=30,ProtocolVersion=63,ConnectionApproval=!online};
             if(!online)
             {
                 net.NetworkConfig.ConnectionData=Encoding.ASCII.GetBytes(pin);

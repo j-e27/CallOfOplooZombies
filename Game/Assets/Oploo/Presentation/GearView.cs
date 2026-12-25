@@ -11,7 +11,7 @@ public sealed partial class WatchView
     readonly Transform[] models=new Transform[NightWatch.Catalogue.Length];
     readonly System.Collections.Generic.Dictionary<string,Transform>[] moving=
         new System.Collections.Generic.Dictionary<string,Transform>[NightWatch.Catalogue.Length];
-    readonly Vector3[] aimTargets=new Vector3[NightWatch.Catalogue.Length],reflexTargets=new Vector3[NightWatch.Catalogue.Length];
+    readonly Vector3[] aimTargets=new Vector3[NightWatch.Catalogue.Length],reflexTargets=new Vector3[NightWatch.Catalogue.Length],scopeTargets=new Vector3[NightWatch.Catalogue.Length];
     readonly GameObject[,] previews=new GameObject[4,NightWatch.Catalogue.Length];
     readonly int[] displayed=new int[4];
     readonly Light[] prizeLamps=new Light[4];
@@ -36,7 +36,12 @@ public sealed partial class WatchView
         24 or 28=>BullpupCarry,
         _=>LongCarry
     };
-    const float DotHeight=.0274f;          // window centre of the reflex sight above its rail
+    const float DotHeight=.0274f,ScopeHeight=.034f;      // line of sight above the rail, as modelled
+    static bool IsPistol(int gun)=>gun is 0 or 5 or 6 or 13 or 15 or 31 or 32;
+    // Sights are drawn larger than life, so that you see more than a frame through them.
+    static float SightSize(int gun,NightWatch.Mod mod)=>mod==NightWatch.Mod.Scope?1.2f:IsPistol(gun)?1.25f:1.5f;
+    // A tall rear sight would stand in the window, so a block lifts the attachment over it.
+    static float SightLift(GunMesh gun,int index)=>IsPistol(index)?0:Mathf.Max(0,gun.At("rear").y-.016f-gun.At("optic").y);
 
     static Transform Group(Transform parent,string name,Vector3 position)
     {
@@ -76,8 +81,14 @@ public sealed partial class WatchView
         }
         var notch=gun.At("rear");
         aimTargets[i]=Place(notch.y+.0012f,notch.z,.27f);
-        var rail=gun.At("optic");
-        reflexTargets[i]=Place(rail.y+DotHeight,rail.z,.30f);
+        // These look over the gun from close by: its back and the wrist drop out below the view.
+        Vector3 Over(float height,float relief,NightWatch.Mod mod)
+        {
+            var rail=gun.At("optic");
+            return new Vector3(0,-rail.y-SightLift(gun,i)-height*SightSize(i,mod),Mathf.Max(relief-rail.z,.20f))*GunScale-GunOffset;
+        }
+        reflexTargets[i]=Over(DotHeight,pistol?.33f:.27f,NightWatch.Mod.Reflex);
+        scopeTargets[i]=Over(ScopeHeight,.30f,NightWatch.Mod.Scope);
     }
 
     void BuildGear(Material iron,Material wood,Material brass,Material[] light)
@@ -168,7 +179,8 @@ public sealed partial class WatchView
         }
     }
 
-    readonly Transform[] fittings=new Transform[7];
+    readonly Transform[] fittings=new Transform[(int)NightWatch.LastMod+1];
+    GameObject reflexDot;
     int fittedGun=-1;
     NightWatch.Mod fittedMod;
 
@@ -179,11 +191,14 @@ public sealed partial class WatchView
         {
             string name=((NightWatch.Mod)i).ToString();
             var t=fittings[i]=Group(blaster,name+" fitting",Vector3.zero);
-            kit.Part(t,name);
+            // A sniper rifle already carries its scope, so the variable one shows nothing new.
+            if(kit.parts.ContainsKey(name)) kit.Part(t,name);
+            if(kit.parts.ContainsKey(name+"Glass")) kit.Part(t,name+"Glass");
+            if((NightWatch.Mod)i is NightWatch.Mod.Reflex or NightWatch.Mod.Scope) kit.Part(t,"Riser");
             if(i==(int)NightWatch.Mod.Reflex)
             {
-                kit.Part(t,"ReflexGlass");
                 Shape(t,"Dot",new(0,DotHeight,.012f),Vector3.one*.0011f,glow,PrimitiveType.Sphere);
+                reflexDot=t.Find("Dot").gameObject;
             }
             t.gameObject.SetActive(false);
         }
@@ -200,10 +215,10 @@ public sealed partial class WatchView
     // slide of a pistol and a drum leaves with the magazine. Returns false where nothing shows.
     internal static bool Attach(Transform fitting,Transform model,GunMesh gun,int index,NightWatch.Mod mod)
     {
-        bool pistol=index is 0 or 5 or 6 or 13 or 15 or 31 or 32;
+        bool pistol=IsPistol(index),sight=mod is NightWatch.Mod.Reflex or NightWatch.Mod.Scope;
         bool inGrip=index==12 || index==23;       // the magazine goes in through the grip
         var mag=model.Find("mag");
-        var carrier=mod==NightWatch.Mod.Reflex && model.Find("slide")?model.Find("slide"):
+        var carrier=sight && model.Find("slide")?model.Find("slide"):
             (mod==NightWatch.Mod.Drum || mod==NightWatch.Mod.Quickdraw) && mag?mag:
             mod==NightWatch.Mod.Grip && model.Find("pump")?model.Find("pump"):
             (mod==NightWatch.Mod.Grip || mod==NightWatch.Mod.Barrel) && model.Find("barrel")?model.Find("barrel"):
@@ -214,7 +229,8 @@ public sealed partial class WatchView
         var at=mod switch
         {
             NightWatch.Mod.Grip=>new Vector3(0,GripMount[index].x,GripMount[index].y),
-            NightWatch.Mod.Reflex=>gun.At("optic"),
+            NightWatch.Mod.Reflex or NightWatch.Mod.Scope=>gun.At("optic")+Vector3.up*SightLift(gun,index),
+            NightWatch.Mod.Zoom=>Vector3.zero,
             NightWatch.Mod.Barrel=>gun.At("muzzle"),
             NightWatch.Mod.Stock=>gun.At("comb"),
             NightWatch.Mod.Quickdraw=>gun.At("magend"),
@@ -223,11 +239,20 @@ public sealed partial class WatchView
         bool along=mod==NightWatch.Mod.Quickdraw || mod==NightWatch.Mod.Drum && (pistol || inGrip);
         fitting.SetLocalPositionAndRotation(at,along?down:Quaternion.identity);
         fitting.localScale=mod==NightWatch.Mod.Grip && (pistol || index==7 || inGrip || index==24) || mod==NightWatch.Mod.Drum && pistol?Vector3.one*.62f:Vector3.one;
+        if(sight)
+        {
+            float size=SightSize(index,mod),lift=SightLift(gun,index);
+            fitting.localScale=Vector3.one*size;
+            var riser=fitting.Find("Riser");
+            riser.gameObject.SetActive(lift>0);
+            // Modelled 10 mm deep. It reaches a little into the gun, so no gap shows.
+            riser.localScale=new Vector3(1/size,(lift+.003f)/.010f/size,1/size);
+        }
         // A revolver, a pump gun and a double barrel have no magazine to change, that of the P90 lies on top
         // and that of the Sten sticks out sideways.
         // A pistol has no stock.
         bool shows=!(index is 2 or 6 or 24 or 25 && (mod==NightWatch.Mod.Drum || mod==NightWatch.Mod.Quickdraw)) &&
-            !(index==33 && mod==NightWatch.Mod.Drum) && !(pistol && mod==NightWatch.Mod.Stock);
+            !(index==33 && mod==NightWatch.Mod.Drum) && !(pistol && mod==NightWatch.Mod.Stock) && mod!=NightWatch.Mod.Zoom;
         bool drum=mod==NightWatch.Mod.Drum && shows;
         // The drum takes the place of the box magazine. In a pistol grip it hangs from the magazine.
         if(mag && mag.TryGetComponent<MeshRenderer>(out var box)) box.enabled=!drum || pistol || inGrip;

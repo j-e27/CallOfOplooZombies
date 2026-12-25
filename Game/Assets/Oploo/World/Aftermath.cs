@@ -50,6 +50,7 @@ internal sealed class Aftermath
             if(p.x>HouseWest && p.x<HouseSplit && p.z>LivingSouth && p.z<LivingNorth) return true;
             if(p.x>=HouseSplit && p.x<HouseEast && p.z>KitchenSouth && p.z<KitchenNorth) return true;
         }
+        else if(Upstairs.Inside(p) && p.y<Upstairs.Ceiling && !Upstairs.Exposed(p)) return true;
         if(p.y<NaveTrusses)
         {
             var d=p-NightWatch.ChurchOrigin;
@@ -70,25 +71,29 @@ internal sealed class Aftermath
     // The same rooms for OplooPlain, which has no shadows to keep the sun out of them. Per room the
     // middle and the direction of its length, then half its length, half its width, its height and,
     // for the eight sides of the mill, how far the corners are cut.
+    // Last the share of the daylight inside: the tall church windows let in much more than the others.
     internal static void ShareRooms()
     {
         var place=new Vector4[5];
         var size=new Vector4[5];
+        var day=new float[5];
         int used=0;
-        void Room(Vector3 centre,Vector3 along,float length,float width,float height,float corner=999)
+        void Room(Vector3 centre,Vector3 along,float length,float width,float height,float corner=999,float light=.75f)
         {
             place[used]=new(centre.x,centre.z,along.x,along.z);
+            day[used]=light;
             size[used++]=new(length,width,height,corner);
         }
-        void Box(float west,float east,float south,float north)
-            =>Room(new((west+east)*.5f,0,(south+north)*.5f),Vector3.right,(east-west)*.5f,(north-south)*.5f,HouseEave);
-        Box(HouseWest,HouseSplit,LivingSouth,LivingNorth);
+        void Box(float west,float east,float south,float north,float height=HouseEave)
+            =>Room(new((west+east)*.5f,0,(south+north)*.5f),Vector3.right,(east-west)*.5f,(north-south)*.5f,height);
+        Box(HouseWest,HouseSplit,LivingSouth,LivingNorth,Upstairs.Ceiling);
         Box(HouseSplit,HouseEast,KitchenSouth,KitchenNorth);
         foreach(var church in new[]{NightWatch.ChurchOrigin,SurveyNaveOrigin})
-            Room(church+NightWatch.Nave*((NaveRear+NaveFront)*.5f),NightWatch.Nave,(NaveFront-NaveRear)*.5f,NaveHalfWidth,NaveTrusses);
+            Room(church+NightWatch.Nave*((NaveRear+NaveFront)*.5f),NightWatch.Nave,(NaveFront-NaveRear)*.5f,NaveHalfWidth,NaveTrusses,light:1.25f);
         Room(MillCentre,NightWatch.MillRotation*Vector3.right,MillRadius,MillRadius,MillCeiling,MillRadius*1.38f);
         Shader.SetGlobalVectorArray("_OplooRoomPlace",place);
         Shader.SetGlobalVectorArray("_OplooRoomSize",size);
+        Shader.SetGlobalFloatArray("_OplooRoomDay",day);
     }
 
     readonly Rainfall weather;
