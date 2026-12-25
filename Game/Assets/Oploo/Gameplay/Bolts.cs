@@ -173,9 +173,10 @@ public sealed partial class NightWatch
         // Pack-a-Punch hits harder and the gun takes no attachments.
         Arm(true);
         var tough=Stand(0,12,5000);
+        var near=Stand(1.1f,12,5000);
         Trigger(eye,chest,true);Fly();
         Points=20000;Powered=true;
-        bool packs=5000-tough.hp>direct && Ammo==39 && !BuyPack() && Points==20000 && Fitted==Mod.None;
+        bool packs=5000-tough.hp>direct && Mathf.Abs(5000-near.hp-splash*1.5f)<=2 && Ammo==39 && !BuyPack() && Points==20000 && Fitted==Mod.None;
         // Double Tap speeds it up but does not double an explosive round.
         Arm(false);
         perks[2]=true;
