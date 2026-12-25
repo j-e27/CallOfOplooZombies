@@ -74,6 +74,7 @@ public partial class VillageWalk
         transform.SetPositionAndRotation(start,Quaternion.Euler(0,yaw,0));
         body.enabled=true;
         foreach(var joint in limbs) joint.localRotation=Quaternion.identity;
+        if(mode==Mode.Survive) GraphicsLevel.Paint();
         SetLight(mode!=Mode.Walk);
         Cursor.lockState=mode==Mode.Menu?CursorLockMode.None:CursorLockMode.Locked;
         if(mode==Mode.Survive)

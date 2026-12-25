@@ -9,6 +9,10 @@ internal sealed class GraphicsLevel
     // Share of the screen resolution, samples per pixel for smooth edges, and detail of far objects.
     internal float Scale=1,Detail=2;
     internal int Samples=2;
+    // The most lines the scene is drawn in, however large the screen. Text stays sharp.
+    internal int Lines=int.MaxValue;
+    // How far one can see, as a share of the usual fog, and metres within which zombies have full detail.
+    internal float Sight=1,Crowd=13;
     // Place in the renderer list of PC_RPAsset: full ambient occlusion, half resolution, or none.
     // Switching the effect off in one renderer does not work: the build leaves out the shaders for that.
     internal int Renderer;
@@ -19,7 +23,10 @@ internal sealed class GraphicsLevel
     internal float Grass=22;
     // Share of the smoke, sparks and drops that can be in the air at once.
     internal float Particles=1;
-    internal bool Bloom=true,Mirrors=true,Mist=true;
+    internal bool Bloom=true,Mirrors=true;
+    // Paints solid things with OplooPlain instead of URP's Lit, and leaves out the mist and the
+    // copy of the screen that water looks through. By far the largest saving without a graphics card.
+    internal bool Plain;
     // Light that hangs in the air, and the specks of dust in it.
     internal bool Beams=true,Dust=true;
     // Depth in the joints of brick, paving and roof tiles.
@@ -31,8 +38,8 @@ internal sealed class GraphicsLevel
     internal static readonly GraphicsLevel[] All=
     {
         // For laptops without a graphics card of their own.
-        new(){Name="Very low",Scale=.6f,Detail=1,Samples=1,Renderer=2,Shadows=0,Cascades=2,ShadowMap=1024,Lamps=0,Grass=0,Particles=.35f,
-            Bloom=false,Mirrors=false,Mist=false,Beams=false,Dust=false,Relief=false,SmallTextures=true,Slant=AnisotropicFiltering.Disable},
+        new(){Name="Very low",Scale=.6f,Lines=480,Detail=.7f,Sight=.7f,Crowd=4,Samples=1,Renderer=2,Shadows=0,Cascades=2,ShadowMap=1024,Lamps=0,Grass=0,Particles=.35f,
+            Bloom=false,Mirrors=false,Plain=true,Beams=false,Dust=false,Relief=false,SmallTextures=true,Slant=AnisotropicFiltering.Disable},
         new(){Name="Low",Scale=.75f,Detail=1.25f,Samples=1,Renderer=2,Shadows=26,Cascades=2,ShadowMap=1024,Lamps=0,Grass=0,Particles=.6f,
             Bloom=false,Mirrors=false,Beams=false,Dust=false,Slant=AnisotropicFiltering.Enable},
         new(){Name="Medium",Scale=.9f,Detail=1.5f,Renderer=1,Shadows=42,Cascades=2,Lamps=1,Grass=12,Slant=AnisotropicFiltering.Enable},
@@ -61,26 +68,68 @@ internal sealed class GraphicsLevel
         if(level==Current && camera==seen) return;
         Current=level;
         seen=camera;
-        Shader.SetGlobalFloat("_OplooPlain",level.Mirrors?0:level.Mist?1:2);
+        Shader.SetGlobalFloat("_OplooPlain",level.Plain?2:level.Mirrors?0:1);
         // In the editor these would be saved into the project.
         if(Application.isEditor) return;
         QualitySettings.lodBias=level.Detail;
         QualitySettings.anisotropicFiltering=level.Slant;
         QualitySettings.globalTextureMipmapLimit=level.SmallTextures?1:0;
-        // Copies made for the night or in another colour have their own switch.
-        foreach(var material in Resources.FindObjectsOfTypeAll<Material>())
-        {
-            if(!material.HasProperty("_ParallaxMap") || !material.GetTexture("_ParallaxMap")) continue;
-            if(level.Relief) material.EnableKeyword("_PARALLAXMAP");
-            else material.DisableKeyword("_PARALLAXMAP");
-        }
+        Paint();
+        var data=camera.GetUniversalAdditionalCameraData();
+        data.SetRenderer(level.Renderer);
+        data.requiresColorOption=level.Plain?CameraOverrideOption.Off:CameraOverrideOption.UsePipelineSettings;
+        // Only bloom can spread an invalid pixel over the screen.
+        data.stopNaN=level.Bloom;
         var pipeline=UniversalRenderPipeline.asset;
         if(!pipeline) return;
-        pipeline.renderScale=level.Scale;
         pipeline.msaaSampleCount=level.Samples;
         pipeline.shadowDistance=level.Shadows;
         pipeline.shadowCascadeCount=level.Cascades;
         pipeline.mainLightShadowmapResolution=level.ShadowMap;
-        camera.GetUniversalAdditionalCameraData().SetRenderer(level.Renderer);
+        Fit(camera);
+    }
+
+    // Sets the share of the resolution for the present size of the window.
+    internal static float Fit(Camera camera)
+    {
+        float scale=Mathf.Min(Current.Scale,(float)Current.Lines/Mathf.Max(1,camera.pixelHeight));
+        var pipeline=UniversalRenderPipeline.asset;
+        if(pipeline && !Application.isEditor && !Mathf.Approximately(pipeline.renderScale,scale)) pipeline.renderScale=scale;
+        return scale;
+    }
+
+    // Gives every material the shader of this level. Weapons and the like arrive later, so a match
+    // calls this again when it starts.
+    static Shader lit,plain;
+    internal static void Paint()
+    {
+        if(Application.isEditor) return;
+        var level=Current;
+        if(!plain) plain=Resources.Load<Shader>("OplooPlain");
+        // Copies made for the night or in another colour have their own switch.
+        foreach(var material in Resources.FindObjectsOfTypeAll<Material>())
+        {
+            var shader=material.shader;
+            if(level.Plain && plain && shader.name=="Universal Render Pipeline/Lit" &&
+               material.GetFloat("_Surface")<.5f && material.GetFloat("_AlphaClip")<.5f)
+            {
+                lit=shader;
+                Swap(material,plain);
+            }
+            else if(!level.Plain && lit && shader==plain) Swap(material,lit);
+            if(!material.HasProperty("_ParallaxMap") || !material.GetTexture("_ParallaxMap")) continue;
+            if(level.Relief) material.EnableKeyword("_PARALLAXMAP");
+            else material.DisableKeyword("_PARALLAXMAP");
+        }
+    }
+
+    // The keywords belong to Lit, so they are put back by name.
+    static void Swap(Material material,Shader shader)
+    {
+        int queue=material.renderQueue;
+        var keywords=material.shaderKeywords;
+        material.shader=shader;
+        material.shaderKeywords=keywords;
+        if(material.renderQueue!=queue) material.renderQueue=queue;
     }
 }
