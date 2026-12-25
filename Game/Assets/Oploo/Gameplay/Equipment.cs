@@ -154,7 +154,7 @@ public sealed partial class NightWatch
         if(distance>=radius || Physics.Linecast(point,to,1,QueryTriggerInteraction.Ignore)) return 0;
         return Mathf.Clamp01((radius-distance)/(.77f*radius));
     }
-    static Vector3 BlastCentre(Walker e)=>e.PoseOrigin+Vector3.up*(e.sparrow?0:e.crawler?.34f:.88f-e.stoop);
+    static Vector3 BlastCentre(Walker e)=>e.PoseOrigin+Vector3.up*(e.sparrow?0:e.pig?.5f:e.crawler?.34f:.88f-e.stoop);
     Vector3 SeenAt(Walker e,Vector3 centre)=>sight==null?centre:centre+Seen(e).origin-e.PoseOrigin;
     void Detonate(Vector3 point,float radius,int damage,bool gun)
     {
@@ -182,14 +182,14 @@ public sealed partial class NightWatch
             return;
         }
         e.hp-=Instant>0?e.hp:damage;
-        e.stagger=.32f;e.swing=0;e.critical=false;
+        e.Flinch(.32f);e.critical=false;
         e.MarkHit(centre,false,e.hp<=0);
         FleshHit?.Invoke(centre,false,e.hp<=0,false);
         Hit=.12f;
-        if(e.hp>0){if(!e.sparrow && strength>.55f)e.crawler=true;return;}
+        if(e.hp>0){if(!e.sparrow && !e.Special && strength>.55f)e.crawler=true;return;}
         active.Remove(e);fallen.Add(e);Cleared++;
         if(weapon!=null) RecordKill(weapon,false);
-        if(e.sparrow) SparrowDown(e); else Drop(e.position);
+        if(e.sparrow) SparrowDown(e); else if(!e.Special) Drop(e.position);
         Earn(Double>0?100:50,"EXPLOSIVE");
     }
     void BlastSelf(Vector3 point,float radius,int damage)

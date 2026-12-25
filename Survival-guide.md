@@ -334,6 +334,18 @@ From the sixth or seventh round on, a flock of hell mussen replaces the zombies 
 
 A bird takes 400 health to put down in the first flock, then 900, 1,300 and 1,600. Each flock has six birds a player, or eight from the third flock. A strike costs 40 health. These rounds drop no random power-ups. The last bird leaves a guaranteed **Max Ammo** below the place where it was shot.
 
+## The farmer and his pigs
+
+From round 8 or 9 on, a zombie farmer turns up every three or four rounds, in the middle of a normal round. You hear his pigs from far away. He wears a cap, dungarees and clogs, and he brings three hell pigs, or up to five in a full squad. They come through the streets and only after you have opened Grotestraat. They never come together with hell mussen, and they stay away while the giant fights.
+
+- **Keep away from the pitchfork.** It reaches a metre further than a hand and deals 60, but he thrusts straight ahead. Step aside when he draws it back.
+- **The farmer** has five times the health of a zombie of that round. Bullets do not stop him, and neither does shooting his legs.
+- **Watch the pigs' hooves.** A pig that snorts and scrapes the ground charges a moment later, in a straight line. Jump aside: if it hits you, it deals 30 and throws you back. A pig close to you bites for 25.
+- **Shoot a pig when its run is over.** It stands panting for a moment, and longer when it hits a wall. A charging pig also knocks zombies out of its way.
+- **Mussenvoer** works on all of them, but not on a pig that already runs.
+
+Kill the farmer and all of his pigs and the last one leaves an **Insta-Kill**, **Double Points** or **Max Ammo**.
+
 ## Defending windows
 
 Face a board frame from inside and hold **B**. Each opening takes three boards. The two starting exits stop accepting boards when you open Grotestraat. Ten other frames stay active throughout the run.

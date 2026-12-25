@@ -342,7 +342,7 @@ public partial class VillageWalk
         Debug.Log($"Movement jump={jumpPeak-floor} dive={diveDistance} passed={movement}");
         gunChecks &= movement;
         bool payouts=supply.VerifyBodyBlock() && gunChecks && supply.VerifyBonuses(start) && new NightWatch(new HousePaths()).VerifyTally(start)
-            && new NightWatch(new HousePaths()).VerifyFeed(start) && new NightWatch(new HousePaths()).VerifySpread(start) && NightWatch.VerifySparrows() && NightWatch.VerifySquadTiming() && NightWatch.VerifyVersus() && NightWatch.VerifyBots(start) && NightWatch.VerifyUpstairs();
+            && new NightWatch(new HousePaths()).VerifyFeed(start) && new NightWatch(new HousePaths()).VerifySpread(start) && NightWatch.VerifySparrows() && NightWatch.VerifyFarmer() && NightWatch.VerifySquadTiming() && NightWatch.VerifyVersus() && NightWatch.VerifyBots(start) && NightWatch.VerifyUpstairs();
         for(int i=0;i<5;i++) supply.Tick(TickTime,start,Vector3.up,false);
         supply.Tick(TickTime,start,Vector3.up,true);
         for(int i=0;i<90;i++) supply.Tick(TickTime,start,Vector3.up,false,i==0);
@@ -829,8 +829,19 @@ public partial class VillageWalk
                 watch.Reset();
                 sparrowBlend=0f;
                 ApplySparrowAtmosphere();
+                // The farmer thrusts, one pig scrapes the ground and one is on its way.
+                watch.PreviewFarmer(origin,clear);
+                pitch=6;
+                for(int f=0;f<45;f++)
+                {
+                    watchView.Draw(watch);
+                    LateUpdate();
+                    yield return null;
+                }
+                ok &= Capture("Farmer.png",1600,900);
+                watch.Reset();
             }
-            else Debug.Log("Sparrow capture skipped: no clear lane");
+            else Debug.Log("Sparrow and farmer captures skipped: no clear lane");
         }
         ok &= VerifySupplies() & VerifyBus() & VerifyGiant();
         Switch(Mode.Walk);

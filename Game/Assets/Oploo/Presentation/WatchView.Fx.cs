@@ -159,14 +159,22 @@ public sealed partial class WatchView
     // T7.5: walker/runner footstep dust. Hollow.Stepped was refreshed by last frame's Pose.
     void FxFootsteps(NightWatch state)
     {
-        int n=state.Enemies.Count;
-        if(n>cast.Count) n=cast.Count;
-        for(int i=0;i<n;i++)
+        // The bodies are handed out in the order of the list, birds and pigs from pools of their own.
+        int used=0;
+        for(int i=0;i<state.Enemies.Count && used<cast.Count;i++)
         {
-            if(!cast[i].Stepped) continue;
             var e=state.Enemies[i];
+            if(e.sparrow || e.pig || !cast[used++].Stepped) continue;
             if((e.position-actor.position).sqrMagnitude>784f) continue;
             fx.FootDust(e.position+Vector3.up*.05f,e.runner);
+        }
+        foreach(var pig in pigs)
+        {
+            var e=pig.Owner;
+            if(e==null || !pig.Beats && !pig.Rakes || (e.position-actor.position).sqrMagnitude>784f) continue;
+            // Clods fly back from the hoof that rakes, and from all of them in a gallop.
+            fx.FootDust(e.position+e.Flat*(pig.Rakes?.15f:-.3f)+Vector3.up*.05f,true);
+            if(pig.Rakes || e.Runs) fx.FootDust(e.position-e.Flat*.1f+Vector3.up*.08f,true);
         }
     }
 

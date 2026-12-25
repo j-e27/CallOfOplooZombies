@@ -76,11 +76,11 @@ public sealed partial class NightWatch
     internal struct Body
     {
         public Vector3 origin,flat,way;
-        public bool crawler,sparrow,tucked;
+        public bool crawler,sparrow,pig,tucked;
         public float stoop;
         public Segment[] pose;
     }
-    static Body Present(Walker e)=>new Body{origin=e.PoseOrigin,flat=e.Flat,crawler=e.crawler,sparrow=e.sparrow,way=e.Way,tucked=e.Tucked,stoop=e.stoop,
+    static Body Present(Walker e)=>new Body{origin=e.PoseOrigin,flat=e.Flat,crawler=e.crawler,sparrow=e.sparrow,pig=e.pig,way=e.Way,tucked=e.Tucked,stoop=e.stoop,
         pose=e.pose!=null && e.poseCrawl==e.crawler?e.pose:null};
     Body Seen(Walker e)=>sight==null?Present(e):sight.At(e,sightTime);
 
@@ -175,7 +175,7 @@ public sealed partial class NightWatch
         public double time;
         public Vector3 position;
         public float heading,swing,age,gateLift,vault,travel,gait;
-        public bool runner,crawler,sparrow;
+        public bool runner,crawler,sparrow,farmer,pig;
         public Attack attack;
     }
     // The last few snapshots of one walker on a guest.
@@ -201,7 +201,7 @@ public sealed partial class NightWatch
             // Moved ahead to the road of the bus: do not slide across the village.
             if((b.position-a.position).sqrMagnitude>64) b=a;
             float t=b.time>a.time?Mathf.Clamp01((float)((time-a.time)/(b.time-a.time))):0;
-            e.runner=a.runner;e.crawler=a.crawler;e.sparrow=a.sparrow;e.attack=a.attack;
+            e.runner=a.runner;e.crawler=a.crawler;e.sparrow=a.sparrow;e.farmer=a.farmer;e.pig=a.pig;e.attack=a.attack;
             e.position=Vector3.Lerp(a.position,b.position,t);
             if(b.time>a.time) e.velocity=Vector3.Lerp(e.velocity,
                 (b.position-a.position+Vector3.up*(b.gateLift-a.gateLift))/(float)(b.time-a.time),1-Mathf.Exp(-14*dt));

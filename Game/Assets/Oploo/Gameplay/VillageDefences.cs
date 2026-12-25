@@ -346,7 +346,7 @@ public sealed partial class NightWatch
             bool bell=BellTime>0 && (w.position-Rope).sqrMagnitude<BellRadius*BellRadius;
             if(!bell && !(live && w.PoseOrigin.y<1.2f && LivePool(w.position))) continue;
             w.hp-=bell?BellDamage:180;
-            w.stagger=.18f;
+            if(w.Special) w.Flinch(.18f); else w.stagger=.18f;
             if(w.hp>0) continue;
             w.MarkHit(w.PoseOrigin,false,true);
             if(w.sparrow) SparrowDown(w);

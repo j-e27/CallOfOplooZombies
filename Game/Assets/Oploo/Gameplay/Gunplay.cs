@@ -277,6 +277,22 @@ public sealed partial class NightWatch
                 if(t<nearest){nearest=t;zone=s.zone;}
             }
         }
+        else if(e.pig)
+        {
+            // A barrel on four short legs, with the head ahead of it.
+            var way=e.flat;
+            var side=Vector3.Cross(Vector3.up,way);
+            float torso=Entry(start,dir,way*-.34f+Vector3.up*.52f,way*.22f+Vector3.up*.54f,.25f);
+            if(torso<nearest){nearest=torso;zone=ZoneHit.Torso;}
+            float skull=Entry(start,dir,way*.5f+Vector3.up*.58f,way*.72f+Vector3.up*.48f,.15f);
+            if(skull<nearest){nearest=skull;zone=ZoneHit.Head;}
+            for(int i=0;i<4;i++)
+            {
+                var foot=way*(i<2?.27f:-.36f)+side*(i%2==0?.14f:-.14f)+Vector3.up*.05f;
+                float t=Entry(start,dir,foot,foot+Vector3.up*.3f,.07f);
+                if(t<nearest){nearest=t;zone=ZoneHit.Leg;}
+            }
+        }
         else if(e.sparrow)
         {
             // A hell mus is a round body along its flight, a skull ahead of it and two arm-thick
@@ -382,7 +398,7 @@ public sealed partial class NightWatch
         {
             var sum=pair.Value;var e=pair.Key;
             e.legDamage+=sum.legs;
-            if(sum.arms>0) e.weakArm=true;
+            if(sum.arms>0 && !e.Special) e.weakArm=true;
             ResolveHit(e,sum.head,false,(sum.point-eye).magnitude,sum.total);
             // A guest hit the walker where it was. Bleed where it is now.
             if(sight!=null) sum.point+=e.PoseOrigin-Seen(e).origin;

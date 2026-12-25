@@ -752,9 +752,9 @@ def island(uv, loops, mesh):
     return label[same]
 
 
-def write(levels):
+def write(levels, name="sparrow.bytes"):
     """Little endian: see Presentation/Sparrow.cs for the reader."""
-    path = os.path.join(OUT, "sparrow.bytes")
+    path = os.path.join(OUT, name)
     with open(path, "wb") as f:
         f.write(b"OPD1" + struct.pack("<i", len(BONES)))
         for _, parent, at in BONES:

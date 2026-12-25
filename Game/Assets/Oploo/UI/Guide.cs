@@ -5,8 +5,8 @@ using UnityEngine;
 // goes away once you have done it, and is never shown twice.
 internal sealed class Guide
 {
-    internal enum Tip { Sparrows, Shoot, Repair, WallGun, Street, Grenade, Map, Power, Juggernog, Pack, Box }
-    internal const int Count=(int)Tip.Box+1;
+    internal enum Tip { Sparrows, Shoot, Repair, WallGun, Street, Grenade, Map, Power, Juggernog, Pack, Box, Farmer }
+    internal const int Count=(int)Tip.Farmer+1;
     // Seconds a tip stays at least and at most, and the quiet time after it.
     internal const float Least=4,Most=14,Rest=5,FadeIn=.25f,FadeOut=.4f;
 
@@ -36,7 +36,8 @@ internal sealed class Guide
             if(rest>0 || watch.Down) return false;
             for(int i=0;i<Count;i++)
             {
-                var tip=(Tip)i;
+                // The farmer cannot wait: his tip is last in the list but goes first.
+                var tip=(Tip)((i+Count-1)%Count);
                 if(Has(Seen,tip) || !Due(tip,watch,player,solo)) continue;
                 Now=tip;
                 Showing=true;
@@ -96,6 +97,7 @@ internal sealed class Guide
             case Tip.Power: return w.StreetOpen && !w.Powered && (w.MillOpen || w.Points>=NightWatch.MillCost);
             case Tip.Juggernog: return w.StreetOpen && w.MaxHealth<=NightWatch.PlayerHealth && !w.PerksFull && w.Points>=NightWatch.CabinetCost;
             case Tip.Pack: return w.Powered && !w.Packed && w.Points>=NightWatch.PackCost;
+            case Tip.Farmer: return Visited(w);
             default: return w.Round>=3 && w.OfferTime<=0 && w.Points>=NightWatch.RollCost;
         }
     }
@@ -110,7 +112,13 @@ internal sealed class Guide
         Tip.Juggernog=>w.MaxHealth>NightWatch.PlayerHealth,
         Tip.Pack=>w.Packed,
         Tip.Box=>w.OfferTime>0,
+        Tip.Farmer=>!Visited(w),
         _=>false};
+    static bool Visited(NightWatch w)
+    {
+        foreach(var e in w.Enemies) if(e.Special) return true;
+        return false;
+    }
     // The first gun on the wall is the one in the starting house.
     internal static NightWatch.Gear Wall=>NightWatch.Catalogue[1];
 }
@@ -165,6 +173,7 @@ public partial class VillageWalk
                 $"Open the windmill, De Korenbloem, for {NightWatch.MillCost:N0} points. The switch is inside.");
             case Guide.Tip.Juggernog: return (KeyName(Bind.Interact),"Drink Juggernog",$"The red machine outside the house raises your health to {NightWatch.FieldKitHealth} for {NightWatch.CabinetCost:N0} points.");
             case Guide.Tip.Pack: return (KeyName(Bind.Interact),"Upgrade your gun",$"The Pack-a-Punch in the windmill makes the gun you hold much stronger for {NightWatch.PackCost:N0} points.");
+            case Guide.Tip.Farmer: return (null,"The farmer and his pigs","Pigs run in a straight line. Step aside when one scrapes the ground. The last one leaves a power-up.");
             default: return (KeyName(Bind.Interact),"Try the weapon box",$"The blue beam shows where it is. A random gun costs {NightWatch.RollCost:N0} points.");
         }
     }

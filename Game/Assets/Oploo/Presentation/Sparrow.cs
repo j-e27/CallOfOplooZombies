@@ -1,70 +1,4 @@
-using System.IO;
 using UnityEngine;
-
-// The body of a hell mus from tools/characters/build_sparrow.py: a skinned mesh with a detailed
-// and a far level. Every joint rests unrotated, so a pose is just one angle per joint.
-internal sealed class SparrowMesh
-{
-    static SparrowMesh loaded;
-    internal static SparrowMesh Get=>loaded!=null && loaded.detail[0]?loaded:loaded=new SparrowMesh();
-
-    internal readonly int[] parent;
-    internal readonly Vector3[] at;
-    internal readonly Mesh[] detail;
-    internal readonly Material skin;
-
-    SparrowMesh()
-    {
-        using var file=new BinaryReader(new MemoryStream(Resources.Load<TextAsset>("Sparrow/sparrow").bytes));
-        if(new string(file.ReadChars(4))!="OPD1") throw new InvalidDataException("Sparrow/sparrow");
-        Vector3 V()=>new(file.ReadSingle(),file.ReadSingle(),file.ReadSingle());
-        int count=file.ReadInt32();
-        parent=new int[count];
-        at=new Vector3[count];
-        var bind=new Matrix4x4[count];
-        for(int i=0;i<count;i++)
-        {
-            parent[i]=file.ReadInt32();
-            at[i]=V();
-            bind[i]=Matrix4x4.Translate(-at[i]);
-        }
-        detail=new Mesh[file.ReadInt32()];
-        for(int d=0;d<detail.Length;d++)
-        {
-            int points=file.ReadInt32(),corners=file.ReadInt32();
-            var position=new Vector3[points];
-            var normal=new Vector3[points];
-            var uv=new Vector2[points];
-            var weight=new BoneWeight[points];
-            for(int i=0;i<points;i++)
-            {
-                position[i]=V();
-                normal[i]=V();
-                uv[i]=new(file.ReadSingle(),file.ReadSingle());
-            }
-            for(int i=0;i<points;i++)
-            {
-                var b=file.ReadBytes(8);
-                weight[i]=new BoneWeight{boneIndex0=b[0],boneIndex1=b[1],boneIndex2=b[2],boneIndex3=b[3],
-                    weight0=b[4]/255f,weight1=b[5]/255f,weight2=b[6]/255f,weight3=b[7]/255f};
-            }
-            var index=new int[corners];
-            for(int i=0;i<corners;i++) index[i]=file.ReadUInt16();
-            var mesh=new Mesh{name="Sparrow "+d,vertices=position,normals=normal,uv=uv,boneWeights=weight,bindposes=bind,triangles=index};
-            mesh.RecalculateBounds();
-            mesh.RecalculateTangents();
-            mesh.UploadMeshData(true);
-            detail[d]=mesh;
-        }
-        skin=new Material(Resources.Load<Material>("Sparrow/Sparrow"));
-        skin.SetTexture("_BaseMap",Resources.Load<Texture2D>("Sparrow/sparrow_albedo"));
-        skin.SetTexture("_BumpMap",Resources.Load<Texture2D>("Sparrow/sparrow_normal"));
-        var mask=Resources.Load<Texture2D>("Sparrow/sparrow_mask");
-        skin.SetTexture("_MetallicGlossMap",mask);
-        skin.SetTexture("_OcclusionMap",mask);
-        skin.SetTexture("_EmissionMap",Resources.Load<Texture2D>("Sparrow/sparrow_glow"));
-    }
-}
 
 // One hell mus, posed every frame from the simulation's Walker: bounding wingbeats, wings folded
 // for the dive, claws thrown forward in a strike, pecking at the mussenvoer and a dead drop out of
@@ -72,10 +6,10 @@ internal sealed class SparrowMesh
 // turn and the nose up or down follow from the speed. SparrowPose turns that into joints.
 // Each bird carries a small ember point light (no shadows); WatchView switches on only the
 // nearest few.
-internal sealed class Sparrow
+internal sealed class Sparrow:IBeast
 {
-    internal NightWatch.Walker Owner {get;private set;}
-    readonly SparrowMesh mesh;
+    public NightWatch.Walker Owner {get;private set;}
+    readonly BeastMesh mesh;
     readonly SparrowPose pose=new();
     readonly Transform root;
     readonly Transform[] bone;
@@ -90,7 +24,7 @@ internal sealed class Sparrow
     public Sparrow(Transform parent,int seed)
     {
         glowSeed=seed*.731f+1.37f;
-        mesh=SparrowMesh.Get;
+        mesh=BeastMesh.Get("Sparrow");
         int count=mesh.at.Length;
         root=new GameObject("Sparrow").transform;
         root.SetParent(parent,false);

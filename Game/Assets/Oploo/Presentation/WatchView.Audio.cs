@@ -288,14 +288,14 @@ public sealed partial class WatchView
         EventAudio(state,inside,dt);
 
         // --- walker events: swing-start snarls, stagger hurt grunts, closest groan ---
-        NightWatch.Walker near=null,nearSparrow=null,eater=null;
-        float nearSq=16f*16f,nearSparrowSq=784f,eaterSq=225f;
+        NightWatch.Walker near=null,nearSparrow=null,nearPig=null,eater=null;
+        float nearSq=16f*16f,nearSparrowSq=784f,nearPigSq=400f,eaterSq=225f;
         for(int i=0;i<state.Enemies.Count;i++)
         {
             var e=state.Enemies[i];
             float sq=(actor.position-e.PoseOrigin).sqrMagnitude;
             if(e.attack==NightWatch.Attack.Eat && sq<eaterSq && Random.value<.7f){ eaterSq=sq; eater=e; }
-            if(!e.sparrow && sq<nearSq && e.age>.65f){ nearSq=sq; near=e; }
+            if(!e.sparrow && !e.pig && sq<nearSq && e.age>.65f){ nearSq=sq; near=e; }
             int at=e.slot&(SlotTable-1);
             if(swingSlot[at]!=e.slot)
             {
@@ -307,8 +307,10 @@ public sealed partial class WatchView
                 // Lightning lets each of them out of the clouds.
                 if(e.sparrow && sq<1600f)
                     Carry(bank.Pick("sparrow_spawn"),e.PoseOrigin,.55f,Random.Range(.92f,1.06f),44);
+                // The whole sty is heard as he comes in at the gate.
+                else if(e.farmer) Carry(bank.Pick("pig_call"),e.position+Vector3.up,.9f,Random.Range(.96f,1.03f),90);
                 // Some of the sprinters scream as they break into a run.
-                else if(e.runner && sq<196f && e.slot%3==0)
+                else if(e.runner && !e.pig && sq<196f && e.slot%3==0)
                     Near("zombie_sprint",e.position+Vector3.up*1.5f,.6f*VoiceGain(Mathf.Sqrt(sq)),Random.Range(.92f,1.05f));
             }
             if(hurtCool[at]>0f) hurtCool[at]-=dt;
@@ -336,15 +338,22 @@ public sealed partial class WatchView
                 staggerPrev[at]=hs;
                 continue;
             }
+            if(e.pig)
+            {
+                if(sq<nearPigSq && e.age>.65f){ nearPigSq=sq; nearPig=e; }
+                PigAudio(e,at,Mathf.Sqrt(sq));
+                continue;
+            }
             // NightWatch starts a swing by setting swing=.84 from zero; the first draw
             // frame sees that rising edge. Snarl only in hearing range (~16 m).
             if(sw>swingPrev[at] && swingPrev[at]<=.001f && sw>=.55f && sq<256f)
             {
                 float d=Mathf.Sqrt(sq);
                 threatDuck=.8f;
+                if(e.attack==NightWatch.Attack.Thrust) Near("fork_thrust",e.position+Vector3.up*1.2f,.7f*VoiceGain(d),Random.Range(.95f,1.06f));
                 float vol=.72f*VoiceGain(d)*(e.runner?1.08f:1f);
                 PlayNearby(PickSpread(bank.AttackSets,bank.Voices[0],ref attackLast,ref attackPrev),
-                    e.position+Vector3.up*1.5f,vol,PitchForSlot(e.slot,e.runner)*(e.runner?1.06f:1f));
+                    e.position+Vector3.up*1.5f,vol,PitchFor(e)*(e.runner?1.06f:1f));
             }
             swingPrev[at]=sw;
             // ResolveHit resets stagger to .19; a rise means the walker was struck.
@@ -355,7 +364,7 @@ public sealed partial class WatchView
                 float d=Mathf.Sqrt(sq);
                 PlayNearby(PickSpread(bank.ZombieHurtSets,bank.Voices[2],ref zombieHurtLast,ref zombieHurtPrev),
                     e.position+Vector3.up*1.42f,VoiceGain(d)*.62f,
-                    PitchForSlot(e.slot,e.runner)*(e.runner?1.05f:1f)*Random.Range(.96f,1.05f));
+                    PitchFor(e)*(e.runner?1.05f:1f)*Random.Range(.96f,1.05f));
             }
             staggerPrev[at]=st;
         }
@@ -370,7 +379,7 @@ public sealed partial class WatchView
             float vol=.64f*VoiceGain(d)*(near.runner?1.05f:1f);
             PlayNearby(PickSpread(bank.VoiceSets,bank.Voices[g&3],ref voiceLast,ref voicePrev),
                 near.position+Vector3.up*1.48f,vol,
-                PitchForSlot(near.slot,near.runner)*(near.runner?1.08f:1f)+Random.Range(-.04f,.04f));
+                PitchFor(near)*(near.runner?1.08f:1f)+Random.Range(-.04f,.04f));
             voiceTimer=Random.Range(1.45f,2.35f)*(near.runner?.85f:1f);
         }
         // --- the nearest hell mus within 28 m calls now and then ---
@@ -383,6 +392,16 @@ public sealed partial class WatchView
                 Near("sparrow_chirp",nearSparrow.PoseOrigin,.8f*VoiceGain(d),
                     Random.Range(.92f,1.04f)+.02f*(nearSparrow.slot%3));
                 sparrowTimer=Random.Range(1.3f,2.6f);
+            }
+        }
+        // --- and so does the nearest pig that has no plans ---
+        if(nearPig!=null)
+        {
+            pigTimer-=dt;
+            if(pigTimer<=0)
+            {
+                if(nearPig.swing<=0) Near("pig_grunt",nearPig.position+Vector3.up*.6f,.8f*VoiceGain(Mathf.Sqrt(nearPigSq)),Random.Range(.92f,1.05f)-.03f*(nearPig.slot%3));
+                pigTimer=Random.Range(1.1f,2.4f);
             }
         }
         // --- beaks and teeth in the mussenvoer ---
@@ -478,6 +497,8 @@ public sealed partial class WatchView
         return clip!=null?clip:fallback;
     }
 
+    // The farmer has the deepest voice of all.
+    static float PitchFor(NightWatch.Walker e)=>e.farmer?.62f:PitchForSlot(e.slot,e.runner);
     static float PitchForSlot(int slot,bool runner)=>(.72f+.087f*(slot%6))*(runner?1.12f:1f);
 
     // Distance gain for voices/snarls/grunts: full inside 2.5 m, .28 at 14.5 m+.
@@ -566,6 +587,51 @@ public sealed partial class WatchView
         wingAt=Time.time+.13f;
         Near("sparrow_wing",e.PoseOrigin,.62f*Mathf.Lerp(1,.2f,Mathf.Clamp01((distance-3)/18)),.92f+.05f*(e.slot%4)+Random.Range(-.03f,.03f));
     }
+
+    // The snort and the scraping hoof are the warning; the squeal says that it comes.
+    void PigAudio(NightWatch.Walker e,int at,float distance)
+    {
+        var mouth=e.position+Vector3.up*.6f;
+        bool charges=e.attack==NightWatch.Attack.Charge;
+        float now=e.swing,was=swingPrev[at];
+        if(charges)
+        {
+            if(now>2 && was<=2 && distance<26)
+            {
+                threatDuck=.8f;
+                Carry(bank.Pick("pig_scrape"),mouth,.9f,Random.Range(.95f,1.05f),30);
+            }
+            else if(now<=2 && now>1 && was>2 && distance<30)
+            {
+                threatDuck=.8f;
+                Carry(bank.Pick("pig_charge"),mouth,.95f,Random.Range(.95f,1.06f),36);
+            }
+            // Its run ends against a wall.
+            else if(now<=1 && now>.5f && was>1 && distance<24) Near("pig_ram",mouth,.9f*VoiceGain(distance),Random.Range(.94f,1.05f));
+        }
+        else if(now>was && was<=.001f && now>=.55f && distance<16)
+        {
+            threatDuck=.8f;
+            Near("pig_hurt",mouth,.7f*VoiceGain(distance),Random.Range(.72f,.8f));
+        }
+        swingPrev[at]=now;
+        float st=e.stagger;
+        if(st>staggerPrev[at]+.02f && hurtCool[at]<=0 && distance<18)
+        {
+            hurtCool[at]=.4f;
+            Near("pig_hurt",mouth,.66f*VoiceGain(distance),Random.Range(.94f,1.08f));
+        }
+        staggerPrev[at]=st;
+    }
+
+    // Trotting and galloping hooves. The run of a charging pig is heard first.
+    void AudioHoof(NightWatch.Walker e,float distance)
+    {
+        if(bank==null || !e.Runs && Time.time<hoofAt) return;
+        hoofAt=Time.time+.09f;
+        Near("pig_hoof",e.position,(e.Runs?.85f:.4f)*Mathf.Lerp(1,.16f,Mathf.Clamp01((distance-2)/18)),(e.Runs?.92f:1.12f)+Random.Range(-.05f,.05f));
+    }
+    float hoofAt,pigTimer;
 
     void AudioFootstep(Vector3 position,int slot,bool runner)
     {

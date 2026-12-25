@@ -9,6 +9,7 @@ Recorded sources are only read, never changed; CREDITS.md lists which ones each 
     python tools/make_sfx.py ray   only the Ray Gun
     python tools/make_sfx.py wind  only the Klap v/d molenwiek
     python tools/make_sfx.py birds only the hell mussen and the mussenvoer
+    python tools/make_sfx.py pigs  only the zombie farmer and his pigs
     python tools/make_sfx.py throwables   only the flashbangs and smoke of PvP
     python tools/make_sfx.py more  only the guns of MORE, MORE_TOO and MORE_POOR
 """
@@ -369,6 +370,7 @@ def build():
     wind()
     more()
     birds()
+    pigs()
     write_manifest()
 
 
@@ -507,6 +509,59 @@ def birds():
                               for at in np.arange(count) * .19]) for k, count in ((1, 4), (.85, 3), (1.15, 5))], level=-20)
 
 
+def pigs():
+    """The zombie farmer and his hell pigs: real pigs, slowed down to the size of a boar, with a fire in the chest."""
+    global RNG
+    RNG = np.random.default_rng(1847)
+
+    def voice(name, k, seconds=None, at=0.0, drive=1.1, sag=0.0, rough=0.0):
+        x = rec(name, k, low=70, high=9000)[int(at * SR):]
+        if seconds:
+            x = x[:int(seconds * SR)]
+        if sag:
+            x = np.interp(np.cumsum(1 - sag * np.arange(len(x)) / len(x)), np.arange(len(x)), x)
+        x = np.tanh(x / loudest(x) * drive) * shape(len(x), .006, min(.18, len(x) / SR * .4))
+        t = np.arange(len(x)) / SR
+        x = x * (1 - rough + rough * np.sin(2 * np.pi * 37 * t + 2 * np.sin(2 * np.pi * 3 * t)))
+        # A second voice under it, an octave down.
+        low = band(np.interp(np.arange(len(x)) * .5, np.arange(len(x)), x), 50, 420)
+        return (x + low * .55) * .3
+
+    def thud(k=1.0, power=1.0):
+        return mix((burst(.18, .030, 45 * k, 190 * k, .002), 1.5 * power, 0), (burst(.09, .014, 260 * k, 1500 * k), .55, .002), (burst(.22, .05, 1400, 5200, .004), .09, .01))
+
+    def rake(seconds):
+        """A hoof dragged through wet gravel."""
+        n = int(seconds * SR)
+        grit = (RNG.random(n) ** 24) * np.sign(noise(n))
+        x = band(noise(n) * .25 + grit * 2.2, 500, 5200) + band(noise(n), 90, 420) * .5
+        return x / loudest(x) * .22 * shape(n, .03, seconds * .5)
+
+    save("pig_grunt", voice("pig_4", .82, rough=.2), voice("pig_snort_1", .8), voice("pig_5", .86, 1.3), voice("pig_snort_2", .78), voice("pig_3", .95, .9, rough=.2), level=-18)
+    # The warning before a run: it snorts and rakes the ground twice.
+    save("pig_scrape", *[mix((rake(.24), .9, .02), (rake(.27), 1, .36), (voice(v, k, .75, at, 1.4, rough=.3), 1.1, .05), (thud(1.2), .3, .30))
+                         for v, k, at in (("pig_3", .80, 0), ("pig_angry", .78, .05), ("pig_snort_2", .72, .12))], level=-13)
+    save("pig_charge", *[mix((voice(v, k, 1.15, at, 1.7, rough=.18), 1, 0), (voice("pig_3", .7, .8, .1, 1.5, rough=.35), .5, .02))
+                         for v, k, at in (("pig_squeal_1", .80, .1), ("pig_squeal_2", .84, 1.1), ("pig_squeal_1", .74, 1.0))], level=-12)
+    save("pig_hurt", voice("pig_1", .86, .6), voice("pig_2", .84, .6, .05), voice("pig_squeal_1", .9, .45, 1.6), voice("pig_squeal_2", .92, .5, 1.6), level=-15)
+    save("pig_death", *[mix((voice(v, k, 1.2, at, 1.5, .5), 1, 0), (voice("pig_breath", .7, 1.0), .5, .75)) for v, k, at in (("pig_squeal_1", .82, .5), ("pig_2", .74, 0), ("pig_squeal_2", .80, 1.2))], level=-14)
+    save("pig_hoof", *[mix((thud(k), 1, 0), (thud(k * 1.15), .75, gap)) for k, gap in ((1, .055), (.9, .07), (1.12, .05), (.96, .062))], level=-19)
+    # Into a wall, or into you.
+    save("pig_ram", *[mix((thud(k * .8, 1.6), 1.2, 0), (wood(.62 * k, .05), .35, .003), (voice("pig_1", .78 * k, .4), .5, .04)) for k in (1, .9, 1.08)], level=-11)
+    # The whole sty, far off: he is coming.
+    def sty(seed):
+        layers = [(voice("pig_squeal_1", .72, 2.2, 0, 1.3), .7, .35), (voice("pig_angry", .7, 2.6, .2), .6, 1.0)]
+        for _ in range(9):
+            v = ("pig_1", "pig_2", "pig_4", "pig_5", "pig_snort_1", "pig_snort_2")[RNG.integers(6)]
+            layers.append((voice(v, RNG.uniform(.68, .9)), RNG.uniform(.25, .6), 2.6 * RNG.random()))
+        x = mix(*layers)
+        return mix((x, 1, 0), (band(x, high=1500), .35, .19), (band(x, high=900), .22, .43), (band(x, high=600), .12, .77))
+    save("pig_call", sty(1), sty(2), level=-14)
+    # Wooden shoes, and iron tines through the air.
+    save("clog_step", *[mix((rec(f"clog_{i}", .86, .22), .3, 0), (burst(.1, .016, 80, 380, .002), .5, .001)) for i in (1, 2, 3, 4)], level=-19)
+    save("fork_thrust", *[mix((whoosh(.34, 420 * k, 5200, .5, .2), 1, 0), (ring([2350 * k, 3820 * k, 5430 * k], [.16, .10, .06], .4), .05, .13), (wood(1.5 * k, .02), .12, .02)) for k in (1, .92, 1.1)], level=-16)
+
+
 def throwables():
     """Flashbangs and smoke for matches between players, synthesised from scratch."""
     global RNG
@@ -563,6 +618,9 @@ if __name__ == "__main__":
         write_manifest()
     elif "birds" in sys.argv:
         birds()
+        write_manifest()
+    elif "pigs" in sys.argv:
+        pigs()
         write_manifest()
     elif "throwables" in sys.argv:
         throwables()

@@ -116,7 +116,7 @@ public sealed partial class NightWatch
     void GiantPrize()
     {
         // What was still to come this round stays away.
-        pending=0;
+        pending=partyLeft=0;
         void Give(NightWatch s)
         {
             if(!s.Out) s.RefillAll();

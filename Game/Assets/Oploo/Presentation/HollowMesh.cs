@@ -18,12 +18,15 @@ internal sealed class HollowMesh
     internal readonly float leg,ankle,ball,hipWidth,top;
     internal readonly Vector3 hips; // hip centre seen from the pelvis joint
 
+    // Six villagers, and after them the farmer from build_farmer.py with the pitchfork in his right hand.
+    internal const int Farmer=6;
     static HollowMesh[] all;
     internal static HollowMesh[] All(Material eyes)
     {
         if(all!=null && all[0].detail[0]) return all;
-        all=new HollowMesh[6];
-        for(int i=0;i<all.Length;i++) all[i]=new HollowMesh("Hollow/infected"+i,eyes);
+        all=new HollowMesh[Farmer+1];
+        for(int i=0;i<Farmer;i++) all[i]=new HollowMesh("Hollow/infected"+i,eyes);
+        all[Farmer]=new HollowMesh("Hollow/farmer",eyes,"Hollow/infected1");
         return all;
     }
 
@@ -31,7 +34,7 @@ internal sealed class HollowMesh
     static HollowMesh survivor;
     internal static HollowMesh Survivor=>survivor!=null && survivor.detail[0]?survivor:survivor=new HollowMesh("Hollow/survivor",null);
 
-    HollowMesh(string path,Material glow)
+    HollowMesh(string path,Material glow,string hairOf=null)
     {
         using var file=new BinaryReader(new MemoryStream(Resources.Load<TextAsset>(path).bytes));
         Vector3 V()=>new(file.ReadSingle(),file.ReadSingle(),file.ReadSingle());
@@ -66,7 +69,7 @@ internal sealed class HollowMesh
         skin.SetTexture("_MetallicGlossMap",mask);
         skin.SetTexture("_OcclusionMap",mask);
         var hair=new Material(Resources.Load<Material>("Hollow/InfectedHair"));
-        hair.SetTexture("_BaseMap",Resources.Load<Texture2D>(path+"_hair"));
+        hair.SetTexture("_BaseMap",Resources.Load<Texture2D>((hairOf??path)+"_hair"));
         materials=new[]{skin,hair,glow};
     }
 

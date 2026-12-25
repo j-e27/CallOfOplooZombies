@@ -216,7 +216,7 @@ public sealed partial class NightWatch
             var spot=road.World(new Vector3((i%2==0?side:-side)*(i<2?1.75f:2.35f),.08f,0));
             if(!HousePaths.InBounds(spot) || !HousePaths.WalkerClear(spot) || !Lonely(spot,12)) continue;
             Walker w=null;
-            if(pending>0 && active.Count<ActiveCap)
+            if(pending>0 && active.Count<ActiveCap-partyLeft)
             {
                 w=new Walker{runner=PaceOf(Round,serial,Level)==Pace.Sprint,level=Level,hp=Toughness(ZombieHealth(Round)),slot=serial++};
                 active.Add(w);
@@ -225,7 +225,7 @@ public sealed partial class NightWatch
             }
             else foreach(var e in active)
             {
-                if(e.aboard || e.breaching || e.sparrow || e.entry>=0 || e.rise>0 || e.position.y>.09f || !Lonely(e.position,StragglerRange)) continue;
+                if(e.aboard || e.breaching || e.sparrow || e.Special || e.entry>=0 || e.rise>0 || e.position.y>.09f || !Lonely(e.position,StragglerRange)) continue;
                 w=e;
                 break;
             }

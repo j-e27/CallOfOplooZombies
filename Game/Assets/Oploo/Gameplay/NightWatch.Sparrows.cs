@@ -95,7 +95,7 @@ public sealed partial class NightWatch
     // Leg wounds topple a walker; a bird flies on.
     void LegWound(Walker e)
     {
-        if(e.hp>0 && !e.sparrow && e.legDamage>=Mathf.Min(185,Toughness(ZombieHealth(Round))*.34f)) e.crawler=true;
+        if(e.hp>0 && !e.sparrow && !e.Special && e.legDamage>=Mathf.Min(185,Toughness(ZombieHealth(Round))*.34f)) e.crawler=true;
     }
 
     // The round's guaranteed reward: the last bird down drops Max Ammo where it fell.

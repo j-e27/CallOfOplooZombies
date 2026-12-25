@@ -35,7 +35,7 @@ public sealed partial class NightWatch
         {
             LastHitPoint=point;LastHitHead=head;LastHitKilled=killed;LastHitTime=Time.time;
         }
-        public Vector3 Skull=>PoseOrigin+(sparrow?Way*.55f+Vector3.up*.1f:pose!=null && poseCrawl==crawler?(pose[0].a+pose[0].b)*.5f:Vector3.up*(crawler?.48f:1.59f));
+        public Vector3 Skull=>PoseOrigin+(pig?Flat*.62f+Vector3.up*.55f:sparrow?Way*.55f+Vector3.up*.1f:pose!=null && poseCrawl==crawler?(pose[0].a+pose[0].b)*.5f:Vector3.up*(crawler?.48f:1.59f));
         public Vector3 Flat{get{var h=new Vector3(heading.x,0,heading.z);return h.sqrMagnitude<1e-4f?Vector3.forward:h.normalized;}}
         public Vector3 PoseOrigin=>position+Vector3.up*gateLift;
 
@@ -53,16 +53,16 @@ public sealed partial class NightWatch
             vault=1-Mathf.SmoothStep(0,1,span/1.1f);
             gateLift=.98f*vault;
         }
-        public Pace PaceAt(int round)=>sparrow || runner?Pace.Sprint:PaceOf(round,slot,level)==Pace.Walk?Pace.Walk:Pace.Jog;
+        public Pace PaceAt(int round)=>farmer?Pace.Jog:sparrow || runner?Pace.Sprint:PaceOf(round,slot,level)==Pace.Walk?Pace.Walk:Pace.Jog;
         // Leg phase per metre, shared by the simulation and the animated legs.
-        public float StepRate(int round)=>sparrow?3.1f:PaceAt(round) switch {
+        public float StepRate(int round)=>sparrow?3.1f:pig?3.6f:PaceAt(round) switch {
             Pace.Sprint=>ZombieTuning.SprintStride,Pace.Jog=>ZombieTuning.JogStride,
             _=>ZombieTuning.WalkStride+.17f*(slot%3)};
         public float Stride(int round)=>travel*StepRate(round)+slot*2.7f;
-        public float Stumble(int round)=>Mathf.Pow(Mathf.Max(0,Mathf.Sin(Stride(round)*.34f+slot)),10)*(sparrow?.2f:runner?.44f:1f);
+        public float Stumble(int round)=>Mathf.Pow(Mathf.Max(0,Mathf.Sin(Stride(round)*.34f+slot)),10)*(Special?0:sparrow?.2f:runner?.44f:1f);
         // Zombies keep one speed per pace (see ZombieTuning). Sparrows sprint the whole round
         // (T6: zombie_move_speed "sprint"), a touch ahead of the sprinters.
-        public float Speed(int round)=>(crawler?.63f:sparrow?Mathf.Min(7f,4.8f+.24f*round):PaceSpeed(PaceAt(round)))
+        public float Speed(int round)=>(crawler?.63f:pig?herded?3.2f:5.2f:sparrow?Mathf.Min(7f,4.8f+.24f*round):PaceSpeed(PaceAt(round)))
             *(.95f+.025f*(slot%5))*(1-.38f*Stumble(round));
 
         // A single, authored one-way link. Stay on the floor between the two jumps.
@@ -183,7 +183,7 @@ public sealed partial class NightWatch
     public float Timer { get; private set; }
     public float Cooldown { get; private set; }
     public float Hurt { get; private set; }
-    public int Remaining => pending+active.Count;
+    public int Remaining => pending+partyLeft+active.Count;
     public bool Finished => State==Phase.Lost;
     // Reads only for the records screen: counted alongside kills, never consulted by the simulation.
     public int Headshots {get;private set;}
@@ -218,6 +218,11 @@ public sealed partial class NightWatch
     static readonly Vector3[] MeadowEntries={new(-12,.08f,-78),new(-4,.08f,-91),new(-13,.08f,-121),new(-14,.08f,-134),
         new(-6,.08f,-146),new(9,.08f,-146),new(13,.08f,-112),new(26,.08f,-125.5f)};
     static bool GraveSide(Vector3 p)=>p.x>54 || p.x>40 && p.z<36;
+    Vector3[] EntriesFor(Vector3 player)=>
+        ChurchOpen && player.z> -12.6f?player.z<=26?RoadEntries:GraveSide(player)?GraveEntries:LawnEntries:
+        giant.Open && HousePaths.South(player)?MeadowEntries:
+        MillOpen && player.z< -37.4f?MillEntries:
+        StreetOpen && (player.x<8.6f || player.z< -28)?StreetEntries:Entries;
     static readonly Vector3[] RoadEntries={new(1,.08f,-9),new(3,.08f,7),new(4,.08f,20),new(5,.08f,28)};
     public NightWatch(HousePaths paths)
     {
@@ -244,6 +249,7 @@ public sealed partial class NightWatch
         ResetRewards();
         ResetSites();
         ResetSparrows(firstRound);
+        ResetFarmer(firstRound);
         ResetBus();
         ResetGiant();
         active.Clear();
@@ -388,7 +394,7 @@ public sealed partial class NightWatch
         }
         // BO2 waits two seconds before the first arrival; the opening round still starts at once.
         spawnTime=Round>1?RoundStartDelay:0;
-        pending=SquadTotal(Round,Players);
+        waveSize=pending=SquadTotal(Round,Players);
     }
 
     // The one damage rule: flat base damage per shot, a drop-off between two ranges,
@@ -441,10 +447,9 @@ public sealed partial class NightWatch
         if(target.rival!=null){Wound(target.rival,damage,critical,melee?KnifeKill:GunIndex);if(melee) FleshHit?.Invoke(BlastCentre(target)+Vector3.up*.3f,false,target.hp<=0,true);return;}
         Hit=.12f;
         target.hp-=Instant>0?target.hp:damage;
-        target.stagger=.19f;
+        target.Flinch(.19f);
         target.critical=critical;
-        target.swing=0;
-        target.MarkHit(target.PoseOrigin+new Vector3(target.heading.x,0,target.heading.z).normalized*.2f+Vector3.up*(target.sparrow?0:critical?1.55f:1.15f),critical,target.hp<=0);
+        target.MarkHit(target.PoseOrigin+new Vector3(target.heading.x,0,target.heading.z).normalized*.2f+Vector3.up*(target.sparrow?0:target.pig?.5f:critical?1.55f:1.15f),critical,target.hp<=0);
         if(melee) FleshHit?.Invoke(target.LastHitPoint,false,target.hp<=0,true);
         int award=10;
         string label="HIT";
@@ -453,7 +458,7 @@ public sealed partial class NightWatch
             active.Remove(target);
             Cleared++;
             // T6: a sparrow round rolls no random drops; the last sparrow down leaves the Max Ammo.
-            if(target.sparrow) SparrowDown(target); else Drop(target.position);
+            if(target.sparrow) SparrowDown(target); else if(!target.Special) Drop(target.position);
             award=melee?130:critical?100:60;
             label=melee?"MELEE":critical?"HEADSHOT":"KILL";
             if(!melee) RecordKill(Current,critical);
@@ -701,7 +706,7 @@ public sealed partial class NightWatch
         int sparrowCap=Mathf.CeilToInt(Players*SparrowCapPerPlayer);
         if(State==Phase.Wave && pending>0 && spawnTime<=0 && SparrowRound && active.Count>=sparrowCap)
             spawnTime=.4f;
-        if(State==Phase.Wave && pending>0 && spawnTime<=0 && active.Count<HordeCap && !(SparrowRound && active.Count>=sparrowCap))
+        if(State==Phase.Wave && pending>0 && spawnTime<=0 && active.Count<HordeCap-partyLeft && !(SparrowRound && active.Count>=sparrowCap))
         {
             if(squad!=null)
             {
@@ -715,11 +720,7 @@ public sealed partial class NightWatch
                 }
             }
             int entrances=Mathf.Min(4,(Round<3?2:Round<4?3:4)+(Players-1)/3);
-            var entries=Entries;
-            if(ChurchOpen && player.z> -12.6f) entries=player.z<=26?RoadEntries:GraveSide(player)?GraveEntries:LawnEntries;
-            else if(giant.Open && HousePaths.South(player)) entries=MeadowEntries;
-            else if(MillOpen && player.z< -37.4f) entries=MillEntries;
-            else if(StreetOpen && (player.x<8.6f || player.z< -28)) entries=StreetEntries;
+            var entries=EntriesFor(player);
             if(entries!=Entries) entrances=entries.Length;
             int index=serial%entrances;
             Vector3 eye=player+Vector3.up*EyeHeight;
@@ -760,17 +761,20 @@ public sealed partial class NightWatch
                 break;
             }
         }
+        TickFarmer(dt,player,aim);
         player=localFeet;
         diveGap=Mathf.Max(0,diveGap-dt);
         if(melee) Knife(aim);
         if(!Out) Trigger(lastPlayer+Vector3.up*EyeHeight,aim,fire,held);
         if(Finished || RespawnPending) return;
         var ownerPosition=player;
+        bool herder=partyOut && active.Exists(w=>w.farmer);
         foreach(var enemy in active)
         {
             player=ownerPosition;
             enemy.age+=dt;
             enemy.stagger-=dt;
+            enemy.steady-=dt;
             enemy.gait=Mathf.MoveTowards(enemy.gait,0,dt*6);
             if(enemy.entry>=0 && enemy.age<.65f) enemy.gateLift=-1.24f*(1-Mathf.SmoothStep(0,1,enemy.age/.65f));
             if(enemy.aboard)
@@ -792,10 +796,20 @@ public sealed partial class NightWatch
             if(EntryStep(enemy,dt,player)){if(Finished) return;continue;}
             if(enemy.breaching){enemy.CrossGarden(dt,Round);continue;}
             var victim=Victim(enemy,lead,ref player);
-            if(TryBoard(enemy)) continue;
+            if(!enemy.Special && TryBoard(enemy)) continue;
             // Someone in the bus is out of reach from the street.
             bool rider=bus.Now.Holds(player);
             if(rider){player=BusTarget;enemy.swing=0;}
+            if(enemy.pig)
+            {
+                // With the farmer around they stay near him until they are close.
+                enemy.herded=herder && (player-enemy.position).sqrMagnitude>196;
+                if(PigStep(enemy,player,victim,rider,dt))
+                {
+                    if(Finished || RespawnPending) return;
+                    continue;
+                }
+            }
             if(!enemy.sparrow && AtBoards(enemy,dt))
             {
                 enemy.attack=Attack.Board;

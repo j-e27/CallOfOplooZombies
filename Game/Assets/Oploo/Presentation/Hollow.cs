@@ -3,7 +3,7 @@ using UnityEngine;
 // One pooled infected. HollowMesh holds the bodies, HollowAnim moves the joints.
 internal sealed class Hollow
 {
-    const int Looks=6;
+    const int Looks=HollowMesh.Farmer;
     internal sealed class Wardrobe
     {
         internal readonly HollowMesh[] bodies;
@@ -18,7 +18,7 @@ internal sealed class Hollow
     internal readonly Transform[] joints=new Transform[HollowMesh.Count];
     // One renderer per body and detail level. Pooled actors change slots as villagers fall, and a
     // renderer that swaps meshes between two draws of one frame shows the wrong vertices.
-    readonly SkinnedMeshRenderer[] skins=new SkinnedMeshRenderer[Looks*2];
+    readonly SkinnedMeshRenderer[] skins=new SkinnedMeshRenderer[(Looks+1)*2];
     SkinnedMeshRenderer skin;
     readonly Wardrobe clothes;
     readonly HollowAnim anim;
@@ -62,7 +62,7 @@ internal sealed class Hollow
             next.rootBone=body;
             next.quality=SkinQuality.Bone4;
             // Room for reaching, falling and lying down without recomputing bounds.
-            next.localBounds=new Bounds(Vector3.up*.9f,new Vector3(2.6f,2.4f,3.2f));
+            next.localBounds=new Bounds(Vector3.up*.9f,look==Looks?new Vector3(4,3.4f,4.4f):new Vector3(2.6f,2.4f,3.2f));
         }
         if(skin && skin!=next) skin.enabled=false;
         skin=next;
@@ -76,11 +76,11 @@ internal sealed class Hollow
         if(!same)
         {
             slot=e.slot;
-            body.localScale=Vector3.one*(.965f+.014f*((slot/Looks*3+slot)%6));
+            body.localScale=Vector3.one*(e.farmer?1.08f:.965f+.014f*((slot/Looks*3+slot)%6));
         }
         // A little slack keeps the detail from flickering at the border.
         int wanted=distance>GraphicsLevel.Current.Crowd-(level==1?1:0)?1:0;
-        if(!same || level!=wanted) Dress(slot%Looks,level=wanted);
+        if(!same || level!=wanted) Dress(e.farmer?Looks:slot%Looks,level=wanted);
         anim.Pose(e,worn,round,distance);
         Stepped=same && anim.Stepped && e.vault<.1f;
     }
