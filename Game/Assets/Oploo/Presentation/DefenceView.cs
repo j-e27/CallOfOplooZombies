@@ -6,6 +6,7 @@ public sealed partial class WatchView
     GameObject floodGate,liveWire;
 
     Transform grenade,beacon;
+    Vector3 grenadeAt;
     float chirp;
     float lastBell;
     readonly Transform[,] battens=new Transform[NightWatch.Windows.Length,3];
@@ -35,9 +36,10 @@ public sealed partial class WatchView
         var lamp=Finish(new Color(1,.48f,.08f),"Oak",1.3f);
         var blue=Finish(new Color(.08f,.61f,1),"Graphite",1.6f);
         grenade=Group(district,"Frag",Vector3.zero);
-        Shape(grenade,"Shell",Vector3.zero,new(.13f,.16f,.13f),steel,PrimitiveType.Sphere);
-        Shape(grenade,"Cap",Vector3.up*.068f,new(.06f,.045f,.06f),brass);
-        Shape(grenade,"Stripe",Vector3.zero,new(.132f,.012f,.132f),lamp,PrimitiveType.Cylinder);
+        // Larger than life, so that it can be followed through the dark. The ring stays with the thrower.
+        grenade.localScale=Vector3.one*1.7f;
+        foreach(string part in new[]{"body","lever"})
+            GunMesh.Get("frag").Part(grenade,part).GetComponent<Renderer>().shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.On;
         beacon=Group(district,"Lure",Vector3.zero);
         Shape(beacon,"Speaker",Vector3.zero,new(.16f,.07f,.16f),steel,PrimitiveType.Cylinder);
         Shape(beacon,"Signal",Vector3.up*.07f,new(.14f,.02f,.14f),blue,PrimitiveType.Cylinder);
@@ -193,10 +195,22 @@ public sealed partial class WatchView
         floodGate.SetActive(!state.Drained);
         state.RefreshRoutes();
     }
+    // A grenade turns head over heels in the direction it travels, and lies still when it does.
+    static void Tumble(Transform item,bool flying,Vector3 to,ref Vector3 from)
+    {
+        if(flying && !item.gameObject.activeSelf) item.rotation=Quaternion.Euler(24,0,-35);
+        else if(flying)
+        {
+            var step=to-from;
+            var axis=Vector3.Cross(Vector3.up,step);
+            if(axis.sqrMagnitude>1e-8f) item.rotation=Quaternion.AngleAxis(step.magnitude*62,axis)*item.rotation;
+        }
+        item.gameObject.SetActive(flying);
+        item.position=from=to;
+    }
     void DrawDefences(NightWatch state)
     {
-        grenade.gameObject.SetActive(state.frag.active && !state.Cooking);
-        grenade.position=state.frag.position;
+        Tumble(grenade,state.frag.active && !state.Cooking,state.frag.position,ref grenadeAt);
         beacon.gameObject.SetActive(state.lure.active);
         beacon.position=state.lure.position;
         if(state.LureActive && Time.time>=chirp && bank!=null)

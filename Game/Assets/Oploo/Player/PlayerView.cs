@@ -27,6 +27,7 @@ public sealed partial class WatchView
         rightGlove=new GloveRig(armsRoot,true);
         leftGlove=new GloveRig(armsRoot,false);
         BuildKnife();
+        BuildNade();
     }
 
     void PoseHands(GunAction action)
@@ -51,6 +52,63 @@ public sealed partial class WatchView
         knife.localPosition=Vector3.zero;
         grip.at-=pole;
         knifeGlove.Pose(grip);
+    }
+
+    // Hand grenade: the left hand holds it up while the fuse burns and swings through with the throw.
+    Transform nade;
+    GloveRig nadeGlove;
+    readonly Transform[] nadeParts=new Transform[3];
+    readonly HandPose nadePose=new();
+    float nadeUp,nadeThrown=1;
+    bool nadeHeld;
+    void BuildNade()
+    {
+        nade=Group(viewFrame,"Grenade in hand",Vector3.zero);
+        nade.localScale=Vector3.one*ViewScale;
+        var model=GunMesh.Get("frag");
+        string[] names={"body","lever","ring"};
+        for(int i=0;i<3;i++) nadeParts[i]=model.Part(nade,names[i]);
+        nadeGlove=new GloveRig(nade,false);
+        nade.gameObject.SetActive(false);
+    }
+
+    void DropNade()
+    {
+        nadeUp=0;nadeThrown=1;nadeHeld=false;
+        nade.gameObject.SetActive(false);
+    }
+
+    // Returns how far the weapon is out of the way, from 0 to 1.
+    float PoseNade(NightWatch state,bool scoped,float dt)
+    {
+        if(state.Cooking && !nadeHeld) nadeUp=0;
+        // Only a grenade that left the hand is a throw. It can also go off in it.
+        if(nadeHeld && !state.Cooking) nadeThrown=state.frag.active?0:1;
+        nadeHeld=state.Cooking;
+        if(nadeHeld) nadeThrown=0;
+        else nadeThrown=Mathf.Min(1,nadeThrown+dt/.34f);
+        bool shown=(nadeHeld || nadeThrown<1) && !state.Down && !scoped;
+        nade.gameObject.SetActive(shown);
+        if(!shown) return 0;
+        nadeUp=Mathf.Min(1,nadeUp+dt/(nadeHeld?.2f:.08f));
+
+        float raise=Mathf.SmoothStep(0,1,nadeUp);
+        float fling=Mathf.SmoothStep(0,1,Mathf.InverseLerp(0,.38f,nadeThrown));
+        float leave=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.42f,1,nadeThrown));
+        var at=Vector3.Lerp(new(-.30f,-.46f,.20f),new(-.115f,-.075f,.31f),raise);
+        at=Vector3.Lerp(at,new(-.03f,-.02f,.54f),fling);
+        at=Vector3.Lerp(at,new(-.06f,-.56f,.36f),leave);
+        var turn=Quaternion.Slerp(Quaternion.Euler(30,60,20),Quaternion.Euler(-10,84,-8),raise);
+        turn=Quaternion.Slerp(turn,Quaternion.Euler(24,66,-20),fling);
+        nade.SetLocalPositionAndRotation(at*ViewScale,turn);
+        for(int i=0;i<3;i++) nadeParts[i].gameObject.SetActive(nadeHeld && (i<2 || nadeUp<1));
+        // The ring is pulled off to the side while the hand comes up.
+        nadeParts[2].localPosition=Vector3.left*(.07f*Mathf.InverseLerp(.6f,1,nadeUp));
+        nadePose.Set(HandPose.For("frag")[1]);
+        nadePose.Open(.8f*fling);
+        nadeGlove.Pose(nadePose);
+        nadeGlove.Reach(viewFrame.TransformPoint(new Vector3(-.30f,-.44f,.14f)*ViewScale));
+        return raise*(1-leave);
     }
 
     void PoseKnife(float t)

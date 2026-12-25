@@ -9,6 +9,7 @@ public sealed partial class WatchView
         const int Side=HollowMesh.Side;
         readonly WatchView v;
         readonly Transform root,body,weapon,frag,lure;
+        Vector3 fragAt;
         readonly Transform[] j=new Transform[HollowMesh.Count];
         readonly HollowMesh look;
         readonly HollowAnim anim;
@@ -84,7 +85,7 @@ public sealed partial class WatchView
         internal void RideAlong(Vector3 by)=>last+=by;
         internal void Draw(OplooParty.Member p,float speed)
         {
-            frag.gameObject.SetActive(p.thrown);frag.position=p.fragPos;
+            Tumble(frag,p.thrown,p.fragPos,ref fragAt);
             lure.gameObject.SetActive(p.decoy);lure.position=p.lurePos;
             // A player shot by another lies there until they are back in the match.
             bool lies=v.Contest && p.outOfPlay;
