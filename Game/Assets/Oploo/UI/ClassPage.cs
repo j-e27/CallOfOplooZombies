@@ -116,7 +116,9 @@ public partial class VillageWalk
 
     void ClassesPage(float x,float y,float pw)
     {
-        const float Tall=518,Left=248;
+        const float Tall=518;
+        // A squarer screen has less room next to the list.
+        float Left=pw<1000?196:248;
         float rx=x+Left+20,rw=pw-Left-20;
         overlay.Board(x,y,Left,Tall,Theme.Panel);
         for(int i=0;i<classes.Length;i++)
@@ -161,7 +163,7 @@ public partial class VillageWalk
                 int m=(int)fitting[i];
                 float cx=left+i%Across*(cell+6),cy=y+124+i/Across*44;
                 var tint=Cell(item,cx,cy,cell,38,m,mod==fitting[i],out bool hot);
-                Caption(cx+2,cy-2,cell-4,38,ModNames[m],16,tint,true);
+                Caption(cx+2,cy-2,cell-4,38,ModNames[m],cell<86?14:16,tint,true);
                 if(hot) note=ModNotes[m];
             }
             Caption(left,y+94,half,26,NightWatch.GunNote(gun,mod),16,Theme.Haze);
@@ -183,9 +185,11 @@ public partial class VillageWalk
                 float cx=left+i*(cell+6);
                 var tint=Cell(item,cx,y+284,cell,46,kind,chosen==kind,out bool hot);
                 string name=NightWatch.ThrowNames[kind];
-                float wide=overlay.Measure(name,17)+34,at=cx+(cell-wide)*.5f;
-                overlay.PerkIcon(ThrowIcons[kind],at+12,y+305,26,hot?tint:ThrowTints[kind]);
-                Caption(at+32,y+282,wide,44,name,17,tint);
+                bool narrow=cell<118;
+                int size=narrow?15:17,icon=narrow?20:26;
+                float wide=overlay.Measure(name,size)+icon+6,at=cx+(cell-wide)*.5f;
+                overlay.PerkIcon(ThrowIcons[kind],at+icon*.5f,y+305,icon,hot?tint:ThrowTints[kind]);
+                Caption(at+icon+6,y+282,wide-icon,44,name,size,tint);
             }
         }
         Throws(x,$"Throw {NightWatch.FirstThrows} of these",Bind.Frag,Item.ClassFirst,0,(int)set.First);
@@ -195,16 +199,16 @@ public partial class VillageWalk
         int perks=set.PerkCount;
         Caption(x,y+348,half,32,"Perks",19,Theme.Chalk);
         overlay.Right(x+w,y+348,32,perkNote!=""?perkNote:$"{perks} of {NightWatch.BoonLimit} chosen",17,perkNote!=""?Gold:Theme.Haze);
-        float third=(w-16)/3;
+        float third=(w-16)/3,lead=third<230?38:50;
         for(int i=0;i<NightWatch.BoonNames.Length;i++)
         {
             bool on=set.Has((NightWatch.Boon)i),full=!on && perks>=NightWatch.BoonLimit;
             float cx=x+i%3*(third+8),cy=y+384+i/3*64;
             var tint=Cell(Item.ClassPerk,cx,cy,third,58,i,on,out bool hot);
             if(full && !hot) tint=Theme.Fade(tint,.6f);
-            overlay.PerkIcon(PerkIcons[i],cx+26,cy+28,26,hot?tint:on?Gold:tint);
-            Caption(cx+50,cy+2,third-56,30,NightWatch.BoonNames[i],18,hot?tint:full?tint:Theme.Chalk);
-            Caption(cx+50,cy+25,third-54,24,NightWatch.BoonNotes[i],14,tint);
+            overlay.PerkIcon(PerkIcons[i],cx+lead*.5f+1,cy+28,lead<50?22:26,hot?tint:on?Gold:tint);
+            Caption(cx+lead,cy+2,third-lead-6,30,NightWatch.BoonNames[i],lead<50?17:18,hot?tint:full?tint:Theme.Chalk);
+            Caption(cx+lead,cy+25,third-lead-4,24,NightWatch.BoonNotes[i],14,tint);
         }
     }
     void GunPicker(float x,float y,float w)
@@ -219,7 +223,8 @@ public partial class VillageWalk
         {
             var gun=NightWatch.Catalogue[i];
             var tint=Cell(Item.ClassTake,cx,cy,wide,tall,i,gun==now,out bool hot);
-            Caption(cx+10,cy-2,wide-12,tall,ShortName(gun),15,hot?tint:Theme.Chalk);
+            string name=ShortName(gun);
+            Caption(cx+8,cy-2,wide-10,tall,name,overlay.Measure(name,15)>wide-12?12:15,hot?tint:Theme.Chalk);
             if(hot) shown=gun;
         }
         if(main)
