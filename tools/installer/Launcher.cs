@@ -147,7 +147,7 @@ internal static class Look
         Haze=Color.FromArgb(176,187,201), Sign=Color.FromArgb(19,68,158), SignInk=Color.FromArgb(13,43,107),
         Lamp=Color.FromArgb(255,187,79), Red=Color.FromArgb(242,51,33), Quiet=Color.FromArgb(48,53,62);
     internal static float Unit=1;
-    internal static readonly Image Backdrop=LoadBackdrop();
+    internal static readonly Image Backdrop=LoadImage("backdrop.jpg"), Village=LoadImage("village.png");
     static readonly PrivateFontCollection fonts=new PrivateFontCollection();
     static readonly FontFamily head=LoadFont("head.ttf"), body=LoadFont("body.ttf"), lettering=LoadFont("sign.ttf");
     internal static int Px(float units){return (int)Math.Round(units*Unit);}
@@ -160,9 +160,9 @@ internal static class Look
     }
     // Artwork is optional: a launcher compiled without it still works on plain colours.
     static Stream Open(string name){return Assembly.GetExecutingAssembly().GetManifestResourceStream(name);}
-    static Image LoadBackdrop()
+    static Image LoadImage(string name)
     {
-        Stream data=Open("backdrop.jpg");
+        Stream data=Open(name);
         return data==null?null:Image.FromStream(data);
     }
     static FontFamily LoadFont(string name)
@@ -204,6 +204,8 @@ internal static class Look
     // and open road lettering with capitals 43% of the plate high, set slightly high.
     internal static void PlaceName(Graphics g,string name,float x,float y,float h)
     {
+        // The shot-up sign from the game: 94 by 34 cm in the middle of a 100 by 40 cm picture.
+        if(name=="Oploo" && Village!=null){g.DrawImage(Village,x-h*3/34,y-h*3/34,h*100/34,h*40/34);return;}
         float w=h*94/34,edge=h*.05f;
         Round(g,Chalk,x,y,w,h,h*.075f);
         Round(g,Sign,x+edge,y+edge,w-2*edge,h-2*edge,h*.045f);

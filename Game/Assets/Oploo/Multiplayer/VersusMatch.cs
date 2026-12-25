@@ -52,6 +52,7 @@ public partial class VillageWalk
     {
         public string killer,victim,what;
         public Color by,of;
+        public int weapon;
         public bool head,own;
         public float at;
     }
@@ -118,7 +119,7 @@ public partial class VillageWalk
         var of=party.people.Find(m=>m.slot==victim);
         if(of==null) return;
         float now=Time.unscaledTime;
-        killList.Add(new Fell{killer=by?.name??"",victim=of.name,what=by==null?"died":Cause(weapon),by=by==null?Theme.Haze:Tint(by),of=Tint(of),
+        killList.Add(new Fell{killer=by?.name??"",victim=of.name,what=by==null?"died":Cause(weapon),weapon=by==null?NightWatch.NoWeapon:weapon,by=by==null?Theme.Haze:Tint(by),of=Tint(of),
             head=head,own=by==party.Local || of==party.Local,at=now});
         if(killList.Count>KillLines) killList.RemoveAt(0);
         if(by!=null && by==party.Local){victimName=of.name;victimAt=now;killAt=now;killHead=head;}

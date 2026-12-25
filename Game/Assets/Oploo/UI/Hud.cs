@@ -172,7 +172,7 @@ public partial class VillageWalk
         MenuShade(w,h);
         float x=MenuLeft(w),y=h*.5f-262;
         bool walk=mode==Mode.Walk;
-        overlay.Sign(x,y,overlay.SignWidth("Oploo",66),66,"Oploo");
+        overlay.Village(x,y,66);
         Caption(x-2,y+82,600,112,"Paused",92,Theme.Chalk);
         if(walk) Caption(x,y+194,590,34,WalkPlace(),20,Theme.Haze);
         else RunLine(x,y+200,("Round",(watch.Round+(watch.State==NightWatch.Phase.Break?1:0)).ToString()),("Kills",watch.Cleared.ToString("N0")),("Points",Money(watch.Points)),
@@ -188,10 +188,9 @@ public partial class VillageWalk
     {
         MenuShade(w,h);
         float x=MenuLeft(w),y=h*.5f-290;
-        float sign=overlay.SignWidth("Oploo",66);
-        overlay.Sign(x,y,sign,66,"Oploo");
-        overlay.SignStrike(x,y,sign,66);
-        Caption(x-2,y+80,700,112,"Overrun",92,Theme.Danger);
+        float sign=NightOverlay.VillageWidth(66);
+        overlay.Village(x,y,66,true);
+        Caption(x-2,y+80,700,112,"Game over",92,Theme.Danger);
         int lasted=Mathf.Max(0,watch.Round-1);
         Caption(x,y+180,640,38,lasted==0?"You fell in the first round":$"You survived {lasted} round{(lasted==1?"":"s")}",27,Theme.Chalk);
         RunLine(x,y+236,("Kills",Mathf.Max(0,lastRunKills).ToString("N0")),("Headshots",Mathf.Max(0,lastRunHeadshots).ToString("N0")),
@@ -275,6 +274,9 @@ public partial class VillageWalk
     // Recent hits keep the attacker's position, so the arc swings as you turn.
     readonly List<(Vector3 from,float at)> wounds=new();
     int hudHealth=-1;
+    // The health bar shows up when something happens to you and leaves again when you are fine.
+    const float HealthTime=3,HealthFade=.6f;
+    float healthAt=-99;
     const float WoundTime=1.6f;
     void TrackWounds(float now)
     {
@@ -305,6 +307,7 @@ public partial class VillageWalk
                 wounds.Add((from,now));
             }
         }
+        if(hudHealth>=0 && watch.Health!=hudHealth) healthAt=now;
         hudHealth=watch.Health;
     }
     void DrawWounds(float cx,float cy,float now)
@@ -407,13 +410,14 @@ public partial class VillageWalk
             Fill(Edge,h-40,168,9,Theme.Chalk);
             overlay.Infinite(Edge+180,h-47,22,Theme.Chalk);
         }
-        else if(watch.Health<watch.MaxHealth)
+        else if(low || now-healthAt<HealthTime+HealthFade)
         {
+            float seen=low?1:Mathf.Clamp01((HealthTime+HealthFade-(now-healthAt))/HealthFade);
             float full=watch.MaxHealth>NightWatch.PlayerHealth?240:168;
             var bar=low?Color.Lerp(Theme.Danger,Theme.Chalk,beat*.45f):Theme.Chalk;
-            Fill(Edge-2,h-42,full+4,13,Theme.Fade(Theme.Night,.8f));
-            Fill(Edge,h-40,Mathf.Max(9,full*watch.Health/watch.MaxHealth),9,bar);
-            Caption(Edge+full+12,h-48,60,24,watch.Health.ToString(),17,bar);
+            Fill(Edge-2,h-42,full+4,13,Theme.Fade(Theme.Night,.8f*seen));
+            Fill(Edge,h-40,Mathf.Max(9,full*watch.Health/watch.MaxHealth),9,Theme.Fade(bar,seen));
+            Caption(Edge+full+12,h-48,60,24,watch.Health.ToString(),17,Theme.Fade(bar,seen));
         }
 
         // Bottom right: points, then the gun in your hands.
@@ -421,8 +425,8 @@ public partial class VillageWalk
         overlay.Splash(right-190,h-286,230,120,.6f);
         if(!watch.Versus)
         {
-            overlay.HudScore(right,h-262,watch.Points,pop,watch.UnlimitedMoney);
-            overlay.FeedStack(right,h-316,watch);
+            float kick=overlay.PointBurst(right-overlay.ScoreWidth(watch.Points,watch.UnlimitedMoney),h-232,watch,now);
+            overlay.HudScore(right,h-262,watch.Points,Mathf.Max(pop*.5f,kick),watch.UnlimitedMoney);
         }
         else if(watch.Mode==NightWatch.Contest.GunGame && party.Local.tier+1<NightWatch.Ladder.Length)
             overlay.Right(right,h-200,26,"Next: "+ShortName(NightWatch.Ladder[party.Local.tier+1]),17,Theme.Haze);
