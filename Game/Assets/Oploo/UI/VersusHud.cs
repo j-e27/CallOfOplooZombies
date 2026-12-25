@@ -46,6 +46,8 @@ public partial class VillageWalk
         float cx=w*.5f,now=Time.unscaledTime;
         if(watch.Waiting)
         {
+            // The daylight sky behind these lines is nearly white.
+            overlay.Round(cx-300,h*.17f-12,600,206,14,Theme.Panel);
             Caption(cx-400,h*.17f,800,58,NightWatch.ContestNames[(int)watch.Mode],48,Theme.Chalk,true);
             Caption(cx-400,h*.17f+58,800,32,NightWatch.ContestNotes[(int)watch.Mode],20,Theme.Haze,true);
             if(watch.Mode==NightWatch.Contest.Teams)
@@ -55,6 +57,8 @@ public partial class VillageWalk
         }
         else if(watch.Out)
         {
+            float wide=Mathf.Max(360,overlay.Measure("Killed by "+killerName,44)+64);
+            overlay.Round(cx-wide*.5f,h*.2f-8,wide,106,14,Theme.Panel);
             Caption(cx-400,h*.2f,800,58,killerName==""?"You died":"Killed by "+killerName,44,Theme.Danger,true);
             string back=$"Back in {Mathf.Max(1,Mathf.CeilToInt(watch.Bleed))}";
             Caption(cx-400,h*.2f+56,800,32,killerGun==""?back:killerGun+".   "+back,21,Theme.Chalk,true);
@@ -70,9 +74,10 @@ public partial class VillageWalk
     }
     void ScoreStrip(float w)
     {
-        const float Half=236;
+        const float Half=262;
         float cx=w*.5f,y=18;
         overlay.Round(cx-Half,y,Half*2,52,12,Theme.Panel);
+        overlay.Round(cx-80,y+55,160,26,8,Theme.Panel);
         var time=watch.Timer<30 && !watch.Waiting?Theme.Danger:Theme.Chalk;
         Caption(cx-60,y,120,50,watch.Waiting?"Ready":WatchView.Clock(watch.Timer),26,time,true);
         var me=party.Local;
@@ -95,7 +100,7 @@ public partial class VillageWalk
         }
         overlay.Round(cx-Half+10,y+11,6,30,3,a);
         overlay.Round(cx+Half-16,y+11,6,30,3,b);
-        Caption(cx-Half+26,y,90,50,left,left.Length>9?16:18,Theme.Chalk);
+        Caption(cx-Half+26,y,126,50,left,left.Length>9?16:18,Theme.Chalk);
         overlay.Right(cx-64,y,50,leftScore,30,a);
         Caption(cx+64,y,50,50,rightScore,30,b);
         overlay.Right(cx+Half-26,y,50,right,right.Length>9?16:18,Theme.Chalk);

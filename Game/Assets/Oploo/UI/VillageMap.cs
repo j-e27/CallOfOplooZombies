@@ -103,11 +103,13 @@ public sealed class VillageMap : MonoBehaviour
             status[i].text=run==null?"":i switch {
                 0=>"Open",
                 1=>run.StreetOpen?(run.ChurchOpen?"Open, full street":"Open, south loop"):"Locked, 750 points",
-                2=>run.giant.Open?"Open, with the Watermolen":run.Powered?"Power is on":run.MillOpen?"Open, power is off":"Locked, 1,000 points",
+                2=>run.Powered?"Power is on":run.MillOpen?"Open, power is off":"Locked, 1,000 points",
                 3=>run.ShortcutOpen?"Shortcut open":run.ChurchOpen?"Open, graveyard":"Locked, 1,500 points",
+                5 when run.giant.Open=>"Open",
+                5 when !run.Versus=>$"Locked, {Giant.GateCost:N0} points",
                 _=>"Only when exploring"
             };
-            status[i].color=run!=null && (i==0 || i==1 && run.StreetOpen || i==2 && run.MillOpen || i==3 && run.ChurchOpen)?
+            status[i].color=run!=null && (i==0 || i==1 && run.StreetOpen || i==2 && run.MillOpen || i==3 && run.ChurchOpen || i==5 && run.giant.Open)?
                 new Color(.51f,.88f,.76f):muted;
         }
         checkpoint.gameObject.SetActive(run!=null && run.StreetOpen && !run.MillOpen);

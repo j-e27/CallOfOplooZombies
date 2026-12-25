@@ -308,7 +308,11 @@ internal sealed class Giant
         float square=Mathf.Clamp01(Vector3.Dot(Ahead,(new Vector3(goal.x-now.position.x,0,goal.z-now.position.z)).normalized)*1.6f-.6f);
         float speed=(now.broken?Hurry:Walk)*square*Mathf.Clamp01((distance-close)*1.5f+.05f)*(resting>.4f && now.age<.4f?0:1);
         var to=now.position+Ahead*(speed*dt);
-        if(!ground.Clear(to) && ground.Clear(now.position)) to=Vector3.MoveTowards(now.position,goal,speed*dt);
+        if(!ground.Clear(to) && ground.Clear(now.position))
+        {
+            to=Vector3.MoveTowards(now.position,goal,speed*dt);
+            if(!ground.Clear(to)) to=Vector3.MoveTowards(now.position,ground.Hop(now.position),speed*dt);
+        }
         float moved=Flat(to,now.position);
         now.position=new Vector3(to.x,0,to.z);
         now.travel+=moved;
@@ -470,29 +474,38 @@ internal sealed class GiantGround
             {
                 int i=queue[head]+turn;
                 if(!open[i] || next[i]>=0) continue;
+                // Not past the corner of something solid.
+                int x=queue[head]%Width-i%Width;
+                if(x!=0 && turn!=1 && turn!=-1 && !(open[i+x] && open[queue[head]-x])) continue;
                 next[i]=queue[head];
                 queue[tail++]=i;
             }
     }
-    internal bool Straight(Vector3 from,Vector3 to)
+    internal bool Straight(Vector3 from,Vector3 to,float spare=1.5f)
     {
         var d=to-from;
         d.y=0;
-        float length=d.magnitude-1.5f;
+        float length=d.magnitude-spare;
         d.Normalize();
-        for(float t=.6f;t<length;t+=.6f) if(!Clear(from+d*t)) return false;
+        for(float t=.2f;t<length;t+=.2f) if(!Clear(from+d*t)) return false;
         return true;
+    }
+    // The next step of the route alone, which never leaves open ground.
+    internal Vector3 Hop(Vector3 from)
+    {
+        int at=Closest(from);
+        return at<0 || next[at]<0?from:Centre(next[at]);
     }
     internal Vector3 Aim(Vector3 from,Vector3 goal)
     {
         if(target<0) return from;
-        if(Straight(from,goal) && Clear(goal)) return goal;
+        if(Straight(from,goal,0) && Clear(goal)) return goal;
         int at=Closest(from);
         if(at<0 || next[at]<0) return from;
         int ahead=next[at];
         for(int i=0;i<10 && ahead!=target;i++)
         {
-            if(!Straight(from,Centre(next[ahead]))) break;
+            if(!Straight(from,Centre(next[ahead]),0)) break;
             ahead=next[ahead];
         }
         return Centre(ahead);

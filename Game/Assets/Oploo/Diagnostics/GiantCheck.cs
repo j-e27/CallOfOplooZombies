@@ -68,7 +68,7 @@ public partial class VillageWalk
         watch.Grant(20000);
         Physics.SyncTransforms();
         // The gate: shut, paid once, open.
-        Place(new Vector3(VillageBoundary.WeirX,.15f,-71.5f),180);
+        Place(new Vector3(VillageBoundary.WeirX,.15f,-73),180);
         Shot("MeadowGate");
         for(int i=0;i<90;i++) Frame(Vector3.back);
         bool shut=transform.position.z>VillageBoundary.Weir;
@@ -85,6 +85,8 @@ public partial class VillageWalk
         Debug.Log($"Giant gate shut={shut} open={gate} walked={walked} at={transform.position} entries={entries} reached={reached}");
 
         // Waking: not without enough points, not twice.
+        walked &= Route(new Vector3(20.2f,0,-135.8f));
+        int round=watch.Round;
         purse=watch.Points;
         watch.Grant(Giant.Fee-1-purse);
         bool fee=LocalAction()==NightWatch.WakeAction && !watch.ActivateDefence(NightWatch.WakeAction) && !giant.Awake;
@@ -142,9 +144,9 @@ public partial class VillageWalk
             }
             return true;
         }
-        bool lived=Fight(60);
+        bool lived=Fight(75);
         giant.Wound(giant.hp-giant.max/2);
-        lived &= Fight(50);
+        lived &= Fight(75);
         bool used=seen.Contains(Giant.Act.Slam) && seen.Contains(Giant.Act.Stone) && seen.Contains(Giant.Act.Charge) &&
             seen.Contains(Giant.Act.Stamp) && seen.Contains(Giant.Act.Snap) && giant.now.broken && giant.bursts>stones;
         Debug.Log($"Giant fight lived={lived} used={string.Join(",",seen)} hits={hits} worst={worst} horde={most} moved={moved:F0} strayed={strayed:F2}s stones={giant.bursts-stones}");
@@ -154,7 +156,7 @@ public partial class VillageWalk
         Debug.Log("Giant wounds "+report);
 
         // The end and the prize.
-        int round=watch.Round,packs=watch.FreePacks;
+        int packs=watch.FreePacks;
         purse=watch.Points;
         giant.Wound(giant.hp);
         bool froze=giant.now.act==Giant.Act.Freeze && !giant.Fighting;
