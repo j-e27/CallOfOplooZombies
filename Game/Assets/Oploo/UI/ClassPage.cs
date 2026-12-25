@@ -109,7 +109,7 @@ public partial class VillageWalk
     {
         over=Hot(item,x,y,w,h,index);
         if(over) Selected(x,y,w,h);
-        else overlay.Round(x,y,w,h,9,on?Theme.Sign:Theme.Track);
+        else overlay.Board(x,y,w,h,on?Theme.Sign:Theme.Track);
         if(on) Fill(x+w*.5f-12,y+h-6,24,3,Gold);
         return over?Theme.SignInk:on?Theme.Chalk:Theme.Haze;
     }
@@ -118,17 +118,22 @@ public partial class VillageWalk
     {
         const float Tall=518,Left=248;
         float rx=x+Left+20,rw=pw-Left-20;
-        overlay.Round(x,y,Left,Tall,12,Theme.Panel);
+        overlay.Board(x,y,Left,Tall,Theme.Panel);
         for(int i=0;i<classes.Length;i++)
         {
             float row=y+14+i*66;
-            var ink=Cell(Item.ClassPick,x+14,row,Left-28,60,i,i==kit,out bool over);
+            // The chosen one is a road sign, like in the row of classes during a match.
+            bool over=Hot(Item.ClassPick,x+14,row,Left-28,60,i),on=i==kit;
+            if(over) Selected(x+14,row,Left-28,60);
+            else if(on) overlay.Plaque(x+14,row,Left-28,60,Theme.Sign,Theme.Chalk);
+            else overlay.Board(x+14,row,Left-28,60,Theme.Track);
+            var ink=over?Theme.SignInk:on?Theme.Chalk:Theme.Haze;
             Caption(x+30,row+3,Left-60,30,classes[i].Name,21,over?ink:Theme.Chalk);
             Caption(x+30,row+29,Left-60,24,ShortName(classes[i].Main),16,ink);
         }
         Field(Item.ClassName,x+14,y+354,Left-28,"Name",classes[kit].Name,NightWatch.Kits[kit].Name);
         Choice(Item.ClassReset,x+14,y+460,Left-28,44,"Reset this class");
-        overlay.Round(rx,y,rw,Tall,12,Theme.Panel);
+        overlay.Board(rx,y,rw,Tall,Theme.Panel);
         if(picking>0) GunPicker(rx+20,y,rw-40);
         else ClassEditor(rx+20,y,rw-40);
         Caption(x+140,footer,pw-140,46,watch.Versus && party.playing?"Changes count from your next life.":"For team deathmatch and free for all. Gun game hands out its own guns.",18,Theme.Haze);
@@ -142,7 +147,7 @@ public partial class VillageWalk
             Caption(left,y+10,half,28,title,19,Theme.Chalk);
             bool over=Hot(Item.ClassGun,left,y+40,half,50,slot);
             if(over) Selected(left,y+40,half,50);
-            else overlay.Round(left,y+40,half,50,9,Theme.Sign);
+            else overlay.Board(left,y+40,half,50,Theme.Track);
             var ink=over?Theme.SignInk:Theme.Chalk;
             Caption(left+16,y+39,half-60,50,ShortName(gun),23,ink);
             overlay.Arrow(left+half-26,y+65,16,ink);
@@ -209,17 +214,21 @@ public partial class VillageWalk
         var now=main?set.Main:set.Side;
         var shown=now;
         Caption(x,y+10,w,34,main?"Choose a primary weapon":"Choose a secondary weapon",23,Theme.Chalk);
-        float top=y+52;
+        float top=y+52,tall=36;
         void Gun(float cx,float cy,float wide,int i)
         {
             var gun=NightWatch.Catalogue[i];
-            var tint=Cell(Item.ClassTake,cx,cy,wide,36,i,gun==now,out bool hot);
-            Caption(cx+10,cy-2,wide-12,36,ShortName(gun),15,hot?tint:Theme.Chalk);
+            var tint=Cell(Item.ClassTake,cx,cy,wide,tall,i,gun==now,out bool hot);
+            Caption(cx+10,cy-2,wide-12,tall,ShortName(gun),15,hot?tint:Theme.Chalk);
             if(hot) shown=gun;
         }
         if(main)
         {
             float cell=(w-(Racks.Length-1)*8)/Racks.Length;
+            // The longest column has to fit above the line with the numbers.
+            int most=1;
+            foreach(var rack in Racks) most=Mathf.Max(most,System.Array.FindAll(NightWatch.Catalogue,g=>NightWatch.Primary(g) && System.Array.IndexOf(rack.kinds,g.Class)>=0).Length);
+            tall=Mathf.Min(36,398f/most-3);
             for(int r=0;r<Racks.Length;r++)
             {
                 float cx=x+r*(cell+8),cy=top+30;
@@ -229,7 +238,7 @@ public partial class VillageWalk
                     var gun=NightWatch.Catalogue[i];
                     if(!NightWatch.Primary(gun) || System.Array.IndexOf(Racks[r].kinds,gun.Class)<0) continue;
                     Gun(cx,cy,cell,i);
-                    cy+=39;
+                    cy+=tall+3;
                 }
             }
         }

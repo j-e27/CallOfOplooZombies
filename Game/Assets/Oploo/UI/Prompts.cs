@@ -6,8 +6,8 @@ public partial class VillageWalk
 {
     void PerkBadge(float x,float y,int kind,Color tint)
     {
-        overlay.Round(x-2,y-2,40,40,10,Theme.Fade(Theme.Night,.75f));
-        overlay.Round(x,y,36,36,8,tint);
+        overlay.Board(x-2,y-2,40,40,Theme.Fade(Theme.Night,.75f));
+        overlay.Board(x,y,36,36,tint);
         overlay.PerkIcon(kind,x+18,y+18,25,Theme.Night);
     }
 
@@ -99,7 +99,7 @@ public partial class VillageWalk
         float text=Mathf.Max(overlay.Measure(p.title,Title),overlay.Measure(detail,17));
         float cost=price==null?0:overlay.Measure(price,30)+34;
         float width=Mathf.Min(620,hold+cap+text+cost+44),x=cx-width*.5f,height=detail==null?58:74;
-        overlay.Round(x,y,width,height,12,Theme.Panel);
+        overlay.Board(x,y,width,height,Theme.Panel);
         float at=x+20,mid=y+height*.5f;
         if(p.hold) Caption(at,mid-20,hold+20,40,"Hold",18,Theme.Haze);
         at+=hold;
@@ -115,8 +115,8 @@ public partial class VillageWalk
         }
         if(fraction>=0)
         {
-            overlay.Round(x+20,y+height-9,width-40,4,2,Theme.Track);
-            overlay.Round(x+20,y+height-9,(width-40)*fraction,4,2,Gold);
+            Fill(x+20,y+height-9,width-40,4,Theme.Track);
+            Fill(x+20,y+height-9,(width-40)*fraction,4,Gold);
         }
     }
 
@@ -146,11 +146,11 @@ public partial class VillageWalk
         void Timed(string title,float time)
         {
             var tint=time<5 && Mathf.Repeat(time,.5f)<.2f?Theme.Haze:Gold;
-            overlay.Round(chip,h-82,176,42,10,Theme.Panel);
+            overlay.Board(chip,h-82,176,42,Theme.Panel);
             Caption(chip+14,h-82,124,36,title,18,tint);
             overlay.Right(chip+162,h-82,36,Mathf.CeilToInt(time).ToString(),18,Theme.Chalk);
-            overlay.Round(chip+14,h-49,148,4,2,Theme.Track);
-            overlay.Round(chip+14,h-49,148*Mathf.Clamp01(time/30),4,2,tint);
+            Fill(chip+14,h-49,148,4,Theme.Track);
+            Fill(chip+14,h-49,148*Mathf.Clamp01(time/30),4,tint);
             chip+=186;
         }
         if(watch.Instant>0) Timed("Insta-kill",watch.Instant);

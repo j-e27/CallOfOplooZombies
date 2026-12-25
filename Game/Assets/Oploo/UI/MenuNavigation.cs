@@ -67,7 +67,7 @@ public partial class VillageWalk
             _=>"See you next time."};
         const float Width=640,Height=250;
         float x=(w-Width)*.5f,y=(h-Height)*.5f;
-        overlay.Round(x,y,Width,Height,14,new Color(.045f,.06f,.092f,.98f));
+        overlay.Board(x,y,Width,Height,new Color(.045f,.06f,.092f,.98f));
         Caption(x+32,y+26,Width-64,52,action+"?",40,Theme.Chalk);
         Caption(x+32,y+82,Width-64,54,detail,20,Theme.Haze);
         Choice(Item.Cancel,x+32,y+164,280,56,pending==Item.Quit || pending==Item.Secondary?"Stay":"Cancel");

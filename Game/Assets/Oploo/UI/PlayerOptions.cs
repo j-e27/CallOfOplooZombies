@@ -113,14 +113,14 @@ public partial class VillageWalk
         const float Row=56,Control=TrackWidth+92;
         float help=Mathf.Max(270,pw*.3f),width=pw-help-24;
         trackLeft=x+width-24-Control;
-        overlay.Round(x,y,width,450,12,Theme.Panel);
+        overlay.Board(x,y,width,450,Theme.Panel);
         int shown=int.MinValue;
         float top=y+12;
         foreach(int i in pages[tab])
         {
             bool over=i==LookRow?Hot(Item.Slider,x+8,top,width-16,Row-4):i==WindowRow?Hot(Item.Fullscreen,x+8,top,width-16,Row-4):
                 i==FpsRow?Hot(Item.ShowFps,x+8,top,width-16,Row-4):Hot(Item.Option,x+8,top,width-16,Row-4,i);
-            if(over){overlay.Round(x+8,top,width-16,Row-4,9,Theme.Fade(Theme.Sign,.85f));shown=i;}
+            if(over){overlay.Board(x+8,top,width-16,Row-4,Theme.Fade(Theme.Sign,.85f));shown=i;}
             string title=i==LookRow?"Mouse sensitivity":i==WindowRow?"Fullscreen":i==FpsRow?"Show frame rate":options[i].title;
             Caption(x+24,top-1,width-Control-60,Row-4,title,20,Theme.Chalk);
             float cy=top+Row*.5f-2,right=x+width-24;
@@ -145,15 +145,15 @@ public partial class VillageWalk
         }
         void Slide(float cy,float t,string value)
         {
-            overlay.Round(trackLeft,cy-3,TrackWidth,6,3,Theme.Track);
-            overlay.Round(trackLeft,cy-3,Mathf.Max(6,TrackWidth*t),6,3,Gold);
-            overlay.Round(trackLeft+TrackWidth*t-9,cy-9,18,18,9,Theme.Chalk);
+            Fill(trackLeft,cy-3,TrackWidth,6,Theme.Track);
+            Fill(trackLeft,cy-3,Mathf.Max(6,TrackWidth*t),6,Gold);
+            Knob(trackLeft+TrackWidth*t,cy);
             overlay.Right(x+width-24,cy-22,42,value,21,Gold);
         }
 
         // The selected row explains itself here, so no setting needs guessing.
         float hx=x+width+24,hw=help-40;
-        overlay.Round(hx,y,help,450,12,Theme.Panel);
+        overlay.Board(hx,y,help,450,Theme.Panel);
         hx+=20;
         bool looks=tab==4;
         if(shown==int.MinValue)
@@ -174,7 +174,7 @@ public partial class VillageWalk
     // The real crosshair and hit mark, so the choice shows without starting a match.
     void HudPreview(float x,float y,float w)
     {
-        overlay.Round(x,y,w,98,9,new Color(.13f,.16f,.2f));
+        overlay.Board(x,y,w,98,new Color(.13f,.16f,.2f));
         overlay.Reticle(x+w*.5f,y+49,0,0,10,1,0);
         if(On(Pref.Hits)) overlay.HurtArc(x+w*.5f,y+49+66,0,.95f);
     }

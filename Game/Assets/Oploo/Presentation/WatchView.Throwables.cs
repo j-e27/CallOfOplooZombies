@@ -22,7 +22,7 @@ public sealed partial class WatchView
         public float age;
         public bool seen;
     }
-    const int Puffs=24,MostClouds=12;
+    const int Puffs=24,MostClouds=16;
     readonly List<CanView> canViews=new();
     readonly List<Smoke> smokes=new();
     Mesh smokeMesh;

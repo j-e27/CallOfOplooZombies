@@ -101,7 +101,7 @@ public partial class VillageWalk
     {
         var words=gun.Name.Split(' ');
         for(int i=0;i<words.Length;i++)
-            if(words[i].Length>3 && words[i] is not ("MSMC" or "HAMR" or "FAMAS") && !System.Array.Exists(words[i].ToCharArray(),char.IsDigit)) words[i]=words[i][0]+words[i].Substring(1).ToLowerInvariant();
+            if((words[i].Length>3 || words[i]=="GUN") && words[i] is not ("MSMC" or "HAMR" or "FAMAS" or "SCAR-H") && !System.Array.Exists(words[i].ToCharArray(),char.IsDigit)) words[i]=string.Join("-",System.Array.ConvertAll(words[i].Split('-'),part=>part.Length==0?part:part[0]+part.Substring(1).ToLowerInvariant()));
         return string.Join(" ",words);
     }
     void NoteKill(int killer,int victim,int weapon,bool head)

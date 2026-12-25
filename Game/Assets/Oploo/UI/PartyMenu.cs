@@ -108,7 +108,7 @@ public partial class VillageWalk
     void ChatBox(float x,float y,float w)
     {
         chatBox=new Rect(x,y,w,42);
-        overlay.Round(x,y,w,42,9,Theme.Panel);
+        overlay.Board(x,y,w,42,Theme.Panel);
         EditLine(x+14,y-1,w-232,42,18);
         overlay.Right(x+w-14,y-1,42,"Enter sends, Esc cancels",16,Theme.Haze);
     }
@@ -190,6 +190,7 @@ public partial class VillageWalk
                 party.mode=(NightWatch.Contest)(((int)party.mode+index+modes)%modes);
                 party.Roster();
             }
+            if(item==Item.Area && party.host) party.StepArea(index);
             if(item==Item.Team) party.SwitchTeam();
             if(item==Item.Level && party.host)
             {
@@ -228,8 +229,8 @@ public partial class VillageWalk
     {
         bool active=typing==item && CanType,over=Hot(item,x,y+26,w,50);
         Caption(x,y-4,w,28,label,18,Theme.Haze);
-        overlay.Round(x,y+26,w,50,9,active?Theme.Chalk:over?Theme.Haze:Theme.Track);
-        overlay.Round(x+2,y+28,w-4,46,7.5f,new Color(.035f,.05f,.08f));
+        overlay.Board(x,y+26,w,50,active?Theme.Chalk:over?Theme.Haze:Theme.Track);
+        overlay.Board(x+2,y+28,w-4,46,new Color(.035f,.05f,.08f));
         bool blank=value.Length==0;
         if(active) EditLine(x+16,y+25,w-32,50,22);
         else Caption(x+16,y+25,w-32,50,blank?hint:value,blank?18:22,blank?Theme.Fade(Theme.Haze,.75f):Theme.Chalk);
@@ -244,20 +245,20 @@ public partial class VillageWalk
         {
             bool on=online==(i==0),over=Hot(i==0?Item.NetworkOnline:Item.NetworkLan,tabs+i*152,top,148,46);
             if(over) Selected(tabs+i*152,top,148,46);
-            else overlay.Round(tabs+i*152,top,148,46,9,on?Theme.Sign:Theme.Track);
+            else overlay.Board(tabs+i*152,top,148,46,on?Theme.Sign:Theme.Track);
             Caption(tabs+i*152,top-1,148,46,i==0?"Online":"Same network",19,over?Theme.SignInk:on?Theme.Chalk:Theme.Haze,true);
         }
         if(party.CanRetry)
         {
-            overlay.Round(x,y,pw,70,12,Theme.Panel);
-            overlay.Round(x+10,y+12,6,46,3,Gold);
+            overlay.Board(x,y,pw,70,Theme.Panel);
+            Fill(x+10,y+12,6,46,Gold);
             Caption(x+24,y+7,pw-300,32,"You dropped out of a match",21,Theme.Chalk);
             Caption(x+24,y+35,pw-300,26,"Your place is kept for a short while.",17,Theme.Haze);
             Choice(Item.Rejoin,x+pw-222,y+11,210,48,"Rejoin match",true);
             y+=82;
         }
         float tall=footer-24-y;
-        overlay.Round(x,y,left,tall,12,Theme.Panel);
+        overlay.Board(x,y,left,tall,Theme.Panel);
         Field(Item.Nick,x+24,y+20,left-48,"Your name",party.nickname,"Survivor");
         Field(Item.Invite,x+24,y+114,left-48,"Room code",joinCode,"Type it or press Ctrl + V");
         if(joinCode.Trim().Length>0 && !party.busy) Choice(Item.JoinRoom,x+24,y+202,left-48,52,"Join room",true);
@@ -266,7 +267,7 @@ public partial class VillageWalk
         if(party.busy) Unavailable(x+24,y+298,left-48,52,"Host a room");
         else Choice(Item.HostRoom,x+24,y+298,left-48,52,"Host a room");
 
-        overlay.Round(rx,y,rw,tall,12,Theme.Panel);
+        overlay.Board(rx,y,rw,tall,Theme.Panel);
         if(online) RoomList(rx,y,rw,tall);
         else
         {
@@ -295,7 +296,7 @@ public partial class VillageWalk
             float row=y+66+i*58;
             bool over=Hot(Item.Room,x+12,row,w-24,52,i);
             if(over) Selected(x+12,row,w-24,52);
-            else overlay.Round(x+12,row,w-24,52,9,Theme.Fade(Theme.Track,.6f));
+            else overlay.Board(x+12,row,w-24,52,Theme.Fade(Theme.Track,.6f));
             var ink=over?Theme.SignInk:Theme.Chalk;
             int inside=8-info.AvailableSlots;
             string round=info.Properties.TryGetValue("round",out var r) && r!=null && !string.IsNullOrEmpty(r.Value) && r.Value!="1"?"Starts at round "+r.Value:"";
@@ -319,34 +320,31 @@ public partial class VillageWalk
             float cx=x+i%2*(cw+12),cy=y+i/2*(ch+12);
             if(i>=party.people.Count)
             {
-                overlay.Round(cx,cy,cw,ch,12,Theme.Fade(Theme.Panel,.55f));
+                overlay.Board(cx,cy,cw,ch,Theme.Fade(Theme.Panel,.55f));
                 Caption(cx+34,cy,cw-50,ch,"Open place",18,Theme.Fade(Theme.Haze,.6f));
                 continue;
             }
             var p=party.people[i];
             var c=Tint(p);
-            overlay.Round(cx,cy,cw,ch,12,p==party.Local?Theme.Fade(Theme.Sign,.7f):Theme.Panel);
-            overlay.Round(cx+14,cy+16,8,ch-32,4,c);
-            Caption(cx+36,cy+12,cw-52,34,p.name+(p==party.Local?" (you)":""),23,Theme.Chalk);
-            Caption(cx+36,cy+44,cw-52,26,(p.id==0?"Host":p.ready?"Ready":"Not ready yet")+(party.mode==NightWatch.Contest.Teams?", "+NightWatch.TeamNames[p.team]:""),18,p.id==0?Theme.Haze:p.ready?Theme.Good:Gold);
+            overlay.Board(cx,cy,cw,ch,p==party.Local?Theme.Fade(Theme.Sign,.7f):Theme.Panel);
+            bool teams=party.mode==NightWatch.Contest.Teams;
+            float name=cx+(teams?72:36);
+            if(teams)
+            {
+                overlay.Board(cx+12,cy+17,48,50,SignOf(p.team));
+                overlay.TeamIcon(p.team,cx+36,cy+42,40,InkOf(p.team));
+            }
+            else Fill(cx+14,cy+16,8,ch-32,c);
+            Caption(name,cy+12,cx+cw-16-name,34,p.name+(p==party.Local?" (you)":""),23,Theme.Chalk);
+            Caption(name,cy+44,cx+cw-16-name,26,(p.id==0?"Host":p.ready?"Ready":"Not ready yet")+(teams?", "+NightWatch.TeamNames[p.team]:""),18,p.id==0?Theme.Haze:p.ready?Theme.Good:Gold);
         }
-        overlay.Round(rx,y,side,504,12,Theme.Panel);
+        overlay.Board(rx,y,side,504,Theme.Panel);
         Caption(rx+24,y+16,side-48,26,"Room code",18,Theme.Haze);
         Caption(rx+24,y+42,side-48,60,party.code,party.code.Length>10?24:46,Theme.Chalk);
         Choice(Item.CopyCode,rx+24,y+106,side-48,46,Time.unscaledTime<copiedUntil?"Copied":"Copy code");
         Fill(rx+24,y+166,side-48,1,Theme.Line);
-        overlay.Round(rx+24,y+180,side-48,44,9,Theme.Fade(Theme.Track,.5f));
-        Caption(rx+68,y+179,side-136,44,NightWatch.ContestNames[(int)party.mode],21,Gold,true);
-        if(party.host)
-            for(int way=0;way<2;way++)
-            {
-                float bx=way==0?rx+24:rx+side-68;
-                bool over=Hot(Item.Contest,bx,y+180,44,44,way*2-1);
-                if(over) Selected(bx,y+180,44,44);
-                else overlay.Round(bx,y+180,44,44,9,Theme.Track);
-                overlay.Arrow(bx+22,y+202,16,over?Theme.SignInk:Theme.Chalk,way==0);
-            }
-        if(party.mode!=NightWatch.Contest.Zombies) ContestRoom(rx+24,y+240,side-48);
+        Stepper(Item.Contest,rx+24,y+180,side-48,NightWatch.ContestNames[(int)party.mode],21);
+        if(party.mode!=NightWatch.Contest.Zombies) ContestRoom(rx+24,y+230,side-48);
         else
         {
             Caption(rx+24,y+240,side-180,48,"Starting round",19,Theme.Chalk);
@@ -357,7 +355,7 @@ public partial class VillageWalk
                     float bx=rx+side-24-(way==0?136:44);
                     bool over=Hot(way==0?Item.Previous:Item.Next,bx,y+242,44,44);
                     if(over) Selected(bx,y+242,44,44);
-                    else overlay.Round(bx,y+242,44,44,9,Theme.Track);
+                    else overlay.Board(bx,y+242,44,44,Theme.Track);
                     overlay.Arrow(bx+22,y+264,16,over?Theme.SignInk:Theme.Chalk,way==0);
                 }
                 Caption(rx+side-24-92,y+240,48,46,party.round.ToString(),24,Gold,true);
@@ -387,8 +385,8 @@ public partial class VillageWalk
         else
         {
             bool over=Hot(Item.Chat,x,footer-54,left,42);
-            overlay.Round(x,footer-54,left,42,9,over?Theme.Haze:Theme.Track);
-            overlay.Round(x+2,footer-52,left-4,38,7.5f,new Color(.035f,.05f,.08f));
+            overlay.Board(x,footer-54,left,42,over?Theme.Haze:Theme.Track);
+            overlay.Board(x+2,footer-52,left-4,38,new Color(.035f,.05f,.08f));
             float cap=overlay.Key(x+12,footer-45,24,"Enter");
             Caption(x+cap+24,footer-55,left-cap-40,42,chatText.Length>0?chatText:"Chat with the room",17,chatText.Length>0?Theme.Chalk:Theme.Haze);
         }
@@ -399,11 +397,29 @@ public partial class VillageWalk
     void ContestRoom(float x,float y,float w)
     {
         var mode=party.mode;
-        overlay.Paragraph(x,y,w,72,NightWatch.ContestNotes[(int)mode],18,Theme.Chalk);
+        Stepper(Item.Area,x,y,w,party.AreaName,17);
+        // Gun game has the longest rules, and no team to choose.
+        float rules=mode==NightWatch.Contest.GunGame?70:46;
+        overlay.Paragraph(x,y+50,w,rules,NightWatch.ContestNotes[(int)mode],17,Theme.Chalk);
         int goal=NightWatch.ScoreLimit(mode,party.people.Count),minutes=NightWatch.MatchMinutes(mode);
-        Caption(x,y+72,w,28,mode==NightWatch.Contest.GunGame?$"{goal} guns, at most {minutes} minutes":$"First to {goal} kills, or {minutes} minutes",17,Theme.Haze);
+        Caption(x,y+48+rules,w,26,mode==NightWatch.Contest.GunGame?$"{goal} guns, at most {minutes} minutes":$"First to {goal} kills, or {minutes} minutes",17,Theme.Haze);
         if(mode==NightWatch.Contest.Teams && party.Local!=null)
-            Choice(Item.Team,x,y+104,w,44,"Switch to "+NightWatch.TeamNames[1-party.Local.team]);
+            Choice(Item.Team,x,y+122,w,38,"Switch to "+NightWatch.TeamNames[1-party.Local.team]);
+    }
+    // One choice of the room. The host gets an arrow on either side, guests only read it.
+    void Stepper(Item item,float x,float y,float w,string title,int size)
+    {
+        overlay.Board(x,y,w,44,Theme.Fade(Theme.Track,.5f));
+        Caption(x+46,y-1,w-92,44,title,size,Gold,true);
+        if(!party.host) return;
+        for(int way=0;way<2;way++)
+        {
+            float bx=way==0?x:x+w-44;
+            bool over=Hot(item,bx,y,44,44,way*2-1);
+            if(over) Selected(bx,y,44,44);
+            else overlay.Board(bx,y,44,44,Theme.Track);
+            overlay.Arrow(bx+22,y+22,16,over?Theme.SignInk:Theme.Chalk,way==0);
+        }
     }
     string LobbyHint(bool ready)
     {
