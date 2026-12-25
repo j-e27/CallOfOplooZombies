@@ -154,7 +154,7 @@ public partial class VillageWalk
     {
         switch(tip)
         {
-            case Guide.Tip.Sparrows: return (null,"Hell mussen","They dive at you out of the sky. Look up when one screams and step aside. The last one leaves a Max Ammo.");
+            case Guide.Tip.Sparrows: return (null,"Hell mussen","They dive from the sky. Look up when one screams and step aside. The last one leaves a Max Ammo.");
             case Guide.Tip.Shoot: return (KeyName(Bind.Fire),"Shoot to earn points","Every hit pays, and headshots pay more. Points buy guns, drinks and new areas.");
             case Guide.Tip.Repair: return (KeyName(Bind.Repair),"Repair the window","Stand at the window and hold the key. Boards slow zombies down and earn you points.");
             case Guide.Tip.WallGun: return (KeyName(Bind.Interact),"Buy a better gun",$"The {Guide.Wall.Name.Split(' ')[0]} hangs on the wall beside the kitchen for {Guide.Wall.Price:N0} points.");
