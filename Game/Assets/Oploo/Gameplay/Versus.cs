@@ -40,7 +40,6 @@ public sealed partial class NightWatch
     readonly List<Walker> bodies=new(8);
     NightWatch match;
     OplooParty.Member me;
-    readonly List<Vector3> spawns=new();
     float shield,alone;
     bool promoted;
 
@@ -106,15 +105,18 @@ public sealed partial class NightWatch
         match=null;me=null;Killed=null;
         bodies.Clear();
         spawns.Clear();
+        paths.Limit(null);
+        Field=Battleground.Auto;
         TeamScore[0]=TeamScore[1]=Limit=0;
         HitFrom=Nobody;
         shield=alone=0;
         promoted=false;
     }
     // Everyone's own simulation, on the host and on the guest.
-    void Enter(Contest mode,int players)
+    void Enter(Contest mode,int players,Battleground ground)
     {
         Mode=mode;
+        Field=ground;
         Limit=ScoreLimit(mode,players);
         var rules=MatchRules.Default;
         rules.Hounds=HoundRule.Off;
@@ -125,20 +127,19 @@ public sealed partial class NightWatch
         State=Phase.Break;
         Timer=Countdown;
         StreetOpen=true;
-        // With five or more the road north, the lawn and the graveyard join in.
-        ChurchOpen=ShortcutOpen=players>4;
+        ChurchOpen=ShortcutOpen=Area.Church;
         System.Array.Fill(fitted,0);
         Frags=mode==Contest.GunGame?0:2;
         Lures=0;
     }
-    internal void JoinVersus(Contest mode,int players)=>Enter(mode,players);
+    internal void JoinVersus(Contest mode,int players,Battleground ground)=>Enter(mode,players,ground);
     // Host only, once every member has a survivor.
-    internal void StartVersus(Contest mode)
+    internal void StartVersus(Contest mode,Battleground ground)
     {
         foreach(var m in squad)
         {
             var s=m.survivor;
-            s.Enter(mode,squad.Count);
+            s.Enter(mode,squad.Count,ground);
             s.match=this;s.me=m;
             s.Out=true;
             m.tier=0;
@@ -148,58 +149,6 @@ public sealed partial class NightWatch
         foreach(var m in squad) Spawn(m);
     }
 
-    // ---- where to come back
-
-    static readonly Vector3[] Indoors={new(14,.08f,-18.5f),new(17,.08f,-22.9f),new(23,.08f,-20.4f),new(35.6f,.08f,-18.4f),new(30,.08f,-24)};
-    IEnumerable<Vector3> SpawnPoints()
-    {
-        foreach(var p in Indoors) yield return p;
-        foreach(var p in Entries) yield return p;
-        foreach(var p in StreetEntries) yield return p;
-        if(!ChurchOpen) yield break;
-        foreach(var p in RoadEntries) yield return p;
-        foreach(var p in LawnEntries) yield return p;
-        foreach(var p in GraveEntries) yield return p;
-    }
-    // Only places from which you can walk into the house.
-    void FindSpawns()
-    {
-        paths.SetNorth(ChurchOpen,ShortcutOpen);
-        paths.Track(Indoors[0]);
-        spawns.Clear();
-        foreach(var p in SpawnPoints()) if(paths.Connected(p) && HousePaths.WalkerClear(p,.31f)) spawns.Add(p);
-        if(spawns.Count==0) spawns.AddRange(Indoors);
-    }
-    bool Foes(OplooParty.Member a,OplooParty.Member b)=>a!=b && (Mode!=Contest.Teams || a.team!=b.team);
-    // Far from enemies, out of their sight, and near the own team.
-    Vector3 PickSpawn(OplooParty.Member who)
-    {
-        const float Far=35;
-        var chosen=Indoors[0];
-        float best=float.NegativeInfinity;
-        foreach(var spot in spawns)
-        {
-            // A closed door can stand where it was open before.
-            if(Physics.CheckCapsule(spot+Vector3.up*.39f,spot+Vector3.up*1.39f,.31f,1|1<<3,QueryTriggerInteraction.Ignore)) continue;
-            float score=(float)loot.NextDouble()*6,nearest=Far;
-            bool taken=false;
-            foreach(var m in squad)
-            {
-                if(m==who || m.survivor.Out) continue;
-                float d=Vector3.Distance(m.position,spot);
-                taken |= d<1.3f;
-                if(!Foes(who,m)){score-=Mathf.Min(d,40)*.25f;continue;}
-                nearest=Mathf.Min(nearest,d);
-                if(d<60 && !Physics.Linecast(spot+Vector3.up*1.5f,m.position+Vector3.up*1.5f,1,QueryTriggerInteraction.Ignore)) score-=20;
-            }
-            if(taken) continue;
-            score+=nearest;
-            if(who.respawns>0 && Vector3.Distance(who.position,spot)<10) score-=8;
-            if(score<=best) continue;
-            best=score;chosen=spot;
-        }
-        return chosen;
-    }
     void Spawn(OplooParty.Member m)
     {
         var s=m.survivor;

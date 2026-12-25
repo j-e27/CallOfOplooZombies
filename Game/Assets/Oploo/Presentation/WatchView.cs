@@ -183,6 +183,7 @@ public sealed partial class WatchView
     {
         if(portrait!=null) portrait.body.gameObject.SetActive(false);
         porch.SetAccess(false,false);
+        ShowClosures(NightWatch.Battleground.Auto);
         root.gameObject.SetActive(false);
         blaster.gameObject.SetActive(false);
         slash.gameObject.SetActive(false);

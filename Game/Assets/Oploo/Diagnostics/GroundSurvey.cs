@@ -3,7 +3,8 @@ using System.Text;
 using UnityEngine;
 
 // Writes down where you can stand, what you can see over and how high the ground is, for every spot
-// of the closed-off village. The areas for matches between players are laid out from these files.
+// of the closed-off village. The areas for matches between players are laid out from these files, and
+// checked and photographed afterwards.
 public partial class VillageWalk
 {
     const float SurveyStep=.4f;
@@ -14,7 +15,7 @@ public partial class VillageWalk
         yield return null;
         Switch(Mode.Survive);
         // Eight players opens the front door, the north road and the churchyard.
-        watch.JoinVersus(NightWatch.Contest.Everyone,8);
+        watch.JoinVersus(NightWatch.Contest.Everyone,8,NightWatch.Battleground.Church);
         for(int i=0;i<30;i++){watchView.Draw(watch);yield return null;}
         body.enabled=false;
         Physics.SyncTransforms();
@@ -44,23 +45,87 @@ public partial class VillageWalk
         string head=System.FormattableString.Invariant($"{SurveyFrom.x} {SurveyFrom.z} {SurveyStep} {wide} {deep}\n");
         System.IO.File.WriteAllText(folder+"GroundCells.txt",head+cells);
         System.IO.File.WriteAllText(folder+"GroundHeights.txt",head+ground);
-        if(SystemInfo.graphicsDeviceType!=UnityEngine.Rendering.GraphicsDeviceType.Null)
+        Debug.Log($"Ground survey {wide}x{deep} finished");
+        // Every area for matches between players: closed on all sides, and nobody comes back in a cut-off corner.
+        bool ok=true;
+        for(int k=1;k<NightWatch.GroundCount;k++)
         {
+            var place=(NightWatch.Battleground)k;
+            var area=NightWatch.ArenaOf(place);
+            watch.JoinVersus(NightWatch.Contest.Teams,area.Most,place);
+            watchView.Draw(watch);
+            watchView.ShowClosures(place);
+            watch.RefreshRoutes();
+            var places=watch.SurveyArea(place,out float size);
+            Physics.SyncTransforms();
+            string way=AreaLeak(area,places,out int cut);
+            bool good=way=="" && cut==0 && places.Count>=area.Most+4 && size/area.Most>=120;
+            ok&=good;
+            Debug.Log($"Match area {place} size={size:F0} places={places.Count} cut={cut} leak={way} passed={good}");
+            if(SystemInfo.graphicsDeviceType==UnityEngine.Rendering.GraphicsDeviceType.Null) continue;
             menuPreview=true;
-            // From high above, 80 metres from top to bottom.
-            foreach(var (name,x,z) in new[]{("House",20f,-25f),("Mill",-25f,-55f),("Church",28f,43f),("Graves",60f,43f),("Road",5f,5f)})
+            SetLight(false);
+            // From high above, and then along every fence and wall of boards that belongs to the match.
+            var middle=area.Middle;
+            view.orthographic=true;view.orthographicSize=place==NightWatch.Battleground.Church?30:21;
+            view.transform.SetPositionAndRotation(new Vector3(middle.x,60,middle.z),Quaternion.Euler(90,0,0));
+            Capture("Area"+place+".png",1600,1000);
+            view.orthographic=false;
+            int shot=0;
+            foreach(var set in new[]{area.Boards,area.Closures})
+            foreach(var (a,b) in set)
             {
-                transform.position=new Vector3(x,60,z);
-                yaw=0;pitch=90;
-                LateUpdate();
-                view.orthographic=true;view.orthographicSize=name is "House" or "Road"?26:32;
-                view.transform.SetPositionAndRotation(new Vector3(x,60,z),Quaternion.Euler(90,0,0));
-                Capture("Ground"+name+".png",1600,1000);
-                view.orthographic=false;
+                var centre=new Vector3(a.x+b.x,0,a.y+b.y)*.5f;
+                var side=Vector3.Cross(new Vector3(b.x-a.x,0,b.y-a.y).normalized,Vector3.up);
+                var from=centre;
+                // From the side with the most room, inside the area.
+                foreach(float s in new[]{-1f,1f})
+                {
+                    float free=Physics.SphereCast(centre+side*(s*.6f)+Vector3.up*1.5f,.2f,side*s,out var stop,7,1,QueryTriggerInteraction.Ignore)?stop.distance:7;
+                    var eye=centre+side*(s*(.4f+free));
+                    if(VillageBoundary.Inside(area.Outline,eye.x,eye.z) && (eye-centre).magnitude>(from-centre).magnitude) from=eye;
+                }
+                view.transform.position=from+Vector3.up*1.6f;
+                view.transform.LookAt(centre+Vector3.up);
+                Capture($"Area{place}{++shot}.png",1280,720);
             }
         }
-        Debug.Log($"Ground survey {wide}x{deep} finished");
+        Debug.Log($"Match areas passed={ok}");
         yield return null;
-        Application.Quit(0);
+        Application.Quit(ok?0:1);
+    }
+    // Walk everywhere a player can from the first place, and say where that leaves the area.
+    static string AreaLeak(NightWatch.Arena area,System.Collections.Generic.List<Vector3> places,out int cut)
+    {
+        const float Step=.4f;
+        const int Solid=1|1<<3|1<<4;
+        var seen=new System.Collections.Generic.HashSet<Vector2Int>();
+        var open=new System.Collections.Generic.Queue<Vector2Int>();
+        var origin=places[0];
+        Vector2Int Cell(Vector3 p)=>new(Mathf.RoundToInt((p.x-origin.x)/Step),Mathf.RoundToInt((p.z-origin.z)/Step));
+        open.Enqueue(Vector2Int.zero);seen.Add(Vector2Int.zero);
+        string leak="";
+        while(open.Count>0 && leak=="")
+        {
+            var c=open.Dequeue();
+            foreach(var way in new[]{Vector2Int.left,Vector2Int.right,Vector2Int.up,Vector2Int.down})
+            {
+                var n=c+way;
+                if(!seen.Add(n)) continue;
+                var p=origin+new Vector3(n.x*Step,0,n.y*Step);
+                if(Physics.CheckCapsule(p+Vector3.up*.39f,p+Vector3.up*1.39f,.3f,Solid,QueryTriggerInteraction.Ignore)){seen.Remove(n);continue;}
+                if(!VillageBoundary.Inside(area.Outline,p.x,p.z)){leak=$"({p.x:F1} {p.z:F1})";break;}
+                open.Enqueue(n);
+            }
+        }
+        cut=0;
+        foreach(var p in places)
+        {
+            var c=Cell(p);
+            bool near=false;
+            for(int z=-1;z<=1;z++) for(int x=-1;x<=1;x++) near|=seen.Contains(c+new Vector2Int(x,z));
+            if(!near) cut++;
+        }
+        return leak;
     }
 }

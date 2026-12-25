@@ -63,6 +63,9 @@ internal sealed class OplooParty
     public int round=1;
     public NightWatch.Difficulty level;
     public NightWatch.Contest mode;
+    // What the host chose, and the area that this comes down to for the people who are here.
+    public NightWatch.Battleground area,ground=NightWatch.Battleground.House;
+    int turn;
     public bool OnlineAvailable=>!string.IsNullOrEmpty(Application.cloudProjectId);
     public Member Local=>net==null?null:Find(net.LocalClientId);
     public Action start,closed,reopened;
@@ -90,6 +93,7 @@ internal sealed class OplooParty
     // Protocol 51: the room carries its mode, and players can fight each other.
     // Protocol 52: eight more guns in the catalogue.
     // Protocol 53: the snapshots carry the giant.
+    // Protocol 56: the room carries the area for matches between players.
     // Change the release independently so incompatible players can still receive
     // a human-readable refusal.
     internal Version build;
@@ -176,7 +180,7 @@ internal sealed class OplooParty
             net=go.AddComponent<NetworkManager>();
             var transport=go.AddComponent<UnityTransport>();
             net.NetworkConfig=new NetworkConfig{NetworkTransport=transport,EnableSceneManagement=false,
-                AutoSpawnPlayerPrefabClientSide=false,TickRate=30,ProtocolVersion=55,ConnectionApproval=!online};
+                AutoSpawnPlayerPrefabClientSide=false,TickRate=30,ProtocolVersion=56,ConnectionApproval=!online};
             if(!online)
             {
                 net.NetworkConfig.ConnectionData=Encoding.ASCII.GetBytes(pin);
@@ -437,6 +441,7 @@ internal sealed class OplooParty
     {
         if(!host || !live || !playing) return;
         playing=false;
+        turn++;
         reserved.Clear();
         matchId=Guid.NewGuid().ToString("N");
         foreach(var p in people){p.Rest();p.ready=p.id==0;}
@@ -452,16 +457,27 @@ internal sealed class OplooParty
     public void Launch()
     {
         if(!CanStart) return;
+        Settle();
         playing=true;
         // The service must accept returning connections. Gameplay admission is checked by ticket.
         start?.Invoke();
         Roster();
     }
+    // For the row in the room: "Church", or "Automatic: Church" when the host leaves it open.
+    public string AreaName=>(area==NightWatch.Battleground.Auto?"Automatic: ":"")+NightWatch.ArenaOf(ground).Name;
+    public void StepArea(int way)
+    {
+        if(!host || playing) return;
+        area=(NightWatch.Battleground)(((int)area+way+NightWatch.GroundCount)%NightWatch.GroundCount);
+        Roster();
+    }
+    void Settle(){if(host && !playing) ground=NightWatch.PickGround(area,people.Count,turn);}
     public void Roster()
     {
+        Settle();
         if(host && session!=null && published!=(round,level,mode)){published=(round,level,mode);PublishRoom();}
         using var w=Packet(3);
-        w.WriteValueSafe(playing);w.WriteValueSafe(round);w.WriteValueSafe((sbyte)level);w.WriteValueSafe((byte)mode);w.WriteValueSafe(matchId);w.WriteValueSafe(people.Count);
+        w.WriteValueSafe(playing);w.WriteValueSafe(round);w.WriteValueSafe((sbyte)level);w.WriteValueSafe((byte)mode);w.WriteValueSafe((byte)area);w.WriteValueSafe((byte)ground);w.WriteValueSafe(matchId);w.WriteValueSafe(people.Count);
         foreach(var p in people)
         {
             w.WriteValueSafe(p.id);w.WriteValueSafe(p.slot);w.WriteValueSafe(p.name);w.WriteValueSafe(p.ready);w.WriteValueSafe(p.position);w.WriteValueSafe(p.respawns);w.WriteValueSafe((byte)p.team);
@@ -635,6 +651,8 @@ internal sealed class OplooParty
         r.ReadValueSafe(out bool play);r.ReadValueSafe(out round);
         r.ReadValueSafe(out sbyte hardness);level=(NightWatch.Difficulty)Mathf.Clamp(hardness,-1,1);
         r.ReadValueSafe(out byte contest);mode=(NightWatch.Contest)Mathf.Min(contest,NightWatch.ContestNames.Length-1);
+        r.ReadValueSafe(out byte chosen);area=(NightWatch.Battleground)Mathf.Min(chosen,NightWatch.GroundCount-1);
+        r.ReadValueSafe(out byte field);ground=(NightWatch.Battleground)Mathf.Clamp(field,1,NightWatch.GroundCount-1);
         r.ReadValueSafe(out matchId);r.ReadValueSafe(out int count);
         // The host took everyone back to the room.
         bool reopen=playing && !play;

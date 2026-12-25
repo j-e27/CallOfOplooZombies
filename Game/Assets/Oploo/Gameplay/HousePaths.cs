@@ -30,6 +30,73 @@ public sealed class HousePaths
         south=enabled;
         target=-1;
     }
+    // Keeps every route inside an outline, for the areas where players fight each other.
+    bool[] within;
+    internal void Limit(Vector2[] outline)
+    {
+        if(outline==null && within==null) return;
+        target=-1;
+        within=outline==null?null:new bool[Count];
+        for(int i=0;i<Count && within!=null;i++)
+        {
+            var p=Centre(i);
+            within[i]=VillageBoundary.Inside(outline,p.x,p.z);
+        }
+    }
+    // Places far apart on the ground that the last flood reached, each with room on all sides.
+    internal System.Collections.Generic.List<Vector3> Spread(Vector3 first,float gap,int most)
+    {
+        var places=new System.Collections.Generic.List<Vector3>();
+        var free=new System.Collections.Generic.List<Vector3>();
+        for(int i=Width+1;i<Count-Width-1 && target>=0;i++) if(Roomy(i)) free.Add(Centre(i));
+        var away=new float[free.Count];
+        for(int i=0;i<away.Length;i++) away[i]=float.MaxValue;
+        var last=first;
+        while(places.Count<most)
+        {
+            int pick=-1;
+            for(int i=0;i<away.Length;i++)
+            {
+                float d=(free[i]-last).sqrMagnitude;
+                if(places.Count==0) d=-d;
+                else d=away[i]=Mathf.Min(away[i],d);
+                if(pick<0 || d>(places.Count==0?-(free[pick]-last).sqrMagnitude:away[pick])) pick=i;
+            }
+            if(pick<0 || places.Count>0 && away[pick]<gap*gap) break;
+            places.Add(last=free[pick]);
+        }
+        return places;
+    }
+    // The nearest places around the target of the last flood, for a team that starts there.
+    internal System.Collections.Generic.List<Vector3> Gather(float gap,int most)
+    {
+        var places=new System.Collections.Generic.List<Vector3>();
+        // The flood left its cells in the queue in the order of their distance.
+        for(int i=0,n=Reached;i<n && places.Count<most;i++)
+        {
+            if(!Roomy(queue[i])) continue;
+            var p=Centre(queue[i]);
+            if(places.TrueForAll(q=>(q-p).sqrMagnitude>=gap*gap)) places.Add(p);
+        }
+        return places;
+    }
+    bool Roomy(int cell)
+    {
+        for(int z=-1;z<=1;z++)
+        for(int x=-1;x<=1;x++) if(next[cell+z*Width+x]<0) return false;
+        return true;
+    }
+    // How many spots of the grid the last flood reached, and the square metres of one.
+    internal int Reached
+    {
+        get
+        {
+            int n=0;
+            if(target>=0) foreach(int k in next) if(k>=0) n++;
+            return n;
+        }
+    }
+    internal const float CellArea=Step*Step;
     static bool Beyond(Vector3 p)=>p.z< -37.4f;
     const float Weir=VillageBoundary.Weir,WeirX=VillageBoundary.WeirX;
     // The meadow at the Watermolen. Bank dips a little below the line of the gate west of it.
@@ -57,7 +124,7 @@ public sealed class HousePaths
             parked.Add(i);
         }
     }
-    bool Available(int i)=>open[i] && !covered[i] && (region[i] switch {1=>mill,2=>north,3=>shortcut,4=>south,_=>true});
+    bool Available(int i)=>open[i] && !covered[i] && (within==null || within[i]) && (region[i] switch {1=>mill,2=>north,3=>shortcut,4=>south,_=>true});
     public static bool InBounds(Vector3 p)
     {
         if(Mathf.Abs(p.z+12.6f)<.5f && p.x<=7.5f || Mathf.Abs(p.z+37.4f)<.5f && p.x<=4.5f)

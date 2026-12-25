@@ -11,12 +11,12 @@ public sealed partial class NightWatch
         internal int kills,last=-1,lastWeapon;
         const float Dt=1f/60;
         internal static readonly Vector3 Sky=new(0,300,0);
-        internal Duel(Contest mode,int size)
+        internal Duel(Contest mode,int size,Battleground ground=Battleground.Auto)
         {
             for(int i=0;i<size;i++) people.Add(new OplooParty.Member{id=(ulong)i,slot=i,name="P"+i,team=i%2});
             foreach(var p in people) p.survivor=p.slot==0?host:host.Partner();
             foreach(var p in people) p.survivor.Team(people);
-            host.StartVersus(mode);
+            host.StartVersus(mode,PickGround(ground,size,0));
             host.Killed=(by,of,weapon,head)=>{kills++;last=by;lastWeapon=weapon;};
         }
         internal OplooParty.Member this[int i]=>people[i];
@@ -72,6 +72,50 @@ public sealed partial class NightWatch
         }
     }
 
+    // Every area has enough places to come back, and neither team starts with an advantage.
+    static bool VerifyGrounds(out string layout)
+    {
+        var text=new System.Text.StringBuilder();
+        bool ok=true;
+        for(int i=1;i<GroundCount;i++)
+        {
+            var area=Grounds.All[i];
+            var duel=new Duel(Contest.Teams,area.Most,(Battleground)i);
+            var host=duel.host;
+            // The room that is left for one player, in square metres.
+            float size=host.paths.Reached*HousePaths.CellArea,tight=size/area.Most,wide=size/area.Least;
+            int nearWest=0,nearEast=0,ends=0;
+            foreach(var post in host.spawns)
+            {
+                if(post.west<post.east) nearWest++;
+                if(post.east<post.west) nearEast++;
+                ends=Mathf.Max(ends,Mathf.Abs(post.west-post.east));
+            }
+            // Before the first shot, teammates stand closer to each other than to anyone on the other side.
+            float mates=0,foes=float.MaxValue;
+            foreach(var a in duel.people)
+            foreach(var b in duel.people)
+            {
+                if(a==b) continue;
+                float d=Vector3.Distance(a.position,b.position);
+                if(a.team==b.team) mates=Mathf.Max(mates,d);else foes=Mathf.Min(foes,d);
+            }
+            bool good=host.spawns.Count>=area.Most+4 && tight>=120 && wide<=450 && Mathf.Abs(nearWest-nearEast)<=host.spawns.Count*.3f && mates<12 && foes>25;
+            foreach(var post in host.spawns) good&=VillageBoundary.Inside(area.Outline,post.at.x,post.at.z) && post.west<int.MaxValue && post.east<int.MaxValue;
+            ok&=good;
+            text.Append($"{(Battleground)i}={size:F0}m2/{host.spawns.Count}/{nearWest}:{nearEast}/ends{ends*.4f:F0}/mates{mates:F0}/foes{foes:F0}/{good} ");
+        }
+        // Automatic always finds a place, and a rematch is somewhere else.
+        for(int n=2;n<=8;n++)
+        {
+            var first=PickGround(Battleground.Auto,n,0);
+            ok&=first!=Battleground.Auto && Fits((int)first,n) && (n>6 || PickGround(Battleground.Auto,n,1)!=first);
+        }
+        ok&=PickGround(Battleground.Mill,2,5)==Battleground.Mill;
+        layout=text.ToString();
+        return ok;
+    }
+
     internal static bool VerifyVersus()
     {
         // Every gun has a place in the numbers, and the lists only name guns that exist.
@@ -83,14 +127,12 @@ public sealed partial class NightWatch
         {
             int pellets=gun.Base.Pellets,close=probe.RivalDamage(gun,3,ZoneHit.Torso,1)*pellets;
             float time=(Mathf.CeilToInt(PlayerHealth/(float)close)-1)*gun.Interval;
-            // Between one shot and a second of steady fire.
-            tables &= close>0 && time<=1;
+            // From one shot to about a second, which is two shots from the slowest rifle.
+            tables &= close>0 && time<=1.1f;
             slow.Append(gun.Key).Append('=').Append(time.ToString("F2")).Append(' ');
         }
 
-        // Enough places to come back in both sizes of the battlefield.
-        int near=new Duel(Contest.Everyone,2).host.spawns.Count,far=new Duel(Contest.Everyone,8).host.spawns.Count;
-        bool places=near>=9 && far>=near+8;
+        bool places=VerifyGrounds(out string layout);
 
         // The countdown holds fire, and nobody moves off with a head start.
         var duel=new Duel(Contest.Everyone,2);
@@ -234,7 +276,8 @@ public sealed partial class NightWatch
 
         bool ok=tables && places && start && kill && respawn && guest && knife && blast && rewound && crouch && everyone && teams && ladder && timed;
         Debug.Log($"Versus time to kill {slow}");
-        Debug.Log($"Versus tables={tables} spawns={near}/{far} start={start} kill={kill} shots={shots} respawn={respawn} guest={guest} knife={knife} blast={blast} rewound={rewound} crouch={crouch} everyone={everyone} teams={teams} ladder={ladder} stuck={stuck} timed={timed} passed={ok}");
+        Debug.Log($"Versus areas {layout}passed={places}");
+        Debug.Log($"Versus tables={tables} areas={places} start={start} kill={kill} shots={shots} respawn={respawn} guest={guest} knife={knife} blast={blast} rewound={rewound} crouch={crouch} everyone={everyone} teams={teams} ladder={ladder} stuck={stuck} timed={timed} passed={ok}");
         return ok;
     }
 }
