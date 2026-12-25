@@ -16,12 +16,28 @@ internal sealed class Plate : RawImage
     // A negative tip points left. The wear picks where on the sheet the plate is cut from.
     public void Shape(float radius,bool worn=false,float tip=0,float wear=0)
     {
-        if(this.radius==radius && this.worn==worn && this.tip==tip && this.wear==wear) return;
+        if(this.radius==radius && this.worn==worn && this.tip==tip && this.wear==wear && corners==null) return;
+        corners=null;
         this.radius=radius;this.worn=worn;this.tip=tip;this.wear=wear;
         SetVerticesDirty();
     }
+    // Shows a turned piece of the texture: what belongs in each corner, clockwise from the bottom left.
+    Vector2[] corners;
+    public void Corners(params Vector2[] corners){this.corners=corners;SetVerticesDirty();}
     protected override void OnPopulateMesh(VertexHelper vh)
     {
+        if(corners!=null)
+        {
+            vh.Clear();
+            var area=GetPixelAdjustedRect();
+            vh.AddVert(new Vector3(area.xMin,area.yMin),color,corners[0]);
+            vh.AddVert(new Vector3(area.xMin,area.yMax),color,corners[1]);
+            vh.AddVert(new Vector3(area.xMax,area.yMax),color,corners[2]);
+            vh.AddVert(new Vector3(area.xMax,area.yMin),color,corners[3]);
+            vh.AddTriangle(0,1,2);
+            vh.AddTriangle(2,3,0);
+            return;
+        }
         if(worn){Worn(vh);return;}
         if(radius<=0){base.OnPopulateMesh(vh);return;}
         vh.Clear();
@@ -84,7 +100,7 @@ internal sealed class Plate : RawImage
 }
 
 // Fixed design coordinates. Cards and labels are recycled as menu states change.
-internal sealed class NightOverlay
+internal sealed partial class NightOverlay
 {
     readonly RectTransform root,art,words;
     readonly Canvas canvas;

@@ -43,6 +43,7 @@ public partial class VillageWalk
             Caption(screen.x*w-125,(1-screen.y)*h,250,25,p.name,16,Tint(p),true);
         }
         if(squadMenu) return;
+        if(!watch.Out) Minimap(w);
         float cx=w*.5f,now=Time.unscaledTime;
         if(watch.Waiting)
         {

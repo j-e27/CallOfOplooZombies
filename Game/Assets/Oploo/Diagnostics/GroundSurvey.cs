@@ -59,9 +59,15 @@ public partial class VillageWalk
             var places=watch.SurveyArea(place,out float size);
             Physics.SyncTransforms();
             string way=AreaLeak(area,places,out int cut);
-            bool good=way=="" && cut==0 && places.Count>=area.Most+4 && size/area.Most>=120;
+            // The minimap has to show all of it, and every place to come back.
+            var chart=new AreaChart(area);
+            chart.Work(60000);
+            int off=places.FindAll(p=>!chart.Open(p)).Count;
+            float drawn=chart.Size/size;
+            bool good=way=="" && cut==0 && places.Count>=area.Most+4 && size/area.Most>=120 && off==0 && drawn>.85f && drawn<1.4f;
+            SaveChart(chart,folder+"Chart"+place+".png");
             ok&=good;
-            Debug.Log($"Match area {place} size={size:F0} places={places.Count} cut={cut} leak={way} passed={good}");
+            Debug.Log($"Match area {place} size={size:F0} places={places.Count} cut={cut} leak={way} minimap={drawn:F2} off={off} passed={good}");
             if(SystemInfo.graphicsDeviceType==UnityEngine.Rendering.GraphicsDeviceType.Null) continue;
             menuPreview=true;
             SetLight(false);
@@ -93,6 +99,14 @@ public partial class VillageWalk
         Debug.Log($"Match areas passed={ok}");
         yield return null;
         Application.Quit(ok?0:1);
+    }
+    static void SaveChart(AreaChart chart,string path)
+    {
+        var picture=new Texture2D(chart.Wide,chart.Deep,TextureFormat.RGBA32,false);
+        picture.SetPixels32(chart.Paint());
+        System.IO.File.WriteAllBytes(path,picture.EncodeToPNG());
+        Destroy(picture);
+        chart.Clear();
     }
     // Walk everywhere a player can from the first place, and say where that leaves the area.
     static string AreaLeak(NightWatch.Arena area,System.Collections.Generic.List<Vector3> places,out int cut)

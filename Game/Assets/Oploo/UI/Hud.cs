@@ -491,6 +491,6 @@ public partial class VillageWalk
                 var dir=new Vector2(local.x,-local.z).normalized;
                 overlay.Threat(x0+dir.x*w*.43f,y0+dir.y*h*.29f,Mathf.Atan2(dir.y,-dir.x)*Mathf.Rad2Deg,Theme.Fade(Tint(mate),.9f));
             }
-        if(showFps) DrawFps(22);
+        if(showFps) DrawFps(watch.Versus?MinimapBottom(w)+6:22);
     }
 }

@@ -34,6 +34,7 @@ public partial class VillageWalk
         if(!party.playing) return;
         var p=party.people.Find(m=>m.survivor==shooter);
         if(p==null) return;
+        NoteShot(p);
         bool audible=true;
         foreach(var trace in shooter.Traces)
         {
@@ -78,6 +79,7 @@ public partial class VillageWalk
             }
             var p=party.people.Find(m=>m.slot==slot);
             if(p==null) continue;
+            NoteShot(p);
             bool own=p==party.Local;
             if(!own && p.rig==null) continue;
             // One impact sound per shooter and packet, like the pellets of a local shot.

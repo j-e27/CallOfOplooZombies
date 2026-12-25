@@ -75,6 +75,7 @@ public partial class VillageWalk
         victimAt=-99;
         killerName=killerGun="";
         wounds.Clear();
+        ResetMinimap();
         if(!party.host)
         {
             watch.JoinVersus(party.mode,party.people.Count,party.ground);

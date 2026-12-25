@@ -49,6 +49,7 @@ public partial class VillageWalk
         Capture("Versus"+name+".png",1280,720);
         menuPreview=false;
     }
+    bool Seen(OplooParty.Member p)=>spotted[p.slot].at>0;
     // The most open direction from a place in the street.
     static Vector3 OpenWay(Vector3 spot,out float free)
     {
@@ -118,7 +119,7 @@ public partial class VillageWalk
         }
         float started=Time.realtimeSinceStartup,placed=0,died=0,ended=0;
         int stage=0,deaths=0;
-        bool frozen=true,point=false,respawned=false,board=false;
+        bool frozen=true,point=false,respawned=false,board=false,seen=false;
         var begin=transform.position;
         while(party.playing && Time.realtimeSinceStartup<limit)
         {
@@ -148,7 +149,9 @@ public partial class VillageWalk
                         VersusShot("Flash");
                         watch.TestDaze(0);
                     }}
-                if(watch.Out){stage=3;deaths++;died=now;point=guest.survivor.Cleared==1;}
+                if(watch.Out){stage=3;deaths++;died=now;point=guest.survivor.Cleared==1;
+                    // Whoever fired is on the minimap. Without captures nothing has drawn it.
+                    seen=Seen(guest) && (!capture || chart!=null && chart.Picture && chart.Open(spot));}
             }
             else if(stage==3)
             {
@@ -170,8 +173,8 @@ public partial class VillageWalk
             yield return null;
         }
         int result=party.playing?watch.Outcome(party.Local,party.people):0;
-        bool ok=lobby && inside && frozen && point && respawned && watch.Finished && result==-1 && party.people.Count==size;
-        Debug.Log($"Versus host mode={contest} area={watch.Field} inside={inside} open={free:F1} frozen={frozen} point={point} respawned={respawned} finished={watch.Finished} result={result} kills={guest.survivor?.Cleared} stage={stage}");
+        bool ok=lobby && inside && frozen && point && seen && respawned && watch.Finished && result==-1 && party.people.Count==size;
+        Debug.Log($"Versus host mode={contest} area={watch.Field} inside={inside} open={free:F1} frozen={frozen} point={point} minimap={seen} respawned={respawned} finished={watch.Finished} result={result} kills={guest.survivor?.Cleared} stage={stage}");
         if(party.playing && watch.Finished) party.Reopen();
         ok&=party.live && !party.playing && mode==Mode.Menu && page==Page.Party;
         done(ok);
@@ -187,7 +190,7 @@ public partial class VillageWalk
             yield return null;
         }
         bool started=party.playing && watch.Mode==contest && watch.Waiting && watch.Field==party.area && watch.Field!=NightWatch.Battleground.Auto;
-        bool shooter=party.Local?.slot==1,shot=false,board=false,thrown=false,flew=false;
+        bool shooter=party.Local?.slot==1,shot=false,board=false,thrown=false,flew=false,spotOk=true;
         int most=0,result=0;
         float swing=0,aimed=0;
         kit=0;
@@ -220,7 +223,12 @@ public partial class VillageWalk
             if(capture && shooter && !shot && aimed>.8f){shot=true;VersusShot("Guest"+contest);}
             if(watch.Finished)
             {
-                if(result==0) result=watch.Outcome(party.Local,party.people);
+                if(result==0)
+                {
+                    result=watch.Outcome(party.Local,party.people);
+                    // The host never fired. The guest who did is only marked for enemies, not for teammates.
+                    foreach(var p in party.people) if(p!=party.Local) spotOk&=Seen(p)==(p.slot==1 && !Mate(p));
+                }
                 if(capture && shooter && !board){board=true;VersusShot("GuestBoard"+contest);}
             }
             yield return null;
@@ -230,7 +238,7 @@ public partial class VillageWalk
         int wanted=shooter || contest==NightWatch.Contest.Teams && party.Local?.team==1?1:-1;
         // The class of the guest reached the host, and its flashbang came back over the connection.
         bool tossed=!shooter || flew==(contest!=NightWatch.Contest.GunGame);
-        Debug.Log($"Versus guest mode={contest} started={started} tossed={tossed} kills={most} result={result} wanted={wanted} back={back}");
-        done(started && back && tossed && (!shooter || most>=2) && result==wanted);
+        Debug.Log($"Versus guest mode={contest} started={started} tossed={tossed} minimap={spotOk} kills={most} result={result} wanted={wanted} back={back}");
+        done(started && back && tossed && spotOk && (!shooter || most>=2) && result==wanted);
     }
 }
