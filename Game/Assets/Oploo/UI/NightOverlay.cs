@@ -227,7 +227,7 @@ internal sealed class NightOverlay
         tex.Apply(true,true);
         return tex;
     }
-    static readonly float[] Lever={.12f,.80f,.42f,.76f,.70f,.40f,.80f,-.12f,.64f,-.14f,.54f,.30f,.34f,.54f,.12f,.58f};
+    static readonly float[] Lever={-.40f,.97f,.34f,.97f,.82f,.60f,.82f,-.34f,.60f,-.34f,.60f,.50f,.25f,.77f,-.40f,.77f};
     static readonly float[] Bolt={.20f,.90f,.62f,.90f,.36f,.22f,.62f,.22f,-.18f,-.90f,.02f,-.16f,-.28f,-.16f};
     static bool PerkShape(int kind,float u,float v)
     {
@@ -248,12 +248,13 @@ internal sealed class NightOverlay
             }
             case GrenadeIcon:
             {
-                // Ribbed body, cap, safety lever and pull ring.
-                float bu=(u+.06f)/.56f,bv=(v+.33f)/.62f;
-                bool body=bu*bu+bv*bv<1 && v<.2f && Mathf.Abs(u+.06f)>.035f && Mathf.Abs(v+.33f)>.035f;
-                bool cap=Mathf.Abs(u+.06f)<.25f && v>.27f && v<.62f;
-                float ru=u+.56f,rv=v-.62f,ring=Mathf.Sqrt(ru*ru+rv*rv);
-                return body || cap || ring>.16f && ring<.29f || InPoly(u,v,Lever);
+                // A stencil: the body in blocks, the fuse, a square safety lever and the pull ring.
+                float bu=Mathf.Abs(u+.12f),bv=Mathf.Abs(v+.31f);
+                bool body=Mathf.Pow(bu/.62f,2.4f)+Mathf.Pow(bv/.66f,2.4f)<1 && v<.17f;
+                bool groove=Mathf.Abs(bu-.20f)<.05f || Mathf.Abs(v+.12f)<.05f || Mathf.Abs(v+.52f)<.05f;
+                bool fuse=bu<.24f && v>.27f && v<.67f;
+                float ru=u+.65f,rv=v-.50f,ring=Mathf.Sqrt(ru*ru+rv*rv);
+                return body && !groove || fuse || ring>.13f && ring<.31f || InPoly(u,v,Lever);
             }
             case FlashIcon:
             {
