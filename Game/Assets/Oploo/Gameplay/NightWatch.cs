@@ -828,6 +828,7 @@ public sealed partial class NightWatch
             if(enemy.attack==Attack.Eat) enemy.attack=Attack.Left;
             if(!LureActive && !rider && BeginAttack(enemy,player,distance,victim.Perch)) continue;
             if(HousePaths.StepOff(enemy.position,target)) enemy.position.y=Mathf.MoveTowards(enemy.position.y,.08f,dt*2);
+            Upstairs.Lift(ref enemy.position);
             var goal=paths.Aim(enemy.position,target,!LureActive && victim.Perch>0);
             enemy.rank=paths.Rank;
             if(goal==Upstairs.Drop && Upstairs.On(enemy.position)){enemy.plunge=.01f;enemy.swing=0;continue;}
