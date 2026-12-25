@@ -85,7 +85,7 @@ public sealed partial class NightWatch
     // Walkers lean in and strike higher at a perched player.
     const float PerchReach=.3f,PerchLean=.35f;
 
-    // Walkers only climb the mill stair and gallery, the choir stair and the loft. On top
+    // Walkers only climb the mill stair and gallery, the choir stair and the loft, and the house. On top
     // of anything else the player counts as standing on the ground right below, otherwise
     // the horde would run to the nearest staircase.
     internal static Vector3 Footing(Vector3 p,out float perch)
@@ -105,6 +105,9 @@ public sealed partial class NightWatch
             floor=Raised(p.y,5.91f,d.x> -5.1f && d.x< -3.1f && Mathf.Abs(d.z)<2.75f,
                 Mathf.Abs(d.z)<1.1f && d.x< -4.8f,Mathf.InverseLerp(-10.83f,-4.9f,d.x));
         }
+        else if(p.y>.3f && Upstairs.Inside(p))
+            floor=Raised(p.y,Upstairs.Level,!Upstairs.Well(p),p.z>Upstairs.WellSouth,
+                Mathf.InverseLerp(Upstairs.Foot.x,Upstairs.Top.x,p.x));
         perch=Mathf.Max(0,p.y-floor);
         if(perch<PerchHeight) perch=0;
         p.y=floor;
@@ -246,6 +249,8 @@ public sealed partial class NightWatch
 
     // Walkers that can be pushed: on the floor, and not committed to an authored vault lane.
     static bool CrowdMobile(Walker w)=>w.entry<0 && w.rise<=0 && !w.breaching && !w.aboard && w.position.y<=.09f;
+    // The second floor of the house is wide enough for the same push.
+    static bool CrowdSettles(Walker w)=>CrowdMobile(w) || w.plunge<=0 && !w.aboard && Upstairs.On(w.position);
 
     // True when a step to `destination` would bring this walker inside the comfort
     // spacing of another body. Only a step that closes the gap counts, so a walker that
@@ -260,9 +265,11 @@ public sealed partial class NightWatch
             if(dy>CrowdFloor || dy< -CrowdFloor) continue;
             // On a stair the one in front goes first, or two of them hold each other and everyone behind.
             float climb=destination.y-mover.position.y;
-            if(mover.position.y>.09f && other.position.y>.09f && Mathf.Abs(climb)>1e-4f &&
+            // The same goes for one on the first tread and those that wait on the ground around it.
+            if(mover.position.y>.09f && (other.position.y>.09f || climb>0) && Mathf.Abs(climb)>1e-4f &&
                 (dy*climb<0 || dy==0 && mover.slot<other.slot)) continue;
             if(mover.leads>0 && other.stuck>0) continue;
+            if(mover.rank>=0 && (other.rank>mover.rank || other.rank==mover.rank && other.slot>mover.slot)) continue;
             float dx=destination.x-other.position.x,dz=destination.z-other.position.z;
             float sq=dx*dx+dz*dz;
             if(sq>=CrowdBlock*CrowdBlock) continue;
@@ -427,7 +434,7 @@ public sealed partial class NightWatch
                     crowdHard[i]=dir*(PlayerClearance-pd);
                 }
             }
-            if(!CrowdMobile(a)) continue;
+            if(!CrowdSettles(a)) continue;
             for(int j=i+1;j<n;j++)
             {
                 var b=active[j];
@@ -439,7 +446,7 @@ public sealed partial class NightWatch
                 float d=Mathf.Sqrt(d2);
                 Vector3 dir=d>1e-4f?new Vector3(dx/d,0,dz/d):CrowdBearing(a.slot+b.slot);
                 // A breaching or stair walker holds its lane and gets the whole push.
-                float wb=CrowdMobile(b)?1f:0f,share=(radius-d)*CrowdStiffness/(1f+wb);
+                float wb=CrowdSettles(b)?1f:0f,share=(radius-d)*CrowdStiffness/(1f+wb);
                 crowdPush[i]-=dir*share;
                 if(wb>0f) crowdPush[j]+=dir*share;
             }
@@ -448,7 +455,7 @@ public sealed partial class NightWatch
         for(int i=0;i<n;i++)
         {
             var a=active[i];
-            if(!CrowdMobile(a)) continue;
+            if(!CrowdSettles(a)) continue;
             Vector3 push=crowdPush[i],hard=crowdHard[i];
             float m=push.magnitude;
             if(m>maxPush) push*=maxPush/m;

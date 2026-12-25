@@ -50,6 +50,7 @@ internal sealed class Aftermath
             if(p.x>HouseWest && p.x<HouseSplit && p.z>LivingSouth && p.z<LivingNorth) return true;
             if(p.x>=HouseSplit && p.x<HouseEast && p.z>KitchenSouth && p.z<KitchenNorth) return true;
         }
+        else if(Upstairs.Inside(p) && p.y<Upstairs.Ceiling && !Upstairs.Exposed(p)) return true;
         if(p.y<NaveTrusses)
         {
             var d=p-NightWatch.ChurchOrigin;
@@ -80,9 +81,9 @@ internal sealed class Aftermath
             place[used]=new(centre.x,centre.z,along.x,along.z);
             size[used++]=new(length,width,height,corner);
         }
-        void Box(float west,float east,float south,float north)
-            =>Room(new((west+east)*.5f,0,(south+north)*.5f),Vector3.right,(east-west)*.5f,(north-south)*.5f,HouseEave);
-        Box(HouseWest,HouseSplit,LivingSouth,LivingNorth);
+        void Box(float west,float east,float south,float north,float height=HouseEave)
+            =>Room(new((west+east)*.5f,0,(south+north)*.5f),Vector3.right,(east-west)*.5f,(north-south)*.5f,height);
+        Box(HouseWest,HouseSplit,LivingSouth,LivingNorth,Upstairs.Ceiling);
         Box(HouseSplit,HouseEast,KitchenSouth,KitchenNorth);
         foreach(var church in new[]{NightWatch.ChurchOrigin,SurveyNaveOrigin})
             Room(church+NightWatch.Nave*((NaveRear+NaveFront)*.5f),NightWatch.Nave,(NaveFront-NaveRear)*.5f,NaveHalfWidth,NaveTrusses);
