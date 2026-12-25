@@ -210,6 +210,25 @@ public sealed partial class WatchView
         smokeSheet=sheet.AddComponent<MeshRenderer>();
         smokeSheet.shadowCastingMode=ShadowCastingMode.Off;
         smokeSheet.receiveShadows=false;
-        smokeSheet.sharedMaterial=fx.SmokeMaterial();
+        smokeSheet.sharedMaterial=fx.SmokeMaterial(SmokePuff());
+    }
+    // Smoother and denser than the puffs of Fx, whose blocks show when a few dozen large ones overlap.
+    static Texture2D SmokePuff()
+    {
+        const int N=128;
+        var puff=new Texture2D(N,N,TextureFormat.RGBA32,true,false){name="Smoke puff",wrapMode=TextureWrapMode.Clamp};
+        var ink=new Color32[N*N];
+        for(int y=0;y<N;y++)
+        for(int x=0;x<N;x++)
+        {
+            float u=(x+.5f)/N*2-1,v=(y+.5f)/N*2-1;
+            float billow=Mathf.PerlinNoise(u*2.1f+9,v*2.1f+4)*.6f+Mathf.PerlinNoise(u*5+31,v*5+17)*.4f;
+            float edge=Mathf.Clamp01((1-Mathf.Sqrt(u*u+v*v))*1.9f+(billow-.5f)*.5f)*Mathf.Clamp01((1-Mathf.Sqrt(u*u+v*v))*6);
+            byte light=(byte)(255*Mathf.Lerp(.80f,1,Mathf.Clamp01(billow+v*.15f)));
+            ink[y*N+x]=new Color32(light,light,light,(byte)(255*Mathf.SmoothStep(0,1,edge)));
+        }
+        puff.SetPixels32(ink);
+        puff.Apply(true,true);
+        return puff;
     }
 }

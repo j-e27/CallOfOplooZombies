@@ -940,7 +940,7 @@ public sealed class Fx
         LightFlash(point,new Color(1f,.98f,.92f),16f,14f,.22f);
     }
     // For the clouds of smoke grenades, which WatchView draws itself.
-    internal Material SmokeMaterial()=>PuffMaterial(texPuff,.7f);
+    internal Material SmokeMaterial(Texture puff)=>PuffMaterial(puff,.7f);
 
     internal void AdvanceBurstPreview(float seconds)
     {
