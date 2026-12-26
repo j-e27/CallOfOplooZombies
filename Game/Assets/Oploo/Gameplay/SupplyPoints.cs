@@ -2,7 +2,7 @@ using UnityEngine;
 
 public sealed partial class NightWatch
 {
-    public enum Site { Porch, Gate, Cabinet, Mill, Power, Church, Shortcut, Shrine, HouseWall, MillWall, ChoirWall, GardenBox, GraveBox, StreetBox, MillBox, Oranje, Mout, DoubleTap, Deadshot, Pack, None }
+    public enum Site { Porch, Gate, Cabinet, Mill, Power, Church, Shortcut, Shrine, HouseWall, MillWall, ChoirWall, UpperWall, GardenBox, GraveBox, StreetBox, MillBox, Oranje, Mout, DoubleTap, Deadshot, Pack, None }
     public static readonly Vector3 SurveyChurch=new(29.9f,0,143.02f);
     public static readonly Vector3 ChurchOrigin=SurveyChurch+CompactVillage.Shift;
     public static readonly Vector3 Nave=new Vector3(.936f,0,.352f).normalized;
@@ -22,9 +22,9 @@ public sealed partial class NightWatch
         new(9.43f,1.35f,-18.77f),new(39.4f,1.35f,-27.48f),
         new(8.27f,1.26f,-23.55f),new(1,1.25f,-37.15f),MillPoint(0,1.35f,3.2f),
         new(1,1.3f,-12.85f),new(54,1.25f,48.5f),new(73.9f,1.25f,56.4f),
-        new(18.86f,1.55f,-22.9f),MillPoint(3.43f,1.56f,0),ChurchPoint(6,1.38f,4.78f),
+        new(18.86f,1.55f,-22.9f),MillPoint(3.43f,1.56f,0),ChurchPoint(6,1.38f,4.78f),new(10.7f,4.68f,-22.85f),
         new(35.6f,1.18f,-16),new(74.3f,1.18f,43),new(6.6f,1.18f,-13.6f),new(-24,1.18f,-49),
-        new(26.5f,1.26f,-23.18f),MillPoint(2.12f,1.26f,2.12f),
+        new(18.32f,4.39f,-19.6f),MillPoint(2.12f,1.26f,2.12f),
         new(41.1f,1.26f,-28.2f),new(68,1.26f,58.1f),MillPoint(0,1.35f,-.9f)
     };
     public static readonly Quaternion MillRotation=Quaternion.Euler(0,-71,0);
@@ -32,11 +32,13 @@ public sealed partial class NightWatch
         =>new Vector3(-42.35f,0,-58.1f)+Quaternion.Euler(0,-71,0)*new Vector3(x,y,z);
     // Direction from the service panel towards its supporting wall.
     public static Vector3 MachineBack(Site site)=>site switch {
-        Site.Cabinet=>Vector3.right,
+        Site.Cabinet or Site.Oranje=>Vector3.right,
         Site.Mout=>MillRotation*new Vector3(1,0,1).normalized,
         _=>Vector3.forward
     };
     public static Vector3 MachineApproach(Site site)=>Sites[(int)site]-MachineBack(site)*1.5f-Vector3.up*1.18f;
+    // Where a buyer stands: on the ground, or on the second floor of the house.
+    internal static float FloorAt(Site site)=>Sites[(int)site].y>3?Upstairs.Level:.08f;
     public const int MillCost=1000;
     public bool MillOpen {get;private set;}
     public bool Powered {get;private set;}
