@@ -46,11 +46,15 @@ public sealed partial class NightWatch
         System.Array.Clear(perks,0,perks.Length);
         MealPerk=Tombstone=false;
         MaxHealth=PlayerHealth;
+        if(InPress!=null && !Own(InPress)) ClearPress();
+        else if(InPress!=null && Current==InPress) Swap();
     }
     void DropGear()
     {
         Grave=lastPlayer;
         RecoveryTime=90;
+        // A gun in the Pack-a-Punch goes into the grave upgraded.
+        if(InPress!=null) TakeGun();
         savedMain=HeldGun;
         savedSecond=SecondGun;
         savedThird=third;

@@ -231,7 +231,7 @@ public sealed partial class NightWatch
         else keys&=1|2|16|32;
         s.TickEquipment(dt);
         if(s.Down) keys&=1|2|16|32;
-        s.aimHold=Mathf.MoveTowards(s.aimHold,(keys&32)!=0?1:0,dt/s.AimTime);
+        s.aimHold=Mathf.MoveTowards(s.aimHold,(keys&32)!=0 && !s.HandsEmpty?1:0,dt/s.AimTime);
         if((keys&8)!=0) s.Swap();
         if((keys&4)!=0) foreach(var mate in squad)
             if(mate.survivor.Down && !mate.survivor.Out && (mate.position-pos).sqrMagnitude<4) keys&=~4;
@@ -346,6 +346,13 @@ public sealed partial class NightWatch
         w.WriteValueSafe((byte)((int)bus.State|bus.Target<<2));
         w.WriteValueSafe(bus.Wait);w.WriteValueSafe(bus.Speed);w.WriteValueSafe(bus.Now.Z);
         WriteGiant(w,self);
+        var presser=PressOwner;
+        w.WriteValueSafe((byte)(presser.InPress==null?255:System.Array.IndexOf(Catalogue,presser.InPress)));
+        if(presser.InPress!=null)
+        {
+            w.WriteValueSafe(presser!=self);w.WriteValueSafe(presser.PressTime);w.WriteValueSafe(presser.PressWas);
+            w.WriteValueSafe((byte)presser.PressBefore);w.WriteValueSafe((byte)presser.PressAfter);
+        }
         if(Versus) WriteContest(w,self);
     }
     readonly List<Walker> incoming=new(ActiveCap);
@@ -446,6 +453,19 @@ public sealed partial class NightWatch
             bus.Receive(sent,(Shuttle.Stage)(ride&3),ride>>2&1,wait,speed,place);
         }
         if(r.Position<r.Length) ReadGiant(r,sent);
+        if(r.Position<r.Length)
+        {
+            r.ReadValueSafe(out byte pressed);
+            otherPress=false;
+            if(pressed==255) ClearPress();
+            else
+            {
+                InPress=Catalogue[pressed];
+                r.ReadValueSafe(out otherPress);r.ReadValueSafe(out float left);PressTime=left;
+                r.ReadValueSafe(out bool before);PressWas=before;
+                r.ReadValueSafe(out byte old);PressBefore=(Mod)old;r.ReadValueSafe(out byte fresh);PressAfter=(Mod)fresh;
+            }
+        }
         if(Versus && r.Position<r.Length) ReadContest(r,party,sent);
         for(int i=0;i<incoming.Count;i++)
         {

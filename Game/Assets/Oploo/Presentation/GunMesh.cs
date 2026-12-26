@@ -107,6 +107,26 @@ internal sealed class GunMesh
         return dyed;
     }
 
+    // Steel and light of a gun from the Pack-a-Punch. The light is a second pass over the same mesh.
+    Material[] plainSkin,packedSkin;
+    static Material veins;
+    // A wonder weapon only changes the colour of its charge.
+    internal void Dress(Transform model,bool packed,bool wonder)
+    {
+        plainSkin??=new[]{material};
+        if(packed && !wonder && packedSkin==null)
+        {
+            if(!veins) veins=new Material(Resources.Load<Shader>("OplooPacked"));
+            packedSkin=new[]{Dyed(new Color(.42f,.46f,.62f)),veins};
+        }
+        foreach(Transform part in model)
+        {
+            if(!parts.ContainsKey(part.name) || !part.TryGetComponent<MeshRenderer>(out var skin)) continue;
+            if(Glows(part.name)) skin.sharedMaterial=Charge(part.name,packed);
+            else if(!wonder && skin.sharedMaterial!=glass) skin.sharedMaterials=packed?packedSkin:plainSkin;
+        }
+    }
+
     // Every part as a child of a new object. A loose shell stays hidden until a reload shows it.
     internal Transform Build(Transform parent,string label)
     {
