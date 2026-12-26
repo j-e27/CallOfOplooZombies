@@ -12,7 +12,7 @@ https://github.com/user-attachments/assets/29ab73c6-0f95-4c28-99a3-8b1ca8334371
 
 ## Install the game
 
-You need a 64-bit Windows PC and an internet connection for the download of about 480 MB, and about 900 MB of free disk space. The game is free.
+You need a 64-bit Windows PC and an internet connection for the download of about 640 MB, and about 2 GB of free disk space. The game is free.
 
 The installer is new and not signed with a paid certificate, so your browser and Windows may warn you that they don't know it yet. Steps 2 and 3 show what to press. Only do this for the file from [this GitHub page](https://github.com/j-e27/CallOfOplooZombies/releases/latest).
 

@@ -149,11 +149,16 @@ internal sealed partial class HouseVerge
         var outer=tree.far.Attach(node.transform,"Outer leaves",leaves);
         var trunk=tree.pole.Attach(node.transform,"Distant trunk",wood);
         var distant=tree.wide.Attach(node.transform,"Distant leaves",leaves);
+        // Up close the shadow comes from the larger cards, which are a third as many.
+        var shade=Object.Instantiate(outer.gameObject,node.transform).GetComponent<MeshRenderer>();
+        shade.name="Leaf shadow";
+        shade.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly;
+        dense.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
         trunk.shadowCastingMode=distant.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
         var group=node.AddComponent<LODGroup>();
         group.fadeMode=LODFadeMode.CrossFade;
         LOD Level(float size,params Renderer[] parts)=>new(size,parts){fadeTransitionWidth=.18f};
-        group.SetLODs(new[]{Level(.36f,limbs,dense),Level(.13f,limbs,outer),Level(.004f,trunk,distant)});
+        group.SetLODs(new[]{Level(.36f,limbs,dense,shade),Level(.13f,limbs,outer),Level(.004f,trunk,distant)});
         group.RecalculateBounds();
         return node;
     }

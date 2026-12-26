@@ -218,10 +218,11 @@ public sealed partial class WatchView
             if(bestRidge>9) Chimney(seed<.5f?.88f:.12f,.55f);
         }
         roof.Attach(node,"Roof tiles",tiles);
-        paint.Attach(node,"Painted boards",white);
-        zinc.Attach(node,"Gutters",f.zinc);
+        // These lie against the walls and tiles, which already throw the shadow.
+        paint.Attach(node,"Painted boards",white,false);
+        zinc.Attach(node,"Gutters",f.zinc,false);
         stack.Attach(node,"Chimneys",brick);
-        stone.Attach(node,"Roof metal",f.iron);
+        stone.Attach(node,"Roof metal",f.iron,false);
         FadeOut(node,.02f);
         return (gutters,chimneys);
     }

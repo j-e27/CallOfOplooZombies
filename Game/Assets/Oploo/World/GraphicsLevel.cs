@@ -20,6 +20,8 @@ internal sealed class GraphicsLevel
     internal int Renderer;
     // Light that bounces off walls and ground, followed with rays: 0 is none, 1 to 4 finer. Only on
     // cards that trace rays themselves. Elsewhere the shade keeps the even light of the sky.
+    // Every level has it off, because it made the game lose the graphics card (docs/open-points.md).
+    // To work on it, start with -oplooBounce and this number.
     internal int Bounce;
     // Wet ground, water and glass mirror what stands around them, not only the sky.
     internal bool Reflections;
@@ -53,25 +55,16 @@ internal sealed class GraphicsLevel
         new(){Name="Low",Scale=.75f,Detail=1.25f,Samples=1,Renderer=2,Shadows=26,Cascades=2,ShadowMap=1024,Lamps=0,Grass=0,Particles=.6f,Bodies=6,Rest=8,
             Bloom=false,Mirrors=false,Beams=false,Dust=false,Slant=AnisotropicFiltering.Enable},
         new(){Name="Medium",Scale=.9f,Detail=1.5f,Renderer=1,Shadows=42,Cascades=2,Lamps=1,Grass=12,Bodies=10,Rest=14,Slant=AnisotropicFiltering.Enable},
-        new(){Name="High",Detail=1.75f,Renderer=1,Shadows=54,Grass=17,Bounce=2,Smooth=true,Reflections=true,Bodies=14},
+        new(){Name="High",Detail=1.75f,Renderer=1,Shadows=54,Grass=17,Smooth=true,Reflections=true,Bodies=14},
         // Everything on. Most values are those in PC_RPAsset and QualitySettings.
-        new(){Name="Ultra",Samples=4,Smooth=true,Bounce=3,Reflections=true}
+        new(){Name="Ultra",Samples=4,Smooth=true,Reflections=true}
     };
     internal static int Highest=>All.Length-1;
     internal static GraphicsLevel Current{get;private set;}=All[^1];
     static Camera seen;
     // The renderer that follows bounced light.
     const int Bouncing=3;
-    // For measuring what each part costs: -oplooWithout bounce, reflections or smooth, with commas between.
-    static readonly string without=Without();
-    static string Without()
-    {
-        var args=System.Environment.GetCommandLineArgs();
-        int at=System.Array.IndexOf(args,"-oplooWithout");
-        return at>=0 && at+1<args.Length?args[at+1]:"";
-    }
-    internal static bool Reflects=>Current.Reflections && !without.Contains("reflections");
-    internal static bool Bounces=>Current.Bounce>0 && !without.Contains("bounce") && !Application.isEditor && SystemInfo.supportsInlineRayTracing;
+    internal static bool Bounces=>Rays>0 && !Application.isEditor && SystemInfo.supportsInlineRayTracing && !Without("light");
 
     // Tests skip the player's options and run at the highest level, unless -oplooQuality 1 to 5 is given.
     internal static int Asked
@@ -82,6 +75,36 @@ internal sealed class GraphicsLevel
             int at=System.Array.IndexOf(args,"-oplooQuality");
             return at>=0 && at+1<args.Length && int.TryParse(args[at+1],out int level)?Mathf.Clamp(level-1,0,Highest):-1;
         }
+    }
+
+    static int asked=-1;
+    internal static int Rays
+    {
+        get
+        {
+            if(asked<0)
+            {
+                var args=System.Environment.GetCommandLineArgs();
+                int at=System.Array.IndexOf(args,"-oplooBounce");
+                asked=at>=0 && at+1<args.Length && int.TryParse(args[at+1],out int rays)?Mathf.Clamp(rays,0,4):0;
+            }
+            return asked>0?asked:Current.Bounce;
+        }
+    }
+
+    // Finds which effect causes a problem: -oplooWithout light,mirrors leaves those out of any level.
+    // The names are light, mirrors, probes, fill, smooth and samples.
+    static string[] without;
+    internal static bool Without(string effect)
+    {
+        if(without==null)
+        {
+            var args=System.Environment.GetCommandLineArgs();
+            int at=System.Array.IndexOf(args,"-oplooWithout");
+            without=at>=0 && at+1<args.Length?args[at+1].Split(','):System.Array.Empty<string>();
+            if(without.Length>0) Debug.Log("Drawing without "+string.Join(", ",without));
+        }
+        return System.Array.IndexOf(without,effect)>=0;
     }
 
     internal static void Use(int index,Camera camera)
@@ -102,15 +125,15 @@ internal sealed class GraphicsLevel
         data.SetRenderer(Bounces?Bouncing:level.Renderer);
         Fill.Follow(camera);
         data.requiresColorOption=level.Plain?CameraOverrideOption.Off:CameraOverrideOption.UsePipelineSettings;
-        data.antialiasing=level.Smooth && !without.Contains("smooth")?AntialiasingMode.SubpixelMorphologicalAntiAliasing:AntialiasingMode.None;
+        data.antialiasing=level.Smooth && !Without("smooth")?AntialiasingMode.SubpixelMorphologicalAntiAliasing:AntialiasingMode.None;
         data.antialiasingQuality=AntialiasingQuality.High;
         // Only bloom can spread an invalid pixel over the screen.
         data.stopNaN=level.Bloom;
         var pipeline=UniversalRenderPipeline.asset;
         if(!pipeline) return;
-        pipeline.msaaSampleCount=level.Samples;
+        pipeline.msaaSampleCount=Without("samples")?1:level.Samples;
         // Leaves use the samples for a soft rim.
-        Shader.SetGlobalFloat("_OplooCoverage",level.Samples>1?1:0);
+        Shader.SetGlobalFloat("_OplooCoverage",level.Samples>1 && !Without("samples")?1:0);
         pipeline.shadowDistance=level.Shadows;
         pipeline.shadowCascadeCount=level.Cascades;
         pipeline.mainLightShadowmapResolution=level.ShadowMap;

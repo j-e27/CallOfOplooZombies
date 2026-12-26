@@ -18,6 +18,8 @@ The runtime lives in [Assets/Oploo](Assets/Oploo). Several classes use partial d
 | [Diagnostics](Assets/Oploo/Diagnostics) | Multiplayer tests, fuzzing, timing, audio and world checks. |
 | [Editor](Assets/Oploo/Editor) | Scene generation, asset import and Windows builds. |
 
+Known problems, missing checks and ideas are in [the open points](../docs/open-points.md).
+
 Keep each Unity asset with its matching `.meta` file. Folder moves preserve scene references when the GUID stays the same.
 
 ## Match simulation
@@ -123,11 +125,9 @@ Select-String 'OPLOO' benchmark.log
 
 Each of three 90-second runs follows a five-second warmup. The test verifies render counts, scale, changed pixels and route accuracy. The 1% low is the reciprocal of the mean duration of the slowest 1% of frames. Add `-oplooQuick` for one ten-second accelerated route check. Use the full test when comparing performance.
 
-Add `-oplooQuality 1` to `-oplooQuality 5` to any test to run it at that graphics level, from Very low to Ultra. Without it, tests use Ultra. [GraphicsLevel.cs](Assets/Oploo/World/GraphicsLevel.cs) sets what each level draws.
+Add `-oplooQuality 1` to `-oplooQuality 5` to any test to run it at that graphics level, from Very low to Ultra. Without it, tests use Ultra. [GraphicsLevel.cs](Assets/Oploo/World/GraphicsLevel.cs) sets what each level draws. Add `-oplooWithout light,mirrors` to leave effects out and find the one that causes a problem. The names are `light`, `mirrors`, `probes`, `fill`, `smooth` and `samples`. Tests in `-batchmode` do not show pictures in a window and missed a crash on High and Ultra, so also run `-oplooTest -screen-fullscreen 0 -screen-width 1280 -screen-height 720` before a release.
 
-Add `-oplooWithout bounce,reflections,smooth`, or some of those, to see what bounced light, screen reflections and edge smoothing cost.
-
-High and Ultra follow bounced light with rays (URP's Surface Cache, in `PC_Renderer_Bounce`), but only on graphics cards that trace rays themselves. Other cards and levels keep the even light of the sky. `Bounced light leaves out` in the log counts the meshes that take no part, such as leaves and grass. It cannot read a mesh without triangles, so look for `Render Graph Execution error` after adding geometry. It also needs the default mesh buffer target to stay on Raw in the Graphics settings, and static batching to stay off. [Fill.cs](Assets/Oploo/World/Fill.cs) keeps a share of the even light where no other light comes, so rooms stay readable at night: check `Kitchen.png`, `KitchenDusk.png` and `Nave.png`. The light gathers over some frames, which is why `Capture` draws each picture several times. [Reflections.cs](Assets/Oploo/World/Reflections.cs) pictures the village and each room for whatever shines.
+The game can follow bounced light with rays (URP's Surface Cache, in `PC_Renderer_Bounce`), but only on graphics cards that trace rays themselves. It is off on every level, because it crashes: see [the open points](../docs/open-points.md). Add `-oplooBounce 3` to try it, with 1 to 4 for coarse to fine. Without it, everything keeps the even light of the sky. `Bounced light leaves out` in the log counts the meshes that take no part, such as leaves and grass. It cannot read a mesh without triangles, so look for `Render Graph Execution error` after adding geometry. It also needs the default mesh buffer target to stay on Raw in the Graphics settings, and static batching to stay off. [Fill.cs](Assets/Oploo/World/Fill.cs) keeps a share of the even light where no other light comes, so rooms stay readable at night: check `Kitchen.png`, `KitchenDusk.png` and `Nave.png`. The light gathers over some frames, which is why `Capture` draws each picture several times. [Reflections.cs](Assets/Oploo/World/Reflections.cs) pictures the village and each room for whatever shines.
 
 [Trees.cs](Assets/Oploo/World/Trees.cs) grows the lindens, oaks and birches, with leaves from `tools/make_trees.py`. [Roofs.cs](Assets/Oploo/World/Roofs.cs) adds eaves, gutters and chimneys to the survey houses and logs `Roof edges`. Check them in `GrotestraatFar.png`, `CrossRow.png`, `HouseVerge.png` and `VillageOuter.png`.
 

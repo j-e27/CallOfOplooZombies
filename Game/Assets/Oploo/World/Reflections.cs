@@ -61,7 +61,7 @@ internal sealed class Reflections
     // Takes one new picture at most in each frame.
     internal void Tick(float dusk,bool shortMap)
     {
-        bool on=GraphicsLevel.Current.Reflections;
+        bool on=GraphicsLevel.Current.Reflections && !GraphicsLevel.Without("probes");
         if(probes[0].enabled!=on)
         {
             foreach(var probe in probes) probe.enabled=on;
