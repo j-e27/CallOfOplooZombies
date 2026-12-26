@@ -239,11 +239,13 @@ internal sealed class AreaChart
     static Vector3 Tone(Color32 c)=>new(c.r,c.g,c.b);
     static Vector3 Mix(Vector3 a,Vector3 b,float t)=>a+(b-a)*t;
 
-    // The windmill is round, while the sounds treat it as a square.
+    // The windmill is round and the tower is narrower than the nave, while the sounds use plain boxes.
     static bool UnderRoof(Vector3 p)
     {
         float mill=(p-NightWatch.MillPoint(0,.1f,0)).magnitude;
-        return WatchView.Indoors(p) && (mill<3.8f || mill>8);
+        var church=p-NightWatch.ChurchOrigin;
+        bool beside=Vector3.Dot(church,NightWatch.Nave)<3 && Mathf.Abs(Vector3.Dot(church,NightWatch.Aisle))>3;
+        return WatchView.Indoors(p) && (mill<3.8f || mill>8) && (!beside || church.magnitude>12);
     }
     // Everything that hangs together with the rim of the picture without crossing the ground.
     bool[] Beyond(bool[] floor)
