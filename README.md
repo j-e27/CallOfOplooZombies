@@ -4,7 +4,7 @@ Fight through the night in Oploo, a Dutch village rebuilt from real survey data.
 
 Survive endless rounds solo or with **2–8 players** online or over LAN. Or fight each other in team deathmatch, free for all and gun game. Add bots when you are short of players. For a quieter visit, explore the village in daylight or at dusk.
 
-![Scenes from the promotion video: Oploo by day, zombie fights, the Ray Gun, the kermis, a hell mus, the farmer’s pigs, Tôntje d’n Reus and a team match](docs/video/preview.webp)
+![Scenes from the promotion video: Oploo by day, zombie fights, the Ray Gun, Pack-a-Punch, a hell mus, Tôntje d’n Reus and a team match](docs/video/preview.webp)
 
 https://github.com/user-attachments/assets/546fbb2b-bd32-4c55-b759-72c5e9145cf0
 
