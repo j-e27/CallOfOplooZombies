@@ -137,6 +137,8 @@ SubShader {
             // A thin broken line of scum where something stands in the water.
             float rise=(scene-eye)*away/eye*v.y;
             float contact=saturate(1-rise/.05)*saturate(rise/.004)*(1-_Murk);
+            // Where the water stops at a hard edge, the scum would speckle all of its shallow rim.
+            if(_OplooPlain>1.5) contact*=1-_Shore;
             float lace=smoothstep(.50,.62,SAMPLE_TEXTURE2D(_Ripples,sampler_Ripples,(w-flow*.3)*.8).b);
             col=lerp(col,half3(.30,.30,.26)*(ambient+sun.color*.3),contact*lace*.35);
 
