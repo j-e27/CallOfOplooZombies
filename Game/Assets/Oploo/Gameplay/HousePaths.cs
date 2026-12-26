@@ -181,7 +181,7 @@ public sealed partial class HousePaths
     {
         if(copied==lead.edition) return false;
         copied=lead.edition;
-        (mill,north,shortcut,south,within)=(lead.mill,lead.north,lead.shortcut,lead.south,lead.within);
+        (mill,north,shortcut,south,ruin,within)=(lead.mill,lead.north,lead.shortcut,lead.south,lead.ruin,lead.within);
         Change();
         return true;
     }
@@ -232,6 +232,7 @@ public sealed partial class HousePaths
             for(int j=(int)NightWatch.Site.GardenBox;j<(int)NightWatch.Site.None;j++)
             {
                 var delta=p-NightWatch.Sites[j];
+                if(NightWatch.FloorAt((NightWatch.Site)j)>.3f) continue;
                 bool side=j==(int)NightWatch.Site.GraveBox;
                 if(Mathf.Abs(delta.x)<(side?.65f:1.08f) && Mathf.Abs(delta.z)<(side?1.08f:.68f)) chest=true;
             }
@@ -494,7 +495,7 @@ public sealed partial class HousePaths
         if(Upstairs.OffStair(a,b)) return false;
         if(d.sqrMagnitude<.001f) return true;
         // Just under the size a walker may stand with: a cast that starts against a wall overlooks that wall.
-        if(Physics.CapsuleCast(a+Vector3.up*.39f,a+Vector3.up*1.39f,a.y<=.09f?.289f:Upstairs.OnStair(a) || Upstairs.OnStair(b)?.25f:.3f,d.normalized,d.magnitude,solid)) return false;
+        if(Physics.CapsuleCast(a+Vector3.up*.39f,a+Vector3.up*1.39f,a.y<=.09f?.289f:Upstairs.OnStair(a) || Upstairs.OnStair(b)?.25f:Upstairs.On(a)?.289f:.3f,d.normalized,d.magnitude,solid)) return false;
         // A straight line can also leave the village and come back into it.
         for(float t=.5f;t<d.magnitude;t+=.5f) if(!InBounds(a+d.normalized*t)) return false;
         return true;
