@@ -16,6 +16,11 @@ internal sealed class GraphicsLevel
     // Place in the renderer list of PC_RPAsset: full ambient occlusion, half resolution, or none.
     // Switching the effect off in one renderer does not work: the build leaves out the shaders for that.
     internal int Renderer;
+    // Light that bounces off walls and ground, followed with rays: 0 is none, 1 to 4 finer. Only on
+    // cards that trace rays themselves. Elsewhere the shade keeps the even light of the sky.
+    internal int Bounce;
+    // Wet ground, water and glass mirror what stands around them, not only the sky.
+    internal bool Reflections;
     // Sun shadows: metres, cascades and map size. Lamps: how many near the player throw shadows.
     internal float Shadows=64;
     internal int Cascades=4,ShadowMap=2048,Lamps=2;
@@ -43,13 +48,16 @@ internal sealed class GraphicsLevel
         new(){Name="Low",Scale=.75f,Detail=1.25f,Samples=1,Renderer=2,Shadows=26,Cascades=2,ShadowMap=1024,Lamps=0,Grass=0,Particles=.6f,
             Bloom=false,Mirrors=false,Beams=false,Dust=false,Slant=AnisotropicFiltering.Enable},
         new(){Name="Medium",Scale=.9f,Detail=1.5f,Renderer=1,Shadows=42,Cascades=2,Lamps=1,Grass=12,Slant=AnisotropicFiltering.Enable},
-        new(){Name="High",Detail=1.75f,Renderer=1,Shadows=54,Grass=17},
+        new(){Name="High",Detail=1.75f,Renderer=1,Shadows=54,Grass=17,Bounce=2},
         // Everything on. These are the values in PC_RPAsset and QualitySettings.
-        new(){Name="Ultra"}
+        new(){Name="Ultra",Bounce=3,Reflections=true}
     };
     internal static int Highest=>All.Length-1;
     internal static GraphicsLevel Current{get;private set;}=All[^1];
     static Camera seen;
+    // The renderer that follows bounced light.
+    const int Bouncing=3;
+    internal static bool Bounces=>Current.Bounce>0 && !Application.isEditor && SystemInfo.supportsInlineRayTracing;
 
     // Tests skip the player's options and run at the highest level, unless -oplooQuality 1 to 5 is given.
     internal static int Asked
@@ -77,7 +85,7 @@ internal sealed class GraphicsLevel
         if(level.Plain) Aftermath.ShareRooms();
         Paint();
         var data=camera.GetUniversalAdditionalCameraData();
-        data.SetRenderer(level.Renderer);
+        data.SetRenderer(Bounces?Bouncing:level.Renderer);
         data.requiresColorOption=level.Plain?CameraOverrideOption.Off:CameraOverrideOption.UsePipelineSettings;
         // Only bloom can spread an invalid pixel over the screen.
         data.stopNaN=level.Bloom;

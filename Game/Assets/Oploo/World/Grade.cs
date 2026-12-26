@@ -16,6 +16,9 @@ internal sealed class Grade
     readonly FilmGrain grain;
     readonly ChromaticAberration chroma;
     readonly LensDistortion lens;
+    readonly SurfaceCacheGIVolumeOverride bounce;
+    readonly ScreenSpaceReflectionVolumeSettings mirror;
+    GraphicsLevel level;
     float dusk;
     // 0 = normal grade, 1 = sparrow round: a red ember filter, hotter bloom, a blood-red
     // vignette and heavier grain. Driven by VillageWalk.LateUpdate from watch.SparrowRound.
@@ -59,7 +62,20 @@ internal sealed class Grade
         chroma=profile.Add<ChromaticAberration>(true);
         lens=profile.Add<LensDistortion>(true);
         lens.scale.Override(1f);
+        bounce=profile.Add<SurfaceCacheGIVolumeOverride>(true);
+        mirror=profile.Add<ScreenSpaceReflectionVolumeSettings>(true);
+        Level();
         Apply(0);
+    }
+
+    // Bounced light and reflections follow the quality level.
+    void Level()
+    {
+        level=GraphicsLevel.Current;
+        bloom.active=level.Bloom;
+        bounce.enabled.Override(GraphicsLevel.Bounces);
+        if(level.Bounce>0) bounce.ApplyPreset((SurfaceCacheGIVolumeOverride.PresetQuality)(level.Bounce-1));
+        mirror.mode.Override(level.Reflections?ScreenSpaceReflectionVolumeSettings.ReflectionMode.OpaquesOnly:ScreenSpaceReflectionVolumeSettings.ReflectionMode.Disabled);
     }
 
     // Called whenever the time-of-day blend changes (ApplyLight). dawn/dusk are the same curve.
@@ -99,6 +115,7 @@ internal sealed class Grade
     // Every frame: hurt + sparrow-round grade, and the rotating lamp shadow pool.
     public void Tick(Transform view,float hurt,float dt,float sparrowRound=0f)
     {
+        if(level!=GraphicsLevel.Current) Level();
         sparrow=Mathf.Clamp01(sparrowRound);
         if(Mathf.Abs(sparrow-lastSparrow)>.0005f) Push();
         if(hurt>lastHurt) hurtPulse=1;
@@ -110,7 +127,6 @@ internal sealed class Grade
         timer-=dt;
         if(timer>0) return;
         timer=.25f;
-        bloom.active=GraphicsLevel.Current.Bloom;
         if(lamps==null)
         {
             var all=Object.FindObjectsByType<Light>(FindObjectsInactive.Include);

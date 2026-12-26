@@ -371,6 +371,8 @@ public partial class VillageWalk : MonoBehaviour
         map.CaptureCamera(view);
         try {
             Canvas.ForceUpdateCanvases();
+            // Bounced light gathers over a number of frames.
+            for(int i=GraphicsLevel.Bounces?40:0;i>0;i--) view.Render();
             view.Render();
         } finally {
             overlay?.CaptureCamera(null);

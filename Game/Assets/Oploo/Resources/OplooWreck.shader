@@ -32,6 +32,7 @@ Shader "Oploo/Wreck finish" {
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Fog.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include_with_pragmas "Assets/Oploo/OplooShade.hlsl"
 
             TEXTURE2D(_Clouds); SAMPLER(sampler_Clouds);
             float _OplooDusk;
@@ -121,7 +122,7 @@ Shader "Oploo/Wreck finish" {
                 gloss=lerp(gloss,.05,scorch);
                 half sheen=sheen0*(1-.92*scorch)*(1-.75*grime)*(1-rust);
 
-                half3 ambient=SampleSH(n);
+                half3 ambient=OplooShade(n,i.position.xy);
                 half shade=1;
                 #if defined(_SCREEN_SPACE_OCCLUSION)
                 shade=SampleAmbientOcclusion(screen);
