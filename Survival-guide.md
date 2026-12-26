@@ -160,7 +160,7 @@ In open areas, about one zombie in three will head for your escape route while t
 
 Watch the arms. A single arm signals a swipe. A two-handed reach signals a grab that briefly slows movement and interrupts sprinting. Runners can commit to a short forward lunge. Step sideways during the wind-up to leave their attack line. You can still fire while grabbed.
 
-A sprint into a walker stops at body contact. Strafe along its shoulder or back away to open a firing lane. Watch for striped barriers behind the house, on the north road and near the mill. Leave yourself a path around the ends before drawing a crowd through a gap. The stairs in the living room lead to a ruined second floor. Its back corner is gone, so you can jump down into the garden when the horde follows you up. Zombies jump after you.
+A sprint into a walker stops at body contact. Strafe along its shoulder or back away to open a firing lane. Watch for striped barriers behind the house, on the north road and near the mill. Leave yourself a path around the ends before drawing a crowd through a gap. The stairs in the living room lead to a ruined second floor. Its corner in the bend of the road is gone. Once the front door or the garden gate is open, the boards across it disappear too, and you can jump down onto the street when the horde follows you up. Zombies jump after you. Oploo Oranje and the M1 Carbine are for sale up there.
 
 ## Gun handling
 
@@ -178,7 +178,7 @@ Press **V** at the main menu for a shortcut to exploration. Walk through the kit
 |---|---|---:|
 | Grotestraat | Either the House front door or the rear garden gate. One payment opens both for the rest of the run. | 750 |
 | De Korenbloem | Southern striped barrier on Grotestraat | 1,000 |
-| Village power | Switch inside De Korenbloem | Free |
+| Village power | Switch inside De Korenbloem, which has a front and a back door | Free |
 | Sint Matthias | Northern gate on Grotestraat | 1,500 |
 | Graveyard shortcut | Rear gate past the altar. The north and south paths around the fence are free. | 750 |
 
@@ -218,7 +218,7 @@ You can carry **four perks** at a time. Every row in this table counts as one, s
 | Purchase | Where to get it | Effect | Price |
 |---|---|---|---:|
 | Field kit (Juggernog) | Red cabinet against the House facade on Grotestraat (after the 750 door) | Raises maximum health from 100 to 250. | 2,500 |
-| Oploo Oranje | Kitchen garden wall, inside the start compound | Sprint 10% faster for eight seconds instead of four | 2,000 |
+| Oploo Oranje | Second floor of the House, on the garden side | Sprint 10% faster for eight seconds instead of four | 2,000 |
 | Mule Kick | Inside De Korenbloem, between the wall gun and power switch | Carry a third weapon. Cycle with **Q** or the wheel. | 4,000 |
 | Kip Saté Speciaal | Kom Thai shelf | Halves reload time | 3,000 |
 | Tombstone Soda | East graveyard fence | Respawn at the House and recover your gear within 90 seconds | 2,000 |
@@ -244,6 +244,7 @@ The bumper cars sit southwest of the mill, beyond the children's carousel and cl
 |---|---|---:|---:|
 | M1911 Classic | Equipped at spawn | Free | No wall refill |
 | MP5 Tactical | House, on the partition beside the kitchen | 1,000 | 500 |
+| M1 Carbine | House, second floor, on the wall beside the broken corner | 600 | 300 |
 | Remington 870 | Windmill workbench wall | 1,500 | 750 |
 | AK-74 Rifle | Church, left wall past the tower | 1,200 | 600 |
 | RPD Light Machine | Random weapon box only | 950 per roll | No wall refill |
@@ -275,7 +276,6 @@ The bumper cars sit southwest of the mill, beyond the children's carousel and cl
 | PPK Pocket Pistol | Random weapon box only | 950 per roll | No wall refill |
 | Sten Gun | Random weapon box only | 950 per roll | No wall refill |
 | Skorpion | Random weapon box only | 950 per roll | No wall refill |
-| M1 Carbine | Random weapon box only | 950 per roll | No wall refill |
 | Lee-Enfield | Random weapon box only | 950 per roll | No wall refill |
 | Ray Gun | Random weapon box only, a third less likely than the others | 950 per roll | No wall refill |
 | Klap v/d molenwiek | Random weapon box only, a third less likely than the others | 950 per roll | No wall refill |
@@ -296,7 +296,7 @@ The crosshair disappears while you aim, and the sights of your gun take over. A 
 
 ## Pack-a-Punch and attachments
 
-Start the generator at De Korenbloem and use the machine on the mill floor. The first **5,000 points** upgrades your equipped weapon and fills its magazine and reserve. The M1911 becomes Mustang & Sally and gains explosive splash damage. The Ray Gun becomes the Korenbliksem: blue bolts, 2,000 on a direct hit, a blast of 450 to 2,250, and 30 shots with 150 in reserve. The Klap v/d molenwiek becomes De Noordwester: 15 metres, a wider gust, and 4 shots with 24 in reserve. These two take no attachments, so they need no re-pack.
+Start the generator at De Korenbloem and use the machine on the open ground outside its front door. The first **5,000 points** upgrades your equipped weapon and fills its magazine and reserve. The M1911 becomes Mustang & Sally and gains explosive splash damage. The Ray Gun becomes the Korenbliksem: blue bolts, 2,000 on a direct hit, a blast of 450 to 2,250, and 30 shots with 150 in reserve. The Klap v/d molenwiek becomes De Noordwester: 15 metres, a wider gust, and 4 shots with 24 in reserve. These two take no attachments, so they need no re-pack.
 
 Each **2,000-point re-pack** replaces the current attachment with the next one in this cycle. Sights that do not work on your gun are skipped. Check the prompt before paying. Each gun keeps its own attachment when you switch slots.
 

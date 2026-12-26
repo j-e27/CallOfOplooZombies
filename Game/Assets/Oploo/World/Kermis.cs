@@ -8,7 +8,7 @@ using Coat=FairKit.Coat;
 public sealed partial class WatchView
 {
     Transform carousel,whirl,graveMarker;
-    readonly Material[] fairCoats=new Material[5];
+    readonly Material[] fairCoats=new Material[6];
     // One lamp under the roof of each attraction, with its strength when the power is on.
     readonly List<(Light light,float power)> fairLamps=new();
     FairKit fair;
@@ -43,10 +43,11 @@ public sealed partial class WatchView
     void BuildFair(Material wood,Material rail)
     {
         var sheet=Resources.Load<Texture2D>("Atlases/Kermis");
+        var worn=Resources.Load<Texture2D>("Atlases/KermisWorn");
         for(int i=0;i<fairCoats.Length;i++)
         {
             fairCoats[i]=Finish(Color.white,"Graphite");
-            fairCoats[i].SetTexture("_Print",sheet);
+            fairCoats[i].SetTexture("_Print",i==(int)Coat.Worn?worn:sheet);
             fairCoats[i].SetFloat("_Printed",1);
         }
         fair=new FairKit(fairCoats);
@@ -128,6 +129,8 @@ public sealed partial class WatchView
         fairCoats[(int)Coat.LampsB].SetFloat("_Glow",on?1.25f-beat:0);
         fairCoats[(int)Coat.Backlit].SetFloat("_Glow",on?.42f:.03f);
         fairCoats[(int)Coat.Cloth].SetFloat("_Glow",on?.1f:.02f);
+        // Only enough light to find the seats at night. More would wash out the dirt.
+        fairCoats[(int)Coat.Worn].SetFloat("_Glow",on?.1f:0);
         foreach(var (light,power) in fairLamps) light.intensity=on?power:0;
         if(on){
             whirl.Rotate(0,Time.deltaTime*55,0);

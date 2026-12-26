@@ -189,7 +189,7 @@ public sealed partial class NightWatch
         new("sperwer","SVD SNIPER","SVD HAWK",10,15,.24f,.20f,false,0,.34f,
             WeaponClass.Sniper,60,20,55,5.2f,.01f,
             new Shot(420,300,1,6),new Shot(700,500,1,7),2.6f),
-        // Six that nobody hopes for. The box needs them: without a poor prize a good one is no luck.
+        // Six that nobody hopes for, though the M1 Carbine is a cheap start on the second floor. The box needs them: without a poor prize a good one is no luck.
         // All are weaker than the AK-74 from the church wall.
         new("haak","LUGER PISTOL","LUGER VIPER",8,14,.17f,.15f,false,0,.78f,
             WeaponClass.Pistol,25,8,25,2.1f,.15f,
@@ -203,7 +203,7 @@ public sealed partial class NightWatch
         new("prik","SKORPION","SKORPION STING",20,35,.071f,.063f,true,0,.76f,
             WeaponClass.Smg,20,6,18,4.0f,.18f,
             new Shot(50,22,1,3),new Shot(120,65,1,4),1.7f),
-        new("licht","M1 CARBINE","M1 CARBINE COURIER",15,25,.15f,.13f,false,0,.56f,
+        new("licht","M1 CARBINE","M1 CARBINE COURIER",15,25,.15f,.13f,false,600,.56f,
             WeaponClass.Rifle,38,9,28,2.7f,.12f,
             new Shot(115,75,1,3),new Shot(280,200,1,4),2.2f),
         // One round at a time, by hand. A headshot still counts for a lot.
@@ -321,7 +321,9 @@ public sealed partial class NightWatch
     // Wall-buy ammo is half price for a gun you own; a Pack-a-Punched copy costs
     // full price, so upgrading a wall gun also makes its bullets cost more.
     int AmmoCost(Gear item)=>(Own(item) && !(item==Current?Packed:item==Spare?SparePacked:third.packed))?item.Price/2:item.Price;
-    static Gear Wall(Site site)=>Catalogue[1+(int)site-(int)Site.HouseWall];
+    // Which guns hang on the walls, from HouseWall on.
+    internal static readonly int[] WallGuns={1,2,3,System.Array.FindIndex(Catalogue,g=>g.Key=="licht")};
+    static Gear Wall(Site site)=>Catalogue[WallGuns[site-Site.HouseWall]];
     bool Own(Gear item)=>Current==item || Spare==item || third.gun==item;
     public string GearPrompt(Site site,string key)
     {
@@ -522,14 +524,18 @@ public sealed partial class NightWatch
         bool east=UseAt(Site.ChoirWall,nave);
         MessageLeft=0;
         shot(nave,-20.6f,"ChoirBuy");
+        var upper=new Vector3(10.7f,Upstairs.Level,-24.4f);
+        bool above=UseAt(Site.UpperWall,upper) && Current.Key=="licht" && !UseAt(Site.UpperWall,new(10.7f,.08f,-24.4f));
+        MessageLeft=0;
+        shot(upper,0,"UpperBuy");
         ActiveBox=Site.GraveBox;
         var before=Current;
         bool box=UseAt(Site.GraveBox,yard);
         TickSites(16);
         bool expired=OfferTime==0 && Current==before;
-        Debug.Log($"Mill wall={west} choir wall={east} grave box={box} expired={expired}");
+        Debug.Log($"Mill wall={west} choir wall={east} upper wall={above} grave box={box} expired={expired}");
         Reset();
-        return ok && ads && west && east && box && expired && Current==Catalogue[0] && Spare==null && OfferTime==0;
+        return ok && ads && west && east && above && box && expired && Current==Catalogue[0] && Spare==null && OfferTime==0;
     }
 
     // Why a machine could not be reached: each ring sample, what it answered instead,
@@ -669,7 +675,7 @@ public sealed partial class NightWatch
             Mathf.CeilToInt(ZombieHealth(1)/(float)Blast(pistol,1,true))==3;
         Debug.Log($"Damage model pistol={Blast(pistol,1,false)}/{Blast(pistol,1,true)} cinder={Blast(Catalogue[2].Fire(false),1,false)} vespers={Blast(Catalogue[3].Fire(false),1,true)}");
         Points=20000;
-        bool locked=!Powered && !Use(Site.Pack,MillPoint(0,.08f,-2.25f),Vector3.forward,false);
+        bool locked=!Powered && !Use(Site.Pack,Sites[(int)Site.Pack]+PackRotation*new Vector3(0,-1.27f,-1.35f),PackRotation*Vector3.forward,false);
         StreetOpen=MillOpen=true;
         // The machine answers nothing until the generator runs.
         bool dark=Approach(Site.Pack,out var spot,out var aim);
@@ -682,7 +688,7 @@ public sealed partial class NightWatch
         string name=Current.Packed;
         bool punch=Blast(FireShot(),1,false)==1000 && FireShot().Splash>0;
         shot(spot,facing,"PackAPunch");
-        shot(MillPoint(0,.08f,-3.35f),-71,"PunchCounter");
+        shot(Sites[(int)Site.Pack]+PackRotation*new Vector3(0,-1.27f,-2.45f),180,"PunchCounter");
         bool repack=Use(Site.Pack,spot,aim,false) && Repacks==1 && Fitted==Mod.Grip && Points==score-PackCost-RepackCost && Blast(FireShot(),1,false)==1000;
         bool VerifyReflex()
         {

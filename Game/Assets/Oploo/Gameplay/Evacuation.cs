@@ -168,11 +168,11 @@ public sealed partial class WatchView
             Box(dark,new(x,y,-2.8f),new(.28f,.012f,.02f));
             if(Mathf.Abs(x)>1.65f) Box(i%3==0?red:i%3==1?navy:paper,new(x,y-.105f,-2.8f),new(.15f,.15f,.018f),45);
         }
-        // Logs and snapped limbs outside the barricades carry the silhouettes
+        // Logs and snapped limbs outside the sandbags carry the silhouettes
         // over the boundary without adding invisible obstacles to the street.
-        foreach(var p in new[]{new Vector3(-38,0,-72.6f),new(-55.5f,0,-58),new(45,0,61),new(76,0,30),new(-4,0,11)})
+        foreach(var p in new[]{new Vector3(-38,0,-72.6f),new(-55.5f,0,-58)})
         {
-            Frame(p,p.x< -50 || p.x==-4?83:16);
+            Frame(p,p.x< -50?83:16);
             Box(timber,new(0,.55f,0),new(5,.45f,.46f),8);
             for(int j=0;j<9;j++)
             {
@@ -260,6 +260,8 @@ public sealed partial class WatchView
                     // Model each mud bank as a shallow, irregular mound tapering
                     // below the waterline, with reeds growing from the crest.
                     if(R(0,1)>.16f) continue;
+                    // Not on the paving at the windmill and the Watermolen gate.
+                    if((p-new Vector2(1,-37.4f)).magnitude<8 || (p-new Vector2(VillageBoundary.WeirX,VillageBoundary.Weir)).magnitude<8) continue;
                     var centre=p-normal*R(.75f,1.12f);
                     float high=R(.35f,.57f);
                     int start=soil.Count;
