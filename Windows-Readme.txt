@@ -7,19 +7,19 @@ and keep its data folder, Mono runtime and DLL files alongside it.
 The game starts in borderless fullscreen. Press F11 to use a resizable
 window, then drag its edges or maximize it. F11 restores fullscreen.
 
-Private multiplayer supports two to eight players including the host. Use the same build on every PC. Press P or click MULTIPLAYER in the main menu.
+Multiplayer supports two to eight players including the host. Use the same build on every PC. Press P or click MULTIPLAYER in the main menu.
 
-The host checks your game version before you enter the room. When the host has a newer version, select Update Now to close the game and let the Windows launcher download and verify the matching release. Setup reopens the game with the room code filled in. Select Join With Code again. The host should wait to start the match. The invitation is remembered for 15 minutes.
+The host checks your game version before you enter the room. When the host has a newer version, select Update Now to close the game and let the Windows launcher download and verify the matching release. Setup reopens the game on the room list. Pick the room again. The host should wait to start the match.
 
 If the host is behind, ask them to update and create a new room. If the launcher offers a version newer than the room, both of you should install the latest release. Older clients without version checking must update through the launcher first. Portable copies without the launcher need the Windows installer.
 
-Online is selected by default. It uses anonymous sign-in and a relay connection. Friends can play from different networks without entering IP addresses or changing router settings. Choose a name and select Host Room. Click the room code to copy it. Guests paste the entire code with Ctrl + V, choose Join With Code and press Ready. The host chooses the starting round and starts once everyone is ready.
+Online is selected by default. It uses anonymous sign-in and a relay connection. Friends can play from different networks without entering IP addresses or changing router settings. Choose a name and select Host a room. The room appears in the list of every player online, and the list updates by itself. Guests pick the room from the list and press I'm ready. The host chooses the starting round and starts once everyone is ready.
 
 Hold Tab to see points, kills, headshots, downs, revives and each guest's round-trip time to the host. Player colours match the helmets and name labels. Esc opens the match menu. The match continues while you adjust settings or confirm leaving. The host leaving ends the session. New players can join only before the match starts.
 
 The host can also choose Team deathmatch, Free for all or Gun game in the room. In those modes players fight each other instead of zombies. The survival guide explains the rules.
 
-If a guest loses connection, open MULTIPLAYER and choose REJOIN LAST MATCH within two minutes. Keep the game open and use the same PC. The host must still be playing. Your slot, weapons, score and health state are held while the match continues. Thrown and cooked equipment clears on disconnect. Quitting the application or joining another room discards the return ticket.
+If a guest loses connection, open MULTIPLAYER and choose REJOIN MATCH within two minutes. Keep the game open and use the same PC. The host must still be playing. Your slot, weapons, score and health state are held while the match continues. Thrown and cooked equipment clears on disconnect. Quitting the application or joining another room discards the return ticket.
 
 The Multiplayer menu shows your lifetime kills, headshots, revives and highest round on this PC. These totals use the local save and are tracked separately from solo runs. Reset stats asks before clearing both modes.
 
@@ -27,7 +27,7 @@ Larger squads get shorter gaps between spawns. When you split up, zombies can en
 
 When downed you have 30 seconds to crawl to safety and fire a temporary pistol. Hold the interact key (F by default) within two metres of a teammate to revive them before the timer expires. A revive restores their loadout. If you bleed out, press Fire to switch between surviving teammates. You return at the start of the next round with a starter pistol. Tombstone gives you a chance to recover your gear. The whole team loses if everyone is down.
 
-For local play, everyone must switch from Online to Local Network before hosting or joining. Use a trusted network. Online and LAN codes are not interchangeable. The LAN code contains the host's local IPv4 address and an invitation token. Keep it private. On a PC with multiple adapters, use the host's reachable LAN address before the hyphen. The game listens on UDP port 28964. LAN rooms do not require a Unity account.
+For local play, everyone must switch from Online to Same network before hosting or joining. Use a trusted network. Rooms on the network appear in the list by themselves. The game listens on UDP port 28964 and finds rooms on UDP port 28965. If a room does not appear, check that the host's firewall allows the game. LAN rooms do not require a Unity account.
 
 Select Singleplayer, then Start Match, Custom Match or Explore Oploo.
 Press Enter twice from the main menu to start an endless run in House and its garden.
@@ -59,7 +59,7 @@ and fencing toward the church or the sandbags at the flooded mill.
 Free exploration retains the original distances.
 
 Use F to buy perks. Quick Revive clears perks when used.
-Oploo Oranje    House garden wall  2,000    Sprint 10% faster for twice as long
+Oploo Oranje    House, upstairs    2,000    Sprint 10% faster for twice as long
 Mule Kick       Inside windmill    4,000    Carry a third gun
 Tombstone Soda  East graveyard     2,000    Recover gear within 90 seconds
 Matthias Mint   Inside the church   2,000    Shock nearby zombies on reload
@@ -111,8 +111,9 @@ After opening the street, press M to find the southern checkpoint.
 Press F at the striped gate to unlock De Korenbloem for 1,000 points.
 Follow the amber lamps and enter the green doorway at ground level.
 Press F inside to restore power. Power starts the Pack-a-Punch
-machine on the mill floor: 5000 points upgrades the weapon in hand
-and 2000 fits the next attachment shown in the prompt. Each gun keeps
+machine outside the front door of the mill: 5000 points upgrades the
+weapon in hand. Wait for the machine, then take the gun back within
+15 seconds. 2000 fits the next attachment shown in the prompt. Each gun keeps
 its own attachment when you switch slots. See Survival-guide.md for effects.
 The north gate on Grotestraat costs 1,500 points. Press F to open it.
 Follow the road to Sint Matthias. Zombies can follow you up the
