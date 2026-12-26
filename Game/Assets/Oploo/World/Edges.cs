@@ -58,7 +58,7 @@ public sealed partial class WatchView
             red=Tint(boots,new Color(.56f,.12f,.09f)),lamp=Tint(boots,new Color(1,.4f,.125f),1.6f),
             plastic=new[]{Tint(boots,new Color(.60f,.07f,.05f)),Tint(boots,new Color(.80f,.79f,.75f))},
             drum=new[]{Tint(boots,new Color(.11f,.21f,.34f)),Tint(boots,new Color(.36f,.17f,.09f)),Tint(boots,new Color(.17f,.25f,.16f))},
-            rock=new[]{Wear("Kerb",.34f,.33f,.31f),Wear("Kerb",.44f,.40f,.34f)},
+            rock=new[]{Wear("Kerb",.49f,.49f,.48f),Wear("Kerb",.575f,.56f,.525f)},
             tin=new[]{Wear("Copper",.62f,.45f,.36f),Tint(boots,new Color(.44f,.47f,.48f)),Tint(boots,new Color(.20f,.29f,.25f)),Tint(boots,new Color(.36f,.38f,.38f))},
             yard=Wear("MillBase",.64f,.56f,.47f),verdigris=Tint(boots,new Color(.07f,.105f,.09f)),
             // Clay and Brick are the same bricks in another colour, but the scene has no surface with their name.

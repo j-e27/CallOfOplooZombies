@@ -294,7 +294,6 @@ public sealed partial class WatchView
         var grass=detail.Find("OplooFoliageGrass").GetComponent<MeshRenderer>().sharedMaterial;
         var ivy=new HouseVerge.Batch();
         var enamel=Tint(boots,new Color(.15f,.23f,.25f));
-        int blocks=0;
         foreach(var fence in Object.FindObjectsByType<BoxCollider>())
         {
             if(fence.name=="Picket fence")
@@ -312,7 +311,7 @@ public sealed partial class WatchView
             }
             if(fence.name=="Iron fence") BuildGraveFence(Group(fence.transform,"Fence",Vector3.down*.7f),fence.size.x,Mathf.RoundToInt(fence.size.x*10));
             if(fence.name!="Roadblock") continue;
-            BuildRoadblock(Group(fence.transform,"Barrier",Vector3.down*.58f),blocks++);
+            BuildRoadblock(Group(fence.transform,"Barrier",Vector3.down*.58f),RoadblockKind(fence.transform.eulerAngles.y));
         }
         var rng=new System.Random(179);
         for(int i=0;i<wreckRoots.Count;i++)
