@@ -238,7 +238,7 @@ public sealed partial class NightWatch
 
     // Turn angles tried, nearest first, when something is in the way.
     static readonly float[] CrowdTurn={25,50,75};
-    readonly Vector3[] crowdPush=new Vector3[ActiveCap+4],crowdHard=new Vector3[ActiveCap+4];
+    readonly Vector3[] crowdPush=new Vector3[MostWalkers+4],crowdHard=new Vector3[MostWalkers+4];
 
     // Consecutive seeds fan out evenly, so stacked spawns and sandwiched walkers always
     // split along the same bearings on every run.

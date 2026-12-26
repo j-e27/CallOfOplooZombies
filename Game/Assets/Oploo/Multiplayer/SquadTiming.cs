@@ -97,9 +97,9 @@ public sealed partial class NightWatch
         public void Record(double time,List<Walker> walkers)
         {
             int at=written++%Size;
-            var frame=frames[at]??=new Entry[ActiveCap];
+            var frame=frames[at]??=new Entry[MostWalkers];
             times[at]=time;
-            int n=counts[at]=Mathf.Min(ActiveCap,walkers.Count);
+            int n=counts[at]=Mathf.Min(MostWalkers,walkers.Count);
             for(int i=0;i<n;i++)
             {
                 ref var entry=ref frame[i];

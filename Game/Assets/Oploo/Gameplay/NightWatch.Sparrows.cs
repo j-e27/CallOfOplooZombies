@@ -114,11 +114,23 @@ public sealed partial class NightWatch
     // Hell mussen nest there now: whoever stays too long gets a warning, and then they come for them,
     // one at a time and later in pairs, on top of the normal round. Leaving calms them down.
     internal const float NestWarning=30,NestPatience=40,NestGap=15;
+    // They come on top of the horde. Someone who runs circles without shooting keeps all of it alive,
+    // and that is who they are for.
     const int NestCap=6;
+    internal const int MostWalkers=ActiveCap+NestCap;
     float nestHeat,nestWait;
     int nestSent;
     bool nestTold;
-    bool NestDue=>nestHeat>=NestPatience && nestWait<=0;
+    int NestBirds
+    {
+        get
+        {
+            if(SparrowRound) return 0;
+            int birds=0;
+            foreach(var w in active) if(w.sparrow) birds++;
+            return birds;
+        }
+    }
     // The health of a bird follows the round here, because the flocks of a match may not have started yet.
     static int NestHealth(int round)=>SparrowHealth(round/5);
     static bool Camps(NightWatch who,Vector3 at)=>!who.Down && !who.Out && HousePaths.South(at);
@@ -149,10 +161,8 @@ public sealed partial class NightWatch
             if(squad==null) WarnNest();
             else foreach(var m in squad) if(Camps(m.survivor,m.position)) m.survivor.WarnNest();
         }
-        if(!NestDue) return;
-        int birds=0;
-        foreach(var w in active) if(w.sparrow) birds++;
-        if(birds>=Mathf.Min(NestCap,nestSent<3*guests?guests:guests*2) || active.Count>=ActiveCap) return;
+        if(nestHeat<NestPatience || nestWait>0 || active.Count>=MostWalkers ||
+            NestBirds>=Mathf.Min(NestCap,nestSent<3*guests?guests:guests*2)) return;
         // Everyone who stays gets their own.
         var at=lastPlayer;
         if(squad!=null)
@@ -339,6 +349,11 @@ public sealed partial class NightWatch
         for(int i=0;i<2;i++){w.active.Clear();ok &= Stay(w,meadow,NestGap-1)==1;}
         w.active.Clear();
         ok &= Stay(w,meadow,NestGap*3+1)==2;
+        // A full horde does not keep them away, and they take no place of it.
+        var full=Match();
+        for(int i=0;i<ActiveCap;i++) full.active.Add(new Walker{slot=full.serial++,hp=1000,position=street});
+        ok &= Stay(full,meadow,NestPatience+1)==1 && full.active.Count==ActiveCap+1 && full.NestBirds==1;
+        ok &= Stay(full,meadow,300)==0;
         // Away from there it calms down, and the warning comes again.
         ok &= Stay(w,street,NestPatience)==0 && w.nestHeat==0 && !w.nestTold;
         w.active.Clear();
