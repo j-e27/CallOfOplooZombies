@@ -21,7 +21,8 @@ internal sealed class Corpse
     // Carried by the bus: it keeps the old fall, on a floor that moves.
     internal bool Aboard {get;private set;}
     internal bool Bled;
-    internal float Age=>Aboard?lastFall:rag.Age;
+    // Runs on after the body has gone to rest.
+    internal float Age {get;private set;}
     internal bool Sinking=>sinking>=0;
     internal bool Done=>sinking>=.8f || Aboard && !walkerKnown;
     bool walkerKnown;
@@ -39,7 +40,7 @@ internal sealed class Corpse
         walker=e;actor=body;
         walkerKnown=true;Judged=Bled=false;
         // The captured fall begins on two feet, which a crawler does not have.
-        lastFall=0;limp=e.crawler?1:0;sinking=-1;
+        lastFall=Age=0;limp=e.crawler?1:0;sinking=-1;
         flung=Vector3.zero;
         Aboard=e.aboard;
         // The pose of the last frame it was alive, or a fresh one.
@@ -116,7 +117,7 @@ internal sealed class Corpse
             rag.Tie(KneeL+s,ToeL+s,calf*.98f,(calf+foot)*.975f);
             Apart(ElbowL+s,ShoulderL+t,.27f);Apart(ElbowL+s,Belly,.17f);
             Apart(WristL+s,Belly,.17f);Apart(WristL+s,HipL+s,.12f);Apart(WristL+s,HipL+t,.12f);Apart(WristL+s,Neck,.13f);
-            Apart(KneeL+s,HipL+t,.33f);Apart(KneeL+s,Belly,.34f);Apart(KneeL+s,ShoulderL+s,.42f);
+            Apart(KneeL+s,HipL+t,.26f);Apart(KneeL+s,Belly,.2f);Apart(KneeL+s,ShoulderL+s,.24f);
             Apart(KneeL+s,AnkleL+t,.12f);
         }
         Apart(Head,Belly,.42f);
@@ -193,8 +194,12 @@ internal sealed class Corpse
     {
         if(Aboard) return;
         limp=1;
+        var middle=Middle;
+        var over=Vector3.Cross(Vector3.up,middle-centre).normalized*Random.Range(1.5f,4)+Random.insideUnitSphere*2.5f;
         for(int i=0;i<Points;i++)
         {
+            // It tumbles, and arms and legs trail behind.
+            rag.Push(i,Vector3.Cross(over,rag.p[i]-middle)+Random.insideUnitSphere*(i>=ElbowL?1.6f:.4f));
             var away=rag.p[i]-centre;
             float near=1/(1+away.sqrMagnitude*.35f);
             rag.Push(i,(away.normalized+Vector3.up*.4f)*(strength*(2.4f+3.6f*near)));
@@ -259,6 +264,7 @@ internal sealed class Corpse
             lastFall=walker.fall;
         }
         walkerKnown=known;
+        Age+=dt;
         if(sinking>=0) sinking+=dt;
         if(Aboard)
         {
@@ -283,6 +289,10 @@ internal sealed class Corpse
             actor.Pose(walker,round,distance);
             Read(target);
         }
+        // Only a trunk that is down may stick to the ground. One that stands on its head falls over first.
+        float low=Mathf.Min(Mathf.Min(rag.p[HipL].y,rag.p[HipR].y),Mathf.Min(rag.p[ShoulderL].y,rag.p[ShoulderR].y));
+        float high=Mathf.Max(Mathf.Max(rag.p[HipL].y,rag.p[HipR].y),Mathf.Max(rag.p[ShoulderL].y,rag.p[ShoulderR].y));
+        rag.Down=high-low<.34f*scale;
         rag.Advance(dt,target,.3f*grip*grip);
         Write();
     }
@@ -324,6 +334,11 @@ internal sealed class Corpse
             Point(HollowMesh.Thigh+o,Vector3.down,At(KneeL+s)-At(HipL+s));
             Point(HollowMesh.Calf+o,Vector3.down,At(AnkleL+s)-At(KneeL+s));
             Point(HollowMesh.Foot+o,Look.local[HollowMesh.Ball+o],At(ToeL+s)-At(AnkleL+s));
+            Untwist(HollowMesh.Upper+o,Vector3.down,chest);
+            Untwist(HollowMesh.Fore+o,Vector3.down,J(HollowMesh.Upper+o).rotation);
+            Untwist(HollowMesh.Thigh+o,Vector3.down,pelvis);
+            Untwist(HollowMesh.Calf+o,Vector3.down,J(HollowMesh.Thigh+o).rotation);
+            Untwist(HollowMesh.Foot+o,Look.local[HollowMesh.Ball+o].normalized,J(HollowMesh.Calf+o).rotation);
             // Fingers lie on the ground instead of in it.
             if(rag.gone[WristL+s] || !rag.Lies(WristL+s,out var floor,out var normal)) continue;
             var hand=J(HollowMesh.Hand+o);
@@ -337,7 +352,23 @@ internal sealed class Corpse
     {
         if(way.sqrMagnitude<1e-8f) return;
         var bone=J(joint);
-        bone.rotation=Quaternion.FromToRotation(bone.rotation*axis,way)*bone.rotation;
+        // Kept at length one: the rounding of hundreds of turns would add up.
+        bone.rotation=(Quaternion.FromToRotation(bone.rotation*axis,way)*bone.rotation).normalized;
+    }
+
+    // A limb that rolls over the ground winds up around its own bone, until the skin wrings like a towel.
+    // What it is turned past a shoulder or a hip goes back, a little every frame. All limbs hang along
+    // their parent at rest.
+    void Untwist(int joint,Vector3 axis,Quaternion parent)
+    {
+        var bone=J(joint);
+        var now=bone.rotation;
+        var way=now*axis;
+        var easy=Quaternion.FromToRotation(parent*axis,way)*parent;
+        var side=Mathf.Abs(axis.x)<.7f?Vector3.right:Vector3.up;
+        float turn=Vector3.SignedAngle(Vector3.ProjectOnPlane(easy*side,way),Vector3.ProjectOnPlane(now*side,way),way);
+        float over=Mathf.Abs(turn)-30;
+        if(over>0) bone.rotation=(Quaternion.AngleAxis(-Mathf.Sign(turn)*Mathf.Min(over,7),way)*now).normalized;
     }
 
     // Gives the actor back to the pool.

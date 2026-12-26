@@ -132,14 +132,14 @@ public sealed partial class WatchView
     void Judge(Corpse body)
     {
         if(body.Aboard){body.Judged=true;return;}
-        // An explosion throws everything within reach.
+        // An explosion throws everything within reach, except who was shot at the same moment.
         for(int i=blasts.Count-1;i>=0;i--)
         {
             var blast=blasts[i];
             float reach=blast.fire?4.8f:2.8f,far=Vector3.Distance(body.Middle,blast.at);
             if(far>reach) continue;
             int struck=KillOn(body);
-            if(struck<0) continue;
+            if(struck<0 || Shot(kills[struck])) continue;
             kills.RemoveAt(struck);
             body.Judged=true;
             float near=1-far/reach;
@@ -202,6 +202,17 @@ public sealed partial class WatchView
         if(limb!=0 && (heavy || Chance(slot,2)<(type is NightWatch.WeaponClass.Pistol or NightWatch.WeaponClass.Smg?.12f:.4f)))
             TakeOff(body,limb,way*(speed*.6f)+Vector3.up*1.6f);
     }
+    bool Shot(Clue kill)
+    {
+        foreach(var trace in traces)
+        {
+            if(Mathf.Abs(trace.time-kill.time)>.1f) continue;
+            var line=trace.at-trace.from;
+            float along=Mathf.Clamp01(Vector3.Dot(kill.at-trace.from,line)/Mathf.Max(line.sqrMagnitude,1e-4f));
+            if((trace.from+line*along-kill.at).sqrMagnitude<.12f*.12f) return true;
+        }
+        return false;
+    }
     int KillOn(Corpse body)
     {
         int pick=-1;
@@ -228,7 +239,7 @@ public sealed partial class WatchView
             float close=1-Mathf.Clamp01(Vector3.Distance(at,centre)/2.6f);
             if(Chance(slot,joint)>force*.42f+close*.25f) continue;
             var away=(at-centre).normalized;
-            TakeOff(body,joint,away*(2.5f+4*force)+Vector3.up*(2+2.4f*Chance(slot,joint+40)));
+            TakeOff(body,joint,away*(1.8f+2.4f*force)+Vector3.up*(1.3f+1.7f*Chance(slot,joint+40)));
         }
         if(Chance(slot,3)<force*.35f) BurstHead(body,(body.NeckEnd-centre).normalized);
     }

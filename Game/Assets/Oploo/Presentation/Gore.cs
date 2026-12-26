@@ -220,7 +220,7 @@ internal static class Gore
             if(rag==stick)
             {
                 var way=rag.At(1)-rag.At(0);
-                body.rotation=Quaternion.FromToRotation(body.rotation*Vector3.down,way)*body.rotation;
+                body.rotation=(Quaternion.FromToRotation(body.rotation*Vector3.down,way)*body.rotation).normalized;
             }
             else
             {

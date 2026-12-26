@@ -22,7 +22,11 @@ internal sealed class Ragdoll
     readonly Plane[] planes;
     Link[] links=new Link[48];
     int used;
+    // Set by the owner once the weight lies on the ground.
+    internal bool Down=true;
     float carry,calm;
+    // What it can still spend on moving and climbing.
+    float energy;
     int ticks;
     internal float Age {get;private set;}
     internal bool Asleep {get;private set;}
@@ -44,7 +48,7 @@ internal sealed class Ragdoll
 
     internal void Clear()
     {
-        used=0;carry=calm=Age=Thud=Sunk=0;ticks=0;Asleep=false;
+        used=0;energy=float.PositiveInfinity;carry=calm=Age=Thud=Sunk=0;ticks=0;Asleep=false;
         System.Array.Clear(planes,0,planes.Length);
         System.Array.Clear(gone,0,count);
     }
@@ -61,7 +65,7 @@ internal sealed class Ragdoll
         var top=p[0]+Vector3.up*(Sunk+.3f);
         bottom=Physics.Raycast(top,Vector3.down,8,1,QueryTriggerInteraction.Ignore)?ground-9:ground;
     }
-    internal void Push(int i,Vector3 velocity){old[i]-=velocity*Step;Asleep=false;calm=0;}
+    internal void Push(int i,Vector3 velocity){old[i]-=velocity*Step;Asleep=false;calm=0;energy=float.PositiveInfinity;}
     internal Vector3 Speed(int i)=>(p[i]-old[i])/Step;
     // Between the last two steps, so that motion stays smooth above 60 frames a second.
     internal Vector3 At(int i)=>Vector3.Lerp(shown[i],p[i],Asleep?1:Mathf.Clamp01(carry/Step));
@@ -116,10 +120,31 @@ internal sealed class Ragdoll
             Touch(i);
             if(!gone[i]) quick=Mathf.Max(quick,(p[i]-from[i]).sqrMagnitude);
         }
+        Spend(grip>0);
         // Lying still for a third of a second, or fidgeting for too long.
         float still=Mathf.Lerp(.0025f,.006f,(Age-1.2f)/2);
         calm=quick<still*still?calm+Step:0;
         if(calm>.33f || Age>7){Asleep=true;for(int i=0;i<count;i++) shown[i]=p[i];}
+    }
+
+    // Joints that push against a wall and a floor at once would make a body jump up again. Nothing dead
+    // does that, so a step never leaves it with more energy than it had.
+    void Spend(bool led)
+    {
+        float moving=0,height=0;
+        for(int i=0;i<count;i++)
+        {
+            if(gone[i]) continue;
+            moving+=.5f*Speed(i).sqrMagnitude;
+            height+=Gravity*p[i].y;
+        }
+        if(!led && moving+height>energy)
+        {
+            float keep=Mathf.Sqrt(Mathf.Max(0,energy-height)/Mathf.Max(moving,1e-6f));
+            for(int i=0;i<count;i++) old[i]=p[i]-(p[i]-old[i])*keep;
+            return;
+        }
+        energy=led?float.PositiveInfinity:moving+height;
     }
 
     // Moves a point. `soft` is the share that does not turn into speed.
@@ -185,7 +210,7 @@ internal sealed class Ragdoll
             // What lies on the ground sticks to it, or the pull of the joints would slowly drag the body along.
             var crept=p[i]-from[i];
             crept-=n*Vector3.Dot(crept,n);
-            float hold=n.y>.5f?Mathf.Lerp(0,.005f,Age-.6f):0;
+            float hold=n.y>.5f && (Down || Age>4)?Mathf.Lerp(0,.005f,Age-.6f):0;
             if(crept.sqrMagnitude<hold*hold){p[i]-=crept;drag=1;}
             old[i]=p[i]-slide*(1-drag)-n*(Mathf.Max(0,into)*.5f);
         }

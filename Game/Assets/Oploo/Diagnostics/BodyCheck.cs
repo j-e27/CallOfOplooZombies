@@ -37,39 +37,39 @@ public sealed partial class WatchView
         int loose=0;
         foreach(var bit in bits) if(!bit.Free) loose++;
         text=$"bodies={bodies.Count} calm={calm} heads={heads} limbs={limbs} loose={loose} height={low:F2}..{high:F2}";
-        return bodies.Count==expected && low>.02f && high<.5f;
+        return bodies.Count==expected && calm>=expected-1 && low>.02f && high<.5f;
     }
     internal void ResetBodies()=>ClearBodies();
 }
 
 public partial class VillageWalk
 {
-    // Six ways to die, side by side in the garden: walking on, by a rifle, a shotgun, a headshot and a
-    // grenade, and as a crawler. Then two against a wall. Every body has to end up lying on the ground.
+    // Five ways to die, side by side in the garden: walking on, by a rifle, a shotgun and a headshot, and
+    // as a crawler. Then three against a wall and four by a grenade. Every body has to end up lying on the ground.
     System.Collections.IEnumerator BodyCheck(System.Action<bool> done)
     {
         bool ok=true;
-        const float Floor=.11f;
         int Gun(NightWatch.WeaponClass type)=>System.Array.FindIndex(NightWatch.Catalogue,g=>g.Class==type);
         int rifle=Gun(NightWatch.WeaponClass.Rifle),shotgun=Gun(NightWatch.WeaponClass.Shotgun);
-        var middle=new Vector3(33.5f,Floor,-18.5f);
+        var middle=new Vector3(33.5f,.11f,-18.5f);
+        if(Physics.Raycast(middle+Vector3.up,Vector3.down,out var ground,3,1,QueryTriggerInteraction.Ignore)) middle.y=ground.point.y;
         var wall=GameObject.CreatePrimitive(PrimitiveType.Cube);
         wall.GetComponent<Renderer>().sharedMaterial=Resources.Load<Material>("Enamel");
         wall.transform.localScale=new Vector3(.2f,2.4f,5);
         menuPreview=false;
         overlay.Begin(false);
-        for(int scene=0;scene<2;scene++)
+        for(int scene=0;scene<3;scene++)
         {
-            bool against=scene==1;
+            bool against=scene==1,blown=scene==2;
             wall.SetActive(against);
             wall.transform.position=middle+new Vector3(1.15f,1.2f,0);
             Physics.SyncTransforms();
             watch.Reset(8);
             watchView.ResetBodies();
-            int count=against?3:6;
+            int count=against?3:blown?4:5;
             var crowd=new NightWatch.Walker[count];
             for(int i=0;i<count;i++)
-                crowd[i]=watch.StageVictim(middle+Vector3.forward*((i-(count-1)*.5f)*1.45f),Vector3.left,i+scene*7,!against && i==5);
+                crowd[i]=watch.StageVictim(middle+Vector3.forward*((i-(count-1)*.5f)*1.45f),Vector3.left,i+scene*7,scene==0 && i==4);
             var eye=middle+new Vector3(-5.6f,1.9f,-.6f);
             void Look()
             {
@@ -92,18 +92,24 @@ public partial class VillageWalk
                 Shoot(crowd[1],shotgun,1.2f,0,false);
                 Shoot(crowd[2],shotgun,1.6f,0,true);
             }
+            else if(blown)
+            {
+                foreach(var e in crowd)
+                {
+                    watch.StageDeath(e);
+                    watchView.BloodAt(e.position+Vector3.up,false,true,false);
+                }
+                watchView.BlastAt(middle+new Vector3(-.7f,.15f,.2f),NightWatch.Burn.Fire);
+            }
             else
             {
                 watch.StageDeath(crowd[0]);
                 Shoot(crowd[1],rifle,1.25f,.08f,false);
                 Shoot(crowd[2],shotgun,1.2f,-.05f,false);
                 Shoot(crowd[3],rifle,1.6f,0,true);
-                watch.StageDeath(crowd[4]);
-                var blast=crowd[4].position+new Vector3(-.7f,.15f,.3f);
-                watchView.BloodAt(crowd[4].position+Vector3.up,false,true,false);
-                watchView.BlastAt(blast,NightWatch.Burn.Fire);
-                Shoot(crowd[5],rifle,.35f,0,false);
+                Shoot(crowd[4],rifle,.35f,0,false);
             }
+            string[] Names={"","Wall","Blast"};
             float[] moments={.12f,.3f,.55f,.95f,2.6f};
             float t=0;
             int next=0;
@@ -116,12 +122,12 @@ public partial class VillageWalk
                 yield return null;
                 if(next<moments.Length && t>=moments[next])
                 {
-                    ok &= Capture($"Bodies{(against?"Wall":"")}{next}.png",1600,900);
+                    ok &= Capture("Bodies"+Names[scene]+next+".png",1600,900);
                     next++;
                 }
             }
-            bool fine=watchView.BodyReport(Floor,Mathf.Min(count,GraphicsLevel.Current.Bodies),out string text);
-            Debug.Log($"Bodies {(against?"wall":"open")} {text} passed={fine}");
+            bool fine=watchView.BodyReport(middle.y,Mathf.Min(count,GraphicsLevel.Current.Bodies),out string text);
+            Debug.Log($"Bodies {(scene==0?"open":Names[scene])} {text} passed={fine}");
             ok &= fine;
         }
         Destroy(wall);
