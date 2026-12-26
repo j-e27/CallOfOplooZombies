@@ -1,0 +1,23 @@
+// Bounced light alone leaves the corners of a room pitch dark, where eyes would get used to it.
+// This lifts the darkest places towards the even light of the sky and leaves lit ones as they are.
+#pragma kernel Fill
+#include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Common.hlsl"
+
+RWTexture2D<float4> _Shade;
+Texture2D<float4> _Normals;
+float4 _Sky,_Equator,_Ground;
+float2 _Size;
+float _Share;
+
+[numthreads(8,8,1)]
+void Fill(uint2 pixel : SV_DispatchThreadID)
+{
+    if(any(pixel>=(uint2)_Size)) return;
+    float up=_Normals[pixel].y;
+    float3 even=up>0?lerp(_Equator.rgb,_Sky.rgb,up):lerp(_Equator.rgb,_Ground.rgb,-up);
+    float4 shade=_Shade[pixel];
+    float3 weigh=float3(.2126,.7152,.0722);
+    float dark=exp(-1.5*dot(shade.rgb,weigh)/max(.0001,dot(even,weigh)));
+    shade.rgb+=even*(_Share*dark);
+    _Shade[pixel]=shade;
+}

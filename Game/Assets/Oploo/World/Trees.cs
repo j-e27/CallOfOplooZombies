@@ -50,7 +50,7 @@ internal sealed partial class HouseVerge
         m.SetColor("_BaseColor",green);
         m.SetFloat("_Relief",.75f);
         m.SetFloat("_Cutoff",.4f);
-        m.SetFloat("_Translucency",tile==3?.3f:.55f);
+        m.SetFloat("_Translucency",tile==3?.35f:.75f);
         m.SetFloat("_Ambient",1.1f);
         m.SetFloat("_Vary",tile==3?0:.8f);
         return m;
@@ -89,7 +89,7 @@ internal sealed partial class HouseVerge
             var q=p-foot;
             float side=new Vector2(q.x,q.z).magnitude/Mathf.Max(.35f,s.Radius(q.y));
             float top=Mathf.Clamp01((q.y-s.low)/(s.high-s.low));
-            return Mathf.Lerp(.30f,1,Mathf.Clamp01(Mathf.Pow(Mathf.Max(side,top*top),1.7f)))*Mathf.Lerp(.72f,1,Mathf.Sqrt(top));
+            return Mathf.Lerp(.5f,1,Mathf.Clamp01(Mathf.Pow(Mathf.Max(side,top*top),1.7f)))*Mathf.Lerp(.72f,1,Mathf.Sqrt(top));
         }
         var heart=foot+up*Mathf.Lerp(s.low,s.high,.42f);
         // A card that hangs by the middle of its lower edge.
@@ -121,17 +121,17 @@ internal sealed partial class HouseVerge
                 float u=j==twigs?1:Mathf.Lerp(.34f,.95f,(j+Range(0,.8f))/twigs);
                 var from=Limb(u);
                 var fan=j==twigs?(outwards+up*.35f).normalized:(outwards*Range(.35f,.8f)+side*((j%2==0?1:-1)*Range(.55f,1))+up*Range(-.12f,.65f)).normalized;
-                float span=(j==twigs?.18f:Range(.32f,.6f))*Mathf.Clamp(reach,.6f,1.6f)/1.3f;
+                float span=(j==twigs?.18f:Range(.4f,.72f))*Mathf.Clamp(reach,.6f,1.6f)/1.3f;
                 var end=from+(fan-up*(s.hang*.35f)).normalized*span;
                 tree.bark.Branch(from,end,.013f,.004f,4);
-                for(int k=0;k<7;k++)
+                for(int k=0;k<4;k++)
                 {
                     var at=Vector3.Lerp(from,end,k<2?1:Range(.15f,1));
                     var along=(fan+Random3()*(k==0?.25f:.95f)).normalized;
                     Leaf(tree.near,at,along,s.leaf*Range(.68f,1.08f));
                 }
                 Leaf(tree.far,end-fan*.1f,fan,s.leaf*1.55f);
-                Leaf(tree.far,Vector3.Lerp(from,end,.4f),(fan+Random3()).normalized,s.leaf*1.7f);
+                if(j%2==0) Leaf(tree.far,Vector3.Lerp(from,end,.4f),(fan+Random3()).normalized,s.leaf*1.6f);
                 if(j%3==0) Leaf(tree.wide,Vector3.Lerp(from,end,.3f),(fan+Random3()*.6f).normalized,s.leaf*2.35f);
             }
         }
