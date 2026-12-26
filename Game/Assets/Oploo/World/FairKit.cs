@@ -13,8 +13,15 @@ sealed class FairKit
         Amber,RedLamp,WhiteLamp,BlueLamp,VioletLamp,Tan,Rose,Lemon,Sky,Brown,Toffee,Night,Silver,Plank,Grey,Black
     }
     // Painted never shines. The others light up with the power: prints and prizes softly, tent
-    // cloth faintly, and the bulbs in two groups that take turns.
-    internal enum Coat {Painted,Backlit,Cloth,LampsA,LampsB}
+    // cloth faintly, and the bulbs in two groups that take turns. Worn is the scratched and dirty
+    // paint of the seats, on its own sheet.
+    internal enum Coat {Painted,Backlit,Cloth,LampsA,LampsB,Worn}
+    // The cells of Resources/Atlases/KermisWorn, four to the row, drawn by tools/fair/worn.py.
+    static readonly Hue[] WornHues=
+    {
+        Hue.White,Hue.Red,Hue.Brown,Hue.Yellow,Hue.Cream,Hue.Teal,Hue.Dark,Hue.Pink,
+        Hue.Purple,Hue.Orange,Hue.Blue,Hue.Gold,Hue.Black,Hue.Silver,Hue.Plank,Hue.Green
+    };
 
     // Drawings on the sheet, in pixels from the top left.
     internal static readonly Rect
@@ -55,6 +62,21 @@ sealed class FairKit
         return batch;
     }
     static Vector2 Paint(Hue hue)=>new(((int)hue%32*64+32)/SheetSize,1-(1984+32)/SheetSize);
+    // A cell holds about this many metres of worn paint. Its lower edge is muddy.
+    const float WornSize=1.2f;
+    static Vector2 Wear(Hue hue,float u,float v)
+    {
+        int cell=Array.IndexOf(WornHues,hue);
+        if(cell<0) throw new ArgumentException($"No worn paint for {hue}");
+        return new((cell%4+.015f+.97f*u)*.25f,1-(cell/4+.985f-.97f*v)*.25f);
+    }
+    int wornParts;
+    // Another piece of the cell for every part, so that no two seats have the same scratches.
+    Vector2 Piece(float width,float height,bool muddy)
+    {
+        wornParts++;
+        return new(wornParts*.618f%1*(1-width),muddy?0:Mathf.Lerp(Mathf.Min(.2f,1-height),1-height,wornParts*.755f%1));
+    }
     // Slightly inside the drawing, so that its neighbours never bleed in.
     static Vector2 On(Rect art,float u,float v)
         =>new((art.x+3+(art.width-6)*u)/SheetSize,1-(art.y+3+(art.height-6)*(1-v))/SheetSize);
@@ -89,7 +111,7 @@ sealed class FairKit
         Side(x,y,z);Side(-x,y,z);Side(y,x,z);Side(-y,x,z);Side(z,x,y);Side(-z,x,y);
     }
     // A closed skin through rings of points, with soft shading. It may start or end in one point.
-    void Skin(Hue hue,Vector3[][] rings,Coat coat)
+    void Skin(Hue hue,Vector3[][] rings,Coat coat,bool muddy=false)
     {
         int rows=rings.Length,n=rings[0].Length;
         var middle=Vector3.zero;
@@ -108,7 +130,28 @@ sealed class FairKit
             }
         float flip=outward<0?-1:1;
         var batch=In(coat);
-        var uv=Paint(hue);
+        // Worn paint runs along the skin, and there and back around it, so that it has no seam.
+        var along=new float[rows];
+        float around=0;
+        Vector2 piece=default,size=default;
+        if(coat==Coat.Worn)
+        {
+            for(int i=0;i<rows;i++)
+            {
+                float girth=0;
+                for(int j=0;j<n;j++)
+                {
+                    girth+=(rings[i][(j+1)%n]-rings[i][j]).magnitude;
+                    if(i>0) along[i]+=(rings[i][j]-rings[i-1][j]).magnitude/n;
+                }
+                if(i>0) along[i]+=along[i-1];
+                around=Mathf.Max(around,girth);
+            }
+            size=new(Mathf.Min(1,around*.5f/WornSize),Mathf.Min(1,along[rows-1]/WornSize));
+            piece=Piece(size.x,size.y,muddy);
+        }
+        Vector2 At(int i,int j)=>coat!=Coat.Worn?Paint(hue)
+            :Wear(hue,piece.x+size.x*(1-Mathf.Abs(1-2f*j/n)),piece.y+size.y*along[i]/along[rows-1]);
         var tips=new bool[rows];
         int start=batch.points.Count;
         for(int i=0;i<rows;i++)
@@ -116,7 +159,7 @@ sealed class FairKit
             var whole=Vector3.zero;
             for(int j=0;j<n;j++) whole+=normals[i,j];
             tips[i]=(rings[i][0]-rings[i][n/2]).sqrMagnitude<1e-9f;
-            for(int j=0;j<n;j++) Point(batch,rings[i][j],((tips[i]?whole:normals[i,j])*flip).normalized,uv);
+            for(int j=0;j<n;j++) Point(batch,rings[i][j],((tips[i]?whole:normals[i,j])*flip).normalized,At(i,j));
         }
         for(int i=0;i+1<rows;i++)
             for(int j=0;j<n;j++)
@@ -157,7 +200,7 @@ sealed class FairKit
     {
         if(radius<.002f) return;
         var batch=In(coat);
-        var uv=Paint(hue);
+        var uv=coat==Coat.Worn?Wear(hue,.5f,.5f):Paint(hue);
         var (x,z)=Across(normal);
         var ring=Ring(centre,x*radius,z*radius,sides);
         int start=batch.points.Count;
@@ -200,7 +243,8 @@ sealed class FairKit
                     layers[i].z+layers[i].l*Mathf.Sign(s)*Mathf.Pow(Mathf.Abs(s),.62f));
             }
         }
-        Skin(hue,rings,coat);
+        // Mud splashes up to what hangs low.
+        Skin(hue,rings,coat,layers[0].y<.2f);
     }
     // A ring of round bar, such as a steering wheel, facing along the axis.
     internal void Hoop(Hue hue,Vector3 centre,Vector3 axis,float radius,float bar,int sides=14,Coat coat=Coat.Painted)

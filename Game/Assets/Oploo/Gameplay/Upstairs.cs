@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // The second floor of the starting house. A stair along the back wall of the living room leads up,
-// and through the collapsed corner everyone can drop into the garden. WatchView.BuildUpstairs
+// and through the collapsed corner in the bend of the road everyone can drop onto the street. WatchView.BuildUpstairs
 // builds what stands here.
 internal static class Upstairs
 {
@@ -14,37 +14,37 @@ internal static class Upstairs
     internal const float WellWest=12.3f,WellEast=15.9f,WellSouth=-16.25f;
     internal const float StairFoot=11.3f,StairWidth=1.1f,StairZ=-15.65f;
     // The outer wall is gone between the corner and here, down to the floorboards.
-    internal const float BreakNorth=-24.15f,OuterEast=19.3f;
+    internal const float BreakNorth=-24.15f,OuterWest=9.03f,OuterEast=19.3f;
     internal static readonly Vector3 Foot=new(10.95f,.08f,StairZ),Top=new(WellEast+.05f,Level,StairZ);
     // Where walkers leave the floor through the corner, and where they land.
-    internal static readonly Vector3 Edge=new(18.8f,Level,-25.7f),Drop=new(20.5f,.08f,-25.7f);
+    internal static readonly Vector3 Edge=new(9.5f,Level,-25.9f),Drop=new(7.8f,.08f,-25.9f);
 
-    // The wall on the street side is still as high as this, too high to jump over.
+    // The wall on the south side is still as high as this, too high to jump over.
     internal const float Stub=4.32f;
     internal const int Steps=17;
 
     // Everything solid up here. Layer 3 only stops players: nobody can jump from the corner onto the
-    // hedge, the kitchen roof or the vending machine, where no walker could follow.
+    // hedge, the bay or Juggernog, where no walker could follow.
     internal static IEnumerable<(string name,Vector3 centre,Vector3 size,Quaternion turn,int layer)> Solids()
     {
         (string,Vector3,Vector3,Quaternion,int) Block(string name,float x0,float x1,float y0,float y1,float z0,float z1,int layer=0)
             =>(name,new((x0+x1)/2,(y0+y1)/2,(z0+z1)/2),new(x1-x0,y1-y0,z1-z0),Quaternion.identity,layer);
         const float under=3.02f,head=6.13f;
         // Floor, in four parts around the opening above the stair.
-        yield return Block("Oak",9.25f,19.27f,under,Floor,-27.5f,WellSouth);
+        yield return Block("Oak",9.05f,19.27f,under,Floor,-27.5f,WellSouth);
         yield return Block("Oak",9.25f,WellWest,under,Floor,WellSouth,-14.94f);
         yield return Block("Oak",WellEast,19.27f,under,Floor,WellSouth,-14.94f);
         // Outer walls.
-        yield return Block("House",9.02f,West,Floor-.1f,head,-27.6f,-14.82f);
+        yield return Block("House",East,OuterEast,Floor-.1f,head,-27.6f,-14.82f);
         yield return Block("House",9.02f,OuterEast,Floor-.1f,head,North,-14.82f);
-        yield return Block("House",East,OuterEast,Floor-.1f,Stub+.1f,BreakNorth,-14.82f);
-        yield return Block("House",East,OuterEast,Stub+.1f,head,-23.3f,-14.82f);
+        yield return Block("House",9.02f,West,Floor-.1f,Stub+.1f,BreakNorth,-14.82f);
+        yield return Block("House",9.02f,West,Stub+.1f,head,-23.3f,-14.82f);
         yield return Block("House",9.02f,OuterEast,Floor-.1f,Stub,-27.66f,South);
-        yield return Block("House",9.02f,15.6f,Stub,head,-27.66f,South);
+        yield return Block("House",12.86f,OuterEast,Stub,head,-27.66f,South);
         // Ceiling, open above the corner.
         yield return Block("Render",9.25f,19.2f,Ceiling,6.2f,-23.4f,-14.9f);
-        yield return Block("Render",9.25f,17.1f,Ceiling,6.2f,-25.4f,-23.4f);
-        yield return Block("Render",9.25f,15.3f,Ceiling,6.2f,-27.5f,-25.4f);
+        yield return Block("Render",11.36f,19.2f,Ceiling,6.2f,-25.4f,-23.4f);
+        yield return Block("Render",13.16f,19.2f,Ceiling,6.2f,-27.5f,-25.4f);
         // The stair: a slope along the noses of the steps, closed underneath.
         float run=(WellEast-StairFoot)/Steps,rise=(Floor-.07f)/Steps;
         var slope=new Vector3(WellEast-StairFoot,Floor-.07f,0);
@@ -61,9 +61,8 @@ internal static class Upstairs
         yield return Block("Render",West,12.7f,Floor,Ceiling,-22.72f,-22.58f);
         yield return Block("Couch",9.5f,11.6f,Floor,Floor+.5f,-21.3f,-19.8f);
         yield return Block("Timber",17.3f,18.8f,Floor,Floor+2.05f,-15.72f,-15.1f);
-        yield return Block("Player stop",18.9f,38.4f,2.1f,8,-27.8f,-27.2f,3);
-        yield return Block("Player stop",OuterEast,27.6f,3,8,-22.5f,-22.2f,3);
-        yield return Block("Player stop",25.6f,27.6f,1.9f,8,-24,-22.5f,3);
+        yield return Block("Player stop",6.8f,9.02f,2.1f,8,-24.3f,-24.1f,3);
+        yield return Block("Player stop",7.2f,9.4f,2.1f,8,-28.2f,-28,3);
     }
 
     internal static bool Inside(Vector3 p)=>p.x>West-.1f && p.x<OuterEast+.1f && p.z>South-.1f && p.z<North+.1f;
@@ -81,14 +80,14 @@ internal static class Upstairs
     }
     internal static bool OffStair(Vector3 a,Vector3 b)=>OnStair(a) &&
         Mathf.Abs(b.z-StairZ)>.27f && Mathf.Abs(b.z-StairZ)>Mathf.Abs(a.z-StairZ);
-    // Ceiling, roof and walls are gone beyond a slanted line across the corner: x-z*Slant>Break.
-    internal const float Slant=.96f,Break=41.5f;
+    // Ceiling, roof and walls are gone beyond a slanted line across the corner: -x-z*Slant>Break.
+    internal const float Slant=.96f,Break=13.04f;
     // Under the hole in the roof.
-    internal static bool Exposed(Vector3 p)=>p.z< -23.2f && p.x-p.z*Slant>Break;
+    internal static bool Exposed(Vector3 p)=>p.z< -23.2f && -p.x-p.z*Slant>Break;
     internal static bool Well(Vector3 p)=>p.z>WellSouth && p.x>WellWest && p.x<WellEast;
     internal static bool On(Vector3 p)=>p.y>Level-.02f && p.y<Ceiling && Inside(p);
     // Room for a body with floorboards under it.
-    internal static bool Stands(Vector3 p)=>On(p) && p.x<East && p.x>West+.25f && p.z>South+.25f && p.z<North-.25f && !Well(p);
+    internal static bool Stands(Vector3 p)=>On(p) && p.x<East-.25f && p.x>(p.z<BreakNorth?West:West+.25f) && p.z>South+.25f && p.z<North-.25f && !Well(p);
 }
 
 public sealed partial class HousePaths
@@ -100,6 +99,14 @@ public sealed partial class HousePaths
     readonly bool[] upOpen;
     readonly int[] upQueue=new int[UpCount];
     readonly Route toStair,toCorner,toPlayer=new();
+    // Boards close the corner until the street is open.
+    bool ruin;
+    internal void SetRuin(bool open)
+    {
+        if(ruin==open) return;
+        ruin=open;
+        Change();
+    }
 
     static Vector3 UpCentre(int cell)=>UpOrigin+new Vector3(cell%UpWide*Step,0,cell/UpWide*Step);
     void RefreshUpstairs()
@@ -107,7 +114,9 @@ public sealed partial class HousePaths
         for(int i=0;i<UpCount;i++)
         {
             var p=UpCentre(i);
-            upOpen[i]=Upstairs.Stands(p) && WalkerClear(p,.31f);
+            // The view is hidden when this is measured, so keep the ground under the drink machine free.
+            var machine=p-NightWatch.Sites[(int)NightWatch.Site.Oranje];
+            upOpen[i]=Upstairs.Stands(p) && WalkerClear(p,.31f) && !(machine.x>-.27f && Mathf.Abs(machine.z)<.86f);
         }
         Lead(toStair,Upstairs.Top);
         Lead(toCorner,Upstairs.Edge);
@@ -202,8 +211,8 @@ public sealed partial class HousePaths
         {
             // Anywhere along the broken wall will do.
             var edge=Upstairs.Edge;
-            edge.z=Mathf.Clamp(from.z,-26.7f,-24.6f);
-            return (from-edge).sqrMagnitude<.02f || from.x>edge.x && from.z==edge.z?Upstairs.Drop:Leave(toCorner,from,edge);
+            edge.z=Mathf.Clamp(from.z,-26.7f,-24.85f);
+            return (from-edge).sqrMagnitude<.02f || from.x<edge.x && from.z==edge.z?Upstairs.Drop:Leave(toCorner,from,edge);
         }
         // Side by side down the stair, but never over the corner of the floor.
         var head=Upstairs.Top;
@@ -217,8 +226,9 @@ public sealed partial class HousePaths
     // Out through the corner when that is the shorter way. The stair itself counts for some fifteen steps.
     bool Jumps()
     {
-        int garden=Left(Upstairs.Drop),stair=Left(Upstairs.Foot);
-        return garden<int.MaxValue && (stair==int.MaxValue || garden<stair+15);
+        if(!ruin) return false;
+        int street=Left(Upstairs.Drop),stair=Left(Upstairs.Foot);
+        return street<int.MaxValue && (stair==int.MaxValue || street<stair+15);
     }
 
     // The three places where walkers leave the ground.
@@ -240,7 +250,7 @@ public sealed partial class NightWatch
     static bool Plunge(ref Vector3 p,ref float speed,float dt)
     {
         speed+=14*dt;
-        p+=new Vector3(Mathf.Clamp(Upstairs.Drop.x-p.x,-2.4f*dt,2.4f*dt),-speed*dt,0);
+        p+=new Vector3(Mathf.Clamp(Upstairs.Drop.x-p.x,-3*dt,3*dt),-speed*dt,0);
         if(p.y>.08f) return false;
         p.y=.08f;
         speed=0;
@@ -248,7 +258,7 @@ public sealed partial class NightWatch
     }
     static void Plunge(Walker w,float dt)
     {
-        w.heading=Vector3.RotateTowards(w.heading,Vector3.right,dt*8,1);
+        w.heading=Vector3.RotateTowards(w.heading,Vector3.left,dt*8,1);
         if(Plunge(ref w.position,ref w.plunge,dt)) w.stalled=w.stuck=w.trapped=0;
     }
 }
