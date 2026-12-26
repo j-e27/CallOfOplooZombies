@@ -6,6 +6,8 @@ public partial class VillageWalk
     Page returnPage,focusPage;
     Item pending;
     int focus=-1;
+    bool padMenu;
+    bool OnRoundControl=>focus>=0 && focus<targets.Count && targets[focus].item is Item.RoundTrack or Item.Previous or Item.Next;
     bool squadMenu;
     float menuAt;
     AudioSource uiSound;
@@ -39,6 +41,12 @@ public partial class VillageWalk
                 recordNoticeUntil=Time.unscaledTime+3;
                 break;
             case Item.Reset:
+                if(tab!=KeysTab)
+                {
+                    if(tab==0) ChangeLook(0,true);
+                    ResetOptions(tab);
+                    break;
+                }
                 Defaults.CopyTo(bindings,0);
                 SaveBindings();
                 notice="Default bindings restored";
@@ -54,11 +62,11 @@ public partial class VillageWalk
     void DrawConfirm(float w,float h)
     {
         string action=pending switch {
-            Item.ResetRecords=>"Reset stats", Item.Reset=>"Reset all keys",
+            Item.ResetRecords=>"Reset stats", Item.Reset=>tab==KeysTab?"Reset all keys":"Reset this page",
             Item.Quit=>"Quit game", _=>party.live && !party.playing?"Close room":party.playing && party.host?"End match":"Leave match"};
         string detail=pending switch {
-            Item.ResetRecords=>"This erases all singleplayer and multiplayer stats on this PC. You can't undo it.",
-            Item.Reset=>"Every action goes back to its original key.",
+            Item.ResetRecords=>"This erases all solo, co-op and versus stats on this PC. You can't undo it.",
+            Item.Reset=>tab==KeysTab?"Every action goes back to its original key.":"Restore the defaults for "+Tabs[tab]+"? Other pages stay as they are.",
             _ when party.live && !party.playing=>"You are the host, so everyone else has to leave too.",
             _ when party.playing && party.host=>"You are the host, so this ends the match for everyone.",
             _ when party.playing && watch.Versus=>"You leave the others. You can rejoin for a short while.",
@@ -89,7 +97,7 @@ public partial class VillageWalk
         Caption(x,y+194,640,34,watch.Finished?watch.Versus?Verdict():$"Your squad fell in round {watch.Round}.":"The game keeps running. Your survivor is still out there.",20,watch.Finished?Theme.Haze:Gold);
         float row=y+262;
         MenuButton(Item.Primary,x,row,watch.Finished?"View results":"Back to the match",true);
-        MenuButton(Item.Secondary,x,row+66,party.host?"End match for everyone":"Leave match",false);
+        MenuButton(Item.Secondary,x,row+66,party.host?"End match for everyone":"Leave match",false,party.host?new Color(1,.61f,.54f):Theme.Chalk);
         SmallButton(Item.Settings,x,row+144,"Settings");
         SmallButton(Item.Stats,x+134,row+144,"Stats");
         if(watch.Versus && !watch.Finished && watch.Mode!=NightWatch.Contest.GunGame) SmallButton(Item.Classes,x+268,row+144,"Classes");
@@ -99,6 +107,9 @@ public partial class VillageWalk
     bool Navigate(Keyboard key,bool enter,Mouse mouse)
     {
         var pad=Gamepad.current;
+        if(mouse.delta.ReadValue().sqrMagnitude>0 || mouse.leftButton.wasPressedThisFrame || key.anyKey.wasPressedThisFrame) padMenu=false;
+        if(pad!=null && (pad.dpad.ReadValue()!=Vector2.zero || pad.buttonSouth.wasPressedThisFrame ||
+            pad.buttonEast.wasPressedThisFrame || pad.leftShoulder.wasPressedThisFrame || pad.rightShoulder.wasPressedThisFrame)) padMenu=true;
         if(mouse.delta.ReadValue().sqrMagnitude>0 || mouse.leftButton.wasPressedThisFrame) focus=-1;
         if(pad?.buttonEast.wasPressedThisFrame==true){
             if(page==Page.Confirm) Activate(Item.Cancel);
@@ -130,9 +141,10 @@ public partial class VillageWalk
         }
         if(page==Page.Custom && side!=0)
         {
-            // Left and right walk along a row of choices, and change the round everywhere else.
+            // A horizontal press edits only the focused control.
             if(focus>=0 && targets[focus].item is Item.Sparrows or Item.Level) focus+=Mathf.Clamp(targets[focus].index+side,0,2)-targets[focus].index;
-            else StepRound(side);
+            else if(OnRoundControl) StepRound(side);
+            else if(focus>=0 && targets[focus].item==Item.Rule) Activate(Item.Rule,targets[focus].index);
             return true;
         }
         if(step==0 && page!=Page.Settings) step=side;

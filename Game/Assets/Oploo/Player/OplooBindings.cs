@@ -68,10 +68,16 @@ public partial class VillageWalk
         _=>Keyboard.current[(Key)code]
     };
     ButtonControl Control(Bind action)=>InputFor(bindings[(int)action]);
+    int conflictBinding=-1;
     string KeyName(Bind action)
     {
         int value=bindings[(int)action];
         if(value<0) return MouseNames[-value];
+        if((Key)value is Key.LeftShift or Key.RightShift or Key.LeftCtrl or Key.RightCtrl or Key.LeftAlt or Key.RightAlt)
+        {
+            string key=((Key)value).ToString();
+            return key.Insert(key.StartsWith("Left")?4:5," ");
+        }
         return Keyboard.current==null?((Key)value).ToString():Keyboard.current[(Key)value].displayName;
     }
 
@@ -86,6 +92,7 @@ public partial class VillageWalk
         int other=System.Array.IndexOf(bindings,code);
         if(other>=0 && other!=listening)
         {
+            conflictBinding=other;
             notice="Already used for "+Names[other]+". Choose another input or press Esc.";
             return false;
         }

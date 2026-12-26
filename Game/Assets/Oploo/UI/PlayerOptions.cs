@@ -88,6 +88,7 @@ public partial class VillageWalk
     }
     void AdjustOption(int i,int delta)
     {
+        if(i==(int)Pref.Limit && On(Pref.Sync)) return;
         var o=options[i];
         int n=values[i]+delta*o.step;
         // Sliders stop at their ends; short lists wrap around.
@@ -113,7 +114,7 @@ public partial class VillageWalk
         const float Row=56,Control=TrackWidth+92;
         float help=Mathf.Max(270,pw*.3f),width=pw-help-24;
         trackLeft=x+width-24-Control;
-        overlay.Board(x,y,width,450,Theme.Panel);
+        overlay.Board(x,y,width,24+pages[tab].Length*Row,Theme.Panel);
         int shown=int.MinValue;
         float top=y+12;
         foreach(int i in pages[tab])
@@ -153,12 +154,10 @@ public partial class VillageWalk
 
         // The selected row explains itself here, so no setting needs guessing.
         float hx=x+width+24,hw=help-40;
-        overlay.Board(hx,y,help,450,Theme.Panel);
+        overlay.Board(hx,y,help,tab==4?438:250,Theme.Panel);
         hx+=20;
         bool looks=tab==4;
-        if(shown==int.MinValue)
-            Caption(hx,y+14,hw,60,looks?"Preview":"Point at a setting to see what it does.",looks?23:19,looks?Theme.Chalk:Theme.Haze);
-        else
+        if(shown==int.MinValue) shown=pages[tab][0];
         {
             string title=shown==LookRow?"Mouse sensitivity":shown==WindowRow?"Fullscreen":shown==FpsRow?"Show frame rate":options[shown].title;
             string text=shown==LookRow?"How far the view turns when you move the mouse.":
@@ -167,16 +166,29 @@ public partial class VillageWalk
             Caption(hx,y+14,hw,60,title,23,Theme.Chalk);
             Paragraph(hx,y+74,hw,text);
         }
-        if(looks) HudPreview(hx,y+(shown==int.MinValue?86:236),hw);
+        if(looks) HudPreview(hx,y+220,hw);
     }
     void Paragraph(float x,float y,float w,string text)=>overlay.Paragraph(x,y,w,150,text,19,Theme.Haze);
 
     // The real crosshair and hit mark, so the choice shows without starting a match.
     void HudPreview(float x,float y,float w)
     {
-        overlay.Board(x,y,w,98,new Color(.13f,.16f,.2f));
-        overlay.Reticle(x+w*.5f,y+49,0,0,10,1,0);
-        if(On(Pref.Hits)) overlay.HurtArc(x+w*.5f,y+49+66,0,.95f);
+        float scale=Value(Pref.Scale)*.01f;
+        int Px(float size)=>Mathf.RoundToInt(size*scale);
+        float cx=x+w*.5f,cy=y+94;
+        Caption(x,y-38,w,30,"HUD preview",18,Theme.Haze);
+        overlay.Board(x,y,w,194,new Color(.12f,.16f,.23f));
+        overlay.Reticle(cx,cy,0,0,7*scale,1,0);
+        if(On(Pref.Hits)) overlay.HurtArc(cx,cy,0,.92f,.44f*scale);
+        if(On(Pref.Tips)) Caption(x+10,y+8,w-20,28,"Shoot to earn points",Px(14),Theme.Haze);
+        Caption(cx-84,cy+16,168,24,"Repair",Px(14),Theme.Chalk,true);
+        overlay.Right(x+w-12,y+101,28,"1,250",Px(20),Gold);
+        overlay.Right(x+w-12,y+131,30,"8 / 80",Px(23),Theme.Chalk);
+        overlay.PerkIcon(NightOverlay.GrenadeIcon,x+w-23,y+175,21*scale,Theme.Good);
+        overlay.PerkIcon(NightOverlay.LureIcon,x+w-53,y+175,21*scale,Theme.Haze);
+        overlay.Tally(x+12,y+139,3,scale*.33f);
+        Fill(x+12,y+178,72*scale,5,Theme.Track);
+        Fill(x+12,y+178,48*scale,5,Theme.Chalk);
     }
 }
 

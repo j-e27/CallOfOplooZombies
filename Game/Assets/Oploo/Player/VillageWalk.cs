@@ -216,6 +216,10 @@ public partial class VillageWalk : MonoBehaviour
             map.Show(true);
             yield return null;
             passed &= map.Visible && Capture("Village-map.png",1600,900);
+            map.Pin(2);
+            passed &= map.WaypointNote()!=null && Capture("MapPin.png",1024,768);
+            map.Pin(2);
+            passed &= map.WaypointNote()==null;
             map.Show(false);
             passed &= !map.Visible;
             var street=GameObject.Find("Grotestraat middle");
@@ -652,7 +656,8 @@ public partial class VillageWalk : MonoBehaviour
         if(grade!=null) grade.Tick(view.transform,mode==Mode.Survive && watch!=null?watch.Hurt:0f,Time.deltaTime,sparrowBlend);
         if(mode==Mode.Menu && (enabled || menuPreview))
         {
-            view.transform.position=new Vector3(-1,1.44f,138);
+            float drift=Mathf.Sin(Time.unscaledTime*.16f);
+            view.transform.position=new Vector3(-1,1.44f+.025f*drift,138+.36f*drift);
             // Frame the full Sint Matthias tower and spire above the portrait line.
             view.transform.LookAt(new Vector3(36,14,148));
             aftermath.Animate(view.transform,Time.time);

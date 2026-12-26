@@ -631,7 +631,7 @@ internal sealed partial class NightOverlay
         }
     }
 
-    public void Tally(float x,float y,int round)
+    public void Tally(float x,float y,int round,float scale=1)
     {
         var red=new Color(.9f,.075f,.035f);
         var ink=new Color(.05f,0,0,.96f);
@@ -640,12 +640,12 @@ internal sealed partial class NightOverlay
         {
             int k=i%5;
             bool slash=k==4;
-            float left=x+i/5*112+(slash?90:k*23);
-            float top=y+(slash?-4:k%2*6);
+            float left=x+scale*(i/5*112+(slash?90:k*23));
+            float top=y+scale*(slash?-4:k%2*6);
             float angle=slash?-37:k%2==0?6:3;
-            float length=slash?124:90-k;
-            Stamp(scratch,left+2,top+3,24,length,angle,ink);
-            Stamp(scratch,left,top,22,length,angle,red);
+            float length=scale*(slash?124:90-k);
+            Stamp(scratch,left+2*scale,top+3*scale,24*scale,length,angle,ink);
+            Stamp(scratch,left,top,22*scale,length,angle,red);
         }
     }
 
@@ -834,8 +834,8 @@ internal sealed partial class NightOverlay
             DigitsRight(right-71,top,ammo.ToString(),66,body);
             return;
         }
-        float tail=Mathf.Max(46,Measure(reserve.ToString(),30)+4);
-        DigitsRight(right,top+28,reserve.ToString(),30,Theme.Fade(Theme.Haze,.95f));
+        float tail=Mathf.Max(46,Measure(reserve.ToString(),34)+4);
+        DigitsRight(right,top+24,reserve.ToString(),34,Theme.Chalk);
         Stroke(right-tail-8,top+47,2.5f,30,-18,Theme.Fade(Theme.Haze,.55f));
         DigitsRight(right-tail-20,top,ammo.ToString(),66,body);
     }
@@ -919,7 +919,7 @@ internal sealed partial class NightOverlay
         float a=Mathf.Clamp01(alpha);
         if(a<=.01f) return;
         Stamp(stain,cx-215,top-22,430,136,0,new Color(.36f,.008f,.016f,.62f*a));
-        Glyph(cx-420,top-3,840,90,title ?? "Round "+round,72,Theme.Fade(Color.Lerp(Theme.Danger,Theme.Chalk,.08f),a),TextAnchor.MiddleCenter,new Vector2(0,1),true);
+        Glyph(cx-420,top-3,840,90,title ?? "Round "+round,60,Theme.Fade(Color.Lerp(Theme.Danger,Theme.Chalk,.08f),a),TextAnchor.MiddleCenter,new Vector2(0,1),true);
         if(!string.IsNullOrEmpty(sub))
             Glyph(cx-300,top+84,600,30,sub,20,Theme.Fade(Theme.Chalk,a),TextAnchor.MiddleCenter,new Vector2(0,1),true);
     }
@@ -958,9 +958,9 @@ internal sealed partial class NightOverlay
     }
 
     // Where a hit came from: 0 is ahead, 90 is right.
-    public void HurtArc(float cx,float cy,float bearing,float alpha)
+    public void HurtArc(float cx,float cy,float bearing,float alpha,float scale=1)
     {
-        const float Size=206;
+        float Size=206*scale;
         void Ring(float grow,Color tint)
         {
             var image=Take(images,art,cards++,cx,cy,Size+grow,Size+grow,new Vector2(.5f,.5f));
@@ -1247,9 +1247,9 @@ internal sealed partial class NightOverlay
     // The name of the game, painted on and around the sign you pass when you enter the village.
     // tools/make_logo.py makes the picture, with the plate from 40 to 1240 of its 1280 across.
     readonly Texture2D title=Resources.Load<Texture2D>("Title");
-    public void GameName(float x,float y)
+    public void GameName(float x,float y,float scale=1)
     {
-        const float Unit=.31f;
+        float Unit=.31f*scale;
         Stamp(title,x-40*Unit,y-8,1280*Unit,1040*Unit,0,Color.white);
     }
 

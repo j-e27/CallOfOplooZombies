@@ -52,6 +52,7 @@ public partial class VillageWalk
 
     void Switch(Mode destination)
     {
+        map.ClearWaypoint();
         map.Show(false);
         squadMenu=toggledAim=toggledSprint=false;
         ResetFocus();
@@ -66,7 +67,8 @@ public partial class VillageWalk
         targets.Clear();
         listening=-1;
         guide.Stop();
-        hudPoints=hudRound=-1;
+        hudPoints=hudRound=hudHealth=-1;
+        healthAt=-99;
         hudPhase=NightWatch.Phase.Break;
         pointsPulseAt=bannerAt=-99f;
         hudCleared=-1;
@@ -114,6 +116,7 @@ public partial class VillageWalk
 
     float runSeconds;
     bool runRecorded,personalBest;
+    float bestAt;
     int lastRunKills,lastRunPoints,lastRunHeadshots;
     float lastRunSeconds;
     // A match with a later start or changed rules says nothing about how good you are.
@@ -121,6 +124,7 @@ public partial class VillageWalk
         rules.Sparrows!=NightWatch.SparrowRule.Normal);
     void RecordRun()
     {
+        bestAt=Time.unscaledTime;
         personalBest=!CustomMatch && watch.Round>OplooSave.Current.highestRound;
         lastRunKills=watch.Cleared;
         lastRunPoints=watch.Points;
@@ -287,6 +291,9 @@ public partial class VillageWalk
             Capture("MenuCompact.png",1024,768);
             Activate(Item.Solo);
             Capture("Singleplayer.png",1600,900);
+            focus=2;
+            Capture("ExplorePreview.png",1024,768);
+            focus=0;
             // Capture the actual final display composite, including the native UI layer.
             LateUpdate();
             ScreenCapture.CaptureScreenshot(System.IO.Directory.Exists("Build/Captures")
@@ -297,13 +304,30 @@ public partial class VillageWalk
             Capture("CustomCompact.png",1024,768);
             page=Page.Stats;
             Capture("Stats.png",1600,900);
+            Capture("StatsCompact.png",1024,768);
             Activate(Item.ResetRecords);
             Capture("Confirm.png",1600,900);
             Activate(Item.Cancel);
             page=Page.Party;
             Capture("Multiplayer.png",1600,900);
+            // Exercise a full discovery response without contacting the session service.
+            for(int i=0;i<60;i++) party.rooms.Add(new OplooParty.Room {
+                key="test"+i,name="Oploo "+(i+1),open=5,version=Application.version,
+                mode=i%2==0?"Zombies":"Team Deathmatch"});
+            party.rooms[2]=new OplooParty.Room{key="outdated",name="Earlier build",version="0.1.12",open=3};
+            Capture("RoomBrowser.png",1024,768);
+            TurnRooms(roomPages-1);
+            Capture("RoomBrowserLast.png",1600,900);
+            bool accessible=targets.Exists(t=>t.item==Item.Room && t.index==59);
+            party.rooms.Clear();
+            roomPage=0;
+            if(!accessible) throw new System.InvalidOperationException("Last room was unreachable");
             page=Page.Settings;
             Capture("Settings.png",1600,900);
+            Activate(Item.Reset);
+            if(page!=Page.Confirm) throw new System.InvalidOperationException("Settings reset without confirmation");
+            Capture("ConfirmSettings.png",1600,900);
+            Activate(Item.Cancel);
             SelectTab(KeysTab);Capture("Keys.png",1600,900);
             Activate(Item.Tab2);
             Capture("Display.png",1600,900);
