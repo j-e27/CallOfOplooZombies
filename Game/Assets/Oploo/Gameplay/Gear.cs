@@ -560,13 +560,16 @@ public sealed partial class NightWatch
     bool Approach(Site site,out Vector3 spot,out Vector3 aim)
     {
         var centre=Sites[(int)site];
+        // The Pack-a-Punch is solid and wider than the ring, so begin right in front of it.
+        var front=site==Site.Pack?PackRotation*Vector3.back:Vector3.right;
+        float first=Mathf.Atan2(front.z,front.x);
         for(int i=0;i<16;i++)
         {
-            float angle=i*Mathf.PI/8;
+            float angle=first+i*Mathf.PI/8;
             var p=centre+new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle))*1.35f;
             p.y=.08f;
             var dir=(centre-Vector3.up*1.52f-p).normalized;
-            if(Nearby(p,dir)!=site) continue;
+            if(site==Site.Pack && AtPress(p,.31f) || Nearby(p,dir)!=site) continue;
             spot=p;
             aim=dir;
             return true;
