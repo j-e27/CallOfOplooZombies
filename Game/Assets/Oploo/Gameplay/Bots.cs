@@ -102,9 +102,11 @@ public sealed partial class NightWatch
         Site errand=Site.None;
         Vector3 counter;
         float errandFor,shopIn;
-        // Where it stands on the way to a counter, and for how long already.
+        // Where it stands on the way to a counter or in a match, and for how long already.
         Vector3 stoodAt;
         float stoodFor;
+        // Time left to walk somewhere else after a fight in which it could not get off its place.
+        float moveOn;
         // Rolled the weapon box, and waits for what comes out.
         bool rolling;
         // Looks at the counter instead of at the horde for a moment.
@@ -125,6 +127,8 @@ public sealed partial class NightWatch
         Vector3 post,postOf;
         bool posted;
         float postIn;
+        // For how long it does not try again to reach somebody it cannot help.
+        float cutOff;
 
         NightWatch Self=>me.survivor;
         Vector3 Feet=>me.position;
@@ -200,7 +204,7 @@ public sealed partial class NightWatch
             life=me.respawns;
             fall=0;
             target=null;sees=atGiant=roaming=routed=following=false;
-            spotAge=99;seenFor=lookIn=escapeFor=0;
+            spotAge=99;seenFor=lookIn=escapeFor=moveOn=stoodFor=0;
             toss=0;errand=Site.None;rolling=posted=false;
             velocity=Vector3.zero;
             anchor=Feet;anchorIn=1;
@@ -219,7 +223,9 @@ public sealed partial class NightWatch
             seenFor=sees || atGiant?seenFor+dt:0;
             swapIn-=dt;knifeIn-=dt;tossIn-=dt;tapIn-=dt;shopIn-=dt;postIn-=dt;
             for(int i=0;i<shut.Length;i++) shut[i]-=dt;
-            if(errand!=Site.None && (Feet-counter).sqrMagnitude>.06f && (Feet-stoodAt).sqrMagnitude<.4f) stoodFor+=dt;
+            moveOn-=dt;
+            bool going=game.Versus || Dry && sees && near<6 || errand!=Site.None && (Feet-counter).sqrMagnitude>.06f;
+            if(going && (Feet-stoodAt).sqrMagnitude<(Dry?1.2f:.4f)) stoodFor+=dt;
             else {stoodFor=0;stoodAt=Feet;}
         }
 
@@ -481,6 +487,20 @@ public sealed partial class NightWatch
             WeaponClass.Sniper=>28,_=>16};
         void Hunt(float dt,ref int keys,ref Vector3 face)
         {
+            // Wedged between a wall and its own steps to the side, or in sight of somebody it cannot
+            // reach: a walk along a route first. It keeps shooting on the way.
+            if(stoodFor>3)
+            {
+                stoodFor=0;
+                moveOn=3;
+                routed=false;
+                roamTo=Wander();
+            }
+            if(moveOn>0 && (Feet-roamTo).sqrMagnitude>2.5f && Go(roamTo,Pace(false,keys),dt))
+            {
+                if(!sees) face=Heading;
+                return;
+            }
             if(sees)
             {
                 roaming=false;
@@ -544,7 +564,7 @@ public sealed partial class NightWatch
             if(game.bus.Now.Holds(Feet)) return;
             if(StepAside(dt) || Dodge(dt)) return;
             // Something keeps it from the counter, often a walker in a doorway. It goes back and tries later.
-            if(stoodFor>4)
+            if(stoodFor>4 && errand!=Site.None)
             {
                 shut[(int)errand]=25;
                 EndErrand();
@@ -564,9 +584,24 @@ public sealed partial class NightWatch
                 {
                     bool run=Run(dt,far>5 && near>1.8f,ref keys);
                     if(run) keys&=~32;
-                    Go(game.Stand(hurt.position,out _),Pace(run,keys),dt);
+                    // Behind a closed gate: it waits for a chance on this side.
+                    if((cutOff-=dt)>0 || !Go(game.Stand(hurt.position,out _),Pace(run,keys),dt))
+                    {
+                        if(cutOff<=0) cutOff=3;
+                        Gather(dt,hurt,far,ref keys,ref face);
+                        return;
+                    }
                     face=Heading;
                 }
+                return;
+            }
+            // Nothing left to shoot with and a single one in the way: the knife. Keeping its distance
+            // from that one would last for ever.
+            if(Dry && stoodFor>2) moveOn=4;
+            if(moveOn>0 && Dry && sees && near<6 && crowd<2 && Self.Health>ZombieSwipe && !Halfway && Mathf.Abs(target.position.y-Feet.y)<.3f)
+            {
+                if((target.position-Feet).sqrMagnitude>1.4f*1.4f) Go(target.position,Pace(false,keys),dt);
+                else velocity=Vector3.zero;
                 return;
             }
             // One more hit and it is down: well out of reach until it has recovered.
@@ -621,6 +656,8 @@ public sealed partial class NightWatch
                 // the stair, where the others have to pass.
                 posted=false;
                 bool passing=Upstairs.OnStair(Feet) || Upstairs.On(Feet) && (Feet-Upstairs.Top).sqrMagnitude<4;
+                // With nobody left to follow it walks on into the living room.
+                if(leader==null && passing) to=centre=DownRoom;
                 following=passing || Mathf.Abs(centre.y-Feet.y)>.2f || gap>(following?2+me.slot%4:6);
             }
             else
@@ -641,10 +678,18 @@ public sealed partial class NightWatch
         // Looks for a place around this point with the most room between it and everybody else.
         bool Choose(Vector3 centre)
         {
+            postOf=centre;
             way.Track(centre);
             routed=false;
             float wide=4.2f+.45f*Mathf.Min(6,game.squad.Count),best=float.NegativeInfinity,turn=Roll(0,360);
             bool found=false;
+            // Somebody behind a closed gate: as near as it can come on this side of it.
+            if(Feet.y<=.3f && !way.Joined(Feet) && way.Toward(Feet,centre,out var near))
+            {
+                centre=near;
+                way.Track(centre);
+                wide*=.4f;
+            }
             for(int i=0;i<24;i++)
             {
                 float far=wide*(i%3==0?.55f:i%3==1?.8f:1);
@@ -663,18 +708,18 @@ public sealed partial class NightWatch
                 if(score<=best) continue;
                 best=score;post=at;found=true;
             }
-            postOf=centre;
             return posted=found;
         }
-        // The closest person to stay with, and otherwise another bot with a lower number.
+        // The closest person to stay with, and otherwise another bot with a lower number. With nobody else
+        // on their feet it guards the one who is down.
         OplooParty.Member Leader()
         {
             OplooParty.Member chosen=null;
             float best=float.MaxValue;
             foreach(var m in game.squad)
             {
-                if(m==me || m.survivor.Down || m.Bot && m.slot>me.slot) continue;
-                float d=(m.position-Feet).sqrMagnitude+(m.Bot?1e6f:0);
+                if(m==me || m.survivor.Out || m.Bot && m.slot>me.slot) continue;
+                float d=(m.position-Feet).sqrMagnitude+(m.Bot?1e6f:0)+(m.survivor.Down?1e7f:0);
                 if(d<best){best=d;chosen=m;}
             }
             return chosen;
@@ -806,6 +851,7 @@ public sealed partial class NightWatch
             foreach(var m in game.squad) if(m!=me && m.survivor.Own(gun)) return true;
             return false;
         }
+        bool Dry=>Rounds==0;
         int Rounds=>Self.Ammo+Self.Reserve+(Self.Spare==null?0:Self.stored+Self.stock);
         // One bot at a time goes to a counter, and some always stay behind to fight.
         bool Taken(Site site)

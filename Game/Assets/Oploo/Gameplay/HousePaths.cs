@@ -213,6 +213,23 @@ public sealed partial class HousePaths
         int i=z*Width+x;
         return next[i]>=0 || next[i+1]>=0 || next[i+Width]>=0 || next[i+Width+1]>=0;
     }
+    // The place that somebody at `from` can walk to and that is the closest to `to`. Replaces the last route.
+    internal bool Toward(Vector3 from,Vector3 to,out Vector3 at)
+    {
+        at=from;
+        Track(from);
+        if(target<0) return false;
+        float best=float.MaxValue;
+        // The flood left its cells in the queue.
+        for(int i=0,n=Reached;i<n;i++)
+        {
+            if(next[queue[i]]<0) continue;
+            var p=Centre(queue[i]);
+            float d=(p-to).sqrMagnitude;
+            if(d<best){best=d;at=p;}
+        }
+        return best<float.MaxValue;
+    }
     void Change(){target=-1;edition++;}
 
     public void Refresh()
