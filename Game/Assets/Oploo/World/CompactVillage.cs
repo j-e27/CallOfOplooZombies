@@ -71,6 +71,7 @@ internal sealed class CompactVillage
             int pruned=count;
             count=WatchView.PruneMill(f.name,vertices,triangles,count);
             count=WatchView.StripHouse(f.name,vertices,triangles,count);
+            count=WatchView.StripHall(f.name,vertices,triangles,count);
             count=Watermill.Prune(f.name,vertices,triangles,count);
             bool replaced=ChurchExterior.Strip(f.name,vertices,triangles,count);
             replaced|=WatchView.StripGraves(f.name,vertices,triangles,count);
