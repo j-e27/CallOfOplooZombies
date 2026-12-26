@@ -255,13 +255,7 @@ public partial class VillageWalk
         for(int i=0;i<data.weaponKills.Length && i<data.weaponNames.Length;i++)
             if(best<0 || data.weaponKills[i]>data.weaponKills[best]) best=i;
         Best(x,left,"Singleplayer",data.highestRound);
-        if(data.EndlessBest)
-        {
-            Row(x,y+140,left,"Best score","");
-            overlay.Infinite(x+left-24-44,y+146,30,Theme.Chalk);
-            if(data.bestEarned>0) overlay.Right(x+left-82,y+140,42,$"{data.bestEarned:N0} without endless money",17,Theme.Haze);
-        }
-        else Row(x,y+140,left,"Best score",Mathf.Max(0,data.bestScore).ToString("N0"));
+        Row(x,y+140,left,"Best score",Mathf.Max(0,data.bestScore).ToString("N0"));
         Row(x,y+178,left,"Kills",System.Math.Max(0L,data.totalKills).ToString("N0"));
         Row(x,y+216,left,"Headshots",System.Math.Max(0L,data.headshots).ToString("N0"));
         Row(x,y+254,left,"Runs",Mathf.Max(0,data.totalRuns).ToString("N0"));
@@ -334,7 +328,7 @@ public partial class VillageWalk
         float share=giant.Share;
         // The lost part drains a moment later, so that one sees what a hit was worth.
         giantShown=share>giantShown?share:Mathf.MoveTowards(giantShown,share,Time.unscaledDeltaTime*.12f);
-        overlay.Label(x0-Width/2,18,Width,30,"Tôntje d'n Giant",24,Theme.Chalk,true);
+        overlay.Label(x0-Width/2,18,Width,30,"Tôntje d'n Reus",24,Theme.Chalk,true);
         Fill(x0-Width/2-3,50,Width+6,16,Theme.Fade(Theme.Night,.85f));
         if(giantShown>0) Fill(x0-Width/2,53,Mathf.Max(10,Width*giantShown),10,Theme.Fade(Theme.Chalk,.55f));
         var heat=giant.now.broken?Color.Lerp(Theme.Danger,Gold,.35f+.35f*Mathf.Sin(now*9)):Gold;

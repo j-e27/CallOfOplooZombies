@@ -186,7 +186,7 @@ internal sealed partial class OplooParty
             net=go.AddComponent<NetworkManager>();
             var transport=go.AddComponent<UnityTransport>();
             net.NetworkConfig=new NetworkConfig{NetworkTransport=transport,EnableSceneManagement=false,
-                AutoSpawnPlayerPrefabClientSide=false,TickRate=30,ProtocolVersion=64,ConnectionApproval=!online};
+                AutoSpawnPlayerPrefabClientSide=false,TickRate=30,ProtocolVersion=65,ConnectionApproval=!online};
             if(!online)
             {
                 if(host) net.ConnectionApprovalCallback=(request,response)=>{

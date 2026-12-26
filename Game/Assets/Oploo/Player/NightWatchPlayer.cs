@@ -116,9 +116,12 @@ public partial class VillageWalk
     bool runRecorded,personalBest;
     int lastRunKills,lastRunPoints,lastRunHeadshots;
     float lastRunSeconds;
+    // A match with a later start or changed rules says nothing about how good you are.
+    bool CustomMatch=>!party.playing && (startingRound>1 || rules.Money || rules.Health || rules.NoReloads || rules.Ammo ||
+        rules.Sparrows!=NightWatch.SparrowRule.Normal);
     void RecordRun()
     {
-        personalBest=watch.Round>OplooSave.Current.highestRound;
+        personalBest=!CustomMatch && watch.Round>OplooSave.Current.highestRound;
         lastRunKills=watch.Cleared;
         lastRunPoints=watch.Points;
         lastRunHeadshots=watch.Headshots;
@@ -133,8 +136,7 @@ public partial class VillageWalk
             names[i]=tallies[i].Key.Name;
             counts[i]=tallies[i].Value;
         }
-        // Endless money is not a score to beat.
-        OplooSave.RecordRun(watch.Round,watch.UnlimitedMoney?0:watch.Points,watch.Cleared,watch.Headshots,runSeconds,keys,names,counts);
+        if(!CustomMatch) OplooSave.RecordRun(watch.Round,watch.Points,watch.Cleared,watch.Headshots,runSeconds,keys,names,counts);
     }
 
     void SetPaused(bool value,bool chart=false)

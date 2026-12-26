@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using Unity.Netcode;
 
-// Scripted check of Tôntje d'n Giant: the path to his bench, waking him, every attack, both halves
+// Scripted check of Tôntje d'n Reus: the path to his bench, waking him, every attack, both halves
 // of the fight, the prize, and that he sits down again.
 public partial class VillageWalk
 {

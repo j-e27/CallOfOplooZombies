@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// Tôntje d'n Giant, the boss at the Watermolen. The host moves him and strikes; every guest draws
+// Tôntje d'n Reus, the boss at the Watermolen. The host moves him and strikes; every guest draws
 // what the host reports. One object is shared by all survivors of a match, like the bus.
 internal sealed class Giant
 {

@@ -39,10 +39,9 @@ public sealed class SaveData
         return true;
     }
     public int bestScore;
-    // Older versions stored a run with endless money as the best score. That stays, and
-    // the best score that was earned is kept beside it.
+    // Older versions could store a run with endless money as the best score, and kept the best
+    // score that was earned here. It takes its place back.
     public int bestEarned;
-    public bool EndlessBest=>bestScore>=NightWatch.UnlimitedPoints;
     public long totalKills;
     public int totalRuns;
     public long headshots;
@@ -59,7 +58,8 @@ public sealed class SaveData
         if(highestRound<0) highestRound=0;
         if(bestScore<0) bestScore=0;
         if(bestEarned<0) bestEarned=0;
-        if(!EndlessBest) bestEarned=Mathf.Max(bestEarned,bestScore);
+        if(bestScore>=NightWatch.UnlimitedPoints) bestScore=bestEarned;
+        bestEarned=Mathf.Max(bestEarned,bestScore);
         if(totalKills<0) totalKills=0;
         if(totalRuns<0) totalRuns=0;
         if(headshots<0) headshots=0;
@@ -95,7 +95,6 @@ public sealed class SaveData
     {
         if(round>highestRound) highestRound=round;
         if(score>bestScore) bestScore=score;
-        if(score<NightWatch.UnlimitedPoints) bestEarned=Mathf.Max(bestEarned,score);
         if(kills>0) totalKills+=kills;
         if(runHeadshots>0) headshots+=runHeadshots;
         totalRuns++;
@@ -338,17 +337,13 @@ public static class OplooSave
             File.WriteAllText(path,"{\"highestRound\":11,\"totalKills\":-4,\"weaponKeys\":[\"op12\"],\"weaponKills\":[5]}");
             Load();
             ok &= current.highestRound==11 && current.totalKills==0 && current.weaponKeys.Length==0;
-            // An endless best score stays put, and earned scores are kept beside it.
+            // An endless best score from an older version gives way to the best earned one.
             File.WriteAllText(path,"{\"bestScore\":999999}");
             Load();
-            ok &= current.EndlessBest && current.bestEarned==0;
-            RecordRun(3,2500,1,0,1,null,null,null);
-            current=null;
+            ok &= current.bestScore==0;
+            File.WriteAllText(path,"{\"bestScore\":999999,\"bestEarned\":2500}");
             Load();
-            ok &= current.EndlessBest && current.bestScore==999999 && current.bestEarned==2500;
-            File.WriteAllText(path,"{\"bestScore\":1800}");
-            Load();
-            ok &= !current.EndlessBest && current.bestEarned==1800;
+            ok &= current.bestScore==2500;
             // Reset clears everything and persists the cleared state.
             Reset();
             current=null;
