@@ -216,7 +216,9 @@ public sealed partial class NightWatch
     static readonly Vector3[] GraveEntries={new(49,.08f,29),new(57,.08f,33),new(62.5f,.08f,33),
         new(71.5f,.08f,37),new(72,.08f,46),new(59,.08f,51),new(70,.08f,50),new(58,.08f,61)};
     static readonly Vector3[] MeadowEntries={new(-12,.08f,-78),new(-4,.08f,-91),new(-13,.08f,-121),new(-14,.08f,-134),
-        new(-6,.08f,-146),new(9,.08f,-146),new(13,.08f,-112),new(26,.08f,-125.5f)};
+        new(-6,.08f,-146),new(9,.08f,-146),new(13,.08f,-112),new(26,.08f,-125.5f),
+        new(-9,.08f,-96),new(-1,.08f,-104),new(-13.5f,.08f,-111.5f)};
+    const float MeadowReach=38;
     static bool GraveSide(Vector3 p)=>p.x>54 || p.x>40 && p.z<36;
     Vector3[] EntriesFor(Vector3 player)=>
         ChurchOpen && player.z> -12.6f?player.z<=26?RoadEntries:GraveSide(player)?GraveEntries:LawnEntries:
@@ -371,6 +373,18 @@ public sealed partial class NightWatch
         bool farKept=distant==0;
         Debug.Log($"Spawn view clear geometry={geometry} notStarved={notStarved} nearClear={nearClear} farKept={farKept} facing={facing} turned={turned} distant={distant} band={SpawnClearDistance} dot={SpawnClearDot}");
         return geometry && notStarved && nearClear && farKept;
+    }
+
+    // The place of a player on their feet, a different one for every turn.
+    Vector3 Teammate(int turn,Vector3 alone)
+    {
+        if(squad!=null)
+            for(int j=0;j<squad.Count;j++)
+            {
+                var mate=squad[(turn+j)%squad.Count];
+                if(!mate.survivor.Down) return mate.position;
+            }
+        return alone;
     }
 
     int spawned;
@@ -703,23 +717,13 @@ public sealed partial class NightWatch
         Ambush(dt);
         // 24 walkers at once; the rest of the round waits in reserve and feeds in as
         // the herd thins, so a lone survivor lets the player breathe.
-        // T6: two alive a player; the flock waits until one of the pair falls.
-        int sparrowCap=Mathf.CeilToInt(Players*SparrowCapPerPlayer);
-        if(State==Phase.Wave && pending>0 && spawnTime<=0 && SparrowRound && active.Count>=sparrowCap)
-            spawnTime=.4f;
-        if(State==Phase.Wave && pending>0 && spawnTime<=0 && active.Count<HordeCap-partyLeft && !(SparrowRound && active.Count>=sparrowCap))
+        // T6: two alive a player; the next birds wait until enough of them have fallen.
+        bool full=SparrowRound && active.Count+FlockSize>Mathf.CeilToInt(Players*SparrowCapPerPlayer);
+        if(State==Phase.Wave && pending>0 && spawnTime<=0 && full) spawnTime=.4f;
+        if(State==Phase.Wave && pending>0 && spawnTime<=0 && active.Count<HordeCap-partyLeft-(NestDue?1:0) && !full)
         {
-            if(squad!=null)
-            {
-                // Rotate through living teammates and avoid favouring the host's district.
-                for(int j=0;j<squad.Count;j++)
-                {
-                    var anchor=squad[(spawned+j)%squad.Count];
-                    if(anchor.survivor.Down) continue;
-                    player=anchor.position;
-                    break;
-                }
-            }
+            // Rotate through living teammates and avoid favouring the host's district.
+            player=Teammate(spawned,player);
             int entrances=Mathf.Min(4,(Round<3?2:Round<4?3:4)+(Players-1)/3);
             var entries=EntriesFor(player);
             if(entries!=Entries) entrances=entries.Length;
@@ -727,7 +731,7 @@ public sealed partial class NightWatch
             Vector3 eye=player+Vector3.up*EyeHeight;
             // Birds need no way in: they come out of the sky.
             bool placed=SparrowRound;
-            if(placed) LaunchSparrow(player);
+            if(placed) LaunchFlock(player);
             // Pass 0 skips close entries in the player's view; pass 1 drops that rule
             // so a player staring at the only open entry still gets walkers.
             for(int pass=0;pass<2 && !placed;pass++)
@@ -735,6 +739,8 @@ public sealed partial class NightWatch
             {
                 var spawn=entries[(index+i)%entrances];
                 if(entries==RoadEntries && Mathf.Abs(spawn.z-player.z)>44) continue;
+                // The meadow is long. From its far end a walker would trail behind for most of the round.
+                if(entries==MeadowEntries && (spawn-player).sqrMagnitude>MeadowReach*MeadowReach) continue;
                 if((spawn-player).sqrMagnitude<(entries==Entries?25:81) || Physics.CheckCapsule(spawn+Vector3.up*.39f,spawn+Vector3.up*1.39f,.31f,1) || !paths.Connected(spawn)) continue;
                 if(pass==0 && InViewClose(spawn,eye,aim)) continue;
                 int ordinal=spawned;
@@ -763,6 +769,7 @@ public sealed partial class NightWatch
             }
         }
         TickFarmer(dt,player,aim);
+        TickNest(dt);
         player=localFeet;
         diveGap=Mathf.Max(0,diveGap-dt);
         if(melee) Knife(aim);
@@ -865,12 +872,12 @@ public sealed partial class NightWatch
         // A reload in progress carries on into the break.
         if(SparrowRound && !sparrowDropped)
         {
-            // T6 dog_round_aftermath: the last sparrow down drops full ammo, then 2 + 6 s.
+            // T6 dog_round_aftermath: the last sparrow down drops full ammo, and the day begins as after any round.
             sparrowDropped=true;
             MaxAmmoDrop(sparrowLastDown==Vector3.zero?ownerPosition:sparrowLastDown);
             NextSparrowRound=Round+(Rules.Sparrows==SparrowRule.Every?1:sparrowRoll.Next(4,6));
         }
         State=Phase.Break;
-        Timer=SparrowRound?SparrowBreak:BetweenRounds;
+        Timer=BetweenRounds;
     }
 }

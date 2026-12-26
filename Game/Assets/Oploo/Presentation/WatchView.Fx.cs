@@ -117,7 +117,8 @@ public sealed partial class WatchView
         if(!killed || fx==null || fxState==null) return;
         foreach(var w in fxState.Fallen)
         {
-            if(w.fall>.09f) continue;
+            // A bird is still in the air. It bleeds where it comes down (FallenAudio).
+            if(w.fall>.09f || w.sparrow) continue;
             fx.CorpseBlood(w.position,1f);
             fx.DeathDust(w.position,.42f);
         }

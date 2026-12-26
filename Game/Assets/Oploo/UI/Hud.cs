@@ -395,7 +395,7 @@ public partial class VillageWalk
             hudRound=watch.Round;
             int countdown=Mathf.CeilToInt(Mathf.Max(0,watch.Timer));
             overlay.Banner(x0,h*.16f,watch.Round+1,
-                watch.IncomingSparrow?"The flock is coming":countdown>0?$"Starts in {countdown}":null,.84f+.16f*(1-throb));
+                watch.IncomingSparrow?countdown>0?$"The flock comes in {countdown}":"The flock is coming":countdown>0?$"Starts in {countdown}":null,.84f+.16f*(1-throb));
         }
         else if(watch.Round!=hudRound || hudPhase!=NightWatch.Phase.Wave)
         {

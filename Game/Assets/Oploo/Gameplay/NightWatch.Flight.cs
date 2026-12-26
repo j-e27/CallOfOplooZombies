@@ -40,15 +40,12 @@ public sealed partial class NightWatch
     static float DiveRest(int slot)=>1.7f+.45f*(slot%4);
 
     // They come out of the clouds, all around the player.
-    void LaunchSparrow(Vector3 player)
+    void LaunchSparrow(Vector3 player,int health)
     {
         float turn=serial*137.5f;
         var from=Quaternion.Euler(0,turn,0)*Vector3.forward;
         active.Add(new Walker{position=player+from*24+Vector3.up*(21+serial%3*2),sparrow=true,runner=true,level=Level,
-            hp=Toughness(SparrowHealth(SparrowCount)),slot=serial++,heading=-from,velocity=-from*8+Vector3.down*3,gait=1,wingTime=.8f});
-        spawned++;
-        pending--;
-        spawnTime=Mathf.Max(.35f,SparrowSpacing(SparrowCount)-(float)spawned/Mathf.Max(1,sparrowTotal));
+            hp=Toughness(health),slot=serial++,heading=-from,velocity=-from*8+Vector3.down*3,gait=1,wingTime=.8f});
     }
 
     // The nearest player on their feet. Once a bird has chosen, it stays with that one until the dive is over.

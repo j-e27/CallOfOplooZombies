@@ -3,14 +3,15 @@ using UnityEngine;
 // Hell mussen: every 4-5 rounds after the first (5-6 rounds in), a flock of hell sparrows replaces
 // the walkers. The numbers are those of the BO2 dog rounds (T6 _zm_ai_dogs.gsc): health by flock
 // 400 / 900 / 1300 / 1600 (cap), 6 birds a player (8 from the third flock), at most two alive a
-// player, spawn spacing 3 / 2.5 / 2 / 1.5 s minus the round's progress after a 6 s opening wait,
-// 40 damage a strike, and the last bird down drops a guaranteed Max Ammo. NightWatch.Flight.cs
+// player, spawn spacing 3 / 2.5 / 2 / 1.5 s minus the round's progress after a 6 s opening wait.
+// Unlike in BO2 a squad gets one bird for each player at a time, so the round is as busy for eight
+// as it is for one. A strike is 40 damage, and the last bird down drops a guaranteed Max Ammo. NightWatch.Flight.cs
 // has the way they fly.
 public sealed partial class NightWatch
 {
     public const int SparrowSwipe=40;
     public const int SparrowsPerPlayer=6,SparrowsPerPlayerLate=8;
-    public const float SparrowCapPerPlayer=2f,SparrowOpenDelay=6f,SparrowBreak=8f;
+    public const float SparrowCapPerPlayer=2f,SparrowOpenDelay=6f;
     // Fixed-seed schedule (never the time-seeded reward stream) so the scripted
     // tests see the same sparrow rounds every run.
     public const int SparrowSeed=0x0D06E5;
@@ -29,6 +30,7 @@ public sealed partial class NightWatch
 
     void ResetSparrows(int openingRound)
     {
+        nestHeat=nestWait=0;nestSent=0;nestTold=false;
         SparrowRound=false;
         SparrowCount=0;
         sparrowTotal=0;
@@ -90,6 +92,83 @@ public sealed partial class NightWatch
         Health=MaxHealth;
         Hurt=0;
         Tick(dt,eye,Compensate(Vector3.zero),false,false,false,true);
+    }
+
+    // How many birds come out of the clouds together: one for each player, as long as there are that
+    // many left. They wait until there is room for all of them.
+    int FlockSize=>Mathf.Min(pending,Mathf.Max(1,Players));
+    void LaunchFlock(Vector3 player)
+    {
+        int birds=FlockSize,first=spawned;
+        for(int i=0;i<birds;i++)
+        {
+            LaunchSparrow(i==0?player:Teammate(first+i,player),SparrowHealth(SparrowCount));
+            spawned++;
+            pending--;
+        }
+        spawnTime=Mathf.Max(.35f,SparrowSpacing(SparrowCount)-(float)spawned/Mathf.Max(1,sparrowTotal));
+    }
+
+    // ---- the nest at the Watermolen ----
+    // The meadow is the widest place of the village, and running circles there was safe in any round.
+    // Hell mussen nest there now: whoever stays too long gets a warning, and then they come for them,
+    // one at a time and later in pairs, on top of the normal round. Leaving calms them down.
+    internal const float NestWarning=30,NestPatience=40,NestGap=15;
+    const int NestCap=6;
+    float nestHeat,nestWait;
+    int nestSent;
+    bool nestTold;
+    bool NestDue=>nestHeat>=NestPatience && nestWait<=0;
+    // The health of a bird follows the round here, because the flocks of a match may not have started yet.
+    static int NestHealth(int round)=>SparrowHealth(round/5);
+    static bool Camps(NightWatch who,Vector3 at)=>!who.Down && !who.Out && HousePaths.South(at);
+
+    void TickNest(float dt)
+    {
+        if(Versus || !giant.Open || Rules.Sparrows==SparrowRule.Off || SparrowRound || giant.Fighting)
+        {
+            nestHeat=nestWait=0;nestSent=0;nestTold=false;
+            return;
+        }
+        int guests=0;
+        if(squad==null) guests=Camps(this,lastPlayer)?1:0;
+        else foreach(var m in squad) if(Camps(m.survivor,m.position)) guests++;
+        nestWait=Mathf.Max(0,nestWait-dt);
+        if(guests==0)
+        {
+            nestHeat=Mathf.Max(0,nestHeat-dt*2);
+            if(nestHeat<=0){nestSent=0;nestTold=false;}
+            return;
+        }
+        // The break neither helps nor hurts: walking to the bench of the giant takes time.
+        if(State!=Phase.Wave) return;
+        nestHeat=Mathf.Min(NestPatience,nestHeat+dt);
+        if(nestHeat>=NestWarning && !nestTold)
+        {
+            nestTold=true;
+            if(squad==null) WarnNest();
+            else foreach(var m in squad) if(Camps(m.survivor,m.position)) m.survivor.WarnNest();
+        }
+        if(!NestDue) return;
+        int birds=0;
+        foreach(var w in active) if(w.sparrow) birds++;
+        if(birds>=Mathf.Min(NestCap,nestSent<3*guests?guests:guests*2) || active.Count>=ActiveCap) return;
+        // Everyone who stays gets their own.
+        var at=lastPlayer;
+        if(squad!=null)
+        {
+            int pick=nestSent%guests;
+            foreach(var m in squad) if(Camps(m.survivor,m.position) && pick--==0) at=m.position;
+        }
+        LaunchSparrow(at,NestHealth(Round));
+        nestSent++;
+        nestWait=NestGap/guests;
+    }
+
+    void WarnNest()
+    {
+        Notify("Hell mussen nest here   /   Leave before they come for you");
+        MessageLeft=4;
     }
 
     // Leg wounds topple a walker; a bird flies on.
@@ -161,7 +240,7 @@ public sealed partial class NightWatch
         {
             bool dropped=w.Pickups.Count==1 && w.Pickups[0].kind==Prize.MaxAmmo && w.Reachable(w.Pickups[0].point);
             roundOk=born==6 && peak<=2 && firstAt>=SparrowOpenDelay-.05f && dropped &&
-                Mathf.Abs(w.Timer-SparrowBreak)<.001f && w.NextSparrowRound>=first+4 && w.NextSparrowRound<=first+5;
+                Mathf.Abs(w.Timer-BetweenRounds)<.001f && w.NextSparrowRound>=first+4 && w.NextSparrowRound<=first+5;
             sparrowWhy=$"born={born==6} peak={peak<=2} first={firstAt>=SparrowOpenDelay-.05f}({firstAt:F2}) dropped={dropped}[n={w.Pickups.Count},reach={(w.Pickups.Count>0&&w.Reachable(w.Pickups[0].point))},kind={(w.Pickups.Count>0?w.Pickups[0].kind.ToString():"-")}] timer={w.Timer} next={w.NextSparrowRound-first}";
         }
         // The strike of a low bird: 40 a swipe, darting in from beyond a walker's reach.
@@ -190,7 +269,97 @@ public sealed partial class NightWatch
         pack &= !legs.crawler;
         Debug.Log($"Sparrows numbers={numbers} schedule={schedule} pack={pack} born={born} peak={peak} first={firstAt:F1} round={roundOk} bite={bite} why={sparrowWhy}");
         w.Reset();
-        return numbers & schedule & pack & roundOk & bite & w.VerifyFlight();
+        return numbers & schedule & pack & roundOk & bite & VerifyFlock() & VerifyNest() & w.VerifyFlight();
+    }
+
+    // A squad gets its birds in groups, never more than two a player, and none are lost.
+    static bool VerifyFlock()
+    {
+        const float dt=1f/60;
+        var start=new Vector3(14,.08f,-18.5f);
+        bool ok=true;
+        var took=new float[9];
+        foreach(int players in new[]{1,2,4,8})
+        {
+            var w=new NightWatch(new HousePaths()){Players=players};
+            w.Round=w.NextSparrowRound;
+            w.StartWave();
+            int born=0,peak=0,group=0,serial=w.serial;
+            float time=0;
+            for(;time<200 && w.State==Phase.Wave;time+=dt)
+            {
+                w.Health=w.MaxHealth;
+                w.Hurt=0;
+                w.Tick(dt,start,Vector3.forward,false);
+                group=Mathf.Max(group,w.serial-serial);
+                born+=w.serial-serial;
+                serial=w.serial;
+                peak=Mathf.Max(peak,w.Enemies.Count);
+                // Every bird lives for five seconds.
+                for(int i=w.active.Count-1;i>=0;i--) if(w.active[i].age>5) w.ResolveHit(w.active[i],false,false,1,99999);
+            }
+            took[players]=time;
+            ok &= w.State==Phase.Break && born==SparrowTotal(1,players) && group==players && peak<=players*SparrowCapPerPlayer &&
+                Mathf.Abs(w.Timer-BetweenRounds)<.001f;
+        }
+        ok &= took[8]<took[1]+2;
+        Debug.Log($"Sparrow flock={ok} seconds 1/2/4/8={took[1]:F0}/{took[2]:F0}/{took[4]:F0}/{took[8]:F0}");
+        return ok;
+    }
+
+    // Staying at the Watermolen brings birds after a warning; leaving in time, the break, a custom
+    // match without mussen and the fight with the giant do not.
+    static bool VerifyNest()
+    {
+        const float dt=1f/60;
+        var meadow=new Vector3(4,.08f,-125);
+        var street=new Vector3(2,.08f,-25);
+        NightWatch Match(SparrowRule rule=SparrowRule.Normal)
+        {
+            var rules=MatchRules.Default;
+            rules.Sparrows=rule;
+            var w=new NightWatch(new HousePaths()){Rules=rules};
+            w.Reset(2);
+            w.giant.Open=true;
+            w.pending=0;
+            return w;
+        }
+        int Stay(NightWatch w,Vector3 at,float seconds)
+        {
+            w.lastPlayer=at;
+            int before=w.serial;
+            for(float t=0;t<seconds;t+=dt) w.TickNest(dt);
+            return w.serial-before;
+        }
+        var w=Match();
+        bool ok=Stay(w,meadow,NestWarning-1)==0 && !w.nestTold && Stay(w,meadow,2)==0 && w.nestTold;
+        ok &= Stay(w,meadow,NestPatience-NestWarning)==1 && w.active.Exists(b=>b.sparrow && b.hp==SparrowHealth(1));
+        // One bird at a time first. It has to be shot before the next one comes.
+        ok &= Stay(w,meadow,NestGap*2)==0;
+        for(int i=0;i<2;i++){w.active.Clear();ok &= Stay(w,meadow,NestGap-1)==1;}
+        w.active.Clear();
+        ok &= Stay(w,meadow,NestGap*3+1)==2;
+        // Away from there it calms down, and the warning comes again.
+        ok &= Stay(w,street,NestPatience)==0 && w.nestHeat==0 && !w.nestTold;
+        w.active.Clear();
+        ok &= Stay(w,meadow,NestPatience-1)==0;
+        w.State=Phase.Break;
+        ok &= Stay(w,meadow,60)==0;
+        ok &= Stay(Match(SparrowRule.Off),meadow,120)==0;
+        w=Match();
+        w.giant.Open=false;
+        ok &= Stay(w,meadow,120)==0;
+        w=Match();
+        w.SparrowRound=true;
+        ok &= Stay(w,meadow,120)==0;
+        // They stay in their own round: no Max Ammo, and the normal pause.
+        w=Match();
+        Stay(w,meadow,NestPatience+1);
+        while(w.active.Count>0) w.ResolveHit(w.active[0],false,false,1,99999);
+        w.Tick(dt,meadow,Vector3.forward,false);
+        ok &= w.State==Phase.Break && !w.pickups.Exists(p=>p.kind==Prize.MaxAmmo);
+        Debug.Log($"Sparrow nest={ok}");
+        return ok;
     }
 
     // Dives in the open, the way in under a roof, the seeds and the fall of a dead bird.
