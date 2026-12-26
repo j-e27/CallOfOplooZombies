@@ -74,7 +74,10 @@ internal sealed class Grade
         level=GraphicsLevel.Current;
         bloom.active=level.Bloom;
         bounce.enabled.Override(GraphicsLevel.Bounces);
+        bounce.lightTransportRenderingLayerMask.Override(GraphicsLevel.Bouncer);
         if(level.Bounce>0) bounce.ApplyPreset((SurfaceCacheGIVolumeOverride.PresetQuality)(level.Bounce-1));
+        // Without this everything far away would lie in the dark.
+        bounce.volumeDistanceFallback.Override(true);
         mirror.mode.Override(level.Reflections?ScreenSpaceReflectionVolumeSettings.ReflectionMode.OpaquesOnly:ScreenSpaceReflectionVolumeSettings.ReflectionMode.Disabled);
     }
 
@@ -134,10 +137,8 @@ internal sealed class Grade
             foreach(var l in all)
             {
                 if(l.type!=LightType.Point && l.type!=LightType.Spot) continue;
-                // Short gun and pickup pulses should never displace a room shadow.
                 // The bus lamp hangs over a roof that it has to shine through.
-                if(l.name=="Muzzle light" || l.name=="Hand light" || l.name=="Display light" || l.name=="Bus light" || l.name.StartsWith("Fx light ") || l.name.StartsWith("Drop light ")
-                    || l.name=="Sparrow light") continue;
+                if(Fleeting(l) || l.name=="Bus light") continue;
                 list.Add(l);
             }
             lamps=list.ToArray();
@@ -170,6 +171,10 @@ internal sealed class Grade
         }
         System.Array.Copy(best,active,PoolSize);
     }
+
+    // Short gun and pickup pulses should never displace a room shadow, nor light the walls by way of others.
+    internal static bool Fleeting(Light l)=>l.name=="Muzzle light" || l.name=="Hand light" || l.name=="Display light" ||
+        l.name=="Sparrow light" || l.name.StartsWith("Fx light ") || l.name.StartsWith("Drop light ");
 
     static void SetShadow(Light l,bool on)
     {

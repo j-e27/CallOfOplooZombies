@@ -18,6 +18,7 @@ public partial class VillageWalk : MonoBehaviour
     internal CompactVillage compactVillage {get; private set;}
     Aftermath aftermath;
     Grade grade;
+    Reflections reflections;
 
     void Awake()
     {
@@ -34,6 +35,7 @@ public partial class VillageWalk : MonoBehaviour
         compactVillage=new CompactVillage();
         aftermath=new Aftermath(GetComponentInChildren<Renderer>().sharedMaterial,view);
         grade=new Grade(transform);
+        reflections=new Reflections(transform);
         watchView=new WatchView(this,aftermath);
         finish.Match("Forecourt klinkers","Pavers");
         avatar=GetComponentsInChildren<Renderer>();
@@ -211,7 +213,7 @@ public partial class VillageWalk : MonoBehaviour
                 passed &= Capture(filename+".png");
             }
             transform.rotation=Quaternion.Euler(0,yaw,0);
-            LateUpdate();
+            yield return Reflect();
             passed &= Capture("Oploo-test.png");
             map.Show(true);
             yield return null;
@@ -339,6 +341,7 @@ public partial class VillageWalk : MonoBehaviour
         SetLight(true);
         if(graphics)
         {
+            yield return Reflect();
             view.transform.position = new Vector3(-3,2.45f,-21.2f);
             view.transform.LookAt(new Vector3(9,4.2f,-21.2f));
             passed &= Capture("Dusk.png");
@@ -359,6 +362,16 @@ public partial class VillageWalk : MonoBehaviour
         yield return null;
         Debug.Log($"OPLOO smoke passed={passed} walk={walked} wall={wall} sunset={sunset}");
         Application.Quit(passed?0:1);
+    }
+
+    // The rooms and the village are pictured for reflections one frame after the other.
+    System.Collections.IEnumerator Reflect()
+    {
+        for(int i=0;i<12;i++)
+        {
+            LateUpdate();
+            yield return null;
+        }
     }
 
     bool Capture(string filename,int width=960,int height=540)
@@ -651,6 +664,7 @@ public partial class VillageWalk : MonoBehaviour
         float sparrowTarget=mode==Mode.Survive && watch!=null && watch.SparrowRound && watch.State!=NightWatch.Phase.Break?1f:0f;
         float sparrowNext=Mathf.MoveTowards(sparrowBlend,sparrowTarget,Time.deltaTime/1.1f);
         if(sparrowNext!=sparrowBlend){sparrowBlend=sparrowNext;ApplySparrowAtmosphere();}
+        reflections?.Tick(aftermath.Dusk,mode==Mode.Survive);
         if(grade!=null) grade.Tick(view.transform,mode==Mode.Survive && watch!=null?watch.Hurt:0f,Time.deltaTime,sparrowBlend);
         if(mode==Mode.Menu && (enabled || menuPreview))
         {

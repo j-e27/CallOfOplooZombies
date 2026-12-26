@@ -50,7 +50,7 @@ internal sealed class GraphicsLevel
         new(){Name="Low",Scale=.75f,Detail=1.25f,Samples=1,Renderer=2,Shadows=26,Cascades=2,ShadowMap=1024,Lamps=0,Grass=0,Particles=.6f,
             Bloom=false,Mirrors=false,Beams=false,Dust=false,Slant=AnisotropicFiltering.Enable},
         new(){Name="Medium",Scale=.9f,Detail=1.5f,Renderer=1,Shadows=42,Cascades=2,Lamps=1,Grass=12,Slant=AnisotropicFiltering.Enable},
-        new(){Name="High",Detail=1.75f,Renderer=1,Shadows=54,Grass=17,Bounce=2,Smooth=true},
+        new(){Name="High",Detail=1.75f,Renderer=1,Shadows=54,Grass=17,Bounce=2,Smooth=true,Reflections=true},
         // Everything on. Most values are those in PC_RPAsset and QualitySettings.
         new(){Name="Ultra",Samples=4,Smooth=true,Bounce=3,Reflections=true}
     };
@@ -136,6 +136,7 @@ internal sealed class GraphicsLevel
     internal static void Paint()
     {
         if(Application.isEditor) return;
+        Trace();
         var level=Current;
         if(!plain) plain=Resources.Load<Shader>("OplooPlain");
         // Copies made for the night or in another colour have their own switch.
@@ -153,6 +154,36 @@ internal sealed class GraphicsLevel
             if(level.Relief) material.EnableKeyword("_PARALLAXMAP");
             else material.DisableKeyword("_PARALLAXMAP");
         }
+    }
+
+    // Bounced light only looks at what is marked with this layer: solid things and steady lamps that were
+    // there when the match began. Leaves, sparks, muzzle flashes and what the player holds stay out, as do
+    // meshes without a single triangle, which it cannot read. The first layer remains for ordinary light.
+    internal const uint Bouncer=4;
+    static void Trace()
+    {
+        if(!Bounces) return;
+        var materials=new System.Collections.Generic.List<Material>();
+        int loose=0,empty=0;
+        foreach(var renderer in Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Include))
+        {
+            bool solid=false;
+            renderer.GetSharedMaterials(materials);
+            foreach(var m in materials) solid|=m && m.FindPass("Meta")>=0;
+            solid&=!(seen && renderer.transform.IsChildOf(seen.transform));
+            if(solid && renderer.TryGetComponent(out MeshFilter filter) && filter.sharedMesh)
+            {
+                ulong indices=0;
+                for(int i=0;i<filter.sharedMesh.subMeshCount;i++) indices+=filter.sharedMesh.GetIndexCount(i);
+                if(indices==0){solid=false;empty++;}
+            }
+            if(!solid) loose++;
+            uint layer=solid?1|Bouncer:1;
+            if(renderer.renderingLayerMask!=layer) renderer.renderingLayerMask=layer;
+        }
+        foreach(var light in Object.FindObjectsByType<Light>(FindObjectsInactive.Include))
+            if(!Grade.Fleeting(light)) light.renderingLayerMask=(int)(1|Bouncer);
+        Debug.Log($"Bounced light leaves out {loose} meshes, {empty} of them empty");
     }
 
     // The keywords belong to Lit, so they are put back by name.
