@@ -50,7 +50,7 @@ internal sealed class GraphicsLevel
         new(){Name="Low",Scale=.75f,Detail=1.25f,Samples=1,Renderer=2,Shadows=26,Cascades=2,ShadowMap=1024,Lamps=0,Grass=0,Particles=.6f,
             Bloom=false,Mirrors=false,Beams=false,Dust=false,Slant=AnisotropicFiltering.Enable},
         new(){Name="Medium",Scale=.9f,Detail=1.5f,Renderer=1,Shadows=42,Cascades=2,Lamps=1,Grass=12,Slant=AnisotropicFiltering.Enable},
-        new(){Name="High",Detail=1.75f,Renderer=1,Shadows=54,Grass=17,Bounce=1,Smooth=true,Reflections=true},
+        new(){Name="High",Detail=1.75f,Renderer=1,Shadows=54,Grass=17,Bounce=2,Smooth=true,Reflections=true},
         // Everything on. Most values are those in PC_RPAsset and QualitySettings.
         new(){Name="Ultra",Samples=4,Smooth=true,Bounce=3,Reflections=true}
     };
