@@ -95,10 +95,45 @@ public sealed partial class WatchView
             }
         }
         BuildGardenGate();
+        BuildRuinBoards(oak,white,red,amber);
         // Juggernog is a vending machine on the House front wall (built in RewardView).
+    }
+    // Boards across the collapsed corner upstairs, until the front door or the garden gate is paid for.
+    Transform ruinBoards;
+    void CloseRuin(bool closed)=>ruinBoards.gameObject.SetActive(closed);
+    // For the smoke test, which runs while nothing of a match is there.
+    internal void TryRuinBoards(bool closed)
+    {
+        ruinBoards.SetParent(closed?null:root,true);
+        CloseRuin(closed);
+        Physics.SyncTransforms();
+    }
+    void BuildRuinBoards(Material oak,Material white,Material red,Material amber)
+    {
+        const float width=Upstairs.BreakNorth-Upstairs.South;
+        ruinBoards=Group(root,"Ruin lock",new(9.24f,Upstairs.Floor,(Upstairs.BreakNorth+Upstairs.South)/2));
+        ruinBoards.rotation=Quaternion.Euler(0,90,0);
+        ruinBoards.gameObject.layer=3;
+        var blocker=ruinBoards.gameObject.AddComponent<BoxCollider>();
+        blocker.center=new(0,2.3f,0);
+        blocker.size=new(width+.2f,4.6f,.14f);
+        HouseMesh planks=new(),board=new(),stripes=new(),lamps=new();
+        foreach(float x in new[]{-width/2+.2f,.05f,width/2-.2f}) planks.Box(new(x,.78f,-.05f),new Vector3(.09f,1.56f,.07f));
+        for(int i=0;i<3;i++)
+        {
+            var turn=Quaternion.Euler(0,0,new[]{2.5f,-3f,1.5f}[i]);
+            planks.Box(new(0,.3f+i*.4f,.02f),turn*Vector3.right*(width-.06f*i),turn*Vector3.up*.19f,Vector3.forward*.045f);
+        }
+        WarningBoard(board,stripes,new(0,1.46f,.02f),width-.5f,.17f,.03f);
+        foreach(float side in new[]{-1f,1f}) lamps.Tube(new(side*(width/2-.2f),1.56f,-.05f),new(side*(width/2-.2f),1.66f,-.05f),.045f,.036f,12);
+        planks.Attach(ruinBoards,"Boards",oak);
+        board.Attach(ruinBoards,"Warning board",white);
+        stripes.Attach(ruinBoards,"Warning stripes",red);
+        lamps.Attach(ruinBoards,"Lock lamps",amber);
     }
     void DrawSites(NightWatch state)
     {
+        CloseRuin(!state.StreetOpen);
         porch.SetAccess(true,state.StreetOpen);
         gardenGate.Draw(state.StreetOpen);
         for(int i=0;i<2;i++)

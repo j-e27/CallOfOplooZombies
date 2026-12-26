@@ -101,7 +101,7 @@ public sealed partial class WatchView
         var tiles=new HouseMesh();
         Vector3 sw=new(EaveWest,EaveTop,EaveSouth),se=new(EaveEast,EaveTop,EaveSouth);
         Vector3 nw=new(EaveWest,EaveTop,EaveNorth),ne=new(EaveEast,EaveTop,EaveNorth);
-        tiles.Slope(nw,sw,RidgeSouth,RidgeNorth);
+        tiles.Slope(se,ne,RidgeNorth,RidgeSouth);
         BreakRoof(tiles);
         tiles.Slope(ne,nw,RidgeNorth,RidgeNorth);
         void Caps(Vector3 a,Vector3 b)
@@ -110,7 +110,7 @@ public sealed partial class WatchView
             var step=(b-a)/count;
             for(int i=0;i<count;i++) dark.Tube(a+step*(i-.06f),a+step*(i+1),.105f,.085f);
         }
-        Caps(sw,RidgeSouth);Caps(Vector3.Lerp(se,RidgeSouth,RoofBreak),RidgeSouth);Caps(nw,RidgeNorth);Caps(ne,RidgeNorth);
+        Caps(Vector3.Lerp(sw,RidgeSouth,RoofBreak),RidgeSouth);Caps(se,RidgeSouth);Caps(nw,RidgeNorth);Caps(ne,RidgeNorth);
         Caps(RidgeSouth,RidgeNorth);
         var roof=new Material(Surface("Slate")){color=new Color(.6f,.6f,.62f)};
         roof.mainTexture=Resources.Load<Texture2D>("HouseTiles");
@@ -130,10 +130,10 @@ public sealed partial class WatchView
             white.Box(new((x0+x1)/2,6.12f,(z0+z1)/2),new(x1-x0,.28f,z1-z0));
             dark.Box(new((x0+x1)/2,6.265f,(z0+z1)/2),new(x1-x0+.05f,.025f,z1-z0+.05f));
         }
-        Eave(EaveWest,9.3f,EaveSouth,EaveNorth);
-        // The corner at the garden side is gone: see HouseUpstairs.
-        Eave(19.2f,EaveEast,-23.05f,EaveNorth);
-        Eave(9.3f,15.05f,EaveSouth,-27.4f);
+        // The corner in the bend of the road is gone: see HouseUpstairs.
+        Eave(EaveWest,9.3f,-23.05f,EaveNorth);
+        Eave(19.2f,EaveEast,EaveSouth,EaveNorth);
+        Eave(13.45f,19.2f,EaveSouth,-27.4f);
         Eave(9.3f,19.2f,-15,EaveNorth);
         // The surveyed back wall stops lower than the front one.
         brick.Box(new(19.7f,5.8f,-19.07f),new(.28f,.4f,6.36f));
@@ -174,8 +174,8 @@ public sealed partial class WatchView
         Band(new(front+.02f,0,bay[3].z),new(front+.02f,0,-14.92f),2.808f);
         foreach(float y in new[]{3.88f,5.765f})
         {
-            Band(new(front+.04f,0,-27.6f),new(front+.04f,0,-14.92f),y);
-            Band(new(y<Upstairs.Stub?19.3f:15.2f,0,flank),new(9.04f,0,flank),y);
+            Band(new(front+.04f,0,y<Upstairs.Stub?-23.85f:-22.95f),new(front+.04f,0,-14.92f),y);
+            Band(new(19.3f,0,flank),new(y<Upstairs.Stub?9.04f:13.3f,0,flank),y);
         }
         Band(new(19.3f,0,flank),new(9.04f,0,flank),2.808f);
         brick.Attach(lookRoot,"Soldier bands",Surface("Rose"),false);
@@ -302,14 +302,11 @@ public sealed partial class WatchView
         Old("Timber",13,1.2f,-15.2f,15.4f,2.7f,-15),           // mirror behind the stair
         Old("Glass",13,1.2f,-15.25f,15.4f,2.7f,-15),
         Old("Amber",14.3f,1.9f,-15.3f,14.9f,2.5f,-15),
-        Old("Frame",16.7f,3.9f,-27.95f,18.1f,5.9f,-27.6f),     // two windows in the collapsed corner
-        Old("Pane",16.7f,3.9f,-27.95f,18.1f,5.9f,-27.6f),
-        Old("Linen",16.7f,3.9f,-27.95f,18.1f,5.9f,-27.6f),
-        Old("Sill",16.7f,3.9f,-27.95f,18.1f,5.9f,-27.6f),
-        Old("Frame",19.2f,3.9f,-25.6f,19.6f,5.9f,-24.2f),
-        Old("Pane",19.2f,3.9f,-25.6f,19.6f,5.9f,-24.2f),
-        Old("Linen",19.2f,3.9f,-25.6f,19.6f,5.9f,-24.2f),
-        Old("Sill",19.2f,3.9f,-25.6f,19.6f,5.9f,-24.2f),
+        Old("Rose",8.95f,3.05f,-27.55f,9.17f,6.12f,-14.9f),    // front wall of the second floor, and the window in its collapsed corner
+        Old("Frame",8.85f,4.05f,-25.75f,9.12f,5.9f,-24.55f),
+        Old("Pane",8.85f,4.05f,-25.75f,9.12f,5.9f,-24.55f),
+        Old("Linen",8.85f,4.05f,-25.75f,9.12f,5.9f,-24.55f),
+        Old("Sill",8.85f,4.05f,-25.75f,9.12f,5.9f,-24.55f),
         Old("Rose",40.4f,0,-27.5f,45.7f,4.7f,-19.7f),          // garage and fence
         Old("Graphite",41.6f,0,-27.5f,44.6f,2.55f,-27.33f),
         Old("SlateTrim",41.6f,0,-27.55f,44.6f,2.6f,-27.45f),

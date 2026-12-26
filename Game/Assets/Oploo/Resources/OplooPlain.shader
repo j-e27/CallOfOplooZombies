@@ -111,10 +111,10 @@ Shader "Oploo/Plain" {
                 float3 side=float3(way.x<0?_OplooRuin.x:_OplooRuin.z,_OplooRuinRise.z,way.z<0?_OplooRuin.y:_OplooRuin.w);
                 float3 reach=max(0,(side-p)/way);
                 float3 leave=p+way*min(reach.x,min(reach.y,reach.z));
-                half open=saturate((leave.x-leave.z*_OplooRuinRise.w-_OplooRuinBreak)*6);
-                // The wall on the street side still stands up to the stub.
+                half open=saturate((-leave.x-leave.z*_OplooRuinRise.w-_OplooRuinBreak)*6);
+                // The wall on the south side still stands up to the stub.
                 if(leave.z<_OplooRuin.y+.02) open*=saturate((leave.y-_OplooRuinRise.y)*6);
-                return half2(open,saturate(1+(p.x-p.z*_OplooRuinRise.w-_OplooRuinBreak)/7));
+                return half2(open,saturate(1+(-p.x-p.z*_OplooRuinRise.w-_OplooRuinBreak)/7));
             }
             half4 Frag(V i):SV_Target {
                 half3 n=normalize(i.normal);

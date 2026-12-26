@@ -260,12 +260,12 @@ public sealed partial class WatchView
             fair.Place(Round(a,1.6f,.5f),90-a);
             var paint=coats[i%5];
             fair.Hull(Hue.Black,16,Coat.Painted,(.02f,.24f,.36f,0),(.1f,.26f,.39f,0));
-            fair.Hull(paint,18,Coat.Backlit,(.09f,.29f,.42f,0),(.2f,.35f,.47f,0),(.34f,.36f,.47f,.01f),(.42f,.33f,.43f,.02f));
-            fair.Hull(Hue.Yellow,18,Coat.Backlit,(.25f,.362f,.478f,0),(.27f,.368f,.484f,0),(.29f,.362f,.478f,0));
-            fair.Ball(paint,V(0,.36f,-.28f),V(.29f,.17f,.2f),Coat.Backlit,12,7);
-            fair.Hull(Hue.Black,14,Coat.Painted,(.4f,.25f,.24f,.1f),(.432f,.26f,.25f,.1f),(.433f,.02f,.02f,.1f));
-            fair.Ball(paint,V(0,.56f,.33f),V(.32f,.27f,.09f),Quaternion.Euler(-10,0,0),Coat.Backlit,12,7);
-            fair.Ball(Hue.Black,V(0,.55f,.29f),V(.26f,.22f,.09f),Quaternion.Euler(-10,0,0),Coat.Painted,12,7);
+            fair.Hull(paint,18,Coat.Worn,(.09f,.29f,.42f,0),(.2f,.35f,.47f,0),(.34f,.36f,.47f,.01f),(.42f,.33f,.43f,.02f));
+            fair.Hull(Hue.Yellow,18,Coat.Worn,(.25f,.362f,.478f,0),(.27f,.368f,.484f,0),(.29f,.362f,.478f,0));
+            fair.Ball(paint,V(0,.36f,-.28f),V(.29f,.17f,.2f),Coat.Worn,12,7);
+            fair.Hull(Hue.Black,14,Coat.Worn,(.4f,.25f,.24f,.1f),(.432f,.26f,.25f,.1f),(.433f,.02f,.02f,.1f));
+            fair.Ball(paint,V(0,.56f,.33f),V(.32f,.27f,.09f),Quaternion.Euler(-10,0,0),Coat.Worn,12,7);
+            fair.Ball(Hue.Black,V(0,.55f,.29f),V(.26f,.22f,.09f),Quaternion.Euler(-10,0,0),Coat.Worn,12,7);
             fair.Rod(Hue.Silver,V(-.3f,.5f,-.05f),V(.3f,.5f,-.05f),.02f,-1,6);
             foreach(int s in new[]{-1,1})
             {
@@ -350,38 +350,38 @@ public sealed partial class WatchView
     // A galloping horse around its pole. The nose looks to the front.
     void CarouselHorse(Hue coat,Hue saddle)
     {
-        fair.Ball(coat,V(0,0,0),V(.13f,.145f,.31f),Coat.Painted,12,8);
-        fair.Ball(coat,V(0,.03f,-.2f),V(.12f,.15f,.13f),Coat.Painted,10,7);
-        fair.Rod(coat,V(0,.03f,-.24f),V(0,.34f,-.4f),.11f,.062f,10);
-        fair.Ball(coat,V(0,.35f,-.45f),V(.062f,.075f,.13f),Quaternion.Euler(-32,0,0),Coat.Painted,10,7);
-        fair.Ball(coat,V(0,.29f,-.55f),V(.045f,.045f,.06f),Coat.Painted,8,6);
-        for(int i=0;i<5;i++) fair.Ball(Hue.Gold,V(0,.41f-i*.075f,-.34f+i*.04f),V(.028f,.065f,.055f),Coat.Painted,6,5);
+        fair.Ball(coat,V(0,0,0),V(.13f,.145f,.31f),Coat.Worn,12,8);
+        fair.Ball(coat,V(0,.03f,-.2f),V(.12f,.15f,.13f),Coat.Worn,10,7);
+        fair.Rod(coat,V(0,.03f,-.24f),V(0,.34f,-.4f),.11f,.062f,10,Coat.Worn);
+        fair.Ball(coat,V(0,.35f,-.45f),V(.062f,.075f,.13f),Quaternion.Euler(-32,0,0),Coat.Worn,10,7);
+        fair.Ball(coat,V(0,.29f,-.55f),V(.045f,.045f,.06f),Coat.Worn,8,6);
+        for(int i=0;i<5;i++) fair.Ball(Hue.Gold,V(0,.41f-i*.075f,-.34f+i*.04f),V(.028f,.065f,.055f),Coat.Worn,6,5);
         foreach(int s in new[]{-1,1})
         {
-            fair.Rod(coat,V(s*.03f,.41f,-.41f),V(s*.036f,.49f,-.4f),.02f,.003f,5);
+            fair.Rod(coat,V(s*.03f,.41f,-.41f),V(s*.036f,.49f,-.4f),.02f,.003f,5,Coat.Worn);
             fair.Ball(Hue.Black,V(s*.053f,.37f,-.48f),V(.012f,.014f,.014f),Coat.Painted,5,4);
             // Bent front legs and stretched hind legs.
             Vector3 knee=V(s*.08f,-.2f,-.4f),hock=V(s*.08f,-.24f,.32f);
-            fair.Rod(coat,V(s*.07f,-.04f,-.22f),knee,.05f,.03f,7);
-            fair.Rod(coat,knee,V(s*.08f,-.36f,-.28f),.028f,.02f,7);
-            fair.Rod(coat,V(s*.07f,-.02f,.2f),hock,.062f,.032f,7);
-            fair.Rod(coat,hock,V(s*.08f,-.4f,.44f),.028f,.02f,7);
-            fair.Rod(Hue.Gold,V(s*.08f,-.36f,-.28f),V(s*.08f,-.41f,-.25f),.024f,.03f,7);
-            fair.Rod(Hue.Gold,V(s*.08f,-.4f,.44f),V(s*.08f,-.44f,.47f),.024f,.03f,7);
-            fair.Rod(saddle,V(s*.06f,.36f,-.55f),V(s*.11f,.16f,-.14f),.008f,-1,4);
+            fair.Rod(coat,V(s*.07f,-.04f,-.22f),knee,.05f,.03f,7,Coat.Worn);
+            fair.Rod(coat,knee,V(s*.08f,-.36f,-.28f),.028f,.02f,7,Coat.Worn);
+            fair.Rod(coat,V(s*.07f,-.02f,.2f),hock,.062f,.032f,7,Coat.Worn);
+            fair.Rod(coat,hock,V(s*.08f,-.4f,.44f),.028f,.02f,7,Coat.Worn);
+            fair.Rod(Hue.Gold,V(s*.08f,-.36f,-.28f),V(s*.08f,-.41f,-.25f),.024f,.03f,7,Coat.Worn);
+            fair.Rod(Hue.Gold,V(s*.08f,-.4f,.44f),V(s*.08f,-.44f,.47f),.024f,.03f,7,Coat.Worn);
+            fair.Rod(saddle,V(s*.06f,.36f,-.55f),V(s*.11f,.16f,-.14f),.008f,-1,4,Coat.Worn);
         }
-        fair.Ball(saddle,V(0,.06f,.03f),V(.14f,.12f,.16f),Coat.Painted,12,7);
-        fair.Ball(Hue.Gold,V(0,.14f,.03f),V(.1f,.05f,.14f),Coat.Painted,10,6);
-        fair.Ball(Hue.Gold,V(0,.19f,.14f),V(.09f,.05f,.03f),Coat.Painted,8,5);
-        for(int i=0;i<4;i++) fair.Ball(Hue.Gold,V(0,.04f-i*.08f,.32f+.03f*i),V(.035f,.065f,.045f),Coat.Painted,6,5);
+        fair.Ball(saddle,V(0,.06f,.03f),V(.14f,.12f,.16f),Coat.Worn,12,7);
+        fair.Ball(Hue.Gold,V(0,.14f,.03f),V(.1f,.05f,.14f),Coat.Worn,10,6);
+        fair.Ball(Hue.Gold,V(0,.19f,.14f),V(.09f,.05f,.03f),Coat.Worn,8,5);
+        for(int i=0;i<4;i++) fair.Ball(Hue.Gold,V(0,.04f-i*.08f,.32f+.03f*i),V(.035f,.065f,.045f),Coat.Worn,6,5);
     }
     void CarouselCar(Hue paint)
     {
-        fair.Hull(paint,18,Coat.Painted,(.1f,.2f,.4f,0),(.16f,.26f,.47f,0),(.32f,.27f,.47f,0),(.4f,.24f,.43f,0));
-        fair.Ball(paint,V(0,.38f,-.26f),V(.21f,.11f,.19f),Coat.Painted,12,6);
-        fair.Hull(Hue.Black,14,Coat.Painted,(.38f,.19f,.22f,.08f),(.408f,.2f,.23f,.08f),(.409f,.02f,.02f,.08f));
-        fair.Ball(paint,V(0,.48f,.3f),V(.22f,.17f,.07f),Coat.Painted,12,6);
-        fair.Hull(Hue.White,18,Coat.Painted,(.24f,.274f,.476f,0),(.255f,.278f,.48f,0),(.27f,.274f,.476f,0));
+        fair.Hull(paint,18,Coat.Worn,(.1f,.2f,.4f,0),(.16f,.26f,.47f,0),(.32f,.27f,.47f,0),(.4f,.24f,.43f,0));
+        fair.Ball(paint,V(0,.38f,-.26f),V(.21f,.11f,.19f),Coat.Worn,12,6);
+        fair.Hull(Hue.Black,14,Coat.Worn,(.38f,.19f,.22f,.08f),(.408f,.2f,.23f,.08f),(.409f,.02f,.02f,.08f));
+        fair.Ball(paint,V(0,.48f,.3f),V(.22f,.17f,.07f),Coat.Worn,12,6);
+        fair.Hull(Hue.White,18,Coat.Worn,(.24f,.274f,.476f,0),(.255f,.278f,.48f,0),(.27f,.274f,.476f,0));
         foreach(int s in new[]{-1,1})
         {
             fair.Ball(Hue.WhiteLamp,V(s*.14f,.32f,-.46f),V(.045f,.045f,.03f),Coat.LampsA,8,5);

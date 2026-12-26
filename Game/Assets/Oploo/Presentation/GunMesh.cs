@@ -36,6 +36,7 @@ internal sealed class GunMesh
         return skin;
     }
 
+    internal readonly Dictionary<Mesh,Vector3[]> outlines=new();
     GunMesh(string key)
     {
         if(!glass) glass=Resources.Load<Material>("Arms/Glass");
@@ -62,6 +63,8 @@ internal sealed class GunMesh
             mesh.RecalculateTangents();
             if(parts.Count==0) bounds=mesh.bounds;
             else bounds.Encapsulate(mesh.bounds);
+            // The menu frames a loose attachment by its real outline.
+            if(key=="kit") outlines[mesh]=points;
             mesh.UploadMeshData(true);
             parts[name]=mesh;
         }

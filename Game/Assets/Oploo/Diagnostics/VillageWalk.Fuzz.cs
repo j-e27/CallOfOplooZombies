@@ -114,7 +114,7 @@ public partial class VillageWalk
         {
             float angle=i*Mathf.PI/8;
             var p=centre+new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle))*1.35f;
-            p.y=.08f;
+            p.y=NightWatch.FloorAt(site);
             var dir=(centre-Vector3.up*1.52f-p).normalized;
             if(watch.Nearby(p,dir)!=site) continue;
             spot=p;
@@ -341,6 +341,7 @@ public partial class VillageWalk
     {
         for(int j=(int)NightWatch.Site.GardenBox;j<(int)NightWatch.Site.None;j++)
         {
+            if(NightWatch.FloorAt((NightWatch.Site)j)>.3f) continue;
             var delta=p-NightWatch.Sites[j];
             bool side=j==(int)NightWatch.Site.GraveBox;
             if(Mathf.Abs(delta.x)<(side?.65f:1.08f) && Mathf.Abs(delta.z)<(side?1.08f:.68f))

@@ -695,6 +695,7 @@ public sealed partial class NightWatch
             StartWave();
         }
         Vector3 lead=Down?LivingPosition(player):player;
+        paths.SetRuin(StreetOpen);
         paths.Track(LureActive?DecoyPosition:bus.Now.Holds(lead)?BusTarget:lead);
         var localFeet=player;
         player=lead;

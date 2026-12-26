@@ -43,6 +43,16 @@ internal sealed partial class HouseVerge
         }
     }
 
+    // Surveyed shrubs in the lane of the bus, which would grow through its floor. The third value is the radius.
+    static readonly Vector3[] laneShrubs={new(-.27f,-45.94f,.61f),new(.71f,-47.29f,.57f),new(-2,-46.9f,.73f),new(1.22f,-43.58f,.52f)};
+    static bool InBusLane(Vector3 p)
+    {
+        if(p.z>-42 || p.z<-49 || p.y>1.6f) return false;
+        foreach(var s in laneShrubs)
+            if((new Vector2(p.x-s.x,p.z-s.y)).magnitude<s.z+.12f) return true;
+        return false;
+    }
+
     // The baked trees are a pole with round crowns. Remove them, because every trunk grows
     // limbs and leaves here. Shrubs go too and hedges stay as a core. Shrubs() covers both in leaves.
     public static int PruneTrees(string batch,Vector3[] points,int[] indices)
@@ -64,7 +74,7 @@ internal sealed partial class HouseVerge
         for(int i=0;i<indices.Length;i+=3)
         {
             Vector3 a=points[indices[i]],b=points[indices[i+1]],c=points[indices[i+2]];
-            if(Tree((a+b+c)/3)) continue;
+            if(Tree((a+b+c)/3) || InBusLane((a+b+c)/3)) continue;
             // The short map leaves out the middle of the street and moves what lies north of it.
             bool planted=a.z< -3 && b.z< -3 && c.z< -3 || North(a) && North(b) && North(c);
             if(solid && planted && !Boxed(a,b,c))
@@ -112,6 +122,7 @@ internal sealed partial class HouseVerge
         readonly List<Vector3> vertices=new(), normals=new();
         readonly List<Vector2> uv=new();
         readonly List<int> indices=new();
+        public int Count=>indices.Count;
 
         public void Quad(Vector3 a,Vector3 b,Vector3 c,Vector3 d,Vector3 n,Vector3 next,float w=1,float h=1)
         {

@@ -101,12 +101,53 @@ public sealed partial class NightWatch
             return best;
         }
     }
+    // Four bots with money around one person in a later round. They spread out, do not all carry the same
+    // guns, and open the street.
+    static bool VerifyBotCrew(Vector3 start,System.Text.StringBuilder text)
+    {
+        const float dt=1f/60;
+        var people=BotSquad(1,4,BotSkill.Normal);
+        var host=new NightWatch(new HousePaths());
+        host.Reset(5,true);
+        foreach(var p in people)
+        {
+            p.survivor=p.slot==0?host:host.Partner();
+            p.position=p.spawn=start+new Vector3(p.slot*.8f,0,0);
+        }
+        foreach(var p in people) p.survivor.Team(people);
+        int close=0,looks=0;
+        // The shops need some time, and the person has to live that long.
+        for(int i=0;i<60*70 && !host.Finished;i++)
+        {
+            host.Health=host.MaxHealth;
+            host.ThinkBots(dt);
+            for(int k=1;k<people.Count;k++) host.GuestStep(people[k],dt);
+            host.Tick(dt,start,Vector3.forward,false);
+            host.ReviveTick(dt);
+            if(i<60*8 || i%30!=0) continue;
+            for(int a=1;a<people.Count;a++)
+            {
+                looks++;
+                for(int b=1;b<people.Count;b++)
+                    if(a!=b && (people[a].position-people[b].position).sqrMagnitude<2.25f){close++;break;}
+            }
+        }
+        var guns=new HashSet<Gear>();
+        for(int k=1;k<people.Count;k++){guns.Add(people[k].survivor.Current);guns.Add(people[k].survivor.Spare);}
+        guns.Remove(null);
+        guns.Remove(Catalogue[0]);
+        float together=close/(float)Mathf.Max(1,looks);
+        bool ok=together<.4f && guns.Count>1 && host.StreetOpen;
+        text.Append($"Crew together={together:P0} guns={guns.Count} street={host.StreetOpen}/{ok} ");
+        return ok;
+    }
     internal static bool VerifyBots(Vector3 start)
     {
         var text=new System.Text.StringBuilder();
         bool ok=true;
         for(int i=1;i<GroundCount;i++) ok&=VerifyBotMatch((Battleground)i,(Contest)(1+i%3),text);
         ok&=VerifyBotSquad(new Vector3(start.x,.08f,start.z),text);
+        ok&=VerifyBotCrew(new Vector3(start.x,.08f,start.z),text);
         Debug.Log($"Bots {text}passed={ok}");
         return ok;
     }

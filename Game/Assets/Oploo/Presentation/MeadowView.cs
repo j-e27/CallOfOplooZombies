@@ -14,6 +14,7 @@ public sealed partial class WatchView
         BuildFieldGate(iron,amber,warning);
         var sign=Sign(root,new(x+3.5f,1.72f,z+.42f),"WATERMOLEN   >",.031f,new Color(1,.81f,.46f));
         sign.transform.localRotation=Quaternion.Euler(0,180,0);
+        Sign(root,new(x+3.5f,1.72f,z+.305f),"<   KERMIS",.031f,new Color(1,.81f,.46f));
         Part(root,new(x+3.5f,1.72f,z+.36f),new(2.3f,.52f,.09f),iron);
         foreach(float side in new[]{-1f,1f}) Part(root,new(x+3.5f+side*.9f,.86f,z+.36f),new(.08f,1.72f,.08f),iron);
 

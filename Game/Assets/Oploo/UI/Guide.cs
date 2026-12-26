@@ -172,7 +172,7 @@ public partial class VillageWalk
             case Guide.Tip.Power: return (null,"Turn on the power",watch.MillOpen?"The switch is inside the windmill, De Korenbloem.":
                 $"Open the windmill, De Korenbloem, for {NightWatch.MillCost:N0} points. The switch is inside.");
             case Guide.Tip.Juggernog: return (KeyName(Bind.Interact),"Drink Juggernog",$"The red machine outside the house raises your health to {NightWatch.FieldKitHealth} for {NightWatch.CabinetCost:N0} points.");
-            case Guide.Tip.Pack: return (KeyName(Bind.Interact),"Upgrade your gun",$"The Pack-a-Punch in the windmill makes the gun you hold much stronger for {NightWatch.PackCost:N0} points.");
+            case Guide.Tip.Pack: return (KeyName(Bind.Interact),"Upgrade your gun",$"The Pack-a-Punch in front of the windmill makes the gun you hold much stronger for {NightWatch.PackCost:N0} points.");
             case Guide.Tip.Farmer: return (null,"The farmer and his pigs","Pigs run in a straight line. Step aside when one scrapes the ground. The last one leaves a power-up.");
             default: return (KeyName(Bind.Interact),"Try the weapon box",$"The blue beam shows where it is. A random gun costs {NightWatch.RollCost:N0} points.");
         }
