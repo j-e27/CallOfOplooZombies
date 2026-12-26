@@ -760,8 +760,8 @@ internal sealed class Watermill
         Planks(new(6.54f,0,-96.63f),new(1.93f,0,-100.42f),3f);
 
         // Small bridge beside Tôntje d'n Dwerg.
-        Fence("Bridge",1.05f,2,1.2f,true,true,new(16.45f,0,-139.7f),new(17.8f,0,-138.95f),new(18.75f,0,-139.2f));
-        Fence("Bridge",1.05f,2,1.2f,true,true,new(17.2f,0,-141.8f),new(18.95f,0,-140.75f));
+        Fence("Bridge",1.05f,2,1.2f,true,true,new(16.57f,0,-140.16f),new(17.77f,0,-139.41f));
+        Fence("Bridge",1.05f,2,1.2f,true,true,new(17.43f,0,-141.54f),new(18.63f,0,-140.79f));
         Planks(new(18.2f,0,-140.1f),new(17f,0,-140.85f),1.62f);
         Bench();
     }

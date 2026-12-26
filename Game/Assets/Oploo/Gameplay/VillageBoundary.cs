@@ -6,7 +6,7 @@ using System.Collections.Generic;
 internal static class VillageBoundary
 {
     internal static readonly Vector2[] Bank={
-        new(-3,-37.4f),new(-7,-38),new(-10,-41),new(-11,-44.5f),
+        new(-3,-37.4f),new(-7,-38),new(-10.8f,-41),new(-12.4f,-44.8f),
         new(-15,-48),new(-20,-49.2f),new(-25,-48),new(-30,-48.9f),
         new(-36,-47.6f),new(-42,-46.5f),new(-48,-46.8f),new(-52,-48),
         new(-54.5f,-50.5f),new(-55.8f,-56),new(-55,-62),new(-54.7f,-68),
@@ -49,7 +49,7 @@ internal static class VillageBoundary
         new(47,27.5f),new(39,26),new(32,27),new(24,25),new(16,26),
         new(11,24),new(9,18),new(7,14),new(6,7),new(8,0),
         new(6.6f,-7),new(7,-12.6f),new(17,-13.1f),new(25,-12.6f),
-        new(36,-12.8f),new(41,-14),new(43,-18),new(42,-26),
+        new(36,-12.8f),new(46,-12.8f),new(46,-19.6f),new(42,-26),
         new(43,-31),new(41,-35.7f),new(36,-37.35f),new(27,-37.1f),
         new(19,-37.4f),new(12,-36.8f),new(4,-37.4f)
     };

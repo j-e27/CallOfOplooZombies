@@ -47,9 +47,9 @@ public sealed partial class WatchView
     {
         (new Vector3(11.2f,0,-36.35f),0,new[]{4,3},false),
         (new Vector3(27.4f,0,-36.35f),0,new[]{3,2,1},false),
-        (new Vector3(-11.7f,0,-39.2f),90,new[]{4,3},true),
-        (new Vector3(-11.5f,0,-42.4f),90,new[]{3,2,1},true),
-        (new Vector3(-11.8f,0,-45.9f),90,new[]{4,3},true)
+        (new Vector3(-12,0,-39.2f),90,new[]{4,3},true),
+        (new Vector3(-12.7f,0,-42.4f),90,new[]{3,2,1},true),
+        (new Vector3(-14.3f,0,-45.9f),90,new[]{4,3},true)
     };
 
     Transform lookRoot;

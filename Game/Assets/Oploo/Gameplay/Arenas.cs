@@ -44,7 +44,7 @@ public sealed partial class NightWatch
             null,
             // 840 square metres, 50 metres.
             new(){Name="House and garden",Least=2,Most=4,
-                Outline=new Vector2[]{new(-5,-37.5f),new(-5,-12.5f),new(44,-12.5f),new(44,-37.5f)},
+                Outline=new Vector2[]{new(-5,-37.5f),new(-5,-12.5f),new(46.5f,-12.5f),new(46.5f,-37.5f)},
                 West=new(-1.6f,-14),East=new(41.2f,-29.6f)},
             // 640 square metres, 46 metres.
             new(){Name="Graveyard",Least=2,Most=3,Church=true,
