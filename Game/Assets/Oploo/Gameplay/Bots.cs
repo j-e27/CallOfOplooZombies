@@ -127,7 +127,7 @@ public sealed partial class NightWatch
         Vector3 post,postOf;
         bool posted;
         float postIn;
-        // For how long it does not try again to reach somebody it cannot help.
+        // For how long it walks closer before it tries again to reach somebody it cannot help yet.
         float cutOff;
 
         NightWatch Self=>me.survivor;
@@ -584,11 +584,13 @@ public sealed partial class NightWatch
                 {
                     bool run=Run(dt,far>5 && near>1.8f,ref keys);
                     if(run) keys&=~32;
-                    // Behind a closed gate: it waits for a chance on this side.
+                    // No route, such as to somebody behind a closed gate: first as near as it can come. From
+                    // there it keeps trying, because Go finds a way out of a dead end after a while.
                     if((cutOff-=dt)>0 || !Go(game.Stand(hurt.position,out _),Pace(run,keys),dt))
                     {
-                        if(cutOff<=0) cutOff=3;
-                        Gather(dt,hurt,far,ref keys,ref face);
+                        bool walks=Gather(dt,hurt,far,ref keys,ref face);
+                        if(!walks) cutOff=0;
+                        else if(cutOff<=0) cutOff=1;
                         return;
                     }
                     face=Heading;
