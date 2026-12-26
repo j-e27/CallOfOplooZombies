@@ -78,7 +78,7 @@ internal sealed class Grade
         if(level.Bounce>0) bounce.ApplyPreset((SurfaceCacheGIVolumeOverride.PresetQuality)(level.Bounce-1));
         // Without this everything far away would lie in the dark.
         bounce.volumeDistanceFallback.Override(true);
-        mirror.mode.Override(level.Reflections?ScreenSpaceReflectionVolumeSettings.ReflectionMode.OpaquesOnly:ScreenSpaceReflectionVolumeSettings.ReflectionMode.Disabled);
+        mirror.mode.Override(level.Reflections && !GraphicsLevel.Without("mirrors")?ScreenSpaceReflectionVolumeSettings.ReflectionMode.OpaquesOnly:ScreenSpaceReflectionVolumeSettings.ReflectionMode.Disabled);
     }
 
     // Called whenever the time-of-day blend changes (ApplyLight). dawn/dusk are the same curve.

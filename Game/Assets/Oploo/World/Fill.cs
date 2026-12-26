@@ -47,7 +47,7 @@ internal sealed class Fill : ScriptableRenderPass
     {
         owner=camera;
         RenderPipelineManager.beginCameraRendering-=Add;
-        if(!GraphicsLevel.Bounces || picture==null) return;
+        if(!GraphicsLevel.Bounces || GraphicsLevel.Without("fill") || picture==null) return;
         pass??=new Fill(Resources.Load<ComputeShader>("OplooFill"));
         if(pass.shader) RenderPipelineManager.beginCameraRendering+=Add;
     }

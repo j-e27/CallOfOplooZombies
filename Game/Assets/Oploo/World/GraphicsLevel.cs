@@ -62,7 +62,7 @@ internal sealed class GraphicsLevel
     static Camera seen;
     // The renderer that follows bounced light.
     const int Bouncing=3;
-    internal static bool Bounces=>Current.Bounce>0 && !Application.isEditor && SystemInfo.supportsInlineRayTracing;
+    internal static bool Bounces=>Current.Bounce>0 && !Application.isEditor && SystemInfo.supportsInlineRayTracing && !Without("light");
 
     // Tests skip the player's options and run at the highest level, unless -oplooQuality 1 to 5 is given.
     internal static int Asked
@@ -73,6 +73,21 @@ internal sealed class GraphicsLevel
             int at=System.Array.IndexOf(args,"-oplooQuality");
             return at>=0 && at+1<args.Length && int.TryParse(args[at+1],out int level)?Mathf.Clamp(level-1,0,Highest):-1;
         }
+    }
+
+    // Finds which effect causes a problem: -oplooWithout light,mirrors leaves those out of any level.
+    // The names are light, mirrors, probes, fill, smooth and samples.
+    static string[] without;
+    internal static bool Without(string effect)
+    {
+        if(without==null)
+        {
+            var args=System.Environment.GetCommandLineArgs();
+            int at=System.Array.IndexOf(args,"-oplooWithout");
+            without=at>=0 && at+1<args.Length?args[at+1].Split(','):System.Array.Empty<string>();
+            if(without.Length>0) Debug.Log("Drawing without "+string.Join(", ",without));
+        }
+        return System.Array.IndexOf(without,effect)>=0;
     }
 
     internal static void Use(int index,Camera camera)
@@ -93,15 +108,15 @@ internal sealed class GraphicsLevel
         data.SetRenderer(Bounces?Bouncing:level.Renderer);
         Fill.Follow(camera);
         data.requiresColorOption=level.Plain?CameraOverrideOption.Off:CameraOverrideOption.UsePipelineSettings;
-        data.antialiasing=level.Smooth?AntialiasingMode.SubpixelMorphologicalAntiAliasing:AntialiasingMode.None;
+        data.antialiasing=level.Smooth && !Without("smooth")?AntialiasingMode.SubpixelMorphologicalAntiAliasing:AntialiasingMode.None;
         data.antialiasingQuality=AntialiasingQuality.High;
         // Only bloom can spread an invalid pixel over the screen.
         data.stopNaN=level.Bloom;
         var pipeline=UniversalRenderPipeline.asset;
         if(!pipeline) return;
-        pipeline.msaaSampleCount=level.Samples;
+        pipeline.msaaSampleCount=Without("samples")?1:level.Samples;
         // Leaves use the samples for a soft rim.
-        Shader.SetGlobalFloat("_OplooCoverage",level.Samples>1?1:0);
+        Shader.SetGlobalFloat("_OplooCoverage",level.Samples>1 && !Without("samples")?1:0);
         pipeline.shadowDistance=level.Shadows;
         pipeline.shadowCascadeCount=level.Cascades;
         pipeline.mainLightShadowmapResolution=level.ShadowMap;

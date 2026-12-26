@@ -4,6 +4,7 @@ What still needs work or a check, written down on 26 December 2026 for version 0
 
 ## To fix
 
+- **High and Ultra crash with the new light.** In a window the game loses the graphics card within half a minute (`d3d12: Device removed reason (887a0007)`): 5 of 5 runs on Ultra and 1 of 1 on High, on an RX 6900 XT with driver 32.0.21043.12001. Medium and version 0.1.15 did not crash. Tests in `-batchmode` miss it. To repeat it, start the player with `-oplooTest -screen-fullscreen 0 -screen-width 1280 -screen-height 720`, and add `-oplooWithout` to find the effect behind it.
 - **Ultra got slower.** On the test PC (RX 6900 XT, 2560 × 1440) a crowd went from 193 to 118 fps and combat from 133 to 91 fps, one run each. The slowest 1% of frames in a wave went from 10.2 to 15.0 ms. Bounced light is the suspected cause, but this is not measured yet. Very low hardly changed. Measure with `-oplooCombatPerf` and `-oplooQuality`, with no other heavy programs open.
 - **Medium got slower too**, from 403 to 314 fps in the quick benchmark. The new trees and roofs are the suspected cause.
 - **Roofs:** small gaps at some corners, and one strip of roof that hangs past a wall on Grotestraat. A fix is ready on the branch `claude/project-thread-qsah9r` (commit 115bfed). It builds, but nobody has looked at it in the game yet.
