@@ -29,6 +29,17 @@ public sealed partial class WatchView
         return false;
     }
 
+    // What each of them is made of, in the same order. The scene lists its colliders in any order,
+    // so the heading tells which one this is, wherever the village has moved it.
+    static readonly int[] roadblockKinds={5,3,2,0,4,1};
+    static int RoadblockKind(float yaw)
+    {
+        int nearest=0;
+        for(int i=1;i<Roadblocks.Length;i++)
+            if(Mathf.Abs(Mathf.DeltaAngle(yaw,Roadblocks[i].yaw))<Mathf.Abs(Mathf.DeltaAngle(yaw,Roadblocks[nearest].yaw))) nearest=i;
+        return roadblockKinds[nearest];
+    }
+
     // Every roadblock is made of something else.
     void BuildRoadblock(Transform frame,int kind)
     {
