@@ -398,10 +398,10 @@ public partial class VillageWalk
                     watch.Tick(TickTime,spot.point,Vector3.forward,false);
                     int alive=watch.Enemies.Count;
                     if(alive>maxAlive) maxAlive=alive;
-                    if(alive>NightWatch.ActiveCap)
+                    if(alive>NightWatch.MostWalkers)
                     {
                         capOver++;
-                        if(capOver<=3) FuzzFail($"walker trial={trial} seed={seed} round={round} alive={alive} over cap={NightWatch.ActiveCap}");
+                        if(capOver<=3) FuzzFail($"walker trial={trial} seed={seed} round={round} alive={alive} over cap={NightWatch.MostWalkers}");
                     }
                     foreach(var e in watch.Enemies)
                     {
