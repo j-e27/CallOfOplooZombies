@@ -267,9 +267,15 @@ public sealed partial class WatchView
     }
 
     int chargePainted=-1;
-    // The charge of a wonder weapon in the hand changes colour at the Pack-a-Punch.
+    readonly bool[] dressed=new bool[NightWatch.Catalogue.Length];
+    // The gun in the hand after the Pack-a-Punch: new steel, or another charge in a wonder weapon.
     void ChargeColour(System.Collections.Generic.Dictionary<string,Transform> parts,bool packed)
     {
+        if(dressed[poseGear]!=packed)
+        {
+            dressed[poseGear]=packed;
+            guns[poseGear].Dress(models[poseGear],packed,NightWatch.Catalogue[poseGear].Wonder);
+        }
         if(!parts.ContainsKey("charge") && !parts.ContainsKey("chargewind")) return;
         int wanted=poseGear*2+(packed?1:0);
         if(chargePainted==wanted) return;

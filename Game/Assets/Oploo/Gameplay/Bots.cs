@@ -828,6 +828,7 @@ public sealed partial class NightWatch
         Site Wish()
         {
             var s=Self;
+            if(s.InPress!=null) return s.PressReady?Site.Pack:Site.None;
             float held=Liking(s.Current,s.Packed),kept=s.Spare==null?0:Liking(s.Spare,s.SparePacked);
             bool low=s.Ammo+s.Reserve<s.Capacity*1.5f,empty=low && Rounds<s.Capacity;
             // Still with the pistol that everybody starts with.
@@ -860,7 +861,7 @@ public sealed partial class NightWatch
             }
             var perk=Perk();
             if(perk!=Site.None) return perk;
-            if(game.Powered && !s.Packed && Worth(s.Current,false)>=800 && s.Points>=PackCost && Reachable(Site.Pack)) return Site.Pack;
+            if(game.Powered && !s.PressBusy && !s.Packed && Worth(s.Current,false)>=800 && s.Points>=PackCost && Reachable(Site.Pack)) return Site.Pack;
             return box && s.Points>=RollCost+2500 && Chance(.3f)?game.ActiveBox:Site.None;
         }
         // Somewhere to stand from which the machine answers, and nothing else does.
@@ -884,11 +885,21 @@ public sealed partial class NightWatch
         }
         bool Shop(float dt,ref int keys,ref Vector3 face)
         {
+            // Its gun is in the Pack-a-Punch, so it stays with the machine unless something comes close.
+            bool waits=Self.InPress!=null;
+            if(errand==Site.None && waits && !Self.PressReady && near>4 && (Feet-counter).sqrMagnitude<.5f)
+            {
+                velocity=Vector3.zero;
+                face=Sites[(int)Site.Pack]-Feet;
+                face.y=0;
+                shopIn=0;
+                return true;
+            }
             if(errand==Site.None)
             {
-                if(shopIn>0 || Feet.y>.3f || game.State==Phase.Wave && near<9) return false;
-                shopIn=Roll(1.5f,4.5f);
-                if(Busy()) return false;
+                if(shopIn>0 || Feet.y>.3f || game.State==Phase.Wave && near<(waits?3:9)) return false;
+                shopIn=waits?.5f:Roll(1.5f,4.5f);
+                if(!waits && Busy()) return false;
                 var wish=Wish();
                 if(wish==Site.None) return false;
                 if(!Counter(wish)){shut[(int)wish]=40;return false;}
