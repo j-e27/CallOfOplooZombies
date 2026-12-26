@@ -62,7 +62,7 @@ Online is selected by default. It uses anonymous sign-in and a relay connection.
 
 The host can fill open places in the room with bots before the match starts. Select **Add a bot** on an open place. A bot counts as a player, so you can start a match with only bots, or mix them with friends. Click **Normal** on a bot to change it to Hard or Easy, and the **X** to remove it. In team deathmatch, click the team sign of a bot to move it to the other side. When a friend joins a full room, one bot makes place.
 
-Bots work in every mode. Against each other they follow the same rules as people, with the same weapons and health. In Zombies they are teammates: they stay near you, shoot, revive you and buy their own guns, ammunition, perks and upgrades. They leave doors, traps and the weapon box to you. Their kills and points do not count in your stats.
+Bots work in every mode. Against each other they follow the same rules as people, with the same weapons and health. In Zombies they are teammates: they stay near you, shoot, revive you and buy their own guns, ammunition, perks and upgrades. Each bot has its own taste in guns and perks, keeps its own place around you and tries the weapon box now and then. From round 2 the bots also open doors, once they have a better gun than the pistol, and they switch on the power in the mill. They leave traps to you. Their kills and points do not count in your stats.
 
 ### Local network
 
