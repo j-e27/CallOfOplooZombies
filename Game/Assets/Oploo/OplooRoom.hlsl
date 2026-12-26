@@ -4,7 +4,11 @@
 #ifndef OPLOO_ROOM
 #define OPLOO_ROOM
 
-float4 RoomHash(float seed) { return frac(sin(seed*float4(127.1,311.7,269.5,183.3)+float4(.3,1.7,4.1,2.9))*4375.85); }
+// Without a sine, so that every graphics card gives a window the same room.
+float4 RoomHash(float seed) {
+    float4 p=frac(seed*float4(443.897,397.297,491.187,351.719));
+    return frac(p*(p.wxyz+19.19)*float4(1.3,1.7,1.1,1.5));
+}
 
 // Soft-edged rectangle. Pixel is the width of one pixel at that distance.
 float RoomPatch(float2 p,float2 centre,float2 extent,float pixel) {
@@ -36,6 +40,9 @@ float3 Room(float3 from,float3 ray,float3 size,float seed,float eye,float pixel,
     // No part of the view may run exactly along a wall.
     ray=(ray>=0?1:-1)*max(abs(ray),.0001);
     float3 inverse=1/ray;
+    // A room is furnished around its middle. The hall has a row of tables, 3 m apart, and the view meets one of them.
+    float middle=size.x*.5;
+    if(size.x>6) middle=(clamp(floor((from.x+ray.x*(size.z*.45-from.z)*inverse.z)/2.96),0,floor(size.x/2.96)-1)+.5)*2.96;
     float3 ends=((ray>0?size:0)-from)*inverse;
     float reach=min(ends.x,min(ends.y,ends.z));
     float3 p=from+ray*reach;
@@ -50,7 +57,7 @@ float3 Room(float3 from,float3 ray,float3 size,float seed,float eye,float pixel,
         colour=ray.y>0?float3(.60,.58,.53):wood*(1-.45*saturate((board-.088)/pixel+.5)*saturate(.03/pixel));
         // A rug in front of the window.
         if(detail && ray.y<0) {
-            float2 at=p.xz-float2(size.x*.5,size.z*.45);
+            float2 at=p.xz-float2(middle,size.z*.45);
             float rug=RoomPatch(at,0,float2(1.05,.75),pixel),field=RoomPatch(at,0,float2(.92,.62),pixel);
             colour=lerp(colour,lerp(float3(.46,.38,.26),lerp(float3(.30,.055,.045),float3(.06,.11,.19),step(.5,more.x)),field),rug);
         }
@@ -86,9 +93,9 @@ float3 Room(float3 from,float3 ray,float3 size,float seed,float eye,float pixel,
         float left=hand*(size.x-deep),start=size.z-2.1;
         float3 face,other;
         float cupboard=RoomBox(from,inverse,float3(left,0,start),float3(left+deep,tall,start+1.3),face);
-        bool table=more.x>.55;
-        float3 low=float3(size.x*.5-(table?.75:.95),table?.70:.12,size.z*.45-(table?.42:.4));
-        float3 high=float3(size.x*.5+(table?.75:.95),table?.76:.46,size.z*.45+(table?.42:.45));
+        bool table=size.x>6 || more.x>.55;
+        float3 low=float3(middle-(table?.75:.95),table?.70:.12,size.z*.45-(table?.42:.4));
+        float3 high=float3(middle+(table?.75:.95),table?.76:.46,size.z*.45+(table?.42:.45));
         float seat=RoomBox(from,inverse,low,high,other);
         float hit=min(reach,min(cupboard,seat));
         float3 cloth=pick.y<.35?float3(.20,.045,.035):pick.y<.7?float3(.08,.12,.09):float3(.17,.12,.075);
@@ -113,8 +120,8 @@ float3 Room(float3 from,float3 ray,float3 size,float seed,float eye,float pixel,
             reach=hit;
         }
         // Backrest of the sofa, or the foot under the table.
-        float3 under=table?float3(size.x*.5-.09,0,size.z*.45-.09):float3(low.x,.12,high.z-.02);
-        float3 over=table?float3(size.x*.5+.09,.7,size.z*.45+.09):float3(high.x,.88,high.z+.2);
+        float3 under=table?float3(middle-.09,0,size.z*.45-.09):float3(low.x,.12,high.z-.02);
+        float3 over=table?float3(middle+.09,.7,size.z*.45+.09):float3(high.x,.88,high.z+.2);
         float rest=RoomBox(from,inverse,under,over,other);
         if(rest<reach) {
             reach=rest;
@@ -124,12 +131,12 @@ float3 Room(float3 from,float3 ray,float3 size,float seed,float eye,float pixel,
         }
         // Contact shadow on the floor.
         if(p.y<.01) {
-            float2 gap=max(0,abs(p.xz-float2(size.x*.5,size.z*.47))-(high.xz-low.xz)*.5);
+            float2 gap=max(0,abs(p.xz-float2(middle,size.z*.47))-(high.xz-low.xz)*.5);
             shade*=lerp(table?.72:.45,1,saturate(length(gap)*4));
         }
     }
     // A lamp hangs from the ceiling. Its light falls off faster than the daylight.
-    float3 bulb=float3(size.x*.5,size.y-.62,size.z*.5),toward=bulb-p;
+    float3 bulb=float3(middle,size.y-.62,size.z*.5),toward=bulb-p;
     float glow=(.35+.65*saturate(toward.y+.5))/(1+.9*dot(toward,toward));
     if(detail) {
         float t=(bulb.z-from.z)*inverse.z;
