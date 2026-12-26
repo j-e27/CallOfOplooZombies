@@ -5,7 +5,7 @@ Shader "Oploo/Packed"
     {
         _Low ("Deep colour",Color)=(.42,.10,1,1)
         _High ("Bright colour",Color)=(.10,.75,1,1)
-        _Power ("Power",Float)=1
+        _Power ("Power",Float)=.85
     }
     SubShader
     {
@@ -49,7 +49,7 @@ Shader "Oploo/Packed"
             {
                 // Metres on the gun, so every weapon carries veins of the same size.
                 float t=_Time.y;
-                float3 p=i.at*34+100;
+                float3 p=i.at*42+100;
                 float bend=Noise(p*.6+float3(0,t*.11,-t*.17));
                 float field=Noise(p+bend*2.4+float3(0,0,-t*.35))*.68+Noise(p*2.3+bend*3)*.32;
                 float ridge=1-abs(field*2-1);
