@@ -554,8 +554,9 @@ internal sealed partial class OplooParty
     public void Send(ulong id,FastBufferWriter w,bool frame=false)
     {
         if(id>=BotIds) return;
-        net.CustomMessagingManager.SendNamedMessage(Channel,id,w,frame?
-            NetworkDelivery.UnreliableSequenced:NetworkDelivery.ReliableSequenced);
+        // A frame that no longer fits in one packet has to be cut up, or it is refused.
+        net.CustomMessagingManager.SendNamedMessage(Channel,id,w,!frame?NetworkDelivery.ReliableSequenced:
+            w.Length<=1230?NetworkDelivery.UnreliableSequenced:NetworkDelivery.ReliableFragmentedSequenced);
     }
     void Receive(ulong sender,FastBufferReader r)
     {
