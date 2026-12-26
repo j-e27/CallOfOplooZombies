@@ -22,7 +22,7 @@ public sealed partial class WatchView
         }
         mesh.SetTriangles(walls,0,kept,0);
         shell.GetComponent<MeshCollider>().sharedMesh=mesh;
-        GameObject.Find("De Oude Heerlijkheid • forecourt/Door fronts").GetComponent<BoxCollider>().enabled=false;
+        GameObject.Find("De Oude Heerlijkheid \u2022 forecourt/Door fronts").GetComponent<BoxCollider>().enabled=false;
     }
 
     // The baked front spans all seven bays. Clear both entrances and the old door hardware.
