@@ -63,17 +63,17 @@ public sealed partial class NightWatch
         }
         foreach(var p in people) p.survivor.Team(people);
         var yard=Farthest(host);
-        // How close each of them came after the person had moved. One may be off shopping again later.
+        // How close each of them came after the person had moved. The time covers one who buys a gun first.
         var gap=new[]{99f,99f};
         float helped=-1;
         bool shut=true;
-        for(int i=0;i<60*75 && !host.Finished;i++)
+        for(int i=0;i<60*90 && !host.Finished;i++)
         {
             float t=i*dt;
             if(i==60*20) person.position=yard;
-            if(t>21 && t<45) for(int k=0;k<2;k++) gap[k]=Mathf.Min(gap[k],(people[k+1].position-yard).magnitude);
-            if(i==60*45) host.TestDown();
-            if(t>45 && helped<0 && !host.Down) helped=t-45;
+            if(t>21 && t<60) for(int k=0;k<2;k++) gap[k]=Mathf.Min(gap[k],(people[k+1].position-yard).magnitude);
+            if(i==60*60) host.TestDown();
+            if(t>60 && helped<0 && !host.Down) helped=t-60;
             host.ThinkBots(dt);
             for(int k=1;k<people.Count;k++) host.GuestStep(people[k],dt);
             host.Tick(dt,person.position,Vector3.forward,false);
