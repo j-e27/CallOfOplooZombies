@@ -25,7 +25,6 @@ What still needs work or a check, written down on 26 December 2026 for version 0
 From a review of version 0.1.15 against big commercial games:
 
 - **Goal and story:** a main quest, an intro and an ending, and survivors who speak.
-- **Controller:** it works in the menus, but walking, aiming and shooting need a mouse and keyboard. There is no vibration.
 - **A reason to come back:** levels, unlocks, challenges and achievements.
-- **Online play:** let the match go on when the host leaves, and add voice chat.
+- **Online play:** let the match go on when the host leaves.
 - **Release:** a signed installer without the Windows warning, crash reports, more languages than English, and a Steam page.
