@@ -49,10 +49,10 @@ seconds of the next round.
 The pause screen shows kills and points. Stats shows your
 highest round, best score, total kills, headshots, runs, favourite
 weapon and play time.
+Custom matches with a later start or changed rules do not count.
 After 2.4 seconds without damage, health refills at 100 a second.
 The health bar hides when full. New arrivals can appear inside
 the living room from round four.
-Custom matches with a later start or changed rules do not count.
 
 Grotestraat is 110 metres shorter in survival. Follow warning lights
 and fencing toward the church or the sandbags at the flooded mill.
