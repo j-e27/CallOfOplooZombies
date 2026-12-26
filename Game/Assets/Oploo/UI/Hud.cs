@@ -328,6 +328,9 @@ public partial class VillageWalk
         float share=giant.Share;
         // The lost part drains a moment later, so that one sees what a hit was worth.
         giantShown=share>giantShown?share:Mathf.MoveTowards(giantShown,share,Time.unscaledDeltaTime*.12f);
+        // A dark stroke behind the name, or it is lost against a bright sky.
+        float name=overlay.Measure("Tôntje d'n Reus",24);
+        overlay.Smear(x0-name*.5f-34,17,name+68,32,Theme.Fade(Theme.Night,.94f));
         overlay.Label(x0-Width/2,18,Width,30,"Tôntje d'n Reus",24,Theme.Chalk,true);
         Fill(x0-Width/2-3,50,Width+6,16,Theme.Fade(Theme.Night,.85f));
         if(giantShown>0) Fill(x0-Width/2,53,Mathf.Max(10,Width*giantShown),10,Theme.Fade(Theme.Chalk,.55f));
