@@ -229,7 +229,7 @@ public sealed partial class HousePaths
             if(!InBounds(p)) continue;
             // The view is hidden when this grid is baked, so reserve the station footprints.
             bool chest=false;
-            for(int j=(int)NightWatch.Site.GardenBox;j<(int)NightWatch.Site.None;j++)
+            for(int j=(int)NightWatch.Site.GardenBox;j<(int)NightWatch.Site.Pack;j++)
             {
                 var delta=p-NightWatch.Sites[j];
                 if(NightWatch.FloorAt((NightWatch.Site)j)>.3f) continue;
@@ -239,6 +239,7 @@ public sealed partial class HousePaths
             // Juggernog stands sideways against the front of the house.
             var jug=p-NightWatch.Sites[(int)NightWatch.Site.Cabinet];
             chest|=Mathf.Abs(jug.x-.34f)<.65f && Mathf.Abs(jug.z)<.86f;
+            chest|=NightWatch.AtPress(p,.31f);
             foreach(var post in Shuttle.Posts) chest|=Mathf.Abs(p.x-post.x)<.42f && Mathf.Abs(p.z-post.z)<.42f;
             if(chest) continue;
             region[i]=(byte)(South(p)?4:Beyond(p)?1:p.z< -12.6f?0:Mathf.Abs(p.x-54)<.46f && Mathf.Abs(p.z-48.5f)<1.65f?3:2);

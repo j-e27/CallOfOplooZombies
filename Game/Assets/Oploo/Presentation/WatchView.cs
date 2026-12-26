@@ -326,6 +326,9 @@ public sealed partial class WatchView
             PoseKnife(t);
             lowered=.30f*Mathf.Sin(Mathf.PI*Mathf.Pow(t,.65f));
         }
+        float away=Stow(state,Time.deltaTime);
+        if(away>=1) blaster.gameObject.SetActive(false);
+        lowered=Mathf.Max(lowered,.42f*away);
         lowered=Mathf.Max(lowered,.42f*PoseNade(state,state.Scoped(aim),Time.deltaTime));
         PoseViewModel(state,aim,kick,bob,lowered,Time.deltaTime);
 

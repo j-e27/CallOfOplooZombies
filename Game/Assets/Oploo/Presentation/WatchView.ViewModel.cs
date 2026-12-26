@@ -72,7 +72,7 @@ public sealed partial class WatchView
     void ResetViewModel()
     {
         springPos=springVel=springRot=springVelRot=lagRot=lagVel=lagTarget=Vector3.zero;
-        switchTimer=flashTimer=breath=0f;
+        switchTimer=flashTimer=breath=stowed=0f;
         foreach(var action in actions) action.Reset();
         pendingCase=-1;
         runBlend=runInput=0f;runSprint=false;
@@ -150,8 +150,8 @@ public sealed partial class WatchView
             }
             bool bolt=IsBoltGun(selected) || IsWindGun(selected);
             var glow=IsWindGun(selected)?WindTint(state.Packed):BoltTint(state.Packed);
-            if(flashInk!=null) flashInk.SetColor("_Tint",bolt?glow:FlashWarm);
-            muzzleLight.color=bolt?glow:LampWarm;
+            if(flashInk!=null) flashInk.SetColor("_Tint",bolt?glow:state.Packed?PackTint:FlashWarm);
+            muzzleLight.color=bolt?glow:state.Packed?PackTint:LampWarm;
             flashTimer=FlashTime;
             flashRoll=Random.value*90f;
         }

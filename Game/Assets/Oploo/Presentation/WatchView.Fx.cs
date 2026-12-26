@@ -81,7 +81,7 @@ public sealed partial class WatchView
         var dir=cam!=null?cam.transform.forward:actor.forward;
         float scale=FxMuzzleScale[Mathf.Clamp(selected,0,FxMuzzleScale.Length-1)];
         if(IsBoltGun(selected)) fx.BoltFlash(muzzleWorld,dir,BoltTint(fxState.Packed),blaster);
-        else if(!IsWindGun(selected)) fx.Muzzle(muzzleWorld,dir,scale,lastShot,blaster);
+        else if(!IsWindGun(selected)) fx.Muzzle(muzzleWorld,dir,scale,lastShot,blaster,fxState.Packed?PackTint:null);
         Eject(selected);
 
         bool audible=true;
@@ -104,7 +104,7 @@ public sealed partial class WatchView
         if(IsBoltGun(gun)){fx.FlyBolt(muzzle,end,NightWatch.BoltSpeed,BoltTint(packed));return;}
         if(IsWindGun(gun)){fx.Gust(muzzle,end,WindTint(packed));return;}
         bool pellet=NightWatch.Catalogue[gun].Class==NightWatch.WeaponClass.Shotgun;
-        fx.Tracer(muzzle,end,pellet?.03f:NightWatch.Catalogue[gun].Class==NightWatch.WeaponClass.Sniper?.04f:.02f);
+        fx.Tracer(muzzle,end,pellet?.03f:NightWatch.Catalogue[gun].Class==NightWatch.WeaponClass.Sniper?.04f:.02f,packed?PackTint:null);
         if(surface<0) return;
         fx.Impact(end,normal,surface,pellet?1.2f:1);
         if(audible) AudioImpact(end,surface==Fx.Masonry);
