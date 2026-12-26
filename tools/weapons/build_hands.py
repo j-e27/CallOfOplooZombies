@@ -1,6 +1,7 @@
 """Builds the first-person gloves and sleeves, and solves how they hold every weapon.
 
     python tools/weapons/build_hands.py        run build_weapons.py first
+    python tools/weapons/build_hands.py poses  only solves the poses again, for the glove as it is
 
 Writes Resources/Arms/glove.bytes, its three textures, and poses.bytes. GloveRig.cs reads them.
 
@@ -18,6 +19,7 @@ import numpy as np
 from scipy.optimize import minimize
 
 import build_weapons as bw
+import grip
 import human
 import skeleton
 from geometry import normals
@@ -78,7 +80,11 @@ class Glove:
             self.pivot[i + 2] = (at(b + "_l") - wrist) @ self.frame.T
             if b.endswith("3"):
                 self.tip[b[:-3]] = (at(b + "_l", "tail") - wrist) @ self.frame.T
-        # Flexion axes: positive angles close the hand.
+        self.hinge()
+        self.side = -1                                      # which hand: -1 left, 1 right
+
+    def hinge(self):
+        """Flexion axes: positive angles close the hand."""
         self.axis = {}
         for f in FINGERS:
             i = BONES.index(f + "_01")
@@ -89,7 +95,30 @@ class Glove:
                 if f == "thumb":
                     inward = unit(self.pivot[BONES.index("ring_01")] + [0, -.03, 0] - self.pivot[i])
                 self.axis[f, k] = unit(np.cross(ahead, inward))
-        self.side = -1                                      # which hand: -1 left, 1 right
+
+    @classmethod
+    def built(cls):
+        """The left glove as it was written to glove.bytes. New poses need no MakeHuman sources."""
+        data = open(os.path.join(bw.OUT, "glove.bytes"), "rb").read()
+        joints, points, _ = struct.unpack_from("<3i", data, 4)
+        self = object.__new__(cls)
+        self.pivot = np.frombuffer(data, "<f4", joints * 3, 16).reshape(-1, 3).astype(float)
+        at = 16 + joints * 12
+        self.v = np.frombuffer(data, "<f4", points * 8, at).reshape(-1, 8)[:, :3].astype(float)
+        packed = np.frombuffer(data, np.uint8, points * 8, at + points * 32).reshape(-1, 8)
+        self.w = np.zeros((points, joints))
+        for k in range(4):
+            np.add.at(self.w, (np.arange(points), packed[:, k]), packed[:, 4 + k] / 255)
+        self.tris = np.frombuffer(data, "<u2", -1, at + points * 40).reshape(-1, 3).astype(int)
+        self.tip = {}
+        for f in FINGERS:
+            i = BONES.index(f + "_03")
+            end = self.v[self.w[:, i] > .9] - self.pivot[i]
+            ahead = unit(end.mean(0))
+            self.tip[f] = self.pivot[i] + ahead * ((end @ ahead).max() - .004)
+        self.hinge()
+        self.sign, self.side = 1, -1
+        return self
 
     def mirrored(self):
         other = object.__new__(Glove)
@@ -212,10 +241,10 @@ def reach(glove, r, t, finger, cost, start=(.4, .5, .3, 0.), low=(-.3, 0, 0, -.3
     return tuple(np.clip(out.x, low, high))
 
 
-def flank(key):
-    """The left side of a built weapon: a function from a point to the x of the metal beside it."""
+def surface(key):
+    """The triangles of every part of a built weapon."""
     data = open(os.path.join(bw.OUT, key + ".bytes"), "rb").read()
-    at, sides = 8, []
+    at, parts = 8, {}
     for _ in range(struct.unpack_from("<i", data, 4)[0]):
         name = data[at + 1:at + 1 + data[at]].decode()
         at += 1 + data[at]
@@ -223,9 +252,13 @@ def flank(key):
         rows = np.frombuffer(data, "<f4", points * 8, at + 8).reshape(-1, 8)
         index = np.frombuffer(data, "<u2", corners, at + 8 + points * 32).reshape(-1, 3)
         at += 8 + points * 32 + corners * 2
-        if name in ("body", "slide"):
-            sides.append(rows[index, :3].astype(float))
-    a, b, c = np.moveaxis(np.concatenate(sides), 1, 0)
+        parts[name] = rows[index, :3].astype(float)
+    return parts
+
+
+def flank(parts):
+    """The left side of a built weapon: a function from a point to the x of the metal beside it."""
+    a, b, c = np.moveaxis(np.concatenate([parts[n] for n in ("body", "slide") if n in parts]), 1, 0)
     area = (b[:, 1] - a[:, 1]) * (c[:, 2] - a[:, 2]) - (b[:, 2] - a[:, 2]) * (c[:, 1] - a[:, 1])
     a, b, c, area = (v[np.abs(area) > 1e-12] for v in (a, b, c, area))
 
@@ -307,7 +340,7 @@ def solve(gun, left, right):
         fingers["thumb"] = reach(right, rr, rt, "thumb", wrap(bar, unit(ahead + [-.4, .1, 0])), (.1, .3, .2, 0), (-.5, -.3, -.2, -.5), (.9, 1., 1.1, .5))
         # The receiver reaches back over the hand. A thumb that cannot get past it stays behind it,
         # or its tip would stick out of the metal on the left.
-        side = flank(gun.key)
+        side = flank(surface(gun.key))
         tip = rr @ right.joints(fingers)["thumb"][3] + rt
         if slant == lean and side(tip) < tip[0] + RADIUS["thumb"] * .8:
             def tuck(j):
@@ -344,7 +377,109 @@ def solve(gun, left, right):
                  haak=(.0075, .0145), zak=(.0075, .015), pijp=(.022, .0105), prik=(.0085, .0165), licht=(.0095, .020), boer=(.011, .032))[gun.key]
     axis = unit(a["magaxis"] if "magaxis" in a else a["magdir"])        # a magazine lying on top is held across
     poses.append(upright(left, a["maghold"], axis, *sizes, .0, 20))
+    poses[:2] = rest(gun.key, a, poses[0], poses[1], right, left, slant < lean)
     return poses
+
+
+def around(pose, glove, tris, reach=.03):
+    """The surface near a hand, as a field."""
+    r, t, angles = pose
+    v = glove.skin(angles)[glove.w[:, 1] < .5] @ r.T + t
+    return grip.Field(tris, v.min(0) - reach, v.max(0) + reach)
+
+
+def best(skin, field, pose, touch, aims, shifts=((0, 0, 0),), starts=((0, .2, .2, 0), (.5, .3, .3, .5)), soft=.15, **more):
+    """Tries the thumb on either side of what it holds and the hand in a few places, and finishes the most promising pose."""
+    r, t, angles = pose
+    tries = []
+    for thumb in starts:
+        for shift in shifts:
+            def settle(rounds, firm, x=None, begin=(r, t + shift, dict(angles, thumb=thumb))):
+                return grip.settle(skin, field, *begin, turn, RADIUS, touch, aims=aims, rounds=rounds, firm=firm, x=x, **more)
+            cost, x, _ = settle(10, 1., settle(8, soft)[1])
+            tries.append((cost, len(tries), x, settle))
+    _, _, x, settle = min(tries)
+    return settle(30, 2., x)[2]
+
+
+def pierced(glove, field, pose, depth):
+    """Whether the thumb runs through what the hand holds, so that its tip would stick out on the far side."""
+    r, t, angles = pose
+    j = np.array([r @ p + t for p in glove.joints(angles)["thumb"]])
+    return field(np.concatenate([along(j[1:3], 9), along(j[2:4], 9)])).min() < -depth
+
+
+def rest(key, a, hold, support, right, left, wrist):
+    """Lets both hands of a pose settle against the weapon itself."""
+    parts = {n: p for n, p in surface(key).items() if n not in ("round", "lens")}
+    metal = np.concatenate(list(parts.values()))
+    pistol = a["hold"] == "pistol"
+    trigger = a["trigger"]
+    r, t, angles = hold
+    tris = [metal]
+    if pistol and "slide" in parts:
+        tris += [parts["slide"] - [0, 0, back] for back in (.022, .044)]       # the slide comes back over the hand
+        # The web of the hand goes behind the grip, right under the tang, with the thumb on the far side.
+        lean = math.radians(a["gripangle"])
+        down, front = np.array([0, -math.cos(lean), -math.sin(lean)]), np.array([0, -math.sin(lean), math.cos(lean)])
+        web = a["grip"] + down * ((a["grip"][1] - trigger[1] + .006) / math.cos(lean)) - front * (a["gripsize"][1] + .011) + [.003, 0, 0]
+        t = web - r @ right.pivot[BONES.index("thumb_02")]
+    elif not wrist:
+        t = t + [0, -.010, 0]                               # room for the thumb under the receiver
+    field = around((r, t, angles), right, np.concatenate(tris))
+    skin = grip.Skin(right, BONES, FINGERS)
+
+    def pull(j):
+        return ((j["index"][3] * .8 + j["index"][2] * .2) - trigger - [.004, 0, .008]) * 1000 * .8
+
+    w = a["gripsize"][0]
+    along_grip = np.array([0, -math.sin(math.radians(a["gripangle"])), math.cos(math.radians(a["gripangle"]))])
+    # The thumb points forward along the frame of a pistol, round the grip of a rifle and over the wrist of a stock.
+    ahead = np.array([.15, .25, 1.]) if wrist else np.array([0, .05, 1.]) if pistol else unit(along_grip + [0, -.15, 0])
+
+    def lie(j):
+        way = (unit(j["thumb"][3] - j["thumb"][1]) - unit(ahead)) * 3
+        # It passes behind the grip to the left side.
+        return np.r_[way, max(0, j["thumb"][3][0] + w + .006) * 800, max(0, j["thumb"][2][0] + w * .6) * 500,
+                     0 if wrist else max(0, j["thumb"][3][1] + .010) * 400]
+    def clear(j):
+        """The hand stays under the line of sight."""
+        top = a["rear"][1] - .012
+        web = max(0, j["thumb"][1][1] - trigger[1] + .008) * 900 if pistol else 0        # and under the tang of a pistol
+        return [web] + [max(0, p[1] + RADIUS[f] - top) * 600 for f in ("thumb", "index") for p in j[f][:4]]
+    def beside(j):
+        """A thumb on the near side points forward, not up."""
+        return [0] if wrist else (unit(j["thumb"][3] - j["thumb"][1]) - unit(np.array([0, -.2, 1.]))) * 6
+
+    touch = dict(thumb=(0, .6, 1), index=(0, 0, 0), middle=(1, 1, 1), ring=(1, 1, 1), pinky=(1, 1, 1))
+    limits = dict(index=((-.35, 0, 0, -.4), (1.6, 1.85, 1.25, .4)))
+    held = best(skin, field, (r, t, angles), touch, [pull, lie, clear], shifts=[[0, -y, 0] for y in ((0, .012, .024, .036) if pistol else (0, .010, .020))],
+                starts=((0, .2, .2, 0), (.3, .3, .3, .3)), soft=.6 if pistol else .15, limits=limits)
+    depth = .001 if wrist else .004                         # the base may sink a little into the web behind a grip
+    if pierced(right, field, held, depth):
+        # No way round for this thumb: it stays on the near side.
+        held = best(skin, field, (r, t, angles), touch, [pull, clear, beside], starts=(angles["thumb"], (-.4, .1, .1, -.5), (-.5, .1, .1, 0)), soft=1., limits=limits)
+    if pierced(right, field, held, depth):
+        print(key, "still has its right thumb in the metal")
+
+    # The left hand rests on the weapon, and on the right hand of a pistol.
+    r, t, angles = support
+    tris = [metal]
+    if pistol:
+        tris.append((right.skin(held[2]) @ held[0].T + held[1])[right.tris])
+    field = around(support, left, np.concatenate(tris))
+    skin = grip.Skin(left, BONES, FINGERS)
+
+    def low(j):
+        """Fingertips that stick up beside the sights would be in the way."""
+        top = a["fore"][1] + a["foresize"][1] * .8
+        return [max(0, j[f][3][1] - top) * 250 for f in FINGERS]
+
+    def forward(j):
+        """The left thumb lies along a pistol, beside the right one and below the slide."""
+        return np.r_[(unit(j["thumb"][3] - j["thumb"][1]) - unit(np.array([.1, .1, 1.]))) * 3, max(0, j["thumb"][3][1] + .008) * 400]
+    return held, best(skin, field, support, dict(thumb=(0, .6, 1), index=(1, 1, 1), middle=(1, 1, 1), ring=(1, 1, 1), pinky=(1, 1, 1)), [low] if a["hold"] == "long" else [forward] if pistol else [],
+                      shifts=[[0, 0, 0], [0, -.008, 0], [0, 0, .022]] if a["hold"] == "long" else [[0, 0, 0], [0, -.014, 0]], soft=.6)
 
 
 def quaternion(m):
@@ -476,7 +611,7 @@ def unwrap(v, tris):
 
 def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    left = Glove()
+    left = Glove.built() if "poses" in sys.argv else Glove()
     right = left.mirrored()
     if "poses" not in sys.argv:
         v, tris, w, finish = model(left)
