@@ -25,10 +25,14 @@ public sealed partial class NightWatch
         new(18.86f,1.55f,-22.9f),MillPoint(3.43f,1.56f,0),ChurchPoint(6,1.38f,4.78f),new(10.7f,4.68f,-22.85f),
         new(35.6f,1.18f,-16),new(74.3f,1.18f,43),new(6.6f,1.18f,-13.6f),new(-24,1.18f,-49),
         new(18.32f,4.39f,-19.6f),MillPoint(2.12f,1.26f,2.12f),
-        new(41.1f,1.26f,-28.2f),new(68,1.26f,58.1f),MillPoint(0,1.35f,-.9f)
+        new(41.1f,1.26f,-28.2f),new(68,1.26f,58.1f),new(-32.2f,1.35f,-63.2f)
     };
     public static readonly Quaternion MillRotation=Quaternion.Euler(0,-71,0);
-    public static readonly Quaternion PackRotation=MillRotation;
+    // The Pack-a-Punch stands on the open ground in front of the mill and faces north, so its
+    // front shows from the mill door as well as from the road.
+    public static readonly Quaternion PackRotation=Quaternion.Euler(0,180,0);
+    // The back door of the mill, seen from the middle of its floor.
+    public static readonly Quaternion MillBackDoor=MillRotation*Quaternion.Euler(0,315,0);
     public static Vector3 MillPoint(float x,float y,float z)
         =>new Vector3(-42.35f,0,-58.1f)+Quaternion.Euler(0,-71,0)*new Vector3(x,y,z);
     // Direction from the service panel towards its supporting wall.

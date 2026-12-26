@@ -140,7 +140,7 @@ public sealed partial class WatchView
             new[]{Tint(iron,new Color(.42f,.46f,.4f,1),.25f),Tint(white,new Color(1f,.72f,.4f,1),.45f),Tint(brass,new Color(1f,.88f,.4f,1),.45f),Tint(white,new Color(.42f,1f,.76f,1),.6f)}
         };
         string[] dropProps={"Items/instakill","Items/doublepoints","Items/nuke","Items/maxammo"};
-        // Pack-a-Punch: a gantry in the mill harnesses the restored power.
+        // Pack-a-Punch: a gantry in front of the mill runs on its power.
         gantry=Group(root,"Pack-a-Punch",NightWatch.Sites[(int)NightWatch.Site.Pack]);
         gantry.rotation=NightWatch.PackRotation;
         archBase=new Color(.13f,.72f,.73f);
