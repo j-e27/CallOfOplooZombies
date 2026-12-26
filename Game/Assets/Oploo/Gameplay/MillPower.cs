@@ -59,13 +59,22 @@ public sealed partial class WatchView
         // The warm lamp in the bay burns all night; the generator's own lamps sit on the
         // root and are faded up by DrawMill once the lever is thrown.
         LightAt(root,NightWatch.MillPoint(0,2.1f,1),new Color(1,.53f,.21f),6,2);
-        var lamps=new Light[6];
-        var strengths=new float[6];
+        // A lamp over the back door, so that the way out shows from inside and outside.
+        LightAt(root,NightWatch.MillPoint(0,2.15f,0)+NightWatch.MillBackDoor*Vector3.forward*4.5f,new Color(1,.62f,.3f),5,1.6f);
+        // The cable that feeds the Pack-a-Punch, from the wall beside the front door.
+        var pack=NightWatch.Sites[(int)NightWatch.Site.Pack];
+        Vector3 plug=NightWatch.MillPoint(-1.62f,.03f,-4.16f),socket=new(pack.x-1.2f,.03f,pack.z-.1f);
+        Part(root,plug+Vector3.up*.34f,new(.05f,.68f,.05f),iron);
+        var cable=Shape(root,"Hardware",(plug+socket)*.5f,new(.05f,.05f,(socket-plug).magnitude),iron);
+        cable.localRotation=Quaternion.LookRotation(socket-plug);
+        var lamps=new Light[7];
+        var strengths=new float[7];
         for(int i=0;i<lamps.Length;i++)
         {
             Vector3 pos;
             Color tint; float range;
             if(i==0){pos=NightWatch.MillPoint(0,2,-1);tint=new Color(.47f,.93f,1);range=7;}
+            else if(i==6){pos=pack+NightWatch.PackRotation*new Vector3(0,.9f,-1.3f);tint=new Color(.47f,.93f,1);range=7;}
             else
             {
                 var p=new Vector3(-3-(i-1)*7,0,-44-(i-1)*4);
@@ -89,7 +98,7 @@ public sealed partial class WatchView
             lamp.intensity=0;
             lamp.shadows=LightShadows.None;
             lamps[i]=lamp;
-            strengths[i]=i==0?3:6;
+            strengths[i]=range<9?3:6;
         }
         millLamps=lamps;
         millStrength=strengths;
@@ -248,13 +257,34 @@ public partial class VillageWalk
         Shot("MillApproach",-71,-12);
         if(!Route(Local(-5),Local(0),Local(1.45f))) return false;
         Shot("Generator",-71);
-        ShotFrom("PackDark",Local(-3.4f));
+        ShotFrom("MillDark",Local(-3.4f));
         if(!UseHere(NightWatch.Site.Power) || !watch.Powered || watch.MaxHealth!=NightWatch.FieldKitHealth ||
             UseHere(NightWatch.Site.Power)) return false;
         // The capture shows the generator running, not its first spark.
         watchView.SettlePower();
         Shot("Online",-71);
-        ShotFrom("PackPowered",Local(-3.4f));
+        ShotFrom("MillPowered",Local(-3.4f));
+        // Out through the back door, round the mill on either side and in through the front.
+        Vector3 Ring(float angle,float radius)=>NightWatch.MillPoint(0,0,0)+NightWatch.MillRotation*Quaternion.Euler(0,angle,0)*Vector3.forward*radius;
+        bool Lap(params float[] angles)
+        {
+            if(!Route(Local(0),Ring(315,2.6f),Ring(315,5.8f))) return false;
+            foreach(float angle in angles) if(!Route(Ring(angle,5.8f))) return false;
+            return Route(Local(-6),Local(0));
+        }
+        bool north=Lap(360,45,90,135),south=Lap(270,225);
+        bool walkers=HousePaths.WalkerClear(Ring(315,3.9f)+Vector3.up*.08f);
+        Debug.Log($"Mill back door north={north} south={south} walkers={walkers}");
+        if(!north || !south || !walkers) return false;
+        var inside=transform.position;
+        body.enabled=false;
+        Shot("MillBackDoor",NightWatch.MillBackDoor.eulerAngles.y);
+        transform.position=Ring(315,7)+Vector3.up*.12f;
+        Shot("MillBack",NightWatch.MillBackDoor.eulerAngles.y+180);
+        transform.position=NightWatch.MillPoint(0,.12f,-4.6f);
+        Shot("PackOutside",122);
+        transform.position=inside;body.enabled=true;
+        if(!Route(Local(1.45f))) return false;
         Shot("PowerMap",-71,0,true);
         bool entered=false;
         for(int i=0;i<2200 && !watch.Finished && !entered;i++)

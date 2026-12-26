@@ -93,7 +93,7 @@ internal sealed class AreaChart
     const int Fine=2,Block=8;
     // What stops a player, also the fences that let bullets through.
     const int Solid=1|1<<3|1<<4;
-    const byte Low=2,Tall=4,Floor=8,Roof=16;
+    const byte Low=2,Tall=4,Floor=8;
     readonly NightWatch.Arena area;
     readonly int wide,deep;
     readonly Vector2 corner;
@@ -153,8 +153,6 @@ internal sealed class AreaChart
         float half=size*Cell*.5f,east=corner.x+x*Cell+half,north=corner.y+z*Cell+half;
         bool Blocked(float from,float to)=>Physics.CheckBox(new(east,(from+to)*.5f,north),new(half,(to-from)*.5f,half),
             Quaternion.identity,Solid,QueryTriggerInteraction.Ignore);
-        if(size==Block/2 && Physics.Raycast(new(east,1.7f,north),Vector3.up,30,1,QueryTriggerInteraction.Ignore))
-            for(int j=z;j<z+size;j++) for(int i=x;i<x+size;i++) cells[j*wide+i]|=Roof;
         if(size==Block || Blocked(.45f,1.6f))
         {
             // You can look over the low part when you stand.
@@ -171,7 +169,7 @@ internal sealed class AreaChart
         var queue=new Queue<int>();
         var clear=new bool[cells.Length];
         var solid=new bool[cells.Length];
-        for(int i=0;i<cells.Length;i++){cells[i]&=Low|Tall|Roof;solid[i]=(cells[i]&(Low|Tall))!=0;}
+        for(int i=0;i<cells.Length;i++){cells[i]&=Low|Tall;solid[i]=(cells[i]&(Low|Tall))!=0;}
         var away=Distance(solid);
         for(int z=Room;z<deep-Room;z++)
         for(int x=Room;x<wide-Room;x++)
@@ -207,8 +205,8 @@ internal sealed class AreaChart
         var middle=Distance(core);
         for(int i=0;i<n;i++) thin[i]=tall[i] && block[i] && middle[i]>.6f/Cell;
         float[] ground=Edge(floor),wall=Edge(tall),cover=Edge(low),mass=Edge(block),sheet=Edge(thin),roof=new float[n];
-        for(int i=0;i<n;i++) roof[i]=(cells[i]&Roof)!=0?1:0;
-        for(int i=0;i<4;i++) Soften(roof);
+        for(int i=0;i<n;i++) roof[i]=UnderRoof(new(corner.x+(i%wide+.5f)*Cell,.1f,corner.y+(i/wide+.5f)*Cell))?1:0;
+        Soften(roof);
         var pixels=new Color32[n*Fine*Fine];
         for(int j=0;j<Down;j++)
         for(int i=0;i<Across;i++)
@@ -225,7 +223,7 @@ internal sealed class AreaChart
             float alpha=Within(.04f-At(mass));
             // Walls throw a soft shadow over the ground, and so does cover.
             float shade=1-.42f*Mathf.Exp(-w*w*2.6f)-.22f*Mathf.Exp(-c*c*9);
-            var open=Mix(Tone(Outdoors),Tone(Indoors),Mathf.Clamp01((At(roof)-.35f)*3.3f))*shade;
+            var open=Mix(Tone(Outdoors),Tone(Indoors),Mathf.Clamp01((At(roof)-.3f)*2.5f))*shade;
             float a=Within(.04f-g);
             paint=Mix(paint,open,a);alpha=Mathf.Max(alpha,a);
             a=Within(.03f-c);
@@ -241,6 +239,14 @@ internal sealed class AreaChart
     static Vector3 Tone(Color32 c)=>new(c.r,c.g,c.b);
     static Vector3 Mix(Vector3 a,Vector3 b,float t)=>a+(b-a)*t;
 
+    // The windmill is round and the tower is narrower than the nave, while the sounds use plain boxes.
+    static bool UnderRoof(Vector3 p)
+    {
+        float mill=(p-NightWatch.MillPoint(0,.1f,0)).magnitude;
+        var church=p-NightWatch.ChurchOrigin;
+        bool beside=Vector3.Dot(church,NightWatch.Nave)<3 && Mathf.Abs(Vector3.Dot(church,NightWatch.Aisle))>3;
+        return WatchView.Indoors(p) && (mill<3.8f || mill>8) && (!beside || church.magnitude>12);
+    }
     // Everything that hangs together with the rim of the picture without crossing the ground.
     bool[] Beyond(bool[] floor)
     {

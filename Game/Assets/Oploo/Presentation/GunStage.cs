@@ -5,15 +5,15 @@ using UnityEngine;
 // gun or attachment therefore needs no picture of its own. The studio is far below the village.
 internal sealed class GunStage
 {
-    // Behind every picture, in linear light like the other menu colours, and light enough for a black gun. The page paints the rest of a frame in the same colour.
-    internal static readonly Color Backdrop=new(.05f,.063f,.09f);
+    // Behind every picture, light enough for a black gun. The page shows it until the picture is there.
+    internal static readonly Color Backdrop=new(.247f,.278f,.331f);
     static readonly Vector3 Studio=new(0,-400,0);
     // A little from above and from the front, with the muzzle to the right.
     static readonly Vector3 Side=new(1,.16f,.13f),Corner=new(1,.42f,.75f);
     const float Away=4;
 
     readonly Light sun;
-    readonly Dictionary<int,RenderTexture> pictures=new();
+    readonly Dictionary<(int subject,int width),RenderTexture> pictures=new();
     Transform root;
     Camera lens;
     int taken=-1;
@@ -22,7 +22,8 @@ internal sealed class GunStage
 
     internal GunStage(Light sun)=>this.sun=sun;
 
-    internal Texture Gun(int index,NightWatch.Mod mod)=>Take(index*16+(int)mod,1024,256,Side,parent=>
+    // The shape is the width of the frame divided by its height, so that a picture fills its frame.
+    internal Texture Gun(int index,NightWatch.Mod mod,float shape)=>Take(index*16+(int)mod,shape,256,Side,parent=>
     {
         var gun=GunMesh.Get(NightWatch.Catalogue[index].Key);
         var model=gun.Build(parent,"Gun");
@@ -30,7 +31,7 @@ internal sealed class GunStage
         var fitting=WatchView.BuildFitting(parent,mod);
         fitting.gameObject.SetActive(WatchView.Attach(fitting,model,gun,index,mod));
     });
-    internal Texture Fitting(NightWatch.Mod mod)=>Take(-(int)mod,256,96,Corner,parent=>
+    internal Texture Fitting(NightWatch.Mod mod,float shape)=>Take(-(int)mod,shape,128,Corner,parent=>
     {
         // The variable scope is the scope that every sniper rifle carries.
         var fitting=WatchView.BuildFitting(parent,mod==NightWatch.Mod.Zoom?NightWatch.Mod.Scope:mod);
@@ -38,8 +39,10 @@ internal sealed class GunStage
         if(riser) riser.gameObject.SetActive(false);
     });
 
-    Texture Take(int name,int width,int height,Vector3 from,System.Action<Transform> build)
+    Texture Take(int subjectName,float shape,int height,Vector3 from,System.Action<Transform> build)
     {
+        int width=Mathf.Clamp(Mathf.RoundToInt(height*shape),height/2,height*8);
+        var name=(subjectName,width);
         // The graphics card can lose a picture, for instance when the window changes.
         if(pictures.TryGetValue(name,out var known))
         {
@@ -93,7 +96,7 @@ internal sealed class GunStage
         lens.orthographic=true;
         lens.nearClipPlane=.05f;lens.farClipPlane=Away*2;
         lens.clearFlags=CameraClearFlags.SolidColor;
-        lens.backgroundColor=Backdrop.gamma;
+        lens.backgroundColor=Backdrop;
         lens.allowHDR=false;
         // Cool light from behind draws the outline of a dark gun.
         foreach(var (at,strength) in new[]{(new Vector3(-1.1f,1.2f,.5f),3.2f),(new Vector3(1.3f,-.9f,-.6f),1.1f)})
@@ -115,16 +118,24 @@ internal sealed class GunStage
         view.rotation=Quaternion.LookRotation(-from);
         view.position=root.position;
         Vector3 low=Vector3.one*1e6f,high=-low;
+        var outlines=GunMesh.Get("kit").outlines;
+        void Include(Transform part,Vector3 point)
+        {
+            var at=view.InverseTransformPoint(part.TransformPoint(point));
+            low=Vector3.Min(low,at);high=Vector3.Max(high,at);
+        }
         foreach(var skin in subject.GetComponentsInChildren<MeshRenderer>())
         {
             if(!skin.enabled) continue;
-            var box=skin.GetComponent<MeshFilter>().sharedMesh.bounds;
-            for(int i=0;i<8;i++)
+            var mesh=skin.GetComponent<MeshFilter>().sharedMesh;
+            if(outlines.TryGetValue(mesh,out var points))
             {
-                var corner=box.center+Vector3.Scale(box.extents,new Vector3((i&1)*2-1,(i&2)-1,(i&4)*.5f-1));
-                var at=view.InverseTransformPoint(skin.transform.TransformPoint(corner));
-                low=Vector3.Min(low,at);high=Vector3.Max(high,at);
+                foreach(var point in points) Include(skin.transform,point);
+                continue;
             }
+            var box=mesh.bounds;
+            for(int i=0;i<8;i++)
+                Include(skin.transform,box.center+Vector3.Scale(box.extents,new Vector3((i&1)*2-1,(i&2)-1,(i&4)*.5f-1)));
         }
         var middle=(low+high)*.5f;
         view.position=view.TransformPoint(middle-Vector3.forward*Away);
