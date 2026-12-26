@@ -722,7 +722,7 @@ public sealed partial class NightWatch
         // T6: two alive a player; the next birds wait until enough of them have fallen.
         bool full=SparrowRound && active.Count+FlockSize>Mathf.CeilToInt(Players*SparrowCapPerPlayer);
         if(State==Phase.Wave && pending>0 && spawnTime<=0 && full) spawnTime=.4f;
-        if(State==Phase.Wave && pending>0 && spawnTime<=0 && active.Count<HordeCap-partyLeft-(NestDue?1:0) && !full)
+        if(State==Phase.Wave && pending>0 && spawnTime<=0 && active.Count-NestBirds<HordeCap-partyLeft && !full)
         {
             // Rotate through living teammates and avoid favouring the host's district.
             player=Teammate(spawned,player);

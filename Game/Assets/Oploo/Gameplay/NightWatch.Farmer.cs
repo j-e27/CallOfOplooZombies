@@ -91,7 +91,7 @@ public sealed partial class NightWatch
             else foreach(var m in squad) m.survivor.Notify("The farmer is coming with his pigs");
         }
         if(!partyOut) return;
-        if(partyLeft>0 && partyWait<=0 && active.Count<ActiveCap)
+        if(partyLeft>0 && partyWait<=0 && active.Count-NestBirds<ActiveCap)
         {
             bool first=partyLeft==1+PigCount(Players);
             active.Add(first?Farmer(partyGate,player):Pig(partyGate,player));
