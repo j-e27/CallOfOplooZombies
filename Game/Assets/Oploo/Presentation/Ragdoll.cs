@@ -32,7 +32,7 @@ internal sealed class Ragdoll
     internal bool Asleep {get;private set;}
     // Set in the step in which something hits the ground hard enough to hear or bleed.
     internal float Thud;
-    // Drawn this much lower than the colliders, for bodies in the stream.
+    // Drawn this much lower than the colliders, for bodies in the stream. Below zero it is drawn higher.
     internal float Sunk;
     // Ground for places without a collider under them.
     float bottom=float.NegativeInfinity;
@@ -63,7 +63,11 @@ internal sealed class Ragdoll
     {
         for(int i=0;i<count;i++){old[i]=p[i]-velocity*Step;shown[i]=p[i];}
         var top=p[0]+Vector3.up*(Sunk+.3f);
-        bottom=Physics.Raycast(top,Vector3.down,8,1,QueryTriggerInteraction.Ignore)?ground-9:ground;
+        bool solid=Physics.Raycast(top,Vector3.down,out var under,8,1,QueryTriggerInteraction.Ignore);
+        bottom=solid?ground-9:ground;
+        // Lawns and streets are drawn a hand's width above their colliders. Villagers walk on what is drawn.
+        float above=ground-under.point.y;
+        if(solid && Sunk==0 && above>0 && above<.13f) Sunk=-above;
     }
     internal void Push(int i,Vector3 velocity){old[i]-=velocity*Step;Asleep=false;calm=0;energy=float.PositiveInfinity;}
     internal Vector3 Speed(int i)=>(p[i]-old[i])/Step;

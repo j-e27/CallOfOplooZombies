@@ -51,10 +51,10 @@ public partial class VillageWalk
         bool ok=true;
         int Gun(NightWatch.WeaponClass type)=>System.Array.FindIndex(NightWatch.Catalogue,g=>g.Class==type);
         int rifle=Gun(NightWatch.WeaponClass.Rifle),shotgun=Gun(NightWatch.WeaponClass.Shotgun);
-        var middle=new Vector3(33.5f,.11f,-18.5f);
-        if(Physics.Raycast(middle+Vector3.up,Vector3.down,out var ground,3,1,QueryTriggerInteraction.Ignore)) middle.y=ground.point.y;
+        // The height at which villagers walk over the lawn.
+        var middle=new Vector3(33.5f,.08f,-18.5f);
         var wall=GameObject.CreatePrimitive(PrimitiveType.Cube);
-        wall.GetComponent<Renderer>().sharedMaterial=Resources.Load<Material>("Enamel");
+        wall.GetComponent<Renderer>().sharedMaterial=new Material(Resources.Load<Material>("Enamel")){color=new Color(.30f,.15f,.11f)};
         wall.transform.localScale=new Vector3(.2f,2.4f,5);
         menuPreview=false;
         overlay.Begin(false);

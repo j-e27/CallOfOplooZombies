@@ -486,7 +486,7 @@ public sealed class Fx
         float roll=Random.value*360f;
         d.on=true;d.age=0f;d.life=life;d.grow=grow;d.startScale=s0;d.endScale=s1;d.fade=fade;d.lastAlpha=1f;
         d.tr.position=point+n*.014f;
-        d.tr.rotation=Quaternion.FromToRotation(Vector3.back,n)*Quaternion.AngleAxis(roll,n);
+        d.tr.rotation=Quaternion.AngleAxis(roll,n)*Quaternion.FromToRotation(Vector3.back,n);
         d.tr.localScale=new Vector3(s0,s0,1f);
         d.mr.enabled=true;
         d.mat.SetTexture("_MainTex",tex);

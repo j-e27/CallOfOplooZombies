@@ -97,7 +97,8 @@ public sealed partial class WatchView
     {
         Forget(kills);Forget(traces);Forget(blasts);
         var level=GraphicsLevel.Current;
-        int extra=bodies.Count-level.Bodies;
+        int extra=-level.Bodies;
+        foreach(var body in bodies) if(!body.Sinking) extra++;
         for(int i=0;i<bodies.Count;i++)
         {
             var body=bodies[i];
@@ -239,7 +240,7 @@ public sealed partial class WatchView
             float close=1-Mathf.Clamp01(Vector3.Distance(at,centre)/2.6f);
             if(Chance(slot,joint)>force*.42f+close*.25f) continue;
             var away=(at-centre).normalized;
-            TakeOff(body,joint,away*(1.8f+2.4f*force)+Vector3.up*(1.3f+1.7f*Chance(slot,joint+40)));
+            TakeOff(body,joint,away*(1.2f+1.6f*force)+Vector3.up*(.6f+1.4f*Chance(slot,joint+40)));
         }
         if(Chance(slot,3)<force*.35f) BurstHead(body,(body.NeckEnd-centre).normalized);
     }
@@ -253,7 +254,7 @@ public sealed partial class WatchView
         bool shorter=joint-side==HollowMesh.Upper && from.Lacks(HollowMesh.Fore+side);
         var at=from.joints[joint];
         if(!shorter)
-            FreeBit(true)?.Tear(from.Worn,joint,at,from.body.localScale.y,body.Speed(joint)+push,
+            FreeBit(true)?.Tear(from.Worn,joint,at,from.body.localScale.y,body.Speed(joint)*.7f+push,
                 Random.onUnitSphere*(4+Random.value*7),body.walker.position.y);
         fx?.Burst(at.position,push.normalized,.55f);
         body.Lose(joint);
