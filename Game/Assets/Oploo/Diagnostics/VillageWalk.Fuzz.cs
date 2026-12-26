@@ -240,6 +240,7 @@ public partial class VillageWalk
                 for(;op<ops && why==null;op++)
                 {
                     int kind=rng.Next(10);
+                    bool pressed=watch.InPress!=null;
                     if(kind<7)
                     {
                         var site=sites[rng.Next((int)NightWatch.Site.Pack+1)];
@@ -251,6 +252,8 @@ public partial class VillageWalk
                         if(watch.Spare!=null) watch.Swap();
                     }
                     else watch.Tick(1.3f,far,Vector3.forward,false);
+                    // The Pack-a-Punch keeps a gun that nobody collects.
+                    if(pressed && watch.InPress==null) hadSpare=watch.Spare!=null;
                     if(watch.Points<0) why=$"points={watch.Points}";
                     else if(watch.Current==null) why="current weapon null";
                     else if(watch.Spare!=null && watch.Spare==watch.Current) why="current weapon is also the spare";

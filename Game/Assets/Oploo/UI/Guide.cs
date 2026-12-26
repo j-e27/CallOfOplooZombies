@@ -96,7 +96,7 @@ internal sealed class Guide
             case Tip.Map: return solo && w.StreetOpen;
             case Tip.Power: return w.StreetOpen && !w.Powered && (w.MillOpen || w.Points>=NightWatch.MillCost);
             case Tip.Juggernog: return w.StreetOpen && w.MaxHealth<=NightWatch.PlayerHealth && !w.PerksFull && w.Points>=NightWatch.CabinetCost;
-            case Tip.Pack: return w.Powered && !w.Packed && w.Points>=NightWatch.PackCost;
+            case Tip.Pack: return w.Powered && !w.Packed && w.InPress==null && w.Points>=NightWatch.PackCost;
             case Tip.Farmer: return Visited(w);
             default: return w.Round>=3 && w.OfferTime<=0 && w.Points>=NightWatch.RollCost;
         }

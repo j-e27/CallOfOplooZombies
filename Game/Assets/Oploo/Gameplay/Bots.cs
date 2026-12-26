@@ -646,6 +646,7 @@ public sealed partial class NightWatch
         Site Wish()
         {
             var s=Self;
+            if(s.InPress!=null) return s.PressReady?Site.Pack:Site.None;
             float held=Worth(s.Current,s.Packed),kept=s.Spare==null?0:Worth(s.Spare,s.SparePacked);
             bool low=s.Ammo+s.Reserve<s.Capacity*1.5f;
             Site gun=Site.None;
@@ -668,7 +669,7 @@ public sealed partial class NightWatch
                 if(game.StreetOpen && s.MaxHealth==PlayerHealth && s.Points>=CabinetCost) return Site.Cabinet;
                 if(game.ChurchOpen && !s.Ward && s.Points>=ShrineCost) return Site.Shrine;
             }
-            if(game.Powered && !s.Packed && held>=800 && s.Points>=PackCost) return Site.Pack;
+            if(game.Powered && !s.PressBusy && !s.Packed && held>=800 && s.Points>=PackCost) return Site.Pack;
             if(!s.PerksFull && game.StreetOpen && s.MaxHealth>PlayerHealth && !s.DoubleTap && s.Points>=Prices[2]) return Site.DoubleTap;
             return Site.None;
         }
@@ -692,9 +693,19 @@ public sealed partial class NightWatch
         }
         bool Shop(float dt,ref int keys,ref Vector3 face)
         {
+            // Its gun is in the Pack-a-Punch, so it stays with the machine unless something comes close.
+            bool waits=Self.InPress!=null;
+            if(errand==Site.None && waits && !Self.PressReady && near>4 && (Feet-counter).sqrMagnitude<.5f)
+            {
+                velocity=Vector3.zero;
+                face=Sites[(int)Site.Pack]-Feet;
+                face.y=0;
+                shopIn=0;
+                return true;
+            }
             if(errand==Site.None)
             {
-                if(shopIn>0 || Feet.y>.3f || game.State==Phase.Wave && near<9) return false;
+                if(shopIn>0 || Feet.y>.3f || game.State==Phase.Wave && near<(waits?3:9)) return false;
                 shopIn=2.5f;
                 var wish=Wish();
                 if(wish==Site.None) return false;

@@ -10,12 +10,12 @@ public sealed partial class NightWatch
         foreach(var p in squad)
         {
             var s=p.survivor;
-            p.gun=s.GunIndex;p.mod=(int)s.Fitted;p.packed=s.Packed;p.pose=p.buttons;
+            p.gun=s.GunIndex;p.mod=(int)s.Fitted;p.packed=s.Packed;p.unarmed=s.HandsEmpty;p.pose=p.buttons;
             p.heads=s.Headshots;p.downs=s.Downs;
             p.reload=s.Reload/Mathf.Max(.01f,s.ReloadDuration);p.melee=s.MeleeTime;
             p.thrown=s.frag.active && !s.Cooking;p.fragPos=s.frag.position;
             p.decoy=s.lure.active;p.lurePos=s.lure.position;
-            w.WriteValueSafe((byte)p.slot);w.WriteValueSafe((byte)p.gun);w.WriteValueSafe((byte)p.mod);
+            w.WriteValueSafe((byte)p.slot);w.WriteValueSafe((byte)p.gun);w.WriteValueSafe((byte)(p.mod|(p.unarmed?128:0)));
             w.WriteValueSafe(p.packed);w.WriteValueSafe((ushort)p.pose);w.WriteValueSafe(p.pitch);
             w.WriteValueSafe(p.heads);w.WriteValueSafe(p.downs);w.WriteValueSafe(p.revives);w.WriteValueSafe(p.ping);
             w.WriteValueSafe(p.reload);w.WriteValueSafe(p.melee);
@@ -35,7 +35,7 @@ public sealed partial class NightWatch
             OplooParty.Member p=null;
             foreach(var m in party.people) if(m.slot==slot) p=m;
             if(p==null) p=new OplooParty.Member();
-            r.ReadValueSafe(out byte gun);p.gun=gun;r.ReadValueSafe(out byte mod);p.mod=mod;
+            r.ReadValueSafe(out byte gun);p.gun=gun;r.ReadValueSafe(out byte mod);p.mod=mod&127;p.unarmed=(mod&128)!=0;
             r.ReadValueSafe(out p.packed);r.ReadValueSafe(out ushort pose);p.pose=pose;r.ReadValueSafe(out p.pitch);
             r.ReadValueSafe(out p.heads);r.ReadValueSafe(out p.downs);r.ReadValueSafe(out p.revives);r.ReadValueSafe(out p.ping);
             r.ReadValueSafe(out p.reload);r.ReadValueSafe(out p.melee);

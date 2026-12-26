@@ -28,6 +28,7 @@ public sealed partial class NightWatch
         new(41.1f,1.26f,-28.2f),new(68,1.26f,58.1f),MillPoint(0,1.35f,-.9f)
     };
     public static readonly Quaternion MillRotation=Quaternion.Euler(0,-71,0);
+    public static readonly Quaternion PackRotation=MillRotation;
     public static Vector3 MillPoint(float x,float y,float z)
         =>new Vector3(-42.35f,0,-58.1f)+Quaternion.Euler(0,-71,0)*new Vector3(x,y,z);
     // Direction from the service panel towards its supporting wall.
@@ -72,6 +73,7 @@ public sealed partial class NightWatch
         NameTime=Mathf.Max(0,NameTime-dt);
         if(OfferTime>0 && (OfferTime-=dt)<=0) CloseRoll();
         MessageLeft=Mathf.Max(0,MessageLeft-dt);
+        TickPress(dt);
     }
 
     public Site Nearby(Vector3 player,Vector3 direction)
@@ -225,6 +227,7 @@ public sealed partial class NightWatch
 
     void BeginReload()
     {
+        if(HandsEmpty) return;
         if(Rules.NoReloads){FeedMagazine();return;}
         if(MeleeTime>0) return;
         // Each gun brings its own reload time; Kip Sate Speciaal halves it.
