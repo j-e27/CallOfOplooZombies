@@ -178,7 +178,7 @@ Press **V** at the main menu for a shortcut to exploration. Walk through the kit
 |---|---|---:|
 | Grotestraat | Either the House front door or the rear garden gate. One payment opens both for the rest of the run. | 750 |
 | De Korenbloem | Southern striped barrier on Grotestraat | 1,000 |
-| Village power | Switch inside De Korenbloem | Free |
+| Village power | Switch inside De Korenbloem, which has a front and a back door | Free |
 | Sint Matthias | Northern gate on Grotestraat | 1,500 |
 | Graveyard shortcut | Rear gate past the altar. The north and south paths around the fence are free. | 750 |
 
