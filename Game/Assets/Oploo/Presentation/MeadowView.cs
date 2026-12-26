@@ -19,7 +19,7 @@ public sealed partial class WatchView
         foreach(float side in new[]{-1f,1f}) Part(root,new(x+3.5f+side*.9f,.86f,z+.36f),new(.08f,1.72f,.08f),iron);
 
         // Work lamps on tripods. They burn once the windmill makes power.
-        var places=new[]{new Vector3(-11.5f,0,-81),new Vector3(-3.6f,0,-95),new Vector3(-14,0,-116),new Vector3(-13.5f,0,-137),
+        var places=new[]{new Vector3(-12.9f,0,-81.7f),new Vector3(-.8f,0,-94.1f),new Vector3(-14,0,-116),new Vector3(-13.5f,0,-137),
             new Vector3(2,0,-147.5f),new Vector3(16.2f,0,-114.5f),new Vector3(27,0,-125.5f),new Vector3(21,0,-139.4f)};
         var middle=new Vector3(3,0,-126);
         meadowLamps=new Light[places.Length];
@@ -27,7 +27,8 @@ public sealed partial class WatchView
         for(int i=0;i<places.Length;i++)
         {
             var mast=Group(root,"Work lamp",places[i]);
-            var to=i<2?new Vector3(0,0,-1):(middle-places[i]).normalized;
+            // The first two stand at the side of the path and light its middle.
+            var to=((i==0?new Vector3(-10.2f,0,-80.3f):i==1?new Vector3(-4.2f,0,-95.2f):middle)-places[i]).normalized;
             mast.rotation=Quaternion.LookRotation(to);
             Part(mast,new(0,1.75f,0),new(.07f,3.5f,.07f),iron);
             foreach(float s in new[]{-1f,1f})
