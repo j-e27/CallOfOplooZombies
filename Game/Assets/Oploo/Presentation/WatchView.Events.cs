@@ -205,6 +205,11 @@ public sealed partial class WatchView
             bool down=e.sparrow?e.fall>.05f && e.fling==Vector3.zero:e.fall>=(e.pig?.38f:.68f);
             if(down && deadFall[at]==0 && distance<(e.sparrow?16:11))
                 Near("body_fall",e.position,(e.sparrow?.6f:.4f)*VoiceGain(distance),Random.Range(.92f,1.08f));
+            if(down && deadFall[at]==0 && e.sparrow && distance<60 && fx!=null)
+            {
+                fx.CorpseBlood(e.position,1);
+                fx.DeathDust(e.position,0);
+            }
             if(down) deadFall[at]=1;
         }
     }

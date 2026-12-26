@@ -404,8 +404,8 @@ public partial class VillageWalk : MonoBehaviour
 
     const float DawnSeconds=.65f, DuskSeconds=3f;
     float nightProgress;
-    // Sparrow round atmosphere blend (0 normal .. 1 ember storm). Gated on SparrowRound,
-    // which the simulation keeps set through the round and the Max Ammo break that follows.
+    // Sparrow round atmosphere blend (0 normal .. 1 ember storm). SparrowRound stays set in the
+    // break that follows, but that is daytime like any other.
     float sparrowBlend;
     Color baseFog,baseAmbientSky,baseAmbientEquator,baseAmbientGround,baseSunColor;
     float baseFogStart,baseFogEnd,baseSunIntensity;
@@ -643,7 +643,7 @@ public partial class VillageWalk : MonoBehaviour
         DriveMusic();
         GraphicsLevel.Fit(view);
         watchView.DrawVillageLook(Time.time);
-        float sparrowTarget=mode==Mode.Survive && watch!=null && watch.SparrowRound?1f:0f;
+        float sparrowTarget=mode==Mode.Survive && watch!=null && watch.SparrowRound && watch.State!=NightWatch.Phase.Break?1f:0f;
         float sparrowNext=Mathf.MoveTowards(sparrowBlend,sparrowTarget,Time.deltaTime/1.1f);
         if(sparrowNext!=sparrowBlend){sparrowBlend=sparrowNext;ApplySparrowAtmosphere();}
         if(grade!=null) grade.Tick(view.transform,mode==Mode.Survive && watch!=null?watch.Hurt:0f,Time.deltaTime,sparrowBlend);

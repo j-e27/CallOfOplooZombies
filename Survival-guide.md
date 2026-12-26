@@ -201,6 +201,7 @@ The bus stops for players in front of it, standing or downed. It runs over zombi
 Tôntje d'n Dwerg, the bronze dwarf, sits on his bench at the Watermolen. He is marked **T** on the map. You can wake him, but you never have to.
 
 - **Open the path:** the gate behind De Korenbloem costs **1,250**. It leads past the pond to his bench. Zombies use that path too.
+- **Do not stay for long:** hell mussen nest at the Watermolen. After half a minute there during a round you get a warning, and ten seconds later the first one dives at you. More follow for as long as you stay, one at a time and later in pairs. Leave the meadow and they calm down. They stay away between rounds, while the giant fights, and in a custom match without hell mussen.
 - **Wake him:** from round **12**, with the power on, pay **2,000** at the bench. He grows to five metres and takes his bench along as a club. No new round starts while he fights.
 - **Where to shoot:** his face and the glowing crack in his chest take double damage. Insta-Kill does not kill him, but doubles your damage.
 - **Bench slam:** step aside, then jump over the ring that runs along the ground.
@@ -325,14 +326,14 @@ Each nonlethal hit earns 10. A regular kill earns 60, a headshot kill 100, a mel
 
 ## Hell mussen
 
-From the sixth or seventh round on, a flock of hell mussen replaces the zombies every four or five rounds. They are tree sparrows (ringmussen) of two metres long, with glowing eyes and teeth. The banner reads **HELL MUSSEN** and the tally counts the birds left. After a six-second wait they come out of the clouds all around you, circle above your head and dive one after another.
+From the sixth or seventh round on, a flock of hell mussen replaces the zombies every four or five rounds. They are tree sparrows (ringmussen) of two metres long, with glowing eyes and teeth. The banner reads **HELL MUSSEN** and the tally counts the birds left. After a six-second wait they come out of the clouds all around you, circle above your head and dive one after another. In a squad they arrive in groups, one bird for each player at a time, so the round takes about as long as it does alone.
 
 - **Listen and look up.** A bird screams and folds its wings before it dives. You have a little more than a second to step aside. It cannot turn sharply at the end of a dive.
 - **Shoot them in the air.** Every part of the body counts, and the head counts as a headshot. A bird that is hit drops out of its dive.
 - **A roof stops a dive, not the flock.** When you stay inside, they land outside and fly in low over the ground, the way the zombies walk.
 - **Mussenvoer** brings them down to the ground, where they peck and leave you alone.
 
-A bird takes 400 health to put down in the first flock, then 900, 1,300 and 1,600. Each flock has six birds a player, or eight from the third flock. A strike costs 40 health. These rounds drop no random power-ups. The last bird leaves a guaranteed **Max Ammo** below the place where it was shot.
+A bird takes 400 health to put down in the first flock, then 900, 1,300 and 1,600. Each flock has six birds a player, or eight from the third flock. A strike costs 40 health. These rounds drop no random power-ups. The last bird leaves a guaranteed **Max Ammo** below the place where it was shot. After that it is day for ten seconds, as after any other round.
 
 ## The farmer and his pigs
 
