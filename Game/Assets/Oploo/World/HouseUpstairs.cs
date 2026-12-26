@@ -70,7 +70,9 @@ public sealed partial class WatchView
             float tooth=(i%2==0?.11f:0)+.12f*Rubble(i+7);
             bool stub=y<Upstairs.Stub;
             float start=SideWall(y)+(stub?0:tooth);
-            Slab(brick,start,garden+.06f,y,top,outer,stub && i>15?south+.02f*Rubble(i):south-.02f);
+            Slab(brick,start,garden+.06f,y,top,outer,south-.02f);
+            // Bare bricks along the top of what is left.
+            if(stub && i>15) Slab(brick,start,11.6f+.5f*Rubble(i),y,top,south-.02f,south+.02f*Rubble(i));
             Slab(brick,front,west-.02f,y,top,y<floor-.03f?south-.02f:FrontWall(y)+tooth,-14.94f);
             // The plaster let go a little further than the bricks behind it.
             if(y<floor-.03f) continue;
@@ -78,7 +80,7 @@ public sealed partial class WatchView
             Slab(plaster,Mathf.Max(start,10.16f)+gap,east0,y,top,south-.02f,south);
             Slab(plaster,west-.02f,west,y,top,FrontWall(y)+tooth+gap,back);
         }
-        Slab(brick,east0+.02f,garden,3.12f,6.1f,south-.02f,back);
+        Slab(brick,east0+.02f,garden-.03f,3.12f,6.1f,south-.02f,back);
         brick.Face(new(9.27f,3.12f,-14.96f),new(18.8f,3.12f,-14.96f),new(18.8f,6.06f,-14.96f),new(9.27f,6.06f,-14.96f),north);
         Slab(plaster,west,east0,floor,ceiling,back,back+.02f);
         Slab(plaster,east0,east0+.02f,floor,ceiling,south,back);
