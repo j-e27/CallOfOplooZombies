@@ -161,11 +161,11 @@ public sealed partial class WatchView
     static void Gabion(Stretch s,EdgeFinish f,Vector3 at,float w,float h,float d)
     {
         // Broken stone, packed tighter towards the faces.
-        s[f.yard].Box(at+Vector3.up*h*.5f,new(w-.16f,h-.16f,d-.16f));
+        s[f.iron].Box(at+Vector3.up*h*.5f,new(w-.16f,h-.16f,d-.16f));
         void Stone(Vector3 p)
         {
             var turn=Quaternion.Euler(s.Range(-14,14),s.Range(-22,22),s.Range(-14,14));
-            s[s.random.Next(3)==0?f.stone:f.kerb].Box(at+p,turn*Vector3.right*s.Range(.13f,.21f),turn*Vector3.up*s.Range(.1f,.16f),turn*Vector3.forward*s.Range(.11f,.17f));
+            s[f.rock[s.random.Next(f.rock.Length)]].Rock(at+p,turn,new(s.Range(.15f,.21f),s.Range(.12f,.16f),s.Range(.13f,.18f)),s.random);
         }
         for(float y=.08f;y<h-.03f;y+=.135f)
         for(float x=-w*.5f+.1f;x<w*.5f-.04f;x+=.165f)

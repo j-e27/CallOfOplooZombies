@@ -54,11 +54,13 @@ sheet(0,288,1024,240,(w,h)=>{const[d,f]=G('#1b1560','#6a1c93','#ff5a2a','#ffd23a
   return s+bolt(20,40,1000,20)+word("BOTSAUTO'S",512,160,128,'Bangers',['#fffbd0','#ffd31a','#ff7d10'],'#7a0b1c',{wide:560,depth:14})+wear(w,h)});
 // The wall behind the floor.
 sheet(1024,288,1024,240,(w,h)=>{const[d,f]=G('#1a0b45','#5a1690','#c2207e','#ff6a2a');let s=d+rect(0,0,w,h,f)+stars(w,130,120);
+  // A low sun behind the mountains.
+  {const[e,g]=G('#fff2a0','#ffb02a','#ff3d6e');s+=e+blur(14,circ(512,120,80,'#ff7a3a','opacity=".55"'))+circ(512,120,72,g)}
   s+=path(`M0 240V170L60 130L110 160L190 96L260 150L340 110L420 164L520 90L620 160L700 118L780 158L860 100L940 150L1024 120V240Z`,'#2a0a4a');
   for(let i=0;i<26;i++){const x=512+(i-12.5)*22;s+=path(`M${x} 176L${512+(i-12.5)*120} 240`,'none','stroke="#46e6ff" stroke-width="2.5" opacity=".8"')}
   for(const y of[178,184,194,210,232])s+=path(`M0 ${y}H1024`,'none','stroke="#46e6ff" stroke-width="2.5" opacity=".8"');
   for(let i=0;i<32;i++)for(let k=0;k<2;k++)s+=rect(i*32,k*16,32,16,(i+k)%2?'#f2ede0':'#15131c');
-  s+=word('OPLOO',512,142,92,'Bangers',['#fff','#8ff0ff','#2a8cff'],'#160a35',{wide:330})+burst(170,110,70,9,'#ffd21c')+burst(850,110,70,9,'#ffd21c')+word('CRASH!',170,126,46,'Bangers',['#ff4a2a','#c3101c'],'#fff',{turn:-9})+word('BOEM!',850,126,46,'Bangers',['#ff4a2a','#c3101c'],'#fff',{turn:8});
+  s+=burst(170,110,70,9,'#ffd21c')+burst(850,110,70,9,'#ffd21c')+word('CRASH!',170,126,46,'Bangers',['#ff4a2a','#c3101c'],'#fff',{turn:-9})+word('BOEM!',850,126,46,'Bangers',['#ff4a2a','#c3101c'],'#fff',{turn:8});
   return s+wear(w,h)});
 
 // ---- Claw machines: a sparrow in sunglasses and a teddy in the claw.
@@ -138,7 +140,7 @@ sheet(1664,1848,128,128,(w,h)=>{const[d,f]=G('#d9dcda','#c3c7c6','#8f9594');let 
 sheet(1792,1284,256,264,(w,h)=>{const[d,f]=G('#d9a45c','#a86a34','#5a3a28');const a='M26 256V120Q26 14 128 14T230 120V256Z';let s=d+rect(0,0,w,h,'#dedcd2')+path(a,f,'stroke="#f4f2ea" stroke-width="14"')+path('M60 250V96L170 40L120 250Z','#fff','opacity=".12"');for(const x of[77,128,179])s+=path(`M${x} 256V${x==128?14:38}`,'none','stroke="#f4f2ea" stroke-width="8"');for(const y of[100,150,200])s+=path(`M26 ${y}H230`,'none','stroke="#f4f2ea" stroke-width="8"');return s});
 sheet(1792,1848,128,128,(w,h)=>{let s=rect(0,0,w,h,'#b9c0c4');for(let i=0;i<420;i++){const x=rnd(w),y=rnd(h);s+=circ(x,y+1.5,5,'#8c979d')+circ(x,y,4.6,'#f4f6f6')}return s});
 sheet(1536,50,512,46,(w,h)=>{let s='';for(let i=0;i<32;i++)s+=rect(i*16,0,16,h,i%2?'#f1ecdc':'#c0242e');return s});
-sheet(1920,1848,128,128,(w,h)=>rect(0,0,w,h,'#23282a')+rect(0,0,w,h,'none','stroke="#8a5a30" stroke-width="10"')+['BIER  2','FRIS  2','WIJN  3','MUNTEN'].map((t,i)=>`<text x="64" y="${34+i*25}" text-anchor="middle" font-family="Chango" font-size="17" fill="#f1ecdc">${t}</text>`).join(''));
+sheet(1920,1848,128,128,(w,h)=>rect(0,0,w,h,'#23282a')+rect(0,0,w,h,'none','stroke="#8a5a30" stroke-width="10"')+['BIER  1','FRIS  1','WIJN  2','MUNTEN'].map((t,i)=>`<text x="64" y="${34+i*25}" text-anchor="middle" font-family="Chango" font-size="17" fill="#f1ecdc">${t}</text>`).join(''));
 // Plain paints, 32 to the row. The order is FairKit.Hue.
 const paints=['#f0eee6','#d6cba8','#8d918f','#2b2d33','#6b1626','#e0367f','#d8242a','#ffcf24','#f47a1c','#2458c4','#2fb4c4','#6a2aa6','#2fa04c','#9a5c2c','#d8a63a','#17324c',
  '#ffcf7a','#ff2a26','#fff3da','#4a7dff','#c84aff','#e6c08a','#f49ac0','#f2e04a','#84b8e8','#5c3a22','#c98a44','#2a1a48','#b8c4c8','#8a5630','#4a5054','#16181c'];

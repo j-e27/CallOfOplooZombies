@@ -681,7 +681,7 @@ public sealed partial class WatchView
         return a>NaveRear-margin && a<NaveFront+margin && c>-NaveHalfWidth-margin && c<NaveHalfWidth+margin;
     }
 
-    static bool Indoors(Vector3 p)
+    internal static bool Indoors(Vector3 p)
     {
         if(p.y<HouseEave)
         {

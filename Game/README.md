@@ -66,7 +66,7 @@ Check the church and the statue in `Church.png`, `ChurchTower.png`, `ChurchLawn.
 
 `HouseFront.png`, `HouseCorner.png` and `HouseBack.png` show the starting house. [HouseFacade.cs](Assets/Oploo/World/HouseFacade.cs) builds its roof, eaves, brick bands, bay balustrade, garage and fence when the game starts, and removes the older baked parts listed in `replaced`.
 
-The second floor is a ruin: [HouseUpstairs.cs](Assets/Oploo/World/HouseUpstairs.cs) builds it when the game starts, and [Upstairs.cs](Assets/Oploo/Gameplay/Upstairs.cs) holds its measurements, colliders and walking routes. Compare `HouseHole.png` (from the garden), `HouseUpstairs.png`, `HouseDrop.png` and `HouseStair.png`. The smoke test walks up the stair and out through the broken corner (`House climb ... passed=True`). The Survival test sends walkers, hell mussen and bots after a player up there and down again (`Upstairs ... passed=True`).
+The second floor is a ruin: [HouseUpstairs.cs](Assets/Oploo/World/HouseUpstairs.cs) builds it when the game starts, and [Upstairs.cs](Assets/Oploo/Gameplay/Upstairs.cs) holds its measurements, colliders and walking routes. Compare `HouseHole.png` (from the bend of the road), `HouseUpstairs.png`, `HouseDrop.png` and `HouseStair.png`. The smoke test walks up the stair, against the boards and out through the broken corner (`House climb ... passed=True`). The Survival test sends walkers, hell mussen and bots after a player up there and down again (`Upstairs ... passed=True`).
 
 The `CrossEast`, `CrossWest` and `CrossRow` captures cover the adjoining residential street. Compare each with its `Baked` (original panels with roof corrections), `Far` (forced distant detail) and `Compact` (Survival layout) views. Check the upper windows against the roof edges and look for overlapping trim at shared walls. Review the `Street roof fit` and `Street facades` counts after survey changes. The convoy renderer reads the full village's Sill mesh during startup, so keep that mesh readable.
 
@@ -78,7 +78,7 @@ The bus check logs `Bus passed=True` at the end. `Bus lane` lists every collider
 
 The title on the start page and the loading screen is `Resources/Title.png`, painted around the village sign by `python tools/make_logo.py`.
 
-Compare `DrainPump.png` and `DrainIsolated.png` for the running and isolated crossing. Inspect the painted surfaces and powered bulbs in `KermisCarousel.png`, `KermisWhirl.png`, `KermisCars.png`, `KermisClaws.png` and `KermisStalls.png`. The kermis is built by [FairKit.cs](Assets/Oploo/World/FairKit.cs) and the `Kermis*.cs` files beside it. All its paint and lettering is one sheet, `Resources/Atlases/Kermis.png`, drawn by [tools/fair](../tools/fair/art.html).
+Compare `DrainPump.png` and `DrainIsolated.png` for the running and isolated crossing. Inspect the painted surfaces and powered bulbs in `KermisCarousel.png`, `KermisWhirl.png`, `KermisCars.png`, `KermisClaws.png` and `KermisStalls.png`. The kermis is built by [FairKit.cs](Assets/Oploo/World/FairKit.cs) and the `Kermis*.cs` files beside it. All its paint and lettering is one sheet, `Resources/Atlases/Kermis.png`, drawn by [tools/fair](../tools/fair/art.html). The scratched and dirty paint of the ride seats is a second sheet, `KermisWorn.png`, painted by [worn.py](../tools/fair/worn.py).
 
 ### Two-player LAN test
 
