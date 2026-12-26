@@ -654,7 +654,7 @@ public sealed partial class NightWatch
         }
         lastPlayer=player;
         hasLastPlayer=true;
-        aimHold=Mathf.MoveTowards(aimHold,aimed && Reload<=0 && MeleeTime<=0?1f:0f,dt>0f?dt/AimTime:1f);
+        aimHold=Mathf.MoveTowards(aimHold,aimed && Reload<=0 && MeleeTime<=0 && !HandsEmpty?1f:0f,dt>0f?dt/AimTime:1f);
         MeleeTime=Mathf.Max(0,MeleeTime-dt);
         TickSites(dt);
         TickRewards(dt,player);

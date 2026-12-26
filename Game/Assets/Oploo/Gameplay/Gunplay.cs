@@ -187,6 +187,7 @@ public sealed partial class NightWatch
     }
     void ReloadTick(float dt,bool reload,bool fire)
     {
+        if(HandsEmpty){Reload=0;return;}
         if(Tube && fire && Ammo>0 && Reload>0){Reload=0;LowerWeapon(.12f);return;}
         if(reload && Ammo<Capacity && Reserve>0 && Reload<=0 && burst==0 && ReadyIn<=0) BeginReload();
         if(Reload<=0) return;
@@ -199,7 +200,7 @@ public sealed partial class NightWatch
     }
     void Trigger(Vector3 eye,Vector3 direction,bool fire,bool held=false)
     {
-        if(Cooking || MeleeTime>0){burst=0;buffer=0;return;}
+        if(Cooking || MeleeTime>0 || HandsEmpty){burst=0;buffer=0;return;}
         if(fire && burst==0) buffer=.21f;
         if((buffer<=0 && burst==0 && !(held && Automatic)) || Ammo<=0 || Cooldown>0 || ReadyIn>0 || Reload>0) return;
         buffer=0;

@@ -202,7 +202,7 @@ public partial class VillageWalk
     bool fireRequested,reloadRequested,meleeRequested;
     void Advance(bool fire,bool reload,bool aim)
     {
-        if(fire && watch.Ammo==0 && watch.Reserve==0 && watch.Reload<=0 && !watch.Out) watchView.DryFire();
+        if(fire && watch.Ammo==0 && watch.Reserve==0 && watch.Reload<=0 && !watch.Out && !watch.HandsEmpty) watchView.DryFire();
         if(party.playing){SquadFrame(fire,reload,aim);return;}
         if((Control(Bind.Swap).wasPressedThisFrame || WheelSwap()) && watch.Swap())
             fireRequested=reloadRequested=meleeRequested=false;
@@ -239,7 +239,7 @@ public partial class VillageWalk
             RecordRun();
         }
         FadeRoundLight(Time.deltaTime);
-        AimView(aim && watch.MeleeTime<=0 && watch.Reload<=0 && !watch.Finished,watch.Finished?1:Time.deltaTime);
+        AimView(aim && watch.MeleeTime<=0 && watch.Reload<=0 && !watch.Finished && !watch.HandsEmpty,watch.Finished?1:Time.deltaTime);
         watchView.Draw(watch,AimBlend);
         if(watch.Finished) Cursor.lockState=CursorLockMode.None;
     }

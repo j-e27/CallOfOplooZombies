@@ -141,7 +141,7 @@ public sealed partial class WatchView
         };
         string[] dropProps={"Items/instakill","Items/doublepoints","Items/nuke","Items/maxammo"};
         // Pack-a-Punch: a gantry in front of the mill runs on its power.
-        var gantry=Group(root,"Pack-a-Punch",NightWatch.Sites[(int)NightWatch.Site.Pack]);
+        gantry=Group(root,"Pack-a-Punch",NightWatch.Sites[(int)NightWatch.Site.Pack]);
         gantry.rotation=NightWatch.PackRotation;
         archBase=new Color(.13f,.72f,.73f);
         liveBase=new Color(.96f,.63f,.2f);
@@ -153,6 +153,7 @@ public sealed partial class WatchView
         press.Machine(gantry,"glowcoil",archGlow);
         press.Machine(gantry,"glowchamber",liveGlow);
         Sign(gantry,new(0,.505f,-.378f),"PACK-A-PUNCH",.027f,new Color(1,.92f,.72f));
+        BuildPress();
         pillar=Shape(root,"Weapon box • sky beam",Vector3.zero,Vector3.one,
             new Material(Resources.Load<Shader>("OplooBeacon")),PrimitiveType.Cylinder);
         var filter=pillar.GetComponent<MeshFilter>();
@@ -208,10 +209,12 @@ public sealed partial class WatchView
         void Drive(Material m,Color tint,float level)
         {
             m.SetColor("_Tint",tint);
-            m.SetFloat("_Glow",Mathf.Lerp(.06f,1.7f,level));
+            m.SetFloat("_Glow",Mathf.LerpUnclamped(.06f,1.7f,level));
         }
-        Drive(archGlow,archBase,glow*arc);
-        Drive(liveGlow,state.Packed?liveBase:archBase,glow*arc);
+        DrawPress(state);
+        float heat=1+1.1f*pressHeat*(.75f+.25f*Mathf.Sin(Time.time*31));
+        Drive(archGlow,archBase,glow*arc*heat);
+        Drive(liveGlow,pressHeat>0?Color.Lerp(archBase,PackTint,pressHeat):state.Packed?liveBase:archBase,glow*arc*heat);
         // The chest hangs .24 below its site and its lid tops out near -.11, so the
         // beam has to start at the lid instead of floating a metre above the box.
         pillar.position=NightWatch.Sites[(int)state.ActiveBox]-Vector3.up*.10f;

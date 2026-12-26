@@ -40,6 +40,7 @@ internal sealed class OplooParty
         public Vector3 seat;
         public int respawns,gun,mod,pose,heads,downs,assists,ping;
         public float bleed,reload,melee;
+        public bool unarmed;
         public WatchView.PartnerRig rig;
         // Player against player: the side in a team match, the chosen weapons, the step in gun game.
         public int team,tier,bodyLife;
@@ -111,6 +112,7 @@ internal sealed class OplooParty
     // Protocol 59: the room says which players are bots.
     // Protocol 62: a 3x scope and a variable scope. 60 and 61 are taken by other work.
     // Protocol 63: the zombie farmer, his pigs and the push that throws a player back.
+    // Protocol 64: the gun in the Pack-a-Punch, and hands that are empty meanwhile.
     // Change the release independently so incompatible players can still receive
     // a human-readable refusal.
     internal Version build;
@@ -197,7 +199,7 @@ internal sealed class OplooParty
             net=go.AddComponent<NetworkManager>();
             var transport=go.AddComponent<UnityTransport>();
             net.NetworkConfig=new NetworkConfig{NetworkTransport=transport,EnableSceneManagement=false,
-                AutoSpawnPlayerPrefabClientSide=false,TickRate=30,ProtocolVersion=63,ConnectionApproval=!online};
+                AutoSpawnPlayerPrefabClientSide=false,TickRate=30,ProtocolVersion=64,ConnectionApproval=!online};
             if(!online)
             {
                 net.NetworkConfig.ConnectionData=Encoding.ASCII.GetBytes(pin);
