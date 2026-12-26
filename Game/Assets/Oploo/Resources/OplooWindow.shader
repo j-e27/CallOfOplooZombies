@@ -74,7 +74,7 @@ Shader "Oploo/Street glazing"
                     float3 space=float3(i.room.w,2.65,3.4+1.4*habit.z);
                     float3 from=float3(clamp(i.room.yz+offset,.01,space.xy-.01),0);
                     inside=Room(from,float3(-dot(eye,right),-eye.y,max(.02,facing)),space,seed,away,
-                        2/(_ScreenParams.y*UNITY_MATRIX_P._m11),_OplooPlain<1.5,.85*day,lamp);
+                        2/(_ScreenParams.y*abs(UNITY_MATRIX_P._m11)),_OplooPlain<1.5,.85*day,lamp);
                 }
                 float3 room=linen*fold*(day+(furnished?lamp*1.3:0));
                 // Closed slats, 35 mm apart and 3 cm behind the glass.

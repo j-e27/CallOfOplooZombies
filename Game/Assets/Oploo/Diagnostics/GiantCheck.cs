@@ -176,7 +176,7 @@ public partial class VillageWalk
         Shot("DwarfAgain");
         Debug.Log($"Giant end froze={froze} prize={prize} packs={watch.FreePacks} rests={rests} round={watch.Round}");
         bool sync=VerifyGiantSync() & watch.VerifyGiantPacket();
-        bool ok=shut && gate && walked && entries==8 && reached==8 && fee && cells>500 && woke && lived && used && hits>0 && worst<=Giant.BenchHurt &&
+        bool ok=shut && gate && walked && entries==11 && reached==11 && fee && cells>500 && woke && lived && used && hits>0 && worst<=Giant.BenchHurt &&
             strayed<.5f && wounds && froze && prize && rests && sync;
         Debug.Log($"Giant passed={ok}");
         menuPreview=graphics;
