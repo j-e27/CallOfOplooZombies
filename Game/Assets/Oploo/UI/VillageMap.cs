@@ -59,13 +59,11 @@ public sealed class VillageMap : MonoBehaviour
     }
     Text[] distances,status;
     Text guidance,pinHint;
-    bool Available(int index)=>!compact || index!=4;
     Vector2 Destination(int index)=>compact && index<Centres.Length?Centres[index]:new Vector2(zones[index].east,zones[index].north);
     void StepPin(int step)
     {
         if(destination<0) destination=step>0?-1:zones.Length;
-        do destination=(destination+step+zones.Length)%zones.Length;
-        while(!Available(destination));
+        destination=(destination+step+zones.Length)%zones.Length;
         Locate();
     }
     RectTransform checkpoint,north,plan,boxPin;
@@ -74,7 +72,7 @@ public sealed class VillageMap : MonoBehaviour
     // Pixels per metre on the quarantine chart, which runs from the church down to the Watermolen.
     const float Chart=2.6f,ChartX=207,ChartY=270;
     static Vector2 LocalPin(float x,float z)=>new(ChartX+Chart*x,ChartY-Chart*z);
-    static readonly Vector2[] Centres={new(14,-18.5f),new(2,1),new(-42.35f,-58.1f),new(18.9f,33.02f)};
+    static readonly Vector2[] Centres={new(14,-18.5f),new(2,1),new(-42.35f,-58.1f),new(18.9f,33.02f),new(-9.57f,52.78f)};
     int[] metres;
     RectTransform current;
     Texture2D tint,perimeter;
@@ -109,7 +107,6 @@ public sealed class VillageMap : MonoBehaviour
         if(pad?.buttonWest.wasPressedThisFrame==true){ClearWaypoint();Locate();}
         for(int i=0;i<count;i++)
         {
-            if(!Available(i)) continue;
             bool hover=RectTransformUtility.RectangleContainsScreenPoint(zoneRows[i],pos,null);
             distances[i].color=hover || destination==i?amber:Color.white;
             if(pressed && hover || keys!=null && keys[UnityEngine.InputSystem.Key.Digit1+i].wasPressedThisFrame) Pin(i);
@@ -154,11 +151,12 @@ public sealed class VillageMap : MonoBehaviour
                 1=>run.StreetOpen?(run.ChurchOpen?"Open, full street":"Open, south loop"):"Locked, 750 points",
                 2=>run.Powered?"Power is on":run.MillOpen?"Open, power is off":"Locked, 1,000 points",
                 3=>run.ShortcutOpen?"Shortcut open":run.ChurchOpen?"Open, graveyard":"Locked, 1,500 points",
+                4=>run.ChurchOpen?"Open, Pack-a-Punch":"Opens with church",
                 5 when run.giant.Open=>"Open",
                 5 when !run.Versus=>$"Locked, {Giant.GateCost:N0} points",
                 _=>"Only when exploring"
             };
-            status[i].color=run!=null && (i==0 || i==1 && run.StreetOpen || i==2 && run.MillOpen || i==3 && run.ChurchOpen || i==5 && run.giant.Open)?
+            status[i].color=run!=null && (i==0 || i==1 && run.StreetOpen || i==2 && run.MillOpen || (i==3 || i==4) && run.ChurchOpen || i==5 && run.giant.Open)?
                 new Color(.51f,.88f,.76f):muted;
         }
         checkpoint.gameObject.SetActive(run!=null && run.StreetOpen && !run.MillOpen);
@@ -184,12 +182,11 @@ public sealed class VillageMap : MonoBehaviour
         }
         pointer.anchoredPosition=new Vector2(px.x,-px.y);
         pointer.localRotation=Quaternion.Euler(0,0,-transform.eulerAngles.y);
-        int index=compact?(pos.z<VillageBoundary.Weir?5:pos.z>26?3:pos.z< -37.4f?2:pos.z< -12.6f && pos.x>8 && pos.z> -28?0:1):Array.IndexOf(zones,At(pos));
+        int index=compact?(pos.z<VillageBoundary.Weir?5:pos.x< -3 && pos.z>40?4:pos.z>26?3:pos.z< -37.4f?2:pos.z< -12.6f && pos.x>8 && pos.z> -28?0:1):Array.IndexOf(zones,At(pos));
         current.gameObject.SetActive(index>=0);
         if(index>=0) current.anchoredPosition=new Vector2(535,-218-index*70);
         for(int i=0;i<zones.Length;i++)
         {
-            if(!Available(i)){distances[i].text="";metres[i]=-1;continue;}
             int m=Mathf.RoundToInt(Vector2.Distance(Destination(i),new(pos.x,pos.z)));
             if(m==metres[i]) continue;
             metres[i]=m;
@@ -395,9 +392,9 @@ public sealed class VillageMap : MonoBehaviour
         Card(plan,0,0,480,800,Color.white).texture=perimeter;
         for(int i=0;i<zones.Length;i++)
         {
-            if(i==4) continue;
             var target=i<Centres.Length?Centres[i]:new Vector2(zones[i].east,zones[i].north);
             var p=LocalPin(target.x,target.y);
+            if(i==4) p.x+=10;
             ColorUtility.TryParseHtmlString(zones[i].colour,out var colour);
             Card(plan,p.x-14,p.y-14,28,28,colour);
             Label(plan,(i+1).ToString(),p.x-14,p.y-14,28,28,18,ink,TextAnchor.MiddleCenter,true);
@@ -405,6 +402,7 @@ public sealed class VillageMap : MonoBehaviour
         for(int i=(int)NightWatch.Site.Oranje;i<=(int)NightWatch.Site.Deadshot;i++)
         {
             var p=LocalPin(NightWatch.Sites[i].x,NightWatch.Sites[i].z);
+            if(i==(int)NightWatch.Site.Deadshot) p.y+=10;
             Label(plan,"+",p.x-13,p.y-16,26,32,28,new Color(.58f,1,.72f),TextAnchor.MiddleCenter,true);
         }
         foreach(var site in new[]{NightWatch.Meal,NightWatch.TombMachine})

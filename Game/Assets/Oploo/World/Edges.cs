@@ -12,7 +12,7 @@ public sealed partial class WatchView
         Edge.Mesh,Edge.Mesh,Edge.Mesh,Edge.Mesh,
         Edge.Brick,Edge.Brick,Edge.Brick,Edge.Brick,Edge.Brick,Edge.Brick,
         // The square in front of the church, the road out of the village and the lawn.
-        Edge.Railing,Edge.Railing,Edge.Railing,Edge.Railing,
+        Edge.Railing,Edge.Railing,Edge.Railing,Edge.Brick,Edge.Brick,Edge.Railing,
         Edge.Farm,Edge.Hedge,Edge.Hedge,Edge.Hedge,
         Edge.Churchyard,Edge.Churchyard,Edge.Churchyard,Edge.Churchyard,Edge.Churchyard,Edge.Churchyard,Edge.Churchyard,
         Edge.Churchyard,Edge.Churchyard,Edge.Churchyard,Edge.Churchyard,Edge.Churchyard,Edge.Churchyard,

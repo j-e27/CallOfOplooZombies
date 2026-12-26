@@ -29,6 +29,7 @@ internal sealed class CompactVillage
     bool compact;
     public CompactVillage()
     {
+        WatchView.OpenHall();
         foreach(var collider in Object.FindObjectsByType<Collider>())
         {
             if(collider is CharacterController || !collider.enabled || collider.bounds.size.z>200) continue;

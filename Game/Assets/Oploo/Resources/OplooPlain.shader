@@ -73,8 +73,8 @@ Shader "Oploo/Plain" {
             TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
             TEXTURE2D(_EmissionMap); SAMPLER(sampler_EmissionMap);
             struct V { float4 clip:SV_POSITION; float2 uv:TEXCOORD0; float3 world:TEXCOORD1; half3 normal:TEXCOORD2; half4 light:TEXCOORD3; };
-            float4 _OplooRoomPlace[5],_OplooRoomSize[5];
-            float _OplooRoomDay[5],_OplooDusk,_OplooRuinBreak;
+            float4 _OplooRoomPlace[7],_OplooRoomSize[7];
+            float _OplooRoomDay[7],_OplooDusk,_OplooRuinBreak;
             // West, south, east and north of the second floor. Floor, height of the wall stub, ceiling, slant of the break.
             float4 _OplooRuin,_OplooRuinRise;
             V Vert(float3 p:POSITION,float3 n:NORMAL,float2 uv:TEXCOORD0) {
@@ -93,7 +93,7 @@ Shader "Oploo/Plain" {
             half Indoors(float3 p) {
                 half inside=0;
                 UNITY_UNROLL
-                for(int r=0;r<5;r++) {
+                for(int r=0;r<7;r++) {
                     float2 d=p.xz-_OplooRoomPlace[r].xy,along=_OplooRoomPlace[r].zw;
                     float2 at=abs(float2(dot(d,along),dot(d,float2(-along.y,along.x))));
                     float4 size=_OplooRoomSize[r];

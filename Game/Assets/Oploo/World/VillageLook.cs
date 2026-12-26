@@ -80,6 +80,8 @@ public sealed partial class WatchView
         }
         BuildWreckLook(detail.transform);
         BuildWindows(detail.transform,village);
+        if(!northWindows) northWindows=Group(lookRoot,"Grotestraat north",Vector3.zero);
+        HallInterior(detail.transform,northWindows);
         BuildEntrance(detail.transform);
         BuildFacade(detail.transform);
         BuildUpstairs(detail.transform);
@@ -107,6 +109,7 @@ public sealed partial class WatchView
             lawn.Reset();
             if(middleWindows) middleWindows.gameObject.SetActive(!compact);
             if(northWindows) northWindows.localPosition=compact?CompactVillage.Shift:Vector3.zero;
+            Physics.SyncTransforms();
             for(int i=0;i<wreckRoots.Count;i++)
             {
                 var shell=wreckRoots[i];

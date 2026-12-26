@@ -61,9 +61,9 @@ public sealed partial class WatchView
         LightAt(root,NightWatch.MillPoint(0,2.1f,1),new Color(1,.53f,.21f),6,2);
         // A lamp over the back door, so that the way out shows from inside and outside.
         LightAt(root,NightWatch.MillPoint(0,2.15f,0)+NightWatch.MillBackDoor*Vector3.forward*4.5f,new Color(1,.62f,.3f),5,1.6f);
-        // The cable that feeds the Pack-a-Punch, from the wall beside the front door.
+        // Short power lead from the back wall of De Oude Heerlijkheid.
         var pack=NightWatch.Sites[(int)NightWatch.Site.Pack];
-        Vector3 plug=NightWatch.MillPoint(-1.62f,.03f,-4.16f),socket=new(pack.x-1.2f,.03f,pack.z-.1f);
+        Vector3 plug=NightWatch.HallPoint(-2.7f,.14f,-5.51f),socket=NightWatch.HallPoint(-2.32f,.14f,-4.91f);
         Part(root,plug+Vector3.up*.34f,new(.05f,.68f,.05f),iron);
         var cable=Shape(root,"Hardware",(plug+socket)*.5f,new(.05f,.05f,(socket-plug).magnitude),iron);
         cable.localRotation=Quaternion.LookRotation(socket-plug);
@@ -282,7 +282,7 @@ public partial class VillageWalk
         transform.position=Ring(315,7)+Vector3.up*.12f;
         Shot("MillBack",NightWatch.MillBackDoor.eulerAngles.y+180);
         transform.position=NightWatch.MillPoint(0,.12f,-4.6f);
-        Shot("PackOutside",122);
+        Shot("MillForecourt",122);
         transform.position=inside;body.enabled=true;
         if(!Route(Local(1.45f))) return false;
         Shot("PowerMap",-71,0,true);
@@ -407,6 +407,18 @@ public partial class VillageWalk
             Shot("NorthRoad",5,-5);
             bool road=Route(new(1,0,-6),new(2,0,4),new(2.2f,0,12),new(5,0,25),new(5,0,28),N(-8));
             if(!road) Place(N(-8)+Vector3.up*.12f);
+            var approach=transform.position;
+            Vector3 H(float x,float z)=>NightWatch.HallPoint(x,.08f,z);
+            // Cross in front of the parked bus, then follow the west side of the road.
+            bool square=Route(new(6,0,37.45f),new(3.35f,0,40),H(0,7));
+            Shot("HallSquare",NightWatch.PackRotation.eulerAngles.y);
+            bool enter=Route(H(0,1.5f),H(0,-2.35f));
+            Shot("HallInside",NightWatch.PackRotation.eulerAngles.y);
+            Shot("HallPerks",NightWatch.PackRotation.eulerAngles.y-48);
+            bool leave=Route(H(4.3f,-2.35f),H(6.15f,-1.3f),H(6.15f,3.8f));
+            Debug.Log($"Hall square={square} enter={enter} exit={leave}");
+            road &= square && enter && leave;
+            Place(approach);
             Shot("ChurchApproach",69,-28);
             bool nave=Route(N(0),N(6));
             Shot("Nave",69,-6);

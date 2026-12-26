@@ -685,6 +685,7 @@ public sealed partial class WatchView
 
     internal static bool Indoors(Vector3 p)
     {
+        if(NightWatch.InsideHall(p)) return true;
         if(p.y<HouseEave)
         {
             if(p.x>HouseWest && p.x<HouseSplit && p.z>LivingSouth && p.z<LivingNorth) return true;
@@ -744,7 +745,7 @@ public sealed partial class WatchView
     // grass in the house gardens, cobbles/paving everywhere else.
     static int SurfaceIndex(Vector3 p)
     {
-        if(Indoors(p)) return (int)(p.y<NaveTrusses && InChurch(p)?SoundBank.Surface.Paving:SoundBank.Surface.Wood);
+        if(Indoors(p)) return (int)(NightWatch.InsideHall(p) || p.y<NaveTrusses && InChurch(p)?SoundBank.Surface.Paving:SoundBank.Surface.Wood);
         var m=Quaternion.Inverse(NightWatch.MillRotation)*(p-MillCentre);
         if(m.x*m.x+m.z*m.z<196f) return (int)SoundBank.Surface.Gravel;
         if((p.x>54f && p.x<75f && p.z>31f && p.z<59f) || (p.x>65f && p.x<86f && p.z>141f && p.z<169f))

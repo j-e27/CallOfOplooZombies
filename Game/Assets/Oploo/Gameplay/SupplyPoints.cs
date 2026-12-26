@@ -18,6 +18,18 @@ public sealed partial class NightWatch
     public const int UnlimitedPoints=999999;
     public bool ShortcutOpen {get;private set;}
     public bool ChurchOpen {get;private set;}
+    public static readonly Vector3 HallFront=new Vector3(.982f,0,-.19f).normalized;
+    public static readonly Vector3 SurveyHall=new(.94f,0,162.88f);
+    public static Vector3 HallPoint(float x,float y,float depth)=>SurveyHall+CompactVillage.Shift+
+        Vector3.Cross(Vector3.up,HallFront)*x+Vector3.up*y+HallFront*depth;
+    internal static bool InsideHall(Vector3 point)
+    {
+        if(point.y>=3.8f) return false;
+        var delta=point-SurveyHall;
+        if(point.z<107) delta-=CompactVillage.Shift;
+        float depth=Vector3.Dot(delta,HallFront);
+        return depth> -5.6f && depth<.1f && Mathf.Abs(Vector3.Dot(delta,Vector3.Cross(Vector3.up,HallFront)))<6.85f;
+    }
     public static readonly Vector3[] Sites={
         new(9.43f,1.35f,-18.77f),new(39.4f,1.35f,-27.48f),
         new(8.27f,1.26f,-23.55f),new(1,1.25f,-37.15f),MillPoint(0,1.35f,3.2f),
@@ -25,12 +37,10 @@ public sealed partial class NightWatch
         new(18.86f,1.55f,-22.9f),MillPoint(3.43f,1.56f,0),ChurchPoint(6,1.38f,4.78f),new(10.7f,4.68f,-22.85f),
         new(35.6f,1.18f,-16),new(74.3f,1.18f,43),new(6.6f,1.18f,-13.6f),new(-24,1.18f,-49),
         new(18.32f,4.39f,-19.6f),MillPoint(2.12f,1.26f,2.12f),
-        new(41.1f,1.26f,-28.2f),new(68,1.26f,58.1f),new(-32.2f,1.35f,-63.2f)
+        new(41.1f,1.26f,-28.2f),HallPoint(4.3f,1.26f,-4.85f),HallPoint(-1.1f,1.35f,-4.75f)
     };
     public static readonly Quaternion MillRotation=Quaternion.Euler(0,-71,0);
-    // The Pack-a-Punch stands on the open ground in front of the mill and faces north, so its
-    // front shows from the mill door as well as from the road.
-    public static readonly Quaternion PackRotation=Quaternion.Euler(0,180,0);
+    public static readonly Quaternion PackRotation=Quaternion.LookRotation(-HallFront);
     // The back door of the mill, seen from the middle of its floor.
     public static readonly Quaternion MillBackDoor=MillRotation*Quaternion.Euler(0,315,0);
     public static Vector3 MillPoint(float x,float y,float z)
@@ -38,6 +48,7 @@ public sealed partial class NightWatch
     // Direction from the service panel towards its supporting wall.
     public static Vector3 MachineBack(Site site)=>site switch {
         Site.Cabinet or Site.Oranje=>Vector3.right,
+        Site.Deadshot or Site.Pack=>-HallFront,
         Site.Mout=>MillRotation*new Vector3(1,0,1).normalized,
         _=>Vector3.forward
     };
@@ -109,7 +120,7 @@ public sealed partial class NightWatch
             if((i==(int)Site.DoubleTap || i==(int)Site.Cabinet) && !StreetOpen) continue;
             if((i==(int)Site.Cabinet || i>=(int)Site.Oranje && i<=(int)Site.Deadshot)
                 && Vector3.Dot(Sites[i]-eye,MachineBack((Site)i))<.1f) continue;
-            if(i==(int)Site.Pack && !Powered) continue;
+            if(i==(int)Site.Pack && (!Powered || !ChurchOpen)) continue;
             var d=Sites[i]-eye;
             if(d.sqrMagnitude>6.76f) continue;
             var flat=new Vector3(d.x,0,d.z);
@@ -168,7 +179,7 @@ public sealed partial class NightWatch
             case Site.Power:
                 if(Powered) return false;
                 Powered=true;
-                return Notify("Power restored   /   Pack-a-Punch online",true);
+                return Notify("Power restored   /   Pack-a-Punch at De Oude Heerlijkheid",true);
             case Site.Cabinet:
                 if(MaxHealth>PlayerHealth) return false;
                 if(PerksFull) return Notify(FullPrompt("Juggernog"));

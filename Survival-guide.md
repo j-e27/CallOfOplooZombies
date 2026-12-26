@@ -179,7 +179,7 @@ Press **V** at the main menu for a shortcut to exploration. Walk through the kit
 | Grotestraat | Either the House front door or the rear garden gate. One payment opens both for the rest of the run. | 750 |
 | De Korenbloem | Southern striped barrier on Grotestraat | 1,000 |
 | Village power | Switch inside De Korenbloem, which has a front and a back door | Free |
-| Sint Matthias | Northern gate on Grotestraat | 1,500 |
+| Sint Matthias and De Oude Heerlijkheid | The northern gate on Grotestraat opens both buildings. | 1,500 |
 | Graveyard shortcut | Rear gate past the altar. The north and south paths around the fence are free. | 750 |
 
 It costs **3,250** to open both major routes from the House. The optional shortcut brings the total to **4,000**.
@@ -225,7 +225,7 @@ You can carry **four perks** at a time. Every row in this table counts as one, s
 | Tombstone Soda | East graveyard fence | Respawn at the House and recover your gear within 90 seconds | 2,000 |
 | Quick Revive | Northeast graveyard shrine | Solo: one self-revive per purchase, up to three per run. Co-op: a perk that speeds up reviving, lost when you go down. | 500 |
 | Double Tap II | Garage facade beside the garden exit (after the 750 door) | Double bullet damage and 33% faster fire. Explosives are exempt. | 2,000 |
-| Deadshot | North fence inside the churchyard | Tightens hip fire by 35%, reduces recoil and removes sniper idle sway. | 1,500 |
+| Deadshot | Inside De Oude Heerlijkheid | Tightens hip fire by 35%, reduces recoil and removes sniper idle sway. | 1,500 |
 
 **Co-op downs** — Going down costs you every perk, even when a teammate revives you. You keep your weapons except the extra Mule Kick gun. Bleeding out with Tombstone still lets you recover your gear.
 
@@ -297,7 +297,7 @@ The crosshair disappears while you aim, and the sights of your gun take over. A 
 
 ## Pack-a-Punch and attachments
 
-Start the generator at De Korenbloem and use the machine on the open ground outside its front door. The first **5,000 points** upgrades your equipped weapon and fills its magazine and reserve. The M1911 becomes Mustang & Sally and gains explosive splash damage. The Ray Gun becomes the Korenbliksem: blue bolts, 2,000 on a direct hit, a blast of 450 to 2,250, and 30 shots with 150 in reserve. The Klap v/d molenwiek becomes De Noordwester: 15 metres, a wider gust, and 4 shots with 24 in reserve. These two take no attachments, so they need no re-pack.
+Start the generator at De Korenbloem and unlock the church district. Follow the road west of the church to De Oude Heerlijkheid (map pin 5). Enter under the striped awning to find Pack-a-Punch and Deadshot. The first **5,000 points** upgrades your equipped weapon and fills its magazine and reserve. The M1911 becomes Mustang & Sally and gains explosive splash damage. The Ray Gun becomes the Korenbliksem: blue bolts, 2,000 on a direct hit, a blast of 450 to 2,250, and 30 shots with 150 in reserve. The Klap v/d molenwiek becomes De Noordwester: 15 metres, a wider gust, and 4 shots with 24 in reserve. These two take no attachments, so they need no re-pack.
 
 The machine takes the gun out of your hands and works on it for four and a half seconds. Use it again to take the gun back. It waits 15 seconds and sinks away meanwhile; after that the gun and the points are gone. If it was your only gun, your hands are empty until then, but the knife and grenades still work. While you are down the machine holds on to your gun. One player at a time can use it. An upgraded gun glows with moving veins of light, fires with a violet flash and sounds higher.
 
@@ -364,6 +364,10 @@ Walkers tear away boards one at a time. Step back once a board breaks because th
 Follow the mill road to the flooded crossing. Shallow water slows you and makes footsteps louder. The buoy line marks deep water that blocks passage. Once the generator runs, a snapped cable puts the western half under power: sparks jump over the water there. Electric shocks hurt you and walkers. Use the dry route around the edge or press **F** at the **pump** on the eastern half. Pumping the water away opens a southern shortcut and disconnects the live water for the rest of the run.
 
 The red **Kom Thai** Vietnamese food truck stands southeast of the crossing. Look for its yellow slats, string lights and rooftop banner. The truck is closed, so you can't go inside, but you can run all the way around it. Stand by the bowl on the shelf below the window. Press **F** to buy **Kip Saté Speciaal** for **3,000 points**. The meal halves reload time for every weapon.
+
+## De Oude Heerlijkheid
+
+From the church, head past the bus to the square with the bells. Go under the striped awning for Pack-a-Punch or through the side entrance for Deadshot. Both doors lead back to the square, so you can leave through the other one if zombies crowd the entrance.
 
 ## Church and graveyard
 

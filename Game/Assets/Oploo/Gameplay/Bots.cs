@@ -940,7 +940,7 @@ public sealed partial class NightWatch
         }
         // With the mill running it keeps its money together for the Pack-a-Punch, one sooner than the other.
         bool Upgrades=>Saves && Self.Points>=PackCost;
-        bool Saves=>game.Powered && !Self.Packed && !Self.SparePacked && Worth(Self.Current,false)>=800 && Self.PerkCount>=packAfter;
+        bool Saves=>game.ChurchOpen && game.Powered && !Self.Packed && !Self.SparePacked && Worth(Self.Current,false)>=800 && Self.PerkCount>=packAfter;
         Site Wish()
         {
             var s=Self;
@@ -964,7 +964,7 @@ public sealed partial class NightWatch
                 if(s.Points<item.Price || worth<=best) continue;
                 best=worth;gun=site;
             }
-            bool pack=game.Powered && !s.PressBusy && !s.Packed && Worth(s.Current,false)>=800 && s.Points>=PackCost && Reachable(Site.Pack);
+            bool pack=game.ChurchOpen && game.Powered && !s.PressBusy && !s.Packed && Worth(s.Current,false)>=800 && s.Points>=PackCost && Reachable(Site.Pack);
             if(Saves && !low) return pack?Site.Pack:s.Points>=PackCost+2500?Perk():Site.None;
             // The box: a gambler starts there, anybody else goes when there is money left over.
             bool box=Reachable(game.ActiveBox) && !Wanted(game.ActiveBox) && s.Points>=RollCost && !s.BoxBusy && game.RollOwner.OfferTime<=0 && !(s.Packed && !poor);

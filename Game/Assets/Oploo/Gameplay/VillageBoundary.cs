@@ -42,7 +42,7 @@ internal static class VillageBoundary
         new(-3,-37.4f),new(-4.3f,-33),new(-3,-26),new(-4.6f,-21),
         new(-3,-12.6f),new(-2,-6),new(-3.8f,1),new(-2.2f,9),
         new(-3,16),new(-1,23),new(2,27),new(3,34),
-        new(.5f,43),new(2,51),new(7,56),new(16,60),new(24,61),
+        new(.5f,40),new(-19,43),new(-20,63),new(-6,64),new(7,56),new(16,60),new(24,61),
         new(34,58),new(42,59),new(49,62),new(56,64),new(65,63),
         new(72,61.5f),new(76.5f,58),new(78,51),new(76.5f,44),
         new(78,38),new(75,32),new(70,28),new(62,26),new(54,26),
