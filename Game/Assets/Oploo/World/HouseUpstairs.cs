@@ -1,37 +1,37 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// The second floor of the starting house and the corner of it that collapsed into the garden.
+// The second floor of the starting house and the corner of it that collapsed into the bend of the road.
 // Upstairs holds the measurements and everything solid.
 public sealed partial class WatchView
 {
     // Part of the way from the eave to the ridge along which the roof is gone.
     const float RoofBreak=.62f;
     static float Rubble(int i)=>Mathf.Repeat(Mathf.Sin(i*12.9898f+4.1f)*43758.547f,1);
-    // How far the side wall and the garden wall still stand at a height.
-    static float SideWall(float y)=>y<Upstairs.Stub?Upstairs.OuterEast+.06f:
-        y<4.7f?Mathf.Lerp(18.5f,16.9f,(y-Upstairs.Stub)/.38f):Mathf.Lerp(16.9f,15.25f,Mathf.Pow((y-4.7f)/1.4f,.7f));
-    static float GardenWall(float y)=>y<4.5f?Mathf.Lerp(-24.2f,-23.95f,(y-Upstairs.Floor)/1.3f):Mathf.Lerp(-23.95f,-23.1f,(y-4.5f)/1.6f);
+    // How far the south wall and the front wall still stand at a height.
+    static float SideWall(float y)=>y<Upstairs.Stub?9.04f:
+        y<4.7f?Mathf.Lerp(9.96f,11.56f,(y-Upstairs.Stub)/.38f):Mathf.Lerp(11.56f,13.21f,Mathf.Pow((y-4.7f)/1.4f,.7f));
+    static float FrontWall(float y)=>y<4.5f?Mathf.Lerp(-24.2f,-23.95f,(y-Upstairs.Floor)/1.3f):Mathf.Lerp(-23.95f,-23.1f,(y-4.5f)/1.6f);
     // The last tile of a row: the row at the eave has lost the most.
-    static float SideRoof(float t)=>Mathf.Lerp(15.2f,16.59f,t/RoofBreak);
-    static float GardenRoof(float t)=>Mathf.Lerp(-23.2f,-25.27f,t/RoofBreak);
+    static float SideRoof(float t)=>Mathf.Lerp(13.3f,12.05f,t/RoofBreak);
+    static float FrontRoof(float t)=>Mathf.Lerp(-23.2f,-25.27f,t/RoofBreak);
 
     // The two slopes that meet above the corner, laid row by row up to where they broke.
     static void BreakRoof(HouseMesh tiles)
     {
         const int rows=20;
-        Vector3 sw=new(EaveWest,EaveTop,EaveSouth),se=new(EaveEast,EaveTop,EaveSouth),ne=new(EaveEast,EaveTop,EaveNorth);
+        Vector3 sw=new(EaveWest,EaveTop,EaveSouth),se=new(EaveEast,EaveTop,EaveSouth),nw=new(EaveWest,EaveTop,EaveNorth);
         for(int i=0;i<rows;i++)
         {
             float a=(float)i/rows,b=(i+1f)/rows,jag=.3f*Rubble(i)-.1f;
             Vector3 left=Vector3.Lerp(sw,RidgeSouth,a),right=Vector3.Lerp(se,RidgeSouth,a);
             Vector3 leftTop=Vector3.Lerp(sw,RidgeSouth,b),rightTop=Vector3.Lerp(se,RidgeSouth,b);
-            if(b<=RoofBreak) right.x=rightTop.x=SideRoof(a)+jag;
+            if(b<=RoofBreak) left.x=leftTop.x=SideRoof(a)-jag;
             tiles.Slope(left,right,rightTop,leftTop,sw);
-            left=Vector3.Lerp(se,RidgeSouth,a);right=Vector3.Lerp(ne,RidgeNorth,a);
-            leftTop=Vector3.Lerp(se,RidgeSouth,b);rightTop=Vector3.Lerp(ne,RidgeNorth,b);
-            if(b<=RoofBreak) left.z=leftTop.z=GardenRoof(a)+.3f*Rubble(i+40)-.1f;
-            tiles.Slope(left,right,rightTop,leftTop,se);
+            left=Vector3.Lerp(nw,RidgeNorth,a);right=Vector3.Lerp(sw,RidgeSouth,a);
+            leftTop=Vector3.Lerp(nw,RidgeNorth,b);rightTop=Vector3.Lerp(sw,RidgeSouth,b);
+            if(b<=RoofBreak) right.z=rightTop.z=FrontRoof(a)+.3f*Rubble(i+40)-.1f;
+            tiles.Slope(left,right,rightTop,leftTop,nw);
         }
     }
 
@@ -61,7 +61,7 @@ public sealed partial class WatchView
 
         // ---------- Outer walls, one course of bricks at a time ----------
         const float course=.0675f;
-        const float outer=-27.66f,garden=Upstairs.OuterEast;
+        const float outer=-27.66f,garden=Upstairs.OuterEast,front=Upstairs.OuterWest;
         Slab(brick,9.04f,garden+.06f,0,3.12f,outer,-27.56f);
         int count=Mathf.RoundToInt((6.1f-3.12f)/course);
         for(int i=0;i<count;i++)
@@ -69,38 +69,38 @@ public sealed partial class WatchView
             float y=3.12f+i*course,top=y+course;
             float tooth=(i%2==0?.11f:0)+.12f*Rubble(i+7);
             bool stub=y<Upstairs.Stub;
-            float end=SideWall(y)-(stub?0:tooth);
-            Slab(brick,9.04f,end,y,top,outer,stub && i>15?south+.02f*Rubble(i):south-.02f);
-            if(y<floor-.03f) Slab(brick,east0+.02f,garden,y,top,south-.02f,back);
-            else Slab(brick,east0+.02f,garden,y,top,GardenWall(y)+tooth,back);
+            float start=SideWall(y)+(stub?0:tooth);
+            Slab(brick,start,garden+.06f,y,top,outer,stub && i>15?south+.02f*Rubble(i):south-.02f);
+            Slab(brick,front,west-.02f,y,top,y<floor-.03f?south-.02f:FrontWall(y)+tooth,-14.94f);
             // The plaster let go a little further than the bricks behind it.
             if(y<floor-.03f) continue;
             float gap=.12f+.22f*Rubble(i/3+90);
-            Slab(plaster,west,Mathf.Min(end,18.3f)-gap,y,top,south-.02f,south);
-            Slab(plaster,east0,east0+.02f,y,top,GardenWall(y)+tooth+gap,back);
+            Slab(plaster,Mathf.Max(start,10.16f)+gap,east0,y,top,south-.02f,south);
+            Slab(plaster,west-.02f,west,y,top,FrontWall(y)+tooth+gap,back);
         }
+        Slab(brick,east0+.02f,garden,3.12f,6.1f,south-.02f,back);
         brick.Face(new(9.27f,3.12f,-14.96f),new(18.8f,3.12f,-14.96f),new(18.8f,6.06f,-14.96f),new(9.27f,6.06f,-14.96f),north);
         Slab(plaster,west,east0,floor,ceiling,back,back+.02f);
-        Slab(plaster,west-.02f,west,floor,ceiling,south,back);
+        Slab(plaster,east0,east0+.02f,floor,ceiling,south,back);
 
         // ---------- Floor and the ceiling of the living room ----------
-        // Boards run from the street to the garden. Near the hole their ends are splintered.
+        // Boards run from the garden to the street. Near the hole their ends are splintered.
         int plank=0;
         for(float z=south;z<back-.02f;z+=.2037f,plank++)
         {
             float next=Mathf.Min(z+.2f,back);
-            float end=z<GardenWall(floor)?garden-.42f+.5f*Rubble(plank+200):east0;
+            float start=z<FrontWall(floor)?front+.42f-.5f*Rubble(plank+200):west;
             float lift=.004f*Rubble(plank);
-            if(next<=Upstairs.WellSouth+.05f) Slab(boards,west,end,floor-.03f,floor+lift,z,next);
+            if(next<=Upstairs.WellSouth+.05f) Slab(boards,start,east0,floor-.03f,floor+lift,z,next);
             else
             {
-                Slab(boards,west,Upstairs.WellWest,floor-.03f,floor+lift,z,next);
-                Slab(boards,Upstairs.WellEast,end,floor-.03f,floor+lift,z,next);
+                Slab(boards,start,Upstairs.WellWest,floor-.03f,floor+lift,z,next);
+                Slab(boards,Upstairs.WellEast,east0,floor-.03f,floor+lift,z,next);
             }
         }
         // Joists between the boards and the plaster below, bare where the wall fell away.
         for(float z=south+.25f;z<Upstairs.WellSouth;z+=.6f)
-            Slab(beams,z<GardenWall(floor)?18.6f:18.9f,z<GardenWall(floor)?garden-.1f+.25f*Rubble((int)(z*-5)):19.1f,3.04f,floor-.03f,z-.04f,z+.04f);
+            Slab(beams,z<FrontWall(floor)?front+.1f-.25f*Rubble((int)(z*-5)):9.36f,z<FrontWall(floor)?9.86f:9.56f,3.04f,floor-.03f,z-.04f,z+.04f);
         const float wellSouth=Upstairs.WellSouth,wellWest=Upstairs.WellWest,wellEast=Upstairs.WellEast;
         Slab(plaster,9.25f,19.2f,3.02f,3.06f,-27.5f,wellSouth);
         Slab(plaster,9.25f,wellWest,3.02f,3.06f,wellSouth,-14.94f);
@@ -114,49 +114,49 @@ public sealed partial class WatchView
         for(int i=0;i<61;i++)
         {
             float z0=south+i*.2f,z1=Mathf.Min(z0+.2f,back);
-            float end=z0<-23.4f?Mathf.Lerp(15.3f,19.05f,(z0-south)/3.9f)-.35f*Rubble(i+300):east0;
-            Slab(plaster,west,end,ceiling,ceiling+.03f,z0,z1);
+            float start=z0<-23.4f?Mathf.Lerp(13.16f,west,(z0-south)/3.9f)+.35f*Rubble(i+300):west;
+            Slab(plaster,start,east0,ceiling,ceiling+.03f,z0,z1);
             // Laths stick out past the plaster.
-            if(z0<-23.4f) Slab(beams,end-.3f,end+.1f+.4f*Rubble(i+340),ceiling+.035f,ceiling+.05f,z0+.06f,z0+.11f);
+            if(z0<-23.4f) Slab(beams,start-.1f-.4f*Rubble(i+340),start+.3f,ceiling+.035f,ceiling+.05f,z0+.06f,z0+.11f);
         }
         for(float x=9.8f;x<19;x+=.62f)
         {
-            float z=x<15.4f?south:Mathf.Lerp(south,-23.4f,(x-15.3f)/3.75f);
+            float z=x>13.06f?south:Mathf.Lerp(south,-23.4f,(13.16f-x)/3.75f);
             Slab(beams,x-.035f,x+.035f,ceiling+.05f,ceiling+.2f,z-.25f*Rubble((int)(x*9)),back);
         }
         // Rafters under the tiles. Those above the corner snapped off, and went down with the hip rafter.
         Vector3 deck=up*.16f;
         for(int i=0;i<10;i++)
         {
-            float x=13.7f+i*.62f;
-            float t=Mathf.Clamp01((EaveEast-x)/(EaveEast-RidgeSouth.x));
+            float x=14.8f-i*.62f;
+            float t=Mathf.Clamp01((x-EaveWest)/(RidgeSouth.x-EaveWest));
             var foot=new Vector3(x,EaveTop,EaveSouth);
-            var head=Vector3.Lerp(foot,new Vector3(x,RidgeSouth.y,RidgeSouth.z),x<RidgeSouth.x?1:t);
-            if(x>15.2f) foot=Vector3.Lerp(foot,head,t<RoofBreak-.1f?1:.35f+.3f*Rubble(i+400));
+            var head=Vector3.Lerp(foot,new Vector3(x,RidgeSouth.y,RidgeSouth.z),x>RidgeSouth.x?1:t);
+            if(x<13.3f) foot=Vector3.Lerp(foot,head,t<RoofBreak-.1f?1:.35f+.3f*Rubble(i+400));
             if(foot!=head) Beam(beams,foot-deck,head-deck,.07f,.15f);
             float z=-27.4f+i*.62f;
             t=Mathf.Clamp01((z-EaveSouth)/(RidgeSouth.z-EaveSouth));
-            foot=new Vector3(EaveEast,EaveTop,z);
+            foot=new Vector3(EaveWest,EaveTop,z);
             head=Vector3.Lerp(foot,new Vector3(RidgeSouth.x,RidgeSouth.y,z),t);
             if(z<-23.2f) foot=Vector3.Lerp(foot,head,t<RoofBreak-.1f?1:.4f+.3f*Rubble(i+430));
             if(foot!=head) Beam(beams,foot-deck,head-deck,.07f,.15f);
         }
         // The hip rafter, broken halfway.
-        var corner=new Vector3(EaveEast,EaveTop,EaveSouth);
+        var corner=new Vector3(EaveWest,EaveTop,EaveSouth);
         Beam(beams,Vector3.Lerp(corner,RidgeSouth,RoofBreak-.1f)-deck,RidgeSouth-deck,.09f,.19f);
         // Dark boarding on the inside of the tiles.
         void Lining(Vector3 a,Vector3 b,Vector3 c,Vector3 d,Vector3 inwards)=>beams.Face(a-up*.07f,b-up*.07f,c-up*.07f,d-up*.07f,inwards);
         Vector3 Hip(float t)=>Vector3.Lerp(corner,RidgeSouth,t);
         Vector3 SideAt(float x,float t)=>new(x,Mathf.Lerp(EaveTop,RidgeSouth.y,t),Mathf.Lerp(EaveSouth,RidgeSouth.z,t));
-        Vector3 GardenAt(float z,float t)=>new(Mathf.Lerp(EaveEast,RidgeSouth.x,t),Mathf.Lerp(EaveTop,RidgeSouth.y,t),z);
-        Lining(SideAt(EaveWest,0),SideAt(SideRoof(0)-.1f,0),Hip(RoofBreak),RidgeSouth,new(0,-1,.6f));
-        Lining(GardenAt(GardenRoof(0)+.1f,0),GardenAt(EaveNorth,0),RidgeNorth,RidgeSouth,new(-.6f,-1,0));
-        Lining(GardenAt(GardenRoof(0)+.1f,0),RidgeSouth,Hip(RoofBreak),GardenAt(GardenRoof(.3f)+.1f,.3f),new(-.6f,-1,0));
-        Lining(new(EaveWest,EaveTop,EaveSouth),RidgeSouth,RidgeNorth,new(EaveWest,EaveTop,EaveNorth),new(.6f,-1,0));
+        Vector3 FrontAt(float z,float t)=>new(Mathf.Lerp(EaveWest,RidgeSouth.x,t),Mathf.Lerp(EaveTop,RidgeSouth.y,t),z);
+        Lining(SideAt(EaveEast,0),SideAt(SideRoof(0)+.1f,0),Hip(RoofBreak),RidgeSouth,new(0,-1,.6f));
+        Lining(FrontAt(FrontRoof(0)+.1f,0),FrontAt(EaveNorth,0),RidgeNorth,RidgeSouth,new(.6f,-1,0));
+        Lining(FrontAt(FrontRoof(0)+.1f,0),RidgeSouth,Hip(RoofBreak),FrontAt(FrontRoof(.3f)+.1f,.3f),new(.6f,-1,0));
+        Lining(new(EaveEast,EaveTop,EaveSouth),RidgeSouth,RidgeNorth,new(EaveEast,EaveTop,EaveNorth),new(-.6f,-1,0));
         Lining(new(EaveWest,EaveTop,EaveNorth),RidgeNorth,RidgeNorth,new(EaveEast,EaveTop,EaveNorth),new(0,-1,-.6f));
         // A rafter came down across the corner, out of the way of the hole.
-        Beam(beams,new(15.3f,5.95f,-26.95f),new(16.9f,floor+.06f,-26.75f),.09f,.17f);
-        Beam(beams,new(15.1f,floor+.05f,-26.4f),new(17.6f,floor+.12f,-26.85f),.08f,.13f);
+        Beam(beams,new(13.16f,5.95f,-26.95f),new(11.7f,floor+.06f,-26.95f),.09f,.17f);
+        Beam(beams,new(14.2f,floor+.05f,-26.6f),new(11.2f,floor+.12f,-27.05f),.08f,.13f);
 
         // ---------- Stair ----------
         float run=(wellEast-Upstairs.StairFoot)/Upstairs.Steps,rise=(floor-.07f)/Upstairs.Steps;
@@ -208,17 +208,16 @@ public sealed partial class WatchView
         foreach(var w in HouseWindows.Layout())
         {
             if(w.centre.y<Upstairs.Floor) continue;
-            bool street=w.normal.x<-.5f;
-            Window(street?new(west,w.centre.y,w.centre.z):new(w.centre.x,w.centre.y,south),-w.normal,pane++);
+            Window(Mathf.Abs(w.normal.x)>.5f?new(w.normal.x<0?west:east0,w.centre.y,w.centre.z):new(w.centre.x,w.centre.y,south),-w.normal,pane++);
         }
 
         // ---------- What is left of the rooms ----------
         // Skirting, wallpaper on the street side, and half a partition with bare studs.
-        Slab(white,west,west+.03f,floor,floor+.14f,south,back);
+        Slab(white,west,west+.03f,floor,floor+.14f,-23.6f,back);
         Slab(white,west,wellWest-.08f,floor,floor+.14f,back-.03f,back);
         Slab(white,wellEast+.03f,east0,floor,floor+.14f,back-.03f,back);
-        Slab(white,east0-.03f,east0,floor,floor+.14f,-23.6f,back);
-        Slab(white,west,17.4f,floor,floor+.14f,south,south+.03f);
+        Slab(white,east0-.03f,east0,floor,floor+.14f,south,back);
+        Slab(white,11.1f,east0,floor,floor+.14f,south,south+.03f);
         for(int i=0;i<30;i++)
         {
             float y0=floor+i*.09f,end=12.7f-Mathf.Max(0,i-8)*.045f-.16f*Rubble(i+500);
@@ -245,7 +244,7 @@ public sealed partial class WatchView
         for(int i=0;i<4;i++)
         {
             var turn=Quaternion.Euler(86,24,0);
-            var at=new Vector3(13.6f,floor+.24f,-23.5f);
+            var at=new Vector3(16.9f,floor+.24f,-25.4f);
             beams.Box(at+turn*new Vector3(i%2*.36f-.18f,-.22f,i/2*.36f-.18f),turn*east*.04f,turn*up*.45f,turn*north*.04f);
             if(i>0) continue;
             boards.Box(at,turn*east*.44f,turn*up*.04f,turn*north*.44f);
@@ -267,12 +266,12 @@ public sealed partial class WatchView
                 (tile?slate:i%5==1?plaster:brick).Box(at,turn*east*size.x,turn*up*size.y,turn*north*size.z);
             }
         }
-        Heap(new(18.1f,floor,-26.5f),1.1f,.7f,.2f,70,10);
-        Heap(new(18.4f,floor,-24.0f),.7f,.7f,.12f,34,120);
-        Heap(new(20.6f,.07f,-25.5f),1.5f,1.6f,.3f,210,300);
-        Heap(new(20.1f,.07f,-23.6f),1.1f,.9f,.22f,80,600);
-        Beam(beams,new(19.75f,.16f,-23.1f),new(21.9f,.2f,-23.7f),.08f,.15f);
-        Beam(beams,new(21.2f,.12f,-26.9f),new(23,.18f,-26.1f),.07f,.13f);
+        Heap(new(10.5f,floor,-26.6f),1.1f,.6f,.2f,70,10);
+        Heap(new(10.05f,floor,-23.6f),.6f,.6f,.12f,34,120);
+        Heap(new(7.9f,.1f,-26.1f),1.5f,1.4f,.3f,210,300);
+        Heap(new(8.1f,.1f,-27.8f),1.1f,.9f,.22f,80,600);
+        Beam(beams,new(8.5f,.2f,-27.3f),new(6.4f,.2f,-27.9f),.08f,.15f);
+        Beam(beams,new(6.9f,.16f,-24.9f),new(5.2f,.18f,-25.8f),.07f,.13f);
 
         brick.Attach(lookRoot,"Broken outer walls",Surface("Rose"));
         plaster.Attach(lookRoot,"Second floor plaster",Surface("Render"));
@@ -307,13 +306,13 @@ public sealed partial class WatchView
     // What is left of the shell, and the tiles of the main roof: they stop birds and grenades.
     static Mesh Cover(Mesh shell)
     {
-        var corner=Vector3.Lerp(new(EaveEast,EaveTop,EaveSouth),RidgeSouth,RoofBreak);
+        var corner=Vector3.Lerp(new(EaveWest,EaveTop,EaveSouth),RidgeSouth,RoofBreak);
         var points=new List<Vector3>(shell.vertices);
         int first=points.Count;
-        points.AddRange(new Vector3[]{new(EaveWest,EaveTop,EaveSouth),new(EaveWest,EaveTop,EaveNorth),new(EaveEast,EaveTop,EaveNorth),
-            RidgeSouth,RidgeNorth,corner,new(SideRoof(0),EaveTop,EaveSouth),new(EaveEast,EaveTop,GardenRoof(0))});
+        points.AddRange(new Vector3[]{new(EaveWest,EaveTop,EaveNorth),new(EaveEast,EaveTop,EaveNorth),new(EaveEast,EaveTop,EaveSouth),
+            RidgeSouth,RidgeNorth,corner,new(SideRoof(0),EaveTop,EaveSouth),new(EaveWest,EaveTop,FrontRoof(0))});
         var faces=new List<int>(shell.triangles);
-        foreach(int i in new[]{0,1,4,0,4,3,1,2,4,0,3,5,0,5,6,2,7,5,2,5,3,2,3,4}) faces.Add(first+i);
+        foreach(int i in new[]{0,1,4,2,3,4,2,4,1,2,5,3,2,6,5,0,4,3,0,3,5,0,5,7}) faces.Add(first+i);
         var mesh=new Mesh{name="House cover"};
         mesh.SetVertices(points);
         mesh.SetTriangles(faces,0);
