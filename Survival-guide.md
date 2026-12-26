@@ -52,11 +52,11 @@ The numbers in the rest of this guide are for normal.
 
 Private multiplayer supports two to eight players including the host. Use the same build on every PC. Press P or select **Multiplayer** in the main menu.
 
-The host checks your game version before you enter the room. When the host has a newer version, select **Update now** to close the game and let the Windows launcher download and verify the matching release. Setup reopens the game with the room code filled in. Select **Join room** again. The host should wait to start the match. The invitation is remembered for 15 minutes.
+The host checks your game version before you enter the room. When the host has a newer version, select **Update now** to close the game and let the Windows launcher download and verify the matching release. Setup reopens the game on the room list. Pick the room again. The host should wait to start the match.
 
 If the host is behind, ask them to update and create a new room. If the launcher offers a version newer than the room, both of you should install the latest release. Older clients without version checking must update through the launcher first. Portable copies without the launcher need the Windows installer.
 
-Online is selected by default. It uses anonymous sign-in and a relay connection. Friends can play from different networks without entering IP addresses or changing router settings. Choose a name and select **Host a room**. Click the room code to copy it. Guests paste the entire code with Ctrl + V, select **Join room** and then **Ready**. Guests can also pick a room from the public list on the same page. The host chooses the starting round and the difficulty, and starts once everyone is ready.
+Online is selected by default. It uses anonymous sign-in and a relay connection. Friends can play from different networks without entering IP addresses or changing router settings. Choose a name and select **Host a room**. Guests pick the room from the list on the same page and then select **Ready**. The list updates by itself. Every online room is public. The host chooses the starting round and the difficulty, and starts once everyone is ready.
 
 ### Bots
 
@@ -66,7 +66,7 @@ Bots work in every mode. Against each other they follow the same rules as people
 
 ### Local network
 
-For local play, everyone must switch from Online to Local Network before hosting or joining. Use a trusted network. Online and LAN codes are not interchangeable. The LAN code contains the host's local IPv4 address and an invitation token. Keep it private. On a PC with multiple adapters, use the host's reachable LAN address before the hyphen. The game listens on UDP port 28964. LAN rooms do not require a Unity account.
+For local play, everyone must switch from Online to Same network. Use a trusted network. Waiting rooms on the network appear in the list by themselves; pick one to join. The game listens on UDP port 28964 and finds rooms on UDP port 28965. If a room does not appear, check that the host's firewall allows the game. LAN rooms do not require a Unity account.
 
 ### During a match
 
@@ -82,7 +82,7 @@ When downed you have 30 seconds to crawl to safety and fire a temporary pistol. 
 
 ### Play against each other
 
-The host picks the mode in the room with the arrows under the room code. **Zombies** is the normal game. The other three put two to eight players against each other in daylight, without zombies or shops.
+The host picks the mode in the room with the arrows under the room's name. **Zombies** is the normal game. The other three put two to eight players against each other in daylight, without zombies or shops.
 
 | Mode | How you win |
 | --- | --- |

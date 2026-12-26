@@ -12,7 +12,7 @@ using UnityEngine;
 
 // One listen server owns membership and match transitions. The LAN option
 // bypasses cloud sign-in but uses the same messages and simulation.
-internal sealed class OplooParty
+internal sealed partial class OplooParty
 {
     internal sealed class Member
     {
@@ -63,12 +63,10 @@ internal sealed class OplooParty
         }
     }
     public readonly List<Member> people=new();
-    public readonly List<ISessionInfo> rooms=new();
     public struct Chat { public string name,text; public float time; }
     public readonly List<Chat> chat=new();
-    public bool roomsLoaded;
-    public string status="",code="",nickname="Survivor";
-    public bool busy,browsing,live,host,playing;
+    public string status="",nickname="Survivor";
+    public bool busy,live,host,playing;
     public int round=1;
     public NightWatch.Difficulty level;
     public NightWatch.Contest mode;
@@ -90,13 +88,12 @@ internal sealed class OplooParty
     public int Ping(ulong id)=>id==0 || id>=BotIds?0:(int)net.NetworkConfig.NetworkTransport.GetCurrentRtt(id);
     NetworkManager net;
     ISession session;
-    string joinById="";
     (int round,NightWatch.Difficulty level,NightWatch.Contest mode) published=(-1,default,default);
     readonly List<Member> reserved=new();
     public Action<Member> returned;
     public Action checkpoint;
     public string matchId;
-    string ticket,previousRoom="",previousSession="";
+    string ticket,previousRoom="";
     // Protocol 45 carries the lobby handshake, the sparrow-round frame flags and the kind of a blast.
     // Protocol 46 adds the bus to the snapshots and the seat on it to the player input.
     // Protocol 48: the Klap v/d molenwiek joins the catalogue, and guests work out the flight of what it blows away.
@@ -119,7 +116,6 @@ internal sealed class OplooParty
     internal Version required;
     internal bool versionUnknown;
     internal bool Mismatch=>required!=null || versionUnknown;
-    internal string attemptedCode;
     internal bool attemptedOnline;
     internal int rejected;
     const string VersionReason="Oploo requires ";
@@ -153,46 +149,37 @@ internal sealed class OplooParty
                 return ip.ToString();
         return "127.0.0.1";
     }
-    public async void Connect(bool create,bool online,string entry)
+    // A guest names the room to join: its session id online, its address on the same network.
+    public async void Connect(bool create,bool online,string entry="")
     {
         if(busy || live) return;
         busy=true;
         ClearMismatch();
         build??=new Version(Application.version);
-        attemptedCode=entry.Trim();
         attemptedOnline=online;
-        string viaId=joinById;joinById="";
         host=create;
-        bool retry=!create && (entry==previousRoom || online && entry==previousSession) && wasOnline==online && Time.realtimeSinceStartup<retryUntil;
+        StopScan();
+        bool retry=!create && entry==previousRoom && wasOnline==online && Time.realtimeSinceStartup<retryUntil;
         if(!retry){ticket=Guid.NewGuid().ToString("N");retryUntil=0;}
         if(create){matchId=Guid.NewGuid().ToString("N");previousRoom="";}
         status=create?"Creating room...":"Joining room...";
         try
         {
             nickname=Clean(nickname);
-            string pin="",address="";
+            string address="";
             if(!online)
             {
-                if(create)
-                {
-                    address=Address();
-                    pin=Guid.NewGuid().ToString("N").Substring(0,8).ToUpperInvariant();
-                    code=address+"-"+pin;
-                }
+                if(create) address=Address();
                 else
                 {
-                    var pair=entry.Trim().Split('-');
-                    if(pair.Length!=2 || !IPAddress.TryParse(pair[0],out var ip) || ip.AddressFamily!=System.Net.Sockets.AddressFamily.InterNetwork || pair[1].Length!=8)
-                        throw new FormatException("Enter the full LAN code, including the address.");
-                    address=ip.ToString();pin=pair[1].ToUpperInvariant();
-                    code=entry;
+                    if(!IPAddress.TryParse(entry,out var ip) || ip.AddressFamily!=System.Net.Sockets.AddressFamily.InterNetwork)
+                        throw new FormatException("Pick a room from the list.");
+                    address=ip.ToString();
                 }
             }
             else
             {
                 if(!OnlineAvailable) throw new FormatException("Online rooms require a linked Unity project.");
-                if(!create && viaId=="" && (string.IsNullOrWhiteSpace(entry) || entry.Contains("-")))
-                    throw new FormatException("Enter an online room code, or choose Same network to use a LAN code.");
                 await EnsureOnline();
             }
             var go=new GameObject("Oploo co-op");
@@ -202,23 +189,23 @@ internal sealed class OplooParty
                 AutoSpawnPlayerPrefabClientSide=false,TickRate=30,ProtocolVersion=64,ConnectionApproval=!online};
             if(!online)
             {
-                net.NetworkConfig.ConnectionData=Encoding.ASCII.GetBytes(pin);
                 if(host) net.ConnectionApprovalCallback=(request,response)=>{
                     // During a match the ticket decides who gets in. A returning guest's dead connection
                     // may still count here, so leave room for it until the transport times out.
-                    response.Approved=net.ConnectedClientsIds.Count<(playing?16:8) && Encoding.ASCII.GetString(request.Payload)==pin;
+                    response.Approved=net.ConnectedClientsIds.Count<(playing?16:8);
                     response.CreatePlayerObject=false;
                     response.Pending=false;
-                    if(!response.Approved) response.Reason="Code incorrect or room full.";
+                    if(!response.Approved) response.Reason="Room full.";
                 };
                 transport.SetConnectionData(create?"127.0.0.1":address,Port,"0.0.0.0");
                 if(!(create?net.StartHost():net.StartClient())) throw new InvalidOperationException("Network unavailable");
+                if(create) StartBeacon();
             }
             else
             {
                 if(create)
                 {
-                    // Public so the room shows up in the browser; the invite code still works.
+                    // Public so the room shows up in the list, which is how players find it.
                     session=await MultiplayerService.Instance.CreateSessionAsync(
                         new SessionOptions{Name=Clean(nickname),MaxPlayers=8,IsPrivate=false,
                             SessionProperties=RoomDetails()}.WithRelayNetwork());
@@ -228,21 +215,17 @@ internal sealed class OplooParty
                 {
                     try
                     {
-                        session=viaId!=""?await MultiplayerService.Instance.JoinSessionByIdAsync(viaId):
-                            await MultiplayerService.Instance.JoinSessionByCodeAsync(entry.Trim().ToUpperInvariant());
+                        session=await MultiplayerService.Instance.JoinSessionByIdAsync(entry);
                     }
-                    catch(SessionException) when(retry && !string.IsNullOrEmpty(previousSession))
+                    catch(SessionException) when(retry)
                     {
-                        session=await MultiplayerService.Instance.ReconnectToSessionAsync(previousSession);
+                        session=await MultiplayerService.Instance.ReconnectToSessionAsync(entry);
                     }
                 }
-                code=session.Code;
             }
             net.CustomMessagingManager.RegisterNamedMessageHandler(Channel,Receive);
             net.OnClientDisconnectCallback+=Disconnected;
-            // A room picked from the browser arrives as a session id. Keep its code, which
-            // still works after this player has left the session.
-            if(!host){previousRoom=online?session.Code:entry;wasOnline=online;previousSession=session?.Id;}
+            if(!host){previousRoom=entry;wasOnline=online;}
             live=true;announced=false;
             deadline=Time.realtimeSinceStartup+15;
             if(host) people.Add(new Member{id=0,name=nickname,ready=true});
@@ -253,66 +236,33 @@ internal sealed class OplooParty
         {
             Debug.LogWarning("Co-op connection: "+ex.GetType().Name+" "+ex.Message);
             busy=false;
-            string reason=ex is FormatException?ex.Message:"Connection failed. Check the code and network.";
+            string reason=ex is FormatException?ex.Message:"Connection failed. Check your network.";
             if(ex is SessionException failure)
             {
-                if(failure.Error==SessionError.SessionNotFound) reason="Room not found. Check the code.";
+                if(failure.Error==SessionError.SessionNotFound) reason="That room has closed.";
                 if(failure.Error==SessionError.RateLimitExceeded) reason="Too many attempts. Wait a minute and retry.";
                 if(failure.Message.IndexOf("full",StringComparison.OrdinalIgnoreCase)>=0) reason="Room full. All eight seats are taken.";
             }
             Leave(reason);
         }
     }
+    System.Threading.Tasks.Task signingIn;
+    // The room list and a button press can both ask for this, so they share one attempt.
     System.Threading.Tasks.Task EnsureOnline()
+    {
+        if(signingIn==null || signingIn.IsCompleted) signingIn=SignIn();
+        return signingIn;
+    }
+    async System.Threading.Tasks.Task SignIn()
     {
         if(UnityServices.State!=ServicesInitializationState.Initialized)
         {
             var args=Environment.GetCommandLineArgs();
             int test=Array.IndexOf(args,"-oplooSquadTest");
             string profile=test>=0?"oplootest"+args[test+1]:"oploo";
-            return InitializeThenSignIn(profile);
+            await UnityServices.InitializeAsync(new InitializationOptions().SetProfile(profile));
         }
-        return AuthenticationService.Instance.IsSignedIn?System.Threading.Tasks.Task.CompletedTask:AuthenticationService.Instance.SignInAnonymouslyAsync();
-    }
-    async System.Threading.Tasks.Task InitializeThenSignIn(string profile)
-    {
-        await UnityServices.InitializeAsync(new InitializationOptions().SetProfile(profile));
         if(!AuthenticationService.Instance.IsSignedIn) await AuthenticationService.Instance.SignInAnonymouslyAsync();
-    }
-    // Public room browser: sessions on the same game version with a free seat.
-    public async void Browse()
-    {
-        if(busy || live) return;
-        if(!OnlineAvailable){status="Online rooms require a linked Unity project.";return;}
-        busy=browsing=true;
-        status="Looking for public rooms...";
-        rooms.Clear();
-        try
-        {
-            await EnsureOnline();
-            var result=await MultiplayerService.Instance.QuerySessionsAsync(new QuerySessionsOptions{Count=60});
-            foreach(var info in result.Sessions)
-            {
-                if(info==null || info.MaxPlayers!=8 || info.IsLocked || info.AvailableSlots<=0) continue;
-                if(!info.Properties.TryGetValue("v",out var version) || version==null || version.Value!=Application.version) continue;
-                rooms.Add(info);
-            }
-            rooms.Sort((a,b)=>b.AvailableSlots!=a.AvailableSlots?b.AvailableSlots.CompareTo(a.AvailableSlots):b.LastUpdated.CompareTo(a.LastUpdated));
-            roomsLoaded=true;
-            status=rooms.Count==0?"No public rooms right now. Host one or join with a code.":"";
-        }
-        catch(Exception ex)
-        {
-            Debug.LogWarning("Room browser: "+ex.Message);
-            status="Could not load public rooms. Check your connection.";
-        }
-        busy=browsing=false;
-    }
-    public void JoinPublic(int index)
-    {
-        if(busy || live || index<0 || index>=rooms.Count) return;
-        joinById=rooms[index].Id;
-        Connect(false,true,rooms[index].Id);
     }
     static string Clean(string value)
     {
@@ -324,6 +274,7 @@ internal sealed class OplooParty
     {
         if(!live || busy) return;
         if(!net.IsListening){Leave("Connection closed.");return;}
+        AnswerQueries();
         if(host && playing)
         {
             ExpireSeats();
@@ -333,7 +284,7 @@ internal sealed class OplooParty
         if(Time.realtimeSinceStartup>deadline)
         {
             versionUnknown=announced;
-            Leave("Host did not respond. Check the room code.");return;
+            Leave("Host did not respond.");return;
         }
         if(announced || !net.IsConnectedClient) return;
         announced=true;
@@ -390,13 +341,12 @@ internal sealed class OplooParty
             if(!host) retryUntil=Time.realtimeSinceStartup+120;
         }
         reserved.Clear();
-        rooms.Clear();roomsLoaded=false;chat.Clear();
+        StopBeacon();Forget();chat.Clear();
         live=playing=false;
         busy=true;
         status=reason;
         foreach(var p in people) if(p.model!=null) UnityEngine.Object.Destroy(p.model.gameObject);
         people.Clear();
-        code="";
         closed?.Invoke();
         if(net!=null) net.OnClientDisconnectCallback-=Disconnected;
         if(session!=null)
@@ -502,7 +452,7 @@ internal sealed class OplooParty
         w.WriteValueSafe((byte)medal);
         Send(id,w);
     }
-    // After a match the same people can play again without a new code.
+    // After a match the same people can play again in the same room.
     public void Reopen()
     {
         if(!host || !live || !playing) return;
