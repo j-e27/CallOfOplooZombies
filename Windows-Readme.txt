@@ -64,7 +64,7 @@ Mule Kick       Inside windmill    4,000    Carry a third gun
 Tombstone Soda  East graveyard     2,000    Recover gear within 90 seconds
 Matthias Mint   Inside the church   2,000    Shock nearby zombies on reload
 Double Tap II   Garage by gate     2,000    Double bullet damage, a third faster fire
-Deadshot        Churchyard fence   1,500    Tighter hip fire, less recoil, steady sniper
+Deadshot        Oude Heerlijkheid  1,500    Tighter hip fire, less recoil, steady sniper
 
 Zombies follow the Black Ops II curve: 150 health on round one and
 +100 a round to 950 on round nine, then 10% more each round. At most
@@ -111,7 +111,8 @@ After opening the street, press M to find the southern checkpoint.
 Press F at the striped gate to unlock De Korenbloem for 1,000 points.
 Follow the amber lamps and enter the green doorway at ground level.
 Press F inside to restore power. Power starts the Pack-a-Punch
-machine outside the front door of the mill: 5000 points upgrades the
+machine in De Oude Heerlijkheid, beside the church. Open the north
+gate to get there. 5000 points upgrades the
 weapon in hand. Wait for the machine, then take the gun back within
 15 seconds. 2000 fits the next attachment shown in the prompt. Each gun keeps
 its own attachment when you switch slots. See Survival-guide.md for effects.
