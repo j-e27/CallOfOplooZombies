@@ -87,6 +87,7 @@ public sealed partial class WatchView
             block.center=Vector3.up*2;
             return wall;
         }
+        var pool=new EdgePool();
         void Boundary(int i)
         {
             Vector2 from=VillageBoundary.Street[i],to=VillageBoundary.Street[i+1];
@@ -106,7 +107,7 @@ public sealed partial class WatchView
             var frame=Group(wall,"Look",Vector3.zero);
             frame.rotation=Quaternion.LookRotation(Vector3.Cross(Vector3.up,v));
             frame.position=a+v;
-            BuildEdge(edge,frame,length,i,i+1==StreetEdges.Length || StreetEdges[i+1]!=edge);
+            BuildEdge(edge,frame,length,i,i+1==StreetEdges.Length || StreetEdges[i+1]!=edge,pool);
             nextSignal-=length;
             if(nextSignal>0) return;
             nextSignal+=14;
@@ -179,7 +180,14 @@ public sealed partial class WatchView
         }
         Trace(VillageBoundary.Bank);
         Trace(VillageBoundary.Meadow);
-        for(int i=0;i<StreetEdges.Length;i++) Boundary(i);
+        var ivy=EdgeFinishes().hedge[0];
+        for(int i=0;i<StreetEdges.Length;i++)
+        {
+            if(i>0 && i%EdgesTogether==0){pool.Attach(anchor,ivy);pool=new();}
+            Boundary(i);
+        }
+        pool.Attach(anchor,ivy);
+        pool=new();
         Fence(-3,-37.4f,-1,-37.4f);
         Fence(3,-37.4f,4,-37.4f);
         // Low walls with spears beside the gate of the north road, up to its brick piers.
@@ -188,8 +196,9 @@ public sealed partial class WatchView
             var wing=Line(new(x0,0,-12.6f),Vector3.right*(x1-x0));
             var frame=Group(wing,"Look",Vector3.zero);
             frame.SetPositionAndRotation(new(pier,0,-12.6f),Quaternion.Euler(0,x0<0?180:0,0));
-            BuildEdge(Edge.Railing,frame,x0<0?pier-x0:x1-pier,3,false);
+            BuildEdge(Edge.Railing,frame,x0<0?pier-x0:x1-pier,3,false,pool);
         }
+        pool.Attach(anchor,ivy);
         var kerb=GameObject.Find("Village street detail/Kerb").GetComponent<Renderer>().sharedMaterial;
         void Bake()
         {
