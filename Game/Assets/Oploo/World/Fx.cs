@@ -7,7 +7,7 @@ using UnityEngine.Rendering;
 // Emit/Impact/Blood methods allocate nothing per frame.
 //
 // Budget: 4 ParticleSystems (<= 8), 4 point lights, 6 flash quads, 8 tracers, 8 bolts, 24 chip/scorch
-// decals, 16 blood-pool decals. Live particles are capped at MaxLiveParticles; non-critical
+// decals, 28 blood-pool decals. Live particles are capped at MaxLiveParticles; non-critical
 // effects (dust, footsteps, pickup sparks) are skipped when the cap is approached.
 public sealed class Fx
 {
@@ -61,7 +61,7 @@ public sealed class Fx
     readonly FlashQuad[] flashes=new FlashQuad[6];
     readonly TracerQuad[] tracers=new TracerQuad[8];
     readonly Decal[] decalChip=new Decal[24];
-    readonly Decal[] decalPool=new Decal[16];
+    readonly Decal[] decalPool=new Decal[28];
     readonly Bolt[] bolts=new Bolt[8];
     int nextTracer,nextChip,nextPool,nextBolt;
     // One lamp travels with the newest bolt.
@@ -820,6 +820,36 @@ public sealed class Fx
     {
         SpawnDecal(decalPool,ref nextPool,ground,Vector3.up,texPool,new Color(.17f,.012f,.012f,.88f),
             .30f*scale,.82f*scale,1.5f,12f,3.5f);
+    }
+
+    // Under a body that has come to rest, on whatever it lies on.
+    public void BloodPool(Vector3 point,Vector3 normal,float scale)=>
+        SpawnDecal(decalPool,ref nextPool,point,normal,texPool,new Color(.17f,.012f,.012f,.88f),
+            .16f*scale,.86f*scale,4f,16f,3.5f);
+
+    // Blood that flew on through a body, on the wall behind it.
+    public void Splatter(Vector3 point,Vector3 dir,float scale)
+    {
+        if(!Physics.Raycast(point,dir,out var hit,2.6f,1,QueryTriggerInteraction.Ignore) || hit.collider.name=="Bus") return;
+        float s=scale*(.7f+.5f*Random.value)*(1-.2f*hit.distance);
+        SpawnDecal(decalPool,ref nextPool,hit.point,hit.normal,texPool,new Color(.16f,.010f,.010f,.86f),
+            .30f*s,.44f*s,.25f,14f,3.5f);
+    }
+
+    // A head or a limb that comes apart.
+    public void Burst(Vector3 point,Vector3 dir,float scale)
+    {
+        Color mist=new Color(.17f,.014f,.012f,.62f),drop=new Color(.24f,.020f,.018f,.96f);
+        for(int i=0;i<7*scale && live<MaxLiveParticles;i++)
+            EmitPuff(point+Random.insideUnitSphere*.07f,dir*(.6f+Random.value)+Random.insideUnitSphere*.9f+Vector3.up*.4f,
+                (.16f+Random.value*.18f)*scale,.35f+Random.value*.3f,mist);
+        for(int i=0;i<22*scale && live<MaxLiveParticles;i++)
+            EmitDrop(point+Random.insideUnitSphere*.05f,dir*(1+Random.value*2.6f)+Random.insideUnitSphere*2.4f+Vector3.up*(1.2f+Random.value),
+                .022f+Random.value*.034f,.5f+Random.value*.45f,drop);
+    }
+    public void Drip(Vector3 point,Vector3 velocity)
+    {
+        if(live<MaxLiveParticles) EmitDrop(point,velocity,.018f+Random.value*.02f,.45f+Random.value*.3f,new Color(.22f,.020f,.018f,.95f));
     }
 
     public void DeathDust(Vector3 position,float delay)

@@ -603,6 +603,7 @@ public partial class VillageWalk
         if(profileCombat)
         {
             yield return ResidentCheck(result=>ok &= result);
+            yield return BodyCheck(result=>ok &= result);
             Switch(Mode.Survive);
             watch.Reset(20);
             for(int i=0;i<155;i++) watch.Tick(TickTime,start,Vector3.forward,false);

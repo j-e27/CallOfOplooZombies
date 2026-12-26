@@ -14,7 +14,11 @@ internal sealed class HollowMesh
     internal readonly int[] parent=new int[Count];
     internal readonly Vector3[] local=new Vector3[Count];
     internal readonly Mesh[] detail;
-    internal readonly Material[] materials;
+    internal readonly Material[] materials,lifeless;
+    // Loose limbs as meshes of their own, seen from the joint where they came off.
+    readonly Mesh[] loose=new Mesh[Count];
+    internal Mesh Loose(int joint)=>loose[joint];
+    static readonly int[] Limbs={Upper,Upper+Side,Fore,Fore+Side,Calf,Calf+Side};
     internal readonly float leg,ankle,ball,hipWidth,top;
     internal readonly Vector3 hips; // hip centre seen from the pelvis joint
 
@@ -58,7 +62,7 @@ internal sealed class HollowMesh
         hipWidth=(at[Thigh+Side].x-at[Thigh].x)*.5f;
         hips=(local[Thigh]+local[Thigh+Side])*.5f;
         detail=new Mesh[file.ReadInt32()];
-        for(int d=0;d<detail.Length;d++) detail[d]=Read(file,eyes,bind,path+" "+d);
+        for(int d=0;d<detail.Length;d++) detail[d]=Read(file,eyes,bind,path+" "+d,d==0 && glow!=null);
         top=detail[0].bounds.max.y;
 
         var skin=new Material(Resources.Load<Material>("Hollow/Infected"));
@@ -71,9 +75,10 @@ internal sealed class HollowMesh
         var hair=new Material(Resources.Load<Material>("Hollow/InfectedHair"));
         hair.SetTexture("_BaseMap",Resources.Load<Texture2D>((hairOf??path)+"_hair"));
         materials=new[]{skin,hair,glow};
+        lifeless=new[]{skin,hair};
     }
 
-    static Mesh Read(BinaryReader file,Vector3[] eyes,Matrix4x4[] bind,string name)
+    Mesh Read(BinaryReader file,Vector3[] eyes,Matrix4x4[] bind,string name,bool limbs)
     {
         int count=file.ReadInt32(),sets=file.ReadInt32();
         var points=new List<Vector3>(count+8);
@@ -99,6 +104,7 @@ internal sealed class HollowMesh
             for(int i=0;i<index.Length;i++) index[i]=file.ReadUInt16();
             faces.Add(index);
         }
+        if(limbs) foreach(int joint in Limbs) loose[joint]=Cut(joint,points,normals,uv,weights,faces[0],bind[joint],name);
         // A faint shine over each eyeball, drawn by the additive eye shader.
         var shine=new int[12];
         for(int e=0;e<2;e++)
@@ -126,6 +132,42 @@ internal sealed class HollowMesh
         mesh.bindposes=bind;
         for(int s=0;s<faces.Count;s++) mesh.SetTriangles(faces[s],s,false);
         mesh.RecalculateBounds();
+        mesh.RecalculateTangents();
+        mesh.UploadMeshData(true);
+        return mesh;
+    }
+
+    // The skin that mostly follows a joint or one below it.
+    Mesh Cut(int joint,List<Vector3> points,List<Vector3> normals,List<Vector2> uv,List<BoneWeight> weights,int[] faces,Matrix4x4 bind,string name)
+    {
+        bool Below(int j){while(j>=0 && j!=joint) j=parent[j];return j==joint;}
+        var follows=new bool[Count];
+        for(int j=0;j<Count;j++) follows[j]=Below(j);
+        var place=new Dictionary<int,int>();
+        var at=new List<Vector3>();var up=new List<Vector3>();var paint=new List<Vector2>();var index=new List<int>();
+        bool Mine(int v)
+        {
+            var w=weights[v];
+            return (follows[w.boneIndex0]?w.weight0:0)+(follows[w.boneIndex1]?w.weight1:0)+
+                (follows[w.boneIndex2]?w.weight2:0)+(follows[w.boneIndex3]?w.weight3:0)>.5f;
+        }
+        for(int i=0;i<faces.Length;i+=3)
+        {
+            if(!Mine(faces[i]) || !Mine(faces[i+1]) || !Mine(faces[i+2])) continue;
+            for(int k=0;k<3;k++)
+            {
+                int v=faces[i+k];
+                if(!place.TryGetValue(v,out int to))
+                {
+                    place[v]=to=at.Count;
+                    at.Add(bind.MultiplyPoint3x4(points[v]));up.Add(bind.MultiplyVector(normals[v]).normalized);paint.Add(uv[v]);
+                }
+                index.Add(to);
+            }
+        }
+        var mesh=new Mesh{name=name+" loose "+joint};
+        mesh.SetVertices(at);mesh.SetNormals(up);mesh.SetUVs(0,paint);
+        mesh.SetTriangles(index,0);
         mesh.RecalculateTangents();
         mesh.UploadMeshData(true);
         return mesh;

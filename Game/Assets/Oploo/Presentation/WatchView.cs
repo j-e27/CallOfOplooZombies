@@ -195,7 +195,8 @@ public sealed partial class WatchView
         AudioReset();
         ResetViewModel();
         lastPosition=actor.position;
-        foreach(var f in cast) f.body.gameObject.SetActive(false);
+        foreach(var f in cast) f.Restore();
+        ClearBodies();
         foreach(var h in sparrows) h.Deactivate();
         foreach(var p in pigs) p.Deactivate();
         // Outside a match he sits on his bench.
@@ -256,6 +257,7 @@ public sealed partial class WatchView
             }
             knocks=state.KnockCount;
         }
+        TakeBodies(state);
         NightWatch.Walker closest=null;
         float closestSq=121;
         int used=0,sparrowUsed=0,sparrowLights=0,pigUsed=0;
@@ -281,8 +283,10 @@ public sealed partial class WatchView
                 if(pig.Beats && sq<400) AudioHoof(e,Mathf.Sqrt(sq));
                 continue;
             }
-            if(used==cast.Count) cast.Add(new Hollow(root,wardrobe));
+            ActorOf(e,used);
+            bool walked=cast[used].Slot==e.slot && !cast[used].Lacks(HollowMesh.Calf);
             cast[used].Pose(e,state.Round,Mathf.Sqrt(sq));
+            if(walked && e.crawler) LoseLegs(cast[used],e);
             if(sq<closestSq && e.age>.65f){closestSq=sq;closest=e;}
             if(cast[used].Stepped && sq<144)   // audio: zombie steps audible within ~12 m
             {
@@ -304,10 +308,9 @@ public sealed partial class WatchView
                 PigOf(fallen,pigUsed++).Pose(fallen,Vector3.Distance(actor.position,fallen.position));
                 continue;
             }
-            if(used==cast.Count) cast.Add(new Hollow(root,wardrobe));
-            cast[used++].Pose(fallen,state.Round,Vector3.Distance(actor.position,fallen.position));
         }
-        for(int i=used;i<cast.Count;i++) cast[i].body.gameObject.SetActive(false);
+        for(int i=used;i<cast.Count;i++) cast[i].Restore();
+        DrawBodies(state,Time.deltaTime);
         for(int i=sparrowUsed;i<sparrows.Count;i++) sparrows[i].Deactivate();
         for(int i=pigUsed;i<pigs.Count;i++) pigs[i].Deactivate();
         blaster.gameObject.SetActive(!state.Scoped(aim));

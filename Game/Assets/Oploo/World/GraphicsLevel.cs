@@ -23,6 +23,9 @@ internal sealed class GraphicsLevel
     internal float Grass=22;
     // Share of the smoke, sparks and drops that can be in the air at once.
     internal float Particles=1;
+    // Dead villagers that stay on the ground, for this many seconds.
+    internal int Bodies=16;
+    internal float Rest=20;
     internal bool Bloom=true,Mirrors=true;
     // Paints solid things with OplooPlain instead of URP's Lit, and leaves out the mist and the
     // copy of the screen that water looks through. By far the largest saving without a graphics card.
@@ -38,12 +41,12 @@ internal sealed class GraphicsLevel
     internal static readonly GraphicsLevel[] All=
     {
         // For laptops without a graphics card of their own.
-        new(){Name="Very low",Scale=.6f,Lines=480,Detail=.7f,Sight=.7f,Crowd=4,Samples=1,Renderer=2,Shadows=0,Cascades=2,ShadowMap=1024,Lamps=0,Grass=0,Particles=.35f,
+        new(){Name="Very low",Scale=.6f,Lines=480,Detail=.7f,Sight=.7f,Crowd=4,Samples=1,Renderer=2,Shadows=0,Cascades=2,ShadowMap=1024,Lamps=0,Grass=0,Particles=.35f,Bodies=4,Rest=4,
             Bloom=false,Mirrors=false,Plain=true,Beams=false,Dust=false,Relief=false,SmallTextures=true,Slant=AnisotropicFiltering.Disable},
-        new(){Name="Low",Scale=.75f,Detail=1.25f,Samples=1,Renderer=2,Shadows=26,Cascades=2,ShadowMap=1024,Lamps=0,Grass=0,Particles=.6f,
+        new(){Name="Low",Scale=.75f,Detail=1.25f,Samples=1,Renderer=2,Shadows=26,Cascades=2,ShadowMap=1024,Lamps=0,Grass=0,Particles=.6f,Bodies=6,Rest=8,
             Bloom=false,Mirrors=false,Beams=false,Dust=false,Slant=AnisotropicFiltering.Enable},
-        new(){Name="Medium",Scale=.9f,Detail=1.5f,Renderer=1,Shadows=42,Cascades=2,Lamps=1,Grass=12,Slant=AnisotropicFiltering.Enable},
-        new(){Name="High",Detail=1.75f,Renderer=1,Shadows=54,Grass=17},
+        new(){Name="Medium",Scale=.9f,Detail=1.5f,Renderer=1,Shadows=42,Cascades=2,Lamps=1,Grass=12,Bodies=10,Rest=14,Slant=AnisotropicFiltering.Enable},
+        new(){Name="High",Detail=1.75f,Renderer=1,Shadows=54,Grass=17,Bodies=14},
         // Everything on. These are the values in PC_RPAsset and QualitySettings.
         new(){Name="Ultra"}
     };
