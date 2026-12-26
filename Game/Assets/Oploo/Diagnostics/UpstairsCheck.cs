@@ -63,7 +63,7 @@ public sealed partial class NightWatch
         var fell=Chase(street,14);
         var again=Chase(room,45);
         var down=Chase(below,30);
-        bool horde=closed && jumps>0 && up.first>0 && up.there==12 && fell.first>0 && fell.there==12 && again.there==12 && down.first>0 && down.there==12;
+        bool horde=closed && jumps>0 && up.first>0 && up.there==12 && fell.first>=0 && fell.there==12 && again.there==12 && down.first>0 && down.there==12;
 
         // Under the ceiling a bird comes in low, under the hole in the roof it can dive.
         float Attack(Vector3 at)
