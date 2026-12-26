@@ -198,6 +198,8 @@ public sealed partial class WatchView
                 Hourglass(n*4.032f+x*(sign*1.42f)+up*1.24f,n,.5f,2.3f);
             }
             Box(green,n*3.94f+up*2.42f,x*2.12f,up*.2f,n*.3f);
+            // A worn sill over the ends of the floor planks, which run slantwise to this wall.
+            Box(oak,n*3.87f+up*.03f,x*1.87f,up*.06f,n*.46f);
         }
 
         public void Case()
