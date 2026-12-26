@@ -62,6 +62,8 @@ For Grotestraat, compare `Grotestraat.png` and `GrotestraatFar.png` with their `
 
 Compare `StreetDoor.png` with `StreetDoorBaked.png` and inspect the lintels and foundation at an angle in `StreetCorner.png`. Check the same northern entrance in `StreetDoorNorth.png` and `StreetDoorCompact.png`. A lintel needs wall support above both ends. Distant views should retain reflective glass and pale door surrounds.
 
+The rooms behind the closed windows have no geometry. [OplooRoom.hlsl](Assets/Oploo/OplooRoom.hlsl) works out per pixel which wall or piece of furniture the view meets, and `StreetRoom` in [HouseWindows.cs](Assets/Oploo/World/HouseWindows.cs) gives every window its room. At Very low the rooms have no furniture. In `Grotestraat.png`, `CrossEast.png` and `HallCompact.png`, the rooms should shift with the view and stay inside their frames.
+
 Check the church and the statue in `Church.png`, `ChurchTower.png`, `ChurchLawn.png`, `ChurchStatue.png`, `ChurchSide.png`, `ChurchSouth.png` and `Belfry.png`. No old spire, dark tower window or red door panel should show through.
 
 `HouseFront.png`, `HouseCorner.png` and `HouseBack.png` show the starting house. [HouseFacade.cs](Assets/Oploo/World/HouseFacade.cs) builds its roof, eaves, brick bands, bay balustrade, garage and fence when the game starts, and removes the older baked parts listed in `replaced`.
