@@ -673,7 +673,7 @@ public sealed partial class NightWatch
             Mathf.CeilToInt(ZombieHealth(1)/(float)Blast(pistol,1,true))==3;
         Debug.Log($"Damage model pistol={Blast(pistol,1,false)}/{Blast(pistol,1,true)} cinder={Blast(Catalogue[2].Fire(false),1,false)} vespers={Blast(Catalogue[3].Fire(false),1,true)}");
         Points=20000;
-        bool locked=!Powered && !Use(Site.Pack,MillPoint(0,.08f,-2.25f),Vector3.forward,false);
+        bool locked=!Powered && !Use(Site.Pack,Sites[(int)Site.Pack]+PackRotation*new Vector3(0,-1.27f,-1.35f),PackRotation*Vector3.forward,false);
         StreetOpen=MillOpen=true;
         // The machine answers nothing until the generator runs.
         bool dark=Approach(Site.Pack,out var spot,out var aim);
@@ -686,7 +686,7 @@ public sealed partial class NightWatch
         string name=Current.Packed;
         bool punch=Blast(FireShot(),1,false)==1000 && FireShot().Splash>0;
         shot(spot,facing,"PackAPunch");
-        shot(MillPoint(0,.08f,-3.35f),-71,"PunchCounter");
+        shot(Sites[(int)Site.Pack]+PackRotation*new Vector3(0,-1.27f,-2.45f),180,"PunchCounter");
         bool repack=Use(Site.Pack,spot,aim,false) && Repacks==1 && Fitted==Mod.Grip && Points==score-PackCost-RepackCost && Blast(FireShot(),1,false)==1000;
         bool VerifyReflex()
         {

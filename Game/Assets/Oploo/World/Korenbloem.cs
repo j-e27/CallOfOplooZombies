@@ -9,11 +9,23 @@ public sealed partial class WatchView
     static readonly Vector3 KorenbloemCentre=new(-42.35f,0,-58.1f);
     static readonly HashSet<string> MillBatches=new(){"Board","Door","Frame","Graphite","Ink","Ivory",
         "MillGreen","MillRed","MillRoof","SlateTrim","Timber"};
+    static readonly Quaternion BackTurn=Quaternion.Euler(0,315,0);
+
+    // What stood in the way of the back door: one of the eight walls, and a barrel against it.
+    static bool BackDoor(Vector3 p)
+    {
+        float barrelX=p.x+3.35f,barrelZ=p.z-1.82f;
+        if(p.y<.7f && barrelX*barrelX+barrelZ*barrelZ<.08f) return true;
+        float outward=(p.z-p.x)*.7071f,along=(p.x+p.z)*.7071f;
+        return outward>3.72f && outward<4.1f && Mathf.Abs(along)<1.6f;
+    }
 
     // Compacts the index buffer like HouseVerge.PruneTrees and returns what is left of it.
     internal static int PruneMill(string batch,Vector3[] points,int[] indices,int count)
     {
-        if(!MillBatches.Contains(batch)) return count;
+        // The planks of the floor are oak too. Only the lid of the barrel goes.
+        bool lid=batch=="Oak";
+        if(!lid && !MillBatches.Contains(batch)) return count;
         var inverse=Quaternion.Inverse(NightWatch.MillRotation);
         int kept=0;
         for(int i=0;i<count;i+=3)
@@ -23,7 +35,12 @@ public sealed partial class WatchView
             {
                 var p=inverse*centre;
                 // The ceiling lies at 2.52 m. The stair behind the mill reaches the ground.
-                if(p.y>2.56f || p.x< -4.3f && p.x> -11.5f && Mathf.Abs(p.z)<1.3f) continue;
+                if(lid)
+                {
+                    if(p.y>.5f && BackDoor(p) && p.y<.7f) continue;
+                }
+                else if(p.y>2.56f || p.x< -4.3f && p.x> -11.5f && Mathf.Abs(p.z)<1.3f) continue;
+                else if(BackDoor(p)) continue;
             }
             if(kept!=i)
                 for(int j=0;j<3;j++) indices[kept+j]=indices[i+j];
@@ -40,6 +57,7 @@ public sealed partial class WatchView
         var roof=Surface("MillRoof");
         var shape=new MillShape();
         shape.Base();
+        shape.BackDoor();
         shape.Case();
         shape.Hood();
         shape.Sails();
@@ -51,6 +69,8 @@ public sealed partial class WatchView
         shape.oak.Attach(mill,"Oak frame",Surface("Timber"));
         shape.red.Attach(mill,"Red ironwork",Surface("MillRed"));
         shape.ink.Attach(mill,"Painted lettering",Surface("Ink"));
+        shape.plaster.Attach(mill,"Back wall",Surface("Ivory"));
+        OpenBackWall();
         var tints=new[]{new Color(.56f,.41f,.32f),new Color(.45f,.33f,.26f),new Color(.66f,.50f,.38f)};
         for(int i=0;i<tints.Length;i++)
         {
@@ -66,7 +86,7 @@ public sealed partial class WatchView
     {
         const float HalfX=3.22f,HalfZ=2.51f,Foot=5.72f,Eave=12.3f;
         static readonly Vector3 up=Vector3.up,ahead=Vector3.right,side=Vector3.forward;
-        public readonly HouseMesh white=new(),green=new(),dark=new(),pale=new(),oak=new(),red=new(),ink=new();
+        public readonly HouseMesh white=new(),green=new(),dark=new(),pale=new(),oak=new(),red=new(),ink=new(),plaster=new();
         public readonly HouseMesh[] shingles={new(),new(),new()},mossy={new(),new(),new()};
         readonly System.Random random=new(1807);
         float Range(float min,float max)=>Mathf.Lerp(min,max,(float)random.NextDouble());
@@ -162,6 +182,22 @@ public sealed partial class WatchView
                 Block(green,sign*1.002f,1.2f,-4.1f,.14f,2.41f,.03f);
             }
             Block(green,0,2.42f,-4.1f,2.14f,.21f,.03f);
+        }
+
+        // The same doorway as the entrance, with what is left of the wall on both sides.
+        public void BackDoor()
+        {
+            Vector3 n=BackTurn*side,x=BackTurn*ahead;
+            foreach(float sign in new[]{-1f,1f})
+            {
+                var wall=n*3.93f+x*(sign*1.33f);
+                Box(ink,wall+up*.24f,x*.72f,up*.48f,n*.2f);
+                Box(plaster,wall+up*1.5f,x*.72f,up*2.04f,n*.2f);
+                Box(oak,wall+up*2.36f-n*.13f,x*.72f,up*.18f,n*.1f);
+                Box(green,n*3.94f+x*sign+up*1.2f,x*.13f,up*2.4f,n*.31f);
+                Hourglass(n*4.032f+x*(sign*1.42f)+up*1.24f,n,.5f,2.3f);
+            }
+            Box(green,n*3.94f+up*2.42f,x*2.12f,up*.2f,n*.3f);
         }
 
         public void Case()
@@ -440,6 +476,26 @@ public sealed partial class WatchView
             for(int i=0;i<24;i++) Block(oak,-4.98f-i*.24f,5.83f-i*.247f,0,.29f,.06f,1.7f);
             Beam(oak,new(-2.6f,5.5f,0),new(-8.75f,2.0f,0),side,.27f,.27f);
         }
+    }
+
+    // The baked wall is one box over its full width. Two short ones take its place.
+    static void OpenBackWall()
+    {
+        var middle=NightWatch.MillPoint(0,1.26f,0)+NightWatch.MillBackDoor*Vector3.forward*3.93f;
+        foreach(var wall in Object.FindObjectsByType<BoxCollider>())
+        {
+            if(wall.name!="Mill wall" || (wall.bounds.center-middle).sqrMagnitude>.04f) continue;
+            wall.enabled=false;
+            foreach(float sign in new[]{-1f,1f})
+            {
+                var rest=Group(wall.transform.parent,"Mill wall",Vector3.zero);
+                rest.gameObject.layer=wall.gameObject.layer;
+                rest.SetPositionAndRotation(middle+NightWatch.MillBackDoor*Vector3.right*(sign*1.33f),NightWatch.MillBackDoor);
+                rest.gameObject.AddComponent<BoxCollider>().size=new(.72f,2.52f,.2f);
+            }
+            return;
+        }
+        Debug.LogError("The back wall of De Korenbloem was not found");
     }
 
     // Beech hedges, daffodils and the steel sculpture. The hedges stand outside the flood
