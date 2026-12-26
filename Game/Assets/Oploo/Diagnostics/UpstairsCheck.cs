@@ -10,6 +10,7 @@ public sealed partial class NightWatch
         const float dt=1f/60;
         var room=new Vector3(14,Upstairs.Level,-20);
         var garden=new Vector3(24,.08f,-25);
+        var street=new Vector3(4,.08f,-29);
         var below=new Vector3(11.5f,.08f,-21);
         bool clear=HousePaths.WalkerClear(Upstairs.Foot) && HousePaths.WalkerClear(Upstairs.Top) &&
             HousePaths.WalkerClear(Upstairs.Edge) && HousePaths.WalkerClear(Upstairs.Drop) &&
@@ -40,10 +41,29 @@ public sealed partial class NightWatch
             return (first,there);
         }
         var up=Chase(room,30);
-        var fell=Chase(garden,22);
+        // Nobody goes through the boards while the street is closed.
+        bool closed=true;
+        for(int i=0;i<60*25;i++)
+        {
+            Quiet();
+            w.Tick(dt,garden,Vector3.forward,false);
+            foreach(var e in w.active) closed&=e.plunge<=0;
+        }
+        foreach(var e in w.active) closed&=e.position.y<.3f;
+        Chase(room,45);
+        w.StreetOpen=true;
+        int jumps=0;
+        w.active.ForEach(e=>e.plunge=0);
+        for(int i=0;i<60*8;i++)
+        {
+            Quiet();
+            w.Tick(dt,street,Vector3.forward,false);
+            foreach(var e in w.active) if(e.plunge>0) jumps++;
+        }
+        var fell=Chase(street,14);
         var again=Chase(room,45);
         var down=Chase(below,30);
-        bool horde=up.first>0 && up.there==12 && fell.first>0 && fell.there==12 && again.there==12 && down.first>0 && down.there==12;
+        bool horde=closed && jumps>0 && up.first>0 && up.there==12 && fell.first>0 && fell.there==12 && again.there==12 && down.first>0 && down.there==12;
 
         // Under the ceiling a bird comes in low, under the hole in the roof it can dive.
         float Attack(Vector3 at)
@@ -59,12 +79,13 @@ public sealed partial class NightWatch
             }
             return -1;
         }
-        float inside=Attack(room),hole=Attack(new Vector3(18.3f,Upstairs.Level,-26.3f));
+        float inside=Attack(room),hole=Attack(new Vector3(10.2f,Upstairs.Level,-26.3f));
         bool birds=Roofed(room) && inside>0 && hole>0;
 
         var people=BotSquad(1,2,BotSkill.Normal);
         w=new NightWatch(new HousePaths());
         w.Reset(1,true);
+        w.StreetOpen=true;
         foreach(var p in people)
         {
             p.survivor=p.slot==0?w:w.Partner();
@@ -88,11 +109,23 @@ public sealed partial class NightWatch
             return Mathf.Max(best[0],best[1]);
         }
         var corner=new Vector3(10.2f,Upstairs.Level,-26.5f);
-        float climbed=Follow(corner,25),jumped=Follow(new Vector3(33,.08f,-24),25);
+        float climbed=Follow(corner,25),jumped=Follow(new Vector3(1,.08f,-27),25);
+        // What is for sale up here can be reached and bought.
+        var shopper=new NightWatch(new HousePaths());
+        shopper.Reset();
+        shopper.Points=NightWatch.Prices[0]+NightWatch.Wall(Site.UpperWall).Price;
+        bool shops=true;
+        foreach(var (site,at) in new[]{(Site.Oranje,MachineApproach(Site.Oranje)),(Site.UpperWall,new Vector3(10.7f,Upstairs.Level,-24.4f))})
+        {
+            shopper.paths.Track(at);
+            shops&=shopper.paths.Connected(new Vector3(14,.08f,-18.5f)) && HousePaths.WalkerClear(at) &&
+                shopper.Use(site,at,(Sites[(int)site]-at-Vector3.up*1.52f).normalized);
+        }
+        shops&=shopper.Points==0 && shopper.Has(0);
         bool bots=climbed<9 && jumped<9;
         float emptied=Emptied(out int left);
-        bool ok=clear && horde && birds && bots && left==0;
-        Debug.Log($"Upstairs clear={clear} up={up.first:F1}s/{up.there} corner={fell.first:F1}s/{fell.there} again={again.there} down={down.first:F1}s/{down.there} "+
+        bool ok=clear && horde && birds && bots && shops && left==0;
+        Debug.Log($"Upstairs clear={clear} up={up.first:F1}s/{up.there} corner={fell.first:F1}s/{fell.there} again={again.there} down={down.first:F1}s/{down.there} closed={closed} jumps={jumps} shops={shops} "+
             $"mussen inside={inside:F1}s hole={hole:F1}s bots up={climbed:F1}m out={jumped:F1}m crowd down={emptied:F1}s left={left} passed={ok}");
         return ok;
     }
@@ -155,12 +188,19 @@ public partial class VillageWalk
         body.enabled=true;
         Until(Vector3.right,p=>p.x>16.4f);
         var top=transform.position;
+        // Along the railing to the corner. The boards hold until the street is open.
+        Until(Vector3.back,p=>p.z< -18);
+        Until(Vector3.left,p=>p.x<13.4f);
         Until(Vector3.back,p=>p.z< -25.7f);
-        Until(Vector3.right,p=>p.x>20.4f);
+        watchView.TryRuinBoards(true);
+        Until(Vector3.left,p=>p.x<8);
+        var held=transform.position;
+        watchView.TryRuinBoards(false);
+        Until(Vector3.left,p=>p.x<7.9f);
         for(int i=0;i<60;i++) Walk(Vector3.zero,false,1f/60);
         var land=transform.position;
-        bool ok=top.x>16.3f && top.y>3.1f && top.y<3.4f && land.x>20.3f && land.y<.25f && body.isGrounded;
-        Debug.Log($"House climb top={top} landed={land} passed={ok}");
+        bool ok=top.x>16.3f && top.y>3.1f && top.y<3.4f && held.x>9.4f && held.y>3.1f && land.x<8 && land.y<.35f && body.isGrounded;
+        Debug.Log($"House climb top={top} held={held} landed={land} passed={ok}");
         return ok;
     }
 }

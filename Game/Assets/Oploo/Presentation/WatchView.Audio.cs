@@ -507,19 +507,21 @@ public sealed partial class WatchView
     // --- SoundBank event points. DrawAudio already fires these; the WS-4 hooks in
     // WatchView.Hooks.cs may stay empty or call AudioShot / AudioReload (same frame is
     // de-duplicated, so wiring both is harmless).
+    // An upgraded gun sounds clearly higher.
+    const float PackedPitch=1.22f;
     void AudioShot(bool killed,bool packed)
     {
         if(bank==null || shotFrame==Time.frameCount) return;
         shotFrame=Time.frameCount;
         int gun=gearIndex>=0 && gearIndex<bank.Guns.Length?gearIndex:0;
-        float pitch=SoundBank.GunPitch[gun]*(packed?1.1f:1f);
+        float pitch=SoundBank.GunPitch[gun]*(packed?PackedPitch:1f);
         var clip=PickSpread(bank.GunSets[gun],bank.Guns[gun],ref gunLast[gun],ref gunPrev[gun]);
         // The sniper's own clip already carries a long tail; slap-back taps on top read as a second shot.
         bool sniper=SoundBank.IsSniper(gun);
         PlayFlat(clip,GunLevel*SoundBank.GunGain[gun]*(indoors?.86f:1f),pitch+Random.Range(-.02f,.02f),indoors?14500f:22000f);
         if(indoors && clip!=null && !sniper) ScheduleEcho(clip,.037f,.075f,pitch*.98f,3400f);
         // Pack-a-Punched guns carry an electric discharge over the report.
-        if(packed) PlayFlat(bank.Pick("gun_packed"),GunLevel*.55f,Random.Range(.96f,1.05f),indoors?9000f:16000f);
+        if(packed) PlayFlat(bank.Pick("gun_packed"),GunLevel*.7f,Random.Range(1.02f,1.1f),indoors?9000f:16000f);
         if(killed)
         {
             Flat("hit_flesh",.5f);
@@ -572,8 +574,8 @@ public sealed partial class WatchView
     {
         if(bank==null || gun<0 || gun>=bank.GunSets.Length) return;
         var clip=PickSpread(bank.GunSets[gun],bank.Guns[gun],ref partnerLast,ref partnerPrev);
-        Carry(clip,muzzle,.55f*SoundBank.GunGain[gun],SoundBank.GunPitch[gun]*Random.Range(.98f,1.02f),75);
-        if(packed) Near("gun_packed",muzzle,.3f);
+        Carry(clip,muzzle,.55f*SoundBank.GunGain[gun],SoundBank.GunPitch[gun]*(packed?PackedPitch:1f)*Random.Range(.98f,1.02f),75);
+        if(packed) Near("gun_packed",muzzle,.4f);
     }
     int partnerLast=-1,partnerPrev=-1;
 
@@ -681,7 +683,7 @@ public sealed partial class WatchView
         return a>NaveRear-margin && a<NaveFront+margin && c>-NaveHalfWidth-margin && c<NaveHalfWidth+margin;
     }
 
-    static bool Indoors(Vector3 p)
+    internal static bool Indoors(Vector3 p)
     {
         if(p.y<HouseEave)
         {

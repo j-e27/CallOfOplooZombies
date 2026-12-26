@@ -451,14 +451,15 @@ public partial class VillageWalk
             overlay.Smear(right-line-26,h-204,line+44,30,Theme.Fade(Theme.Night,.9f));
             overlay.Right(right,h-202,26,next,17,Theme.Chalk);
         }
-        if(watch.Current!=null)
+        if(watch.HandsEmpty) overlay.Right(right,h-172,26,"In the Pack-a-Punch",18,Theme.Chalk);
+        else if(watch.Current!=null)
         {
             string label=watch.Packed?watch.Current.Packed:watch.Current.Name;
             if(watch.Fitted!=NightWatch.Mod.None) label+="  +  "+watch.ModName;
             overlay.Right(right,h-172,26,label,18,watch.Packed?Gold:Theme.Chalk);
         }
         bool empty=watch.Ammo<=0,thin=watch.Ammo<=Mathf.Max(1,watch.Capacity/4);
-        overlay.HudAmmo(right,h-152,watch.Ammo,watch.Reserve,empty?Theme.Danger:thin?Gold:Theme.Chalk,watch.Rules.NoReloads,watch.Rules.Ammo);
+        if(!watch.HandsEmpty) overlay.HudAmmo(right,h-152,watch.Ammo,watch.Reserve,empty?Theme.Danger:thin?Gold:Theme.Chalk,watch.Rules.NoReloads,watch.Rules.Ammo);
         // Against other players your class decides what you throw, and in gun game there is nothing.
         float belt=right+20;
         if(watch.Mode!=NightWatch.Contest.GunGame)

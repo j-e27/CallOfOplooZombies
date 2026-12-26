@@ -187,7 +187,7 @@ public sealed partial class NightWatch
         new("sperwer","SVD SNIPER","SVD HAWK",10,15,.24f,.20f,false,0,.34f,
             WeaponClass.Sniper,60,20,55,5.2f,.01f,
             new Shot(420,300,1,6),new Shot(700,500,1,7),2.6f),
-        // Six that nobody hopes for. The box needs them: without a poor prize a good one is no luck.
+        // Six that nobody hopes for, though the M1 Carbine is a cheap start on the second floor. The box needs them: without a poor prize a good one is no luck.
         // All are weaker than the AK-74 from the church wall.
         new("haak","LUGER PISTOL","LUGER VIPER",8,14,.17f,.15f,false,0,.78f,
             WeaponClass.Pistol,25,8,25,2.1f,.15f,
@@ -201,7 +201,7 @@ public sealed partial class NightWatch
         new("prik","SKORPION","SKORPION STING",20,35,.071f,.063f,true,0,.76f,
             WeaponClass.Smg,20,6,18,4.0f,.18f,
             new Shot(50,22,1,3),new Shot(120,65,1,4),1.7f),
-        new("licht","M1 CARBINE","M1 CARBINE COURIER",15,25,.15f,.13f,false,0,.56f,
+        new("licht","M1 CARBINE","M1 CARBINE COURIER",15,25,.15f,.13f,false,600,.56f,
             WeaponClass.Rifle,38,9,28,2.7f,.12f,
             new Shot(115,75,1,3),new Shot(280,200,1,4),2.2f),
         // One round at a time, by hand. A headshot still counts for a lot.
@@ -284,6 +284,8 @@ public sealed partial class NightWatch
         Box=Site.None;
         OfferTime=stored=stock=0;
         boxTaken.Clear();
+        ClearPress();
+        otherPress=false;
         Packed=SparePacked=false;
         Fitted=spareMod=Mod.None;
         Repacks=0;
@@ -304,22 +306,31 @@ public sealed partial class NightWatch
     public bool Swap()
     {
         if(Spare==null || Finished) return false;
+        // Nothing to change to while the other gun is in the Pack-a-Punch.
+        if(InPress!=null && Spare==InPress && third.gun==null) return false;
         NameTime=2.5f;
+        Rotate();
+        if(InPress!=null && Current==InPress) Rotate();
+        Reload=0;
+        ChangeWeapon();
+        if(Ammo==0 && Reserve>0) BeginReload();
+        return true;
+    }
+    void Rotate()
+    {
         if(third.gun!=null)
         {
             (HeldGun,SecondGun,third)=(SecondGun,third,HeldGun);
             extraSlot=(extraSlot+2)%3;
         }
         else (HeldGun,SecondGun)=(SecondGun,HeldGun);
-        Reload=0;
-        ChangeWeapon();
-        if(Ammo==0 && Reserve>0) BeginReload();
-        return true;
     }
     // Wall-buy ammo is half price for a gun you own; a Pack-a-Punched copy costs
     // full price, so upgrading a wall gun also makes its bullets cost more.
     int AmmoCost(Gear item)=>(Own(item) && !(item==Current?Packed:item==Spare?SparePacked:third.packed))?item.Price/2:item.Price;
-    static Gear Wall(Site site)=>Catalogue[1+(int)site-(int)Site.HouseWall];
+    // Which guns hang on the walls, from HouseWall on.
+    internal static readonly int[] WallGuns={1,2,3,System.Array.FindIndex(Catalogue,g=>g.Key=="licht")};
+    static Gear Wall(Site site)=>Catalogue[WallGuns[site-Site.HouseWall]];
     bool Own(Gear item)=>Current==item || Spare==item || third.gun==item;
     public string GearPrompt(Site site,string key)
     {
@@ -333,6 +344,7 @@ public sealed partial class NightWatch
             return $"[{key}]   Take {Offer.Name}   /   {swap}{Mathf.CeilToInt(OfferTime)}s left";
         }
         var item=Wall(site);
+        if(!otherPress && item==InPress) return $"{item.Name}   /   In the Pack-a-Punch";
         if(Own(item) && Rules.Ammo) return $"{item.Name}   /   Ammo is unlimited";
         if(Own(item)) return $"[{key}]   {item.Name} ammo   /   {AmmoCost(item)} pts";
         return $"[{key}]   {item.Name}   /   {item.Price} pts"+(FreeSlot?"":"   /   Replace "+Current.Name);
@@ -385,6 +397,7 @@ public sealed partial class NightWatch
             return true;
         }
         var item=Wall(site);
+        if(!otherPress && item==InPress) return Notify($"{item.Name} is in the Pack-a-Punch");
         int cost=AmmoCost(item);
         if(Own(item) && Rules.Ammo) return Notify("Reserve full");
         if(Own(item) && (item==Current?Reserve:item==Spare?stock:third.stock)>=Gear.ReserveCount(item,item==Current?Packed:item==Spare?SparePacked:third.packed,item==Current?Capacity:item==Spare?SpareCapacity:ThirdCapacity)) return Notify("Reserve full");
@@ -404,34 +417,24 @@ public sealed partial class NightWatch
     // A wonder weapon has nowhere to fit an attachment, so its first upgrade is also its last.
     bool FullyPacked=>Packed && Current.Wonder;
     int PackPrice=>Packed?RepackCost:FreePacks>0?0:PackCost;
-    public string PackPrompt(string key)=>FullyPacked?$"{Current.Packed}   /   Fully upgraded":Packed
+    public string PackPrompt(string key)=>PressBusy?"Teammate using the Pack-a-Punch":
+        InPress!=null?PressReady?$"[{key}]   Take {InPress.Packed}   /   {Mathf.CeilToInt(PressTime)}s left":$"Upgrading {InPress.Name}...":
+        FullyPacked?$"{Current.Packed}   /   Fully upgraded":Packed
         ?$"[{key}]   Fit {Attachments[(int)NextMod-1]}   /   {Current.Packed}   /   {RepackCost} pts"
         :$"[{key}]   Pack-a-Punch   {Current.Name}   /   {(PackPrice==0?"Free, from the giant":PackCost+" pts")}";
-    // The first pass replaces the weapon's numbers, tops the magazine and refills the
-    // reserve. Later passes only cycle an attachment; damage never changes.
     bool BuyPack()
     {
         if(!Powered) return Notify("Pack-a-Punch needs the mill generator");
+        if(PressBusy) return false;
+        if(InPress!=null) return PressReady && TakeGun();
         if(FullyPacked) return Notify("Already fully upgraded");
         int cost=PackPrice;
         if(Points<cost) return Notify($"Need {cost-Points} more points");
         Points-=cost;
         MessageLeft=0;
-        NameTime=2.5f;
-        if(Packed)
-        {
-            Repacks++;
-            Fitted=NextMod;
-            // Keep excess cartridges when the drum comes off.
-            if(Ammo>Capacity){Reserve+=Ammo-Capacity;Ammo=Capacity;}
-            return Notify($"{Current.Packed}   /   {ModName} fitted",true);
-        }
         if(cost==0) FreePacks--;
-        Packed=true;
-        Ammo=Capacity;
-        Reserve=Gear.ReserveCount(Current,true,Capacity);
-        Reload=0;
-        return Notify($"{Current.Name}   /   {Current.Packed}",true);
+        InsertGun();
+        return true;
     }
 
     // Test hooks: the scripted runs shop without walking an economy first.
@@ -520,14 +523,18 @@ public sealed partial class NightWatch
         bool east=UseAt(Site.ChoirWall,nave);
         MessageLeft=0;
         shot(nave,-20.6f,"ChoirBuy");
+        var upper=new Vector3(10.7f,Upstairs.Level,-24.4f);
+        bool above=UseAt(Site.UpperWall,upper) && Current.Key=="licht" && !UseAt(Site.UpperWall,new(10.7f,.08f,-24.4f));
+        MessageLeft=0;
+        shot(upper,0,"UpperBuy");
         ActiveBox=Site.GraveBox;
         var before=Current;
         bool box=UseAt(Site.GraveBox,yard);
         TickSites(16);
         bool expired=OfferTime==0 && Current==before;
-        Debug.Log($"Mill wall={west} choir wall={east} grave box={box} expired={expired}");
+        Debug.Log($"Mill wall={west} choir wall={east} upper wall={above} grave box={box} expired={expired}");
         Reset();
-        return ok && ads && west && east && box && expired && Current==Catalogue[0] && Spare==null && OfferTime==0;
+        return ok && ads && west && east && above && box && expired && Current==Catalogue[0] && Spare==null && OfferTime==0;
     }
 
     // Why a machine could not be reached: each ring sample, what it answered instead,
@@ -610,9 +617,9 @@ public sealed partial class NightWatch
     // Pack-a-Punch, Re-pack, Double Tap II and Deadshot on the real damage rule.
     internal bool VerifyUpgrades(System.Action<Vector3,float,string> shot)
     {
+        bool ok=VerifyPress() && PackCost==5000 && RepackCost==2000;
         Reset();
         var pistol=Catalogue[0].Fire(false);
-        bool ok=PackCost==5000 && RepackCost==2000;
         // Pellets, class headshots, the range floor and the fact that a headshot
         // multiplies only what the class says it does.
         ok &= Catalogue[2].Fire(false).Pellets==4 && Catalogue[2].Fire(false).Head==1;
@@ -667,7 +674,7 @@ public sealed partial class NightWatch
             Mathf.CeilToInt(ZombieHealth(1)/(float)Blast(pistol,1,true))==3;
         Debug.Log($"Damage model pistol={Blast(pistol,1,false)}/{Blast(pistol,1,true)} cinder={Blast(Catalogue[2].Fire(false),1,false)} vespers={Blast(Catalogue[3].Fire(false),1,true)}");
         Points=20000;
-        bool locked=!Powered && !Use(Site.Pack,MillPoint(0,.08f,-2.25f),Vector3.forward,false);
+        bool locked=!Powered && !Use(Site.Pack,Sites[(int)Site.Pack]+PackRotation*new Vector3(0,-1.27f,-1.35f),PackRotation*Vector3.forward,false);
         StreetOpen=MillOpen=true;
         // The machine answers nothing until the generator runs.
         bool dark=Approach(Site.Pack,out var spot,out var aim);
@@ -675,13 +682,20 @@ public sealed partial class NightWatch
         bool found=Approach(Site.Pack,out spot,out aim);
         float facing=Mathf.Atan2(aim.x,aim.z)*Mathf.Rad2Deg;
         int score=Points;
-        bool pack=found && Use(Site.Pack,spot,aim,false) && Packed && Points==score-PackCost &&
+        bool pack=found && Use(Site.Pack,spot,aim,false) && !Packed && HandsEmpty && !Use(Site.Pack,spot,aim,false);
+        TickSites(PackWork*.35f);
+        shot(spot,facing,"PackAPunchWorks");
+        TickSites(PackWork*.65f+.5f);
+        shot(spot,facing,"PackAPunchReady");
+        pack &= Use(Site.Pack,spot,aim,false) && Packed && Points==score-PackCost &&
             Capacity==12 && Ammo==12 && Reserve==48;
         string name=Current.Packed;
         bool punch=Blast(FireShot(),1,false)==1000 && FireShot().Splash>0;
         shot(spot,facing,"PackAPunch");
-        shot(MillPoint(0,.08f,-3.35f),-71,"PunchCounter");
-        bool repack=Use(Site.Pack,spot,aim,false) && Repacks==1 && Fitted==Mod.Grip && Points==score-PackCost-RepackCost && Blast(FireShot(),1,false)==1000;
+        shot(Sites[(int)Site.Pack]+PackRotation*new Vector3(0,-1.27f,-2.45f),180,"PunchCounter");
+        bool repack=Use(Site.Pack,spot,aim,false);
+        TickSites(PackWork);
+        repack &= Use(Site.Pack,spot,aim,false) && Repacks==1 && Fitted==Mod.Grip && Points==score-PackCost-RepackCost && Blast(FireShot(),1,false)==1000;
         bool VerifyReflex()
         {
             float old=aimHold;
@@ -706,7 +720,7 @@ public sealed partial class NightWatch
                 _=>false
             };
             shot(spot,facing,"Mod"+mod);
-            if(i<(int)Mod.Drum){Points+=RepackCost;repack &= BuyPack();}
+            if(i<(int)Mod.Drum){Points+=RepackCost;repack &= BuyPack();TickSites(PackWork);repack &= BuyPack();}
         }
         repack &= Capacity==17;
         Equip(Catalogue[1]);

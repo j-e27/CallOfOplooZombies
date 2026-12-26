@@ -130,8 +130,8 @@ public sealed partial class WatchView
         // A recovered Tombstone or a squad respawn restores perks without buying one.
         if(perk && (now.points<was.points || state.UnlimitedMoney)){Flat("drink",.55f);Flat("mus_perk",.42f);}
         bool upgraded=now.gun==was.gun && (now.packed && !was.packed || now.packed && was.packed && now.mod!=was.mod);
-        if(upgraded) Near("pack",NightWatch.Sites[(int)NightWatch.Site.Pack],.8f);
-        else if(now.gun!=was.gun) Flat("gun_raise",.5f);
+        // The machine makes its own noise (PackView).
+        if(upgraded || now.gun!=was.gun) Flat("gun_raise",.5f);
         if(now.points<was.points && !now.down && !was.down) Flat("buy",.42f);
 
         if(now.offer>0 && was.offer<=0)

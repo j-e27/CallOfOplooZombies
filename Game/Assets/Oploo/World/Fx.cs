@@ -536,7 +536,7 @@ public sealed class Fx
     // ------------------------------------------------------------------ effect entry points
 
     // T7.2: muzzle star quad (2-frame HDR), warm smoke wisps and a short point-light pulse.
-    public void Muzzle(Vector3 pos,Vector3 forward,float scale,bool lastShot,Transform mount=null)
+    public void Muzzle(Vector3 pos,Vector3 forward,float scale,bool lastShot,Transform mount=null,Color? tint=null)
     {
         if(!mount) mount=holder;
         var q=FreeFlash(FlashMuzzle);
@@ -549,13 +549,13 @@ public sealed class Fx
             q.size0=.074f*scale/mount.lossyScale.x;q.size1=q.size0*1.15f;
             q.roll=Random.value*360f;q.boost=3.1f;
             q.mr.enabled=true;
-            q.mat.SetColor("_Tint",new Color(1f,.80f,.50f,1f));
+            q.mat.SetColor("_Tint",tint??new Color(1f,.80f,.50f,1f));
             q.mat.SetFloat("_Boost",q.boost);
             q.mat.SetFloat("_Frame",0f);
             PlaceBillboard(q.tr,pos,q.size0,q.roll);
         }
         float heat=Mathf.Clamp01((scale-.72f)/.72f);
-        LightFlash(pos+forward*.12f,new Color(1f,.66f,.34f),4f+heat,.8f+.9f*heat,.038f);
+        LightFlash(pos+forward*.12f,tint??new Color(1f,.66f,.34f),4f+heat,.8f+.9f*heat,.038f);
         if(live>=MaxLiveParticles) return;
         int wisps=lastShot?3:2;
         for(int i=0;i<wisps;i++)
@@ -566,7 +566,7 @@ public sealed class Fx
         }
     }
 
-    public void Tracer(Vector3 from,Vector3 to,float width)
+    public void Tracer(Vector3 from,Vector3 to,float width,Color? tint=null)
     {
         Vector3 d=to-from;
         float len=d.magnitude;
@@ -575,7 +575,7 @@ public sealed class Fx
         nextTracer=(nextTracer+1)%tracers.Length;
         t.on=true;t.age=0f;t.life=.031f;t.from=from+d*(.18f/len);t.to=to;t.width=width;t.boost=1.85f;
         t.mr.enabled=true;
-        t.mat.SetColor("_Tint",new Color(1f,.82f,.52f,1f));
+        t.mat.SetColor("_Tint",tint??new Color(1f,.82f,.52f,1f));
         t.mat.SetFloat("_Boost",t.boost);
         UpdateTracer(t);
     }

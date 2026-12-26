@@ -18,7 +18,7 @@ public partial class VillageWalk
     string perkNote="";
 
     static readonly string[] ModNames={"None","Grip","Reflex","Long barrel","Stock","Quickdraw","Drum mag","3x scope","Var. scope"};
-    static readonly string[] ModNotes={"No attachment","Less recoil and a tighter hip fire","A clear red dot, faster and more accurate to aim","Full damage from further away",
+    static readonly string[] ModNotes={"No attachment","Less recoil and a tighter hip fire","Red dot, faster and more accurate aim","Full damage from further away",
         "Walk faster while aiming","Aim faster","More rounds before you reload","Zoom in, steadier and hits further away","Zoom 2.5, 5 or 8 times while you aim"};
     static readonly int[] ThrowIcons={NightOverlay.GrenadeIcon,NightOverlay.FlashIcon,NightOverlay.SmokeIcon};
     static readonly Color[] ThrowTints={new(.73f,.88f,.55f),new(1,.94f,.62f),new(.78f,.84f,.9f)};
@@ -159,12 +159,10 @@ public partial class VillageWalk
         Caption(x+140,footer,pw-140,46,party.playing && watch.Versus?"Changes count from your next life.":"For team deathmatch and free for all. Gun game hands out its own guns.",18,Theme.Haze);
     }
     // The real model on a dark plate. Until its picture is taken the plate stays empty.
-    void Portrait(Texture picture,float x,float y,float w,float h,float shape)
+    void Portrait(Texture picture,float x,float y,float w,float h)
     {
-        Fill(x,y,w,h,GunStage.Backdrop);
-        if(!picture) return;
-        float wide=Mathf.Min(w,h*shape),high=wide/shape;
-        overlay.Photo(picture,x+(w-wide)*.5f,y+(h-high)*.5f,wide,high);
+        if(picture) overlay.Photo(picture,x,y,w,h);
+        else Fill(x,y,w,h,GunStage.Backdrop);
     }
     void ClassEditor(float x,float y,float w)
     {
@@ -182,7 +180,7 @@ public partial class VillageWalk
             overlay.Arrow(left+half-18,y+24,13,ink);
             // The attachment under the pointer is already on the gun. It is known from the frame before.
             var tried=peek[slot-1]>=0 && NightWatch.Fits(gun,(NightWatch.Mod)peek[slot-1])?(NightWatch.Mod)peek[slot-1]:mod;
-            Portrait(stage.Gun(System.Array.IndexOf(NightWatch.Catalogue,gun),tried),left+4,y+40,half-8,78,4);
+            Portrait(stage.Gun(System.Array.IndexOf(NightWatch.Catalogue,gun),tried,(half-8)/78),left+4,y+40,half-8,78);
             Caption(left,y+124,half,24,NightWatch.GunNote(gun,tried),16,Theme.Haze);
             var fitting=new List<NightWatch.Mod>();
             for(var m=NightWatch.Mod.None;m<=NightWatch.LastMod;m++) if(NightWatch.Fits(gun,m)) fitting.Add(m);
@@ -192,55 +190,57 @@ public partial class VillageWalk
             for(int i=0;i<fitting.Count;i++)
             {
                 int m=(int)fitting[i];
-                float cx=left+i%Across*(cell+6),cy=y+150+i/Across*51;
-                var tint=Cell(item,cx,cy,cell,46,m,mod==fitting[i],out bool hot,false);
+                float cx=left+i%Across*(cell+6),cy=y+148+i/Across*59;
+                var tint=Cell(item,cx,cy,cell,54,m,mod==fitting[i],out bool hot,false);
                 if(hot) peek[slot-1]=m;
-                if(m==0){Caption(cx+2,cy-1,cell-4,46,ModNames[m],15,tint,true);continue;}
-                Portrait(stage.Fitting(fitting[i]),cx+3,cy+3,cell-6,24,256f/96);
-                Caption(cx+2,cy+24,cell-4,22,ModNames[m],cell<86?13:14,tint,true);
+                if(m==0){Caption(cx+2,cy-1,cell-4,54,ModNames[m],16,tint,true);continue;}
+                Portrait(stage.Fitting(fitting[i],(cell-6)/31),cx+3,cy+3,cell-6,31);
+                // The lettering never gets smaller than this, so a narrow cell takes the short name.
+                string name=overlay.Measure(ModNames[m],16)>cell-4?ModNames[m].Split(' ')[^1]:ModNames[m];
+                Caption(cx-4,cy+32,cell+8,21,char.ToUpper(name[0])+name[1..],16,tint,true);
             }
-            Fitted(left,y+249,half,24,tried==NightWatch.Mod.None?"":ModNotes[(int)tried],16,Theme.Haze);
+            Fitted(left,y+258,half,24,tried==NightWatch.Mod.None?"":ModNotes[(int)tried],16,Theme.Haze);
         }
         Weapon(x,1,"Primary",set.Main,set.MainMod,Item.ClassMain);
         Weapon(x+half+24,2,"Secondary",set.Side,set.SideMod,Item.ClassSide);
-        Fill(x,y+274,w,1,Theme.Line);
+        Fill(x,y+282,w,1,Theme.Line);
 
         void Throws(float left,string title,Bind key,Item item,int from,int chosen)
         {
-            float cap=overlay.Key(left,y+279,22,KeyName(key));
-            Caption(left+cap+10,y+275,half-cap-10,30,title,19,Theme.Chalk);
+            float cap=overlay.Key(left,y+286,22,KeyName(key));
+            Caption(left+cap+10,y+282,half-cap-10,30,title,19,Theme.Chalk);
             int count=3-from;
             float cell=(half-(count-1)*6)/count;
             for(int i=0;i<count;i++)
             {
                 int kind=from+i;
                 float cx=left+i*(cell+6);
-                var tint=Cell(item,cx,y+305,cell,40,kind,chosen==kind,out bool hot);
+                var tint=Cell(item,cx,y+311,cell,37,kind,chosen==kind,out bool hot);
                 string name=NightWatch.ThrowNames[kind];
                 bool narrow=cell<118;
                 int size=narrow?15:17,icon=narrow?20:26;
                 float wide=overlay.Measure(name,size)+icon+6,at=cx+(cell-wide)*.5f;
-                overlay.PerkIcon(ThrowIcons[kind],at+icon*.5f,y+322,icon,hot?tint:ThrowTints[kind]);
-                Caption(at+icon+6,y+302,wide-icon,40,name,size,tint);
+                overlay.PerkIcon(ThrowIcons[kind],at+icon*.5f,y+327,icon,hot?tint:ThrowTints[kind]);
+                Caption(at+icon+6,y+308,wide-icon,37,name,size,tint);
             }
         }
         Throws(x,$"Throw {NightWatch.FirstThrows} of these",Bind.Frag,Item.ClassFirst,0,(int)set.First);
         Throws(x+half+24,$"And {NightWatch.SecondThrows} of these",Bind.Decoy,Item.ClassSecond,1,(int)set.Second);
-        Fill(x,y+351,w,1,Theme.Line);
+        Fill(x,y+355,w,1,Theme.Line);
 
         int perks=set.PerkCount;
-        Caption(x,y+353,half,30,"Perks",19,Theme.Chalk);
-        overlay.Right(x+w,y+353,30,perkNote!=""?perkNote:$"{perks} of {NightWatch.BoonLimit} chosen",17,perkNote!=""?Gold:Theme.Haze);
+        Caption(x,y+356,half,30,"Perks",19,Theme.Chalk);
+        overlay.Right(x+w,y+356,30,perkNote!=""?perkNote:$"{perks} of {NightWatch.BoonLimit} chosen",17,perkNote!=""?Gold:Theme.Haze);
         float third=(w-16)/3,lead=third<230?38:50;
         for(int i=0;i<NightWatch.BoonNames.Length;i++)
         {
             bool on=set.Has((NightWatch.Boon)i),full=!on && perks>=NightWatch.BoonLimit;
-            float cx=x+i%3*(third+8),cy=y+384+i/3*64;
-            var tint=Cell(Item.ClassPerk,cx,cy,third,58,i,on,out bool hot);
+            float cx=x+i%3*(third+8),cy=y+388+i/3*61;
+            var tint=Cell(Item.ClassPerk,cx,cy,third,55,i,on,out bool hot);
             if(full && !hot) tint=Theme.Fade(tint,.6f);
-            overlay.PerkIcon(PerkIcons[i],cx+lead*.5f+1,cy+28,lead<50?22:26,hot?tint:on?Gold:tint);
-            Caption(cx+lead,cy+2,third-lead-6,30,NightWatch.BoonNames[i],lead<50?17:18,hot?tint:full?tint:Theme.Chalk);
-            Caption(cx+lead,cy+25,third-lead-4,24,NightWatch.BoonNotes[i],14,tint);
+            overlay.PerkIcon(PerkIcons[i],cx+lead*.5f+1,cy+27,lead<50?22:26,hot?tint:on?Gold:tint);
+            Caption(cx+lead,cy+1,third-lead-6,30,NightWatch.BoonNames[i],lead<50?17:18,hot?tint:full?tint:Theme.Chalk);
+            Caption(cx+lead,cy+23,third-lead-4,24,NightWatch.BoonNotes[i],14,tint);
         }
     }
     void GunPicker(float x,float y,float w)
@@ -258,7 +258,7 @@ public partial class VillageWalk
             {
                 float cx=x+r*(tab+6);
                 var tint=Cell(Item.ClassRack,cx,y+48,tab,38,r,r==rack,out _);
-                Caption(cx+4,y+45,tab-8,38,Racks[r].title,tab<150?15:17,tint,true);
+                Caption(cx-2,y+45,tab+4,38,Racks[r].title,tab<150?15:17,tint,true);
             }
             top=y+96;
         }
@@ -275,7 +275,7 @@ public partial class VillageWalk
             var gun=NightWatch.Catalogue[choice[n]];
             float cx=x+n%across*(cell+8),cy=top+n/across*(tall+7);
             var tint=Cell(Item.ClassTake,cx,cy,cell,tall,choice[n],gun==now,out bool hot,false);
-            Portrait(stage.Gun(choice[n],NightWatch.Mod.None),cx+4,cy+4,cell-8,tall-32,4);
+            Portrait(stage.Gun(choice[n],NightWatch.Mod.None,(cell-8)/(tall-32)),cx+4,cy+4,cell-8,tall-32);
             Fitted(cx+10,cy+tall-29,cell-16,26,ShortName(gun),16,hot?tint:Theme.Chalk);
             if(hot) shown=gun;
         }

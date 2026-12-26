@@ -104,11 +104,12 @@ public sealed partial class WatchView
             Mount(i);
             if(i>0) skins[i].SetActive(false);
         }
-        for(int i=0;i<3;i++)
+        for(int i=0;i<NightWatch.WallGuns.Length;i++)
         {
+            int gun=NightWatch.WallGuns[i];
             var p=NightWatch.Sites[(int)NightWatch.Site.HouseWall+i];
-            Vector3 n=i==0?Vector3.right:i==1?NightWatch.MillRotation*Vector3.right:NightWatch.Aisle;
-            var board=Group(root,"Wall • "+NightWatch.Catalogue[1+i].Name,p);
+            Vector3 n=i==0?Vector3.right:i==1?NightWatch.MillRotation*Vector3.right:i==2?NightWatch.Aisle:Vector3.forward;
+            var board=Group(root,"Wall • "+NightWatch.Catalogue[gun].Name,p);
             board.rotation=Quaternion.LookRotation(n);
             Shape(board,"Panel",new(0,0,.064f),new(1.63f,.73f,.088f),iron);
             foreach(int s in new[]{-1,1})
@@ -126,10 +127,10 @@ public sealed partial class WatchView
             spot.intensity=.85f;
             spot.shadows=LightShadows.None;
             // The weapon itself at a little over life size, on two brackets.
-            var bounds=guns[1+i].bounds;
+            var bounds=guns[gun].bounds;
             float size=1.24f/bounds.size.z;
             var facing=Quaternion.Euler(0,90,0);
-            var display=guns[1+i].Build(board,"Display");
+            var display=guns[gun].Build(board,"Display");
             display.localScale=Vector3.one*size;
             display.localRotation=facing;
             display.localPosition=new Vector3(0,.045f,-.062f)-facing*bounds.center*size;
@@ -266,9 +267,15 @@ public sealed partial class WatchView
     }
 
     int chargePainted=-1;
-    // The charge of a wonder weapon in the hand changes colour at the Pack-a-Punch.
+    readonly bool[] dressed=new bool[NightWatch.Catalogue.Length];
+    // The gun in the hand after the Pack-a-Punch: new steel, or another charge in a wonder weapon.
     void ChargeColour(System.Collections.Generic.Dictionary<string,Transform> parts,bool packed)
     {
+        if(dressed[poseGear]!=packed)
+        {
+            dressed[poseGear]=packed;
+            guns[poseGear].Dress(models[poseGear],packed,NightWatch.Catalogue[poseGear].Wonder);
+        }
         if(!parts.ContainsKey("charge") && !parts.ContainsKey("chargewind")) return;
         int wanted=poseGear*2+(packed?1:0);
         if(chargePainted==wanted) return;

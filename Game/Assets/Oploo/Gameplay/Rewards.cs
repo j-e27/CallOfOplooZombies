@@ -273,7 +273,7 @@ public sealed partial class NightWatch
         transition &= Reload>0 && Timer<5;
         for(int i=0;i<100;i++) Tick(.016f,p,Vector3.up,false);
         transition &= Ammo==Capacity && Reserve==Gear.ReserveCount(Current,false,Capacity)-1 && State==Phase.Break;
-        shot(p,0,"Oranje");
+        shot(p,90,"Oranje");
         ok &= UseAt(Site.Oranje,p) && !UseAt(Site.Oranje,p) && Has(0);
         var front=new Vector3(11.45f,.1f,-18.77f);
         int before=Points;

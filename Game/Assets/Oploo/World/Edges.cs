@@ -32,7 +32,7 @@ public sealed partial class WatchView
     // The finishes of all edges. They wear the surfaces of the village.
     sealed class EdgeFinish
     {
-        public Material[] garden,paint,fence,sheet,hedge,plastic,drum,tin;
+        public Material[] garden,paint,fence,sheet,hedge,plastic,drum,tin,rock;
         public Material old,yard,verdigris,stone,iron,zinc,timber,straw,twine,kerb,core,rubber,red,lamp;
     }
     EdgeFinish edgeFinish;
@@ -58,6 +58,7 @@ public sealed partial class WatchView
             red=Tint(boots,new Color(.56f,.12f,.09f)),lamp=Tint(boots,new Color(1,.4f,.125f),1.6f),
             plastic=new[]{Tint(boots,new Color(.60f,.07f,.05f)),Tint(boots,new Color(.80f,.79f,.75f))},
             drum=new[]{Tint(boots,new Color(.11f,.21f,.34f)),Tint(boots,new Color(.36f,.17f,.09f)),Tint(boots,new Color(.17f,.25f,.16f))},
+            rock=new[]{Wear("Kerb",.34f,.33f,.31f),Wear("Kerb",.44f,.40f,.34f)},
             tin=new[]{Wear("Copper",.62f,.45f,.36f),Tint(boots,new Color(.44f,.47f,.48f)),Tint(boots,new Color(.20f,.29f,.25f)),Tint(boots,new Color(.36f,.38f,.38f))},
             yard=Wear("MillBase",.64f,.56f,.47f),verdigris=Tint(boots,new Color(.07f,.105f,.09f)),
             // Clay and Brick are the same bricks in another colour, but the scene has no surface with their name.
@@ -83,6 +84,61 @@ public sealed partial class WatchView
             for(int i=start;i<uv.Count;i++) uv[i]=new(uv[i].y+shift,uv[i].x+shift*.61f);
         }
     }
+
+    sealed partial class HouseMesh
+    {
+        // A bar without ends, for iron that disappears in something else on both sides.
+        public void Bar(Vector3 a,Vector3 b,float radius,int sides=5)
+        {
+            var axis=(b-a).normalized;
+            var x=Vector3.Cross(axis,Mathf.Abs(axis.y)>.9f?Vector3.right:Vector3.up).normalized*radius;
+            var y=Vector3.Cross(axis,x);
+            Vector3 P(int i)=>x*Mathf.Cos(i*Mathf.PI*2/sides)+y*Mathf.Sin(i*Mathf.PI*2/sides);
+            for(int i=0;i<sides;i++) Face(a+P(i),a+P(i+1),b+P(i+1),b+P(i),P(i)+P(i+1));
+        }
+        // Half of a spear head, with four sides and no ends.
+        public void Point(Vector3 a,Vector3 b,float start,float end)
+        {
+            var x=Vector3.Cross((b-a).normalized,Vector3.forward).normalized;
+            var z=Vector3.Cross((b-a).normalized,x);
+            Vector3 P(int i)=>(i%4)switch{0=>x,1=>z,2=>-x,_=>-z};
+            for(int i=0;i<4;i++) Face(a+P(i)*start,a+P(i+1)*start,b+P(i+1)*end,b+P(i)*end,P(i)+P(i+1));
+        }
+        // A broken stone: a box with its corners knocked about.
+        public void Rock(Vector3 centre,Quaternion turn,Vector3 size,System.Random random)
+        {
+            var corner=new Vector3[8];
+            for(int i=0;i<8;i++)
+            {
+                float Knock()=>.5f-.2f*(float)random.NextDouble();
+                corner[i]=centre+turn*new Vector3((i&1)==0?-size.x*Knock():size.x*Knock(),(i&2)==0?-size.y*Knock():size.y*Knock(),(i&4)==0?-size.z*Knock():size.z*Knock());
+            }
+            void Side(int a,int b,int c,int d)=>Face(corner[a],corner[b],corner[c],corner[d],corner[a]+corner[b]+corner[c]+corner[d]-centre*4);
+            Side(0,1,3,2);Side(4,5,7,6);Side(0,1,5,4);Side(2,3,7,6);Side(0,2,6,4);Side(1,3,7,5);
+        }
+        // Everything of another mesh, moved from its own frame to that of this one.
+        public void Join(HouseMesh other,Transform frame)
+        {
+            int start=vertices.Count;
+            foreach(var p in other.vertices) vertices.Add(frame.TransformPoint(p));
+            uv.AddRange(other.uv);
+            foreach(int i in other.triangles) triangles.Add(start+i);
+        }
+    }
+
+    // Stretches next to each other share one mesh for each material, so that they take few draw calls.
+    sealed class EdgePool
+    {
+        readonly Dictionary<Material,HouseMesh> parts=new();
+        public readonly HouseVerge.Batch ivy=new();
+        public HouseMesh this[Material m]=>parts.TryGetValue(m,out var mesh)?mesh:parts[m]=new HouseMesh();
+        public void Attach(Transform parent,Material leaf)
+        {
+            foreach(var part in parts) part.Value.Attach(parent,"Village edge",part.Key);
+            if(ivy.Count>0) ivy.Attach(parent,"Ivy",leaf);
+        }
+    }
+    const int EdgesTogether=7;
 
     // One straight stretch. It has its own frame: x along the line, y up and z towards the players.
     sealed class Stretch
@@ -118,6 +174,10 @@ public sealed partial class WatchView
                 mesh.Face(a,b,peak,peak,turn*Vector3.forward+Vector3.up);
             }
         }
+        public void Finish(EdgePool pool)
+        {
+            foreach(var part in parts) pool[part.Key].Join(part.Value,frame);
+        }
         public void Finish(string name)
         {
             foreach(var part in parts) part.Value.Attach(frame,name,part.Key);
@@ -125,28 +185,28 @@ public sealed partial class WatchView
     }
 
     // `last` closes the run with a pillar, where another kind of edge takes over.
-    void BuildEdge(Edge edge,Transform frame,float length,int seed,bool last)
+    void BuildEdge(Edge edge,Transform frame,float length,int seed,bool last,EdgePool pool)
     {
         var finish=EdgeFinishes();
         var s=new Stretch(frame,length,seed);
         switch(edge)
         {
-            case Edge.Brick: GardenWall(s,finish,seed,last);break;
+            case Edge.Brick: GardenWall(s,finish,seed,last,pool);break;
             case Edge.Railing: ChurchRailing(s,finish,last);break;
-            case Edge.Churchyard: ChurchyardWall(s,finish);break;
+            case Edge.Churchyard: ChurchyardWall(s,finish,pool);break;
             case Edge.Hedge: TallHedge(s,finish,frame.position.z>30?1:0);break;
             case Edge.Planks: GardenFence(s,finish,seed);break;
             case Edge.Site: SiteFence(s,finish,seed);break;
             case Edge.Farm: FarmBlock(s,finish);break;
         }
-        s.Finish(edge+" edge");
+        s.Finish(pool);
     }
 
     // The garage stands across the line. Whatever would end up inside is left out.
     static bool InGarage(Vector3 p)=>p.x>40.2f && p.x<45.9f && p.z>-27.7f && p.z<-19.5f;
 
     // ---- Back gardens: brick between pillars, with garden doors, and gaps closed with planks.
-    void GardenWall(Stretch s,EdgeFinish f,int seed,bool last)
+    void GardenWall(Stretch s,EdgeFinish f,int seed,bool last,EdgePool pool)
     {
         var brick=f.garden[seed/2%f.garden.Length];
         var paint=f.paint[seed%f.paint.Length];
@@ -218,7 +278,7 @@ public sealed partial class WatchView
             Pillar(b);
         }
         if(last) Pillar(0);
-        Ivy(s,f.hedge[0],high,.115f,s.length*.28f);
+        Ivy(s,pool.ivy,high,.115f,s.length*.28f);
     }
 
     // ---- The church square: iron spears on a low brick wall.
@@ -255,13 +315,13 @@ public sealed partial class WatchView
     static void Spear(HouseMesh iron,Vector3 foot,Vector3 top,float radius)
     {
         var up=(top-foot).normalized;
-        iron.Tube(foot,top,radius,radius,5);
-        iron.Tube(top,top+up*.035f,radius,radius*2.3f,4);
-        iron.Tube(top+up*.035f,top+up*.15f,radius*2.3f,.001f,4);
+        iron.Bar(foot,top,radius);
+        iron.Point(top,top+up*.035f,radius,radius*2.3f);
+        iron.Point(top+up*.035f,top+up*.15f,radius*2.3f,.001f);
     }
 
     // ---- Around the graves: a thick old wall under a stone saddle.
-    void ChurchyardWall(Stretch s,EdgeFinish f)
+    void ChurchyardWall(Stretch s,EdgeFinish f,EdgePool pool)
     {
         const float High=1.9f,Half=.17f;
         s[f.yard].Box(new(s.length*.5f,High*.5f,0),new(s.length+.1f,High,Half*2));
@@ -295,13 +355,12 @@ public sealed partial class WatchView
             foreach(float side in new[]{-1f,1f})
                 s[f.stone].Face(P(side,1.39f,.36f),P(side,1.44f,.36f),P(side,1.74f,.16f),P(side,1.39f,.16f),Vector3.right*side);
         }
-        Ivy(s,f.hedge[0],High+.12f,.18f,s.length*.42f);
+        Ivy(s,pool.ivy,High+.12f,.18f,s.length*.42f);
     }
 
     // Ivy that hangs from the top in a few thick patches.
-    static void Ivy(Stretch s,Material leaf,float top,float face,float metres)
+    static void Ivy(Stretch s,HouseVerge.Batch cards,float top,float face,float metres)
     {
-        var cards=new HouseVerge.Batch();
         int patches=Mathf.Max(1,Mathf.RoundToInt(metres/1.5f));
         for(int i=0;i<patches;i++)
         {
@@ -316,10 +375,9 @@ public sealed partial class WatchView
                 var p=new Vector3(Mathf.Clamp(middle+across*half,0,s.length),crown?top+s.Range(.02f,.1f):top-down*drop,crown?s.Range(-face,face):face+s.Range(.01f,.08f));
                 var turn=Quaternion.Euler(s.Range(-28,28),s.Range(-35,35),s.Range(0,360));
                 float size=s.Range(.055f,.11f);
-                cards.Card(p,turn*Vector3.right*size,turn*Vector3.up*size,new Vector3(0,crown?1:.35f,1).normalized);
+                cards.Card(s.frame.TransformPoint(p),s.frame.rotation*(turn*Vector3.right)*size,s.frame.rotation*(turn*Vector3.up)*size,s.frame.rotation*new Vector3(0,crown?1:.35f,1).normalized);
             }
         }
-        cards.Attach(s.frame,"Ivy",leaf);
     }
 
     // ---- Beech and privet, clipped at two metres.
@@ -346,8 +404,10 @@ public sealed partial class WatchView
         var group=Group(s.frame,"Hedge leaves",Vector3.zero).gameObject.AddComponent<LODGroup>();
         var dense=near.Attach(group.transform,"Near leaves",f.hedge[kind]);
         var sparse=far.Attach(group.transform,"Distant leaves",f.hedge[kind]);
-        group.SetLODs(new[]{new LOD(.2f,new Renderer[]{dense}),new LOD(.01f,new Renderer[]{sparse})});
+        group.SetLODs(new[]{new LOD(.28f,new Renderer[]{dense}),new LOD(.02f,new Renderer[]{sparse})});
         group.RecalculateBounds();
+        // A long hedge would otherwise keep every leaf across the whole village.
+        group.size=Mathf.Min(group.size,9);
     }
 
     // ---- The neighbours' wooden fences. Each has its own colour and boards.
@@ -413,8 +473,8 @@ public sealed partial class WatchView
             if(i==panels || InGarage(s.frame.TransformPoint(new(x+w*.5f,0,0)))) continue;
             float a=x+.035f,b=x+w-.035f,middle=(a+b)*.5f;
             var zinc=s[f.zinc];
-            foreach(float at in new[]{a,b}) zinc.Tube(new(at,.05f,0),new(at,High,0),.021f,.021f);
-            foreach(float y in new[]{Low,High}) zinc.Tube(new(a,y,0),new(b,y,0),.019f,.019f);
+            foreach(float at in new[]{a,b}) zinc.Bar(new(at,.05f,0),new(at,High,0),.021f,6);
+            foreach(float y in new[]{Low,High}) zinc.Bar(new(a,y,0),new(b,y,0),.019f,6);
             int wires=Mathf.RoundToInt((b-a)/.115f);
             for(int k=1;k<wires;k++) zinc.Box(new(a+k*(b-a)/wires,(Low+High)*.5f,0),new(.008f,High-Low,.008f));
             for(int k=1;k<8;k++) zinc.Box(new(middle,Low+k*(High-Low)/8,.007f),new(b-a,.008f,.008f));
@@ -461,7 +521,7 @@ public sealed partial class WatchView
             var turn=Quaternion.Euler(0,yaw,0);
             Vector3 x=turn*Vector3.right,y=turn*Vector3.up,z=turn*Vector3.forward;
             s[f.straw].Box(at,x*(Long*part-.03f),y*(High-.012f),z*Deep);
-            for(int k=0;k<14;k++)
+            for(int k=0;k<5;k++)
             {
                 Vector3 p=at+x*s.Range(-.47f,.47f)*part+y*s.Range(-.2f,.2f)+z*(Deep*.5f),q=x*s.Range(-.12f,.12f)+y*s.Range(-.06f,.06f)+z*.03f;
                 s[f.straw].Box(p,q,y*.007f,z*.007f);

@@ -181,7 +181,7 @@ public sealed partial class HousePaths
     {
         if(copied==lead.edition) return false;
         copied=lead.edition;
-        (mill,north,shortcut,south,within)=(lead.mill,lead.north,lead.shortcut,lead.south,lead.within);
+        (mill,north,shortcut,south,ruin,within)=(lead.mill,lead.north,lead.shortcut,lead.south,lead.ruin,lead.within);
         Change();
         return true;
     }
@@ -229,15 +229,17 @@ public sealed partial class HousePaths
             if(!InBounds(p)) continue;
             // The view is hidden when this grid is baked, so reserve the station footprints.
             bool chest=false;
-            for(int j=(int)NightWatch.Site.GardenBox;j<(int)NightWatch.Site.None;j++)
+            for(int j=(int)NightWatch.Site.GardenBox;j<(int)NightWatch.Site.Pack;j++)
             {
                 var delta=p-NightWatch.Sites[j];
+                if(NightWatch.FloorAt((NightWatch.Site)j)>.3f) continue;
                 bool side=j==(int)NightWatch.Site.GraveBox;
                 if(Mathf.Abs(delta.x)<(side?.65f:1.08f) && Mathf.Abs(delta.z)<(side?1.08f:.68f)) chest=true;
             }
             // Juggernog stands sideways against the front of the house.
             var jug=p-NightWatch.Sites[(int)NightWatch.Site.Cabinet];
             chest|=Mathf.Abs(jug.x-.34f)<.65f && Mathf.Abs(jug.z)<.86f;
+            chest|=NightWatch.AtPress(p,.31f);
             foreach(var post in Shuttle.Posts) chest|=Mathf.Abs(p.x-post.x)<.42f && Mathf.Abs(p.z-post.z)<.42f;
             if(chest) continue;
             region[i]=(byte)(South(p)?4:Beyond(p)?1:p.z< -12.6f?0:Mathf.Abs(p.x-54)<.46f && Mathf.Abs(p.z-48.5f)<1.65f?3:2);
@@ -494,7 +496,7 @@ public sealed partial class HousePaths
         if(Upstairs.OffStair(a,b)) return false;
         if(d.sqrMagnitude<.001f) return true;
         // Just under the size a walker may stand with: a cast that starts against a wall overlooks that wall.
-        if(Physics.CapsuleCast(a+Vector3.up*.39f,a+Vector3.up*1.39f,a.y<=.09f?.289f:Upstairs.OnStair(a) || Upstairs.OnStair(b)?.25f:.3f,d.normalized,d.magnitude,solid)) return false;
+        if(Physics.CapsuleCast(a+Vector3.up*.39f,a+Vector3.up*1.39f,a.y<=.09f?.289f:Upstairs.OnStair(a) || Upstairs.OnStair(b)?.25f:Upstairs.On(a)?.289f:.3f,d.normalized,d.magnitude,solid)) return false;
         // A straight line can also leave the village and come back into it.
         for(float t=.5f;t<d.magnitude;t+=.5f) if(!InBounds(a+d.normalized*t)) return false;
         return true;

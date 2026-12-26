@@ -71,12 +71,8 @@ public sealed partial class WatchView
             foreach(var part in model.GetComponentsInChildren<Renderer>(true))
             {
                 part.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.On;
-                if(GunMesh.Glows(part.name)){part.sharedMaterial=GunMesh.Charge(part.name,packed);continue;}
-                if(!packed) continue;
-                var glow=new MaterialPropertyBlock();
-                glow.SetColor("_BaseColor",new Color(.4f,.85f,1));
-                part.SetPropertyBlock(glow);
             }
+            worn.Dress(model,packed,NightWatch.Catalogue[gun].Wonder);
             if(fitting==0) return;
             mod=Object.Instantiate(v.fittings[fitting],weapon,false);
             // The first-person sight hides its dot while you aim.
@@ -95,7 +91,7 @@ public sealed partial class WatchView
             if(corpse && !lies){crawl=crouch=0;last=root.position;velocity=Vector3.zero;}
             corpse=lies;
             body.gameObject.SetActive(!p.outOfPlay || lies);
-            weapon.gameObject.SetActive(!p.outOfPlay);
+            weapon.gameObject.SetActive(!p.outOfPlay && !p.unarmed);
             if(p.outOfPlay && !lies){last=root.position;return;}
             if(gun!=p.gun || fitting!=p.mod || packed!=p.packed) Equip(p);
             float dt=Mathf.Min(Time.deltaTime,.066f);
@@ -134,7 +130,7 @@ public sealed partial class WatchView
             if(!fired) return;
             var muzzle=Muzzle;
             if(IsBoltGun(gun)) v.fx?.BoltFlash(muzzle,weapon.forward,BoltTint(p.packed));
-            else if(!IsWindGun(gun)) v.fx?.Muzzle(muzzle,weapon.forward,1,false);
+            else if(!IsWindGun(gun)) v.fx?.Muzzle(muzzle,weapon.forward,1,false,null,p.packed?PackTint:null);
             v.PartnerShot(gun,muzzle,p.packed);
         }
 

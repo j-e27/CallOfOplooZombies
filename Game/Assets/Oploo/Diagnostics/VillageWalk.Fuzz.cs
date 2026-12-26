@@ -114,7 +114,7 @@ public partial class VillageWalk
         {
             float angle=i*Mathf.PI/8;
             var p=centre+new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle))*1.35f;
-            p.y=.08f;
+            p.y=NightWatch.FloorAt(site);
             var dir=(centre-Vector3.up*1.52f-p).normalized;
             if(watch.Nearby(p,dir)!=site) continue;
             spot=p;
@@ -240,6 +240,7 @@ public partial class VillageWalk
                 for(;op<ops && why==null;op++)
                 {
                     int kind=rng.Next(10);
+                    bool pressed=watch.InPress!=null;
                     if(kind<7)
                     {
                         var site=sites[rng.Next((int)NightWatch.Site.Pack+1)];
@@ -251,6 +252,8 @@ public partial class VillageWalk
                         if(watch.Spare!=null) watch.Swap();
                     }
                     else watch.Tick(1.3f,far,Vector3.forward,false);
+                    // The Pack-a-Punch keeps a gun that nobody collects.
+                    if(pressed && watch.InPress==null) hadSpare=watch.Spare!=null;
                     if(watch.Points<0) why=$"points={watch.Points}";
                     else if(watch.Current==null) why="current weapon null";
                     else if(watch.Spare!=null && watch.Spare==watch.Current) why="current weapon is also the spare";
@@ -341,6 +344,7 @@ public partial class VillageWalk
     {
         for(int j=(int)NightWatch.Site.GardenBox;j<(int)NightWatch.Site.None;j++)
         {
+            if(NightWatch.FloorAt((NightWatch.Site)j)>.3f) continue;
             var delta=p-NightWatch.Sites[j];
             bool side=j==(int)NightWatch.Site.GraveBox;
             if(Mathf.Abs(delta.x)<(side?.65f:1.08f) && Mathf.Abs(delta.z)<(side?1.08f:.68f))

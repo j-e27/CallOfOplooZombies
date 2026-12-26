@@ -36,6 +36,7 @@ internal sealed class GunMesh
         return skin;
     }
 
+    internal readonly Dictionary<Mesh,Vector3[]> outlines=new();
     GunMesh(string key)
     {
         if(!glass) glass=Resources.Load<Material>("Arms/Glass");
@@ -62,6 +63,8 @@ internal sealed class GunMesh
             mesh.RecalculateTangents();
             if(parts.Count==0) bounds=mesh.bounds;
             else bounds.Encapsulate(mesh.bounds);
+            // The menu frames a loose attachment by its real outline.
+            if(key=="kit") outlines[mesh]=points;
             mesh.UploadMeshData(true);
             parts[name]=mesh;
         }
@@ -102,6 +105,26 @@ internal sealed class GunMesh
         var dyed=new Material(material);
         dyed.SetColor("_BaseColor",colour);
         return dyed;
+    }
+
+    // Steel and light of a gun from the Pack-a-Punch. The light is a second pass over the same mesh.
+    Material[] plainSkin,packedSkin;
+    static Material veins;
+    // A wonder weapon only changes the colour of its charge.
+    internal void Dress(Transform model,bool packed,bool wonder)
+    {
+        plainSkin??=new[]{material};
+        if(packed && !wonder && packedSkin==null)
+        {
+            if(!veins) veins=new Material(Resources.Load<Shader>("OplooPacked"));
+            packedSkin=new[]{Dyed(new Color(.42f,.46f,.62f)),veins};
+        }
+        foreach(Transform part in model)
+        {
+            if(!parts.ContainsKey(part.name) || !part.TryGetComponent<MeshRenderer>(out var skin)) continue;
+            if(Glows(part.name)) skin.sharedMaterial=Charge(part.name,packed);
+            else if(!wonder && skin.sharedMaterial!=glass) skin.sharedMaterials=packed?packedSkin:plainSkin;
+        }
     }
 
     // Every part as a child of a new object. A loose shell stays hidden until a reload shows it.
