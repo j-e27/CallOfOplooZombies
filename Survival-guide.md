@@ -23,11 +23,11 @@ Spend the ten seconds between waves buying equipment or repairing windows. Your 
 | Q or mouse wheel | Cycle weapons |
 | F | Interact, buy or hold to revive |
 | V, B | Melee, hold to repair |
-| M | Open the map in Singleplayer or exploration |
+| M | Open the map in Singleplayer or exploration. Select a destination row or press its number to pin it. Select it again to clear it. |
 | Esc | Pause Singleplayer or open the live Multiplayer menu |
 | F11 | Switch between windowed and borderless fullscreen |
 
-**Settings → Look and aim** controls sensitivity, field of view, inverted look and hold or toggle behaviour. **Keys** changes the controls. Use **Display** for the window, the graphics quality and the frame rate. **Graphics quality** has five levels, from **Very low** for basic laptops to **Ultra** with everything on. Use **Audio** for the mix. **HUD and colours** sets the HUD size, colour-blind safe colours, the crosshair colour and the mark that shows where hits come from. **Stats** shows separate Singleplayer and Multiplayer results. Resetting stats clears both after confirmation. A custom match with a later start round or changed rules does not count towards your stats.
+**Settings → Look and aim** controls sensitivity, field of view, inverted look and hold or toggle behaviour. **Keys** changes the controls. Use **Display** for the window, the graphics quality and the frame rate. **Graphics quality** has five levels, from **Very low** for basic laptops to **Ultra** with everything on. Use **Audio** for the mix. **HUD** previews the size of the game display, damage direction and new-player tips. Resetting a settings page asks for confirmation. **Stats** separates singleplayer, co-op and versus results. Versus totals count completed matches from this update onwards. Resetting stats clears all three after confirmation. A custom match with a later start round or changed rules does not count towards your stats.
 
 Face the highlighted object from a couple of steps away and press **F** once. Check the on-screen prompt if you changed your bindings under **Settings → Keys**. Prices are in points. Purchases reset on a new run.
 
@@ -56,7 +56,7 @@ The host checks your game version before you enter the room. When the host has a
 
 If the host is behind, ask them to update and create a new room. If the launcher offers a version newer than the room, both of you should install the latest release. Older clients without version checking must update through the launcher first. Portable copies without the launcher need the Windows installer.
 
-Online is selected by default. It uses anonymous sign-in and a relay connection. Friends can play from different networks without entering IP addresses or changing router settings. Choose a name and select **Host a room**. Guests pick the room from the list on the same page and then select **Ready**. The list updates by itself. Every online room is public. The host chooses the starting round and the difficulty, and starts once everyone is ready.
+Online is selected by default. It uses anonymous sign-in and a relay connection. Friends can play from different networks without entering IP addresses or changing router settings. Choose a name and select **Host a room**. Guests pick the room from the list on the same page and then select **Ready**. The list updates by itself. Use **Refresh** to check again. For longer lists use **Previous** and **Next**, the mouse wheel or Page Up and Page Down. Every online room is public. The host chooses the starting round and the difficulty, and starts once everyone is ready.
 
 ### Bots
 

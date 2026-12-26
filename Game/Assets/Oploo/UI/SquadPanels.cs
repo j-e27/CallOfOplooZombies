@@ -43,6 +43,7 @@ public partial class VillageWalk
     }
     static Color PingTint(OplooParty.Member p)=>p.ping>180?Theme.Danger:p.ping>95?Theme.Lamp:Theme.Haze;
 
+    bool revivePrompt;
     void SquadHud(float w,float h)
     {
         if(watch.Versus){VersusHud(w,h);return;}
@@ -95,6 +96,7 @@ public partial class VillageWalk
         }
         else foreach(var p in party.people) if(p.down && !p.outOfPlay && Vector3.Distance(p.position,transform.position)<2)
         {
+            revivePrompt=true;
             DrawPrompt(w*.5f,h*.55f,new Prompt{key=KeyName(Bind.Interact),hold=true,title="Revive "+p.name,
                 detail=$"{Mathf.CeilToInt(p.bleed)}s left"},Mathf.Clamp01(p.revive));
             break;

@@ -17,6 +17,20 @@ public sealed class SaveData
     public long coopKills,coopHeads,coopRevives;
     public int coopRound;
     public string coopMatch;
+    public string lastVersusMatch;
+    public int versusMatches,versusWins;
+    public long versusKills,versusHeadshots;
+
+    public bool AddVersus(string match,bool won,int kills,int heads)
+    {
+        if(string.IsNullOrEmpty(match) || match==lastVersusMatch) return false;
+        lastVersusMatch=match;
+        versusMatches++;
+        if(won) versusWins++;
+        versusKills+=Mathf.Max(0,kills);
+        versusHeadshots+=Mathf.Max(0,heads);
+        return true;
+    }
     public int creditedKills,creditedHeads,creditedRevives;
 
     public bool AddSquad(string match,int round,int kills,int heads,int rescues)
@@ -295,8 +309,11 @@ public static class OplooSave
             Load();
             ok &= current.highestRound==0 && current.bestScore==0 && current.totalKills==0 && current.totalRuns==0 &&
                 current.headshots==0 && current.totalPlaySeconds==0 && string.IsNullOrEmpty(current.favouriteWeapon);
+            ok &= current.AddVersus("v1",true,12,4);
             current.AddSquad("one",6,10,3,2);
             Save();Load();
+            ok &= !current.AddVersus("v1",true,12,4) && current.AddVersus("v2",false,5,1);
+            ok &= current.versusMatches==2 && current.versusWins==1 && current.versusKills==17 && current.versusHeadshots==5;
             ok &= !current.AddSquad("one",6,10,3,2);
             current.AddSquad("one",7,11,4,2);
             current.AddSquad("two",2,3,1,1);

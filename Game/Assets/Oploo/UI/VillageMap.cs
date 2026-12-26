@@ -35,9 +35,39 @@ public sealed class VillageMap : MonoBehaviour
     public Texture2D aerial;
     public Camera view;
     GameObject overlay;
-    RectTransform pointer;
+    RectTransform pointer,waypoint,rowPin;
+    RectTransform[] zoneRows;
+    Vector2[] badges;
+    int destination=-1;
+    public void ClearWaypoint()=>destination=-1;
+
+    public string WaypointNote()
+    {
+        if(destination<0) return null;
+        var zone=zones[destination];
+        var target=Destination(destination);
+        Vector3 delta=new Vector3(target.x,transform.position.y,target.y)-transform.position;
+        if(delta.sqrMagnitude<9) return zone.name+"   •   Arrived";
+        float angle=Vector3.SignedAngle(transform.forward,delta,Vector3.up);
+        string dir=Mathf.Abs(angle)<16?"Ahead":Mathf.Abs(angle)>145?"Behind":angle<0?"Left":"Right";
+        return $"{zone.name}   •   {dir}   {delta.magnitude:0} m";
+    }
+    internal void Pin(int index)
+    {
+        destination=index==destination?-1:index;
+        Locate();
+    }
     Text[] distances,status;
-    Text guidance;
+    Text guidance,pinHint;
+    bool Available(int index)=>!compact || index!=4;
+    Vector2 Destination(int index)=>compact && index<Centres.Length?Centres[index]:new Vector2(zones[index].east,zones[index].north);
+    void StepPin(int step)
+    {
+        if(destination<0) destination=step>0?-1:zones.Length;
+        do destination=(destination+step+zones.Length)%zones.Length;
+        while(!Available(destination));
+        Locate();
+    }
     RectTransform checkpoint,north,plan,boxPin;
     Text boxCaption;
     bool compact;
@@ -67,6 +97,23 @@ public sealed class VillageMap : MonoBehaviour
     public void CloseKey(string key)=>shortcut.text=key;
     public bool CloseClicked(Vector2 pos,bool pressed)
     {
+        int count=zones.Length;
+        var keys=UnityEngine.InputSystem.Keyboard.current;
+        var pad=UnityEngine.InputSystem.Gamepad.current;
+        if(pad?.buttonEast.wasPressedThisFrame==true) return true;
+        if(pad?.dpad.down.wasPressedThisFrame==true || pad?.dpad.up.wasPressedThisFrame==true)
+        {
+            pinHint.text="D-pad   Pin destination     X   Clear     B   Close";
+            StepPin(pad.dpad.down.wasPressedThisFrame?1:-1);
+        }
+        if(pad?.buttonWest.wasPressedThisFrame==true){ClearWaypoint();Locate();}
+        for(int i=0;i<count;i++)
+        {
+            if(!Available(i)) continue;
+            bool hover=RectTransformUtility.RectangleContainsScreenPoint(zoneRows[i],pos,null);
+            distances[i].color=hover || destination==i?amber:Color.white;
+            if(pressed && hover || keys!=null && keys[UnityEngine.InputSystem.Key.Digit1+i].wasPressedThisFrame) Pin(i);
+        }
         bool over=RectTransformUtility.RectangleContainsScreenPoint(close.rectTransform,pos,null);
         close.color=over?Theme.Haze:Theme.Sign;
         return over && pressed;
@@ -88,7 +135,9 @@ public sealed class VillageMap : MonoBehaviour
         }
         if(overlay) overlay.SetActive(visible);
         if(!visible) return;
+        if(compact!=(run!=null)) ClearWaypoint();
         compact=run!=null;
+        pinHint.text="Select a row or press its number to pin or clear.";
         plan.gameObject.SetActive(compact);
         if(compact)
         {
@@ -124,15 +173,24 @@ public sealed class VillageMap : MonoBehaviour
     {
         var pos=transform.position;
         var px=compact?LocalPin(pos.x,pos.z):Pixel(pos.x,pos.z);
+        waypoint.gameObject.SetActive(destination>=0);
+        rowPin.gameObject.SetActive(destination>=0);
+        if(destination>=0)
+        {
+            var target=Destination(destination);
+            var badge=compact?LocalPin(target.x,target.y):badges[destination];
+            waypoint.anchoredPosition=new Vector2(badge.x,-badge.y);
+            rowPin.anchoredPosition=new Vector2(531,-222-destination*70);
+        }
         pointer.anchoredPosition=new Vector2(px.x,-px.y);
         pointer.localRotation=Quaternion.Euler(0,0,-transform.eulerAngles.y);
-        int index=compact?(pos.z>26?3:pos.z< -37.4f?2:pos.z< -12.6f && pos.x>8 && pos.z> -28?0:1):Array.IndexOf(zones,At(pos));
+        int index=compact?(pos.z<VillageBoundary.Weir?5:pos.z>26?3:pos.z< -37.4f?2:pos.z< -12.6f && pos.x>8 && pos.z> -28?0:1):Array.IndexOf(zones,At(pos));
         current.gameObject.SetActive(index>=0);
         if(index>=0) current.anchoredPosition=new Vector2(535,-218-index*70);
         for(int i=0;i<zones.Length;i++)
         {
-            if(compact && i>=4){distances[i].text="";metres[i]=-1;continue;}
-            int m=Mathf.RoundToInt(compact?Vector2.Distance(Centres[i],new(pos.x,pos.z)):zones[i].Distance(pos));
+            if(!Available(i)){distances[i].text="";metres[i]=-1;continue;}
+            int m=Mathf.RoundToInt(Vector2.Distance(Destination(i),new(pos.x,pos.z)));
             if(m==metres[i]) continue;
             metres[i]=m;
             distances[i].text=m+" m";
@@ -233,13 +291,17 @@ public sealed class VillageMap : MonoBehaviour
         status=new Text[zones.Length];
         distances=new Text[zones.Length];
         metres=new int[zones.Length];
+        zoneRows=new RectTransform[zones.Length];
+        badges=new Vector2[zones.Length];
+        rowPin=Card(panel,531,222,6,62,amber).rectTransform;
         current=Card(panel,535,218,404,70,new Color(.075f,.2f,.45f)).rectTransform;
         // The same place-name sign that heads every other page.
         Card(panel,544,44,243,88,Theme.Chalk);
         Card(panel,548.4f,48.4f,234.2f,79.2f,Theme.Sign);
         var title=Label(panel,"Oploo",544,40,243,88,54,Theme.Chalk,TextAnchor.MiddleCenter,true);
         if(NightOverlay.Lettering) title.font=NightOverlay.Lettering;
-        Label(panel,"Village centre, north is up",544,150,390,34,20,muted);
+        Label(panel,"North is up",544,140,390,32,19,muted);
+        pinHint=Label(panel,"Select a row or press its number to pin or clear.",544,173,398,38,16,Theme.Chalk);
         for(int i=0;i<zones.Length;i++)
         {
             var zone=zones[i];
@@ -251,18 +313,20 @@ public sealed class VillageMap : MonoBehaviour
             // Offset badges leave the actual landmark and player visible.
             int side=point.x<250?-1:1;
             var badge=point+new Vector2(side*49,-22);
+            badges[i]=badge;
             Line(map,point,badge,2.4f,colour);
             Card(map,point.x-4,point.y-4,8,8,colour);
             Card(map,badge.x-17,badge.y-17,34,34,ink);
             Card(map,badge.x-14,badge.y-14,28,28,colour);
             Label(map,(i+1).ToString(),badge.x-14,badge.y-14,28,28,19,ink,TextAnchor.MiddleCenter,true);
             float y=218+70*i;
+            zoneRows[i]=Rect(panel,"Destination",535,y,404,70);
             Card(panel,544,y,386,1,Theme.Line);
             Card(panel,544,y+19,32,32,colour);
             Label(panel,(i+1).ToString(),544,y+19,32,32,20,ink,TextAnchor.MiddleCenter,true);
             Label(panel,zone.name,590,y+4,262,36,22,colour,bold:true);
             status[i]=Label(panel,"",590,y+38,305,25,17,muted,bold:true);
-            distances[i]=Label(panel,"0 m",840,y+8,90,54,19,Color.white,TextAnchor.MiddleRight);
+            distances[i]=Label(panel,"0 m",840,y+8,90,54,22,Color.white,TextAnchor.MiddleRight,true);
         }
         tint=new Texture2D(480,800,TextureFormat.RGBA32,false);
         tint.SetPixels32(pixels);
@@ -329,9 +393,11 @@ public sealed class VillageMap : MonoBehaviour
         perimeter.SetPixels32(pixels);
         perimeter.Apply(false,true);
         Card(plan,0,0,480,800,Color.white).texture=perimeter;
-        for(int i=0;i<4;i++)
+        for(int i=0;i<zones.Length;i++)
         {
-            var p=LocalPin(Centres[i].x,Centres[i].y);
+            if(i==4) continue;
+            var target=i<Centres.Length?Centres[i]:new Vector2(zones[i].east,zones[i].north);
+            var p=LocalPin(target.x,target.y);
             ColorUtility.TryParseHtmlString(zones[i].colour,out var colour);
             Card(plan,p.x-14,p.y-14,28,28,colour);
             Label(plan,(i+1).ToString(),p.x-14,p.y-14,28,28,18,ink,TextAnchor.MiddleCenter,true);
@@ -362,11 +428,19 @@ public sealed class VillageMap : MonoBehaviour
         boxCaption=Label(plan,"",22,674,445,38,19,new Color(.47f,.79f,1),bold:true);
         Label(plan,"+   Perk machine    P   Pack-a-Punch    B   Bus stop    T   Tôntje",22,718,420,34,17,new Color(.58f,1,.72f),bold:true);
         Label(plan,"Tinted areas mark the playable perimeter.",22,752,448,32,16,muted);
+        waypoint=Rect(map,"Pinned destination",0,0,0,0);
+        for(int k=0;k<4;k++)
+        {
+            var edge=Card(waypoint,-22,-22,44,4,amber).rectTransform;
+            edge.pivot=Vector2.one*.5f;
+            edge.localRotation=Quaternion.Euler(0,0,k*90);
+            edge.anchoredPosition=edge.localRotation*new Vector3(0,20);
+        }
         pointer=Rect(map,"Your position",0,0,0,0);
         foreach(float side in new[]{-1f,1f})
-            Line(pointer,new Vector2(0,-12),new Vector2(side*10,10),11,ink);
+            Line(pointer,new Vector2(0,-16),new Vector2(side*13,12),14,ink);
         foreach(float side in new[]{-1f,1f})
-            Line(pointer,new Vector2(0,-12),new Vector2(side*10,10),6,Color.white);
+            Line(pointer,new Vector2(0,-16),new Vector2(side*13,12),8,Color.white);
     }
 
     void OnDestroy()

@@ -63,8 +63,10 @@ public sealed class Startup : MonoBehaviour
         overlay.Begin(true);
         overlay.Scale(scale);
         overlay.Panel(-2,-2,w+4,h+4,Theme.Night);
-        float x=VillageWalk.MenuEdge*w,y=h*.5f-318;
-        overlay.GameName(x,y);
+        float x=VillageWalk.HomeLeft(w),y=h*.5f-318;
+        float size=VillageWalk.TitleScale(w);
+        overlay.GameName(x,y,size);
+        y+=334*(size-1);
         overlay.Spinner(x+22,y+363,17,Time.realtimeSinceStartup*.9f);
         overlay.Label(x+54,y+339,340,48,"Loading the village",22,Theme.Chalk,false);
         overlay.End();
