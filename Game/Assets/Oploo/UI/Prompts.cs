@@ -70,8 +70,8 @@ public partial class VillageWalk
         string key=KeyName(Bind.Interact);
         switch(action)
         {
-            case 0: return watch.Powered?new Prompt{key=key,title="Drain the crossing",detail="Makes the water safe"}:
-                new Prompt{title="Drain pump",detail="Needs power from the mill"};
+            case 0: return watch.Powered?new Prompt{key=key,title="Start the pump",detail="Makes the water safe"}:
+                new Prompt{title="Pump",detail="Needs power from the mill"};
             case 1: return watch.BellCooldown>0?new Prompt{title="Bell",detail=$"Ready in {Mathf.CeilToInt(watch.BellCooldown)}s"}:
                 new Prompt{key=key,title="Ring the bell",detail=$"Hurts zombies near the rope for {NightWatch.BellSeconds:0}s",cost=NightWatch.BellPrice};
             case 3: return watch.PerksFull?PerksFull(NightWatch.MealName):new Prompt{key=key,title=NightWatch.MealName,detail="Quicker reloads",cost=NightWatch.MealPrice};

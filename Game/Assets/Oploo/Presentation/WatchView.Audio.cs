@@ -423,7 +423,7 @@ public sealed partial class WatchView
         if(step>playerStep)
         {
             int sf=SurfaceIndex(actor.position);
-            bool wading=NightWatch.Shallows(actor.position);
+            bool wading=Wading.Wet(actor.position);
             PlayNearby(wading?bank.Pick("step_water"):PickSpread(bank.StepSets[sf],bank.Steps[sf],ref stepLast[sf],ref stepPrev[sf]),
                 actor.position,wading?.34f:.12f,.94f+.025f*(step%3)+Random.Range(-.02f,.02f));
         }
@@ -641,7 +641,7 @@ public sealed partial class WatchView
         float gain=Mathf.Lerp(1f,.18f,Mathf.Clamp01((distance-2f)/10f));
         float pitch=runner?.98f+.03f*(slot%3):.84f+.055f*(slot%6);
         int sf=SurfaceIndex(position);
-        bool wading=NightWatch.Shallows(position);
+        bool wading=Wading.Wet(position);
         PlayNearby(wading?bank.Pick("step_water"):PickSpread(bank.StepSets[sf],bank.Steps[sf],ref zombieStepLast[sf],ref zombieStepPrev[sf]),
             position,(runner?.32f:.20f)*gain*(wading?1.5f:1f),pitch);
     }

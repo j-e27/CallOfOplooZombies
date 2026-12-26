@@ -98,7 +98,7 @@ public sealed partial class NightWatch
         if(id==WakeAction) return WakeGiant();
         if(id==0)
         {
-            if(!Powered) return Notify("Drain pump needs mill power");
+            if(!Powered) return Notify("Pump needs mill power");
             if(Drained) return false;
             Drained=true;
         }
@@ -233,14 +233,17 @@ public sealed partial class NightWatch
         preview(new(-38,.08f,-54),61,"KermisWhirl");
         preview(new(71,.08f,51),64,"Tombstone");
         preview(new(-15,.08f,-56),-106,"LiveWater");
-        preview(new(-18,.08f,-60),-18,"DrainPump");
+        preview(new(-12.4f,.08f,-65.6f),-88,"DeepWater");
+        preview(new(-18,.08f,-60),-18,"Pump");
         preview(new(-.4f,.08f,-54.4f),180,"KomThai");
         ok &= !HousePaths.WalkerClear(new(-20,.08f,-66));
         ok &= ActivateDefence(0);
         view.SyncDistrict(this);
-        preview(new(-19,.08f,-54),180,"DrainIsolated");
+        view.SettleCrossing();
+        preview(new(-19,.08f,-54),180,"PumpRunning");
         preview(new(-25,26,-60),0,"KermisPlan");
         ok &= HousePaths.WalkerClear(new(-20,.08f,-66));
+        ok &= CheckStream(preview);
         Points=MealPrice-1;
         ok &= !ActivateDefence(3) && Points==MealPrice-1 && !MealPerk;
         Points=MealPrice;
@@ -327,6 +330,22 @@ public sealed partial class NightWatch
         return ok;
     }
 
+    // The water around the island at the Watermolen is deeper than the ground, slows players and stops nobody.
+    static bool CheckStream(System.Action<Vector3,float,string> preview)
+    {
+        Vector3 bank=new(17,.08f,-125.5f),middle=new(18.6f,.08f,-129.2f),island=new(20.5f,.08f,-133),bridge=new(17.6f,.08f,-140.4f);
+        bool level=Wading.Depth(bank)==0 && Wading.Depth(island)==0 && Wading.Depth(bridge)<.05f && Mathf.Abs(Wading.Depth(middle)-Wading.Bed)<.02f;
+        bool slow=Wading.Pace(middle)<.6f && Wading.Pace(bank)==1 && Wading.Wet(middle);
+        var walker=new Walker{position=middle,hp=100};
+        bool sunk=Mathf.Abs(walker.PoseOrigin.y-middle.y+Wading.Bed)<.02f;
+        bool open=true;
+        for(float t=0;t<=1;t+=.05f) open &= HousePaths.InBounds(Vector3.Lerp(bank,island,t)) && HousePaths.WalkerClear(Vector3.Lerp(bank,island,t));
+        Debug.Log($"Stream level={level} slow={slow} sunk={sunk} open={open}");
+        preview(new(12,.08f,-126.5f),150,"StreamBank");
+        preview(middle,205,"StreamWading");
+        preview(new(-4,.08f,-35),-112,"FloodDike");
+        return level && slow && sunk && open;
+    }
     void TickHazards(float dt,Vector3 player)
     {
         BellTime=Mathf.Max(0,BellTime-dt);

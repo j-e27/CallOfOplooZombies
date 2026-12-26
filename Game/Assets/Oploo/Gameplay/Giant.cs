@@ -54,8 +54,10 @@ internal sealed class Giant
         _=>1
     };
     const float Small=.30f;
-    internal static Vector3 Place(in Moment m,Vector3 own)=>m.position+Quaternion.Euler(0,m.yaw,0)*own*Growth(m);
-    internal static Vector3 Own(in Moment m,Vector3 world)=>Quaternion.Euler(0,-m.yaw,0)*(world-m.position)/Growth(m);
+    internal static Vector3 Place(in Moment m,Vector3 own)=>Feet(m)+Quaternion.Euler(0,m.yaw,0)*own*Growth(m);
+    // He walks over flat ground too, and stands on the bed of the stream.
+    internal static Vector3 Feet(in Moment m)=>m.position+Vector3.down*Wading.Depth(m.position);
+    internal static Vector3 Own(in Moment m,Vector3 world)=>Quaternion.Euler(0,-m.yaw,0)*(world-Feet(m))/Growth(m);
     internal void Shape(in Moment m)
     {
         pose.Solve(m.act,m.age,m.travel,m.gait,m.broken,(float)(m.time%600));

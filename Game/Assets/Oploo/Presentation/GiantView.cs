@@ -229,7 +229,7 @@ public sealed partial class WatchView
         {
             giant.Shape(now);
             float grown=Giant.Growth(now);
-            giantBody.SetPositionAndRotation(now.position,Quaternion.Euler(0,now.yaw,0));
+            giantBody.SetPositionAndRotation(Giant.Feet(now),Quaternion.Euler(0,now.yaw,0));
             giantBody.localScale=Vector3.one*grown;
             for(int i=0;i<GiantPose.Joints;i++)
             {
@@ -297,7 +297,7 @@ public sealed partial class WatchView
             if(now.gait>.3f)
             {
                 var foot=now.position+Quaternion.Euler(0,now.yaw,0)*new Vector3(steps%2==0?.5f:-.5f,.05f,.4f);
-                fx.FootDust(foot,true);
+                if(Wading.Wet(foot)) fx.Splash(foot,true);else fx.FootDust(foot,true);
                 Carry(bank.Pick("body_fall"),foot,.8f,.5f+.04f*(steps%3),45);
                 Shake(foot,now.act==Giant.Act.Charge?.4f:.2f);
             }

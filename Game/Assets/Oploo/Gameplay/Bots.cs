@@ -336,7 +336,7 @@ public sealed partial class NightWatch
         float Pace(bool run,int keys)
         {
             float speed=run?(Self.Has(0)?FastRun:RunSpeed):WalkSpeed;
-            if(Shallows(Feet)) speed*=.58f;
+            speed*=Wading.Pace(Feet);
             if(Self.GrabTime>0) speed*=.56f;
             if((keys&32)!=0) speed*=Self.AimedSpeed;
             return speed;

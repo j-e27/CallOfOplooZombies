@@ -220,7 +220,7 @@ public sealed partial class NightWatch
         s.motionGrace=walked.sqrMagnitude>.0001f?.12f:Mathf.Max(0,s.motionGrace-dt);
         s.moving=s.motionGrace>0;
         s.lastPlayer=pos;
-        s.EyeHeight=s.Down?.56f:(keys&128)!=0?.92f:1.52f;
+        s.EyeHeight=(s.Down?.56f:(keys&128)!=0?.92f:1.52f)-Wading.Depth(pos);
         s.StanceSpread=(keys&8192)!=0?1.75f:(keys&128)!=0?.72f:1;
         if(!s.Down)
         {
