@@ -289,9 +289,9 @@ public partial class VillageWalk : MonoBehaviour
             Shot("House",new(-3,2.45f,-21.2f),new(9,4.2f,-21.2f));
             Shot("HouseFront",new(-3.4f,3.3f,-20.9f),new(9,3.35f,-21.3f));
             Shot("HouseCorner",new(-.5f,2.2f,-33.5f),new(12,3.4f,-25));
-            Shot("HouseHole",new(29,1.7f,-26.2f),new(18.5f,3.6f,-24.3f));
-            Shot("HouseUpstairs",new(11,4.85f,-18.5f),new(18.5f,4,-25.6f));
-            Shot("HouseDrop",new(15.6f,4.85f,-23.8f),new(21,2.6f,-26));
+            Shot("HouseHole",new(2.2f,1.7f,-29.6f),new(9.6f,3.6f,-25.2f));
+            Shot("HouseUpstairs",new(17.5f,4.85f,-18.5f),new(10,4,-25.6f));
+            Shot("HouseDrop",new(12.9f,4.85f,-24),new(7.4f,2.6f,-26.2f));
             Shot("HouseStair",new(10.2f,1.7f,-20.5f),new(14.2f,1.6f,-15.4f));
             Shot("HouseBack",new(47,2,-37),new(39.5f,1.9f,-26));
             Shot("HouseWindows",new(6.7f,1.72f,-19.8f),new(8.35f,1.9f,-21.66f));
