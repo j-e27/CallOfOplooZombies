@@ -479,6 +479,9 @@ public partial class VillageWalk : MonoBehaviour
     void Update()
     {
         party.Pump();
+        // The room list follows along while it is on screen, and rests while the game is in the background.
+        if(page!=Page.Party || party.live || party.Mismatch) party.StopScan();
+        else if(Application.isFocused) party.Scan(online);
         var key = Keyboard.current;
         var mouse = Mouse.current;
         if (key == null) return;

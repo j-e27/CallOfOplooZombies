@@ -22,27 +22,27 @@ public partial class VillageWalk
         var current=new System.Version(Application.version);
         var prior=new System.Version(current.Major,current.Minor,current.Build-1);
         if(mismatch && server==oldHost) party.build=prior;
-        // Join from the public room list instead of the code, or return before the host sees the drop.
-        bool browse=!server && internet && System.Array.IndexOf(args,"-oplooPublicJoin")>=0;
+        // Guests join from the room list. The host can be made to miss the drop.
         bool lateDrop=System.Array.IndexOf(args,"-oplooLateDrop")>=0,dropArmed=false;
         float deadline=Time.realtimeSinceStartup+100;
-        if(browse)
+        string joined="";
+        if(server) party.Connect(true,internet);
+        else
         {
             int room=-1;
             float listUntil=Time.realtimeSinceStartup+30;
             while(room<0 && Time.realtimeSinceStartup<listUntil)
             {
-                party.Browse();
-                while(party.busy) yield return null;
-                room=party.rooms.FindIndex(r=>r.Name=="Test0");
-                if(room<0) yield return new WaitForSecondsRealtime(3);
+                party.Scan(internet);
+                room=party.rooms.FindIndex(r=>r.name=="Test0");
+                yield return null;
             }
-            Debug.Log($"Public list found={room>=0}");
-            party.JoinPublic(room);
+            Debug.Log($"Room list found={room>=0}");
+            if(room>=0) joined=party.rooms[room].id;
+            party.Connect(false,internet,joined);
         }
-        else party.Connect(server,internet,server?"":args[at+3]);
         while(party.busy && Time.realtimeSinceStartup<deadline) yield return null;
-        if(server && party.live) Debug.Log("Host invite "+party.code);
+        if(server && party.live) Debug.Log("Host room ready");
         if(mismatch)
         {
             deadline=Time.realtimeSinceStartup+35;
@@ -54,10 +54,9 @@ public partial class VillageWalk
             }
             bool pass=server?party.rejected==1 && party.people.Count==1:
                 !party.live && !party.playing && party.required==(oldHost?prior:current) &&
-                (party.required>party.build)==!oldHost && party.attemptedCode==args[at+3];
-            pass &= ReadRoom("100|online|A2BC",101,out var web,out var invite) && web && invite=="A2BC" &&
-                ReadRoom("100|lan|127.0.0.1-ABCD1234",110,out web,out invite) && !web &&
-                !ReadRoom("100|online|A2BC",1001,out _,out _);
+                (party.required>party.build)==!oldHost;
+            pass &= ReadRoom("100|online",101,out var web) && web && ReadRoom("100|lan|127.0.0.1-ABCD1234",110,out web) && !web &&
+                !ReadRoom("100|online",1001,out _);
             Debug.Log($"Version test host={server} local={party.build} required={party.required} passed={pass}");
             if(server) yield return new WaitForSecondsRealtime(2);
             else if(System.Array.IndexOf(args,"-oplooSquadCapture")>=0)

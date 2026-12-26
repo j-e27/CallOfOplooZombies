@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.Controls;
 
-// One text cursor for the name, the room code and the chat line, because only one of them
+// One text cursor for the name, a class name and the chat line, because only one of them
 // is ever being typed in. The line that is drawn turns the mouse into a cursor place.
 public partial class VillageWalk
 {
@@ -12,21 +12,19 @@ public partial class VillageWalk
     Vector2 clickedPoint;
     KeyControl repeating;
 
-    // A room list that is still loading is no reason to refuse your name.
-    bool CanType=>page==Page.Classes || page==Page.Party && !party.live && !party.Mismatch && (!party.busy || party.browsing);
+    bool CanType=>page==Page.Classes || page==Page.Party && !party.live && !party.Mismatch && !party.busy;
     bool Writing=>chatting || CanType && typing!=Item.None;
     string Typed
     {
-        get=>chatting?chatText:typing==Item.Nick?party.nickname:typing==Item.Invite?joinCode:typing==Item.ClassName?classes[kit].Name:"";
+        get=>chatting?chatText:typing==Item.Nick?party.nickname:typing==Item.ClassName?classes[kit].Name:"";
         set
         {
             if(chatting) chatText=value;
             else if(typing==Item.Nick) party.nickname=value;
-            else if(typing==Item.Invite) joinCode=value;
             else if(typing==Item.ClassName) classes[kit].Name=value;
         }
     }
-    int TypedLimit=>chatting?120:typing==Item.Nick?16:typing==Item.ClassName?NightWatch.Kit.NameLength:40;
+    int TypedLimit=>chatting?120:typing==Item.Nick?16:typing==Item.ClassName?NightWatch.Kit.NameLength:16;
 
     void EditText(Item item)
     {
@@ -58,9 +56,7 @@ public partial class VillageWalk
         if(!Writing || char.IsControl(c)) return;
         if(!chatting)
         {
-            bool allowed=char.IsLetterOrDigit(c) || (typing is Item.Nick or Item.ClassName?c==' ' || c=='_':c=='.' || c=='-');
-            if(!allowed) return;
-            if(typing==Item.Invite) c=char.ToUpperInvariant(c);
+            if(!char.IsLetterOrDigit(c) && c!=' ' && c!='_') return;
         }
         var (from,to)=Marked();
         if(Typed.Length-(to-from)>=TypedLimit) return;
@@ -70,8 +66,6 @@ public partial class VillageWalk
     }
     void Paste()
     {
-        // A copied room code always replaces the old one.
-        if(!chatting && typing==Item.Invite) Erase(0,Typed.Length);
         foreach(char c in GUIUtility.systemCopyBuffer.Trim()) PartyChar(c);
     }
 

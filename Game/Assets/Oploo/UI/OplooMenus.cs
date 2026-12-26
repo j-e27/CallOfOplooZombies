@@ -70,7 +70,7 @@ public partial class VillageWalk
     }
 
     enum Item { None, Primary, Secondary, Custom, Settings, Stats, Fullscreen, Quit, Back, Previous, Next, Start,
-        Slider, Reset, Tab0, Tab1, Tab2, Tab3, Tab4, Binding, ResetRecords, ShowFps, Party, HostRoom, JoinRoom, Nick, Invite, Ready, CopyCode, Rejoin, UpdateGame, Confirm, Cancel, Option, Solo, NetworkLan, NetworkOnline, RefreshRooms, Room, Rule, Sparrows, Level, RoundTrack, Chat, Contest, Team, Area,
+        Slider, Reset, Tab0, Tab1, Tab2, Tab3, Tab4, Binding, ResetRecords, ShowFps, Party, HostRoom, Nick, Ready, Rejoin, UpdateGame, Confirm, Cancel, Option, Solo, NetworkLan, NetworkOnline, Room, Rule, Sparrows, Level, RoundTrack, Chat, Contest, Team, Area,
         AddBot, DropBot, BotSkill, BotTeam,
         Classes, ClassPick, ClassName, ClassReset, ClassGun, ClassTake, ClassMain, ClassSide, ClassFirst, ClassSecond, ClassPerk, ClassRack }
     readonly List<(Rect bounds,Item item,int index)> targets=new();
@@ -171,8 +171,6 @@ public partial class VillageWalk
         {
             page=Page.Party;typing=Item.None;
             if(item==Item.Rejoin){PartyAction(item);return;}
-            // Online players land on the public room list straight away.
-            if(online && party.OnlineAvailable && !party.live){Application.runInBackground=true;party.Browse();}
             return;
         }
         if(item==Item.Classes){OpenClasses();return;}
@@ -260,7 +258,7 @@ public partial class VillageWalk
             else if(hit.item!=Item.None)
             {
                 Activate(hit.item,hit.index);
-                if(hit.item is Item.Nick or Item.Invite or Item.ClassName && typing==hit.item && CanType) PressText();
+                if(hit.item is Item.Nick or Item.ClassName && typing==hit.item && CanType) PressText();
                 suppressClick=true;
                 return;
             }

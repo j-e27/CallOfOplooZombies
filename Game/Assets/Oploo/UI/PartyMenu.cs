@@ -4,8 +4,6 @@ using UnityEngine.InputSystem;
 public partial class VillageWalk
 {
     readonly OplooParty party=new();
-    float copiedUntil;
-    string joinCode="";
     bool online,chatting;
     string chatText="";
     Item typing;
@@ -32,13 +30,13 @@ public partial class VillageWalk
             Application.runInBackground=previousBackground;
             if(mode==Mode.Survive) Switch(Mode.Menu);
             page=Page.Party;chatting=false;chatText="";
-            if(online && party.OnlineAvailable) party.Browse();
         };
     }
     void OnDestroy()
     {
         if(textKeys!=null) textKeys.onTextInput-=PartyChar;
         party.closed=null;
+        party.StopScan();
         if(party.live) party.Leave();
     }
     Rect chatBox;
@@ -116,25 +114,18 @@ public partial class VillageWalk
     void PartyKeys(Keyboard key,bool enter)
     {
         if(key.escapeKey.wasPressedThisFrame){PartyAction(Item.Back);return;}
-        if(party.busy && !party.browsing || party.Mismatch) return;
+        if(party.busy || party.Mismatch) return;
         if(party.live)
         {
             if(enter) PartyAction(Item.Ready);
             return;
         }
-        if(key.tabKey.wasPressedThisFrame) EditText(typing==Item.Nick?Item.Invite:Item.Nick);
-        // With no field chosen, a pasted text can only be the room code.
-        if(typing==Item.None && key.ctrlKey.isPressed && key.vKey.wasPressedThisFrame)
-        {
-            EditText(Item.Invite);
-            Paste();
-        }
-        if(enter && typing==Item.Nick){EditText(Item.Invite);return;}
-        if(enter && typing==Item.Invite) PartyAction(Item.JoinRoom);
+        if(key.tabKey.wasPressedThisFrame) EditText(Item.Nick);
+        if(enter && typing==Item.Nick) EditText(Item.None);
     }
     void PartyAction(Item item,int index=-1)
     {
-        if(item==Item.Nick || item==Item.Invite)
+        if(item==Item.Nick)
         {
             if(CanType && typing!=item) EditText(item);
             return;
@@ -155,30 +146,21 @@ public partial class VillageWalk
             else {page=Page.Home;party.status="";}
             return;
         }
-        if(!party.live && online)
+        if(!party.live && item==Item.Room)
         {
-            if(item==Item.RefreshRooms){party.Browse();return;}
-            if(item==Item.Room)
+            if(index>=0 && index<party.rooms.Count)
             {
-                if(index>=0 && index<party.rooms.Count)
-                {
-                    Application.runInBackground=true;
-                    PlayerPrefs.SetString("Oploo.Nickname",party.nickname);
-                    party.status="";
-                    party.JoinPublic(index);
-                }
-                return;
+                Application.runInBackground=true;
+                PlayerPrefs.SetString("Oploo.Nickname",party.nickname);
+                party.status="";
+                party.Connect(false,online,party.rooms[index].id);
             }
+            return;
         }
         if(party.live)
         {
             if(BotAction(item,index)) return;
             if(item==Item.Chat) OpenChat();
-            if(item==Item.CopyCode)
-            {
-                GUIUtility.systemCopyBuffer=party.code;
-                copiedUntil=Time.unscaledTime+2;
-            }
             if(item==Item.Ready){if(party.host) party.Launch();else party.Ready();}
             if((item==Item.Next || item==Item.Previous) && party.host)
             {
@@ -208,17 +190,17 @@ public partial class VillageWalk
             party.Retry();
             return;
         }
-        if(item==Item.NetworkLan && online){online=false;joinCode="";party.status="";}
+        if(item==Item.NetworkLan && online){online=false;party.status="";}
         if(item==Item.NetworkOnline && !online)
         {
-            if(party.OnlineAvailable){online=true;joinCode="";party.status="";Application.runInBackground=true;party.Browse();}
+            if(party.OnlineAvailable){online=true;party.status="";}
             else party.status="Online rooms require a linked Unity project.";
         }
-        if(item!=Item.HostRoom && item!=Item.JoinRoom) return;
+        if(item!=Item.HostRoom) return;
         Application.runInBackground=true;
         PlayerPrefs.SetString("Oploo.Nickname",party.nickname);
-        if(item==Item.HostRoom) party.level=difficulty;
-        party.Connect(item==Item.HostRoom,online,joinCode);
+        party.level=difficulty;
+        party.Connect(true,online);
     }
     void PartyPage(float x,float y,float pw)
     {
@@ -238,7 +220,7 @@ public partial class VillageWalk
         else Caption(x+16,y+25,w-32,50,blank?hint:value,blank?18:22,blank?Theme.Fade(Theme.Haze,.75f):Theme.Chalk);
     }
 
-    // Name, code, host and the room list on one page, so joining never takes a detour.
+    // Name, host and the room list on one page, so joining never takes a detour.
     void JoinPage(float x,float y,float pw)
     {
         float left=Mathf.Max(360,pw*.36f),rx=x+left+24,rw=pw-left-24;
@@ -262,33 +244,24 @@ public partial class VillageWalk
         float tall=footer-24-y;
         overlay.Board(x,y,left,tall,Theme.Panel);
         Field(Item.Nick,x+24,y+20,left-48,"Your name",party.nickname,"Survivor");
-        Field(Item.Invite,x+24,y+114,left-48,"Room code",joinCode,"Type it or press Ctrl + V");
-        if(joinCode.Trim().Length>0 && !party.busy) Choice(Item.JoinRoom,x+24,y+202,left-48,52,"Join room",true);
-        else Unavailable(x+24,y+202,left-48,52,"Join room");
-        Fill(x+24,y+276,left-48,1,Theme.Line);
-        if(party.busy) Unavailable(x+24,y+298,left-48,52,"Host a room");
-        else Choice(Item.HostRoom,x+24,y+298,left-48,52,"Host a room");
+        if(party.busy) Unavailable(x+24,y+114,left-48,52,"Host a room");
+        else Choice(Item.HostRoom,x+24,y+114,left-48,52,"Host a room",true);
+        Fill(x+24,y+188,left-48,1,Theme.Line);
+        overlay.Paragraph(x+24,y+206,left-48,160,"Or pick a room from the list to join it.",19,Theme.Haze);
+        if(!online) overlay.Paragraph(x+24,y+270,left-48,160,"Everyone needs to be on the same Wi-Fi or cable network and have the same game version, "+Application.version+".",19,Theme.Haze);
 
         overlay.Board(rx,y,rw,tall,Theme.Panel);
-        if(online) RoomList(rx,y,rw,tall);
-        else
-        {
-            Caption(rx+24,y+14,rw-48,40,"Play on the same network",24,Theme.Chalk);
-            overlay.Paragraph(rx+24,y+62,rw-48,200,"One player hosts and shares the room code. The others type that code here.\n\nEveryone needs to be on the same Wi-Fi or cable network and have the same game version, "+Application.version+".",19,Theme.Haze);
-        }
-        // The list already says when it is empty or loading.
-        string status=online && party.rooms.Count==0 && (party.busy && party.status.StartsWith("Looking") || party.status.StartsWith("No public rooms"))?"":party.status;
-        Caption(x+140,footer,pw-140,46,status,18,Gold);
+        RoomList(rx,y,rw,tall);
+        Caption(x+140,footer,pw-140,46,party.status,18,Gold);
     }
     void RoomList(float x,float y,float w,float h)
     {
-        Caption(x+24,y+14,w-220,40,"Public rooms",24,Theme.Chalk);
-        if(party.busy) Caption(x+w-184,y+14,160,40,"Please wait...",18,Theme.Haze,true);
-        else Choice(Item.RefreshRooms,x+w-148,y+14,124,40,"Refresh");
+        Caption(x+24,y+14,w-48,40,online?"Public rooms":"Rooms on this network",24,Theme.Chalk);
+        if(party.listError.Length>0) Caption(x+24,y+h-40,w-48,30,party.listError,17,Gold,true);
         if(party.rooms.Count==0)
         {
-            Caption(x+24,y+90,w-48,34,party.busy?"Looking for rooms...":party.roomsLoaded?"No public rooms right now":"Refresh to look for public rooms",21,Theme.Chalk,true);
-            if(!party.busy && party.roomsLoaded) Caption(x+24,y+124,w-48,30,"Host one and others can join you from this list.",18,Theme.Haze,true);
+            Caption(x+24,y+90,w-48,34,party.roomsLoaded?online?"No public rooms right now":"No rooms on this network yet":"Looking for rooms...",21,Theme.Chalk,true);
+            if(party.roomsLoaded) Caption(x+24,y+124,w-48,30,"Host one, or wait here. The list updates by itself.",18,Theme.Haze,true);
             return;
         }
         int rows=Mathf.Min(Mathf.FloorToInt((h-76)/58),party.rooms.Count);
@@ -300,13 +273,15 @@ public partial class VillageWalk
             if(over) Selected(x+12,row,w-24,52);
             else overlay.Board(x+12,row,w-24,52,Theme.Fade(Theme.Track,.6f));
             var ink=over?Theme.SignInk:Theme.Chalk;
-            int inside=8-info.AvailableSlots;
-            string round=info.Properties.TryGetValue("round",out var r) && r!=null && !string.IsNullOrEmpty(r.Value) && r.Value!="1"?"Starts at round "+r.Value:"";
-            if(info.Properties.TryGetValue("level",out var level) && !string.IsNullOrEmpty(level?.Value))
-                round=round==""?level.Value:level.Value+", round "+r.Value;
-            if(info.Properties.TryGetValue("mode",out var contest) && !string.IsNullOrEmpty(contest?.Value)) round=contest.Value;
-            Caption(x+28,row-1,w*.36f,52,info.Name,21,ink);
-            Caption(x+w*.42f,row-1,w*.3f,52,round,17,over?ink:Theme.Haze);
+            int inside=8-info.open;
+            string round=info.round!="" && info.round!="1"?"Starts at round "+info.round:"";
+            if(info.level!="") round=round==""?info.level:info.level+", round "+info.round;
+            if(info.mode!="") round=info.mode;
+            // Picking a room on another version offers the update, or says the host needs it.
+            bool other=info.version!=Application.version;
+            if(other) round="Version "+info.version;
+            Caption(x+28,row-1,w*.36f,52,info.name,21,ink);
+            Caption(x+w*.42f,row-1,w*.3f,52,round,17,over?ink:other?Gold:Theme.Haze);
             overlay.Right(x+w-60,row-1,52,inside+" of 8",18,ink);
             overlay.Arrow(x+w-36,row+26,16,ink);
         }
@@ -344,9 +319,9 @@ public partial class VillageWalk
             Caption(name,cy+44,room,26,overlay.Measure(full,18)>room-4?state:full,18,p.id==0 || p.Bot?Theme.Haze:p.ready?Theme.Good:Gold);
         }
         overlay.Board(rx,y,side,504,Theme.Panel);
-        Caption(rx+24,y+16,side-48,26,"Room code",18,Theme.Haze);
-        Caption(rx+24,y+42,side-48,60,party.code,party.code.Length>10?24:46,Theme.Chalk);
-        Choice(Item.CopyCode,rx+24,y+106,side-48,46,Time.unscaledTime<copiedUntil?"Copied":"Copy code");
+        string hosted=(party.people.Find(p=>p.id==0)?.name??party.nickname)+"'s room";
+        Caption(rx+24,y+24,side-48,46,hosted,28,Theme.Chalk);
+        overlay.Paragraph(rx+24,y+80,side-48,72,party.attemptedOnline?"Friends find it under Public rooms, online.":"Friends on this network find it under Same network.",18,Theme.Haze);
         Fill(rx+24,y+166,side-48,1,Theme.Line);
         Stepper(Item.Contest,rx+24,y+180,side-48,NightWatch.ContestNames[(int)party.mode],21);
         if(party.mode!=NightWatch.Contest.Zombies) ContestRoom(rx+24,y+230,side-48);
@@ -429,7 +404,7 @@ public partial class VillageWalk
     string LobbyHint(bool ready)
     {
         if(!party.host) return ready?"Waiting for the host to start.":"Tell the host you are ready.";
-        if(party.people.Count<2) return "Share the code or add a bot to start.";
+        if(party.people.Count<2) return "Wait for friends or add a bot to start.";
         foreach(var p in party.people) if(!p.ready) return $"Waiting for {p.name} to be ready.";
         if(party.Lopsided) return "Both teams need a player.";
         return "Everyone is ready.";
