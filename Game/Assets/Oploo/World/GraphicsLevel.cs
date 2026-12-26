@@ -9,6 +9,8 @@ internal sealed class GraphicsLevel
     // Share of the screen resolution, samples per pixel for smooth edges, and detail of far objects.
     internal float Scale=1,Detail=2;
     internal int Samples=2;
+    // Also smooths the jagged steps inside pictures: thin branches, wires and glints (SMAA).
+    internal bool Smooth;
     // The most lines the scene is drawn in, however large the screen. Text stays sharp.
     internal int Lines=int.MaxValue;
     // How far one can see, as a share of the usual fog, and metres within which zombies have full detail.
@@ -48,9 +50,9 @@ internal sealed class GraphicsLevel
         new(){Name="Low",Scale=.75f,Detail=1.25f,Samples=1,Renderer=2,Shadows=26,Cascades=2,ShadowMap=1024,Lamps=0,Grass=0,Particles=.6f,
             Bloom=false,Mirrors=false,Beams=false,Dust=false,Slant=AnisotropicFiltering.Enable},
         new(){Name="Medium",Scale=.9f,Detail=1.5f,Renderer=1,Shadows=42,Cascades=2,Lamps=1,Grass=12,Slant=AnisotropicFiltering.Enable},
-        new(){Name="High",Detail=1.75f,Renderer=1,Shadows=54,Grass=17,Bounce=2},
-        // Everything on. These are the values in PC_RPAsset and QualitySettings.
-        new(){Name="Ultra",Bounce=3,Reflections=true}
+        new(){Name="High",Detail=1.75f,Renderer=1,Shadows=54,Grass=17,Bounce=2,Smooth=true},
+        // Everything on. Most values are those in PC_RPAsset and QualitySettings.
+        new(){Name="Ultra",Samples=4,Smooth=true,Bounce=3,Reflections=true}
     };
     internal static int Highest=>All.Length-1;
     internal static GraphicsLevel Current{get;private set;}=All[^1];
@@ -87,11 +89,15 @@ internal sealed class GraphicsLevel
         var data=camera.GetUniversalAdditionalCameraData();
         data.SetRenderer(Bounces?Bouncing:level.Renderer);
         data.requiresColorOption=level.Plain?CameraOverrideOption.Off:CameraOverrideOption.UsePipelineSettings;
+        data.antialiasing=level.Smooth?AntialiasingMode.SubpixelMorphologicalAntiAliasing:AntialiasingMode.None;
+        data.antialiasingQuality=AntialiasingQuality.High;
         // Only bloom can spread an invalid pixel over the screen.
         data.stopNaN=level.Bloom;
         var pipeline=UniversalRenderPipeline.asset;
         if(!pipeline) return;
         pipeline.msaaSampleCount=level.Samples;
+        // Leaves use the samples for a soft rim.
+        Shader.SetGlobalFloat("_OplooCoverage",level.Samples>1?1:0);
         pipeline.shadowDistance=level.Shadows;
         pipeline.shadowCascadeCount=level.Cascades;
         pipeline.mainLightShadowmapResolution=level.ShadowMap;

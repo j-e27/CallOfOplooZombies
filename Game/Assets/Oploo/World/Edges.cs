@@ -43,9 +43,7 @@ public sealed partial class WatchView
         Material Wear(string name,float r,float g,float b)=>Tint(VillageSurface(name),new Color(r,g,b));
         Material Leaves(float r,float g,float b)
         {
-            var m=new Material(VillageSurface("OplooFoliageHedge"));
-            m.SetColor("_BaseColor",new Color(r,g,b));
-            return m;
+            return HouseVerge.LeafMaterial(VillageSurface("OplooFoliageHedge"),3,new Color(r,g,b));
         }
         Material Straw()
         {
@@ -66,7 +64,7 @@ public sealed partial class WatchView
             paint=new[]{Wear("Timber",.17f,.30f,.21f),Wear("Timber",.20f,.29f,.38f),Wear("Timber",.42f,.15f,.11f)},
             fence=new[]{Wear("Timber",.52f,.40f,.29f),Wear("Timber",.47f,.47f,.44f),Wear("Timber",.24f,.21f,.19f)},
             sheet=new[]{Wear("Linen",.20f,.40f,.29f),Wear("Linen",.72f,.72f,.68f),Wear("Linen",.20f,.33f,.52f)},
-            hedge=new[]{Leaves(.80f,.92f,.56f),Leaves(.80f,.62f,.40f)},
+            hedge=new[]{Leaves(1.1f,1.1f,.8f),Leaves(1.3f,.86f,.62f)},
             old=VillageSurface("MillBase"),stone=VillageSurface("Limestone"),kerb=VillageSurface("Kerb"),
             iron=Tint(boots,new Color(.075f,.085f,.08f)),zinc=Tint(boots,new Color(.52f,.55f,.56f)),
             timber=VillageSurface("Timber"),straw=Straw(),twine=Tint(boots,new Color(.16f,.27f,.42f)),
@@ -386,7 +384,7 @@ public sealed partial class WatchView
         const float High=2.12f,Deep=.5f;
         s[f.core].Box(new(s.length*.5f,High*.5f-.04f,0),new(s.length+.1f,High-.08f,Deep-.12f));
         HouseVerge.Batch near=new(),far=new();
-        int count=Mathf.RoundToInt(s.length*(High*2+Deep)*40);
+        int count=Mathf.RoundToInt(s.length*(High*2+Deep)*27);
         for(int i=0;i<count;i++)
         {
             // Over the front, the top and the back in one go.
@@ -395,11 +393,9 @@ public sealed partial class WatchView
             float sign=Mathf.Sign(round),bulge=.03f*Mathf.Sin(x*2.3f+s.length);
             var p=new Vector3(x,top?High+bulge:High+Deep*.5f-Mathf.Abs(round),top?round:sign*(Deep*.5f+bulge));
             var n=top?Vector3.up:Vector3.forward*sign;
-            var turn=Quaternion.Euler(s.Range(-50,50),s.Range(0,360),s.Range(-70,70));
-            float size=s.Range(.1f,.18f);
-            p+=n*s.Range(-.03f,.05f);
-            near.Card(p,turn*Vector3.right*size,turn*Vector3.up*size,(n+Vector3.up*.4f).normalized);
-            if(i%5==0) far.Card(p,turn*Vector3.right*size*2,turn*Vector3.up*size*2,(n+Vector3.up*.4f).normalized);
+            p+=n*s.Range(-.06f,.05f);
+            near.Clip(p,n,s.Range(.19f,.28f),s.random);
+            if(i%4==0) far.Clip(p,n,.46f,s.random);
         }
         var group=Group(s.frame,"Hedge leaves",Vector3.zero).gameObject.AddComponent<LODGroup>();
         var dense=near.Attach(group.transform,"Near leaves",f.hedge[kind]);
