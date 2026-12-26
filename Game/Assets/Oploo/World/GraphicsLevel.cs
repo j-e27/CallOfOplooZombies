@@ -9,6 +9,8 @@ internal sealed class GraphicsLevel
     // Share of the screen resolution, samples per pixel for smooth edges, and detail of far objects.
     internal float Scale=1,Detail=2;
     internal int Samples=2;
+    // Also smooths the jagged steps inside pictures: thin branches, wires and glints (SMAA).
+    internal bool Smooth;
     // The most lines the scene is drawn in, however large the screen. Text stays sharp.
     internal int Lines=int.MaxValue;
     // How far one can see, as a share of the usual fog, and metres within which zombies have full detail.
@@ -16,6 +18,11 @@ internal sealed class GraphicsLevel
     // Place in the renderer list of PC_RPAsset: full ambient occlusion, half resolution, or none.
     // Switching the effect off in one renderer does not work: the build leaves out the shaders for that.
     internal int Renderer;
+    // Light that bounces off walls and ground, followed with rays: 0 is none, 1 to 4 finer. Only on
+    // cards that trace rays themselves. Elsewhere the shade keeps the even light of the sky.
+    internal int Bounce;
+    // Wet ground, water and glass mirror what stands around them, not only the sky.
+    internal bool Reflections;
     // Sun shadows: metres, cascades and map size. Lamps: how many near the player throw shadows.
     internal float Shadows=64;
     internal int Cascades=4,ShadowMap=2048,Lamps=2;
@@ -43,13 +50,16 @@ internal sealed class GraphicsLevel
         new(){Name="Low",Scale=.75f,Detail=1.25f,Samples=1,Renderer=2,Shadows=26,Cascades=2,ShadowMap=1024,Lamps=0,Grass=0,Particles=.6f,
             Bloom=false,Mirrors=false,Beams=false,Dust=false,Slant=AnisotropicFiltering.Enable},
         new(){Name="Medium",Scale=.9f,Detail=1.5f,Renderer=1,Shadows=42,Cascades=2,Lamps=1,Grass=12,Slant=AnisotropicFiltering.Enable},
-        new(){Name="High",Detail=1.75f,Renderer=1,Shadows=54,Grass=17},
-        // Everything on. These are the values in PC_RPAsset and QualitySettings.
-        new(){Name="Ultra"}
+        new(){Name="High",Detail=1.75f,Renderer=1,Shadows=54,Grass=17,Bounce=2,Smooth=true,Reflections=true},
+        // Everything on. Most values are those in PC_RPAsset and QualitySettings.
+        new(){Name="Ultra",Samples=4,Smooth=true,Bounce=3,Reflections=true}
     };
     internal static int Highest=>All.Length-1;
     internal static GraphicsLevel Current{get;private set;}=All[^1];
     static Camera seen;
+    // The renderer that follows bounced light.
+    const int Bouncing=3;
+    internal static bool Bounces=>Current.Bounce>0 && !Application.isEditor && SystemInfo.supportsInlineRayTracing;
 
     // Tests skip the player's options and run at the highest level, unless -oplooQuality 1 to 5 is given.
     internal static int Asked
@@ -77,13 +87,18 @@ internal sealed class GraphicsLevel
         if(level.Plain) Aftermath.ShareRooms();
         Paint();
         var data=camera.GetUniversalAdditionalCameraData();
-        data.SetRenderer(level.Renderer);
+        data.SetRenderer(Bounces?Bouncing:level.Renderer);
+        Fill.Follow(camera);
         data.requiresColorOption=level.Plain?CameraOverrideOption.Off:CameraOverrideOption.UsePipelineSettings;
+        data.antialiasing=level.Smooth?AntialiasingMode.SubpixelMorphologicalAntiAliasing:AntialiasingMode.None;
+        data.antialiasingQuality=AntialiasingQuality.High;
         // Only bloom can spread an invalid pixel over the screen.
         data.stopNaN=level.Bloom;
         var pipeline=UniversalRenderPipeline.asset;
         if(!pipeline) return;
         pipeline.msaaSampleCount=level.Samples;
+        // Leaves use the samples for a soft rim.
+        Shader.SetGlobalFloat("_OplooCoverage",level.Samples>1?1:0);
         pipeline.shadowDistance=level.Shadows;
         pipeline.shadowCascadeCount=level.Cascades;
         pipeline.mainLightShadowmapResolution=level.ShadowMap;
@@ -122,6 +137,7 @@ internal sealed class GraphicsLevel
     internal static void Paint()
     {
         if(Application.isEditor) return;
+        Trace();
         var level=Current;
         if(!plain) plain=Resources.Load<Shader>("OplooPlain");
         // Copies made for the night or in another colour have their own switch.
@@ -139,6 +155,36 @@ internal sealed class GraphicsLevel
             if(level.Relief) material.EnableKeyword("_PARALLAXMAP");
             else material.DisableKeyword("_PARALLAXMAP");
         }
+    }
+
+    // Bounced light only looks at what is marked with this layer: solid things and steady lamps that were
+    // there when the match began. Leaves, sparks, muzzle flashes and what the player holds stay out, as do
+    // meshes without a single triangle, which it cannot read. The first layer remains for ordinary light.
+    internal const uint Bouncer=4;
+    static void Trace()
+    {
+        if(!Bounces) return;
+        var materials=new System.Collections.Generic.List<Material>();
+        int loose=0,empty=0;
+        foreach(var renderer in Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Include))
+        {
+            bool solid=false;
+            renderer.GetSharedMaterials(materials);
+            foreach(var m in materials) solid|=m && m.FindPass("Meta")>=0;
+            solid&=!(seen && renderer.transform.IsChildOf(seen.transform));
+            if(solid && renderer.TryGetComponent(out MeshFilter filter) && filter.sharedMesh)
+            {
+                ulong indices=0;
+                for(int i=0;i<filter.sharedMesh.subMeshCount;i++) indices+=filter.sharedMesh.GetIndexCount(i);
+                if(indices==0){solid=false;empty++;}
+            }
+            if(!solid) loose++;
+            uint layer=solid?1|Bouncer:1;
+            if(renderer.renderingLayerMask!=layer) renderer.renderingLayerMask=layer;
+        }
+        foreach(var light in Object.FindObjectsByType<Light>(FindObjectsInactive.Include))
+            if(!Grade.Fleeting(light)) light.renderingLayerMask=(int)(1|Bouncer);
+        Debug.Log($"Bounced light leaves out {loose} meshes, {empty} of them empty");
     }
 
     // The keywords belong to Lit, so they are put back by name.

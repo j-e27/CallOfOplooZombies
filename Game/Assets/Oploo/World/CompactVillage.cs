@@ -134,5 +134,7 @@ internal sealed class CompactVillage
         foreach(var t in moved) t.Key.position=t.Value+(compact?Shift:Vector3.zero);
         foreach(var obj in omitted) obj.SetActive(!compact);
         Physics.SyncTransforms();
+        // The short map has other empty batches.
+        GraphicsLevel.Paint();
     }
 }

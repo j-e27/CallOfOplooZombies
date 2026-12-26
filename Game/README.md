@@ -123,6 +123,10 @@ Each of three 90-second runs follows a five-second warmup. The test verifies ren
 
 Add `-oplooQuality 1` to `-oplooQuality 5` to any test to run it at that graphics level, from Very low to Ultra. Without it, tests use Ultra. [GraphicsLevel.cs](Assets/Oploo/World/GraphicsLevel.cs) sets what each level draws.
 
+High and Ultra follow bounced light with rays (URP's Surface Cache, in `PC_Renderer_Bounce`), but only on graphics cards that trace rays themselves. Other cards and levels keep the even light of the sky. `Bounced light leaves out` in the log counts the meshes that take no part, such as leaves and grass. It cannot read a mesh without triangles, so look for `Render Graph Execution error` after adding geometry. It also needs the default mesh buffer target to stay on Raw in the Graphics settings, and static batching to stay off. [Fill.cs](Assets/Oploo/World/Fill.cs) keeps a share of the even light where no other light comes, so rooms stay readable at night: check `Kitchen.png`, `KitchenDusk.png` and `Nave.png`. The light gathers over some frames, which is why `Capture` draws each picture several times. [Reflections.cs](Assets/Oploo/World/Reflections.cs) pictures the village and each room for whatever shines.
+
+[Trees.cs](Assets/Oploo/World/Trees.cs) grows the lindens, oaks and birches, with leaves from `tools/make_trees.py`. [Roofs.cs](Assets/Oploo/World/Roofs.cs) adds eaves, gutters and chimneys to the survey houses and logs `Roof edges`. Check them in `GrotestraatFar.png`, `CrossRow.png`, `HouseVerge.png` and `VillageOuter.png`.
+
 ### Presented horde profile
 
 Set `$env:OPLOO_TIMING='1'` for the Windows build above, then remove that environment variable. The build method temporarily enables Unity frame timing statistics and restores the original editor setting. Run this test in a visible window, with other players closed.

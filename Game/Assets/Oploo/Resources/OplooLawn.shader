@@ -23,6 +23,7 @@ SubShader {
         #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Fog.hlsl"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+        #include_with_pragmas "Assets/Oploo/OplooShade.hlsl"
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
         TEXTURE2D(_Mask); SAMPLER(sampler_Mask);
         CBUFFER_START(UnityPerMaterial)
@@ -74,7 +75,7 @@ SubShader {
         half4 Frag(V i):SV_Target {
             half3 n=normalize(i.normal);
             Light sun=GetMainLight(TransformWorldToShadowCoord(i.world,false),true,false);
-            half3 light=SampleSH(n);
+            half3 light=OplooShade(n,i.position.xy);
             half3 toEye=GetWorldSpaceNormalizeViewDir(i.world);
             // Sun behind the grass shines through the blades.
             half through=pow(saturate(dot(-toEye,sun.direction)),4)*.5;

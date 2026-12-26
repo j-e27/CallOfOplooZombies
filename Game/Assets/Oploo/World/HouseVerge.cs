@@ -105,14 +105,10 @@ internal sealed partial class HouseVerge
     public static void Build(Transform root,Transform detail,Transform moving)
     {
         var verge=new HouseVerge(root,detail,moving);
-        var canopy=new Material(verge.Surface("OplooFoliage"));
-        canopy.SetColor("_BaseColor",new Color(.88f,.90f,.86f));
-        canopy.SetFloat("_Ambient",1.14f);
-        verge.Tree(south,canopy);
-        verge.Tree(north,canopy);
+        verge.Trees();
         verge.Hedge();
         verge.Kerb();
-        verge.Residential(canopy);
+        verge.Residential();
         verge.Shrubs();
         verge.Pond();
     }
@@ -121,6 +117,8 @@ internal sealed partial class HouseVerge
     {
         readonly List<Vector3> vertices=new(), normals=new();
         readonly List<Vector2> uv=new();
+        // How open to the sky and how ordinary each leaf is, for OplooFoliage. Only once a card says so.
+        readonly List<Color32> shades=new();
         readonly List<int> indices=new();
         public int Count=>indices.Count;
 
@@ -136,6 +134,21 @@ internal sealed partial class HouseVerge
         }
         public void Card(Vector3 p,Vector3 right,Vector3 vertical,Vector3 n)
             => Quad(p-right-vertical,p+right-vertical,p+right+vertical,p-right+vertical,n,n);
+        public void Card(Vector3 p,Vector3 right,Vector3 vertical,Vector3 n,float open,float plain)
+        {
+            var shade=new Color32((byte)(255*Mathf.Clamp01(open)),(byte)(255*Mathf.Clamp01(plain)),255,255);
+            while(shades.Count<vertices.Count) shades.Add(new Color32(255,255,255,255));
+            Card(p,right,vertical,n);
+            for(int i=0;i<4;i++) shades.Add(shade);
+        }
+        // A piece of clipped hedge: it lies along the face with normal n, a little askew.
+        public void Clip(Vector3 p,Vector3 n,float size,System.Random random)
+        {
+            float R(float a,float b)=>Mathf.Lerp(a,b,(float)random.NextDouble());
+            var tilt=Quaternion.LookRotation(n,Mathf.Abs(n.y)>.8f?Vector3.forward:Vector3.up)*Quaternion.Euler(R(-38,38),R(-38,38),R(-60,60));
+            float open=(n.y>.5f?1:Mathf.Lerp(.62f,.95f,p.y*.5f))*R(.82f,1.05f);
+            Card(p,tilt*Vector3.right*size,tilt*Vector3.up*size,(n+Vector3.up*.35f).normalized,open,random.Next(9)==0?R(.2f,.9f):1);
+        }
 
         public void Branch(Vector3 a,Vector3 b,float baseRadius,float tipRadius,int sides=6)
         {
@@ -157,6 +170,11 @@ internal sealed partial class HouseVerge
             mesh.SetVertices(vertices);
             mesh.SetNormals(normals);
             mesh.SetUVs(0,uv);
+            if(shades.Count>0)
+            {
+                while(shades.Count<vertices.Count) shades.Add(new Color32(255,255,255,255));
+                mesh.SetColors(shades);
+            }
             mesh.SetTriangles(indices,0);
             mesh.RecalculateTangents();
             var bounds=mesh.bounds;
@@ -181,15 +199,10 @@ internal sealed partial class HouseVerge
         var dense=near.Attach(group.transform,"Near sprays",material);
         var sparse=far.Attach(group.transform,"Distant sprays",material);
         // Long hedges otherwise stay at maximum detail across the entire district.
-        group.SetLODs(new[]{new LOD(.28f,new Renderer[]{dense}),new LOD(.052f,new Renderer[]{sparse})});
+        group.fadeMode=LODFadeMode.CrossFade;
+        group.SetLODs(new[]{new LOD(.28f,new Renderer[]{dense}){fadeTransitionWidth=.15f},new LOD(.052f,new Renderer[]{sparse})});
         group.RecalculateBounds();
         group.size=Mathf.Min(group.size,9f);
-    }
-
-    void Spray(Batch cards,Vector3 centre,Vector3 n,float radius)
-    {
-        var rotation=Quaternion.Euler(Range(-65,65),Range(0,360),Range(-80,80));
-        cards.Card(centre,rotation*Vector3.right*radius,rotation*up*(radius*Range(.77f,1.14f)),n);
     }
 
     // Leaves in the shape of each baked shrub, and over the flat faces of each hedge.
@@ -202,9 +215,8 @@ internal sealed partial class HouseVerge
         {
             var key=(Mathf.FloorToInt(at.x/10),Mathf.FloorToInt(at.z/10),hedge);
             if(!plots.TryGetValue(key,out var plot)) plots[key]=plot=(new Batch(),new Batch());
-            var light=(n+up*.3f).normalized;
-            Spray(plot.near,at+n*(size*Range(.1f,.6f)),light,size*Range(.9f,1.25f));
-            if(leaves++%4==0) Spray(plot.far,at+n*(size*.4f),light,size*2);
+            plot.near.Clip(at+n*(size*Range(.05f,.4f)),n,size*Range(1.25f,1.8f),random);
+            if(leaves++%4==0) plot.far.Clip(at+n*(size*.3f),n,size*2.6f,random);
         }
         foreach(var (a,b,c,hedge) in shrubs)
         {
@@ -215,7 +227,7 @@ internal sealed partial class HouseVerge
             {
                 // A long clipped hedge is a flat box. The one along House has its own sprays.
                 if(n.y<-.5f || (a.z<0 && a.x<19.5f && b.x<19.5f && c.x<19.5f)) continue;
-                for(int i=Mathf.FloorToInt(size/.022f);i>0;i--)
+                for(int i=Mathf.FloorToInt(size/.034f);i>0;i--)
                 {
                     float s=Range(0,1),t=Range(0,1);
                     if(s+t>1){s=1-s;t=1-t;}
@@ -236,62 +248,9 @@ internal sealed partial class HouseVerge
         {
             var (x,z,hedge)=plot.Key;
             bool garden=x>=1 && x<=4 && z>=-3 && z<=-2;
-            Leaves("Shrub leaves",plot.Value.near,plot.Value.far,!hedge?Surface("OplooFoliage"):garden?privet:Surface("OplooFoliageHedge"),z>=10?moving:null);
+            Leaves("Shrub leaves",plot.Value.near,plot.Value.far,!hedge?bush:garden?privet:clipped,z>=10?moving:null);
         }
         Debug.Log($"Shrub leaves={leaves} plots={plots.Count}");
-    }
-
-    void Tree(Vector3 p,Material canopy)
-    {
-        var bark=new Batch();
-        var near=new Batch();
-        var far=new Batch();
-        Grow(p,bark,near,far,new Batch());
-        bark.Attach(root,"Street tree limbs",Surface("Bark"));
-        Leaves("Street canopy",near,far,canopy);
-    }
-
-    void Grow(Vector3 p,Batch bark,Batch near,Batch far,Batch wide)
-    {
-        Vector3 axis=Radial(Range(0,6.28f));
-        Vector3 fork=p+up*2.22f+axis*.045f, waist=fork+up*1.41f-axis*.18f;
-        Vector3 peak=p+up*5.82f+axis*.25f;
-        bark.Branch(p,fork,.184f,.128f,14);
-        bark.Branch(fork-up*.08f,waist,.14f,.086f,11);
-        bark.Branch(waist-up*.07f,peak,.094f,.026f,9);
-        for(int i=0;i<7;i++)
-            bark.Branch(p+up*.21f,p+Radial(i*.898f)*Range(.28f,.47f)-up*.025f,.115f,.018f);
-
-        // Spiralling scaffold limbs split into smaller fans. Both levels follow the same tips.
-        for(int i=0;i<15;i++)
-        {
-            float t=i/14f, angle=2.4f*i+axis.x*3;
-            Vector3 outwards=Radial(angle),side=Vector3.Cross(up,outwards);
-            Vector3 start=t<.4f?Vector3.Lerp(fork,waist,t/.4f):Vector3.Lerp(waist,peak,(t-.4f)/.6f);
-            float span=Range(1.42f,2.08f)*(1-.72f*t*t);
-            var elbow=start+outwards*span*.49f+up*Range(.43f,.79f)+side*Range(-.21f,.21f);
-            bark.Branch(start,elbow,.073f-.04f*t,.043f-.022f*t,8);
-            for(int j=-1;j<=1;j++)
-            {
-                var tip=elbow+outwards*span*Range(.28f,.6f)+side*(j*.49f)+up*Range(.27f,.92f);
-                bark.Branch(elbow,tip,.038f-.02f*t,.009f);
-                Spray(wide,tip+up*.1f,(tip-p-up*4.15f).normalized,Range(.75f,1.02f));
-                for(int k=0;k<4;k++)
-                {
-                    var end=tip+Radial(k*1.57f+angle)*Range(.22f,.52f)+up*Range(-.18f,.39f);
-                    bark.Branch(Vector3.Lerp(elbow,tip,.78f),end,.014f,.004f,4);
-                    var n=(end-p-up*4.15f).normalized;
-                    Spray(far,end,n,Range(.38f,.55f));
-                    for(int l=0;l<7;l++)
-                    {
-                        var offset=Radial(Range(0,6.28f))*Range(.02f,.32f)+up*Range(-.235f,.235f);
-                        // Anchor a crossed pair at the twig before spreading the outer leaves.
-                        if(l<2) offset=Vector3.zero;
-                        Spray(near,end+offset,(n+offset).normalized,Range(.145f,.272f));
-                    }
-                }
-            }
-        }
     }
 
     void Kerb()
@@ -346,12 +305,14 @@ internal sealed partial class HouseVerge
 
     const float IvyEnd=11.25f;
     // The clipped hedges round the garden of House are a fresher green than the village ones.
-    Material privet;
+    Material privet,clipped,bush;
 
     void Hedge()
     {
-        privet=new Material(Surface("OplooFoliageHedge"));
-        privet.SetColor("_BaseColor",new Color(.82f,.94f,.58f));
+        var like=Surface("OplooFoliageHedge");
+        privet=LeafMaterial(like,3,new Color(1.1f,1.1f,.8f));
+        clipped=LeafMaterial(like,3,new Color(.88f,.9f,.8f));
+        bush=LeafMaterial(like,3,new Color(1.3f,1.2f,.86f));
         // Retain the opaque core for sightlines. Vary growth along both faces and the crown.
         var near=new Batch();
         var far=new Batch();
@@ -360,9 +321,9 @@ internal sealed partial class HouseVerge
         void Row(Vector3 start,Vector3 along,float length,float width)
         {
             Vector3 across=Vector3.Cross(up,along);
-            for(int column=0;column*.115f+.04f<length;column++)
+            for(int column=0;column*.15f+.04f<length;column++)
             {
-                float x=column*.115f+.04f;
+                float x=column*.15f+.04f;
                 var p=start+along*x;
                 // Ivy on a post fence covers the corner by the parking spaces.
                 bool climbing=p.x<IvyEnd;
@@ -374,31 +335,29 @@ internal sealed partial class HouseVerge
                     Vector3 n=side*across;
                     if(x<.08f || x>length-.115f)
                     {
-                        for(float y=.1f;y<height;y+=.1f)
-                            Spray(dense,p+n*width*.26f+up*y,along*(x<.08f?-1:1),.23f);
+                        for(float y=.1f;y<height;y+=.14f)
+                            dense.Clip(p+n*width*.26f+up*y,along*(x<.08f?-1:1),.25f,random);
                     }
-                    for(int row=0;row*.146f+.12f<height;row++)
+                    for(int row=0;row*.19f+.12f<height;row++)
                     {
-                        float y=row*.146f+.12f;
-                        float bulge=.05f*Mathf.Sin(x*3+y*4)+Range(.015f,.123f);
-                        var c=p+n*(width/2+bulge)+up*(y+Range(-.058f,.058f));
-                        var tilt=(n+up*Range(.1f,.68f)+along*Range(-.38f,.38f)).normalized;
-                        dense.Card(c,along*Range(.13f,.21f),(up+n*Range(-.6f,.6f))*Range(.12f,.2f),tilt);
+                        float y=row*.19f+.12f;
+                        float bulge=.05f*Mathf.Sin(x*3+y*4)+Range(-.03f,.07f);
+                        var c=p+n*(width/2+bulge)+up*(y+Range(-.08f,.08f));
+                        dense.Clip(c,n,Range(.18f,.27f),random);
                         // Larger, sparse sprays still cover the bright baked faces at distance.
-                        if(column%2==0 && row%3==0)
-                            sparse.Card(c,along*.32f,up*.43f,tilt);
+                        if(column%2==0 && row%2==0) sparse.Clip(c,n,.45f,random);
                     }
                 }
                 for(int j=-1;j<=1;j++)
-                    Spray(dense,p+up*height+across*(j*width*.42f),up,Range(.17f,.26f));
-                Spray(sparse,p+up*height,up,.35f);
+                    dense.Clip(p+up*height+across*(j*width*.42f),up,Range(.18f,.27f),random);
+                if(column%2==0) sparse.Clip(p+up*height,up,.45f,random);
             }
         }
         Row(new(8.83f,0,-28.69f),Vector3.right,10.54f,.58f);
         Row(new(19.2f,0,-28.725f),Vector3.forward,1.15f,.47f);
         Leaves("House hedge",near,far,privet);
-        var climber=new Material(privet);
-        climber.SetColor("_BaseColor",new Color(1,.93f,.56f));
+        var climber=LeafMaterial(privet,0,new Color(.9f,.86f,.62f));
+        climber.SetFloat("_Vary",0);
         Leaves("Corner ivy",ivy,ivyFar,climber);
         var posts=new Batch();
         foreach(var post in new[]{new Vector3(8.62f,0,-28.36f),new Vector3(8.66f,0,-29.1f),new Vector3(9.95f,0,-29.12f),new Vector3(IvyEnd,0,-29.12f)})

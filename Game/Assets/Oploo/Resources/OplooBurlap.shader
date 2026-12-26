@@ -25,6 +25,7 @@ Shader "Oploo/Burlap" {
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Fog.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include_with_pragmas "Assets/Oploo/OplooShade.hlsl"
 
             TEXTURE2D(_Clouds); SAMPLER(sampler_Clouds);
 
@@ -60,7 +61,7 @@ Shader "Oploo/Burlap" {
                 albedo*=lerp(1,.62,wetDamp);
 
                 Light sun=GetMainLight();
-                half3 ambient=SampleSH(n);
+                half3 ambient=OplooShade(n,i.position.xy);
                 half ndl=saturate(dot(n,sun.direction)*.72+.28);
                 half3 light=ambient*(.62+.38*saturate(n.y*.5+.5))+sun.color*ndl;
                 half3 col=albedo*light;
