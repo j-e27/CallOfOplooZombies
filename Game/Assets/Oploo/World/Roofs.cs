@@ -71,6 +71,10 @@ public sealed partial class WatchView
         int gutters=0,chimneys=0;
         float bestRidge=3.2f;
         (Vector3 a,Vector3 b) ridge=default;
+        // The loose edges, and at every corner the ones that meet there: a corner has to close.
+        var rims=new List<(Vector3 a,Vector3 b,Vector3 n,Vector3 outwards,Vector3 flat)>();
+        var corners=new Dictionary<Vector3Int,List<int>>();
+        static bool Eaves(Vector3 a,Vector3 b)=>Mathf.Abs((b-a).normalized.y)<.12f;
         foreach(var shared in edges.Values)
         {
             var (a,b,n,rest)=shared[0];
@@ -103,16 +107,52 @@ public sealed partial class WatchView
             // Not against a higher wall, and not where the neighbours' roof goes on.
             if(Physics.Raycast(middle-flat*.35f+up*.35f,flat,.75f,1)) continue;
             if(Physics.Raycast(middle+flat*.32f+up*.8f,Vector3.down,1.25f,1)) continue;
+            // Nor where the wall below carries on above the edge.
+            if(!Eaves(a,b) && Physics.Raycast(middle+flat*.4f+up*.5f,-flat,.6f,1)) continue;
+            foreach(var end in new[]{a,b})
+            {
+                if(!corners.TryGetValue(Key(end),out var there)) corners[Key(end)]=there=new();
+                there.Add(rims.Count);
+            }
+            rims.Add((a,b,n,outwards,flat));
+        }
+        for(int rim=0;rim<rims.Count;rim++)
+        {
+            var (a,b,n,outwards,flat)=rims[rim];
+            float length=(b-a).magnitude;
+            var along=(b-a)/length;
+            var middle=(a+b)*.5f;
+            // The neighbour at a corner: another eave, or a sloping edge.
+            bool Meets(Vector3 end,bool eaves,out Vector3 way)
+            {
+                foreach(int i in corners[Key(end)])
+                {
+                    var next=rims[i];
+                    way=next.flat;
+                    if(i!=rim && next.n.y<=.975f && Eaves(next.a,next.b)==eaves) return true;
+                }
+                way=default;
+                return false;
+            }
             if(n.y>.975f)
             {
                 // A flat roof ends in a low metal rim.
                 stone.Box(middle+flat*.03f+up*.02f,along*(length+.06f),Vector3.Cross(along,flat).normalized*.16f,flat*.09f);
                 continue;
             }
-            if(Mathf.Abs(along.y)<.12f)
+            if(Eaves(a,b))
             {
                 const float Over=.26f;
                 Vector3 c=a+outwards*Over,d=b+outwards*Over,under=-up*.13f;
+                // Two eaves share a mitred corner. A gable board closes the other corners.
+                float Mitre(Vector3 end)
+                {
+                    if(!Meets(end,true,out var way)) return 0;
+                    float dot=Vector3.Dot(flat,way);
+                    return dot is >.95f or <-.6f?0:Vector3.Dot(flat+way,along)/(1+dot)*Vector3.Dot(outwards,flat)*Over;
+                }
+                c+=along*Mitre(a);
+                d+=along*Mitre(b);
                 roof.RoofFace(a,b,d,c,n);
                 paint.Face(a+flat*.01f+under,b+flat*.01f+under,d+under,c+under,Vector3.down);
                 paint.Face(c,d,d+under,c+under,flat);
@@ -138,6 +178,15 @@ public sealed partial class WatchView
             {
                 // Tiles stick out a little over the gable, above a painted board.
                 const float Over=.11f;
+                // Down to the lowest tiles of the eave beside it.
+                bool falls=along.y<0;
+                if(Meets(falls?b:a,true,out _))
+                {
+                    if(falls) b+=along*.26f;
+                    else a-=along*.26f;
+                    length+=.26f;
+                    middle=(a+b)*.5f;
+                }
                 Vector3 c=a+outwards*Over,d=b+outwards*Over,down=-n*.05f;
                 roof.RoofFace(a,b,d,c,n);
                 roof.Face(c,d,d+down,c+down,flat);

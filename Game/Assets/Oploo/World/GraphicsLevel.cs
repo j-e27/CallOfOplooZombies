@@ -59,7 +59,16 @@ internal sealed class GraphicsLevel
     static Camera seen;
     // The renderer that follows bounced light.
     const int Bouncing=3;
-    internal static bool Bounces=>Current.Bounce>0 && !Application.isEditor && SystemInfo.supportsInlineRayTracing;
+    // For measuring what each part costs: -oplooWithout bounce, reflections or smooth, with commas between.
+    static readonly string without=Without();
+    static string Without()
+    {
+        var args=System.Environment.GetCommandLineArgs();
+        int at=System.Array.IndexOf(args,"-oplooWithout");
+        return at>=0 && at+1<args.Length?args[at+1]:"";
+    }
+    internal static bool Reflects=>Current.Reflections && !without.Contains("reflections");
+    internal static bool Bounces=>Current.Bounce>0 && !without.Contains("bounce") && !Application.isEditor && SystemInfo.supportsInlineRayTracing;
 
     // Tests skip the player's options and run at the highest level, unless -oplooQuality 1 to 5 is given.
     internal static int Asked
@@ -90,7 +99,7 @@ internal sealed class GraphicsLevel
         data.SetRenderer(Bounces?Bouncing:level.Renderer);
         Fill.Follow(camera);
         data.requiresColorOption=level.Plain?CameraOverrideOption.Off:CameraOverrideOption.UsePipelineSettings;
-        data.antialiasing=level.Smooth?AntialiasingMode.SubpixelMorphologicalAntiAliasing:AntialiasingMode.None;
+        data.antialiasing=level.Smooth && !without.Contains("smooth")?AntialiasingMode.SubpixelMorphologicalAntiAliasing:AntialiasingMode.None;
         data.antialiasingQuality=AntialiasingQuality.High;
         // Only bloom can spread an invalid pixel over the screen.
         data.stopNaN=level.Bloom;
