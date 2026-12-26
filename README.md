@@ -6,7 +6,7 @@ Survive endless rounds solo or with **2–8 players** online or over LAN. Or fig
 
 ![Scenes from the promotion video: Oploo by day, zombie fights, the Ray Gun, Pack-a-Punch, a hell mus, Tôntje d’n Reus and a team match](docs/video/preview.webp)
 
-https://github.com/user-attachments/assets/546fbb2b-bd32-4c55-b759-72c5e9145cf0
+https://github.com/user-attachments/assets/29ab73c6-0f95-4c28-99a3-8b1ca8334371
 
 **[Download for Windows](https://github.com/j-e27/CallOfOplooZombies/releases/latest)** · [How to install](#install-the-game) · [Survival guide](Survival-guide.md) · [Build from source](Game/README.md) · [Village and credits](Survey/README.md)
 
