@@ -36,13 +36,12 @@ public sealed partial class WatchView
             }
         }
         foreach(float x in new[]{-.8f,-.3f,.2f,.8f}) frame.Box(new(x,.27f,0),new(.07f,.09f,.6f));
-        // A bar over the top to lift it by.
+        // A guard at both ends. Nothing runs between them, so that the switch box can be read from behind.
         foreach(float x in new[]{-.78f,.78f})
         {
             foreach(float z in new[]{-.3f,.3f}) frame.Tube(new(x,.3f,z),new(x,1.28f,z*.55f),.022f,.022f);
             frame.Tube(new(x,1.28f,-.165f),new(x,1.28f,.165f),.022f,.022f);
         }
-        frame.Tube(new(-.78f,1.28f,0),new(.78f,1.28f,0),.026f,.026f);
         frame.Attach(unit,"Pump skid",steel);
 
         // ---- Motor, with its axle along x ----
@@ -61,6 +60,8 @@ public sealed partial class WatchView
         motor.Disc(new(.13f,axle,0),new(.19f,axle,0),.225f,20);
         foreach(float x in new[]{.28f,.6f}) motor.Box(new(x,.40f,0),new(.09f,.18f,.38f));
         motor.Box(new(.44f,.9f,0),new(.2f,.1f,.16f));
+        // An eye to lift it by.
+        motor.Loop(new(.25f,.915f,0),Vector3.right,Vector3.up,.045f,.012f);
         // The fan cowl: a ring with bars, so that the blades show.
         for(int i=0;i<20;i++)
         {
@@ -186,30 +187,30 @@ public sealed partial class WatchView
         }
         flat.Attach(outflow,"Flat hose",hose);
 
-        // ---- Switch box on a post, readable from both sides ----
+        // ---- Switch box on a post, readable from both sides and clear of the outlet pipe ----
         HouseMesh box=new(),lamp=new(),gauge=new(),needle=new();
         frame=new HouseMesh();
-        frame.Box(new(.02f,.8f,-.3f),new(.05f,1.0f,.05f));
+        frame.Box(new(.24f,.8f,-.3f),new(.05f,1.0f,.05f));
         frame.Attach(unit,"Box post",steel);
-        box.Box(new(.02f,1.12f,-.3f),new(.52f,.42f,.14f));
-        box.Box(new(.02f,1.345f,-.3f),new(.56f,.03f,.155f));
+        box.Box(new(.24f,1.12f,-.3f),new(.52f,.42f,.14f));
+        box.Box(new(.24f,1.345f,-.3f),new(.56f,.03f,.155f));
         box.Attach(unit,"Switch box",red);
         foreach(int s in new[]{-1,1})
         {
             float z=-.3f+s*.072f;
-            dark.Box(new(.02f,1.235f,z),new(.42f,.13f,.012f));
-            var sign=Sign(unit,new(.02f,1.235f,z+s*.009f),"PUMP",.024f,new(1,.84f,.54f));
+            dark.Box(new(.24f,1.235f,z),new(.42f,.13f,.012f));
+            var sign=Sign(unit,new(.24f,1.235f,z+s*.009f),"PUMP",.024f,new(1,.84f,.54f));
             sign.transform.localRotation=Quaternion.Euler(0,s==1?180:0,0);
-            gauge.Disc(new(-.12f,1.06f,z),new(-.12f,1.06f,z+s*.012f),.062f,18);
-            dark.Loop(new(-.12f,1.06f,z+s*.012f),Vector3.right,Vector3.up,.066f,.008f);
-            needle.Box(new(-.105f,1.075f,z+s*.016f),new Vector3(.045f,.045f,0),new Vector3(-.004f,.004f,0),Vector3.forward*.004f);
-            lamp.Tube(new(.03f,1.09f,z),new(.03f,1.09f,z+s*.03f),.026f,.02f,12);
+            gauge.Disc(new(.1f,1.06f,z),new(.1f,1.06f,z+s*.012f),.062f,18);
+            dark.Loop(new(.1f,1.06f,z+s*.012f),Vector3.right,Vector3.up,.066f,.008f);
+            needle.Box(new(.115f,1.075f,z+s*.016f),new Vector3(.045f,.045f,0),new Vector3(-.004f,.004f,0),Vector3.forward*.004f);
+            lamp.Tube(new(.25f,1.09f,z),new(.25f,1.09f,z+s*.03f),.026f,.02f,12);
             // Two push buttons under the lamp.
-            pale.Disc(new(.13f,1.09f,z),new(.13f,1.09f,z+s*.022f),.024f,12);
-            bolts.Disc(new(.2f,1.09f,z),new(.2f,1.09f,z+s*.022f),.024f,12);
+            pale.Disc(new(.35f,1.09f,z),new(.35f,1.09f,z+s*.022f),.024f,12);
+            bolts.Disc(new(.42f,1.09f,z),new(.42f,1.09f,z+s*.022f),.024f,12);
         }
         // Power lead from the box to the motor.
-        var lead=new Vector3[]{new(.2f,.92f,-.3f),new(.24f,.84f,-.31f),new(.38f,.86f,-.2f),new(.42f,.92f,-.08f)};
+        var lead=new Vector3[]{new(.42f,.92f,-.3f),new(.47f,.84f,-.3f),new(.48f,.85f,-.2f),new(.46f,.9f,-.08f)};
         for(int i=0;i<10;i++) dark.Tube(Curve(lead,i/10f),Curve(lead,(i+1)/10f),.014f,.014f,6);
         gauge.Attach(unit,"Gauge",face);
         needle.Attach(unit,"Gauge needle",ink);
