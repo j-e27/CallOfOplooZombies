@@ -85,8 +85,16 @@ public sealed partial class WatchView
                 float angle=Mathf.Lerp(from,to,i/(float)steps)*Mathf.Deg2Rad;
                 return centre+(right*Mathf.Cos(angle)+up*Mathf.Sin(angle))*radius;
             }
-            for(int i=0;i<steps;i++) Tube(P(i),P(i+1),thick,thick,5);
+            for(int i=0;i<steps;i++) Bar(P(i),P(i+1),thick,4);
         }
+    }
+
+    // Leaves out small parts from a distance, sooner at the lower quality levels.
+    static void FadeOut(Transform small,float height)
+    {
+        var group=small.gameObject.AddComponent<LODGroup>();
+        group.SetLODs(new[]{new LOD(height,small.GetComponentsInChildren<Renderer>())});
+        group.RecalculateBounds();
     }
 
     // A warning board that reads from both sides.
@@ -112,8 +120,10 @@ public sealed partial class WatchView
         }
         padlock.Box(at+new Vector3(0,-.115f,.095f),new(.085f,.075f,.034f));
         chain.Loop(at+new Vector3(0,-.078f,.095f),Vector3.right,Vector3.up,.027f,.007f,0,180,7);
-        chain.Attach(parent,"Chain",iron);
-        padlock.Attach(parent,"Padlock",brass);
+        var small=Group(parent,"Lock",Vector3.zero);
+        chain.Attach(small,"Chain",iron,false);
+        padlock.Attach(small,"Padlock",brass,false);
+        FadeOut(small,.012f);
     }
 
     // Two iron leaves with spears, and scrolls between the rails.
@@ -171,7 +181,9 @@ public sealed partial class WatchView
             }
             iron.Tube(new(X(w-.02f),.03f,.03f),new(X(w-.02f),.5f,.03f),.01f,.01f,6);
             iron.Attach(leaf,"Wrought iron",f.iron);
-            gold.Attach(leaf,"Brass collars",brass);
+            var collars=Group(leaf,"Collars",Vector3.zero);
+            gold.Attach(collars,"Brass collars",brass,false);
+            FadeOut(collars,.07f);
         }
         Padlock(stop.transform,new(0,1.02f,out_),f.zinc,brass);
         return gate;
