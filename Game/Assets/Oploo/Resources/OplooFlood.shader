@@ -152,10 +152,12 @@ SubShader {
             UNITY_BRANCH
             if(_Shore>.5) {
                 half ragged=SAMPLE_TEXTURE2D(_Ripples,sampler_Ripples,w*.31).b-.5;
-                half film=smoothstep(.02,.034+.03*saturate(1-away/30),max(rise,0)+.02*ragged)*smoothstep(.10,.32,i.shore.x+.12*ragged);
+                half edge=smoothstep(.10,.32,i.shore.x+.12*ragged);
                 UNITY_BRANCH
-                if(_OplooPlain>1.5) clip(film-.45);
+                // Without a copy of the screen the water cannot thin out. It then covers all that lies under it, also a kerb.
+                if(_OplooPlain>1.5) clip(edge-.45);
                 else {
+                    half film=edge*smoothstep(.02,.034+.03*saturate(1-away/30),max(rise,0)+.02*ragged);
                     half wet=smoothstep(0,.16,i.shore.x+.10*ragged);
                     col=lerp(SampleSceneColor(suv)*lerp(1,half3(.70,.68,.64),wet),col,film);
                 }

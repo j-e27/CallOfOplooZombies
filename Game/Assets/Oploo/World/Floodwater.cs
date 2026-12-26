@@ -143,6 +143,10 @@ public sealed partial class WatchView
         return smooth;
     }
 
+    // The soil of the gardens, but grey and dark from the water.
+    Material wetMud;
+    Material WetMud()=>wetMud??=Tint(VillageSurface("Soil"),new Color(.50f,.51f,.54f));
+
     // The flood around the sandbags stands .29 m high. Where it stops, it stops against a dike.
     void Dike(Transform parent)
     {
@@ -155,7 +159,7 @@ public sealed partial class WatchView
         float Taper(Vector2 p)=>Mathf.Clamp01(.08f+Mathf.Min((p-edge[0]).magnitude,(p-edge[^1]).magnitude)*.36f);
         Ridge(mud,edge,false,new[]{(-1.3f,-.03f),(-.5f,.2f),(.15f,.40f)},1.3f,.3f,Taper);
         Ridge(turf,edge,false,new[]{(.15f,.40f),(.7f,.54f),(1.5f,.52f),(2.4f,.27f),(3.5f,-.03f)},1.3f,.3f,Taper);
-        mud.Attach(parent,"Dike mud",Tint(Surface("Soil"),new Color(.62f,.58f,.52f)));
+        mud.Attach(parent,"Dike mud",WetMud());
         turf.Attach(parent,"Dike turf",Surface("Grass"));
         // A low bank along the stream, so that its water lies in a bed and not on the lawn.
         var bank=new HouseMesh();
@@ -163,6 +167,6 @@ public sealed partial class WatchView
         shore.Reverse();
         Ridge(bank,shore,true,new[]{(-.4f,-.02f),(-.12f,.045f),(.08f,.075f),(.3f,.06f),(.62f,-.005f)},.5f,.16f,
             p=>Mathf.Clamp01(1.9f*Mathf.PerlinNoise(p.x*.31f+50,p.y*.31f+20)));
-        bank.Attach(parent,"Stream bank",Tint(Surface("Soil"),new Color(.74f,.72f,.62f)));
+        bank.Attach(parent,"Stream bank",WetMud());
     }
 }

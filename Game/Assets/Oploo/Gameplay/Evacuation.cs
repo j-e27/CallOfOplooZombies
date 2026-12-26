@@ -264,14 +264,25 @@ public sealed partial class WatchView
                     if((p-new Vector2(1,-37.4f)).magnitude<8 || (p-new Vector2(VillageBoundary.WeirX,VillageBoundary.Weir)).magnitude<8) continue;
                     var centre=p-normal*R(.75f,1.12f);
                     float high=R(.35f,.57f);
+                    var lengths=new float[12];
+                    for(int j=0;j<12;j++) lengths[j]=R(.55f,1.45f);
                     int start=soil.Count;
                     soil.Add(new(centre.x,high,centre.y));
+                    // Two rings, so that the mound is round on top and runs out under the water.
+                    for(int ring=1;ring<=2;ring++)
                     for(int j=0;j<12;j++)
                     {
                         float angle=j*Mathf.PI/6;
-                        var edge=centre+new Vector2(Mathf.Cos(angle),Mathf.Sin(angle))*R(.55f,1.45f);
-                        soil.Add(new(edge.x,.06f,edge.y));
-                        slopes.AddRange(new[]{start,start+1+(j+1)%12,start+1+j});
+                        float reach=.5f*lengths[j]+.25f*(lengths[(j+1)%12]+lengths[(j+11)%12]);
+                        var spot=centre+new Vector2(Mathf.Cos(angle),Mathf.Sin(angle))*reach*ring*.5f;
+                        // On the dry side it stops inside the sandbags.
+                        spot-=normal*Mathf.Max(0,Vector2.Dot(spot-a,normal)-.12f);
+                        soil.Add(new(spot.x,ring==1?high*.68f:-.03f,spot.y));
+                    }
+                    for(int j=0;j<12;j++)
+                    {
+                        int near=start+1+j,next=start+1+(j+1)%12;
+                        slopes.AddRange(new[]{start,next,near,near,next,near+12,next,next+12,near+12});
                     }
                     Tuft(centre.x,centre.y,high+.42f);
                 }
@@ -280,8 +291,11 @@ public sealed partial class WatchView
         var bank=Group(scenery,"Silt",Vector3.zero);
         var mud=new Mesh{name="Flood debris"};
         mud.SetVertices(soil);mud.SetTriangles(slopes,0);mud.RecalculateNormals();
+        var grain=new List<Vector2>();
+        foreach(var p in soil) grain.Add(new Vector2(p.x,p.z)*.5f);
+        mud.SetUVs(0,grain);mud.RecalculateTangents();
         bank.gameObject.AddComponent<MeshFilter>().sharedMesh=mud;
-        bank.gameObject.AddComponent<MeshRenderer>().sharedMaterial=dirt;
+        bank.gameObject.AddComponent<MeshRenderer>().sharedMaterial=WetMud();
         FlushGrass(leaf);
         for(int i=0;i<1450;i++)
         {

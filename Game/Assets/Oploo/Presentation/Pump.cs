@@ -192,7 +192,7 @@ public sealed partial class WatchView
         frame.Box(new(.02f,.8f,-.3f),new(.05f,1.0f,.05f));
         frame.Attach(unit,"Box post",steel);
         box.Box(new(.02f,1.12f,-.3f),new(.52f,.42f,.14f));
-        box.Box(new(.02f,1.345f,-.3f),new(.58f,.03f,.2f));
+        box.Box(new(.02f,1.345f,-.3f),new(.56f,.03f,.155f));
         box.Attach(unit,"Switch box",red);
         foreach(int s in new[]{-1,1})
         {
