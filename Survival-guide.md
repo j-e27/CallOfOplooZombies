@@ -293,11 +293,11 @@ Base damage per shot never scales with the round; each weapon has its own damage
 
 ## Aiming
 
-The crosshair disappears while you aim, and the sights of your gun take over. A small pale dot on the front sight keeps it visible at night. The Ray Gun and the Klap v/d molenwiek keep their crosshair. Every sniper rifle has a scope that enlarges four times. The mouse slows down with the zoom.
+The crosshair disappears while you aim, and the sights of your gun take over. A small pale dot on the front sight keeps it visible at night. The Ray Gun shows only a dot, because its bolt goes exactly where the dot is. The Klap v/d molenwiek keeps its crosshair. Every sniper rifle has a scope that enlarges four times. The mouse slows down with the zoom.
 
 ## Pack-a-Punch and attachments
 
-Start the generator at De Korenbloem and use the machine on the open ground outside its front door. The first **5,000 points** upgrades your equipped weapon and fills its magazine and reserve. The M1911 becomes Mustang & Sally and gains explosive splash damage. The Ray Gun becomes the Korenbliksem: blue bolts, 2,000 on a direct hit, a blast of 450 to 2,250, and 40 shots with 200 in reserve. The Klap v/d molenwiek becomes De Noordwester: 15 metres, a wider gust, and 4 shots with 24 in reserve. These two take no attachments, so they need no re-pack.
+Start the generator at De Korenbloem and use the machine on the open ground outside its front door. The first **5,000 points** upgrades your equipped weapon and fills its magazine and reserve. The M1911 becomes Mustang & Sally and gains explosive splash damage. The Ray Gun becomes the Korenbliksem: blue bolts, 2,000 on a direct hit, a blast of 450 to 2,250, and 30 shots with 150 in reserve. The Klap v/d molenwiek becomes De Noordwester: 15 metres, a wider gust, and 4 shots with 24 in reserve. These two take no attachments, so they need no re-pack.
 
 The machine takes the gun out of your hands and works on it for four and a half seconds. Use it again to take the gun back. It waits 15 seconds and sinks away meanwhile; after that the gun and the points are gone. If it was your only gun, your hands are empty until then, but the knife and grenades still work. While you are down the machine holds on to your gun. One player at a time can use it. An upgraded gun glows with moving veins of light, fires with a violet flash and sounds higher.
 
