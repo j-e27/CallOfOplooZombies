@@ -651,7 +651,7 @@ public sealed partial class NightWatch
             bool low=s.Ammo+s.Reserve<s.Capacity*1.5f;
             Site gun=Site.None;
             float best=low && Rounds<s.Capacity?0:Mathf.Max(held,kept)*1.05f;
-            for(var site=Site.HouseWall;site<=Site.ChoirWall;site++)
+            for(var site=Site.HouseWall;site<=Site.UpperWall;site++)
             {
                 if(site==Site.MillWall && !game.MillOpen || site==Site.ChoirWall && !game.ChurchOpen) continue;
                 var item=Wall(site);
@@ -681,7 +681,7 @@ public sealed partial class NightWatch
             for(int i=0;i<16;i++)
             {
                 var p=centre+Quaternion.Euler(0,i*22.5f,0)*Vector3.forward*radius;
-                p.y=.08f;
+                p.y=FloorAt(site);
                 if(!way.CanPass(p,p) || Self.DefenceAt(p)>=0 || Self.Nearby(p,centre-p-Vector3.up*1.52f)!=site) continue;
                 way.Track(p);
                 routed=false;

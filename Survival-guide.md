@@ -160,7 +160,7 @@ In open areas, about one zombie in three will head for your escape route while t
 
 Watch the arms. A single arm signals a swipe. A two-handed reach signals a grab that briefly slows movement and interrupts sprinting. Runners can commit to a short forward lunge. Step sideways during the wind-up to leave their attack line. You can still fire while grabbed.
 
-A sprint into a walker stops at body contact. Strafe along its shoulder or back away to open a firing lane. Watch for striped barriers behind the house, on the north road and near the mill. Leave yourself a path around the ends before drawing a crowd through a gap. The stairs in the living room lead to a ruined second floor. Its back corner is gone, so you can jump down into the garden when the horde follows you up. Zombies jump after you.
+A sprint into a walker stops at body contact. Strafe along its shoulder or back away to open a firing lane. Watch for striped barriers behind the house, on the north road and near the mill. Leave yourself a path around the ends before drawing a crowd through a gap. The stairs in the living room lead to a ruined second floor. Its corner in the bend of the road is gone. Once the front door or the garden gate is open, the boards across it disappear too, and you can jump down onto the street when the horde follows you up. Zombies jump after you. Oploo Oranje and the M1 Carbine are for sale up there.
 
 ## Gun handling
 
@@ -218,7 +218,7 @@ You can carry **four perks** at a time. Every row in this table counts as one, s
 | Purchase | Where to get it | Effect | Price |
 |---|---|---|---:|
 | Field kit (Juggernog) | Red cabinet against the House facade on Grotestraat (after the 750 door) | Raises maximum health from 100 to 250. | 2,500 |
-| Oploo Oranje | Kitchen garden wall, inside the start compound | Sprint 10% faster for eight seconds instead of four | 2,000 |
+| Oploo Oranje | Second floor of the House, on the garden side | Sprint 10% faster for eight seconds instead of four | 2,000 |
 | Mule Kick | Inside De Korenbloem, between the wall gun and power switch | Carry a third weapon. Cycle with **Q** or the wheel. | 4,000 |
 | Kip Saté Speciaal | Kom Thai shelf | Halves reload time | 3,000 |
 | Tombstone Soda | East graveyard fence | Respawn at the House and recover your gear within 90 seconds | 2,000 |
@@ -244,6 +244,7 @@ The bumper cars sit southwest of the mill, beyond the children's carousel and cl
 |---|---|---:|---:|
 | M1911 Classic | Equipped at spawn | Free | No wall refill |
 | MP5 Tactical | House, on the partition beside the kitchen | 1,000 | 500 |
+| M1 Carbine | House, second floor, on the wall beside the broken corner | 600 | 300 |
 | Remington 870 | Windmill workbench wall | 1,500 | 750 |
 | AK-74 Rifle | Church, left wall past the tower | 1,200 | 600 |
 | RPD Light Machine | Random weapon box only | 950 per roll | No wall refill |
@@ -275,7 +276,6 @@ The bumper cars sit southwest of the mill, beyond the children's carousel and cl
 | PPK Pocket Pistol | Random weapon box only | 950 per roll | No wall refill |
 | Sten Gun | Random weapon box only | 950 per roll | No wall refill |
 | Skorpion | Random weapon box only | 950 per roll | No wall refill |
-| M1 Carbine | Random weapon box only | 950 per roll | No wall refill |
 | Lee-Enfield | Random weapon box only | 950 per roll | No wall refill |
 | Ray Gun | Random weapon box only, a third less likely than the others | 950 per roll | No wall refill |
 | Klap v/d molenwiek | Random weapon box only, a third less likely than the others | 950 per roll | No wall refill |
