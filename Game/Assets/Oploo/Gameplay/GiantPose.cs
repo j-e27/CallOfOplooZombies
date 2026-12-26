@@ -1,6 +1,6 @@
 using UnityEngine;
 
-// The body of Tôntje d'n Giant. One place decides where his joints are, so that the host hits
+// The body of Tôntje d'n Reus. One place decides where his joints are, so that the host hits
 // him exactly where every screen draws him. Lengths are those of tools/make_giant.py: a man of
 // 1.6 metres, enlarged by Scale. X points to his right, Y up and Z ahead.
 internal sealed class GiantPose

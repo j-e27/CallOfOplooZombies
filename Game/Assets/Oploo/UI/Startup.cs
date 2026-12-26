@@ -3,8 +3,8 @@ using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-// The first scene of the build. Loading the village blocks for a few seconds, so this puts
-// the name of the game on the screen first, exactly where the main menu will show it.
+// The first scene of the build. Loading the village takes a few seconds, so this puts the name
+// of the game on the screen first, exactly where the main menu will show it, with a loading sign.
 public sealed class Startup : MonoBehaviour
 {
     const string Village="Oploo";
@@ -47,7 +47,13 @@ public sealed class Startup : MonoBehaviour
             yield return null;
             settled=i>0 && width==Screen.width && height==Screen.height?settled+1:0;
         }
-        SceneManager.LoadScene(Village);
+        // In the background, so that the ring keeps turning while the village is read.
+        var load=SceneManager.LoadSceneAsync(Village);
+        while(!load.isDone)
+        {
+            Draw();
+            yield return null;
+        }
     }
 
     void Draw()
@@ -57,7 +63,10 @@ public sealed class Startup : MonoBehaviour
         overlay.Begin(true);
         overlay.Scale(scale);
         overlay.Panel(-2,-2,w+4,h+4,Theme.Night);
-        overlay.GameName(VillageWalk.MenuEdge*w,h*.5f-318);
+        float x=VillageWalk.MenuEdge*w,y=h*.5f-318;
+        overlay.GameName(x,y);
+        overlay.Spinner(x+22,y+363,17,Time.realtimeSinceStartup*.9f);
+        overlay.Label(x+54,y+339,340,48,"Loading the village",22,Theme.Chalk,false);
         overlay.End();
     }
 }

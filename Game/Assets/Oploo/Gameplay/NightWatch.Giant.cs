@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using Unity.Netcode;
 
-// How the match meets Tôntje d'n Giant: his gate, waking him, wounding him and the prize.
+// How the match meets Tôntje d'n Reus: his gate, waking him, wounding him and the prize.
 public sealed partial class NightWatch
 {
     internal const int WeirAction=7,WakeAction=8;
@@ -61,7 +61,7 @@ public sealed partial class NightWatch
         if(Points<Giant.Fee) return Notify($"Need {Giant.Fee-Points} more points");
         Points-=Giant.Fee;
         giant.Wake(Round,squad?.Count ?? 1);
-        return Notify("Tôntje d'n Giant wakes",true);
+        return Notify("Tôntje d'n Reus wakes",true);
     }
 
     readonly List<(NightWatch who,Vector3 at)> standing=new(8);
@@ -122,7 +122,7 @@ public sealed partial class NightWatch
             if(!s.Out) s.RefillAll();
             s.FreePacks++;
             s.Earn(Giant.Prize,"GIANT");
-            s.Notify("Tôntje d'n Giant is down   /   Next Pack-a-Punch is free");
+            s.Notify("Tôntje d'n Reus is down   /   Next Pack-a-Punch is free");
         }
         if(squad==null) Give(this);
         else foreach(var m in squad) Give(m.survivor);

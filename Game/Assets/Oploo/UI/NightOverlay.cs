@@ -282,20 +282,20 @@ internal sealed partial class NightOverlay
         teamIcons=new[]{TeamInk(MillShape),TeamInk(ChurchShape)};
         skull=TeamInk(SkullShape);
         knife=TeamInk(KnifeShape);
-        perkIcons=new Texture2D[11];
+        perkIcons=new Texture2D[12];
         for(int i=0;i<perkIcons.Length;i++) perkIcons[i]=PerkInk(i);
     }
 
     public void PerkIcon(int kind,float x,float y,float size,Color tint)
         =>Stamp(perkIcons[kind],x-size*.5f,y-size*.5f,size,size,0,tint);
 
-    internal const int GrenadeIcon=6,LureIcon=7,FlashIcon=8,SmokeIcon=9,MealIcon=10;
+    internal const int GrenadeIcon=6,LureIcon=7,FlashIcon=8,SmokeIcon=9,MealIcon=10,TombIcon=11;
     // HUD perk badges: 0 Juggernog, 1 Oploo Oranje, 2 Mule Kick, 3 Double Tap II,
     // 4 Deadshot, 5 Quick Revive. The throwables follow, a little finer.
     static Texture2D PerkInk(int kind)
     {
         const int SS=3;
-        int S=kind<GrenadeIcon?48:72;
+        int S=kind<GrenadeIcon && kind!=1?48:72;
         var tex=new Texture2D(S,S,TextureFormat.RGBA32,false){wrapMode=TextureWrapMode.Clamp};
         for(int y=0;y<S;y++)
         for(int x=0;x<S;x++)
@@ -313,7 +313,6 @@ internal sealed partial class NightOverlay
         return tex;
     }
     static readonly float[] Lever={-.40f,.97f,.34f,.97f,.82f,.60f,.82f,-.34f,.60f,-.34f,.60f,.50f,.25f,.77f,-.40f,.77f};
-    static readonly float[] Bolt={.20f,.90f,.62f,.90f,.36f,.22f,.62f,.22f,-.18f,-.90f,.02f,-.16f,-.28f,-.16f};
     static bool PerkShape(int kind,float u,float v)
     {
         switch(kind)
@@ -321,7 +320,7 @@ internal sealed partial class NightOverlay
             case 0:
                 return Mathf.Abs(u)<.21f && Mathf.Abs(v)<.78f || Mathf.Abs(v)<.21f && Mathf.Abs(u)<.78f;
             case 1:
-                return InPoly(u,v,Bolt);
+                return Runner(u,v);
             case 2:
                 return Round(u+.54f,v) || Round(u,v) || Round(u-.54f,v);
             case 3:
@@ -355,6 +354,14 @@ internal sealed partial class NightOverlay
                 bool Ball(float x,float y,float r)=>(u-x)*(u-x)+(v-y)*(v-y)<r*r;
                 return can || Ball(.32f,-.60f,.17f) || Ball(.52f,-.26f,.27f) || Ball(.44f,.26f,.42f) || Ball(-.10f,.40f,.38f) || Ball(-.52f,.26f,.27f);
             }
+            case TombIcon:
+            {
+                // A headstone with a cross cut out, on a mound of earth.
+                bool stone=Mathf.Abs(u)<.52f && v>-.68f && v<.34f || u*u+(v-.34f)*(v-.34f)<.52f*.52f;
+                bool cross=Mathf.Abs(u)<.09f && v>-.28f && v<.56f || Mathf.Abs(v-.24f)<.09f && Mathf.Abs(u)<.30f;
+                bool mound=v<-.68f && u*u/.8f+(v+.90f)*(v+.90f)/.06f<1;
+                return stone && !cross || mound;
+            }
             case MealIcon:
             {
                 // Three pieces of chicken on a stick.
@@ -377,6 +384,23 @@ internal sealed partial class NightOverlay
                 return r>.56f && r<.70f || Mathf.Abs(u)<.14f && Mathf.Abs(v)<.40f || Mathf.Abs(v)<.14f && Mathf.Abs(u)<.40f;
             }
         }
+    }
+    // Somebody sprinting to the right, leaning into it, with two streaks of speed behind.
+    static bool Runner(float u,float v)
+    {
+        bool Limb(float x0,float y0,float x1,float y1,float r)
+        {
+            float dx=x1-x0,dy=y1-y0,k=Mathf.Clamp01(((u-x0)*dx+(v-y0)*dy)/(dx*dx+dy*dy));
+            float ax=u-x0-dx*k,ay=v-y0-dy*k;
+            return ax*ax+ay*ay<r*r;
+        }
+        return Limb(.40f,.70f,.401f,.70f,.21f) ||                                  // head
+            Limb(.22f,.36f,-.08f,-.14f,.16f) ||                                    // body
+            Limb(.20f,.34f,-.20f,.40f,.09f) || Limb(-.20f,.40f,-.38f,.14f,.09f) || // back arm
+            Limb(.22f,.32f,.48f,.06f,.09f) || Limb(.48f,.06f,.76f,.22f,.09f) ||    // front arm
+            Limb(-.08f,-.14f,.30f,-.34f,.11f) || Limb(.30f,-.34f,.20f,-.80f,.11f) || // front leg
+            Limb(-.08f,-.14f,-.34f,-.52f,.11f) || Limb(-.34f,-.52f,-.78f,-.56f,.11f) || // back leg
+            Limb(-.90f,.34f,-.56f,.34f,.05f) || Limb(-.86f,-.04f,-.48f,-.04f,.05f);
     }
     // A sunflower seed: round at one end and pointed at the other.
     static bool Kernel(float u,float v,float turn,float size)
@@ -411,8 +435,9 @@ internal sealed partial class NightOverlay
         var pts=new Vector2[N];
         for(int i=0;i<N;i++)
         {
-            float t=i/(float)N*Mathf.PI*2f,s=Mathf.Sin(t),c=Mathf.Cos(t),d=1f+s*s;
-            pts[i]=new Vector2(57f*c/d,96f*s*c/d);
+            // A little less than a true lemniscate pinches in, so the two ends come out rounder.
+            float t=i/(float)N*Mathf.PI*2f,s=Mathf.Sin(t),c=Mathf.Cos(t),d=1f+.4f*s*s;
+            pts[i]=new Vector2(57f*c/d,78f*s*c/d);
         }
         // Every quarter is the same, so only one needs measuring.
         for(int y=0;y<H/2;y++)
@@ -1232,12 +1257,26 @@ internal sealed partial class NightOverlay
         Stamp(left?leaving:village,x-3*cm,y-3*cm,100*cm,40*cm,0,Color.white);
     }
 
-    // The name of the game on the sign you pass when you enter the village.
+    // The name of the game, painted on and around the sign you pass when you enter the village.
+    // tools/make_logo.py makes the picture, with the plate from 40 to 1240 of its 1280 across.
+    readonly Texture2D title=Resources.Load<Texture2D>("Title");
     public void GameName(float x,float y)
     {
-        Label(x+2,y,300,48,"Call of",40,Theme.Chalk,false);
-        Village(x,y+52,128);
-        Label(x-2,y+178,500,128,"Zombies",104,Theme.Danger,false);
+        const float Unit=.31f;
+        Stamp(title,x-40*Unit,y-8,1280*Unit,1040*Unit,0,Color.white);
+    }
+
+    // A ring of dots that chase each other round, for while something loads.
+    public void Spinner(float cx,float cy,float radius,float turn)
+    {
+        const int Dots=10;
+        float size=radius*.42f;
+        for(int i=0;i<Dots;i++)
+        {
+            float angle=i*Mathf.PI*2/Dots,age=Mathf.Repeat(turn-i/(float)Dots,1);
+            Round(cx+Mathf.Sin(angle)*radius-size*.5f,cy-Mathf.Cos(angle)*radius-size*.5f,size,size,size*.5f,
+                Theme.Fade(Theme.Chalk,1-.85f*age));
+        }
     }
 
     // Keyboard key drawn as a cap; returns its width so text can follow it.

@@ -1,4 +1,4 @@
-"""Sculpts Tôntje d'n Giant: the bronze dwarf of make_dwarf.py, grown to five metres and cracked open.
+"""Sculpts Tôntje d'n Reus: the bronze dwarf of make_dwarf.py, grown to five metres and cracked open.
 
 Needs Blender's Python module: pip install bpy numpy scikit-image, then run python tools/make_giant.py.
 Writes the mesh with its joints and textures to Game/Assets/Oploo/Resources/Giant. The clay is worked at the

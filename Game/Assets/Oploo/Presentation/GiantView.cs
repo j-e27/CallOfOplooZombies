@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
 
-// Draws Tôntje d'n Giant: the sculpted skin on the joints of GiantPose, his bench as a club,
+// Draws Tôntje d'n Reus: the sculpted skin on the joints of GiantPose, his bench as a club,
 // the stone, the shock wave and everything one hears and feels of him.
 public sealed partial class WatchView
 {
@@ -24,7 +24,7 @@ public sealed partial class WatchView
 
     void BuildGiant()
     {
-        giantBody=Group(root,"Tôntje d'n Giant",Vector3.zero);
+        giantBody=Group(root,"Tôntje d'n Reus",Vector3.zero);
         // Written by tools/make_giant.py.
         var file=new BinaryReader(new MemoryStream(Resources.Load<TextAsset>("Giant/giant").bytes));
         file.ReadInt32();
@@ -51,7 +51,7 @@ public sealed partial class WatchView
         }
         var index=new int[corners];
         for(int i=0;i<corners;i++) index[i]=file.ReadUInt16();
-        var mesh=new Mesh{name="Tôntje d'n Giant"};
+        var mesh=new Mesh{name="Tôntje d'n Reus"};
         mesh.SetVertices(position);
         mesh.SetNormals(normal);
         mesh.SetUVs(0,uv);
