@@ -167,7 +167,7 @@ public sealed partial class WatchView
             var e=state.Enemies[i];
             if(e.sparrow || e.pig || !cast[used++].Stepped) continue;
             if((e.position-actor.position).sqrMagnitude>784f) continue;
-            fx.FootDust(e.position+Vector3.up*.05f,e.runner);
+            if(Wading.Wet(e.position)) fx.Splash(e.position,e.runner);else fx.FootDust(e.position+Vector3.up*.05f,e.runner);
         }
         foreach(var pig in pigs)
         {

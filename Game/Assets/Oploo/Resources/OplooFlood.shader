@@ -8,6 +8,14 @@ Properties {
     _Flow ("Flow xyz (xz direction, speed m/s)",Vector)=(-0.69,0.72,0.35,0)
     _Chop ("Ripple strength",Range(0,2))=1
     _Murk ("Hides the bed",Range(0,1))=0
+    // For water that ends on the ground: the mesh UVs hold how far a point is from the edge and
+    // how much it belongs to the deep part.
+    _Shore ("Thins out at its edge",Range(0,1))=0
+    _Drop ("Pumped out",Range(0,1))=0
+    // Position (x, z), strength and reach of the light of three discharges.
+    _VoltA ("Discharge",Vector)=(0,0,0,1)
+    _VoltB ("Discharge",Vector)=(0,0,0,1)
+    _VoltC ("Discharge",Vector)=(0,0,0,1)
 }
 SubShader {
     // Transparent queue: the water samples the opaque colour and depth, so it must draw after
@@ -30,13 +38,19 @@ SubShader {
         float4 _Flow;
         float _Chop;
         float _Murk;
+        float _Shore;
+        float _Drop;
+        float4 _VoltA,_VoltB,_VoltC;
         CBUFFER_END
         float _OplooDusk;
 
-        struct V {float4 position:SV_POSITION;float3 world:TEXCOORD0;float eye:TEXCOORD1;};
-        V Vert(float3 p:POSITION) {
+        struct V {float4 position:SV_POSITION;float3 world:TEXCOORD0;float eye:TEXCOORD1;float2 shore:TEXCOORD2;};
+        V Vert(float3 p:POSITION,float2 shore:TEXCOORD0) {
             V o;
+            o.shore=lerp(float2(1,0),shore,_Shore);
             o.world=TransformObjectToWorld(p);
+            // The water sinks away below the road, first at the edges.
+            o.world.y-=_Drop*(.08+.3*o.shore.y);
             o.position=TransformWorldToHClip(o.world);
             o.eye=-TransformWorldToView(o.world).z;
             return o;
@@ -56,6 +70,12 @@ SubShader {
             float2 d=frac(p)-(.3+.4*h);
             float r=length(d),edge=r-age*.3;
             return d/max(r,.01)*sin(edge*95)*exp(-abs(edge)*38)*(1-age)*(1-age);
+        }
+        // Light of a discharge that spreads through the silt, brightest along the veins of the ripples.
+        half Volt(float4 at,float2 w,half veins) {
+            float2 d=(w-at.xy)/at.w;
+            float r=dot(d,d);
+            return at.z*exp(-r*3)*(.35+.65*veins+1.4*exp(-r*26));
         }
         #include "Assets/Oploo/OplooMirror.hlsl"
         half4 Frag(V i):SV_Target {
@@ -91,7 +111,8 @@ SubShader {
             float bed=LinearEyeDepth(SampleSceneDepth(ruv),_ZBufferParams);
             if(bed<eye) {ruv=suv;bed=scene;}
             float path=max(0,bed-eye)*away/eye;
-            half3 clear=exp(-path*half3(2.4,2.1,3.2))*(1-_Murk);
+            half murk=max(_Murk,.94*i.shore.y);
+            half3 clear=exp(-path*half3(2.4,2.1,3.2))*(1-murk);
 
             Light sun=GetMainLight();
             half3 ambient=SampleSH(half3(0,1,0));
@@ -119,7 +140,26 @@ SubShader {
             float lace=smoothstep(.50,.62,SAMPLE_TEXTURE2D(_Ripples,sampler_Ripples,(w-flow*.3)*.8).b);
             col=lerp(col,half3(.30,.30,.26)*(ambient+sun.color*.3),contact*lace*.35);
 
+            UNITY_BRANCH
+            if(_VoltA.z+_VoltB.z+_VoltC.z>.001) {
+                half veins=1-saturate(abs(SAMPLE_TEXTURE2D(_Ripples,sampler_Ripples,w*.55+slope*.6).b-.5)*7);
+                half volt=Volt(_VoltA,w,veins)+Volt(_VoltB,w,veins)+Volt(_VoltC,w,veins);
+                col+=volt*lerp(half3(.10,.34,1),half3(.62,.84,1),saturate(volt*.6));
+            }
             col=BlendDistanceFog(col,i.position);
+
+            // Towards its edge the water gets thinner until only wet ground is left.
+            UNITY_BRANCH
+            if(_Shore>.5) {
+                half ragged=SAMPLE_TEXTURE2D(_Ripples,sampler_Ripples,w*.31).b-.5;
+                half film=smoothstep(.02,.034+.03*saturate(1-away/30),max(rise,0)+.02*ragged)*smoothstep(.10,.32,i.shore.x+.12*ragged);
+                UNITY_BRANCH
+                if(_OplooPlain>1.5) clip(film-.45);
+                else {
+                    half wet=smoothstep(0,.16,i.shore.x+.10*ragged);
+                    col=lerp(SampleSceneColor(suv)*lerp(1,half3(.70,.68,.64),wet),col,film);
+                }
+            }
             return half4(col,1);
         }
         ENDHLSL

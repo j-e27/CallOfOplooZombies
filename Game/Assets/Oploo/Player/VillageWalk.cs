@@ -574,7 +574,7 @@ public partial class VillageWalk : MonoBehaviour
             body.height=height;
             body.center=Vector3.up*(height*.5f);
         }
-        watch.EyeHeight=Mathf.MoveTowards(watch.EyeHeight,height-.32f,dt*6);
+        watch.EyeHeight=Mathf.MoveTowards(watch.EyeHeight,height-.32f-Wading.Depth(feet),dt*6);
         watch.StanceSpread=fallSpeed!=0 || diveTime>0?1.75f:low?.72f:1;
     }
 
@@ -588,7 +588,7 @@ public partial class VillageWalk : MonoBehaviour
         // no aim (AimBlend 0, all scripted movement steps) keep the 3.6 / 7 / 8.4 m/s speeds.
         bool aiming=mode==Mode.Survive && watch!=null && AimBlend>0 && !sprint;
         float speed=sprint ? (mode==Mode.Survive && watch.Has(0)?7.7f:7) : 3.6f;
-        if(mode==Mode.Survive && NightWatch.Shallows(transform.position)) speed*=.58f;
+        if(mode==Mode.Survive) speed*=Wading.Pace(transform.position);
         if(mode==Mode.Survive && watch.GrabTime>0) speed*=.56f;
         if(low) speed*=.54f;
         if(party.playing && watch.Down) speed=.82f;

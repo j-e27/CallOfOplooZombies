@@ -243,7 +243,7 @@ public partial class VillageWalk
     {
         var p=Followed();
         if(p==null) return;
-        pivot=p.model.position+Vector3.up*((p.pose&128)!=0?1:1.55f);
+        pivot=p.model.position+Vector3.up*(((p.pose&128)!=0?1:1.55f)-Wading.Depth(p.model.position));
         look=Quaternion.Euler(p.pitch,p.yaw,0);
         offset=look*new Vector3(.43f,.24f,-2.5f);
         if(Physics.SphereCast(pivot,.14f,offset.normalized,out var wall,offset.magnitude,1,QueryTriggerInteraction.Ignore))

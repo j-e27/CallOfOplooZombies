@@ -855,6 +855,19 @@ public sealed class Fx
         }
     }
 
+    // A foot in the water throws up drops.
+    public void Splash(Vector3 at,bool hard)
+    {
+        if(live>MaxLiveParticles*3/4) return;
+        at.y=NightWatch.Shallows(at)?.15f:.05f;
+        for(int i=hard?6:3;i>0 && live<MaxLiveParticles;i--)
+        {
+            var d=Random.insideUnitCircle;
+            EmitDrop(at+new Vector3(d.x*.12f,.02f,d.y*.12f),new Vector3(d.x*1.1f,Random.Range(.9f,hard?2.4f:1.6f),d.y*1.1f),
+                Random.Range(.025f,.055f),Random.Range(.3f,.5f),new Color(.42f,.46f,.44f,.5f));
+        }
+    }
+
     // Something very heavy lands: a low wall of dust and thrown soil.
     public void GroundBlow(Vector3 point,float scale)
     {
@@ -1066,6 +1079,27 @@ public sealed class Fx
                     .12f+Random.value*.08f,.6f,new Color(.55f,.55f,.55f,.24f));
         }
         LightFlash(point,new Color(.72f,.94f,1f),5f,3f,.12f);
+    }
+
+    // A thin additive line for a discharge.
+    public Material Filament(float boost)=>SparkMaterial(texTracer,1f,boost);
+
+    // Where bare copper touches water: hot specks, drops thrown up and a wisp of steam.
+    public void WaterSpark(Vector3 point,float scale)
+    {
+        for(int i=(int)(9*scale);i>0 && live<MaxLiveParticles;i--)
+        {
+            var d=Random.onUnitSphere;d.y=Mathf.Abs(d.y)*.8f+.2f;
+            EmitSpark(point,d*Random.Range(1.2f,4.2f),Random.Range(.008f,.02f),Random.Range(.12f,.4f),i%3==0?new Color(1f,.86f,.62f,1f):new Color(.72f,.86f,1f,1f));
+        }
+        for(int i=(int)(5*scale);i>0 && live<MaxLiveParticles;i--)
+        {
+            var d=Random.insideUnitCircle;
+            EmitDrop(point,new Vector3(d.x*1.1f,Random.Range(.9f,2.1f),d.y*1.1f),Random.Range(.02f,.04f),.45f,new Color(.46f,.52f,.56f,.5f));
+        }
+        if(live<MaxLiveParticles)
+            EmitPuff(point+Vector3.up*.06f,new Vector3(0,.35f,0),.22f*scale,1.1f,new Color(.62f,.66f,.70f,.16f));
+        LightFlash(point+Vector3.up*.3f,new Color(.55f,.76f,1f),5.5f*scale+1,2.6f*scale,.13f);
     }
 
     public void HurtPuff(Vector3 point,Vector3 dir)

@@ -124,6 +124,7 @@ public sealed partial class WatchView
             if(reverse) heading-=180*Mathf.Sign(heading);
             course=Blend(course,Mathf.Clamp(heading,-70,70),9);
 
+            body.localPosition=Vector3.down*Wading.Depth(root.position);
             Legs(dt,pace,reverse);
             Torso();
             Hold(p,dt,fired);

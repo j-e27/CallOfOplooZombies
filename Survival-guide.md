@@ -361,7 +361,7 @@ Walkers tear away boards one at a time. Step back once a board breaks because th
 
 ## Flood route and Kom Thai
 
-Follow the mill road to the flooded crossing. Shallow water slows you and makes footsteps louder. The buoy line marks deep water that blocks passage. Once the generator runs, blue arcs mark the live western half. Electric shocks hurt you and walkers. Use the dry route around the edge or press **F** at the drain control on the eastern half. Draining opens a southern shortcut and disconnects the live water for the rest of the run.
+Follow the mill road to the flooded crossing. Shallow water slows you and makes footsteps louder. The buoy line marks deep water that blocks passage. Once the generator runs, a snapped cable puts the western half under power: sparks jump over the water there. Electric shocks hurt you and walkers. Use the dry route around the edge or press **F** at the **pump** on the eastern half. Pumping the water away opens a southern shortcut and disconnects the live water for the rest of the run.
 
 The red **Kom Thai** Vietnamese food truck stands southeast of the crossing. Look for its yellow slats, string lights and rooftop banner. The truck is closed, so you can't go inside, but you can run all the way around it. Stand by the bowl on the shelf below the window. Press **F** to buy **Kip Saté Speciaal** for **3,000 points**. The meal halves reload time for every weapon.
 

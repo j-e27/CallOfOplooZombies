@@ -37,7 +37,9 @@ public sealed partial class NightWatch
         }
         public Vector3 Skull=>PoseOrigin+(pig?Flat*.62f+Vector3.up*.55f:sparrow?Way*.55f+Vector3.up*.1f:pose!=null && poseCrawl==crawler?(pose[0].a+pose[0].b)*.5f:Vector3.up*(crawler?.48f:1.59f));
         public Vector3 Flat{get{var h=new Vector3(heading.x,0,heading.z);return h.sqrMagnitude<1e-4f?Vector3.forward:h.normalized;}}
-        public Vector3 PoseOrigin=>position+Vector3.up*gateLift;
+        public Vector3 PoseOrigin=>position+Vector3.up*(gateLift-Wade);
+        // Bodies on their belly, on trotters or on their back keep more of themselves above the water.
+        float Wade=>sparrow?0:Wading.Depth(position)*(crawler || pig?.45f:Mathf.Lerp(1,.45f,fall/.5f));
 
         public void ClearGate(bool open)
         {
@@ -673,12 +675,12 @@ public sealed partial class NightWatch
         if(UnlimitedMoney && Points<UnlimitedPoints) Points=UnlimitedPoints;
         if(!Down) TickRecovery(dt,player);
         TickHazards(dt,player);
-        // Walking up to the drain cabinet before mill power is on explains why it is dead.
+        // Walking up to the pump before mill power is on explains why it is dead.
         if(Drained || Powered) pumpNoticed=false;
         else if(!pumpNoticed && Vector3.Distance(player,Pump)<2.35f)
         {
             pumpNoticed=true;
-            Notify("Drain pump needs mill power");
+            Notify("Pump needs mill power");
         }
         else if(pumpNoticed && Vector3.Distance(player,Pump)>3.2f) pumpNoticed=false;
         if(Finished) return;

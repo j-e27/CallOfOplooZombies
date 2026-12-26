@@ -222,6 +222,7 @@ public sealed partial class WatchView
         outside.AddRange(new Vector2[]{new(6,-40),new(8,-53),new(51,-57),
             new(51,-175),new(-79,-175),new(-79,-38),new(-12,-38)});
         FloodSurface(anchor,"Floodplain",outside.ToArray(),.29f,water);
+        Dike(anchor);
         foreach(var bag in bags) Object.Destroy(bag);
         // The same barriers close off the areas for matches between players.
         closures=new GameObject[NightWatch.GroundCount];
