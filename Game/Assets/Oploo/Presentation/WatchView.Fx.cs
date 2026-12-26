@@ -54,6 +54,7 @@ public sealed partial class WatchView
     internal void BlastAt(Vector3 p,NightWatch.Burn burn)
     {
         if(burn==NightWatch.Burn.White){FlashAt(p);return;}
+        NoteBlast(p,burn==NightWatch.Burn.Fire);
         if(burn!=NightWatch.Burn.Fire)
         {
             fx?.BoltBurst(p,BoltTint(burn==NightWatch.Burn.Blue));
@@ -66,6 +67,7 @@ public sealed partial class WatchView
 
     internal void BloodAt(Vector3 p,bool head,bool killed,bool melee)
     {
+        if(killed) NoteKill(p,head,melee);
         if(melee && bank!=null) Near("knife_hit",p,.7f,Random.Range(.95f,1.06f));
         // Your own blood would only cover the view.
         if(fx==null || Contest && (p-lens.transform.position).sqrMagnitude<1.2f) return;
@@ -100,6 +102,7 @@ public sealed partial class WatchView
     // One bullet's trail and wall impact, for the local gun and for shots reported by the host.
     internal void DrawTrace(Vector3 muzzle,Vector3 end,Vector3 normal,int gun,bool packed,int surface,bool audible)
     {
+        NoteTrace(muzzle,end,gun);
         if(fx==null) return;
         if(IsBoltGun(gun)){fx.FlyBolt(muzzle,end,NightWatch.BoltSpeed,BoltTint(packed));return;}
         if(IsWindGun(gun)){fx.Gust(muzzle,end,WindTint(packed));return;}
@@ -117,8 +120,9 @@ public sealed partial class WatchView
         if(!killed || fx==null || fxState==null) return;
         foreach(var w in fxState.Fallen)
         {
-            // A bird is still in the air. It bleeds where it comes down (FallenAudio).
-            if(w.fall>.09f || w.sparrow) continue;
+            // A bird is still in the air. It bleeds where it comes down (FallenAudio), and a villager
+            // where it comes to rest (WatchView.Bodies).
+            if(w.fall>.09f || w.sparrow || !w.pig) continue;
             fx.CorpseBlood(w.position,1f);
             fx.DeathDust(w.position,.42f);
         }

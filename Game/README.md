@@ -108,6 +108,8 @@ Run `python package_windows.py` to create `Build/Call of Oploo Zombies.zip` from
 
 Add `-oplooCombatPerf` to the survival test to check boot contact over 64 poses and save `Resident*.png` in the capture folder. Compare the walk, face, turn, strike, hit and fall with the live vault views in `Hurdle.png`, `Breach.png` and `Infected.png`.
 
+The same flag kills villagers in five ways, against a wall and with a grenade, and saves `Bodies*.png`. The `Bodies` lines report how many lie still and what came off, with `passed=True`. [Corpse.cs](Assets/Oploo/Presentation/Corpse.cs) moves the bodies and `GraphicsLevel.Bodies` sets how many stay.
+
 The same flag runs two offscreen 1440p samples of 360 frames each after 60 warm-up frames. The garden sample animates 24 active villagers in fixed positions using the normal outfit mix, without pathfinding or damage. The stationary House sample starts on round 20 and includes the HUD, enemies and one simulation tick per frame. Neither sample includes screen presentation. Footsteps follow distance travelled, and the nearest active villager emits positional groans. Listen for changes in direction while turning between the two doors in House.
 
 With `-oplooCombatPerf`, the five-round Survival script also renders every tick of its first wave at 1920 × 1080 offscreen. The `Wave 1080p` line reports the 99th percentile, longest frame and count above 16.67 ms. The timer includes the frame boundary and excludes PNG encoding. Check `WaveShot1.png` through `WaveShot3.png` for muzzle alignment and enemy visibility. Compare `HouseImpactBefore.png` with `HouseImpact.png` for the masonry hit. Smoke adds `HouseKerbDusk.png` and `GardenRain.png` for the weather pass.
