@@ -99,6 +99,22 @@ public sealed partial class NightWatch
         Site errand=Site.None;
         Vector3 counter;
         float errandFor,shopIn;
+        // Rolled the weapon box, and waits for what comes out.
+        bool rolling;
+
+        // Against the horde no two of them are the same: how quick they are, how long they rest between
+        // bursts, which guns they like, and in which order they want their perks.
+        readonly float quick=1,rest=1,patience=1.1f;
+        readonly float[] likes=new float[Catalogue.Length];
+        readonly List<Site> thirst=new(){Site.Cabinet,Site.Shrine,Site.Oranje,Site.Mout,Site.DoubleTap,Site.Deadshot};
+        readonly bool gambler,millFirst;
+        // Places it could not get to lately.
+        readonly float[] shut=new float[Sites.Length];
+
+        // Its own place around the one it stays with, and where that one stood when it chose.
+        Vector3 post,postOf;
+        bool posted;
+        float postIn;
 
         NightWatch Self=>me.survivor;
         Vector3 Feet=>me.position;
@@ -113,6 +129,22 @@ public sealed partial class NightWatch
             way=game.footpaths.Scout();
             dice=new System.Random(game.loot.Next());
             talent=Talents.All[(int)me.Skill];
+            if(game.Versus) return;
+            quick=Roll(.8f,1.5f);
+            rest=Roll(.7f,1.7f);
+            patience=Roll(.9f,2.4f);
+            for(int i=0;i<likes.Length;i++) likes[i]=Roll(.7f,1.4f);
+            for(int i=thirst.Count-1;i>0;i--)
+            {
+                int k=dice.Next(i+1);
+                (thirst[i],thirst[k])=(thirst[k],thirst[i]);
+            }
+            // More health is never the last wish.
+            if(thirst.IndexOf(Site.Cabinet)>1){thirst.Remove(Site.Cabinet);thirst.Insert(dice.Next(2),Site.Cabinet);}
+            // Every other bot tries its luck at the box, the rest buy from the walls.
+            gambler=me.slot%2==0;
+            millFirst=Chance(.5f);
+            shopIn=Roll(1,8);
         }
 
         internal void Step(float dt)
@@ -155,7 +187,7 @@ public sealed partial class NightWatch
             fall=0;
             target=null;sees=atGiant=roaming=routed=following=false;
             spotAge=99;seenFor=lookIn=escapeFor=0;
-            toss=0;errand=Site.None;
+            toss=0;errand=Site.None;rolling=posted=false;
             velocity=Vector3.zero;
             anchor=Feet;anchorIn=1;
             breath=1;winded=false;
@@ -171,7 +203,8 @@ public sealed partial class NightWatch
         {
             spotAge+=dt;
             seenFor=sees || atGiant?seenFor+dt:0;
-            swapIn-=dt;knifeIn-=dt;tossIn-=dt;tapIn-=dt;shopIn-=dt;
+            swapIn-=dt;knifeIn-=dt;tossIn-=dt;tapIn-=dt;shopIn-=dt;postIn-=dt;
+            for(int i=0;i<shut.Length;i++) shut[i]-=dt;
         }
 
         // ---- eyes and ears
@@ -209,7 +242,9 @@ public sealed partial class NightWatch
                 bool known=found==target && spotAge<1.5f;
                 target=found;
                 seenFor=0;
-                react=talent.React*Roll(.75f,1.3f)*(known?.4f:1);
+                react=talent.React*quick*Roll(.75f,1.3f)*(known?.4f:1);
+                // Nobody is in a hurry for a walker that is still far off.
+                if(!game.Versus && !known) react+=Roll(0,.03f)*Mathf.Max(0,(found.position-Feet).magnitude-6);
                 headshot=Chance(talent.Heads);
                 missIn=0;
             }
@@ -261,16 +296,24 @@ public sealed partial class NightWatch
                 near=Mathf.Min(near,distance);
                 if(distance<5) crowd++;
                 float score=distance-(w==target?1.5f:0);
+                // Somebody else already shoots at that one. Up close the nearest goes first.
+                if(distance>5) score+=3.5f*Claims(w);
                 if(w.age<.6f || distance>48 || score>=best || !Clear(Chest(w)) && !Clear(Head(w))) continue;
                 best=score;found=w;
             }
             Notice(found);
             atGiant=false;
             // The giant only when nothing else is close.
-            if(best<9 || !game.FaceGiant()) return;
+            if(found!=null && (found.position-Feet).magnitude<9 || !game.FaceGiant()) return;
             giantAt=Giant.Place(game.sightMoment,game.sightPose.Heart);
             atGiant=(giantAt-Feet).magnitude<Self.Current.MaxRange && Clear(Vector3.MoveTowards(giantAt,Eye,1.2f));
             if(atGiant) sees=false;
+        }
+        int Claims(Walker w)
+        {
+            int others=0;
+            foreach(var m in game.squad) if(m!=me && m.mind!=null && m.mind.sees && m.mind.target==w && !m.survivor.Down) others++;
+            return others;
         }
         // Just lost sight of somebody: a throw may drive them out.
         void Consider()
@@ -502,29 +545,79 @@ public sealed partial class NightWatch
             if(near<3.1f || crowd>=3 && near<4.5f){Flee(dt,leader,ref keys);return;}
             if(Shop(dt,ref keys,ref face)) return;
             Group();
-            if(leader!=null)
-            {
-                var to=game.Stand(leader.position,out _);
-                if(game.bus.Now.Holds(leader.position)) to=game.bus.Still?game.BusTarget:Feet;
-                float gap=(to-Feet).magnitude;
-                following=gap>(following?4:7);
-                if(following)
-                {
-                    // Everyone has their own place around the one they follow.
-                    var place=to+Quaternion.Euler(0,me.slot*77,0)*Vector3.forward*2.4f;
-                    if(gap<9 && to.y<.3f && way.CanPass(to,place)) to=place;
-                    bool run=Run(dt,gap>11 && distance>7,ref keys);
-                    if(run) keys&=~32;
-                    Go(to,Pace(run,keys),dt);
-                    face=Heading;
-                    return;
-                }
-            }
+            if(Gather(dt,leader,distance,ref keys,ref face)) return;
             Run(dt,false,ref keys);
             velocity=Vector3.zero;
             // Nothing to do: look around.
-            if((glanceIn-=dt)<=0){glanceIn=Roll(1.4f,3.5f);glance=me.yaw+Roll(-110,110);}
+            if((glanceIn-=dt)<=0)
+            {
+                // Mostly away from the others, so that together they see all sides.
+                glanceIn=Roll(1.4f,3.5f);
+                var away=leader==null?Vector3.zero:Feet-leader.position;
+                bool outward=new Vector2(away.x,away.z).sqrMagnitude>1;
+                glance=(outward?Mathf.Atan2(away.x,away.z)*Mathf.Rad2Deg:me.yaw)+Roll(-90,90);
+            }
             face=Quaternion.Euler(0,glance,0)*Vector3.forward;
+        }
+        // Stays near the one it follows, on a place of its own. True while it walks.
+        bool Gather(float dt,OplooParty.Member leader,float distance,ref int keys,ref Vector3 face)
+        {
+            var centre=leader==null?posted?postOf:Feet:game.Stand(leader.position,out _);
+            if(leader!=null && game.bus.Now.Holds(leader.position))
+            {
+                if(!game.bus.Still) return false;
+                centre=game.BusTarget;
+            }
+            float gap=(centre-Feet).magnitude;
+            var to=centre;
+            if(centre.y>.3f || Feet.y>.3f)
+            {
+                // No room to spread out on a stair or a gallery.
+                posted=false;
+                following=Mathf.Abs(centre.y-Feet.y)>1 || gap>(following?2+me.slot%4:6);
+            }
+            else
+            {
+                // Everyone notices at their own moment that it is time to move.
+                if(!posted || postIn<=0 || (postOf-centre).sqrMagnitude>16 && postIn>1.5f)
+                    postIn=posted && postIn>0?Roll(.2f,1.4f):Choose(centre)?Roll(9,22):1.5f;
+                if(posted) to=post;
+                following=(to-Feet).sqrMagnitude>(following?.2f:1.4f);
+            }
+            if(!following) return false;
+            bool run=Run(dt,gap>11 && distance>7,ref keys);
+            if(run) keys&=~32;
+            if(!Go(to,Pace(run,keys),dt)) postIn=Mathf.Min(postIn,.3f);
+            face=Heading;
+            return true;
+        }
+        // Looks for a place around this point with the most room between it and everybody else.
+        bool Choose(Vector3 centre)
+        {
+            way.Track(centre);
+            routed=false;
+            float wide=4.2f+.45f*Mathf.Min(6,game.squad.Count),best=float.NegativeInfinity,turn=Roll(0,360);
+            bool found=false;
+            for(int i=0;i<24;i++)
+            {
+                float far=wide*(i%3==0?.55f:i%3==1?.8f:1);
+                var at=centre+Quaternion.Euler(0,turn+i*15,0)*Vector3.forward*far;
+                at.y=.08f;
+                // Not on the other side of a wall or a fence, and not in the water.
+                if(!way.CanPass(at,at) || !way.Connected(at) || way.Left(at)*.4f>far*1.42f+3 || Shallows(at)) continue;
+                float room=6;
+                foreach(var m in game.squad)
+                {
+                    if(m==me || m.survivor.Out) continue;
+                    var theirs=m.mind!=null && m.mind.posted?m.mind.post:m.position;
+                    room=Mathf.Min(room,(theirs-at).magnitude);
+                }
+                float score=room*1.5f-(at-Feet).magnitude*.12f+Roll(0,1.5f);
+                if(score<=best) continue;
+                best=score;post=at;found=true;
+            }
+            postOf=centre;
+            return posted=found;
         }
         // The closest person to stay with, and otherwise another bot with a lower number.
         OplooParty.Member Leader()
@@ -580,6 +673,9 @@ public sealed partial class NightWatch
                         if(d<64) score-=1.6f/(.4f+d);
                     }
                     if(leader!=null) score-=.05f*(leader.position-at).magnitude;
+                    // Not all into the same corner.
+                    foreach(var m in game.squad)
+                        if(m!=me && !m.survivor.Out) score-=.12f*Mathf.Max(0,3-(m.position-at).magnitude);
                     score+=.18f*Vector3.Dot(before,out1);
                     if(score<=best) continue;
                     best=score;flee=out1;
@@ -642,36 +738,131 @@ public sealed partial class NightWatch
             var shot=gun.Fire(packed);
             return shot.Close*shot.Pellets/gun.Cadence(packed)*(gun.Class==WeaponClass.Shotgun?.6f:1);
         }
+        // What a gun is worth to this bot. One that somebody else already carries is less interesting.
+        float Liking(Gear gun,bool packed)=>Worth(gun,packed)*likes[System.Array.IndexOf(Catalogue,gun)];
+        bool Common(Gear gun)
+        {
+            foreach(var m in game.squad) if(m!=me && m.survivor.Own(gun)) return true;
+            return false;
+        }
         int Rounds=>Self.Ammo+Self.Reserve+(Self.Spare==null?0:Self.stored+Self.stock);
+        // One bot at a time goes to a counter, and some always stay behind to fight.
+        bool Taken(Site site)
+        {
+            foreach(var m in game.squad) if(m!=me && m.mind!=null && m.mind.errand==site && !m.survivor.Down) return true;
+            return false;
+        }
+        bool Busy()
+        {
+            int bots=0,away=0;
+            foreach(var m in game.squad)
+            {
+                if(!m.Bot || m.survivor.Out) continue;
+                bots++;
+                if(m!=me && m.mind!=null && m.mind.errand!=Site.None) away++;
+            }
+            return away>=(bots+1)/2;
+        }
+        // A person who stands at the box goes first.
+        bool Wanted(Site site)
+        {
+            foreach(var m in game.squad) if(!m.Bot && !m.survivor.Down && (m.position-Sites[(int)site]).sqrMagnitude<12) return true;
+            return false;
+        }
+        const float Close=24;
+        bool Reachable(Site site)=>shut[(int)site]<=0 && !Taken(site) && Worthwhile(site);
+        // A long walk only when the round is over or nearly so, and not with half the squad.
+        bool Worthwhile(Site site)
+        {
+            var home=Leader()?.position ?? Feet;
+            if((Sites[(int)site]-home).sqrMagnitude<Close*Close || IsDoor(site) && (Sites[(int)site]-Feet).sqrMagnitude<Close*Close) return true;
+            if(game.State==Phase.Wave && game.Remaining>2+game.Players) return false;
+            int bots=0,away=0;
+            foreach(var m in game.squad)
+            {
+                if(!m.Bot || m.survivor.Out) continue;
+                bots++;
+                if(m!=me && m.mind!=null && m.mind.errand!=Site.None && (Sites[(int)m.mind.errand]-home).sqrMagnitude>Close*Close) away++;
+            }
+            return away<(bots>4?2:1);
+        }
+        static bool IsBox(Site site)=>site>=Site.GardenBox && site<=Site.MillBox;
+        static bool IsDoor(Site site)=>site is Site.Porch or Site.Gate or Site.Church or Site.Shortcut or Site.Mill or Site.Power;
+        // The next door of the village, a little later than a good player would open it. A bot with money
+        // to burn does not wait for the round.
+        Site Door()
+        {
+            bool Due(int round,int cost)=>Self.Points>=cost && (game.Round>=round || Self.Points>=cost+6000);
+            if(game.MillOpen && !game.Powered && Reachable(Site.Power)) return Site.Power;
+            foreach(var m in game.squad) if(m!=me && m.mind!=null && !m.survivor.Down && IsDoor(m.mind.errand)) return Site.None;
+            if(!game.StreetOpen)
+            {
+                if(!Due(2,StreetCost)) return Site.None;
+                bool porch=(Sites[0]-Feet).sqrMagnitude<(Sites[1]-Feet).sqrMagnitude;
+                Site near=porch?Site.Porch:Site.Gate,other=porch?Site.Gate:Site.Porch;
+                return Reachable(near)?near:Reachable(other)?other:Site.None;
+            }
+            for(int i=0;i<2;i++)
+            {
+                bool mill=(i==0)==millFirst;
+                if(mill?game.MillOpen:game.ChurchOpen) continue;
+                if(Reachable(mill?Site.Mill:Site.Church) && Due(game.MillOpen || game.ChurchOpen?6:4,mill?MillCost:ChurchCost)) return mill?Site.Mill:Site.Church;
+            }
+            return game.ChurchOpen && !game.ShortcutOpen && Reachable(Site.Shortcut) && Due(8,ShortcutCost)?Site.Shortcut:Site.None;
+        }
+        // The perk it wants most. It saves for that one instead of taking the cheapest.
+        Site Perk()
+        {
+            var s=Self;
+            if(s.PerksFull) return Site.None;
+            foreach(var site in thirst)
+            {
+                bool open=site switch {Site.Cabinet or Site.DoubleTap=>game.StreetOpen,Site.Shrine or Site.Deadshot=>game.ChurchOpen,Site.Mout=>game.MillOpen,_=>true};
+                bool owned=site switch {Site.Cabinet=>s.MaxHealth>PlayerHealth,Site.Shrine=>s.Ward,_=>s.Has(site-Site.Oranje)};
+                if(!open || owned || shut[(int)site]>0) continue;
+                int price=site switch {Site.Cabinet=>CabinetCost,Site.Shrine=>ShrineCost,_=>Prices[site-Site.Oranje]};
+                return s.Points>=price && Reachable(site)?site:Site.None;
+            }
+            return Site.None;
+        }
         Site Wish()
         {
             var s=Self;
             if(s.InPress!=null) return s.PressReady?Site.Pack:Site.None;
-            float held=Worth(s.Current,s.Packed),kept=s.Spare==null?0:Worth(s.Spare,s.SparePacked);
-            bool low=s.Ammo+s.Reserve<s.Capacity*1.5f;
+            float held=Liking(s.Current,s.Packed),kept=s.Spare==null?0:Liking(s.Spare,s.SparePacked);
+            bool low=s.Ammo+s.Reserve<s.Capacity*1.5f,empty=low && Rounds<s.Capacity;
+            // Still with the pistol that everybody starts with.
+            bool poor=Mathf.Max(Worth(s.Current,s.Packed),s.Spare==null?0:Worth(s.Spare,s.SparePacked))<500;
             Site gun=Site.None;
-            float best=low && Rounds<s.Capacity?0:Mathf.Max(held,kept)*1.05f;
+            float best=empty?0:Mathf.Max(held,kept)*1.05f;
             for(var site=Site.HouseWall;site<=Site.UpperWall;site++)
             {
-                if(site==Site.MillWall && !game.MillOpen || site==Site.ChoirWall && !game.ChurchOpen) continue;
+                if(site==Site.MillWall && !game.MillOpen || site==Site.ChoirWall && !game.ChurchOpen || !Reachable(site)) continue;
                 var item=Wall(site);
                 if(s.Own(item))
                 {
-                    if(low && item==s.Current && s.Points>=s.AmmoCost(item)) return site;
+                    if(low && item==s.Current && !s.Rules.Ammo && s.Points>=s.AmmoCost(item)) return site;
                     continue;
                 }
-                if(s.Points<item.Price || Worth(item,false)<=best) continue;
-                best=Worth(item,false);gun=site;
+                float worth=Liking(item,false)*(Common(item)?.75f:1);
+                if(s.Points<item.Price || worth<=best) continue;
+                best=worth;gun=site;
             }
-            if(gun!=Site.None) return gun;
-            if(!s.PerksFull)
+            // The box: a gambler starts there, anybody else goes when there is money left over.
+            bool box=Reachable(game.ActiveBox) && !Wanted(game.ActiveBox) && s.Points>=RollCost && !s.BoxBusy && game.RollOwner.OfferTime<=0 && !(s.Packed && !poor);
+            bool plain=Common(s.Current) && (s.Spare==null || Common(s.Spare));
+            if(box && (gambler && poor || (gambler || plain) && Chance(.35f) && s.Points>=RollCost*2)) return game.ActiveBox;
+            if(gun!=Site.None && !(gambler && poor && !empty && Reachable(game.ActiveBox) && s.Points<RollCost*2)) return gun;
+            // First a gun, then the doors.
+            if(!poor || game.Round>=5 || s.Points>=5000)
             {
-                if(game.StreetOpen && s.MaxHealth==PlayerHealth && s.Points>=CabinetCost) return Site.Cabinet;
-                if(game.ChurchOpen && !s.Ward && s.Points>=ShrineCost) return Site.Shrine;
+                var door=Door();
+                if(door!=Site.None) return door;
             }
-            if(game.Powered && !s.PressBusy && !s.Packed && held>=800 && s.Points>=PackCost) return Site.Pack;
-            if(!s.PerksFull && game.StreetOpen && s.MaxHealth>PlayerHealth && !s.DoubleTap && s.Points>=Prices[2]) return Site.DoubleTap;
-            return Site.None;
+            var perk=Perk();
+            if(perk!=Site.None) return perk;
+            if(game.Powered && !s.PressBusy && !s.Packed && Worth(s.Current,false)>=800 && s.Points>=PackCost && Reachable(Site.Pack)) return Site.Pack;
+            return box && s.Points>=RollCost+2500 && Chance(.3f)?game.ActiveBox:Site.None;
         }
         // Somewhere to stand from which the machine answers, and nothing else does.
         bool Counter(Site site)
@@ -685,7 +876,8 @@ public sealed partial class NightWatch
                 if(!way.CanPass(p,p) || Self.DefenceAt(p)>=0 || Self.Nearby(p,centre-p-Vector3.up*1.52f)!=site) continue;
                 way.Track(p);
                 routed=false;
-                if(!way.Connected(Feet)) continue;
+                // Not behind the door that is still closed.
+                if(!way.Connected(Feet) || !way.Connected(p)) continue;
                 counter=p;
                 return true;
             }
@@ -706,14 +898,18 @@ public sealed partial class NightWatch
             if(errand==Site.None)
             {
                 if(shopIn>0 || Feet.y>.3f || game.State==Phase.Wave && near<(waits?3:9)) return false;
-                shopIn=2.5f;
+                shopIn=waits?.5f:Roll(1.5f,4.5f);
+                if(!waits && Busy()) return false;
                 var wish=Wish();
                 if(wish==Site.None) return false;
-                if(!Counter(wish)){shopIn=12;return false;}
+                if(!Counter(wish)){shut[(int)wish]=40;return false;}
                 errand=wish;
                 errandFor=30;
+                rolling=false;
             }
-            if((errandFor-=dt)<=0){errand=Site.None;shopIn=10;return false;}
+            if((errandFor-=dt)<=0){shut[(int)errand]=30;EndErrand();return false;}
+            // Somebody else was first, or the teddy bear took the box away.
+            if(IsDoor(errand)?Opened(errand):IsBox(errand) && errand!=game.ActiveBox){EndErrand();return false;}
             if((Feet-counter).sqrMagnitude>.06f)
             {
                 bool run=Run(dt,near>6 && Self.Reload<=0,ref keys);
@@ -726,7 +922,49 @@ public sealed partial class NightWatch
             face=Sites[(int)errand]-Feet;
             face.y=0;
             if(!sees && Mathf.Abs(Mathf.DeltaAngle(me.yaw,Mathf.Atan2(face.x,face.z)*Mathf.Rad2Deg))>12) return true;
-            if(Self.Nearby(Feet,Quaternion.Euler(0,me.yaw,0)*Vector3.forward)==errand){keys|=4;errand=Site.None;shopIn=1;}
+            if(Self.Nearby(Feet,Quaternion.Euler(0,me.yaw,0)*Vector3.forward)!=errand) return true;
+            if(IsBox(errand)) return RollBox(ref keys);
+            // A new gun takes the place of the one in the hands, so that has to be the worst one.
+            if(errand>=Site.HouseWall && errand<=Site.UpperWall && !Self.Own(Wall(errand))) HoldWorst(ref keys);
+            keys|=4;
+            EndErrand();
+            return true;
+        }
+        void EndErrand()
+        {
+            errand=Site.None;
+            rolling=false;
+            shopIn=Roll(1,5);
+        }
+        bool Opened(Site site)=>site switch {
+            Site.Porch or Site.Gate=>game.StreetOpen,Site.Church=>game.ChurchOpen,Site.Shortcut=>game.ShortcutOpen,
+            Site.Mill=>game.MillOpen,_=>game.Powered};
+        void HoldWorst(ref int keys)
+        {
+            // The swap comes before the purchase in the same tick.
+            if(Self.Spare!=null && !Self.FreeSlot && Liking(Self.Spare,Self.SparePacked)<Liking(Self.Current,Self.Packed)) keys|=8;
+        }
+        bool RollBox(ref int keys)
+        {
+            var s=Self;
+            if(!rolling)
+            {
+                if(s.BoxBusy || s.Points<RollCost || Wanted(errand)){EndErrand();return true;}
+                rolling=true;
+                shut[(int)errand]=Roll(20,60);
+                keys|=4;
+                return true;
+            }
+            // The gun went back in.
+            if(s.OfferTime<=0){EndErrand();return true;}
+            if(s.OfferTime>BoxWait-.6f) return true;
+            float kept=s.Spare==null?0:Liking(s.Spare,s.SparePacked);
+            if(s.FreeSlot || Liking(s.Offer,false)>Mathf.Min(kept,Liking(s.Current,s.Packed)))
+            {
+                HoldWorst(ref keys);
+                keys|=4;
+            }
+            EndErrand();
             return true;
         }
 
@@ -755,7 +993,7 @@ public sealed partial class NightWatch
             if(!sees && !atGiant)
             {
                 fireFor=0;
-                bool quiet=spotAge>1.1f && (game.Versus || near>7 || s.Ammo==0);
+                bool quiet=spotAge>patience && (game.Versus || near>7 || s.Ammo==0);
                 if(quiet && s.Ammo<s.Capacity*.65f && s.Reserve>0 && s.Reload<=0){keys|=2;keys&=~16384;}
                 // Back to the better gun.
                 if(quiet && s.Reload<=0 && swapIn<=0 && s.Spare!=null && s.stored+s.stock>0 && Worth(s.Spare,s.SparePacked)>Worth(s.Current,s.Packed)*1.3f && !(game.Versus && s.Current.Class==WeaponClass.Sniper)){keys|=8;swapIn=3;}
@@ -799,13 +1037,13 @@ public sealed partial class NightWatch
             {
                 if(tapIn>0 || s.Cooldown>0 || s.ReadyIn>0 || s.Reload>0) return;
                 keys|=1;
-                tapIn=Roll(.8f,1.5f)*(talent.Rest*.45f+.06f);
+                tapIn=Roll(.8f,1.5f)*rest*(talent.Rest*.45f+.06f);
                 return;
             }
             if(fireFor<=0 && (restFor-=dt)>0) return;
             if(fireFor<=0) fireFor=distance<6?Roll(.5f,1):Roll(.22f,.6f);
             keys|=1|16;
-            if((fireFor-=dt)<=0) restFor=talent.Rest*Roll(.6f,1.5f)*(distance<6?.3f:1);
+            if((fireFor-=dt)<=0) restFor=talent.Rest*rest*Roll(.6f,1.5f)*(distance<6?.3f:1);
         }
         void Stab(ref int keys)
         {
