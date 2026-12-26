@@ -23,11 +23,11 @@ Spend the ten seconds between waves buying equipment or repairing windows. Your 
 | Q or mouse wheel | Cycle weapons |
 | F | Interact, buy or hold to revive |
 | V, B | Melee, hold to repair |
-| M | Open the map in Singleplayer or exploration |
+| M | Open the map in Singleplayer or exploration. Select a destination row or press its number to pin it. Select it again to clear it. |
 | Esc | Pause Singleplayer or open the live Multiplayer menu |
 | F11 | Switch between windowed and borderless fullscreen |
 
-**Settings → Look and aim** controls sensitivity, field of view, inverted look and hold or toggle behaviour. **Keys** changes the controls. Use **Display** for the window, the graphics quality and the frame rate. **Graphics quality** has five levels, from **Very low** for basic laptops to **Ultra** with everything on. Use **Audio** for the mix. **HUD and colours** sets the HUD size, colour-blind safe colours, the crosshair colour and the mark that shows where hits come from. **Stats** shows separate Singleplayer and Multiplayer results. Resetting stats clears both after confirmation. A custom match with a later start round or changed rules does not count towards your stats.
+**Settings → Look and aim** controls sensitivity, field of view, inverted look and hold or toggle behaviour. **Keys** changes the controls. Use **Display** for the window, the graphics quality and the frame rate. **Graphics quality** has five levels, from **Very low** for basic laptops to **Ultra** with everything on. Use **Audio** for the mix. **HUD** previews the size of the game display, damage direction and new-player tips. Resetting a settings page asks for confirmation. **Stats** separates singleplayer, co-op and versus results. Versus totals count completed matches from this update onwards. Resetting stats clears all three after confirmation. A custom match with a later start round or changed rules does not count towards your stats.
 
 Face the highlighted object from a couple of steps away and press **F** once. Check the on-screen prompt if you changed your bindings under **Settings → Keys**. Prices are in points. Purchases reset on a new run.
 
@@ -56,7 +56,7 @@ The host checks your game version before you enter the room. When the host has a
 
 If the host is behind, ask them to update and create a new room. If the launcher offers a version newer than the room, both of you should install the latest release. Older clients without version checking must update through the launcher first. Portable copies without the launcher need the Windows installer.
 
-Online is selected by default. It uses anonymous sign-in and a relay connection. Friends can play from different networks without entering IP addresses or changing router settings. Choose a name and select **Host a room**. Guests pick the room from the list on the same page and then select **Ready**. The list updates by itself. Every online room is public. The host chooses the starting round and the difficulty, and starts once everyone is ready.
+Online is selected by default. It uses anonymous sign-in and a relay connection. Friends can play from different networks without entering IP addresses or changing router settings. Choose a name and select **Host a room**. Guests pick the room from the list on the same page and then select **Ready**. The list updates by itself. Use **Refresh** to check again. For longer lists use **Previous** and **Next**, the mouse wheel or Page Up and Page Down. Every online room is public. The host chooses the starting round and the difficulty, and starts once everyone is ready.
 
 ### Bots
 
@@ -179,7 +179,7 @@ Press **V** at the main menu for a shortcut to exploration. Walk through the kit
 | Grotestraat | Either the House front door or the rear garden gate. One payment opens both for the rest of the run. | 750 |
 | De Korenbloem | Southern striped barrier on Grotestraat | 1,000 |
 | Village power | Switch inside De Korenbloem, which has a front and a back door | Free |
-| Sint Matthias | Northern gate on Grotestraat | 1,500 |
+| Sint Matthias and De Oude Heerlijkheid | The northern gate on Grotestraat opens both buildings. | 1,500 |
 | Graveyard shortcut | Rear gate past the altar. The north and south paths around the fence are free. | 750 |
 
 It costs **3,250** to open both major routes from the House. The optional shortcut brings the total to **4,000**.
@@ -225,7 +225,7 @@ You can carry **four perks** at a time. Every row in this table counts as one, s
 | Tombstone Soda | East graveyard fence | Respawn at the House and recover your gear within 90 seconds | 2,000 |
 | Quick Revive | Northeast graveyard shrine | Solo: one self-revive per purchase, up to three per run. Co-op: a perk that speeds up reviving, lost when you go down. | 500 |
 | Double Tap II | Garage facade beside the garden exit (after the 750 door) | Double bullet damage and 33% faster fire. Explosives are exempt. | 2,000 |
-| Deadshot | North fence inside the churchyard | Tightens hip fire by 35%, reduces recoil and removes sniper idle sway. | 1,500 |
+| Deadshot | Inside De Oude Heerlijkheid | Tightens hip fire by 35%, reduces recoil and removes sniper idle sway. | 1,500 |
 
 **Co-op downs** — Going down costs you every perk, even when a teammate revives you. You keep your weapons except the extra Mule Kick gun. Bleeding out with Tombstone still lets you recover your gear.
 
@@ -297,7 +297,7 @@ The crosshair disappears while you aim, and the sights of your gun take over. A 
 
 ## Pack-a-Punch and attachments
 
-Start the generator at De Korenbloem and use the machine on the open ground outside its front door. The first **5,000 points** upgrades your equipped weapon and fills its magazine and reserve. The M1911 becomes Mustang & Sally and gains explosive splash damage. The Ray Gun becomes the Korenbliksem: blue bolts, 2,000 on a direct hit, a blast of 450 to 2,250, and 30 shots with 150 in reserve. The Klap v/d molenwiek becomes De Noordwester: 15 metres, a wider gust, and 4 shots with 24 in reserve. These two take no attachments, so they need no re-pack.
+Start the generator at De Korenbloem and unlock the church district. Follow the road west of the church to De Oude Heerlijkheid (map pin 5). Enter under the striped awning to find Pack-a-Punch and Deadshot. The first **5,000 points** upgrades your equipped weapon and fills its magazine and reserve. The M1911 becomes Mustang & Sally and gains explosive splash damage. The Ray Gun becomes the Korenbliksem: blue bolts, 2,000 on a direct hit, a blast of 450 to 2,250, and 30 shots with 150 in reserve. The Klap v/d molenwiek becomes De Noordwester: 15 metres, a wider gust, and 4 shots with 24 in reserve. These two take no attachments, so they need no re-pack.
 
 The machine takes the gun out of your hands and works on it for four and a half seconds. Use it again to take the gun back. It waits 15 seconds and sinks away meanwhile; after that the gun and the points are gone. If it was your only gun, your hands are empty until then, but the knife and grenades still work. While you are down the machine holds on to your gun. One player at a time can use it. An upgraded gun glows with moving veins of light, fires with a violet flash and sounds higher.
 
@@ -364,6 +364,10 @@ Walkers tear away boards one at a time. Step back once a board breaks because th
 Follow the mill road to the flooded crossing. Shallow water slows you and makes footsteps louder. The buoy line marks deep water that blocks passage. Once the generator runs, a snapped cable puts the western half under power: sparks jump over the water there. Electric shocks hurt you and walkers. Use the dry route around the edge or press **F** at the **pump** on the eastern half. Pumping the water away opens a southern shortcut and disconnects the live water for the rest of the run.
 
 The red **Kom Thai** Vietnamese food truck stands southeast of the crossing. Look for its yellow slats, string lights and rooftop banner. The truck is closed, so you can't go inside, but you can run all the way around it. Stand by the bowl on the shelf below the window. Press **F** to buy **Kip Saté Speciaal** for **3,000 points**. The meal halves reload time for every weapon.
+
+## De Oude Heerlijkheid
+
+From the church, head past the bus to the square with the bells. Go under the striped awning for Pack-a-Punch or through the side entrance for Deadshot. Both doors lead back to the square, so you can leave through the other one if zombies crowd the entrance.
 
 ## Church and graveyard
 

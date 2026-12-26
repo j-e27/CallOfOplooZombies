@@ -29,6 +29,7 @@ internal sealed class CompactVillage
     bool compact;
     public CompactVillage()
     {
+        WatchView.OpenHall();
         foreach(var collider in Object.FindObjectsByType<Collider>())
         {
             if(collider is CharacterController || !collider.enabled || collider.bounds.size.z>200) continue;
@@ -133,5 +134,7 @@ internal sealed class CompactVillage
         foreach(var t in moved) t.Key.position=t.Value+(compact?Shift:Vector3.zero);
         foreach(var obj in omitted) obj.SetActive(!compact);
         Physics.SyncTransforms();
+        // The short map has other empty batches.
+        GraphicsLevel.Paint();
     }
 }

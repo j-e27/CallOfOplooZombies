@@ -39,6 +39,7 @@ Shader "Oploo/Defence" {
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Fog.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include_with_pragmas "Assets/Oploo/OplooShade.hlsl"
             TEXTURE2D(_Grain); SAMPLER(sampler_Grain);
             TEXTURE2D(_Print); SAMPLER(sampler_Print);
             struct V { float4 clip:SV_POSITION; float3 world:TEXCOORD0; half3 normal:TEXCOORD1; float2 uv:TEXCOORD2; };
@@ -69,7 +70,7 @@ Shader "Oploo/Defence" {
                 half dirt=saturate(1.0-i.world.y*1.35+streak*.56)*(1-.55*_Cabin);
                 half wear=saturate(.64+broad*.76+streak*.46);
                 half3 age=lerp(half3(1,1,1),half3(.51,.43,.32),dirt)*wear;
-                half3 light=max(SampleSH(n),half3(.24,.25,.3))*(.82+.18*n.y);
+                half3 light=max(OplooShade(n,i.clip.xy),half3(.24,.25,.3))*(.82+.18*n.y);
                 light+=sun.color*(.7*saturate(dot(n,sun.direction)))*(sun.distanceAttenuation*sun.shadowAttenuation);
                 #if defined(_SCREEN_SPACE_OCCLUSION)
                 light*=SampleAmbientOcclusion(screen);

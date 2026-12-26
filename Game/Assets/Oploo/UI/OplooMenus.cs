@@ -70,7 +70,7 @@ public partial class VillageWalk
     }
 
     enum Item { None, Primary, Secondary, Custom, Settings, Stats, Fullscreen, Quit, Back, Previous, Next, Start,
-        Slider, Reset, Tab0, Tab1, Tab2, Tab3, Tab4, Binding, ResetRecords, ShowFps, Party, HostRoom, Nick, Ready, Rejoin, UpdateGame, Confirm, Cancel, Option, Solo, NetworkLan, NetworkOnline, Room, Rule, Sparrows, Level, RoundTrack, Chat, Contest, Team, Area,
+        Slider, Reset, Tab0, Tab1, Tab2, Tab3, Tab4, Binding, ResetRecords, ShowFps, Party, RoomPage, RefreshRooms, HostRoom, Nick, Ready, Rejoin, UpdateGame, Confirm, Cancel, Option, Solo, NetworkLan, NetworkOnline, Room, Rule, Sparrows, Level, RoundTrack, Chat, Contest, Team, Area,
         AddBot, DropBot, BotSkill, BotTeam,
         Classes, ClassPick, ClassName, ClassReset, ClassGun, ClassTake, ClassMain, ClassSide, ClassFirst, ClassSecond, ClassPerk, ClassRack }
     readonly List<(Rect bounds,Item item,int index)> targets=new();
@@ -108,7 +108,8 @@ public partial class VillageWalk
     {
         bool over=Hot(item,x,y,124,42);
         if(over) Selected(x,y,124,42);
-        Caption(x,y-1,124,42,title,19,over?Theme.SignInk:Theme.Chalk,true);
+        else if(item!=Item.Quit) overlay.Board(x,y,124,42,Theme.Fade(Theme.Track,.64f));
+        Caption(x,y-1,124,42,title,19,over?Theme.SignInk:item==Item.Quit?Theme.Haze:Theme.Chalk,true);
     }
     // Buttons inside a page. Danger is for the ones that destroy something.
     void Choice(Item item,float x,float y,float w,float h,string title,bool primary=false,bool danger=false,int index=-1)
@@ -127,14 +128,15 @@ public partial class VillageWalk
     }
     void Switcher(float right,float cy,bool on)
     {
-        Fill(right-46,cy-12,46,24,on?Gold:new Color(.3f,.34f,.4f));
-        Fill(right-(on?23:43),cy-9,20,18,on?Theme.Night:Theme.Chalk);
+        overlay.Right(right-65,cy-18,36,on?"On":"Off",18,on?Theme.Chalk:Theme.Haze);
+        Fill(right-54,cy-13,54,26,on?Theme.Good:new Color(.32f,.36f,.42f));
+        Fill(right-(on?25:51),cy-10,22,20,on?Theme.Night:Theme.Chalk);
     }
     // The handle of a slider.
     void Knob(float cx,float cy)
     {
-        Fill(cx-6,cy-12,12,24,Theme.Night);
-        Fill(cx-4,cy-10,8,20,Theme.Chalk);
+        Fill(cx-8,cy-14,16,28,Theme.Night);
+        Fill(cx-6,cy-12,12,24,Theme.Chalk);
     }
     (Item item,int index) At(Vector2 point)
     {
@@ -177,12 +179,12 @@ public partial class VillageWalk
         if(page==Page.Classes){ClassAction(item,index);return;}
         if(page==Page.Party){PartyAction(item,index);return;}
         if(item==Item.Quit || item==Item.ResetRecords || item==Item.Secondary && (party.playing || paused && mode==Mode.Survive) ||
-           item==Item.Reset && tab==KeysTab)
+           item==Item.Reset)
         { Ask(item);return; }
         switch(item)
         {
             case Item.Solo:
-                page=focusPage=Page.Solo;
+                page=focusPage=Page.Solo;soloPreview=Item.Primary;
                 ResetFocus();
                 focus=0;
                 break;
@@ -213,11 +215,7 @@ public partial class VillageWalk
                 break;
             case Item.Tab0: case Item.Tab1: case Item.Tab2: case Item.Tab3: case Item.Tab4:
                 SelectTab((int)item-(int)Item.Tab0);break;
-            case Item.Reset:
-                if(tab==0) ChangeLook(0,true);
-                ResetOptions(tab);
-                break;
-            case Item.Binding: listening=index;notice="";break;
+            case Item.Binding: conflictBinding=-1;listening=index;notice="";break;
         }
     }
 
@@ -243,10 +241,19 @@ public partial class VillageWalk
         // Arrow keys move the text cursor while you type, and the menu focus otherwise.
         if(EditKeys(key)) return;
         // Holding an arrow key runs through the rounds. Navigate handles the rows of choices.
-        if(page==Page.Custom && !(focus>=0 && focus<targets.Count && targets[focus].item is Item.Sparrows or Item.Level))
+        if(page==Page.Custom && OnRoundControl)
         {
             int way=(Tap(key.rightArrowKey)?1:0)-(Tap(key.leftArrowKey)?1:0);
             if(way!=0){StepRound(way);return;}
+        }
+        if(page==Page.Party && !party.live && !party.busy && !party.Mismatch && typing==Item.None)
+        {
+            float wheel=mouse.scroll.ReadValue().y;
+            if(wheel!=0 || key.pageDownKey.wasPressedThisFrame || key.pageUpKey.wasPressedThisFrame)
+            {
+                TurnRooms(wheel<0 || key.pageDownKey.wasPressedThisFrame?1:-1);
+                return;
+            }
         }
         if(Navigate(key,enter,mouse)) return;
         if(mouse.leftButton.wasPressedThisFrame)
@@ -338,35 +345,48 @@ public partial class VillageWalk
         y+=92;
         switch(page)
         {
-            case Page.Solo: SoloPage(x,y);break;
+            case Page.Solo: SoloPage(x,y,pw);break;
             case Page.Custom: CustomPage(x,y,pw);break;
             case Page.Stats: DrawRecordsPage(x,y,pw);break;
             case Page.Settings: SettingsPage(x,y,pw);break;
             case Page.Classes: ClassesPage(x,y,pw);break;
             default: PartyPage(x,y,pw);break;
         }
+        if(padMenu && (page is Page.Solo or Page.Custom or Page.Stats or Page.Settings) && !(page==Page.Settings && tab==KeysTab) && !RecordNoticeActive)
+            Caption(x+130,footer,pw-370,46,page==Page.Settings?"D-pad   Adjust     LB / RB   Tabs     B   Back":"D-pad   Move     A   Select     B   Back",17,Theme.Haze,true);
         bool room=page==Page.Party && party.live;
         if(page==Page.Party && party.busy) Unavailable(x,footer,120,46,"Back");
         else PageButton(Item.Back,x,room?170:120,room?"Leave room":"Back");
     }
     void PageButton(Item item,float x,float w,string title)=>Choice(item,x,footer,w,46,title);
 
-    void SoloPage(float x,float y)
+    Texture2D villagePhoto,duskPhoto;
+    Item soloPreview=Item.Primary;
+    void SoloPage(float x,float y,float pw)
     {
-        void Way(Item item,string title,string detail,bool primary)
+        void Way(Item item,string title,int row)
         {
-            MenuButton(item,x,y,title,primary);
-            Caption(x+MenuWidth+28,y,460,58,detail,19,Theme.Haze);
-            y+=70;
+            MenuButton(item,x,y+row*70,title,row==0);
+            if(targets.Count>0 && (focus>=0?focus==targets.Count-1:targets[^1].bounds.Contains(pointer))) soloPreview=item;
         }
-        y+=16;
-        Way(Item.Primary,"Start match",$"Round 1 in the house, with a pistol and {NightWatch.StartingPoints(1):N0} points.",true);
-        Way(Item.Custom,"Custom match","Pick any starting round, unlimited health or ammo, and more.",false);
-        Way(Item.Secondary,"Explore Oploo","Walk the village without zombies.",false);
-        y+=20;
-        Caption(x,y,MenuWidth,32,"Difficulty",21,Theme.Chalk);
-        Options(Item.Level,x,y+38,MenuWidth,NightWatch.LevelNames,(int)difficulty+1);
-        Caption(x+MenuWidth+28,y+37,460,44,NightWatch.LevelNotes[(int)difficulty+1],19,Theme.Haze);
+        Way(Item.Primary,"Start match",0);
+        Way(Item.Custom,"Custom match",1);
+        Way(Item.Secondary,"Explore Oploo",2);
+        float rx=x+MenuWidth+36,rw=pw-MenuWidth-36;
+        bool explore=soloPreview==Item.Secondary,customMode=soloPreview==Item.Custom;
+        if(!housePhoto) housePhoto=Resources.Load<Texture2D>("HouseAtNight");
+        if(!villagePhoto) villagePhoto=Resources.Load<Texture2D>("MenuWindmill");
+        if(!duskPhoto) duskPhoto=Resources.Load<Texture2D>("MenuDusk");
+        overlay.Board(rx,y,rw,392,Theme.Panel);
+        overlay.Photo(explore?villagePhoto:customMode?duskPhoto:housePhoto,rx+10,y+10,rw-20,250);
+        Caption(rx+24,y+273,rw-48,36,explore?"Explore Oploo":customMode?"Custom survival":"Survival",26,Theme.Chalk);
+        overlay.Paragraph(rx+24,y+317,rw-48,64,explore?"Explore the village in daylight or at dusk without zombies.":
+            customMode?"Choose your starting round and change the rules. Changed rules or later starts disable stats.":
+            $"Survive as long as you can. Start round 1 in the house with a pistol and {NightWatch.StartingPoints(1):N0} points.",19,Theme.Haze);
+        Fill(x,y+224,MenuWidth,1,Theme.Line);
+        Caption(x,y+244,MenuWidth,32,"Survival difficulty",21,Theme.Chalk);
+        Options(Item.Level,x,y+288,MenuWidth,NightWatch.LevelNames,(int)difficulty+1);
+        Caption(x,y+346,MenuWidth,44,NightWatch.LevelNotes[(int)difficulty+1],18,Theme.Haze);
     }
     // Three choices side by side, with the chosen one marked.
     void Options(Item item,float x,float y,float width,string[] names,int chosen)
@@ -417,14 +437,15 @@ public partial class VillageWalk
         Options(Item.Sparrows,x+24,y+186,left-48,Packs,(int)custom.Sparrows);
         Fill(x+24,y+250,left-48,1,Theme.Line);
 
-        float row=y+256;
+        Caption(x+24,y+256,left-48,28,"Player rules",19,Theme.Haze);
+        float row=y+282;
         void Rule(int index,string title,string detail,bool on)
         {
-            if(Hot(Item.Rule,x+12,row,left-24,58,index)) overlay.Board(x+12,row,left-24,58,Theme.Fade(Theme.Sign,.8f));
-            Caption(x+24,row+3,left-120,30,title,21,Theme.Chalk);
-            Caption(x+24,row+30,left-120,24,detail,17,Theme.Haze);
+            if(Hot(Item.Rule,x+12,row,left-24,55,index)) overlay.Board(x+12,row,left-24,58,Theme.Fade(Theme.Sign,.8f));
+            Caption(x+24,row+3,left-154,30,title,21,Theme.Chalk);
+            Caption(x+24,row+30,left-154,24,detail,16,Theme.Haze);
             Switcher(x+left-24,row+29,on);
-            row+=62;
+            row+=56;
         }
         Rule(0,"Unlimited money","You never run out of points.",custom.Money);
         Rule(1,"Unlimited health","Nothing can hurt you.",custom.Health);
@@ -434,7 +455,7 @@ public partial class VillageWalk
         overlay.Board(rx,y,rw,Tall,Theme.Panel);
         if(!housePhoto) housePhoto=Resources.Load<Texture2D>("HouseAtNight");
         overlay.Photo(housePhoto,rx+12,y+12,rw-24,236);
-        Caption(rx+24,y+254,rw-48,28,"You start in the house on the Grotestraat.",17,Theme.Haze);
+        Caption(rx+24,y+254,rw-48,28,"Start in the house on the Grotestraat.",17,Theme.Haze);
         Caption(rx+24,y+288,rw-48,32,"Difficulty",21,Theme.Chalk);
         Options(Item.Level,rx+24,y+324,rw-48,NightWatch.LevelNames,(int)difficulty+1);
         Caption(rx+24,y+384,rw-48,28,NightWatch.LevelNotes[(int)difficulty+1],17,Theme.Haze);
@@ -474,8 +495,9 @@ public partial class VillageWalk
             {
                 if(survival && (i==(int)Bind.Labels || i==(int)Bind.Light)) continue;
                 bool active=listening==i,over=Hot(Item.Binding,cx+6,top,cw-12,Row-2,i);
-                if(over || active) overlay.Board(cx+6,top,cw-12,Row-2,Theme.Fade(Theme.Sign,.85f));
-                string key=active?"Press a key":KeyName((Bind)i);
+                if(over || active || conflictBinding==i && listening>=0)
+                    overlay.Board(cx+6,top,cw-12,Row-2,active?Theme.Sign:conflictBinding==i && listening>=0?new Color(.54f,.11f,.08f):Theme.Track);
+                string key=active?"Listening...":KeyName((Bind)i);
                 float cap=overlay.KeyWidth(key,28);
                 Caption(cx+16,top-1,cw-cap-38,Row-2,Names[i],18,Theme.Chalk);
                 overlay.Key(cx+cw-16-cap,top+6,28,key,active);
@@ -483,7 +505,8 @@ public partial class VillageWalk
             }
             if(c<2) continue;
             top+=8;
-            Caption(cx+16,top,cw-32,30,"These keys are fixed",18,Theme.Haze);
+            Fill(cx+16,top-4,cw-32,1,Theme.Line);
+            Caption(cx+16,top,cw-32,30,"Fixed controls",18,Theme.Haze);
             top+=34;
             foreach(var (name,key) in new[]{("Pause","Esc"),("Scoreboard","Tab"),("Chat","Enter"),("Swap weapon","Wheel"),("Fullscreen","F11")})
             {
@@ -492,7 +515,7 @@ public partial class VillageWalk
                 top+=36;
             }
         }
-        string hint=listening>=0?"Press the new key or mouse button. Esc keeps the current one.":"Click an action to change its key.";
+        string hint=listening>=0?"Press the new key or mouse button. Esc keeps the current one.":"Select an action to change its key.";
         Caption(x+140,footer,pw-380,46,notice!=""?notice:hint,18,notice!=""?Gold:Theme.Haze,true);
     }
 }

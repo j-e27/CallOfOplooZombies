@@ -45,6 +45,7 @@ internal sealed class Aftermath
 
     static bool Indoor(Vector3 p)
     {
+        if(NightWatch.InsideHall(p)) return true;
         if(p.y<HouseEave)
         {
             if(p.x>HouseWest && p.x<HouseSplit && p.z>LivingSouth && p.z<LivingNorth) return true;
@@ -74,9 +75,9 @@ internal sealed class Aftermath
     // Last the share of the daylight inside: the tall church windows let in much more than the others.
     internal static void ShareRooms()
     {
-        var place=new Vector4[5];
-        var size=new Vector4[5];
-        var day=new float[5];
+        var place=new Vector4[7];
+        var size=new Vector4[7];
+        var day=new float[7];
         int used=0;
         void Room(Vector3 centre,Vector3 along,float length,float width,float height,float corner=999,float light=.75f)
         {
@@ -91,6 +92,8 @@ internal sealed class Aftermath
         foreach(var church in new[]{NightWatch.ChurchOrigin,SurveyNaveOrigin})
             Room(church+NightWatch.Nave*((NaveRear+NaveFront)*.5f),NightWatch.Nave,(NaveFront-NaveRear)*.5f,NaveHalfWidth,NaveTrusses,light:1.25f);
         Room(MillCentre,NightWatch.MillRotation*Vector3.right,MillRadius,MillRadius,MillCeiling,MillRadius*1.38f);
+        foreach(var hall in new[]{NightWatch.SurveyHall,NightWatch.SurveyHall+CompactVillage.Shift})
+            Room(hall-NightWatch.HallFront*2.75f,NightWatch.HallFront,2.85f,6.85f,3.8f);
         Shader.SetGlobalVectorArray("_OplooRoomPlace",place);
         Shader.SetGlobalVectorArray("_OplooRoomSize",size);
         Shader.SetGlobalFloatArray("_OplooRoomDay",day);

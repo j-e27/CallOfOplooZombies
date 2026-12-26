@@ -510,8 +510,7 @@ public sealed partial class WatchView
         var random=new System.Random(1954);
         float Range(float min,float max)=>Mathf.Lerp(min,max,(float)random.NextDouble());
         Vector3 Around(float angle)=>new(Mathf.Cos(angle),0,Mathf.Sin(angle));
-        var beech=new Material(Surface("OplooFoliageHedge"));
-        beech.SetColor("_BaseColor",new Color(.66f,.62f,.42f));
+        var beech=HouseVerge.LeafMaterial(Surface("OplooFoliageHedge"),3,new Color(1.2f,.92f,.66f));
         foreach(var (a,b) in new[]{(new Vector3(-27.6f,0,-46.3f),new Vector3(-17.4f,0,-46.7f)),
             (new Vector3(-49,0,-43.1f),new Vector3(-39,0,-42.7f)),(new Vector3(-50.6f,0,-75.6f),new Vector3(-41,0,-74.6f))})
         {
@@ -526,7 +525,7 @@ public sealed partial class WatchView
             box.size=new(length,height,depth);
             Shape(row,"Hedge core",up*(height*.5f-.04f),new(length-.12f,height-.08f,depth-.12f),Surface("Hedge"));
             var leaves=new HouseVerge.Batch();
-            int count=Mathf.RoundToInt(length*(height*2+depth)*42);
+            int count=Mathf.RoundToInt(length*(height*2+depth)*28);
             for(int i=0;i<count;i++)
             {
                 float across=Range(-1,1)*(height+depth*.5f);
@@ -536,9 +535,7 @@ public sealed partial class WatchView
                 // Close both ends with some of the same leaves.
                 if(i%14==0) p=new(length*(i%28==0?.5f:-.5f),Range(.05f,height),Range(-.5f,.5f)*depth);
                 var n=i%14==0?new Vector3(Mathf.Sign(p.x),0,0):top?up:Vector3.forward*sign;
-                var turn=Quaternion.Euler(Range(-50,50),Range(0,360),Range(-70,70));
-                float size=Range(.09f,.17f);
-                leaves.Card(p+n*Range(-.02f,.06f),turn*Vector3.right*size,turn*up*size,(n+up*.4f).normalized);
+                leaves.Clip(p+n*Range(-.05f,.05f),n,Range(.17f,.25f),random);
             }
             leaves.Attach(row,"Beech leaves",beech);
         }

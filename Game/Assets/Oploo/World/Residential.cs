@@ -2,7 +2,7 @@ using UnityEngine;
 
 internal sealed partial class HouseVerge
 {
-    void Residential(Material canopy)
+    void Residential()
     {
         // The small paving remnants stop along the southern edge of the road.
         // Follow the bend rather than carrying a straight path across the asphalt.
@@ -35,12 +35,13 @@ internal sealed partial class HouseVerge
                 for(int i=0;i<6;i++)
                 {
                     var n=i%2==0?side:-side;
-                    Spray(hedge,point+n*.115f+up*(height*(.18f+.13f*i)),(n+up*.5f).normalized,.26f);
+                    hedge.Clip(point+n*.12f+up*(height*(.18f+.13f*i)),n,.21f,random);
                 }
-                sparse.Card(point+up*.34f,along*.37f,up*.36f,up);
-                Spray(sparse,point+up*.34f,up,.34f);
+                hedge.Clip(point+up*height,up,.2f,random);
+                sparse.Clip(point+side*.1f+up*.34f,side,.36f,random);
+                sparse.Clip(point-side*.1f+up*.34f,-side,.36f,random);
             }
-            Leaves("Front gardens",hedge,sparse,Surface("OplooFoliageHedge"));
+            Leaves("Front gardens",hedge,sparse,clipped);
             hedge=new Batch();
             sparse=new Batch();
         }
@@ -71,45 +72,5 @@ internal sealed partial class HouseVerge
         var grass=new Material(Surface("OplooFoliageGrass"));
         grass.SetColor("_BaseColor",new Color(.44f,.49f,.41f));
         weeds.Attach(root,"Grass at paving",grass);
-        foreach(var p in new[]{new Vector3(27,0,-43.7f),new Vector3(42,0,-42.2f),
-            new Vector3(62,0,-40),new Vector3(50,0,-26),new Vector3(-39,0,-28)})
-            Tree(p,canopy);
-
-        // Three shared trees follow the existing trunk colliders when Survival moves the
-        // north district or removes the central strip.
-        var templates=new GameObject[3];
-        for(int k=0;k<templates.Length;k++)
-        {
-            Batch bark=new(),near=new(),far=new(),wide=new(),pole=new();
-            Grow(Vector3.zero,bark,near,far,wide);
-            pole.Branch(Vector3.zero,up*5.2f,.17f,.05f,5);
-            var tree=templates[k]=new GameObject("Village tree");
-            var wood=Surface("Bark");
-            var limbs=bark.Attach(tree.transform,"Limbs",wood);
-            var dense=near.Attach(tree.transform,"Leaf clusters",canopy);
-            var outer=far.Attach(tree.transform,"Outer leaves",canopy);
-            var trunk=pole.Attach(tree.transform,"Distant trunk",wood);
-            var distant=wide.Attach(tree.transform,"Distant leaves",canopy);
-            trunk.shadowCastingMode=distant.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
-            var group=tree.AddComponent<LODGroup>();
-            group.SetLODs(new[]{new LOD(.42f,new Renderer[]{limbs,dense}),new LOD(.16f,new Renderer[]{limbs,outer}),
-                new LOD(.004f,new Renderer[]{trunk,distant})});
-            group.RecalculateBounds();
-        }
-        int count=0;
-        foreach(var trunk in Object.FindObjectsByType<CapsuleCollider>())
-        {
-            if(trunk.name!="Trunk") continue;
-            var p=trunk.transform.position;
-            p.y=0;
-            if((p-north).sqrMagnitude<1 || (p-south).sqrMagnitude<1) continue;
-            var tree=Object.Instantiate(templates[count%templates.Length],trunk.transform).transform;
-            tree.position=p;
-            tree.localScale=Vector3.one*(trunk.height/3.78f);
-            tree.localRotation=Quaternion.Euler(0,Range(0,360),0);
-            count++;
-        }
-        foreach(var template in templates) Object.Destroy(template);
-        Debug.Log($"Village trees={count}");
     }
 }

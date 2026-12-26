@@ -29,6 +29,7 @@ Shader "Oploo/Bus" {
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Fog.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include_with_pragmas "Assets/Oploo/OplooShade.hlsl"
 
             TEXTURE2D(_Clouds); SAMPLER(sampler_Clouds);
             float _OplooDusk;
@@ -136,7 +137,7 @@ Shader "Oploo/Bus" {
                 #endif
                 Light sun=GetMainLight(TransformWorldToShadowCoord(i.world,false),true,false);
                 half lit=sun.distanceAttenuation*sun.shadowAttenuation;
-                half3 light=max(SampleSH(n),half3(.10,.105,.13))*shade*(.72+.28*saturate(n.y*.5+.5))+sun.color*(saturate(dot(n,sun.direction))*lit);
+                half3 light=max(OplooShade(n,i.position.xy),half3(.10,.105,.13))*shade*(.72+.28*saturate(n.y*.5+.5))+sun.color*(saturate(dot(n,sun.direction))*lit);
                 half shine=lerp(10,230,gloss*gloss);
                 half3 glints=sun.color*(pow(saturate(dot(n,normalize(sun.direction+eye))),shine)*gloss*lit);
                 // The panels in the cabin ceiling. Outer panels face away from them.

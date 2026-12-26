@@ -138,8 +138,7 @@ internal sealed partial class HouseVerge
     // The copper beech hedge along the road and the growth on the banks of the mill pond.
     void Pond()
     {
-        var beech=new Material(Surface("OplooFoliageHedge"));
-        beech.SetColor("_BaseColor",new Color(.98f,.55f,.42f));
+        var beech=LeafMaterial(Surface("OplooFoliageHedge"),3,new Color(1.5f,.68f,.55f));
         var core=new Material(Surface("Hedge"));
         core.SetColor("_BaseColor",new Color(.30f,.16f,.11f));
         var inside=new Batch();
@@ -165,17 +164,17 @@ internal sealed partial class HouseVerge
                 var p=a+along*x;
                 foreach(int side in new[]{-1,1})
                     for(float y=.1f;y<height;y+=.17f)
-                        Spray(near,p+across*(side*(width*.5f+Range(-.03f,.05f)))+up*(y+Range(-.05f,.05f)),(across*side+up*.4f).normalized,Range(.13f,.19f));
+                        near.Clip(p+across*(side*(width*.5f+Range(-.05f,.03f)))+up*(y+Range(-.05f,.05f)),across*side,Range(.18f,.25f),random);
                 for(int j=-1;j<=1;j++)
-                    Spray(near,p+up*(height+Range(-.03f,.04f))+across*(j*width*.34f),up,Range(.13f,.2f));
+                    near.Clip(p+up*(height+Range(-.03f,.04f))+across*(j*width*.34f),up,Range(.18f,.25f),random);
             }
             for(float x=.2f;x<length;x+=.42f)
             {
-                foreach(int side in new[]{-1,1}) far.Card(a+along*x+across*(side*width*.52f)+up*.48f,along*.33f,up*.45f,across*side);
-                far.Card(a+along*x+up*(height+.03f),along*.33f,across*.36f,up);
+                foreach(int side in new[]{-1,1}) far.Clip(a+along*x+across*(side*width*.5f)+up*.46f,across*side,.42f,random);
+                far.Clip(a+along*x+up*height,up,.38f,random);
             }
             foreach(var end in new[]{a,b})
-                for(int j=0;j<26;j++) Spray(near,end+across*Range(-width*.5f,width*.5f)+up*Range(.1f,height),((end-middle).normalized+up*.4f).normalized,.19f);
+                for(int j=0;j<26;j++) near.Clip(end+across*Range(-width*.5f,width*.5f)+up*Range(.1f,height),(end-middle).normalized,.23f,random);
             Leaves("Pond hedge",near,far,beech);
             var wall=new GameObject("Pond hedge").AddComponent<BoxCollider>();
             wall.transform.SetParent(root,false);

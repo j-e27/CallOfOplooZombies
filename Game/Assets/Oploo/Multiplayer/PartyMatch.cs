@@ -65,9 +65,14 @@ public partial class VillageWalk
     void SaveSquad()
     {
         var p=localRecord;
-        // The records are about zombies.
-        if(p==null || watch.Versus || !party.host && framesReceived==0) return;
+        if(p==null || !party.host && framesReceived==0) return;
         var data=OplooSave.Current;
+        if(watch.Versus)
+        {
+            if(watch.Finished && data.lastVersusMatch!=party.matchId &&
+               data.AddVersus(party.matchId,watch.Outcome(p,party.people)>0,p.kills,p.heads)) OplooSave.Save();
+            return;
+        }
         if(data.AddSquad(party.matchId,watch.Round,watch.Cleared,watch.Headshots,p.revives)) OplooSave.Save();
     }
     bool squadSprint;

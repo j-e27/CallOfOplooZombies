@@ -33,6 +33,17 @@ internal sealed partial class OplooParty
     string hostKey="";
 
     // Call every frame while the list is on screen.
+    float refreshAfter;
+    public bool Refreshing=>querying;
+    public bool CanRefresh=>!busy && !live && !querying && Time.realtimeSinceStartup>=refreshAfter;
+    public void RefreshRooms(bool online)
+    {
+        if(!CanRefresh) return;
+        refreshAfter=Time.realtimeSinceStartup+2;
+        if(online) nextOnline=0;
+        else nextLan=0;
+        Scan(online);
+    }
     public void Scan(bool online)
     {
         if(busy || live) return;
@@ -55,6 +66,7 @@ internal sealed partial class OplooParty
     {
         querying=true;
         nextOnline=Time.realtimeSinceStartup+OnlineEvery;
+        refreshAfter=Time.realtimeSinceStartup+2;
         try
         {
             await EnsureOnline();
@@ -79,7 +91,7 @@ internal sealed partial class OplooParty
         {
             Debug.LogWarning("Room list: "+ex.Message);
             bool limited=ex is SessionException failure && failure.Error==SessionError.RateLimitExceeded;
-            if(limited) nextOnline=Time.realtimeSinceStartup+LimitedEvery;
+            if(limited) refreshAfter=nextOnline=Time.realtimeSinceStartup+LimitedEvery;
             if(listOnline) listError=limited?"The room service is busy. Trying again shortly.":"Could not load public rooms. Check your connection.";
         }
         querying=false;

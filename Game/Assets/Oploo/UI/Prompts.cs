@@ -159,8 +159,16 @@ public partial class VillageWalk
             string way=Mathf.Abs(angle)<15?"ahead":Mathf.Abs(angle)>140?"behind you":angle<0?"to the left":"to the right";
             Caption(cx-280,h*.09f,560,32,$"Your gear is {delta.magnitude:F0} m {way}, {Mathf.CeilToInt(watch.RecoveryTime)}s left",19,Gold,true);
         }
-        if(watch.MessageLeft>0)
-            Caption(cx-300,Mathf.Max(h*.61f,h*.5f+104),600,34,watch.Message.Replace("   /   ",": ").Replace(" / ",": "),20,Theme.Fade(Gold,Mathf.Clamp01(watch.MessageLeft/.25f)),true);
+        if(revivePrompt) return;
+        if(watch.MessageLeft>0 && !watch.Down)
+        {
+            string note=watch.Message.Replace("   /   ",": ").Replace(" / ",": ");
+            float opacity=Mathf.Clamp01(watch.MessageLeft/.25f);
+            float span=Mathf.Min(672,overlay.Measure(note,20)+44);
+            float top=Mathf.Max(h*.61f,h*.5f+104)-8;
+            overlay.Board(cx-span*.5f,top,span,38,Theme.Fade(Theme.Night,.78f*opacity));
+            Caption(cx-span*.5f+8,top,span-16,38,note,20,Theme.Fade(Theme.Chalk,opacity),true);
+        }
 
         if(watch.Down) return;
         float y=Mathf.Max(h*.67f,h*.5f+142);
