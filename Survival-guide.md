@@ -292,11 +292,11 @@ Base damage per shot never scales with the round; each weapon has its own damage
 
 ## Aiming
 
-The crosshair disappears while you aim, and the sights of your gun take over. A small pale dot on the front sight keeps it visible at night. The Ray Gun and the Klap v/d molenwiek keep their crosshair. Every sniper rifle has a scope that enlarges four times. The mouse slows down with the zoom.
+The crosshair disappears while you aim, and the sights of your gun take over. A small pale dot on the front sight keeps it visible at night. The Ray Gun shows only a dot, because its bolt goes exactly where the dot is. The Klap v/d molenwiek keeps its crosshair. Every sniper rifle has a scope that enlarges four times. The mouse slows down with the zoom.
 
 ## Pack-a-Punch and attachments
 
-Start the generator at De Korenbloem and use the machine on the mill floor. The first **5,000 points** upgrades your equipped weapon and fills its magazine and reserve. The M1911 becomes Mustang & Sally and gains explosive splash damage. The Ray Gun becomes the Korenbliksem: blue bolts, 2,000 on a direct hit, a blast of 450 to 2,250, and 40 shots with 200 in reserve. The Klap v/d molenwiek becomes De Noordwester: 15 metres, a wider gust, and 4 shots with 24 in reserve. These two take no attachments, so they need no re-pack.
+Start the generator at De Korenbloem and use the machine on the mill floor. The first **5,000 points** upgrades your equipped weapon and fills its magazine and reserve. The M1911 becomes Mustang & Sally and gains explosive splash damage. The Ray Gun becomes the Korenbliksem: blue bolts, 2,000 on a direct hit, a blast of 450 to 2,250, and 30 shots with 150 in reserve. The Klap v/d molenwiek becomes De Noordwester: 15 metres, a wider gust, and 4 shots with 24 in reserve. These two take no attachments, so they need no re-pack.
 
 Each **2,000-point re-pack** replaces the current attachment with the next one in this cycle. Sights that do not work on your gun are skipped. Check the prompt before paying. Each gun keeps its own attachment when you switch slots.
 

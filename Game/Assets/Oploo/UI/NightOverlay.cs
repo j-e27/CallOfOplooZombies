@@ -533,12 +533,11 @@ internal sealed partial class NightOverlay
         image.rectTransform.localRotation=Quaternion.Euler(0,0,angle);
     }
 
-    // Per-gun reticle, indexed like NightWatch.Catalogue: gap, arm, thickness, centre dot, ring.
+    // Per-gun reticle, indexed like NightWatch.Catalogue: gap, arm, thickness, centre dot.
     static readonly float[] ReticleGap={10,11,14,13,14,10,11,11,12,13,15,18,11,12,12,10,11,13,13,13,14,14,18,11,11,14,13,13,13,15,17,10,10,12,12,13,14};
     static readonly float[] ReticleArm={7,8,5.5f,9,10,7,8.5f,7.5f,8.5f,9,6,11,8,5,5,7.5f,7.5f,9,9,9,6,10,11,7.5f,7,6,9,9,8.5f,10,11,7,6.5f,7.5f,7,9,9.5f};
     static readonly float[] ReticleWidth={2.2f,2f,3.2f,2f,2.1f,2.1f,2.6f,1.9f,1.9f,1.9f,3.2f,1.5f,1.9f,2.4f,2.4f,2.1f,2f,2f,2f,2f,3.2f,2.1f,1.5f,2f,1.9f,3.2f,2f,2f,1.9f,2.1f,1.5f,2.1f,2f,2f,1.9f,2f,1.8f};
     static readonly float[] ReticleDot={2f,1.5f,2.6f,1.6f,1.8f,1.9f,2.2f,1.4f,1.5f,1.5f,2.6f,1.3f,1.5f,2.6f,2.6f,1.9f,1.5f,1.6f,1.6f,1.6f,2.6f,1.8f,1.3f,1.5f,1.4f,2.6f,1.6f,1.6f,1.5f,1.8f,1.3f,1.9f,1.8f,1.5f,1.4f,1.6f,1.5f};
-    static readonly bool[] ReticleRing={false,false,true,false,false,false,false,false,false,false,true,false,false,true,true,false,false,false,false,false,true,false,false,false,false,true,false,false,false,false,false,false,false,false,false,false,false};
 
     // Reticle: the gun's own sight picture. `bloom` opens the gap as the gun is fired and
     // `aim` gathers it tight toward the sights; `flash` warms the colour on a hit / kill.
@@ -555,20 +554,8 @@ internal sealed partial class NightOverlay
         float heat=Mathf.Clamp01(flash);
         var line=Color.Lerp(Theme.Fade(Color.white,alpha),Theme.Fade(Theme.Danger,alpha),heat);
         var ink=new Color(0f,0f,0f,alpha*.58f);
-        if(ReticleRing[gun])
-        {
-            float radius=gap+arm*.45f;
-            const int Segments=12;
-            for(int i=0;i<Segments;i++)
-            {
-                float deg=i*(360f/Segments);
-                float a=deg*Mathf.Deg2Rad;
-                float px=cx+Mathf.Cos(a)*radius,py=cy+Mathf.Sin(a)*radius;
-                float rot=-(deg+90f);
-                Stroke(px,py,arm*.62f+2.2f,thick+2.2f,rot,ink);
-                Stroke(px,py,arm*.62f,thick,rot,line);
-            }
-        }
+        // The Ray Gun has no spread, so a dot says it all. Every other gun has the same four strokes.
+        if(NightWatch.Catalogue[gun].Class==NightWatch.WeaponClass.Energy) dot=4;
         else
         {
             float d=gap+arm*.5f;

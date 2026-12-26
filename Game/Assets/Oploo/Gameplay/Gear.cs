@@ -56,7 +56,7 @@ public sealed partial class NightWatch
         // Remington 6/48, AK74u 20/160, RPD 100/400, Python 6/84, MP40 32/192, AN-94 30/300,
         // DSR-50 4/48, MSMC 30/120. Packed: Mustang & Sally 12/50 (48 here), Remington 10/70,
         // AK74u 40/280, RPD 125/750, MP40 64/256, AN-94 50/600, DSR-50 8/96, M16 30/270.
-        // Ray Gun 20/160, packed 40/200. The Klap v/d molenwiek 2/12, packed 4/24, like the Thundergun.
+        // Ray Gun 20/160, packed 30/150 (BO2: 40/200). The Klap v/d molenwiek 2/12, packed 4/24, like the Thundergun.
         // Five-seveN 20/120, M1927 50/350, Galil 35/315, FAL 20/180, M14 8/96, S12 10/60,
         // HAMR 125/375, Barrett 10/60. Uzi 32/160, P90 50/250, Olympia 2/40, StG-44 30/180, SCAR-H 20/160,
         // FAMAS 25/200, MG42 75/375, SVD 10/80. Luger 8/64, PPK 7/63, Sten 32/160, Skorpion 20/140,
@@ -122,10 +122,12 @@ public sealed partial class NightWatch
             new Shot(85,36,1,4),new Shot(145,85,1,5),1.75f),
         // The Ray Gun: 1,000 on a direct hit and 300-1,500 in the blast, 181 rounds a minute.
         // It fires bolts (Bolts.cs), so MaxRange is how far one flies and nothing falls off.
-        // Black Ops 2 adds only ammo with Pack-a-Punch; here the direct hit doubles
+        // The bolt goes exactly where the dot is: no spread, from the hip or aimed.
+        // Black Ops 2 adds only ammo with Pack-a-Punch (40/200); here the direct hit doubles
         // too and the blast grows by half, so that a shot at the ground still counts in later rounds.
-        new("straal","RAY GUN","KORENBLIKSEM",20,40,.331f,.331f,false,0,.74f,
-            WeaponClass.Energy,60,59,60,2.0f,.10f,
+        // To pay for that, the packed gun holds 30 and 150: as many shots in all as the plain one.
+        new("straal","RAY GUN","KORENBLIKSEM",20,30,.331f,.331f,false,0,.74f,
+            WeaponClass.Energy,60,59,60,0,.10f,
             new Shot(1000,1000,1,1,true,3.2f,1500,300),new Shot(2000,2000,1,1,true,3.2f,2250,450),3f),
         // The Klap v/d molenwiek, the miller's staff. Its gust (Gust.cs) kills whatever it catches in any round,
         // so the damage is only a label. MaxRange is how far it kills; it knocks back to twice that.
@@ -649,7 +651,7 @@ public sealed partial class NightWatch
         bool spreadData=Catalogue.Length==37;
         foreach(var gun in Catalogue)
             spreadData &= gun.MaxRange>0 && gun.FalloffStart>0 && gun.FalloffEnd>gun.FalloffStart &&
-                gun.FalloffEnd<=gun.MaxRange && gun.HipSpread>0 && gun.AdsSpread>0 && gun.AdsSpread<1;
+                gun.FalloffEnd<=gun.MaxRange && (gun.Class==WeaponClass.Energy?gun.HipSpread==0:gun.HipSpread>0) && gun.AdsSpread>0 && gun.AdsSpread<1;
         uint s1=ShotSeed^0x1234u,s2=s1;
         bool spreadRepeat=true;
         for(int i=0;i<16;i++)

@@ -110,7 +110,7 @@ public sealed partial class NightWatch
         var origin=new Vector3(0,200,0);
         var eye=origin+Vector3.up*1.52f;
         bool data=gun.Class==WeaponClass.Energy && gun.Size==20 && Gear.ReserveCount(gun,false,20)==160 &&
-            gun.PackedSize==40 && Gear.ReserveCount(gun,true,40)==200 && gun.Base.Close==1000 && gun.ReloadSeconds==3;
+            gun.PackedSize==30 && Gear.ReserveCount(gun,true,30)==150 && gun.HipSpread==0 && gun.Base.Close==1000 && gun.ReloadSeconds==3;
         void Arm(bool packed)
         {
             Reset();
@@ -176,7 +176,7 @@ public sealed partial class NightWatch
         var near=Stand(1.1f,12,5000);
         Trigger(eye,chest,true);Fly();
         Points=20000;Powered=true;
-        bool packs=5000-tough.hp>direct && Mathf.Abs(5000-near.hp-splash*1.5f)<=2 && Ammo==39 && !BuyPack() && Points==20000 && Fitted==Mod.None;
+        bool packs=5000-tough.hp>direct && Mathf.Abs(5000-near.hp-splash*1.5f)<=2 && Ammo==29 && !BuyPack() && Points==20000 && Fitted==Mod.None;
         // Double Tap speeds it up but does not double an explosive round.
         Arm(false);
         perks[2]=true;
