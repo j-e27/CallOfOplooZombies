@@ -102,6 +102,9 @@ public sealed partial class NightWatch
         Site errand=Site.None;
         Vector3 counter;
         float errandFor,shopIn;
+        // Where it stands on the way to a counter, and for how long already.
+        Vector3 stoodAt;
+        float stoodFor;
         // Rolled the weapon box, and waits for what comes out.
         bool rolling;
         // Looks at the counter instead of at the horde for a moment.
@@ -216,6 +219,8 @@ public sealed partial class NightWatch
             seenFor=sees || atGiant?seenFor+dt:0;
             swapIn-=dt;knifeIn-=dt;tossIn-=dt;tapIn-=dt;shopIn-=dt;postIn-=dt;
             for(int i=0;i<shut.Length;i++) shut[i]-=dt;
+            if(errand!=Site.None && (Feet-counter).sqrMagnitude>.06f && (Feet-stoodAt).sqrMagnitude<.4f) stoodFor+=dt;
+            else {stoodFor=0;stoodAt=Feet;}
         }
 
         // ---- eyes and ears
@@ -304,8 +309,8 @@ public sealed partial class NightWatch
             foreach(var w in game.active)
             {
                 float distance=(w.position-Feet).magnitude;
-                // One behind a wall or outside a window is no reason to run.
-                bool hidden=distance>1.6f && distance<9 && !Clear(Chest(w)) && !Clear(Head(w));
+                // One behind a wall or outside a window is no reason to run, not even right against that wall.
+                bool hidden=distance>.7f && distance<9 && !Clear(Chest(w)) && !Clear(Head(w));
                 if(!hidden && distance<near){near=distance;closest=w.position;}
                 if(!hidden && distance<5) crowd++;
                 float score=distance-(w==target?1.5f:0);
@@ -538,6 +543,14 @@ public sealed partial class NightWatch
         {
             if(game.bus.Now.Holds(Feet)) return;
             if(StepAside(dt) || Dodge(dt)) return;
+            // Something keeps it from the counter, often a walker in a doorway. It goes back and tries later.
+            if(stoodFor>4)
+            {
+                shut[(int)errand]=25;
+                EndErrand();
+                stoodFor=0;
+                posted=false;
+            }
             float distance=sees?(target.position-Feet).magnitude:99;
             if(sees && distance>4 && Self.Reload<=0 && Self.Current.Class!=WeaponClass.Shotgun) keys|=32;
             var leader=Leader();
@@ -709,7 +722,8 @@ public sealed partial class NightWatch
                 for(int i=0;i<12;i++)
                 {
                     var out1=Quaternion.Euler(0,i*30,0)*Vector3.forward;
-                    if(!way.CanPass(Feet,Feet+out1*1.1f)) continue;
+                    // Not into a wall, and not into the arms of the next one.
+                    if(!way.CanPass(Feet,Feet+out1*1.1f) || Vector3.Dot(game.LimitPlayerStep(Feet,out1*.5f),out1)<.2f) continue;
                     var at=Feet+out1*2.4f;
                     float score=way.CanPass(Feet,at)?.35f:0;
                     foreach(var w in game.active)
