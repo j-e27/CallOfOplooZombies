@@ -158,7 +158,7 @@ public sealed partial class WatchView
             lintels+=batch.Build(root,detail,(outer || parent==cross) && index%3!=0?blue:paint,outer);
             if(outer || batch.windows.Count==0)
             {
-                if(batch.windows.Count>0) BuildWindowBatch(root,batch.windows,unit,enamel,glass,true);
+                if(batch.windows.Count>0) BuildWindowBatch(root,batch.windows,unit,enamel,glass,true,StreetRoom);
                 // The original opaque walls cast shadows behind the overlay.
                 // Include blocks containing only plinths in the distance cull.
                 var renderers=root.GetComponentsInChildren<Renderer>();
@@ -170,7 +170,7 @@ public sealed partial class WatchView
                 lod.size=10;
                 continue;
             }
-            BuildWindowBatch(root,batch.windows,unit,enamel,glass);
+            BuildWindowBatch(root,batch.windows,unit,enamel,glass,false,StreetRoom);
             // The pale door outlines are visible long after the panels disappear.
             var parts=root.GetComponentsInChildren<Renderer>();
             foreach(var renderer in parts)
@@ -179,7 +179,7 @@ public sealed partial class WatchView
             var close=System.Array.FindAll(parts,r=>r.name!="Painted jambs");
             // At distance keep one reflective quad per opening behind the baked bars.
             var far=Group(root,"Distant panes",Vector3.zero);
-            BuildWindowBatch(far,batch.windows,unit,enamel,glass,true);
+            BuildWindowBatch(far,batch.windows,unit,enamel,glass,true,StreetRoom);
             var group=root.gameObject.AddComponent<LODGroup>();
             // The cross street spans both sides of House. Keep its relief close
             // to the pavement and use the reflective panes across the district.
@@ -193,14 +193,28 @@ public sealed partial class WatchView
         Debug.Log($"Street facades windows={windowCount} blocks={blocks.Count} doors={doorCount} plinths={bases} lintels={lintels}");
     }
 
-    static void BuildWindowBatch(Transform root,IEnumerable<Opening> layout,Mesh unit,Material enamel,Material glass,bool distant=false)
+    // What OplooWindow draws behind the pane: number of the room, middle of the pane from its left wall
+    // and from its floor, and the room's width. Near and distant panes get the same room.
+    static Vector4 StreetRoom(Opening window)
+    {
+        var p=window.Item1;
+        float number=Mathf.Repeat(Mathf.Sin(p.x*12.9898f+p.y*37.719f+p.z*78.233f)*437.585f,1)*.98f+.01f;
+        float width=3.3f+.9f*Mathf.Repeat(number*7,1);
+        return new(number,width*Mathf.Lerp(.38f,.62f,Mathf.Repeat(number*13,1)),1.5f,width);
+    }
+
+    static void BuildWindowBatch(Transform root,IEnumerable<Opening> layout,Mesh unit,Material enamel,Material glass,
+        bool distant=false,System.Func<Opening,Vector4> room=null)
     {
         var vertices=new List<Vector3>();
         var uv=new List<Vector4>();
+        var rooms=new List<Vector4>();
         var indices=new List<int>();
         var rails=new List<CombineInstance>();
-        foreach(var (centre,normal,w,h,panes) in layout)
+        foreach(var opening in layout)
         {
+            var (centre,normal,w,h,panes)=opening;
+            var behind=room==null?Vector4.zero:room(opening);
             var rotation=Quaternion.LookRotation(normal);
             Vector3 Point(float x,float y,float depth) => centre+rotation*new Vector3(x,y,depth);
             void Rail(float x,float y,float width,float height,float back,float front)
@@ -234,6 +248,7 @@ public sealed partial class WatchView
             {
                 vertices.Add(Point(x*glassWidth,y*glassHeight,distant?.058f:.088f));
                 uv.Add(new Vector4(x+.5f,y+.5f,glassWidth,glassHeight));
+                rooms.Add(behind);
             }
             Corner(-.5f,-.5f); Corner(.5f,-.5f); Corner(.5f,.5f); Corner(-.5f,.5f);
             indices.AddRange(new[]{start,start+1,start+2,start,start+2,start+3});
@@ -256,6 +271,8 @@ public sealed partial class WatchView
         var windows=new Mesh{name="Street glazing"};
         windows.SetVertices(vertices);
         windows.SetUVs(0,uv);
+        // Panes without a room keep the plain dark behind their curtains.
+        windows.SetUVs(1,rooms);
         windows.SetTriangles(indices,0);
         windows.RecalculateNormals();
         Attach(windows,glass);

@@ -20,7 +20,9 @@ public sealed partial class WatchView
             bays.Add((centre+up*1.59f,front,1.44f,1.84f,2));
             sills.Profile(centre+up*.615f,front,1.62f,.096f,(0,0),(0,.22f),(.014f,.244f));
         }
-        BuildWindowBatch(Group(north,"Hall windows",Vector3.zero),bays,unit,enamel,glass);
+        // All six look into the same hall.
+        BuildWindowBatch(Group(north,"Hall windows",Vector3.zero),bays,unit,enamel,glass,false,
+            w=>new(.37f,7.4f+Vector3.Dot(w.Item1-hall,along),1.55f,14.8f));
         sills.Attach(north,"Hall stone aprons",Surface("Sill"));
     }
 }

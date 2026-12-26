@@ -20,22 +20,26 @@ Shader "Oploo/Street glazing"
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Fog.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DistanceFog.hlsl"
+            #include "Assets/Oploo/OplooRoom.hlsl"
             TEXTURE2D(_Clouds); SAMPLER(sampler_Clouds);
-            float _OplooDusk;
+            float _OplooDusk,_OplooPlain;
             struct Varyings
             {
                 float4 position:SV_POSITION;
                 float3 world:TEXCOORD0;
                 float3 normal:TEXCOORD1;
                 float4 pane:TEXCOORD2;
+                // Number of the room, or 0 for none. Middle of the pane from its left wall and floor, and the room's width.
+                nointerpolation float4 room:TEXCOORD3;
             };
-            Varyings Vert(float3 p:POSITION,float3 n:NORMAL,float4 pane:TEXCOORD0)
+            Varyings Vert(float3 p:POSITION,float3 n:NORMAL,float4 pane:TEXCOORD0,float4 room:TEXCOORD1)
             {
                 Varyings o;
                 o.world=TransformObjectToWorld(p);
                 o.position=TransformWorldToHClip(o.world);
                 o.normal=TransformObjectToWorldNormal(n);
                 o.pane=pane;
+                o.room=room;
                 return o;
             }
             half4 Frag(Varyings i):SV_Target
@@ -46,27 +50,44 @@ Shader "Oploo/Street glazing"
                 float2 uv=i.pane.xy, size=i.pane.zw;
                 float2 offset=(uv-.5)*size;
                 float3 centre=i.world-right*offset.x-float3(0,offset.y,0);
-                float seed=frac(dot(centre,float3(.71,.32,.27)));
+                bool furnished=i.room.x>0 && _Blinds<.5;
+                float seed=furnished?i.room.x:frac(dot(centre,float3(.71,.32,.27)));
                 // Project the view onto pleated linen 14 cm behind the closed glass.
                 float2 cloth=uv-.14*float2(dot(eye,right),eye.y)/(max(.2,facing)*size);
                 float gather=sin(saturate(cloth.y)*3.14159);
                 float x=cloth.x+.013*sin(5*cloth.y+seed*9);
                 float gap=abs(x-.47)-(.07+.24*seed+.07*gather);
+                // Most people left their curtains open, and a few drew them.
+                float4 habit=RoomHash(seed+8.1);
+                if(furnished) gap=abs(x-.5)-(habit.x<.62?.37:habit.x<.86?.24:.05)-.05*gather;
                 float phase=x*size.x*51+seed*31+1.4*sin(x*18+cloth.y*2)+gather*(x-.5)*5;
                 float fold=.72+.16*cos(phase)+.055*cos(phase*2.15);
                 float curtain=smoothstep(-.006,.006,gap);
                 float3 linen=lerp(float3(.13,.105,.079),float3(.078,.095,.102),seed);
-                float3 room=lerp(float3(.009,.015,.018),linen*fold,curtain);
+                float day=lerp(1,.065,_OplooDusk);
+                // One lamp in nine still burns at night.
+                float3 lamp=habit.y<.11?float3(1.15,.62,.25)*_OplooDusk:0;
+                float3 inside=float3(.009,.015,.018)*day;
+                // Curtains hide the room behind them.
+                if(furnished && curtain<1) {
+                    float away=distance(_WorldSpaceCameraPos,i.world);
+                    float3 space=float3(i.room.w,2.65,3.4+1.4*habit.z);
+                    float3 from=float3(clamp(i.room.yz+offset,.01,space.xy-.01),0);
+                    inside=Room(from,float3(-dot(eye,right),-eye.y,max(.02,facing)),space,seed,away,
+                        2/(_ScreenParams.y*UNITY_MATRIX_P._m11),_OplooPlain<1.5,.85*day,lamp);
+                }
+                float3 room=linen*fold*(day+(furnished?lamp*1.3:0));
                 // Closed slats, 35 mm apart and 3 cm behind the glass.
                 float drop=offset.y-.03*eye.y/max(.2,facing);
                 float slat=frac(drop/.035);
                 float fine=saturate(1.6-fwidth(drop)/.0175);
                 float shade=lerp(.72,.5+.5*slat-.38*smoothstep(.9,1,slat),fine);
-                room=lerp(room,float3(.27,.215,.135)*shade,_Blinds);
+                room=lerp(room,float3(.27,.215,.135)*shade*day,_Blinds);
                 room*=.5+.5*smoothstep(.04,.78,cloth.y);
                 float2 edge=min(uv,1-uv)*size;
                 room*=lerp(.24,1,smoothstep(.08,.2,min(edge.x,edge.y)));
-                room*=lerp(1,.065,_OplooDusk);
+                // Behind the reveal, which only shades the curtain.
+                room=_Blinds>.5?room:lerp(inside*lerp(.55,1,smoothstep(.06,.16,min(edge.x,edge.y))),room,curtain);
 
                 // Approximate the village sky with its cloud field and dusk transition.
                 float3 ray=reflect(-eye,i.normal);
