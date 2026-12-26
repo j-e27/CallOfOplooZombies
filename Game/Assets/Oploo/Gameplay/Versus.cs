@@ -125,7 +125,7 @@ public sealed partial class NightWatch
         pending=0;Points=0;
         State=Phase.Break;
         Timer=Countdown;
-        StreetOpen=true;
+        StairsOpen=StreetOpen=true;
         ChurchOpen=ShortcutOpen=Area.Church;
         System.Array.Fill(fitted,0);
         Frags=mode==Contest.GunGame?0:2;

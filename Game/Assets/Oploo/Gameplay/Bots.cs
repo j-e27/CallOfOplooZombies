@@ -44,12 +44,14 @@ public sealed partial class NightWatch
         }
     }
     // Which gates and fences are closed to a player.
+    bool stairsWereOpen;
     void Survey(float dt)
     {
         bool fresh=footpaths==null;
         footpaths??=paths.Scout();
-        if(footpaths.Follow(paths) || fresh || streetWas!=StreetOpen)
+        if(footpaths.Follow(paths) || fresh || streetWas!=StreetOpen || stairsWereOpen!=StairsOpen)
         {
+            stairsWereOpen=StairsOpen;
             streetWas=StreetOpen;
             footpaths.Bar();
             // An opened gate only disappears with the next picture.
@@ -928,7 +930,7 @@ public sealed partial class NightWatch
             if(s.PerksFull) return Site.None;
             foreach(var site in thirst)
             {
-                bool open=site switch {Site.Cabinet or Site.DoubleTap=>game.StreetOpen,Site.Shrine or Site.Deadshot=>game.ChurchOpen,Site.Mout=>game.MillOpen,_=>true};
+                bool open=site switch {Site.Cabinet or Site.DoubleTap=>game.StreetOpen,Site.Shrine or Site.Deadshot=>game.ChurchOpen,Site.Mout=>game.MillOpen,Site.Oranje=>game.StairsOpen,_=>true};
                 bool owned=site switch {Site.Cabinet=>s.MaxHealth>PlayerHealth,Site.Shrine=>s.Ward,_=>s.Has(site-Site.Oranje)};
                 if(!open || owned || shut[(int)site]>0) continue;
                 int price=site switch {Site.Cabinet=>CabinetCost,Site.Shrine=>ShrineCost,_=>Prices[site-Site.Oranje]};
@@ -953,7 +955,7 @@ public sealed partial class NightWatch
             float best=empty?0:Mathf.Max(held,kept)*1.05f;
             for(var site=Site.HouseWall;site<=Site.UpperWall;site++)
             {
-                if(site==Site.MillWall && !game.MillOpen || site==Site.ChoirWall && !game.ChurchOpen || !Reachable(site)) continue;
+                if(site==Site.UpperWall && !game.StairsOpen || site==Site.MillWall && !game.MillOpen || site==Site.ChoirWall && !game.ChurchOpen || !Reachable(site)) continue;
                 var item=Wall(site);
                 if(s.Own(item))
                 {

@@ -493,7 +493,21 @@ public sealed partial class NightWatch
         floor.SetActive(false);
         Object.Destroy(floor);
         Reset();
-        bool ok=dive && roof && lands && reaches && feeds && falls;
+        // Drive a stuck bird against the mill ceiling and into each roof from above.
+        bool Held(float x,float y,float direction,float limit)
+        {
+            var bird=new Walker{position=MillPoint(x,y,0),snag=1.6f};
+            for(int i=0;i<180;i++)
+            {
+                Glide(bird,Vector3.up*(direction*8),30,1f/60);
+                if(direction*(bird.position.y-limit)>0) return false;
+            }
+            return true;
+        }
+        bool mill=Roofed(MillPoint(0,.08f,0)) && Held(0,1,1,2.51f) &&
+            Held(0,18,-1,15.65f) && !Clear(MillPoint(3.2f,5,0),MillPoint(3.2f,1,0),.3f);
+        Debug.Log($"Sparrow mill roofs={mill}");
+        bool ok=mill && dive && roof && lands && reaches && feeds && falls;
         Debug.Log($"Sparrow flight dive={dive} (still {still.strikes}/{still.dives}, warned {still.warning:F2} s, running {running.strikes}/{running.dives}) "+
             $"roof={roof} lands={lands} reaches={reaches} ({inside:F0} s) feeds={feeds} (arrived {arrived:F1}, ate {ate:F1}) falls={falls} passed={ok}");
         return ok;

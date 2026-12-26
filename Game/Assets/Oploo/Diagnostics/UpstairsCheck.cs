@@ -5,7 +5,7 @@ using UnityEngine;
 // and come down again by the stair or through the broken corner.
 public sealed partial class NightWatch
 {
-    internal static bool VerifyUpstairs()
+    internal static bool VerifyUpstairs(WatchView view,NightWatch current)
     {
         const float dt=1f/60;
         var room=new Vector3(14,Upstairs.Level,-20);
@@ -23,6 +23,11 @@ public sealed partial class NightWatch
             w.Health=w.MaxHealth;w.Hurt=0;
         }
         w.Reset();
+        var foot=new Vector3(10.03f,.08f,Upstairs.StairZ);
+        w.Points=StairCost;
+        bool purchased=w.Use(Site.Stairs,foot,Vector3.right) && w.StairsOpen && w.Points==0;
+        view.DrawStairLock(w);
+        Physics.SyncTransforms();
         w.active.Clear();
         for(int i=0;i<12;i++)
             w.active.Add(new Walker{slot=i,position=new Vector3(11.2f+i%4*.8f,.08f,-22.2f+i/4*.8f),heading=Vector3.forward,hp=100000,age=2});
@@ -85,7 +90,7 @@ public sealed partial class NightWatch
         var people=BotSquad(1,2,BotSkill.Normal);
         w=new NightWatch(new HousePaths());
         w.Reset(1,true);
-        w.StreetOpen=true;
+        w.StairsOpen=w.StreetOpen=true;
         foreach(var p in people)
         {
             p.survivor=p.slot==0?w:w.Partner();
@@ -113,8 +118,8 @@ public sealed partial class NightWatch
         // What is for sale up here can be reached and bought.
         var shopper=new NightWatch(new HousePaths());
         shopper.Reset();
-        shopper.Points=NightWatch.Prices[0]+NightWatch.Wall(Site.UpperWall).Price;
-        bool shops=true;
+        shopper.Points=StairCost+Prices[0]+Wall(Site.UpperWall).Price;
+        bool shops=purchased && shopper.Use(Site.Stairs,foot,Vector3.right);
         foreach(var (site,at) in new[]{(Site.Oranje,MachineApproach(Site.Oranje)),(Site.UpperWall,new Vector3(10.7f,Upstairs.Level,-24.4f))})
         {
             shopper.paths.Track(at);
@@ -124,6 +129,8 @@ public sealed partial class NightWatch
         shops&=shopper.Points==0 && shopper.Has(0);
         bool bots=climbed<9 && jumped<9;
         float emptied=Emptied(out int left);
+        view.DrawStairLock(current);
+        Physics.SyncTransforms();
         bool ok=clear && horde && birds && bots && shops && left==0;
         Debug.Log($"Upstairs clear={clear} up={up.first:F1}s/{up.there} corner={fell.first:F1}s/{fell.there} again={again.there} down={down.first:F1}s/{down.there} closed={closed} jumps={jumps} shops={shops} "+
             $"mussen inside={inside:F1}s hole={hole:F1}s bots up={climbed:F1}m out={jumped:F1}m crowd down={emptied:F1}s left={left} passed={ok}");

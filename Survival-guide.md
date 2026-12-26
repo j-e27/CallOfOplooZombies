@@ -176,6 +176,7 @@ Press **V** at the main menu for a shortcut to exploration. Walk through the kit
 
 | What opens | Where to buy it | Price |
 |---|---|---:|
+| House stairs | Buy the barrier at the bottom of the stairs to open the upper floor for the whole team. | 750 |
 | Grotestraat | Either the House front door or the rear garden gate. One payment opens both for the rest of the run. | 750 |
 | De Korenbloem | Southern striped barrier on Grotestraat | 1,000 |
 | Village power | Switch inside De Korenbloem, which has a front and a back door | Free |
@@ -218,7 +219,7 @@ You can carry **four perks** at a time. Every row in this table counts as one, s
 
 | Purchase | Where to get it | Effect | Price |
 |---|---|---|---:|
-| Field kit (Juggernog) | Red cabinet against the House facade on Grotestraat (after the 750 door) | Raises maximum health from 100 to 250. | 2,500 |
+| Field kit (Juggernog) | Red machine blocking the passage to the left of the front door on Grotestraat | Raises maximum health from 100 to 250. | 2,500 |
 | Oploo Oranje | Second floor of the House, on the garden side | Sprint 10% faster for eight seconds instead of four | 2,000 |
 | Mule Kick | Inside De Korenbloem, between the wall gun and power switch | Carry a third weapon. Cycle with **Q** or the wheel. | 4,000 |
 | Kip Saté Speciaal | Kom Thai shelf | Halves reload time | 3,000 |

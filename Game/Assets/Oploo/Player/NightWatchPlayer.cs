@@ -368,7 +368,7 @@ public partial class VillageWalk
         Debug.Log($"Movement jump={jumpPeak-floor} dive={diveDistance} passed={movement}");
         gunChecks &= movement;
         bool payouts=supply.VerifyBodyBlock() && gunChecks && supply.VerifyBonuses(start) && new NightWatch(new HousePaths()).VerifyTally(start)
-            && new NightWatch(new HousePaths()).VerifyFeed(start) && new NightWatch(new HousePaths()).VerifySpread(start) && NightWatch.VerifySparrows() && NightWatch.VerifyFarmer() && NightWatch.VerifySquadTiming() && NightWatch.VerifyVersus() && NightWatch.VerifyBots(start) && NightWatch.VerifyUpstairs();
+            && new NightWatch(new HousePaths()).VerifyFeed(start) && new NightWatch(new HousePaths()).VerifySpread(start) && NightWatch.VerifySparrows() && NightWatch.VerifyFarmer() && NightWatch.VerifySquadTiming() && NightWatch.VerifyVersus() && NightWatch.VerifyBots(start) && NightWatch.VerifyUpstairs(watchView,watch);
         for(int i=0;i<5;i++) supply.Tick(TickTime,start,Vector3.up,false);
         supply.Tick(TickTime,start,Vector3.up,true);
         for(int i=0;i<90;i++) supply.Tick(TickTime,start,Vector3.up,false,i==0);

@@ -2,7 +2,7 @@ using UnityEngine;
 
 public sealed partial class NightWatch
 {
-    public enum Site { Porch, Gate, Cabinet, Mill, Power, Church, Shortcut, Shrine, HouseWall, MillWall, ChoirWall, UpperWall, GardenBox, GraveBox, StreetBox, MillBox, Oranje, Mout, DoubleTap, Deadshot, Pack, None }
+    public enum Site { Porch, Gate, Cabinet, Mill, Power, Church, Shortcut, Shrine, HouseWall, MillWall, ChoirWall, UpperWall, GardenBox, GraveBox, StreetBox, MillBox, Oranje, Mout, DoubleTap, Deadshot, Pack, Stairs, None }
     public static readonly Vector3 SurveyChurch=new(29.9f,0,143.02f);
     public static readonly Vector3 ChurchOrigin=SurveyChurch+CompactVillage.Shift;
     public static readonly Vector3 Nave=new Vector3(.936f,0,.352f).normalized;
@@ -32,12 +32,13 @@ public sealed partial class NightWatch
     }
     public static readonly Vector3[] Sites={
         new(9.43f,1.35f,-18.77f),new(39.4f,1.35f,-27.48f),
-        new(8.27f,1.26f,-23.55f),new(1,1.25f,-37.15f),MillPoint(0,1.35f,3.2f),
+        new(9.08f,1.26f,-13.75f),new(1,1.25f,-37.15f),MillPoint(0,1.35f,3.2f),
         new(1,1.3f,-12.85f),new(54,1.25f,48.5f),new(73.9f,1.25f,56.4f),
         new(18.86f,1.55f,-22.9f),MillPoint(3.43f,1.56f,0),ChurchPoint(6,1.38f,4.78f),new(10.7f,4.68f,-22.85f),
         new(35.6f,1.18f,-16),new(74.3f,1.18f,43),new(6.6f,1.18f,-13.6f),new(-24,1.18f,-49),
         new(18.32f,4.39f,-19.6f),MillPoint(2.12f,1.26f,2.12f),
-        new(41.1f,1.26f,-28.2f),HallPoint(4.3f,1.26f,-4.85f),HallPoint(-1.1f,1.35f,-4.75f)
+        new(41.1f,1.26f,-28.2f),HallPoint(4.3f,1.26f,-4.85f),HallPoint(-1.1f,1.35f,-4.75f),
+        new(Upstairs.StairFoot,1.22f,Upstairs.StairZ)
     };
     public static readonly Quaternion MillRotation=Quaternion.Euler(0,-71,0);
     public static readonly Quaternion PackRotation=Quaternion.LookRotation(-HallFront);
@@ -59,6 +60,8 @@ public sealed partial class NightWatch
     public bool MillOpen {get;private set;}
     public bool Powered {get;private set;}
     public const int StreetCost=750, CabinetCost=2500, FieldKitHealth=250;
+    public const int StairCost=750;
+    public bool StairsOpen {get;private set;}
     public bool StreetOpen {get;private set;}
     public int MaxHealth {get;private set;}
     public string Message {get;private set;}
@@ -72,7 +75,7 @@ public sealed partial class NightWatch
 
     void ResetSites()
     {
-        StreetOpen=MillOpen=Powered=false;
+        StairsOpen=StreetOpen=MillOpen=Powered=false;
         paths.SetMill(false);
         ChurchOpen=ShortcutOpen=false;
         RevivePurchases=Revives=0;
@@ -108,6 +111,8 @@ public sealed partial class NightWatch
         float best=float.NegativeInfinity;
         for(int i=StreetOpen?2:0;i<Sites.Length;i++)
         {
+            if(i==(int)Site.Stairs && StairsOpen) continue;
+            if(!StairsOpen && (i==(int)Site.Oranje || i==(int)Site.UpperWall)) continue;
             if(i==(int)Site.Mill && (!StreetOpen || MillOpen)) continue;
             if(i==(int)Site.Power && !MillOpen) continue;
             if(i==(int)Site.Church && (!StreetOpen || ChurchOpen)) continue;
@@ -147,7 +152,7 @@ public sealed partial class NightWatch
         if(repair && site!=Site.Porch && site!=Site.Gate) return false;
         if(site==Site.Pack) return BuyPack();
         if(site>=Site.Oranje && site<=Site.Deadshot) return BuyPerk(site);
-        if(site>=Site.HouseWall) return BuyGear(site);
+        if(site>=Site.HouseWall && site<=Site.MillBox) return BuyGear(site);
         int cost;
         switch(site)
         {
@@ -162,6 +167,7 @@ public sealed partial class NightWatch
                 }
                 cost=StreetCost;
                 break;
+            case Site.Stairs: cost=StairCost; break;
             case Site.Church:
                 cost=ChurchCost;
                 break;
@@ -189,6 +195,11 @@ public sealed partial class NightWatch
         }
         if(Points<cost) return Notify($"Need {cost-Points} more points");
         Points-=cost;
+        if(site==Site.Stairs)
+        {
+            StairsOpen=true;
+            return Notify("House   /   Upstairs open",true);
+        }
         if(site==Site.Church || site==Site.Shortcut)
         {
             ChurchOpen=true;

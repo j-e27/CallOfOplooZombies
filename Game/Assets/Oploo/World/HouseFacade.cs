@@ -204,15 +204,7 @@ public sealed partial class WatchView
         parapet.Attach(lookRoot,"Bay balustrade",Tint(Surface("Rose"),new Color(.70f,.76f,.80f)));
         dark.Face(new(9.05f,3.865f,-23.2f),new(8.42f,3.865f,-22.63f),new(8.42f,3.865f,-20.69f),new(9.05f,3.865f,-20.12f),up);
 
-        // ---------- Number, sills and the round plate at the corner ----------
-        var number=new Vector3(9.012f,1.42f,-19.7f);
-        foreach(int digit in new[]{3,8})
-        {
-            var c=number+Vector3.back*(digit==3?0:.165f);
-            white.Ring(c+up*.057f,west,.062f,.03f,digit==3?-90:0,digit==3?155:360,.022f);
-            white.Ring(c-up*.057f,west,.07f,.036f,digit==3?-155:0,digit==3?90:360,.024f);
-        }
-        dark.Box(new(9.01f,1.24f,-19.78f),new(.02f,.1f,.15f));
+        // Sills and the round plate at the corner.
         white.Ring(new(9.012f,1.38f,-27.28f),west,.085f,0,0,360,.02f);
         foreach(var w in HouseWindows.Layout())
             dark.Box(w.centre+w.normal*.165f-up*(w.height/2+.03f),Vector3.Cross(up,w.normal)*(w.width+.12f),up*.07f,w.normal*.14f);
@@ -266,7 +258,7 @@ public sealed partial class WatchView
         foreach(float x in new[]{38.33f,40.44f}) fence.Box(new(x,1.07f,-27.5f),new(.17f,2.14f,.18f));
         fence.Attach(lookRoot,"Stained garden fence",Tint(Surface("Timber"),new Color(.25f,.205f,.21f)));
 
-        white.Attach(lookRoot,"White eaves and house number",Paint(.93f,.93f,.91f));
+        white.Attach(lookRoot,"White eaves",Paint(.93f,.93f,.91f));
         dark.Attach(lookRoot,"Ridge tiles and sills",Paint(.13f,.13f,.14f),false);
 
         // ---------- Paving ----------

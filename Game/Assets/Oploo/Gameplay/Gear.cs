@@ -517,7 +517,7 @@ public sealed partial class NightWatch
         var mill=MillPoint(1.5f,.08f,0);
         var nave=ChurchPoint(6,.08f,2.77f);
         ok &= !UseAt(Site.MillWall,mill) && !UseAt(Site.ChoirWall,nave) && !UseAt(Site.GraveBox,yard);
-        StreetOpen=ChurchOpen=MillOpen=true;
+        StairsOpen=StreetOpen=ChurchOpen=MillOpen=true;
         Equip(Catalogue[4]);
         bool west=UseAt(Site.MillWall,mill);
         MessageLeft=0;

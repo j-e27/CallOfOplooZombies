@@ -96,14 +96,19 @@ public sealed partial class NightWatch
         return want;
     }
 
-    // One step through the air, sliding along whatever is hit. A bird that stays caught between
-    // walls slips through them after a while instead of holding up the round.
+    static bool NearMill(Vector3 p)
+    {
+        var offset=p-MillPoint(0,0,0);
+        return offset.x*offset.x+offset.z*offset.z<36;
+    }
+
+    // Keep sweeping near the mill even when the ordinary stuck timer would let a bird slip through.
     static void Glide(Walker w,Vector3 want,float grip,float dt)
     {
         w.velocity=Vector3.MoveTowards(w.velocity,want,grip*dt);
         float speed=w.velocity.magnitude;
         if(speed<1e-3f) return;
-        if(w.snag<1.5f && Physics.SphereCast(w.position,.35f,w.velocity/speed,out var hit,speed*dt+.03f,1,QueryTriggerInteraction.Ignore))
+        if((w.snag<1.5f || NearMill(w.position)) && Physics.SphereCast(w.position,.35f,w.velocity/speed,out var hit,speed*dt+.03f,1,QueryTriggerInteraction.Ignore))
         {
             w.velocity=Vector3.ProjectOnPlane(w.velocity,hit.normal)+hit.normal*.6f;
             w.snag+=dt;
@@ -284,6 +289,11 @@ public sealed partial class NightWatch
         else if((w.waited+=dt)>LowPatience)
         {
             w.turned=!w.turned;
+            if(NearMill(w.position) && !Clear(w.PoseOrigin,w.PoseOrigin+Vector3.up*3,.35f))
+            {
+                w.waited=0;
+                return false;
+            }
             TakeOff(w);
             return true;
         }

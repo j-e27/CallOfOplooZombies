@@ -263,6 +263,7 @@ public sealed partial class NightWatch
         bool UseAt(Site site,Vector3 p)=>Use(site,p,(Sites[(int)site]-p-Vector3.up*1.52f).normalized,false);
         var p=MachineApproach(Site.Oranje);
         bool ok=!UseAt(Site.Oranje,p);
+        StairsOpen=true;
         Points=20000;
         pending=0;
         State=Phase.Break;

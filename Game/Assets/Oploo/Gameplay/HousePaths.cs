@@ -253,9 +253,9 @@ public sealed partial class HousePaths
                 bool side=j==(int)NightWatch.Site.GraveBox;
                 if(Mathf.Abs(delta.x)<(side?.65f:1.08f) && Mathf.Abs(delta.z)<(side?1.08f:.68f)) chest=true;
             }
-            // Juggernog stands sideways against the front of the house.
+            // Juggernog and the two side panels close the alley.
             var jug=p-NightWatch.Sites[(int)NightWatch.Site.Cabinet];
-            chest|=Mathf.Abs(jug.x-.34f)<.65f && Mathf.Abs(jug.z)<.86f;
+            chest|=Mathf.Abs(jug.x-.34f)<.65f && Mathf.Abs(jug.z)<1.41f;
             chest|=NightWatch.AtPress(p,.31f);
             foreach(var post in Shuttle.Posts) chest|=Mathf.Abs(p.x-post.x)<.42f && Mathf.Abs(p.z-post.z)<.42f;
             if(chest) continue;

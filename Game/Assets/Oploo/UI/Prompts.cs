@@ -59,6 +59,7 @@ public partial class VillageWalk
                 if(watch.ReviveSoldOut) return new Prompt{title="Quick Revive",detail="Sold out"};
                 if(watch.PerksFull) return PerksFull("Quick Revive");
                 return new Prompt{key=key,title="Quick Revive",detail=watch.InSquad?"Revive teammates faster":"Get back up once",cost=NightWatch.ShrineCost};
+            case NightWatch.Site.Stairs: return new Prompt{key=key,title="Open upstairs",cost=NightWatch.StairCost};
             case NightWatch.Site.Cabinet:
                 return watch.MaxHealth>NightWatch.PlayerHealth?new Prompt{title="Juggernog",detail="Active"}:watch.PerksFull?PerksFull("Juggernog"):
                     new Prompt{key=key,title="Juggernog",detail="250 health",cost=NightWatch.CabinetCost};

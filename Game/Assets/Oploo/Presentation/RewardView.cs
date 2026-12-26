@@ -123,12 +123,22 @@ public sealed partial class WatchView
             col.size=new(1.09f,2.1f,.68f);
             sold[i]=DrinkMachine(machine,NightWatch.Brands[i],tints[i].color,Color.black,NightWatch.Prices[i].ToString(),white);
         }
-        // Juggernog stands on the front wall of the House, facing Grotestraat.
+        // Juggernog closes the narrow passage left of the house.
         var jug=Group(root,"Juggernog",NightWatch.Sites[(int)NightWatch.Site.Cabinet]);
         jug.rotation=Quaternion.LookRotation(NightWatch.MachineBack(NightWatch.Site.Cabinet));
         var jugCol=jug.gameObject.AddComponent<BoxCollider>();
         jugCol.center=new(0,-.17f,.34f);
         jugCol.size=new(1.09f,2.1f,.66f);
+        // Metal infill closes the gaps to the house and the boundary fence.
+        foreach(float side in new[]{-1f,1f})
+        {
+            var post=Group(jug,"Side passage post",new(side*.82f,-.15f,.4f));
+            post.gameObject.AddComponent<BoxCollider>().size=new(.56f,2.2f,.32f);
+            for(int j=0;j<4;j++)
+                Shape(post,"Slat",new((j-1.5f)*.14f,0,0),new(.135f,2.2f,.28f),iron);
+            foreach(float y in new[]{-.76f,.76f})
+                Shape(post,"Rail",new(0,y,-.15f),new(.56f,.09f,.055f),brass);
+        }
         DrinkMachine(Group(jug,"Machine",new(0,0,-.05f)),"JUGGERNOG",new Color(.72f,.11f,.10f),new Color(.45f,.03f,.02f),
             NightWatch.CabinetCost.ToString(),white);
         // Drops must read from across a dark yard: brighter base colours plus a modest

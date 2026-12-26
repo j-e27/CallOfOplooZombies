@@ -59,7 +59,7 @@ public sealed partial class WatchView
         shape.Base();
         shape.BackDoor();
         shape.Case();
-        shape.Hood();
+        shape.Hood(mill);
         shape.Sails();
         shape.Stair();
         shape.white.Attach(mill,"White boards",Tint(Surface("Ivory"),new Color(.93f,.93f,.89f)));
@@ -354,12 +354,44 @@ public sealed partial class WatchView
             return curve;
         }
 
-        public void Hood()
+        // Each closed convex hull uses the same rings as the shingles. The lower
+        // face also gives players and birds a real ceiling inside the mill.
+        static void SolidRoof(Transform mill,string name,List<Vector3> rings,int sides)
+        {
+            var triangles=new List<int>();
+            for(int i=sides;i<rings.Count;i++)
+            {
+                int next=(i+1)%sides==0?i+1-sides:i+1;
+                triangles.AddRange(new[]{i-sides,i,next,next,next-sides,i-sides});
+            }
+            var mesh=new Mesh{name=name};
+            mesh.SetVertices(rings);
+            mesh.SetTriangles(triangles,0);
+            var roof=Group(mill,name,Vector3.zero).gameObject.AddComponent<MeshCollider>();
+            roof.convex=true;
+            roof.sharedMesh=mesh;
+        }
+
+        public void Hood(Transform mill)
         {
             // Height, half width, back and front of the hood from the eaves to the ridge.
             var rings=new (float y,float z,float back,float front)[]{
                 (12.02f,2.92f,-3.86f,3.78f),(13.15f,2.62f,-3.42f,3.76f),(14.2f,2.1f,-2.85f,3.68f),
                 (15.02f,1.36f,-2.3f,3.56f),(15.55f,.55f,-1.92f,3.46f),(15.7f,.04f,-1.8f,3.42f)};
+            var baseRoof=new List<Vector3>();
+            foreach(var ring in new[]{(4.86f,2.5f),(3.9f,3.18f),(1.2f,5.36f)})
+                for(int j=0;j<8;j++)
+                    baseRoof.Add(Quaternion.AngleAxis(j*45+22.5f,up)*ahead*ring.Item1+up*ring.Item2);
+            SolidRoof(mill,"Mill skirt roof",baseRoof,8);
+            var hood=new List<Vector3>();
+            foreach(var r in rings)
+            {
+                hood.Add(new(r.back,r.y,-r.z));
+                hood.Add(new(r.front,r.y,-r.z));
+                hood.Add(new(r.front,r.y,r.z));
+                hood.Add(new(r.back,r.y,r.z));
+            }
+            SolidRoof(mill,"Mill hood",hood,4);
             for(int i=1;i<rings.Length;i++)
             {
                 var low=rings[i-1];var high=rings[i];

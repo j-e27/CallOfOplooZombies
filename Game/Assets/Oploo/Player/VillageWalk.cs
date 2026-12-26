@@ -121,7 +121,11 @@ public partial class VillageWalk : MonoBehaviour
     System.Collections.IEnumerator SmokeTest()
     {
         yield return null;
-        bool passed = FindObjectsByType<MeshCollider>().Length == 191;
+        // Count the surveyed buildings separately from the runtime mill roofs.
+        var meshes=FindObjectsByType<MeshCollider>();
+        bool passed=System.Array.FindAll(meshes,c=>c.name.StartsWith("BAG ") || c.name=="House").Length==191;
+        foreach(string name in new[]{"Mill skirt roof","Mill hood"})
+            passed &= System.Array.Exists(meshes,c=>c.name==name && c.convex && c.enabled && c.sharedMesh!=null);
         passed &= map.zones.Length==6 && map.zones[4].name=="De Oude Heerlijkheid";
         passed &= map.zones[0].Distance(start)<.1f && map.zones[4].Distance(new Vector3(1,0,163))<.1f;
         passed &= System.Array.TrueForAll(map.zones[4].outline,p=>p.y>=20 && p.y<=173);

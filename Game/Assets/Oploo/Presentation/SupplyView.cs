@@ -96,7 +96,38 @@ public sealed partial class WatchView
         }
         BuildGardenGate();
         BuildRuinBoards(oak,white,red,amber);
-        // Juggernog is a vending machine on the House front wall (built in RewardView).
+        BuildStairLock(oak,white,red,amber);
+    }
+
+    Transform stairLock;
+    void BuildStairLock(Material oak,Material white,Material red,Material amber)
+    {
+        stairLock=Group(root,"Stair barrier",NightWatch.Sites[(int)NightWatch.Site.Stairs]);
+        stairLock.rotation=Quaternion.Euler(0,90,0);
+        stairLock.gameObject.layer=3;
+        var gate=stairLock.gameObject.AddComponent<BoxCollider>();
+        gate.center=new(0,.14f,0);
+        gate.size=new(1.24f,2.7f,.14f);
+        // Keep a running jump over the sloping handrail from bypassing the purchase.
+        var side=stairLock.gameObject.AddComponent<BoxCollider>();
+        side.center=new(.55f,.16f,1.52f);
+        side.size=new(.08f,2.75f,3.04f);
+        HouseMesh wood=new(),board=new(),stripes=new(),lamps=new();
+        foreach(float x in new[]{-.49f,.49f})
+        {
+            wood.Box(new(x,-.29f,0),new(.09f,1.73f,.085f));
+            lamps.Tube(new(x,.56f,0),new(x,.65f,0),.044f,.04f,10);
+        }
+        for(int i=0;i<4;i++)
+        {
+            var turn=Quaternion.Euler(0,0,i%2==0?6:-4);
+            wood.Box(new(0,-.92f+i*.41f,-.065f),turn*Vector3.right*1.1f,turn*Vector3.up*.21f,Vector3.forward*.05f);
+        }
+        WarningBoard(board,stripes,new(0,0,-.11f),1.08f,.18f,.035f);
+        wood.Attach(stairLock,"Oak planks",oak);
+        board.Attach(stairLock,"Warning board",white);
+        stripes.Attach(stairLock,"Warning stripes",red);
+        lamps.Attach(stairLock,"Lock lamps",amber);
     }
     // Boards across the collapsed corner upstairs, until the front door or the garden gate is paid for.
     Transform ruinBoards;
@@ -131,8 +162,10 @@ public sealed partial class WatchView
         stripes.Attach(ruinBoards,"Warning stripes",red);
         lamps.Attach(ruinBoards,"Lock lamps",amber);
     }
+    internal void DrawStairLock(NightWatch state)=>stairLock.gameObject.SetActive(!state.StairsOpen && !state.Versus);
     void DrawSites(NightWatch state)
     {
+        DrawStairLock(state);
         CloseRuin(!state.StreetOpen);
         porch.SetAccess(true,state.StreetOpen);
         gardenGate.Draw(state.StreetOpen);
@@ -229,8 +262,29 @@ public partial class VillageWalk
             }
             return blockedFront!=paid && blockedGate!=paid && (paid?angle>95:angle<1);
         }
+        var stairFoot=new Vector3(10.03f,.08f,Upstairs.StairZ);
+        bool Blocked()
+        {
+            Physics.SyncTransforms();
+            return Physics.Linecast(stairFoot+Vector3.up,stairFoot+Vector3.up+Vector3.right*1.8f,1<<3);
+        }
+        watchView.Draw(watch);
+        Physics.SyncTransforms();
+        bool sealedPassage=true;
+        for(int i=-4;i<=4;i++)
+        {
+            var start=kit+new Vector3(0,1,i*.25f);
+            sealedPassage &= Physics.Linecast(start,start+Vector3.right*2.35f,1);
+        }
+        Debug.Log($"Juggernog side passage blocked={sealedPassage}");
+        int before=watch.Points;
+        bool stair=Blocked() && UseAt(NightWatch.Site.Stairs,stairFoot) && watch.StairsOpen &&
+            !UseAt(NightWatch.Site.Stairs,stairFoot) && watch.Points==before-NightWatch.StairCost && !watch.StreetOpen;
+        watchView.Draw(watch);
+        stair &= !Blocked();
+        Debug.Log($"Stair barrier purchase={stair}");
         int score=watch.Points;
-        bool ok=AccessMatches(false) && !UseAt(NightWatch.Site.Cabinet,kit,repair:true) && watch.Points==score &&
+        bool ok=stair && sealedPassage && AccessMatches(false) && !UseAt(NightWatch.Site.Cabinet,kit,repair:true) && watch.Points==score &&
             UseAt(NightWatch.Site.Porch,front,repair:true) && watch.Boards(0)==1 && !watch.StreetOpen;
         ok &= UseAt(NightWatch.Site.Gate,rear) && watch.StreetOpen && !UseAt(NightWatch.Site.Porch,front);
         ok &= UseAt(NightWatch.Site.Cabinet,kit) && watch.Health==NightWatch.FieldKitHealth && !UseAt(NightWatch.Site.Cabinet,kit);
@@ -264,7 +318,9 @@ public partial class VillageWalk
         Debug.Log($"Street access after leaving House={AccessMatches(true)}");
         Debug.Log($"Street test {transform.position} health={watch.Health} score={watch.Points} passed={ok}");
         Switch(Mode.Survive);
-        ok &= AccessMatches(false) && !watch.ChurchOpen && !watch.ShortcutOpen && !watch.Ward && !watch.StreetOpen && !watch.MillOpen && !watch.Powered && watch.MaxHealth==NightWatch.PlayerHealth &&
+        watchView.Draw(watch);
+        ok &= !watch.StairsOpen && Blocked() && !UseAt(NightWatch.Site.Stairs,stairFoot) &&
+            AccessMatches(false) && !watch.ChurchOpen && !watch.ShortcutOpen && !watch.Ward && !watch.StreetOpen && !watch.MillOpen && !watch.Powered && watch.MaxHealth==NightWatch.PlayerHealth &&
             !UseAt(NightWatch.Site.Porch,front) && watch.Points==NightWatch.StartingPoints(1);
         if(SystemInfo.graphicsDeviceType!=UnityEngine.Rendering.GraphicsDeviceType.Null)
         {
@@ -319,6 +375,8 @@ public partial class VillageWalk
             UseAt(NightWatch.Site.Porch,front,repair:true);
             for(int i=0;i<102;i++) watch.Tick(TickTime,start,Vector3.forward,false);
             Preview(front,-90,"StreetLock");
+            Preview(new(10.1f,.08f,-18.3f),23,"StairBarrier");
+            Preview(new(5.3f,.08f,-14.5f),80,"JuggernogSide");
             Preview(new(5.5f,.08f,-23.7f),112,"HouseBicycle");
             Preview(new(6,.08f,-19),99,"HouseEntry");
             Preview(new(6.75f,.08f,-17.8f),90,"HouseImpactBefore");
