@@ -30,7 +30,7 @@ public sealed partial class NightWatch
 
     void ResetSparrows(int openingRound)
     {
-        nestHeat=nestWait=0;nestSent=0;nestTold=false;
+        nestHeat=nestWait=nestLong=0;nestSent=0;nestTold=false;
         SparrowRound=false;
         SparrowCount=0;
         sparrowTotal=0;
@@ -113,11 +113,14 @@ public sealed partial class NightWatch
     // The meadow is the widest place of the village, and running circles there was safe in any round.
     // Hell mussen nest there now: whoever stays too long gets a warning, and then they come for them,
     // one at a time and later in pairs, on top of the normal round. Leaving calms them down.
-    internal const float NestWarning=30,NestPatience=40,NestGap=15;
+    internal const float NestWarning=30,NestPatience=40,NestGap=15,NestPairs=45;
     // They come on top of the horde. Someone who runs circles without shooting keeps all of it alive,
     // and that is who they are for.
     const int NestCap=6;
     internal const int MostWalkers=ActiveCap+NestCap;
+    // A single bird only takes 40 health, which is back before its next dive. So whoever does not shoot
+    // it gets a second one after this many seconds more.
+    float nestLong;
     float nestHeat,nestWait;
     int nestSent;
     bool nestTold;
@@ -139,7 +142,7 @@ public sealed partial class NightWatch
     {
         if(Versus || !giant.Open || Rules.Sparrows==SparrowRule.Off || SparrowRound || giant.Fighting)
         {
-            nestHeat=nestWait=0;nestSent=0;nestTold=false;
+            nestHeat=nestWait=nestLong=0;nestSent=0;nestTold=false;
             return;
         }
         int guests=0;
@@ -149,11 +152,12 @@ public sealed partial class NightWatch
         if(guests==0)
         {
             nestHeat=Mathf.Max(0,nestHeat-dt*2);
-            if(nestHeat<=0){nestSent=0;nestTold=false;}
+            if(nestHeat<=0){nestLong=nestSent=0;nestTold=false;}
             return;
         }
         // The break neither helps nor hurts: walking to the bench of the giant takes time.
         if(State!=Phase.Wave) return;
+        if(nestHeat>=NestPatience) nestLong+=dt;
         nestHeat=Mathf.Min(NestPatience,nestHeat+dt);
         if(nestHeat>=NestWarning && !nestTold)
         {
@@ -162,7 +166,7 @@ public sealed partial class NightWatch
             else foreach(var m in squad) if(Camps(m.survivor,m.position)) m.survivor.WarnNest();
         }
         if(nestHeat<NestPatience || nestWait>0 || active.Count>=MostWalkers ||
-            NestBirds>=Mathf.Min(NestCap,nestSent<3*guests?guests:guests*2)) return;
+            NestBirds>=Mathf.Min(NestCap,nestSent<3*guests && nestLong<NestPairs?guests:guests*2)) return;
         // Everyone who stays gets their own.
         var at=lastPlayer;
         if(squad!=null)
@@ -353,7 +357,8 @@ public sealed partial class NightWatch
         var full=Match();
         for(int i=0;i<ActiveCap;i++) full.active.Add(new Walker{slot=full.serial++,hp=1000,position=street});
         ok &= Stay(full,meadow,NestPatience+1)==1 && full.active.Count==ActiveCap+1 && full.NestBirds==1;
-        ok &= Stay(full,meadow,300)==0;
+        ok &= Stay(full,meadow,NestPairs-3)==0;
+        ok &= Stay(full,meadow,300)==1 && full.NestBirds==2;
         // Away from there it calms down, and the warning comes again.
         ok &= Stay(w,street,NestPatience)==0 && w.nestHeat==0 && !w.nestTold;
         w.active.Clear();
