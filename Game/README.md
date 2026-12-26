@@ -18,6 +18,8 @@ The runtime lives in [Assets/Oploo](Assets/Oploo). Several classes use partial d
 | [Diagnostics](Assets/Oploo/Diagnostics) | Multiplayer tests, fuzzing, timing, audio and world checks. |
 | [Editor](Assets/Oploo/Editor) | Scene generation, asset import and Windows builds. |
 
+Known problems, missing checks and ideas are in [the open points](../docs/open-points.md).
+
 Keep each Unity asset with its matching `.meta` file. Folder moves preserve scene references when the GUID stays the same.
 
 ## Match simulation
