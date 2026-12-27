@@ -30,6 +30,8 @@ Inspect `Nightfall.png`, `Singleplayer.png`, `MenuCompact.png`, `MenuWide.png`, 
 
 ### Weapons and gameplay
 
+In the survival log, check for `Shot effects` with `passed=True` for `op12` (M1911), `reiger` (DSR-50) and `schar` (SCAR-H). Each test fires once and redraws the same state across multiple frames. The flash should expire, one case should eject and neither shot nor reload audio should retrigger.
+
 The graphics Survival test also saves `Pistol*.png` for the Classic at 4:3, 16:9 and 21:9. Inspect hip, aim, sprint, fire, partial and empty reloads, insertion and release. Look for `Pistol views passed=True` and the individual Classic sight, slide and magazine measurements in the log.
 
 Check the DSR-50 in `reigerAim.png`, `ScopeCompact.png` and `ScopeWide.png`. The round lens should show the room through the centre with no rifle or hands across the reticle. `SightReflex*.png`, `SightScope*.png` and `SightZoom1.png` to `SightZoom3.png` show the attached sights while aiming, and `SightHip*.png` shows the 3x scope on the gun. The red dot has to stand in the middle of a clear window, and every `Sight` line in the log should report `passed=True`. In `PointsStack.png`, seven awards should produce five rows. Read from top to bottom and expect +30, +60, +100, +10 and +400. The Survival checks also exercise the board payout cap and the nuke pickup. Look for `Squad timing` with `passed=True` for guest smoothing and shot rewind.

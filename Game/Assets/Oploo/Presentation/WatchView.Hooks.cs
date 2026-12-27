@@ -10,6 +10,40 @@ public sealed partial class WatchView
     public Vector3 MuzzleWorld {get;private set;}
     float lastMelee,lastHit;
 
+    // Render the same simulation snapshot across frames, as happens between network updates.
+    internal System.Collections.IEnumerator VerifyShotEffects(NightWatch state,Vector3 start,System.Action<bool> done)
+    {
+        foreach(var gun in NightWatch.Catalogue)
+        {
+            if(gun.Key is not ("op12" or "reiger" or "schar")) continue;
+            state.Reset(1);
+            state.SimulateLoadout(gun,false,false,false);
+            for(int i=0;i<25;i++) state.Tick(1f/60,start,Vector3.forward,false);
+            Draw(state);
+            yield return null;
+            int before=nextBrass;
+            state.Tick(1f/60,start,Vector3.forward,true);
+            Draw(state);
+            bool ok=state.Shots==1 && shotFrame==Time.frameCount;
+            // Include the delayed ejection when the DSR-50 bolt opens.
+            for(float elapsed=0;elapsed<.55f;elapsed+=Time.deltaTime)
+            {
+                yield return null;
+                Draw(state);
+                ok &= shotFrame!=Time.frameCount;
+            }
+            ok &= !flash.activeSelf && nextBrass-before==1 && pendingCase<0;
+            state.SimulateReload();
+            Draw(state);
+            ok &= reloadFrame==Time.frameCount;
+            yield return null;
+            Draw(state);
+            ok &= reloadFrame!=Time.frameCount && shotFrame!=Time.frameCount;
+            Debug.Log($"Shot effects gun={gun.Key} passed={ok}");
+            done(ok);
+        }
+    }
+
     bool DrawHooks(NightWatch state)
     {
         FxBegin(state);

@@ -528,6 +528,7 @@ public partial class VillageWalk
                 watchView.Draw(showcase);
                 custom &= Capture(gun.Key+"Reload.png",1600,900);
             }
+            yield return watchView.VerifyShotEffects(showcase,start,result=>custom &= result);
             yield return RayGunViews(showcase,start,result=>custom &= result);
             yield return WiekslagViews(showcase,start,result=>custom &= result);
             showcase.Reset(1);

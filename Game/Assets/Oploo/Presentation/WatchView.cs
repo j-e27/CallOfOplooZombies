@@ -314,7 +314,11 @@ public sealed partial class WatchView
         for(int i=sparrowUsed;i<sparrows.Count;i++) sparrows[i].Deactivate();
         for(int i=pigUsed;i<pigs.Count;i++) pigs[i].Deactivate();
         blaster.gameObject.SetActive(!state.Scoped(aim));
-        DrawAudio(state,closest,Time.deltaTime);
+        DrawAudio(state,closest,Time.deltaTime,fired);
+        // Consume events once per draw, even when the audio bank is unavailable.
+        shots=state.Shots;
+        cleared=state.Cleared;
+        lastReload=state.Reload;
         float kick=Mathf.Clamp01(state.Cooldown/state.FireDelay);
         float distance=Vector3.Distance(lastPosition,actor.position);
         lastPosition=actor.position;

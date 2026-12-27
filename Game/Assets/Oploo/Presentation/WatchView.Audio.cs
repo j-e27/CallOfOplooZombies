@@ -225,10 +225,7 @@ public sealed partial class WatchView
         }
     }
 
-    // The single audio entry point in Draw, replacing the old PlayOneShot / PlayNearby
-    // lines. Mirrors the old timers exactly (shots, cleared, lastReload, previousHurt,
-    // voiceTimer) so the WS-4 hooks still see the same values on the next frame.
-    void DrawAudio(NightWatch state,NightWatch.Walker closest,float dt)
+    void DrawAudio(NightWatch state,NightWatch.Walker closest,float dt,bool fired)
     {
         if(bank==null) return;
         if(!ambience.isPlaying && root.gameObject.activeInHierarchy) ambience.Play();
@@ -265,7 +262,7 @@ public sealed partial class WatchView
         }
 
         // --- weapon: layered gunshot, meaty hit or kill crack ---
-        if(state.Shots>shots)
+        if(fired)
         {
             bool killed=state.Cleared>cleared;
             AudioShot(killed,state.Packed);
