@@ -10,7 +10,7 @@ public sealed partial class NightWatch
     internal bool Out {get;private set;}
     internal float Bleed {get;private set;}
     internal int Downs {get;private set;}
-    const float RescueWindow=30;
+    const float RescueWindow=60;
     (Gear gun,bool packed,Mod mod,int ammo,int stock) savedBeforeDown;
     void FallInSquad()
     {
@@ -355,6 +355,7 @@ public sealed partial class NightWatch
             w.WriteValueSafe((byte)presser.PressBefore);w.WriteValueSafe((byte)presser.PressAfter);
         }
         if(Versus) WriteContest(w,self);
+        else w.WriteValueSafe(self.NestAlert);
     }
     readonly List<Walker> incoming=new(ActiveCap);
     readonly List<Sample> latest=new(ActiveCap);
@@ -476,6 +477,7 @@ public sealed partial class NightWatch
             }
         }
         if(Versus && r.Position<r.Length) ReadContest(r,party,sent);
+        else if(r.Position<r.Length){r.ReadValueSafe(out sbyte alert);NestAlert=alert;}
         for(int i=0;i<incoming.Count;i++)
         {
             var e=incoming[i];

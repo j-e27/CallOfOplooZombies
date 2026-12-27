@@ -475,6 +475,17 @@ public partial class VillageWalk
         overlay.Splash(right-190,h-286,230,120,.6f);
         if(!watch.Versus)
         {
+            if(watch.FreePacks>0)
+            {
+                overlay.Board(right-246,h-307,246,34,Theme.Panel);
+                Caption(right-246,h-307,246,34,$"Free Pack-a-Punch  ×{watch.FreePacks}",19,Gold,true);
+            }
+            if(watch.NestAlert!=0)
+            {
+                string warning=watch.NestAlert>0?$"Hell mussen in {watch.NestAlert}s":"Hell mussen attacking";
+                overlay.Board(x0-235,h*.18f,470,44,Theme.Panel);
+                Caption(x0-235,h*.18f,470,44,warning+"  /  Leave the meadow",21,Gold,true);
+            }
             float kick=overlay.PointBurst(right-overlay.ScoreWidth(watch.Points,watch.UnlimitedMoney),h-232,watch,now);
             overlay.HudScore(right,h-262,watch.Points,Mathf.Max(pop*.5f,kick),watch.UnlimitedMoney);
         }

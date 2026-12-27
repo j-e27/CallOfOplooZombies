@@ -30,6 +30,7 @@ public sealed partial class NightWatch
 
     void ResetSparrows(int openingRound)
     {
+        NestAlert=0;
         nestHeat=nestWait=nestLong=0;nestSent=0;nestTold=false;
         SparrowRound=false;
         SparrowCount=0;
@@ -138,9 +139,36 @@ public sealed partial class NightWatch
     static int NestHealth(int round)=>SparrowHealth(round/5);
     static bool Camps(NightWatch who,Vector3 at)=>!who.Down && !who.Out && HousePaths.South(at);
 
+    // Zero is safe, positive counts down, -1 means the nest is active.
+    internal sbyte NestAlert {get;private set;}
     void TickNest(float dt)
     {
-        if(Versus || !giant.Open || Rules.Sparrows==SparrowRule.Off || SparrowRound || giant.Fighting)
+        bool enabled=!Versus && giant.Open && Rules.Sparrows!=SparrowRule.Off && !SparrowRound && !giant.Fighting;
+        sbyte alert=enabled && State==Phase.Wave && nestHeat>=NestWarning?
+            (sbyte)(nestHeat>=NestPatience?-1:Mathf.CeilToInt(NestPatience-nestHeat)): (sbyte)0;
+        NestAlert=Camps(this,lastPlayer)?alert:(sbyte)0;
+        if(squad!=null) foreach(var m in squad)
+            m.survivor.NestAlert=Camps(m.survivor,m.position)?alert:(sbyte)0;
+        for(int i=active.Count-1;i>=0;i--)
+        {
+            var bird=active[i];
+            if(bird.nestOwner==null) continue;
+            bool stays=enabled && (squad==null?Camps(this,lastPlayer):
+                squad.Exists(m=>m.survivor==bird.nestOwner && Camps(m.survivor,m.position)));
+            if(stays && bird.departing==0) continue;
+            if(bird.departing==0)
+            {
+                Unhook(bird);
+                bird.wing=Wing.Climb;
+                bird.swing=0;
+                bird.velocity=Vector3.up*10+bird.heading*4;
+                bird.heading=bird.velocity.normalized;
+            }
+            bird.departing+=dt;
+            bird.position+=bird.velocity*dt;
+            if(bird.departing>=1.6f) active.RemoveAt(i);
+        }
+        if(!enabled)
         {
             nestHeat=nestWait=nestLong=0;nestSent=0;nestTold=false;
             return;
@@ -169,12 +197,14 @@ public sealed partial class NightWatch
             NestBirds>=Mathf.Min(NestCap,nestSent<3*guests && nestLong<NestPairs?guests:guests*2)) return;
         // Everyone who stays gets their own.
         var at=lastPlayer;
+        var owner=this;
         if(squad!=null)
         {
             int pick=nestSent%guests;
-            foreach(var m in squad) if(Camps(m.survivor,m.position) && pick--==0) at=m.position;
+            foreach(var m in squad) if(Camps(m.survivor,m.position) && pick--==0){at=m.position;owner=m.survivor;break;}
         }
         LaunchSparrow(at,NestHealth(Round));
+        active[^1].nestOwner=owner;
         nestSent++;
         nestWait=NestGap/guests;
     }
@@ -360,7 +390,9 @@ public sealed partial class NightWatch
         ok &= Stay(full,meadow,NestPairs-3)==0;
         ok &= Stay(full,meadow,300)==1 && full.NestBirds==2;
         // Away from there it calms down, and the warning comes again.
-        ok &= Stay(w,street,NestPatience)==0 && w.nestHeat==0 && !w.nestTold;
+        float height=w.active[0].position.y;
+        ok &= Stay(w,street,.5f)==0 && w.active[0].position.y>height && w.NestAlert==0;
+        ok &= Stay(w,street,NestPatience)==0 && w.active.Count==0 && w.nestHeat==0 && !w.nestTold;
         w.active.Clear();
         ok &= Stay(w,meadow,NestPatience-1)==0;
         w.State=Phase.Break;
@@ -375,7 +407,11 @@ public sealed partial class NightWatch
         // They stay in their own round: no Max Ammo, and the normal pause.
         w=Match();
         Stay(w,meadow,NestPatience+1);
+        int score=w.Points;
+        ok &= w.NestAlert==-1;
+        w.ResolveHit(w.active[0],false,false,1,1);
         while(w.active.Count>0) w.ResolveHit(w.active[0],false,false,1,99999);
+        ok &= w.Points==score;
         w.Tick(dt,meadow,Vector3.forward,false);
         ok &= w.State==Phase.Break && !w.pickups.Exists(p=>p.kind==Prize.MaxAmmo);
         Debug.Log($"Sparrow nest={ok}");

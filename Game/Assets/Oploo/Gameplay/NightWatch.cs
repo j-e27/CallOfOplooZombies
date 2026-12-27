@@ -481,6 +481,7 @@ public sealed partial class NightWatch
             fallen.Add(target);
         }
 
+        if(target.nestOwner!=null) return;
         if(Double>0) award*=2;
         Earn(award,label);
     }
@@ -793,6 +794,7 @@ public sealed partial class NightWatch
                 if(Finished || RespawnPending) return;
                 continue;
             }
+            if(enemy.departing>0) continue;
             if(enemy.Airborne)
             {
                 Soar(enemy,dt);

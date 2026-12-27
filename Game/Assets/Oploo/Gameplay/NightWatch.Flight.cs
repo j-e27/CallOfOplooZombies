@@ -21,6 +21,8 @@ public sealed partial class NightWatch
     public sealed partial class Walker
     {
         internal Wing wing;
+        internal NightWatch nestOwner;
+        internal float departing;
         internal NightWatch prey;
         // Metres a second. The view and the bullets read it; a guest works it out from the snapshots.
         internal Vector3 velocity;
@@ -58,7 +60,7 @@ public sealed partial class NightWatch
         bool busy=w.wing==Wing.Stoop || w.wing==Wing.Dive;
         foreach(var m in squad)
         {
-            if(m.survivor.Down) continue;
+            if(m.survivor.Down || w.nestOwner!=null && m.survivor!=w.nestOwner) continue;
             float d=(m.position-w.position).sqrMagnitude-(m.survivor==w.prey?busy?1e6f:30:0);
             if(d>=best) continue;
             best=d;chosen=m.survivor;feet=m.position;

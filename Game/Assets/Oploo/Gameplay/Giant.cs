@@ -7,7 +7,7 @@ internal sealed class Giant
 {
     internal enum Act : byte { Bronze, Waking, Hunt, Slam, Stone, Charge, Dazed, Skid, Stamp, Snap, Freeze }
     // All of these numbers are first guesses for play tests.
-    internal const int GateCost=1250,Fee=2000,FirstRound=12,RestRounds=10,Health=30000,HealthPerPlayer=15000,Prize=2000;
+    internal const int GateCost=1250,Fee=2000,FirstRound=12,RestRounds=10,Health=33000,HealthPerPlayer=16500,Prize=2000;
     internal const int BenchHurt=75,WaveHurt=45,StoneHurt=40,ChargeHurt=75,StampHurt=50;
     internal const float Walk=2.3f,Hurry=3.5f,Rush=9.5f,WaveSpeed=9,WaveReach=9,WaveStart=1.2f,StampReach=4.4f,
         StoneReach=2.1f,JumpClear=.36f,Patience=45;

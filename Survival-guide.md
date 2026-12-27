@@ -78,7 +78,7 @@ The Multiplayer menu shows your lifetime kills, headshots, revives and highest r
 
 Larger squads get shorter gaps between spawns. When you split up, zombies can enter near different teammates across the village. Later waves taper the extra zombie count for players five through eight. The village still supports up to 24 active zombies at once.
 
-When downed you have 30 seconds to crawl to safety and fire a temporary pistol. Hold the interact key (F by default) within two metres of a teammate to revive them before the timer expires. A revive restores their loadout. If you bleed out, press Fire to switch between surviving teammates. You return at the start of the next round with a starter pistol. Tombstone gives you a chance to recover your gear. The whole team loses if everyone is down.
+When downed you have 60 seconds to crawl to safety and fire a temporary pistol. Hold the interact key (F by default) within two metres of a teammate to revive them before the timer expires. A revive restores their loadout. If you bleed out, press Fire to switch between surviving teammates. You return at the start of the next round with a starter pistol. Tombstone gives you a chance to recover your gear. The whole team loses if everyone is down.
 
 ### Play against each other
 
@@ -202,14 +202,14 @@ The bus stops for players in front of it, standing or downed. It runs over zombi
 Tôntje d'n Dwerg, the bronze dwarf, sits on his bench at the Watermolen. He is marked **T** on the map. You can wake him, but you never have to.
 
 - **Open the path:** the gate behind De Korenbloem costs **1,250**. It leads past the pond to his bench. Zombies use that path too.
-- **Do not stay for long:** hell mussen nest at the Watermolen. After half a minute there during a round you get a warning, and ten seconds later the first one dives at you. More follow for as long as you stay, one at a time and later in pairs. Leave the first one alive for 45 seconds and a second one joins it. They come on top of the 24 zombies, so running circles with the whole horde behind you does not keep them away. Leave the meadow and they calm down. They stay away between rounds, while the giant fights, and in a custom match without hell mussen.
+- **Do not stay for long:** hell mussen nest at the Watermolen. After half a minute there during a round you get a warning, and ten seconds later the first one dives at you. More follow for as long as you stay, one at a time and later in pairs. Leave the first one alive for 45 seconds and a second one joins it. They come on top of the 24 zombies, so running circles with the whole horde behind you does not keep them away. These birds give no points. Leave the meadow and the ones chasing you fly away. They stay away between rounds, while the giant fights, and in a custom match without hell mussen.
 - **Wake him:** from round **12**, with the power on, pay **2,000** at the bench. He grows to five metres and takes his bench along as a club. No new round starts while he fights.
 - **Where to shoot:** his face and the glowing crack in his chest take double damage. Insta-Kill does not kill him, but doubles your damage.
 - **Bench slam:** step aside, then jump over the ring that runs along the ground.
 - **Paving stone:** keep moving sideways or stand behind something solid.
 - **Charge:** he lowers his head and scrapes his foot. Let him run into a tree or a wall. He is then dazed for three seconds, and everything counts double.
 - **Stamp:** at half health his bench breaks. He gets faster, and stamps on anyone close to his feet.
-- **The prize:** full ammo, 2,000 points and one free Pack-a-Punch for every player.
+- **The prize:** full ammo, 2,000 points and one free first Pack-a-Punch for every player. The counter above your points stays until you use it on an unupgraded weapon.
 
 If everyone leaves the meadow for 45 seconds, he goes back to sleep without a prize. After a fight he sleeps for ten rounds, and each time he returns with more health.
 
@@ -290,7 +290,7 @@ Base damage per shot never scales with the round; each weapon has its own damage
 
 **Ray Gun** — It fires glowing bolts that take a moment to land, so lead a runner. A direct hit deals 1,000 and the blast adds 300 to 1,500 to every zombie within 3.2 metres. The blast hurts you too, up to 75 health, so keep your distance. It holds 20 shots with 160 in reserve, takes 3 seconds to reload, and only Max Ammo refills it. Zombies that survive a blast often lose their legs. Each one you wound pays 10 points and each kill 50.
 
-**Klap v/d molenwiek** — A miller's staff with the cap and sails of the Oploo mill on top. One gust kills everything up to 11 metres in front of you, in any round, and throws the bodies through the air. Zombies up to twice as far away are pushed back and need a moment to recover. The gust passes no walls and never hurts you. It holds 2 shots with 12 in reserve, takes 3.4 seconds to reload, and only Max Ammo refills it. Each kill pays 50 points, up to 300 per shot.
+**Klap v/d molenwiek** — A miller's staff with the cap and sails of the Oploo mill on top. One gust kills everything up to 10 metres in front of you, in any round, and throws the bodies through the air. Zombies up to twice as far away are pushed back and need a moment to recover. The gust passes no walls and never hurts you. It holds 2 shots with 12 in reserve, takes 3.4 seconds to reload, and only Max Ammo refills it. Each kill pays 50 points, up to 300 per shot.
 
 ## Aiming
 
@@ -298,7 +298,7 @@ The crosshair disappears while you aim, and the sights of your gun take over. A 
 
 ## Pack-a-Punch and attachments
 
-Start the generator at De Korenbloem and unlock the church district. Follow the road west of the church to De Oude Heerlijkheid (map pin 5). Enter under the striped awning to find Pack-a-Punch and Deadshot. The first **5,000 points** upgrades your equipped weapon and fills its magazine and reserve. The M1911 becomes Mustang & Sally and gains explosive splash damage. The Ray Gun becomes the Korenbliksem: blue bolts, 2,000 on a direct hit, a blast of 450 to 2,250, and 30 shots with 150 in reserve. The Klap v/d molenwiek becomes De Noordwester: 15 metres, a wider gust, and 4 shots with 24 in reserve. These two take no attachments, so they need no re-pack.
+Start the generator at De Korenbloem and unlock the church district. Follow the road west of the church to De Oude Heerlijkheid (map pin 5). Enter under the striped awning to find Pack-a-Punch and Deadshot. The first **5,000 points** upgrades your equipped weapon and fills its magazine and reserve. The M1911 becomes Mustang & Sally and gains explosive splash damage. The Ray Gun becomes the Korenbliksem: blue bolts, 2,000 on a direct hit, a blast of 450 to 2,250, and 30 shots with 150 in reserve. The Klap v/d molenwiek becomes De Noordwester: 14 metres, a wider gust, and 4 shots with 24 in reserve. These two take no attachments, so they need no re-pack.
 
 The machine takes the gun out of your hands and works on it for four and a half seconds. Use it again to take the gun back. It waits 15 seconds and sinks away meanwhile; after that the gun and the points are gone. If it was your only gun, your hands are empty until then, but the knife and grenades still work. While you are down the machine holds on to your gun. One player at a time can use it. An upgraded gun glows with moving veins of light, fires with a violet flash and sounds higher.
 

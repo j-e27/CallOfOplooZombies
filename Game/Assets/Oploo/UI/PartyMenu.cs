@@ -59,6 +59,7 @@ public partial class VillageWalk
     // Enter opens the chat line; while typing, movement and weapon input are muted.
     bool HandleChat(Keyboard key)
     {
+        if(typing==Item.Nick && page==Page.Party) return false;
         if(!chatting)
         {
             if(!(key.enterKey.wasPressedThisFrame || key.numpadEnterKey.wasPressedThisFrame)) return false;
@@ -111,6 +112,15 @@ public partial class VillageWalk
         EditLine(x+14,y-1,w-232,42,18);
         overlay.Right(x+w-14,y-1,42,"Enter sends, Esc cancels",16,Theme.Haze);
     }
+    void FinishNickname()
+    {
+        if(typing==Item.Nick && party.live)
+        {
+            party.Rename();
+            PlayerPrefs.SetString("Oploo.Nickname",party.nickname);
+        }
+        typing=Item.None;
+    }
     void PartyKeys(Keyboard key,bool enter)
     {
         if(key.escapeKey.wasPressedThisFrame){PartyAction(Item.Back);return;}
@@ -139,7 +149,7 @@ public partial class VillageWalk
             return;
         }
         if(party.busy) return;
-        typing=Item.None;
+        FinishNickname();
         if(party.Mismatch)
         {
             if(item==Item.UpdateGame && party.required>party.build) StartRoomUpdate();
@@ -359,7 +369,7 @@ public partial class VillageWalk
         overlay.Board(rx,y,side,504,Theme.Panel);
         string hosted=(party.people.Find(p=>p.id==0)?.name??party.nickname)+"'s room";
         Caption(rx+24,y+24,side-48,46,hosted,28,Theme.Chalk);
-        overlay.Paragraph(rx+24,y+80,side-48,72,party.attemptedOnline?"Friends find it under Public rooms, online.":"Friends on this network find it under Same network.",18,Theme.Haze);
+        Field(Item.Nick,rx+24,y+76,side-48,"Your name   /   Enter to save",party.nickname,"Survivor");
         Fill(rx+24,y+166,side-48,1,Theme.Line);
         Stepper(Item.Contest,rx+24,y+180,side-48,NightWatch.ContestNames[(int)party.mode],21);
         if(party.mode!=NightWatch.Contest.Zombies) ContestRoom(rx+24,y+230,side-48);

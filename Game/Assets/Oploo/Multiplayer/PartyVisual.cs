@@ -19,7 +19,7 @@ public sealed partial class WatchView
         Transform model,mod;
         GunAction action;
         int gun=-1,fitting=-1,shots;
-        float phase,shotHold,kick,crouch,crawl,sprint,raise,tilt,stab,moving,course;
+        float stepDistance,phase,shotHold,kick,crouch,crawl,sprint,raise,tilt,stab,moving,course;
         bool packed,corpse;
         Vector3 last,velocity;
 
@@ -113,6 +113,18 @@ public sealed partial class WatchView
                 var step=(root.position-last)/dt;
                 step.y=0;
                 if(step.sqrMagnitude<150) velocity=Vector3.Lerp(velocity,step,1-Mathf.Exp(-12*dt));
+            }
+            float travel=Vector3.ProjectOnPlane(root.position-last,Vector3.up).magnitude;
+            if(!lies && !prone && travel<1 && Mathf.Abs(root.position.y-last.y)<.12f)
+            {
+                bool running=(p.pose&16384)!=0;
+                stepDistance+=travel;
+                float length=running?1.55f:1.2f;
+                if(stepDistance>=length)
+                {
+                    stepDistance-=length;
+                    v.AudioFootstep(root.position,p.slot,running,true);
+                }
             }
             last=root.position;
             var local=Quaternion.Inverse(root.rotation)*velocity;

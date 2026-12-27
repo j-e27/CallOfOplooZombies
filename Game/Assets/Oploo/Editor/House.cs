@@ -74,14 +74,10 @@ public static partial class OplooBuild
                 foreach(float edge in new[]{-1f,1f})
                     BrickX(x+.145f,centre+edge*(width*.5f-.16f),.32f,1.79f,1.68f,1);
                 bool breach=centre< -20;
-                if(breach)
-                {
-                    Barrier(rooms,"Garden sill",new(x,.475f,centre),new(.28f,.95f,width),Quaternion.identity);
-                    Barrier(rooms,"Garden lintel",new(x,2.875f,centre),new(.28f,.49f,width),Quaternion.identity);
-                    foreach(float side in new[]{-1f,1f})
-                        Barrier(rooms,"Window jamb",new(x,1.79f,centre+side*(width*.5f-.16f)),new(.28f,1.68f,.32f),Quaternion.identity);
-                }
-                else Barrier(rooms,"Garden window",new(x,1.56f,centre),new(.28f,3.12f,width),Quaternion.identity);
+                Barrier(rooms,"Garden sill",new(x,.475f,centre),new(.28f,.95f,width),Quaternion.identity);
+                Barrier(rooms,"Garden lintel",new(x,2.875f,centre),new(.28f,.49f,width),Quaternion.identity);
+                foreach(float side in new[]{-1f,1f})
+                    Barrier(rooms,"Window jamb",new(x,1.79f,centre+side*(width*.5f-.16f)),new(.28f,1.68f,.32f),Quaternion.identity);
                 Trim("Render",x,.475f,centre,.28f,.95f,width);
                 Trim("Render",x,2.875f,centre,.28f,.49f,width);
                 foreach(float sign in new[]{-1f,1f})

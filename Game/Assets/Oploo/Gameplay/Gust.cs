@@ -6,7 +6,7 @@ using UnityEngine;
 public sealed partial class NightWatch
 {
     // The gust starts as wide as the shooter's arms and opens like a funnel.
-    const float GustMouth=1.3f,GustSpread=.42f,GustPackedSpread=.55f;
+    const float GustMouth=1.3f,GustSpread=.38f,GustPackedSpread=.50f;
     // Beyond the killing range it still knocks zombies back, up to this many times as far.
     const float GustReach=2;
     // Black Ops stops paying at 300 points a shot, or one trigger pull would buy a perk.
@@ -68,6 +68,7 @@ public sealed partial class NightWatch
             Launch(e,GustPush(e.slot,eye,seen,aim));
             RecordKill(gun,false);
             if(e.sparrow) SparrowDown(e); else if(!e.Special) Drop(e.position);
+            if(e.nestOwner!=null) continue;
             int award=Mathf.Min(Double>0?100:50,cap-paid);
             paid+=award;
             if(award>0) Earn(award,"KILL");

@@ -12,7 +12,7 @@ public partial class VillageWalk
     Vector2 clickedPoint;
     KeyControl repeating;
 
-    bool CanType=>page==Page.Classes || page==Page.Party && !party.live && !party.Mismatch && !party.busy;
+    bool CanType=>page==Page.Classes || page==Page.Party && !party.playing && !party.Mismatch && !party.busy;
     bool Writing=>chatting || CanType && typing!=Item.None;
     string Typed
     {

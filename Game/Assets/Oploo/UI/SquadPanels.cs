@@ -70,15 +70,28 @@ public partial class VillageWalk
             }
             y+=row;
             if(p==party.Local || p.outOfPlay) continue;
-            var screen=view.WorldToViewportPoint(watch.bus.OnScreen(p.position)+Vector3.up*(p.down?1:2));
-            if(screen.z<=0 || screen.x<=0 || screen.x>=1) continue;
+            var at=watch.bus.OnScreen(p.position);
+            var screen=view.WorldToViewportPoint(at+Vector3.up*(p.down?1:2));
             float sx=screen.x*w,sy=(1-screen.y)*h;
-            Caption(sx-125,sy,250,25,p.down?"Revive "+p.name:p.name,p.down?19:16,p.down?Gold:c,true);
-            if(p.down)
+            if(!p.down)
             {
-                Fill(sx-40,sy+26,80,5,Theme.Fade(Theme.Night,.8f));
-                Fill(sx-40,sy+26,80*Mathf.Clamp01(p.revive),5,Gold);
+                if(screen.z>0 && screen.x>0 && screen.x<1) Caption(sx-125,sy,250,25,p.name,16,c,true);
+                continue;
             }
+            if(squadMenu || watch.Out || watch.Down) continue;
+            float metres=Vector3.Distance(at,transform.position);
+            if(metres<2) continue;
+            var local=view.transform.InverseTransformPoint(at);
+            bool behind=screen.z<=0;
+            if(behind) {sx=local.x<0?0:w;sy=h*.5f;}
+            bool edge=sx<124 || sx>w-124;
+            sx=Mathf.Clamp(sx,124,w-124);
+            sy=Mathf.Clamp(sy,h*.27f,h*.72f);
+            overlay.Board(sx-110,sy,220,58,Theme.Panel);
+            if(edge) overlay.Arrow(sx+(sx<w*.5f?-94:94),sy+29,16,Gold,sx<w*.5f);
+            Caption(sx-86,sy+2,172,26,p.name,18,Theme.Chalk,true);
+            Caption(sx-94,sy+26,188,26,$"Revive  {metres:F0} m  {Mathf.CeilToInt(p.bleed)}s",17,Gold,true);
+            Fill(sx-110,sy+54,220*Mathf.Clamp01(p.revive),4,Gold);
         }
         // The match menu keeps the squad list in view and nothing else.
         if(squadMenu) return;

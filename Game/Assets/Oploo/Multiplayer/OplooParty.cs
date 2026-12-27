@@ -465,6 +465,16 @@ internal sealed partial class OplooParty
         reopened?.Invoke();
         Roster();
     }
+    public void Rename()
+    {
+        if(!live || playing || Local==null) return;
+        nickname=Clean(nickname);
+        if(nickname==Local.name) return;
+        if(host){Local.name=nickname;Roster();return;}
+        using var w=Packet(15);
+        w.WriteValueSafe(nickname);
+        Send(0,w);
+    }
     public void Ready()
     {
         if(!live || playing || host || Local==null) return;
@@ -612,6 +622,12 @@ internal sealed partial class OplooParty
                 using var relay=Packet(9);
                 relay.WriteValueSafe(line.name);relay.WriteValueSafe(line.text);
                 foreach(var m in people) if(m.id!=sender && m.id!=0) Send(m.id,relay);
+            }
+            else if(kind==15 && !playing && p!=null)
+            {
+                r.ReadValueSafe(out string requested);
+                p.name=Clean(requested);
+                Roster();
             }
             else if(kind==2 && !playing && p!=null){r.ReadValueSafe(out p.ready);Roster();}
             else if(kind==13 && !playing && p!=null){p.team=1-p.team;Roster();}

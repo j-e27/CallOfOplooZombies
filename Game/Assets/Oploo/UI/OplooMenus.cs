@@ -240,6 +240,13 @@ public partial class VillageWalk
         ReadPointer(mouse);
         // Arrow keys move the text cursor while you type, and the menu focus otherwise.
         if(EditKeys(key)) return;
+        if(page==Page.Party && party.live && typing==Item.Nick)
+        {
+            if(key.escapeKey.wasPressedThisFrame){party.nickname=party.Local.name;typing=Item.None;return;}
+            if(enter){FinishNickname();return;}
+            if(!mouse.leftButton.wasPressedThisFrame) return;
+            if(At(pointer).item!=Item.Nick) FinishNickname();
+        }
         // Holding an arrow key runs through the rounds. Navigate handles the rows of choices.
         if(page==Page.Custom && OnRoundControl)
         {
