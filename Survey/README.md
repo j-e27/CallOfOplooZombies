@@ -26,7 +26,9 @@ This decodes per-page CityJSON transforms, triangulates LoD 2.2 surfaces with ho
 
 ```powershell
 $unity = 'C:\Program Files\Unity\Hub\Editor\6000.7.0f1\Editor\Unity.exe'
-Start-Process $unity -Wait -WindowStyle Hidden -ArgumentList "-batchmode -nographics -quit -projectPath $pwd\Game -executeMethod OplooBuild.Generate -logFile $pwd\scene.log"
+New-Item -ItemType Directory -Force Build | Out-Null
+$scene = Start-Process $unity -Wait -PassThru -WindowStyle Hidden -ArgumentList "-batchmode -nographics -quit -projectPath `"$PWD\Game`" -executeMethod OplooBuild.Generate -logFile `"$PWD\Build\scene.log`""
+if ($scene.ExitCode) { throw 'Check Build/scene.log' }
 ```
 
 [Build and test the player](../Game/README.md) after regeneration. Open [the village preview](../Oploo-preview.html) locally after running the graphics smoke test. Use **Hide names** to check landmark recognition.

@@ -2,7 +2,7 @@
 
 ## Install and update
 
-Download the Windows installer from [GitHub Releases](https://github.com/j-e27/CallOfOplooZombies/releases) and run the matching `Oploo-Setup-<version>.exe` and start **Call of Oploo Zombies** from the Start menu. Choose the installation folder during setup. The per-user x64 default is `%LOCALAPPDATA%\Programs\Call of Oploo Zombies`. Desktop shortcut creation is optional. The installed and portable versions share the same local save.
+For setup screenshots, launcher updates and troubleshooting, see the [Windows installation guide](../../docs/install/README.md). The per-user x64 default is `%LOCALAPPDATA%\Programs\Call of Oploo Zombies`. Desktop shortcut creation is optional. The installed and portable versions share the same local save.
 
 The launcher defaults to the latest GitHub release. To switch feeds, open **Update settings** in the launcher and select **Change source**. Select the provided `latest.oploo` in a stable shared folder, paste a UNC folder path or enter the HTTPS address of the release directory. Clearing the field disables checks. A launcher built without a default feed remembers a manifest beside the installer. A copied folder on a player's PC only sees new releases when its files change.
 
@@ -10,7 +10,7 @@ On opening, the launcher checks the selected location in the background. Press *
 
 ## Build a new release
 
-Run the following from the repository root on Windows with .NET Framework 4.8 and Windows PowerShell. Use the same Windows account as the original release. The installer uses the existing Windows survival package. [Rebuild the Unity player](../../Game/README.md) first if the game changed.
+Run the following from the repository root on Windows with .NET Framework 4.8 and Windows PowerShell. Use the same Windows account as the original release. The installer packages the Windows player and the guides and font licences listed in [package_windows.py](../../package_windows.py). [Rebuild the Unity player](../../Game/README.md) first if the game changed.
 
 The launcher and setup artwork is in `tools/installer/art`. The launcher also embeds the Barlow and road sign fonts from the game.
 
@@ -23,15 +23,19 @@ if ((Get-FileHash Build/SetupTools/compiler.zip).Hash -ne 'F780898E402FF80612CC8
 Expand-Archive Build/SetupTools/compiler.zip Build/SetupTools/compiler
 ```
 
-Choose a new, increasing three-part release version for each distribution. Set the same version in Unity Player Settings before building the player. Both online and LAN rooms require an exact version match. For example, to refresh the ZIP from the built player and create the next release, run
+Choose a new, increasing three-part release version for each distribution. Set the same version in Unity Player Settings before building the player. Both online and LAN rooms require an exact version match. After building, read the release version from the project and refresh the ZIP.
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File tools/installer/Build.ps1 -Version 0.1.4 -Repackage
+$settings = Get-Content Game/ProjectSettings/ProjectSettings.asset -Raw
+if ($settings -notmatch '(?m)^\s*bundleVersion:\s*(\d+\.\d+\.\d+)\s*$') { throw 'Check bundleVersion' }
+$version = $Matches[1]
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File tools/installer/Build.ps1 -Version $version -Repackage
+if ($LASTEXITCODE) { throw 'Installer build failed' }
 ```
 
 The installer packages `Build/Windows`. Omit `-Repackage` to reuse `Build/Call of Oploo Zombies.zip`. Add `-Source https://your-host.example/oploo/` to override the built-in GitHub address. Existing user preferences take priority. Failed builds leave their staging folders under Build/SetupTools. Move a stale stage aside before retrying with changed player files.
 
-The versioned installer and signed manifest go into `Build/Installer/<version>`. The build also refreshes `Build/Updates` when the version increases. For LAN use, make this stable directory readable to your players. For GitHub, upload both files to a draft release in j-e27/CallOfOplooZombies and publish it as the latest stable release. For other HTTPS hosting, upload the new installer first and then replace `latest.oploo` at a stable HTTPS location. Keep the exact filenames. No website, network share or access permissions are configured by the script.
+The versioned installer and signed manifest go into `Build/Installer/<version>`. The build also refreshes `Build/Updates` when the version increases. For LAN use, make this stable directory readable to your players. Keep the exact filenames.
 
 ## Release signing
 
@@ -39,12 +43,23 @@ The build signs version, file size and SHA-256 digest with a local RSA key. The 
 
 Keep `tools/installer/update-public.xml` in the project. The private key is protected with Windows DPAPI for the original Windows user at `%LOCALAPPDATA%\OplooReleaseSigning\private.dpapi`. Never distribute it. Preserve the signing account and a recoverable system backup. The encrypted file alone is insufficient on a different account. Losing the key requires distributing a replacement launcher manually.
 
-## Test
+## Test before publishing
+
+Use the previous stable release as `-Old` and the candidate as `-New`. Both versions need local installers under `Build/Installer`. The numbers below are an example.
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File tools/installer/Test.ps1 -Old 0.1.2 -New 0.1.3
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File tools/installer/Test.ps1 -Old 0.1.18 -New 0.1.19
 ```
 
 The test installs two previously built releases into a unique folder under Build/SetupTools. It skips shortcuts and uninstall registration, checks the update, rejects modified files, verifies the installed payload, launches the Unity movement smoke test, uninstalls and compares the existing save hash. Test logs remain under the unique folder.
 
 The in-game **Update now** action requests a version number only. The launcher checks its configured signed feed. It installs automatically only when the latest verified release matches the requested version. A test-only launcher compiled against the older version exercises this path with the local feed and an isolated installation.
+
+## Publish and verify
+
+1. After approval, create a draft [GitHub release](https://github.com/j-e27/CallOfOplooZombies/releases) tagged `v<version>` at the commit used for the build.
+2. Upload `Oploo-Setup-<version>.exe` and `latest.oploo` from the same version directory. Confirm both uploaded files match the local sizes and SHA-256 hashes.
+3. Publish as the latest stable release. Download the [public manifest](https://github.com/j-e27/CallOfOplooZombies/releases/latest/download/latest.oploo) and the installer from the same feed.
+4. Compare the downloaded manifest with the locally tested copy. Check the version, installer byte count and SHA-256 against its first three pipe-separated fields. The launcher verifies the signature using the embedded public key.
+
+For a separate HTTPS feed, upload the installer before replacing the manifest so players can download the advertised file immediately.
