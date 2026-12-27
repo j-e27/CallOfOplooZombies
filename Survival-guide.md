@@ -150,7 +150,7 @@ In team deathmatch each team starts together at its own end of the area. After t
 
 Mussenvoer is a bag of seeds and cherry pits. Zombies and hell mussen go to eat it before they come for you. The heap is gone after seven seconds of eating, or after fourteen seconds if nothing reaches it. You can shoot them while they eat.
 
-Start with two frags and one bag of mussenvoer. Each new round grants two frags up to four. Max Ammo restores four frags and two bags. Only one of each can be active at once. Walls shield you from blast damage. Firing Mustang & Sally at your feet can hurt you.
+Carry up to two frags and one bag of mussenvoer. Each new round tops up your frags. Max Ammo refills both. Only one of each can be active at once. Walls shield you from blast damage. Firing Mustang & Sally at your feet can hurt you.
 
 ## Breaking out of a horde
 
@@ -164,7 +164,7 @@ A sprint into a walker stops at body contact. Strafe along its shoulder or back 
 
 ## Gun handling
 
-Short bursts let your aim settle and the reticle tighten. Pull down to counter climb. Sprinting and changing weapons delay the next shot. The AN-94 opens with a fast pair before steady automatic fire. The M16A1 fires three rounds per press and becomes automatic after upgrading. Hold fire with the AK-74 or AA-12. The Remington loads one shell at a time. Press fire to interrupt once a shell is ready.
+Short bursts let your aim settle and the reticle tighten. Pull down to counter climb. Sprinting and changing weapons delay the next shot. An active reload progresses at 65% speed while you sprint. The AN-94 opens with a fast pair before steady automatic fire. The M16A1 fires three rounds per press and becomes automatic after upgrading. Hold fire with the AK-74 or AA-12. The Remington loads one shell at a time. Press fire to interrupt once a shell is ready.
 
 Line up walkers with a rifle, SMG, RPD or sniper. Each body leaves 65% of the previous shot energy. Solid cover stops bullets. Arm hits weaken swipes and repeated leg hits can turn walkers into crawlers.
 
@@ -193,7 +193,7 @@ A driverless bus links De Korenbloem and Sint Matthias, at either end of the Gro
 - **Get in:** the doors stay open for 12 seconds. They close after three seconds once every standing player is aboard. The ride takes about 15 seconds.
 - **Wait for the next one:** the bus rests for two and a half minutes after a ride. The post shows the time left.
 
-The bus is no shelter. Zombies climb in through the doors and the broken windows, also while it drives, and some wait along the road. You can shoot, reload and revive on board. A downed player rides along, and a round can end on the way. If you lose the connection during a ride, you come back on the bus.
+The bus is no shelter. Zombies can climb in through the side doors and windows even while the bus moves. One can board if you ride alone, or up to two if you ride together. You can shoot, reload and revive on board. A downed player rides along, and a round can end on the way. If you lose the connection during a ride, you come back on the bus.
 
 The bus stops for players in front of it, standing or downed. It runs over zombies, but those kills pay nothing.
 
@@ -215,7 +215,7 @@ If everyone leaves the meadow for 45 seconds, he goes back to sleep without a pr
 
 ## Perks and health
 
-You can carry **four perks** at a time. Every row in this table counts as one, so choose before you spend.
+You can carry all eight perks. The first four cost the prices below. Your fifth costs **2x** its listed price, the sixth **3x**, the seventh **4x** and the eighth **5x**. The offer shows the multiplier and the total before you buy. Losing perks brings the price back down.
 
 | Purchase | Where to get it | Effect | Price |
 |---|---|---|---:|
@@ -362,7 +362,7 @@ Walkers tear away boards one at a time. Step back once a board breaks because th
 
 ## Flood route and Kom Thai
 
-Follow the mill road to the flooded crossing. Shallow water slows you and makes footsteps louder. The buoy line marks deep water that blocks passage. Once the generator runs, a snapped cable puts the western half under power: sparks jump over the water there. Electric shocks hurt you and walkers. Use the dry route around the edge or press **F** at the **pump** on the eastern half. Pumping the water away opens a southern shortcut and disconnects the live water for the rest of the run.
+Follow the mill road to the flooded crossing. Shallow water slows you and makes footsteps louder. The buoy line marks deep water that blocks passage. You can shoot across it. In Versus the crossing starts drained. Once the generator runs, a snapped cable puts the western half under power: sparks jump over the water there. Electric shocks hurt you and walkers. Use the dry route around the edge or press **F** at the **pump** on the eastern half. Pumping the water away opens a southern shortcut and disconnects the live water for the rest of the run.
 
 The red **Kom Thai** Vietnamese food truck stands southeast of the crossing. Look for its yellow slats, string lights and rooftop banner. The truck is closed, so you can't go inside, but you can run all the way around it. Stand by the bowl on the shelf below the window. Press **F** to buy **Kip Saté Speciaal** for **3,000 points**. The meal halves reload time for every weapon.
 
@@ -372,4 +372,4 @@ From the church, head past the bus to the square with the bells. Go under the st
 
 ## Church and graveyard
 
-Press **F** at the rope near the choir stairs to ring the bell for **1,000 points**. For eight seconds it damages walkers within five metres of the rope. Bell kills earn no points. The bell becomes available again 60 seconds after activation. Upstairs, use **F** on the marked gallery exit for a one-way drop to the nave. Look for rising walkers between the stone dividers in the graveyard.
+Upstairs, use **F** on the marked gallery exit for a one-way drop to the nave. Look for rising walkers between the stone dividers in the graveyard.

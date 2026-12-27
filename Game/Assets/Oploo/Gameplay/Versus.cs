@@ -125,7 +125,7 @@ public sealed partial class NightWatch
         pending=0;Points=0;
         State=Phase.Break;
         Timer=Countdown;
-        StairsOpen=StreetOpen=true;
+        Drained=StairsOpen=StreetOpen=true;
         ChurchOpen=ShortcutOpen=Area.Church;
         System.Array.Fill(fitted,0);
         Frags=mode==Contest.GunGame?0:2;
@@ -278,7 +278,8 @@ public sealed partial class NightWatch
             s.EyeHeight=(keys&128)!=0?.92f:1.52f;
             s.StanceSpread=(keys&8192)!=0?1.75f:(keys&128)!=0?.72f:1;
         }
-        if((keys&16384)!=0) s.CarryWeapon(.095f+s.AimTime*.25f);
+        s.Sprinting=(keys&16384)!=0;
+        if(s.Sprinting) s.CarryWeapon(.095f+s.AimTime*.25f);
         s.EquipmentInput((keys&1024)!=0,(keys&2048)!=0,(keys&4096)!=0,pos,s.Recoiled(dir));
         s.TickEquipment(dt);
         if(!s.Out)

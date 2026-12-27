@@ -13,7 +13,7 @@ public partial class VillageWalk
         ("Vertical sync",0,1,1,0,null,"Matches the game to your monitor to stop tearing. It replaces the frame rate limit and can add a little input delay."),
         ("Frame rate limit",0,5,1,4,new[]{"Unlimited","30","60","120","144","240"},"A lower limit keeps the PC cooler and quieter."),
         ("Graphics quality",0,GraphicsLevel.Highest,1,GraphicsLevel.Highest,System.Array.ConvertAll(GraphicsLevel.All,level=>level.Name),"Ultra shows everything. Choose a lower level if the game runs slowly. Very low is made for basic laptops."),
-        ("Master volume",0,100,10,100,null,"Volume of everything in the game."),
+        ("Master volume",0,100,10,50,null,"Volume of everything in the game."),
         ("Music",0,100,10,80,null,"The score, in the menus and during the night."),
         ("Effects",0,100,10,100,null,"Guns, zombies, footsteps and everything else that happens around you."),
         ("Wind and rain",0,100,10,100,null,"The wind, rain and night sounds of the village."),

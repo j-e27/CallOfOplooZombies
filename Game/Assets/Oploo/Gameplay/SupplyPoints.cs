@@ -83,6 +83,7 @@ public sealed partial class NightWatch
         MaxHealth=PlayerHealth;
         ReloadDuration=Current.ReloadTime(Packed);
         elapsed=repairAt=MessageLeft=0;
+        perkPaid=0;
         Message="";
         for(int i=0;i<2;i++){boards[i]=0;brokenAt[i]=0;}
     }
@@ -139,8 +140,10 @@ public sealed partial class NightWatch
         return selected;
     }
 
-    bool Notify(string text,bool success=false)
+    int perkPaid;
+    bool Notify(string text,bool success=false,int paidForPerk=0)
     {
+        perkPaid=paidForPerk;
         Message=text;
         MessageLeft=1.6f;
         return success;
@@ -176,9 +179,10 @@ public sealed partial class NightWatch
                 break;
             case Site.Shrine:
                 if(Ward || ReviveSoldOut) return false;
-                if(PerksFull) return Notify(FullPrompt("Quick Revive"));
-                cost=ShrineCost;
-                break;
+                if(!PayPerk("Quick Revive",ShrineCost,"One rescue ready")) return false;
+                RevivePurchases++;
+                Revives=1;
+                return true;
             case Site.Mill:
                 cost=MillCost;
                 break;
@@ -188,9 +192,9 @@ public sealed partial class NightWatch
                 return Notify("Power restored   /   Pack-a-Punch at De Oude Heerlijkheid",true);
             case Site.Cabinet:
                 if(MaxHealth>PlayerHealth) return false;
-                if(PerksFull) return Notify(FullPrompt("Juggernog"));
-                cost=CabinetCost;
-                break;
+                if(!PayPerk("Juggernog",CabinetCost,"250 health")) return false;
+                Health=MaxHealth=FieldKitHealth;
+                return true;
             default:return false;
         }
         if(Points<cost) return Notify($"Need {cost-Points} more points");
@@ -207,22 +211,11 @@ public sealed partial class NightWatch
             paths.SetNorth(true,ShortcutOpen);
             return Notify(ShortcutOpen?"Churchyard shortcut open":"Sint Matthias   /   North road open",true);
         }
-        if(site==Site.Shrine)
-        {
-            RevivePurchases++;
-            Revives=1;
-            return Notify("Quick Revive   /   One rescue ready",true);
-        }
         if(site==Site.Mill)
         {
             MillOpen=true;
             paths.SetMill(true);
             return Notify("De Korenbloem   /   Restore power inside",true);
-        }
-        if(site==Site.Cabinet)
-        {
-            Health=MaxHealth=FieldKitHealth;
-            return Notify("Juggernog   /   250 health",true);
         }
         boards[0]=boards[1]=0;
         StreetOpen=true;

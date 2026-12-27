@@ -19,7 +19,7 @@ public sealed partial class WatchView
         Transform model,mod;
         GunAction action;
         int gun=-1,fitting=-1,shots;
-        float phase,kick,crouch,crawl,sprint,raise,tilt,stab,moving,course;
+        float phase,shotHold,kick,crouch,crawl,sprint,raise,tilt,stab,moving,course;
         bool packed,corpse;
         Vector3 last,velocity;
 
@@ -82,7 +82,7 @@ public sealed partial class WatchView
 
         // Carried by the bus, so the legs stand still.
         internal void RideAlong(Vector3 by)=>last+=by;
-        internal void Draw(OplooParty.Member p,float speed)
+        internal void Draw(OplooParty.Member p,float dt)
         {
             Tumble(frag,p.thrown,p.fragPos,ref fragAt);
             feed.Draw(p.decoy,p.lurePos,p.food);
@@ -94,7 +94,7 @@ public sealed partial class WatchView
             weapon.gameObject.SetActive(!p.outOfPlay && !p.unarmed);
             if(p.outOfPlay && !lies){last=root.position;return;}
             if(gun!=p.gun || fitting!=p.mod || packed!=p.packed) Equip(p);
-            float dt=Mathf.Min(Time.deltaTime,.066f);
+            dt=Mathf.Min(dt,.066f);
             float Blend(float value,float target,float rate=14)=>Mathf.Lerp(value,target,1-Mathf.Exp(-rate*dt));
             bool prone=p.down || (p.pose&8192)!=0;
             crouch=Blend(crouch,(p.pose&128)!=0?1:0,10);
@@ -205,10 +205,15 @@ public sealed partial class WatchView
             // From the base of the neck to the trigger, metres.
             var low=action.pistol?new Vector3(.05f,-.13f,.36f):new Vector3(.095f,-.15f,.27f);
             var high=action.pistol?new Vector3(.02f,.085f,.44f):new Vector3(.055f,.085f,.28f);
+            // Keep the muzzle on target during hip fire and let reload and melee own the hands.
+            shotHold=fired?.24f:Mathf.Max(0,shotHold-dt);
+            float carry=p.reload>0 || p.melee>0?0:(1-raise)*(1-crawl)*(1-Mathf.SmoothStep(0,1,shotHold/.14f));
             var at=Vector3.Lerp(low,high,Mathf.Max(raise,crawl*.8f));
-            at=Vector3.Lerp(at,action.pistol?new Vector3(.12f,-.26f,.26f):new Vector3(.10f,-.23f,.24f),sprint);
+            at=Vector3.Lerp(at,action.pistol?new Vector3(.12f,-.26f,.26f):new Vector3(.10f,-.23f,.24f),sprint*carry);
             var aim=root.rotation*Quaternion.Euler(tilt,0,0);
-            var turn=aim*Quaternion.Slerp(Quaternion.identity,Quaternion.Euler(18,-48,6),sprint)
+            var ready=Quaternion.Euler((action.pistol?23:16)*carry,-5*carry,0);
+            var running=action.pistol?Quaternion.Euler(24,-29,16):Quaternion.Euler(-22,-35,10);
+            var turn=aim*Quaternion.Slerp(ready,running,sprint*carry)
                 *Quaternion.Euler(-5*kick,0,0)*Quaternion.Euler(action.tilt);
             at+=new Vector3(0,.01f*kick,.20f*stab-.035f*kick)+action.shift;
             var trigger=j[HollowMesh.Neck].position+aim*at;

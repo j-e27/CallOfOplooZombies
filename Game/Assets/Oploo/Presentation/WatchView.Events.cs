@@ -154,7 +154,6 @@ public sealed partial class WatchView
     static bool Refused(string text)=>!string.IsNullOrEmpty(text) &&
         (text.StartsWith("Need ",System.StringComparison.Ordinal) || text.StartsWith("Pack-a-Punch needs",System.StringComparison.Ordinal) ||
          text.IndexOf("/ short ",System.StringComparison.Ordinal)>=0 || text=="Reserve full" ||
-         text.EndsWith("perks is the limit",System.StringComparison.Ordinal) ||
          text=="Weapon box has nothing left" || text=="Nobody can reach the mussenvoer");
 
     void BoardAudio(NightWatch state,bool first)

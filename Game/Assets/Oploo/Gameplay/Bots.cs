@@ -927,14 +927,13 @@ public sealed partial class NightWatch
         Site Perk()
         {
             var s=Self;
-            if(s.PerksFull) return Site.None;
             foreach(var site in thirst)
             {
                 bool open=site switch {Site.Cabinet or Site.DoubleTap=>game.StreetOpen,Site.Shrine or Site.Deadshot=>game.ChurchOpen,Site.Mout=>game.MillOpen,Site.Oranje=>game.StairsOpen,_=>true};
                 bool owned=site switch {Site.Cabinet=>s.MaxHealth>PlayerHealth,Site.Shrine=>s.Ward,_=>s.Has(site-Site.Oranje)};
                 if(!open || owned || shut[(int)site]>0) continue;
                 int price=site switch {Site.Cabinet=>CabinetCost,Site.Shrine=>ShrineCost,_=>Prices[site-Site.Oranje]};
-                if(s.Points<price) return Site.None;
+                if(s.Points<s.PerkCost(price)) return Site.None;
                 // Too far to walk now: something else in the meantime.
                 if(Reachable(site)) return site;
             }
@@ -972,7 +971,7 @@ public sealed partial class NightWatch
             bool box=Reachable(game.ActiveBox) && !Wanted(game.ActiveBox) && s.Points>=RollCost && !s.BoxBusy && game.RollOwner.OfferTime<=0 && !(s.Packed && !poor);
             bool plain=Common(s.Current) && (s.Spare==null || Common(s.Spare));
             // More health comes before a second try at the box, and before the doors further on.
-            bool tough=s.MaxHealth>PlayerHealth || s.PerksFull || s.Points>=CabinetCost+3000;
+            bool tough=s.MaxHealth>PlayerHealth || s.Points>=s.PerkCost(CabinetCost)+3000;
             if(box && (gambler && poor || tough && (gambler || plain) && Chance(.35f) && s.Points>=RollCost*2)) return game.ActiveBox;
             if(gun!=Site.None && !(gambler && poor && !empty && Reachable(game.ActiveBox) && s.Points<RollCost*2)) return gun;
             // First a gun, then the doors.

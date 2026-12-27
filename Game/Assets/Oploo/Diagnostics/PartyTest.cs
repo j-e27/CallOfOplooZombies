@@ -235,6 +235,24 @@ public partial class VillageWalk
                 }
                 Capture(server?"Partner.png":"Spectator.png",1280,720);
                 if(server){
+                    // Compare the same weapon from the same camera, independent of shot timing.
+                    var mate=party.people.Find(m=>m.slot==1);
+                    var sample=new OplooParty.Member{gun=mate.gun,packed=mate.packed,mod=mate.mod,shots=mate.shots};
+                    view.transform.GetPositionAndRotation(out var cameraAt,out var cameraTurn);
+                    foreach(int buttons in new[]{32,0})
+                    {
+                        // Finish the previous camera render before changing the skeleton.
+                        yield return null;
+                        sample.pose=buttons;
+                        for(int i=0;i<30;i++) mate.rig.Draw(sample,1f/30);
+                        // Unity skins the arms once per frame, even when Render is called again.
+                        yield return null;
+                        view.transform.SetPositionAndRotation(cameraAt,cameraTurn);
+                        var hand=mate.model.Find("Survivor").GetComponentsInChildren<SkinnedMeshRenderer>()[0].bones[HollowMesh.Hand];
+                        Debug.Log($"Partner pose={buttons} hand={hand.position.y:F3} muzzle={mate.rig.Muzzle.y:F3}");
+                        Capture(buttons==0?"PartnerIdle.png":"PartnerAim.png",1280,720);
+                    }
+                    mate.rig.Draw(mate,Time.deltaTime);
                     testScores=true;Capture("Scores.png",1280,720);testScores=false;
                     squadMenu=true;
                     Capture("MatchMenu.png",1280,720);

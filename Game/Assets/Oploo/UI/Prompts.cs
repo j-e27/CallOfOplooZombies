@@ -40,7 +40,8 @@ public partial class VillageWalk
         return prompt;
     }
 
-    static Prompt PerksFull(string name)=>ReadPrompt(NightWatch.FullPrompt(name));
+    Prompt PerkOffer(string key,string name,string detail,int price)=>new Prompt{
+        key=key,title=watch.PerkTitle(name),detail=detail,cost=watch.PerkCost(price)};
     Prompt? SitePrompt(NightWatch.Site site)
     {
         string key=KeyName(Bind.Interact);
@@ -57,12 +58,11 @@ public partial class VillageWalk
             case NightWatch.Site.Shrine:
                 if(watch.Ward) return new Prompt{title="Quick Revive",detail=watch.InSquad?"Active":"Ready"};
                 if(watch.ReviveSoldOut) return new Prompt{title="Quick Revive",detail="Sold out"};
-                if(watch.PerksFull) return PerksFull("Quick Revive");
-                return new Prompt{key=key,title="Quick Revive",detail=watch.InSquad?"Revive teammates faster":"Get back up once",cost=NightWatch.ShrineCost};
+                return PerkOffer(key,"Quick Revive",watch.InSquad?"Revive teammates faster":"Get back up once",NightWatch.ShrineCost);
             case NightWatch.Site.Stairs: return new Prompt{key=key,title="Open upstairs",cost=NightWatch.StairCost};
             case NightWatch.Site.Cabinet:
-                return watch.MaxHealth>NightWatch.PlayerHealth?new Prompt{title="Juggernog",detail="Active"}:watch.PerksFull?PerksFull("Juggernog"):
-                    new Prompt{key=key,title="Juggernog",detail="250 health",cost=NightWatch.CabinetCost};
+                return watch.MaxHealth>NightWatch.PlayerHealth?new Prompt{title="Juggernog",detail="Active"}:
+                    PerkOffer(key,"Juggernog","250 health",NightWatch.CabinetCost);
             default: return new Prompt{key=key,title="Open Grotestraat",cost=NightWatch.StreetCost};
         }
     }
@@ -73,12 +73,10 @@ public partial class VillageWalk
         {
             case 0: return watch.Powered?new Prompt{key=key,title="Start the pump",detail="Makes the water safe"}:
                 new Prompt{title="Pump",detail="Needs power from the mill"};
-            case 1: return watch.BellCooldown>0?new Prompt{title="Bell",detail=$"Ready in {Mathf.CeilToInt(watch.BellCooldown)}s"}:
-                new Prompt{key=key,title="Ring the bell",detail=$"Hurts zombies near the rope for {NightWatch.BellSeconds:0}s",cost=NightWatch.BellPrice};
-            case 3: return watch.PerksFull?PerksFull(NightWatch.MealName):new Prompt{key=key,title=NightWatch.MealName,detail="Quicker reloads",cost=NightWatch.MealPrice};
+            case 3: return PerkOffer(key,NightWatch.MealName,"Quicker reloads",NightWatch.MealPrice);
             case 5: return watch.Tombstone?new Prompt{title="Tombstone Soda",detail="Ready"}:
-                watch.RecoveryTime>0?new Prompt{title="Tombstone Soda",detail="Recover your gear first"}:watch.PerksFull?PerksFull("Tombstone Soda"):
-                new Prompt{key=key,title="Tombstone Soda",detail="Recover your gear after death",cost=NightWatch.TombPrice};
+                watch.RecoveryTime>0?new Prompt{title="Tombstone Soda",detail="Recover your gear first"}:
+                PerkOffer(key,"Tombstone Soda","Recover your gear after death",NightWatch.TombPrice);
             case NightWatch.BusAction: return StopPrompt(key);
             case NightWatch.WeirAction: return new Prompt{key=key,title="Open the path to the Watermolen",cost=Giant.GateCost};
             case NightWatch.WakeAction:

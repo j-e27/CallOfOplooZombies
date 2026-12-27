@@ -457,6 +457,9 @@ public partial class VillageWalk
             Place(P(10,0,-1.79f)+Vector3.up*.12f);
             var loft=NightWatch.ChurchPoint(-.5f,5.46f,-1.79f);
             bool stairs=Route(loft);
+            foreach(float across in new[]{-1.8f,0f,1.6f})
+                stairs &= Physics.Linecast(NightWatch.ChurchPoint(-2,6.45f,across),
+                    NightWatch.ChurchPoint(-3,6.45f,across),1<<3,QueryTriggerInteraction.Ignore);
             Shot("Loft",69,18);
             var walker=watch.Enemies[0];
             walker.position=N(13)+Vector3.up*.08f;

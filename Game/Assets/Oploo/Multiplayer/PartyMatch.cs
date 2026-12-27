@@ -114,7 +114,7 @@ public partial class VillageWalk
         else if(scripted>=0) squadButtons=(squadButtons&OplooParty.Edges)|scripted;
         else
         {
-            bool swap=Control(Bind.Swap).wasPressedThisFrame || WheelSwap();
+            bool swap=SwapPressed();
             squadButtons|=(fire?1:0)|(reload?2:0)|(Control(Bind.Interact).wasPressedThisFrame?4:0)|(swap?8:0);
             squadButtons=(squadButtons&OplooParty.Edges)|(Control(Bind.Fire).isPressed?16:0)|(aim?32:0)|
                 (Control(Bind.Interact).isPressed?64:0)|(low?128:0)|(Control(Bind.Repair).isPressed?256:0)|(Control(Bind.Melee).wasPressedThisFrame?512:0)|
@@ -132,7 +132,8 @@ public partial class VillageWalk
             if(squadMenu && watch.Cooking && !watch.Versus) watch.EquipmentInput(false,false,false,transform.position,direction);
             if(!watch.Down && scripted<0 && !watch.Versus)
             {
-                if((squadButtons&8)!=0) watch.Swap();
+                // This action runs per frame, before the simulation clears buffered edges.
+                if((squadButtons&8)!=0){squadButtons&=~8;watch.Swap();}
                 bool saving=false;
                 foreach(var mate in party.people)
                     if(mate.down && !mate.outOfPlay && (mate.position-local.position).sqrMagnitude<4) saving=true;
@@ -217,14 +218,13 @@ public partial class VillageWalk
             }
             if(p.model==null) continue;
             var t=p.model;
-            float motion=Mathf.Clamp01((t.position-watch.bus.OnScreen(p.position)).magnitude*5);
             if(watch.Versus) MoveRival(p,t);
             else
             {
                 MovePartner(p,t);
                 t.rotation=Quaternion.Euler(0,p.yaw,0);
             }
-            p.rig.Draw(p,motion);
+            p.rig.Draw(p,Time.deltaTime);
         }
         if(now>=saveAt || watch.Finished){SaveSquad();saveAt=now+5;}
         runSeconds+=Time.deltaTime;

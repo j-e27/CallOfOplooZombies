@@ -21,6 +21,7 @@ public sealed partial class NightWatch
     void FeedMagazine()
     {
         if(!Rules.NoReloads) return;
+        Sprinting=false;
         Reload=0;
         int shells=Mathf.Clamp(Capacity-Ammo,0,Reserve);
         Ammo+=shells;

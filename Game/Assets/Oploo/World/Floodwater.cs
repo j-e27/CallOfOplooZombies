@@ -72,7 +72,7 @@ public sealed partial class WatchView
             }
         }
         line.Attach(parent,"Buoy rope",rope,false);
-        beads.Attach(parent,"Buoys",floats);
+        beads.Attach(parent,"Buoys",floats,false);
     }
 
     void DrawCrossing(bool pumping,float dt)
@@ -82,7 +82,7 @@ public sealed partial class WatchView
         crossing.SetFloat("_Drop",Mathf.SmoothStep(0,1,drained));
     }
 
-    // For pictures taken while the clock stands still.
+    // Versus and still captures start with the pump cycle complete.
     internal void SettleCrossing(){drained=1;DrawCrossing(true,0);}
 
     // A ridge of earth along a line, from the water on the left to dry ground on the right.

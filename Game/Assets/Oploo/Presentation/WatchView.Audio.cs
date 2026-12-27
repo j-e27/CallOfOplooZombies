@@ -27,7 +27,7 @@ public sealed partial class WatchView
     bool indoors;
     float boltDelay,threatDuck;
     int shotFrame=-1,reloadFrame=-1;
-    float ambientTimer=15f,dogTimer=24f,bellTimer=58f,dogAgainTimer=-1f,bellAgainTimer=-1f;
+    float ambientTimer=15f,dogTimer=24f,dogAgainTimer=-1f;
     int ambientCycle,groanCount,playerStep;
     float playerStride;
     float windGain=1f;
@@ -40,7 +40,7 @@ public sealed partial class WatchView
     readonly int[] zombieStepLast=new int[4],zombieStepPrev=new int[4];
     int voiceLast=-1,voicePrev=-1,attackLast=-1,attackPrev=-1;
     int zombieHurtLast=-1,zombieHurtPrev=-1,hurtLast=-1,hurtPrev=-1;
-    int chimeLast=-1,chimePrev=-1,crowLast=-1,crowPrev=-1,dogLast=-1,dogPrev=-1,bellLast=-1,bellPrev=-1;
+    int chimeLast=-1,chimePrev=-1,crowLast=-1,crowPrev=-1,dogLast=-1,dogPrev=-1;
     float sparrowTimer=1.2f,feedTimer,wingAt;
     int flatNext;
 
@@ -130,7 +130,7 @@ public sealed partial class WatchView
         for(int i=0;i<4;i++) stepLast[i]=stepPrev[i]=zombieStepLast[i]=zombieStepPrev[i]=-1;
         voiceLast=voicePrev=attackLast=attackPrev=-1;
         zombieHurtLast=zombieHurtPrev=hurtLast=hurtPrev=-1;
-        chimeLast=chimePrev=crowLast=crowPrev=dogLast=dogPrev=bellLast=bellPrev=-1;
+        chimeLast=chimePrev=crowLast=crowPrev=dogLast=dogPrev=-1;
         for(int i=0;i<SlotTable;i++)
         {
             swingSlot[i]=staggerSlot[i]=-1;
@@ -145,8 +145,7 @@ public sealed partial class WatchView
         ambientTimer=Random.Range(9f,15f);
         sparrowTimer=Random.Range(1.0f,1.8f);
         dogTimer=Random.Range(16f,30f);
-        bellTimer=Random.Range(42f,72f);
-        dogAgainTimer=bellAgainTimer=-1f;
+        dogAgainTimer=-1f;
     }
 
     // Hide() resets the audio state (the root, and the ambience on it, goes inactive).
@@ -429,7 +428,7 @@ public sealed partial class WatchView
         }
         playerStep=step;
 
-        // --- T8.1: distant crows, dogs and the church bell with varied timing/pitch ---
+        // --- T8.1: distant crows and dogs with varied timing/pitch ---
         ambientTimer-=dt;
         if(ambientTimer<=0)
         {
@@ -456,28 +455,7 @@ public sealed partial class WatchView
                 PlayFlat(PickSpread(bank.DogSets,bank.Dog,ref dogLast,ref dogPrev),
                     Random.Range(.035f,.065f)*(inside?.55f:1f),Random.Range(.90f,1.05f),inside?1500f:4500f);
         }
-        if(bellTimer>0f)
-        {
-            bellTimer-=dt;
-            if(bellTimer<=0f)
-            {
-                PlayFlat(PickSpread(bank.BellSets,bank.Bell,ref bellLast,ref bellPrev),
-                    Random.Range(.13f,.19f)*(inside?.55f:1f),Random.Range(.97f,1.03f),inside?2000f:5000f);
-                bellTimer=Random.Range(48f,105f);
-                if(Random.value<.30f) bellAgainTimer=Random.Range(2.1f,3.2f);
-            }
-        }
-        if(bellAgainTimer>0f)
-        {
-            bellAgainTimer-=dt;
-            if(bellAgainTimer<=0f)
-                PlayFlat(PickSpread(bank.BellSets,bank.Bell,ref bellLast,ref bellPrev),
-                    Random.Range(.10f,.15f)*(inside?.5f:1f),Random.Range(.97f,1.03f),inside?1800f:4500f);
-        }
 
-        shots=state.Shots;
-        cleared=state.Cleared;
-        lastReload=state.Reload;
     }
 
     // Random recorded variant for the role, avoiding an immediate repeat (and the

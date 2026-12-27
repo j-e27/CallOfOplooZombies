@@ -2,13 +2,12 @@ using UnityEngine;
 
 public sealed partial class WatchView
 {
-    Transform mealTray,district,bell;
+    Transform mealTray,district;
     GameObject floodGate;
 
     Transform grenade;
     Vector3 grenadeAt;
     FeedPile feed;
-    float lastBell;
     readonly Transform[,] battens=new Transform[NightWatch.Windows.Length,3];
     readonly Quaternion[,] restAngle=new Quaternion[NightWatch.Windows.Length,3];
     readonly float[,] fit=new float[NightWatch.Windows.Length,3];
@@ -115,6 +114,7 @@ public sealed partial class WatchView
             faces.AddRange(new[]{i,j,n+i,j,n+j,n+i});
             if(i>0 && j>0) faces.AddRange(new[]{0,j,i,n,n+i,n+j});
         }
+        floodGate.layer=HousePaths.DeepWaterLayer;
         var block=floodGate.AddComponent<MeshCollider>();
         block.convex=true;
         block.sharedMesh=new Mesh{name="Deep water",vertices=hull,triangles=faces.ToArray()};
@@ -127,11 +127,6 @@ public sealed partial class WatchView
         cover.sharedMesh=block.sharedMesh;
         BuildPump(steel,brass,black,silver);
         BuildLiveWater(black,brass);
-        bell=Group(district,"Alarm bell",NightWatch.Rope+Vector3.up*2.35f);
-        Shape(bell,"Bell",Vector3.zero,new(.62f,.59f,.62f),brass,PrimitiveType.Sphere);
-        Shape(bell,"Lip",Vector3.down*.24f,new(.74f,.054f,.74f),brass,PrimitiveType.Cylinder);
-        Shape(district,"Pull rope",NightWatch.Rope+Vector3.up,new(.035f,2.1f,.035f),oak);
-        Shape(district,"Handle",NightWatch.Rope,new(.41f,.07f,.07f),lamp);
         Shape(district,"Escape mark",NightWatch.DropExit+Vector3.up*.04f,new(.8f,.035f,.46f),lamp);
         // Narrow the cemetery aisles without closing the central cross path.
         var stone=Finish(new Color(.56f,.53f,.47f),"Limestone");
@@ -156,7 +151,6 @@ public sealed partial class WatchView
         ResetFairDamage();
         floodGate.SetActive(true);
         foreach(var c in spent) if(c!=null) c.part.gameObject.SetActive(false);
-        lastBell=0;
         foreach(var plank in planks)
         {
             var size=plank.transform.localScale;
@@ -214,11 +208,10 @@ public sealed partial class WatchView
         TickBrass(Time.deltaTime);
         DrawFair(state);
         mealTray.gameObject.SetActive(!state.MealPerk);
-        DrawCrossing(state.Drained,Time.deltaTime);
+        if(floodGate.activeSelf==state.Drained) SyncDistrict(state);
+        if(state.Versus) SettleCrossing();
+        else DrawCrossing(state.Drained,Time.deltaTime);
         DrawPump(state,Time.deltaTime);
         DrawLiveWater(state,Time.deltaTime);
-        if(state.BellTime>lastBell) sound.PlayOneShot(bank.Bell,.9f);
-        lastBell=state.BellTime;
-        bell.localRotation=Quaternion.Euler(0,0,state.BellTime>0?32*Mathf.Sin(Time.time*9):0);
     }
 }

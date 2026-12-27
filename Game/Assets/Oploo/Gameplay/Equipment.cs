@@ -13,6 +13,7 @@ public sealed partial class NightWatch
     internal readonly Canister frag=new(),lure=new();
     // Seconds that a pile of mussenvoer keeps the horde busy, and how close they stand to eat it.
     internal const float FeedTime=7,FeedReach=1.17f;
+    const int MaxFrags=2,MaxLures=1;
     public int Frags{get;private set;}
     public int Lures{get;private set;}
     public bool Cooking{get;private set;}
@@ -37,7 +38,7 @@ public sealed partial class NightWatch
     internal System.Action<Vector3,bool,bool,bool> FleshHit;
     void ResetEquipment()
     {
-        remoteSignal.active=false;Frags=2;Lures=1;
+        remoteSignal.active=false;Frags=MaxFrags;Lures=MaxLures;
         frag.active=lure.active=Cooking=false;
         bolts.Clear();
     }

@@ -185,13 +185,14 @@ public sealed partial class NightWatch
         bloom=Mathf.Min(.85f,bloom+.17f*control);
         quiet=0;
     }
+    internal bool Sprinting;
     void ReloadTick(float dt,bool reload,bool fire)
     {
         if(HandsEmpty){Reload=0;return;}
         if(Tube && fire && Ammo>0 && Reload>0){Reload=0;LowerWeapon(.12f);return;}
         if(reload && Ammo<Capacity && Reserve>0 && Reload<=0 && burst==0 && ReadyIn<=0) BeginReload();
         if(Reload<=0) return;
-        Reload=Mathf.Max(0,Reload-dt);
+        Reload=Mathf.Max(0,Reload-dt*(Sprinting?.65f:1));
         if(Reload>0) return;
         int transfer=Mathf.Min(Tube?1:Capacity-Ammo,Reserve);
         Ammo+=transfer;

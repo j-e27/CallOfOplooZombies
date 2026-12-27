@@ -9,7 +9,7 @@ public sealed partial class NightWatch
     {
         // Aboard, `seat` is the true position. `position` follows from it every tick.
         internal bool aboard,leaving;
-        internal float leap,hurdle;
+        internal float leap,hurdle,boardDelay;
         internal Vector3 seat,leapFrom,leapTo;
     }
     public const int BusAction=6;
@@ -19,7 +19,7 @@ public sealed partial class NightWatch
     internal System.Action<Shuttle.Pose> PlaceHull;
     // Both gates have to be open, or there is no road to drive on.
     public bool BusRuns=>ChurchOpen && MillOpen;
-    const float LeapTime=.72f,LeapReach=1.5f,LeapGap=.85f;
+    const float LeapTime=.72f,LeapReach=.85f,LeapGap=3.5f;
     float leapWait,ambushWait;
     bool blockedRoad;
 
@@ -113,7 +113,11 @@ public sealed partial class NightWatch
                 w.position=to.World(w.seat);
                 if(turn!=0){w.heading=Turned(w.heading,turn);w.commit=Turned(w.commit,turn);}
             }
-            else if(!bus.Still) Shove(w,i);
+            else
+            {
+                w.boardDelay=Mathf.Max(0,w.boardDelay-dt);
+                if(!bus.Still) Shove(w,i);
+            }
         }
         foreach(var w in fallen) if(w.aboard) w.position=to.World(w.seat);
     }
@@ -124,6 +128,8 @@ public sealed partial class NightWatch
         if(w.position.y>.5f || w.rise>0) return;
         var l=bus.Now.Local(w.position);
         if(!Shuttle.Overlaps(l,.3f)) return;
+        // A walker displaced by the bumper cannot immediately grab the passing window.
+        w.boardDelay=2;
         bool fast=Mathf.Abs(bus.Speed)>2.5f;
         if(!fast || l.z*Mathf.Sign(bus.Speed)<Shuttle.HalfLength-.9f)
         {
@@ -137,7 +143,7 @@ public sealed partial class NightWatch
             }
             if(!fast) return;
         }
-        // Like the bell, the bus pays nothing.
+        // Bus impacts award no points.
         w.hp=0;
         w.critical=false;
         w.MarkHit(w.PoseOrigin+Vector3.up,false,true);
@@ -176,21 +182,21 @@ public sealed partial class NightWatch
     // A walker beside the bus grabs on. The interval and the limit leave a rider a chance.
     bool TryBoard(Walker w)
     {
-        if(leapWait>0 || LureActive || w.position.y>.09f || w.breaching) return false;
+        if(w.boardDelay>0 || leapWait>0 || LureActive || w.position.y>.09f || w.breaching) return false;
         var l=bus.Now.Local(w.position);
-        float x=Mathf.Abs(l.x)-Shuttle.HalfWidth,z=Mathf.Abs(l.z)-Shuttle.HalfLength;
-        if(x>LeapReach || z>LeapReach*.7f) return false;
+        // Only grab a side window. Leave the entire bumper lane to Shove.
+        float x=Mathf.Abs(l.x)-Shuttle.HalfWidth;
+        if(x<0 || x>LeapReach || Mathf.Abs(l.z)>1.5f) return false;
         int riders=Riders(out int walkers);
-        if(riders==0 || walkers>=Mathf.Min(8,4+riders)) return false;
-        float side=l.x<0?-1:1,end=l.z<0?-1:1;
+        if(riders==0 || walkers>=Mathf.Min(2,riders)) return false;
+        float side=l.x<0?-1:1;
         foreach(float shift in LeapSpread)
         {
-            var spot=x>=z?new Vector3(side*.55f,Shuttle.Floor,Mathf.Clamp(l.z,-1.4f,1.4f)+shift)
-                :new Vector3(Mathf.Clamp(l.x,-.55f,.55f)+shift,Shuttle.Floor,end*1.4f);
+            var spot=new Vector3(side*.55f,Shuttle.Floor,Mathf.Clamp(l.z,-1.4f,1.4f)+shift);
             if(Mathf.Abs(spot.x)>Shuttle.RoomX || Mathf.Abs(spot.z)>Shuttle.RoomZ || !SeatFree(spot,w)) continue;
             var over=Vector3.up*(w.sparrow?1.15f:1.25f);
             if(Physics.Linecast(w.position+over,bus.Now.World(new Vector3(spot.x,.08f,spot.z))+over,1,QueryTriggerInteraction.Ignore)) continue;
-            bool doorway=bus.DoorsOpen && side>0 && x>=z && Mathf.Abs(l.z)<Shuttle.DoorHalf && Mathf.Abs(spot.z)<Shuttle.DoorHalf;
+            bool doorway=bus.DoorsOpen && side>0 && Mathf.Abs(l.z)<Shuttle.DoorHalf && Mathf.Abs(spot.z)<Shuttle.DoorHalf;
             Leap(w,l,spot,doorway?.25f:ThroughWindow(w),false);
             leapWait=LeapGap;
             return true;
@@ -199,7 +205,7 @@ public sealed partial class NightWatch
     }
     // The ride is short and the horde is left behind, so part of the round waits further along
     // the road: walkers still to come, or stragglers far away from everyone.
-    const float AmbushGap=1.25f,AmbushAhead=17,StragglerRange=30;
+    const float AmbushGap=3.5f,AmbushAhead=17,StragglerRange=30;
     void Ambush(float dt)
     {
         ambushWait=Mathf.Max(0,ambushWait-dt);

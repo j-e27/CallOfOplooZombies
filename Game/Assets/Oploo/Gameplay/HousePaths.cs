@@ -159,8 +159,11 @@ public sealed partial class HousePaths
 
     // They walk on the same ground, but the gates, fences and machines that only stop players stop
     // them too. The horde climbs over those.
-    const int PlayerWalls=1|1<<3|1<<4;
-    int solid=1,edition,copied=-1;
+    // Deep water blocks walkers and players, but weapon rays only hit the world layer.
+    internal const int DeepWaterLayer=8;
+    const int WalkerWalls=1|1<<DeepWaterLayer;
+    const int PlayerWalls=WalkerWalls|1<<3|1<<4;
+    int solid=WalkerWalls,edition,copied=-1;
     bool[] barred;
     HousePaths(HousePaths lead)
     {
@@ -260,7 +263,7 @@ public sealed partial class HousePaths
             foreach(var post in Shuttle.Posts) chest|=Mathf.Abs(p.x-post.x)<.42f && Mathf.Abs(p.z-post.z)<.42f;
             if(chest) continue;
             region[i]=(byte)(South(p)?4:Beyond(p)?1:p.z< -12.6f?0:Mathf.Abs(p.x-54)<.46f && Mathf.Abs(p.z-48.5f)<1.65f?3:2);
-            open[i]=!Physics.CheckCapsule(p+Vector3.up*.39f,p+Vector3.up*1.39f,.31f,1);
+            open[i]=!Physics.CheckCapsule(p+Vector3.up*.39f,p+Vector3.up*1.39f,.31f,WalkerWalls);
         }
         RefreshUpstairs();
         if(bus) Vehicle.SetActive(true);
@@ -479,7 +482,7 @@ public sealed partial class HousePaths
     // collider it already overlaps, so a body that grazes a thin wall would keep
     // casting "clear" and walk straight through; destination points are therefore
     // overlap-tested as well.
-    public static bool WalkerClear(Vector3 p,float radius=.29f)=>Fits(p,radius,1);
+    public static bool WalkerClear(Vector3 p,float radius=.29f)=>Fits(p,radius,WalkerWalls);
     static bool Fits(Vector3 p,float radius,int walls)=>
         !Physics.CheckCapsule(p+Vector3.up*.39f,p+Vector3.up*1.39f,radius,walls);
 

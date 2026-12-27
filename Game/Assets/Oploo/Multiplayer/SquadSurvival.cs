@@ -165,7 +165,6 @@ public sealed partial class NightWatch
         if(bus.Shown.Holds(p) || bus.Now.Holds(p)) return -1;
         if(!Drained && Vector3.Distance(p,NightWatch.Pump)<2.35f) return 0;
         if(Shuttle.StopAt(p)>=0) return BusAction;
-        if(Vector3.Distance(p,NightWatch.Rope)<1.9f) return 1;
         if(!MealPerk && p.z> -61 &&
             Vector3.Distance(p+Vector3.up*1.5f,NightWatch.Meal)<2.25f) return 3;
         if(ChurchOpen && Vector3.Distance(p,NightWatch.TombMachine)<2.3f) return 5;
@@ -206,9 +205,8 @@ public sealed partial class NightWatch
         s.Hit=Mathf.Max(0,s.Hit-dt);
         s.AgeAwards(dt);
         s.Instant=Instant;s.Double=Double;
-        if(s.Round<Round) s.Frags=Mathf.Min(4,s.Frags+2);
+        if(s.Round<Round) s.Frags=MaxFrags;
         s.Round=Round;
-        s.BellTime=BellTime;s.BellCooldown=BellCooldown;
         s.active.Clear();s.active.AddRange(active);
         s.fallen.Clear();
         var pos=member.position;
@@ -221,11 +219,12 @@ public sealed partial class NightWatch
         s.moving=s.motionGrace>0;
         s.lastPlayer=pos;
         s.EyeHeight=(s.Down?.56f:(keys&128)!=0?.92f:1.52f)-Wading.Depth(pos);
+        s.Sprinting=!s.Down && (keys&16384)!=0;
         s.StanceSpread=(keys&8192)!=0?1.75f:(keys&128)!=0?.72f:1;
         if(!s.Down)
         {
             s.TickRecovery(dt,pos);
-            if((keys&16384)!=0) s.CarryWeapon(.095f+s.AimTime*.25f);
+            if(s.Sprinting) s.CarryWeapon(.095f+s.AimTime*.25f);
             s.EquipmentInput((keys&1024)!=0,(keys&2048)!=0,(keys&4096)!=0,pos,s.Recoiled(dir));
         }
         else keys&=1|2|16|32;
@@ -241,7 +240,6 @@ public sealed partial class NightWatch
             if(action>=0)
             {
                 if(action!=4) s.ActivateDefence(action);
-                BellTime=s.BellTime;BellCooldown=s.BellCooldown;
             }
             else s.Use(s.Nearby(pos,dir),pos,dir);
             CopyWorld(s);
@@ -288,7 +286,10 @@ public sealed partial class NightWatch
         foreach(int b in boards) w.WriteValueSafe((byte)b);
         foreach(int b in fitted) w.WriteValueSafe((byte)b);
         w.WriteValueSafe(Instant);w.WriteValueSafe(Double);
-        w.WriteValueSafe(BellTime);w.WriteValueSafe(BellCooldown);w.WriteValueSafe(self.MealPerk);
+        // Reuse the two old trap timer slots for this guest's perk receipt.
+        w.WriteValueSafe(self.perkPaid);
+        w.WriteValueSafe(self.perkPaid>0?self.MessageLeft:0f);
+        w.WriteValueSafe(self.MealPerk);
         var owner=RollOwner;
         w.WriteValueSafe((byte)ActiveBox);w.WriteValueSafe((byte)owner.Box);
         w.WriteValueSafe(owner.OfferTime>0 && owner!=self);
@@ -368,7 +369,7 @@ public sealed partial class NightWatch
         for(int i=0;i<boards.Length;i++){r.ReadValueSafe(out byte v);boards[i]=v;}
         for(int i=0;i<fitted.Length;i++){r.ReadValueSafe(out byte v);fitted[i]=v;}
         r.ReadValueSafe(out float insta);Instant=insta;r.ReadValueSafe(out float dbl);Double=dbl;
-        r.ReadValueSafe(out BellTime);r.ReadValueSafe(out BellCooldown);r.ReadValueSafe(out MealPerk);
+        r.ReadValueSafe(out int paidForPerk);r.ReadValueSafe(out float receiptTime);r.ReadValueSafe(out MealPerk);
         r.ReadValueSafe(out byte box);ActiveBox=(Site)box;r.ReadValueSafe(out byte offerBox);Box=(Site)offerBox;r.ReadValueSafe(out otherRoll);
         r.ReadValueSafe(out float durationLeft);OfferTime=durationLeft;
         r.ReadValueSafe(out byte offer);Offer=offer==255?null:Catalogue[offer];
@@ -396,6 +397,14 @@ public sealed partial class NightWatch
         r.ReadValueSafe(out byte mod);Fitted=(Mod)mod;r.ReadValueSafe(out int max);MaxHealth=max;
         r.ReadValueSafe(out int charges);Revives=charges;
         for(int i=0;i<perks.Length;i++) r.ReadValueSafe(out perks[i]);
+        if(receiptTime>0 && PerkCount>4)
+        {
+            if(paidForPerk!=perkPaid || receiptTime>MessageLeft)
+                Message=PerkReceipt(PerkCount,paidForPerk);
+            MessageLeft=receiptTime;
+            perkPaid=paidForPerk;
+        }
+        else if(perkPaid>0){MessageLeft=0;perkPaid=0;}
         r.ReadValueSafe(out byte count);
         for(int i=0;i<count;i++)
         {

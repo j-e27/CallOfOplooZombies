@@ -124,7 +124,7 @@ public partial class VillageWalk
         bool leapt=false,struck=false,steady=true,shoot=false,midair=false;
         float drift=0,seconds=0;
         int health=watch.Health;
-        NightWatch.Walker guest=null;
+        NightWatch.Walker guest=null,inLane=null;
         void Watch(NightWatch.Walker w)
         {
             var to=w.position-transform.position;
@@ -135,9 +135,11 @@ public partial class VillageWalk
         {
             if(guest==null && bus.State==Shuttle.Stage.Riding && bus.Now.Z<22 && bus.Now.Z>10)
             {
-                var beside=new Shuttle.Pose(bus.Now.Z-6).World(new Vector3(-1.75f,.08f,0));
+                inLane=watch.TestWalker(new Shuttle.Pose(bus.Now.Z-5).Position+Vector3.up*.08f);
+                var beside=new Shuttle.Pose(bus.Now.Z-3).World(new Vector3(-1.75f,.08f,0));
                 guest=watch.TestWalker(beside);
             }
+            if(inLane!=null) inLane.stagger=1;
             var seatBefore=bus.Shown.Local(transform.position);
             Frame();
             var seatNow=bus.Shown.Local(transform.position);
@@ -162,7 +164,8 @@ public partial class VillageWalk
             watch.TestHeal();
         }
         bool arrived=bus.State==Shuttle.Stage.Rest && bus.Target==0 && bus.Shown.Holds(transform.position) && bus.Wait>Shuttle.RestTime-1;
-        Debug.Log($"Bus ride seconds={seconds:F1} arrived={arrived} steady={steady} drift={drift:F3} leapt={leapt} struck={struck}");
+        bool impact=inLane!=null && inLane.hp<=0 && !inLane.aboard;
+        Debug.Log($"Bus ride impact={impact} seconds={seconds:F1} arrived={arrived} steady={steady} drift={drift:F3} leapt={leapt} struck={struck}");
         // Get out, and the walker follows.
         for(int i=0;i<150;i++) Frame(bus.Shown.Turn(Vector3.right));
         bool left=!bus.Shown.Holds(transform.position) && transform.position.y<.25f;
@@ -207,7 +210,7 @@ public partial class VillageWalk
         watch.RefreshRoutes();
         bool restored=HousePaths.Vehicle.activeSelf;
         menuPreview=graphics;
-        bool ok=closed && lane && fare && boarded && arrived && steady && drift<.03f && leapt && struck && left && followed &&
+        bool ok=closed && lane && fare && boarded && arrived && steady && drift<.03f && impact && leapt && struck && left && followed &&
             resting && called && braked && drove && crushed && roof && restored && NightWatch.VerifyBusSync();
         Debug.Log($"Bus passed={ok}");
         Switch(Mode.Survive);

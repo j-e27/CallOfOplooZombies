@@ -37,6 +37,20 @@ public partial class VillageWalk
     // With a variable scope at the eye the scroll wheel zooms. Otherwise it changes weapons.
     bool Zooming=>mode==Mode.Survive && watch.Fitted==NightWatch.Mod.Zoom && watch.Scoped(AimBlend);
     float zoomedAt;
+    struct SwapInput
+    {
+        float nextSwap,nextScroll;
+        public bool Pressed(float now,bool key,bool wheel)
+        {
+            bool first=now>=nextScroll;
+            if(wheel) nextScroll=now+.12f;
+            if(now<nextSwap || !(key || (wheel && first))) return false;
+            nextSwap=now+.15f;
+            return true;
+        }
+    }
+    SwapInput swapInput;
+    bool SwapPressed()=>swapInput.Pressed(Time.unscaledTime,Control(Bind.Swap).wasPressedThisFrame,WheelSwap());
     bool WheelSwap()
     {
         float turn=Mouse.current==null?0:Mouse.current.scroll.ReadValue().y;
@@ -210,7 +224,7 @@ public partial class VillageWalk
     {
         if(fire && watch.Ammo==0 && watch.Reserve==0 && watch.Reload<=0 && !watch.Out && !watch.HandsEmpty) watchView.DryFire();
         if(party.playing){SquadFrame(fire,reload,aim);return;}
-        if((Control(Bind.Swap).wasPressedThisFrame || WheelSwap()) && watch.Swap())
+        if(SwapPressed() && watch.Swap())
             fireRequested=reloadRequested=meleeRequested=false;
         Interact();
         fireRequested|=fire;
@@ -438,6 +452,11 @@ public partial class VillageWalk
         foreach(var item in NightWatch.Catalogue)
             custom &= item.LookScale(0)==1 && item.LookScale(.5f)<1 && item.LookScale(.5f)>item.LookScale(1) && item.LookScale(1)>0;
         Debug.Log($"Immediate start and ADS scales={custom}");
+        var input=new SwapInput();
+        bool swaps=input.Pressed(0,false,true) && !input.Pressed(.1f,false,true) && !input.Pressed(.18f,false,true)
+            && input.Pressed(.4f,true,true) && !input.Pressed(.41f,true,false) && input.Pressed(.6f,true,false);
+        Debug.Log($"Swap input passed={swaps}");
+        custom &= swaps;
         custom &= SliderValue(-10)==2 && SliderValue(TrackWidth/2)==PlayerPrefsDefault && SliderValue(TrackWidth+10)==30;
         if(menuPreview)
         {

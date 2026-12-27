@@ -95,7 +95,7 @@ internal sealed class Guide
                 return near>=4;
             case Tip.Map: return solo && w.StreetOpen;
             case Tip.Power: return w.StreetOpen && !w.Powered && (w.MillOpen || w.Points>=NightWatch.MillCost);
-            case Tip.Juggernog: return w.StreetOpen && w.MaxHealth<=NightWatch.PlayerHealth && !w.PerksFull && w.Points>=NightWatch.CabinetCost;
+            case Tip.Juggernog: return w.StreetOpen && w.MaxHealth<=NightWatch.PlayerHealth && w.Points>=w.PerkCost(NightWatch.CabinetCost);
             case Tip.Pack: return w.ChurchOpen && w.Powered && !w.Packed && w.InPress==null && w.Points>=NightWatch.PackCost;
             case Tip.Farmer: return Visited(w);
             default: return w.Round>=3 && w.OfferTime<=0 && w.Points>=NightWatch.RollCost;
@@ -167,11 +167,11 @@ public partial class VillageWalk
             case Guide.Tip.Repair: return (KeyName(Bind.Repair),"Repair the window","Stand at the window and hold the key. Boards slow zombies down and earn you points.");
             case Guide.Tip.WallGun: return (KeyName(Bind.Interact),"Buy a better gun",$"The {Guide.Wall.Name.Split(' ')[0]} hangs on the wall beside the kitchen for {Guide.Wall.Price:N0} points.");
             case Guide.Tip.Street: return (KeyName(Bind.Interact),"Open the village",$"Pay {NightWatch.StreetCost:N0} points at the front door or the garden gate to leave the house.");
-            case Guide.Tip.Grenade: return (KeyName(Bind.Frag),"Throw a grenade","Good against a group. Let go within three seconds. You get two more every round.");
+            case Guide.Tip.Grenade: return (KeyName(Bind.Frag),"Throw a grenade","Good against a group. Let go within three seconds. Your grenades refill to two each round.");
             case Guide.Tip.Map: return (KeyName(Bind.Map),"Look at the map","It shows where to buy things. The game waits while you look.");
             case Guide.Tip.Power: return (null,"Turn on the power",watch.MillOpen?"The switch is inside the windmill, De Korenbloem.":
                 $"Open the windmill, De Korenbloem, for {NightWatch.MillCost:N0} points. The switch is inside.");
-            case Guide.Tip.Juggernog: return (KeyName(Bind.Interact),"Drink Juggernog",$"The red machine left of the front door raises your health to {NightWatch.FieldKitHealth} for {NightWatch.CabinetCost:N0} points.");
+            case Guide.Tip.Juggernog: return (KeyName(Bind.Interact),"Drink Juggernog",$"The red machine left of the front door raises your health to {NightWatch.FieldKitHealth} for {watch.PerkCost(NightWatch.CabinetCost):N0} points.");
             case Guide.Tip.Pack: return (KeyName(Bind.Interact),"Upgrade your gun",$"The Pack-a-Punch inside De Oude Heerlijkheid makes the gun you hold much stronger for {NightWatch.PackCost:N0} points.");
             case Guide.Tip.Farmer: return (null,"The farmer and his pigs","Pigs run in a straight line. Step aside when one scrapes the ground. The last one leaves a power-up.");
             default: return (KeyName(Bind.Interact),"Try the weapon box",$"The blue beam shows where it is. A random gun costs {NightWatch.RollCost:N0} points.");

@@ -574,6 +574,7 @@ public partial class VillageWalk : MonoBehaviour
         if(mode==Mode.Walk && body.isGrounded && diveTime<=0 && Control(Bind.Jump).wasPressedThisFrame) fallSpeed=-4.2f;
         if(party.playing && (watch.Out || watch.Waiting)) {move=Vector3.zero;sprinting=false;}
         squadSprint=sprinting;
+        if(mode==Mode.Survive) watch.Sprinting=sprinting;
         Walk(move,sprinting,Time.deltaTime);
         if(mode==Mode.Survive) Advance(Control(Bind.Fire).wasPressedThisFrame,Control(Bind.Reload).wasPressedThisFrame,
             wantAim && !sprinting && diveTime<=0);

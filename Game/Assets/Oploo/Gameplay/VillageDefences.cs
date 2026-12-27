@@ -31,18 +31,14 @@ public sealed partial class NightWatch
     };
     }
     public static readonly Vector3 Pump=new(-19,1,-57), Meal=new(-.75f,1.58f,-60.72f);
-    public static Vector3 Rope=>ChurchPoint(4,1,1.8f);
+
     public static Vector3 DropExit=>ChurchPoint(.3f,5.46f,.5f);
     public readonly int[] fitted=new int[Windows.Length];
     public const string MealName="Kip Saté Speciaal";
     public const int MealPrice=3000;
     public bool Drained,MealPerk;
     bool pumpNoticed;
-    public float BellTime,BellCooldown;
-    // Church bell. Black Ops 2 traps cost 1000 points and only cover a narrow spot.
-    // Damage lands every ShockEvery seconds. Bell kills pay no points.
-    public const int BellPrice=1000,BellDamage=450;
-    public const float BellSeconds=8,BellRest=60,BellRadius=5,ShockEvery=.55f;
+    public const float ShockEvery=.55f;
     float shock;
     int repairRound,paid;
     public int RepairLimit=>Mathf.Min(6*Round,60);
@@ -51,7 +47,7 @@ public sealed partial class NightWatch
         Drained=MealPerk=Tombstone=RespawnPending=false;
         pumpNoticed=false;
         RecoveryTime=0;
-        shock=BellTime=BellCooldown=0;
+        shock=0;
         repairRound=paid=0;
         System.Array.Fill(fitted,3);
     }
@@ -102,20 +98,10 @@ public sealed partial class NightWatch
             if(Drained) return false;
             Drained=true;
         }
-        else if(id==1 && ChurchOpen && BellCooldown<=0)
-        {
-            if(Points<BellPrice) return Notify($"Bell / short {BellPrice-Points} pts");
-            Points-=BellPrice;
-            BellTime=BellSeconds;
-            BellCooldown=BellRest;
-        }
         else if(id==3 && !MealPerk)
         {
-            if(PerksFull) return Notify(FullPrompt(MealName));
-            if(Points<MealPrice) return Notify($"{MealName} / short {MealPrice-Points} pts");
-            Points-=MealPrice;
+            if(!PayPerk(MealName,MealPrice,"Quicker reloads")) return false;
             MealPerk=true;
-            Notify($"Kom Thai / {MealName} / quick reload",true);
         }
         else return false;
         return true;
@@ -236,13 +222,15 @@ public sealed partial class NightWatch
         preview(new(-12.4f,.08f,-65.6f),-88,"DeepWater");
         preview(new(-18,.08f,-60),-18,"Pump");
         preview(new(-.4f,.08f,-54.4f),180,"KomThai");
-        ok &= !HousePaths.WalkerClear(new(-20,.08f,-66));
+        var deep=new Vector3(-20,.08f,-66);
+        ok &= !HousePaths.WalkerClear(deep);
+        ok &= !Physics.Linecast(new(-16,1.4f,-66),deep+Vector3.up*1.32f,1,QueryTriggerInteraction.Ignore);
         ok &= ActivateDefence(0);
-        view.SyncDistrict(this);
+        view.Draw(this);
         view.SettleCrossing();
         preview(new(-19,.08f,-54),180,"PumpRunning");
         preview(new(-25,26,-60),0,"KermisPlan");
-        ok &= HousePaths.WalkerClear(new(-20,.08f,-66));
+        ok &= HousePaths.WalkerClear(deep);
         ok &= CheckStream(preview);
         Points=MealPrice-1;
         ok &= !ActivateDefence(3) && Points==MealPrice-1 && !MealPerk;
@@ -269,19 +257,8 @@ public sealed partial class NightWatch
             round &= HousePaths.WalkerClear(p) && paths.Connected(p);
         Debug.Log($"Kom Thai shut={shut} round={round}");
         ok &= shut && round;
-        target.position=Rope-Vector3.up;
-        Points=BellPrice-1;
-        ok &= !ActivateDefence(1) && BellTime==0 && Points==BellPrice-1;
-        Points=2*BellPrice;
-        ok &= ActivateDefence(1) && !ActivateDefence(1) && Points==BellPrice;
         Points=0;
-        var outside=new Walker{position=ChurchPoint(4+BellRadius+.5f,.08f,1.8f),hp=100,heading=Vector3.right};
-        active.Add(outside);
-        TickHazards(1,pool);
-        ok &= active.Count==1 && outside.hp==100 && Points==0;
         active.Clear();
-        Debug.Log($"Church bell={ok}");
-        preview(ChurchPoint(7,.08f,1.8f),-110,"Bell");
         preview(new(-2.6f,.08f,-57.2f),146,"KomThaiCounter");
         preview(new(4,.08f,-65.5f),-50,"KomThaiBack");
         preview(new(33,.08f,-24),146,"HedgeBreach");
@@ -348,8 +325,6 @@ public sealed partial class NightWatch
     }
     void TickHazards(float dt,Vector3 player)
     {
-        BellTime=Mathf.Max(0,BellTime-dt);
-        BellCooldown=Mathf.Max(0,BellCooldown-dt);
         shock-=dt;
         if(shock>0) return;
         shock=ShockEvery;
@@ -358,13 +333,12 @@ public sealed partial class NightWatch
         if(live && squad!=null)
             foreach(var m in squad)
                 if(m.survivor!=this && m.survivor.Hurt<=0 && LivePool(m.position)) m.survivor.StrikePlayer(35);
-        if(!live && BellTime<=0) return;
+        if(!live) return;
         for(int i=active.Count-1;i>=0;i--)
         {
             var w=active[i];
-            bool bell=BellTime>0 && (w.position-Rope).sqrMagnitude<BellRadius*BellRadius;
-            if(!bell && !(live && w.PoseOrigin.y<1.2f && LivePool(w.position))) continue;
-            w.hp-=bell?BellDamage:180;
+            if(w.PoseOrigin.y>=1.2f || !LivePool(w.position)) continue;
+            w.hp-=180;
             if(w.Special) w.Flinch(.18f); else w.stagger=.18f;
             if(w.hp>0) continue;
             w.MarkHit(w.PoseOrigin,false,true);

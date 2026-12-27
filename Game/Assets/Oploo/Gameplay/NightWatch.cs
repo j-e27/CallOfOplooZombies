@@ -707,7 +707,7 @@ public sealed partial class NightWatch
         {
             Round++;
             ReturnSquad();
-            Frags=Mathf.Min(4,Frags+2);
+            Frags=MaxFrags;
             StartWave();
         }
         Vector3 lead=Down?LivingPosition(player):player;

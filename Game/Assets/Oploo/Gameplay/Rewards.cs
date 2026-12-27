@@ -20,9 +20,6 @@ public sealed partial class NightWatch
     public static readonly int[] Prices={2000,4000,2000,1500};
     readonly bool[] perks=new bool[Brands.Length];
     public bool Has(int index)=>perks[index];
-    // BO2 carries four perks at a time. Juggernog, Quick Revive, Tombstone and the Kom Thai
-    // meal count as well as the four branded machines.
-    public const int PerkLimit=4;
     public int PerkCount
     {
         get
@@ -32,8 +29,20 @@ public sealed partial class NightWatch
             return count;
         }
     }
-    public bool PerksFull=>PerkCount>=PerkLimit;
-    public static string FullPrompt(string name)=>$"{name}   /   {PerkLimit} perks is the limit";
+    int PerkMultiplier=>Mathf.Max(1,PerkCount-2);
+    public int PerkCost(int price)=>price*PerkMultiplier;
+    public string PerkTitle(string name)=>PerkMultiplier==1?name:
+        $"{name} - Perk {PerkCount+1} ({PerkMultiplier}x price)";
+    static string PerkReceipt(int number,int cost)=>$"Perk {number} ({number-3}x price)   /   {cost:N0} pts";
+    bool PayPerk(string name,int price,string benefit)
+    {
+        int cost=PerkCost(price);
+        if(Points<cost) return Notify($"Need {cost-Points} more points");
+        Points-=cost;
+        if(PerkMultiplier==1) return Notify(name+"   /   "+benefit,true);
+        return Notify(name+"   /   "+PerkReceipt(PerkCount+1,cost),true,cost);
+    }
+
     public float Instant {get;private set;}
     public float Double {get;private set;}
     float recovery,healing,fullTime;
@@ -118,18 +127,16 @@ public sealed partial class NightWatch
     public string PerkPrompt(Site site,string key)
     {
         int i=site-Site.Oranje;
-        if(!Has(i) && PerksFull) return FullPrompt(Brands[i]);
-        return Brands[i]+"   /   "+Benefits[i]+(Has(i)?"   ✓":$"   /   [{key}] {Prices[i]} pts");
+        if(Has(i)) return Brands[i]+"   /   "+Benefits[i]+"   \u2713";
+        return $"{PerkTitle(Brands[i])}   /   {Benefits[i]}   /   [{key}] {PerkCost(Prices[i])} pts";
     }
     bool BuyPerk(Site site)
     {
         int i=site-Site.Oranje;
         if(perks[i]) return false;
-        if(PerksFull) return Notify(FullPrompt(Brands[i]));
-        if(Points<Prices[i]) return Notify($"Need {Prices[i]-Points} more points");
-        Points-=Prices[i];
+        if(!PayPerk(Brands[i],Prices[i],Benefits[i])) return false;
         perks[i]=true;
-        return Notify(Brands[i]+"   /   "+Benefits[i],true);
+        return true;
     }
     static readonly Vector2[] Ring={
         new(1,0),new(.71f,.71f),new(0,1),new(-.71f,.71f),
@@ -211,7 +218,7 @@ public sealed partial class NightWatch
     }
     void RefillAll()
     {
-        Frags=4;Lures=2;
+        Frags=MaxFrags;Lures=MaxLures;
         Ammo=Capacity;Reserve=Gear.ReserveCount(Current,Packed,Capacity);
         Reload=0;
         if(third.gun!=null){third.ammo=ThirdCapacity;third.stock=Gear.ReserveCount(third.gun,third.packed,third.ammo);}
@@ -260,9 +267,23 @@ public sealed partial class NightWatch
     internal bool VerifyRewards(System.Action<Vector3,float,string> shot)
     {
         Reset();
+        MaxHealth=FieldKitHealth;
+        Revives=1;
+        Tombstone=MealPerk=true;
+        bool prices=PerkCount==4;
+        for(int i=0;i<Prices.Length;i++)
+        {
+            int cost=Prices[i]*(i+2);
+            Points=cost-1;
+            prices &= !BuyPerk(Site.Oranje+i) && Points==cost-1;
+            Points=cost;
+            prices &= BuyPerk(Site.Oranje+i) && Points==0 && PerkCount==5+i && perkPaid==cost;
+        }
+        Debug.Log($"Perk pricing through eight drinks={prices}");
+        Reset();
         bool UseAt(Site site,Vector3 p)=>Use(site,p,(Sites[(int)site]-p-Vector3.up*1.52f).normalized,false);
         var p=MachineApproach(Site.Oranje);
-        bool ok=!UseAt(Site.Oranje,p);
+        bool ok=prices && !UseAt(Site.Oranje,p);
         StairsOpen=true;
         Points=20000;
         pending=0;
@@ -272,6 +293,11 @@ public sealed partial class NightWatch
         bool transition=Shots==1 && Ammo==Capacity-1 && State==Phase.Break;
         Tick(.02f,p,Vector3.up,false,true);
         transition &= Reload>0 && Timer<5;
+        float remaining=Reload;
+        Sprinting=true;
+        ReloadTick(.1f,false,false);
+        Sprinting=false;
+        transition &= Mathf.Approximately(Reload,remaining-.065f);
         for(int i=0;i<100;i++) Tick(.016f,p,Vector3.up,false);
         transition &= Ammo==Capacity && Reserve==Gear.ReserveCount(Current,false,Capacity)-1 && State==Phase.Break;
         shot(p,90,"Oranje");
@@ -316,7 +342,7 @@ public sealed partial class NightWatch
         active.Add(new Walker{position=here+Vector3.forward*3});
         int score=Points;
         TickRewards(.01f,here);
-        bool collected=Double>0 && Instant>0 && Ammo==Capacity && active.Count==0 && Points==score+400 && Award==400 && KillLabel=="NUKE" && pickups.Count==0;
+        bool collected=Frags==2 && Lures==1 && Double>0 && Instant>0 && Ammo==Capacity && active.Count==0 && Points==score+400 && Award==400 && KillLabel=="NUKE" && pickups.Count==0;
         TickSites(3);
         ok &= NameTime==0;
         Debug.Log($"Drops collected={collected} gear fade={NameTime} purchases={ok}");
