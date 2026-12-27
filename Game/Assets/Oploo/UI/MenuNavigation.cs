@@ -52,8 +52,9 @@ public partial class VillageWalk
                 notice="Default bindings restored";
                 break;
             case Item.Secondary:
-                if(party.playing) party.Leave("Left the match.");
-                else if(party.live) party.Leave();
+                if(party.playing && party.host) party.Reopen();
+                else if(party.playing) party.Leave("Left the match.");
+                else if(party.live) party.LeaveRoom();
                 else Switch(Mode.Menu);
                 break;
             case Item.Quit: Application.Quit();break;
@@ -63,12 +64,12 @@ public partial class VillageWalk
     {
         string action=pending switch {
             Item.ResetRecords=>"Reset stats", Item.Reset=>tab==KeysTab?"Reset all keys":"Reset this page",
-            Item.Quit=>"Quit game", _=>party.live && !party.playing?"Close room":party.playing && party.host?"End match":"Leave match"};
+            Item.Quit=>"Quit game", _=>party.live && !party.playing?"Leave room":party.playing && party.host?"End match":"Leave match"};
         string detail=pending switch {
             Item.ResetRecords=>"This erases all solo, co-op and versus stats on this PC. You can't undo it.",
             Item.Reset=>tab==KeysTab?"Every action goes back to its original key.":"Restore the defaults for "+Tabs[tab]+"? Other pages stay as they are.",
-            _ when party.live && !party.playing=>"You are the host, so everyone else has to leave too.",
-            _ when party.playing && party.host=>"You are the host, so this ends the match for everyone.",
+            _ when party.live && !party.playing=>"Another player will host the room. The others will reconnect automatically.",
+            _ when party.playing && party.host=>"This ends the match and returns everyone to the same room.",
             _ when party.playing && watch.Versus=>"You leave the others. You can rejoin for a short while.",
             _ when party.playing=>"You leave your squad. You can rejoin for a short while.",
             _ when paused && mode==Mode.Survive=>"This ends your current run.",
@@ -97,7 +98,7 @@ public partial class VillageWalk
         Caption(x,y+194,640,34,watch.Finished?watch.Versus?Verdict():$"Your squad fell in round {watch.Round}.":"The game keeps running. Your survivor is still out there.",20,watch.Finished?Theme.Haze:Gold);
         float row=y+262;
         MenuButton(Item.Primary,x,row,watch.Finished?"View results":"Back to the match",true);
-        MenuButton(Item.Secondary,x,row+66,party.host?"End match for everyone":"Leave match",false,party.host?new Color(1,.61f,.54f):Theme.Chalk);
+        MenuButton(Item.Secondary,x,row+66,party.host?"Return everyone to room":"Leave match",false,party.host?new Color(1,.61f,.54f):Theme.Chalk);
         SmallButton(Item.Settings,x,row+144,"Settings");
         SmallButton(Item.Stats,x+134,row+144,"Stats");
         if(watch.Versus && !watch.Finished && watch.Mode!=NightWatch.Contest.GunGame) SmallButton(Item.Classes,x+268,row+144,"Classes");

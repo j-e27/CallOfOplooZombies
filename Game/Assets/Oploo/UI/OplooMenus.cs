@@ -6,7 +6,7 @@ public partial class VillageWalk
 {
     enum Page { Home, Solo, Party, Custom, Settings, Stats, Confirm, Classes }
     Page page;
-    int tab, roundChoice, startingRound=1;
+    int tab, startingRound=1;
     int sensitivity=PlayerPrefsDefault;
     const int PlayerPrefsDefault=7,LookMin=2,LookMax=30;
     bool draggingLook,showFps;
@@ -70,7 +70,7 @@ public partial class VillageWalk
     }
 
     enum Item { None, Primary, Secondary, Custom, Settings, Stats, Fullscreen, Quit, Back, Previous, Next, Start,
-        Slider, Reset, Tab0, Tab1, Tab2, Tab3, Tab4, Binding, ResetRecords, ShowFps, Party, RoomPage, RefreshRooms, HostRoom, Nick, Ready, Rejoin, UpdateGame, Confirm, Cancel, Option, Solo, NetworkLan, NetworkOnline, Room, Rule, Sparrows, Level, RoundTrack, Chat, Contest, Team, Area,
+        Slider, Reset, Tab0, Tab1, Tab2, Tab3, Tab4, Binding, ResetRecords, ShowFps, Party, RoomPage, RefreshRooms, HostRoom, Nick, Ready, Rejoin, UpdateGame, Confirm, Cancel, Option, Solo, NetworkLan, NetworkOnline, Room, Rule, Sparrows, Level, RoundTrack, Chat, Contest, Team, Area, MatchHealth,
         AddBot, DropBot, BotSkill, BotTeam,
         Classes, ClassPick, ClassName, ClassReset, ClassGun, ClassTake, ClassMain, ClassSide, ClassFirst, ClassSecond, ClassPerk, ClassRack }
     readonly List<(Rect bounds,Item item,int index)> targets=new();
@@ -190,8 +190,7 @@ public partial class VillageWalk
                 break;
             case Item.Primary:
                 if(squadMenu) CloseSquadMenu();
-                // Only a finished match against each other has a way back to the room.
-                else if(party.playing){if(watch.Finished && watch.Versus) party.Reopen();}
+                else if(party.playing){if(watch.Finished) party.Reopen();}
                 else if(paused) SetPaused(false);
                 else {if(mode==Mode.Menu){startingRound=1;preRound=false;rules=PlainRules(difficulty);} Switch(Mode.Survive);}
                 break;
@@ -500,10 +499,6 @@ public partial class VillageWalk
             Bind.Swap or Bind.Frag or Bind.Decoy=>!ladder,
             Bind.Reload=>!playing || !watch.Rules.NoReloads,
             _=>true};
-        string Label(Bind action)=>action switch {
-            Bind.Frag when versus=>"Primary: "+NightWatch.ThrowNames[(int)watch.FirstThrow],
-            Bind.Decoy when versus=>"Secondary: "+NightWatch.ThrowNames[(int)watch.SecondThrow],
-            _=>Names[(int)action]};
         if(walk) cw=(pw-16)/2;
         string[] titles={"Movement","Combat",party.playing?"Match controls":playing?"Map":"Map and exploring"};
         for(int c=0;c<3;c++)
@@ -520,7 +515,7 @@ public partial class VillageWalk
                     overlay.Board(cx+6,top,cw-12,Row-2,active?Theme.Sign:conflictBinding==i && listening>=0?new Color(.54f,.11f,.08f):Theme.Track);
                 string key=active?"Listening...":KeyName((Bind)i);
                 float cap=overlay.KeyWidth(key,28);
-                Caption(cx+16,top-1,cw-cap-38,Row-2,Label((Bind)i),18,Theme.Chalk);
+                Caption(cx+16,top-1,cw-cap-38,Row-2,Names[i],18,Theme.Chalk);
                 overlay.Key(cx+cw-16-cap,top+6,28,key,active);
                 top+=Row;
             }

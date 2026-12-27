@@ -356,6 +356,12 @@ public partial class VillageWalk
                     return pass;
                 }
                 bool ok=pockets==0;
+                Place(N(36.8f,2.38f)+Vector3.up*.12f);
+                bool rear=Route(N(34,2.38f),N(34,-2.7f));
+                for(int i=0;i<90;i++) Walk(NightWatch.Nave-NightWatch.Aisle,true,TickTime);
+                rear &= Route(N(34,0),N(34,2.38f),N(36.8f,2.38f));
+                Debug.Log($"Rear church corner escape={rear} at={Rel(transform.position)}");
+                ok &= rear;
                 // The space under the stair is open to the player and to walkers.
                 Place(N(4,0)+Vector3.up*.12f);
                 bool below=Route(N(4,-1.8f),N(1.6f,-1.8f),N(1.6f,0));

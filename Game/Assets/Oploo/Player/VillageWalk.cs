@@ -335,6 +335,7 @@ public partial class VillageWalk : MonoBehaviour
             Shot("KorenbloemSign",new(-14.2f,1.8f,-53),new(-42,8.6f,-57.2f));
             Shot("KorenbloemDoor",new(-32.4f,1.7f,-62.8f),new(-42.35f,2.6f,-58.1f));
             Shot("Watermill",new(12,2.2f,-109),new(35,3.4f,-131.5f));
+            Shot("WatermillRail",new(36.8f,1.56f,-121.4f),new(40.875f,.88f,-124.95f));
             Shot("WatermillWheel",new(28.5f,1.7f,-126.5f),new(34.5f,2,-131.3f));
             Shot("WatermillDoors",new(55,2.2f,-126),new(41,3.4f,-134));
             Shot("WatermillHoist",new(60,2.6f,-141),new(42,3.6f,-137));
@@ -502,6 +503,7 @@ public partial class VillageWalk : MonoBehaviour
     void Update()
     {
         party.Pump();
+        if(party.Migrating) return;
         // The room list follows along while it is on screen, and rests while the game is in the background.
         if(page!=Page.Party || party.live || party.Mismatch) party.StopScan();
         else if(Application.isFocused) party.Scan(online);
@@ -692,7 +694,11 @@ public partial class VillageWalk : MonoBehaviour
         if (mode!=Mode.Survive && Physics.SphereCast(pivot,.18f,offset.normalized,out var hit,offset.magnitude,1))
             offset = offset.normalized * Mathf.Max(.04f,hit.distance-.06f);
         foreach(var part in avatar) part.enabled=offset.sqrMagnitude>.8f;
-        if(party.playing && watch.Out && !watch.Versus) FollowPartner(ref pivot,ref offset,ref look);
+        if(party.playing && watch.Out)
+        {
+            if(watch.Versus) KillerCamera(ref pivot,ref look);
+            else FollowPartner(ref pivot,ref offset,ref look);
+        }
         float tremor=mode==Mode.Survive?watchView.Tremor*watchView.Tremor:0;
         if(tremor>0)
         {

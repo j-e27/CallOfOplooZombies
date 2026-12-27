@@ -91,7 +91,7 @@ public partial class VillageWalk
         // The boards of this area count as walls.
         watchView.ShowClosures(party.ground);
         watch.RefreshRoutes();
-        watch.StartVersus(party.mode,party.ground);
+        watch.StartVersus(party.mode,party.ground,party.pvpHealth);
         watch.Killed=(killer,victim,weapon,head)=>{
             NoteKill(killer,victim,weapon,head);
             party.SendKill(killer,victim,weapon,head);

@@ -82,7 +82,7 @@ public sealed partial class WatchView
 
         // Carried by the bus, so the legs stand still.
         internal void RideAlong(Vector3 by)=>last+=by;
-        internal void Draw(OplooParty.Member p,float dt)
+        internal void Draw(OplooParty.Member p,float dt,bool firstPerson=false)
         {
             Tumble(frag,p.thrown,p.fragPos,ref fragAt);
             feed.Draw(p.decoy,p.lurePos,p.food);
@@ -90,8 +90,8 @@ public sealed partial class WatchView
             bool lies=v.Contest && p.outOfPlay;
             if(corpse && !lies){crawl=crouch=0;last=root.position;velocity=Vector3.zero;}
             corpse=lies;
-            body.gameObject.SetActive(!p.outOfPlay || lies);
-            weapon.gameObject.SetActive(!p.outOfPlay && !p.unarmed);
+            body.gameObject.SetActive(!firstPerson && (!p.outOfPlay || lies));
+            weapon.gameObject.SetActive(!firstPerson && !p.outOfPlay && !p.unarmed);
             if(p.outOfPlay && !lies){last=root.position;return;}
             if(gun!=p.gun || fitting!=p.mod || packed!=p.packed) Equip(p);
             dt=Mathf.Min(dt,.066f);

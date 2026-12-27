@@ -98,6 +98,37 @@ public partial class VillageWalk
             Debug.Log($"Admission seat={seat} refused={refused} reason={party.status}");
             Application.Quit(refused?0:1);yield break;
         }
+        if(System.Array.IndexOf(args,"-oplooTransferTest")>=0)
+        {
+            deadline=Time.realtimeSinceStartup+45;
+            yield return new WaitForSecondsRealtime(1);
+            if(server){squadMenu=true;Activate(Item.Secondary);Activate(Item.Confirm);}
+            while(party.playing && Time.realtimeSinceStartup<deadline){party.Pump();yield return null;}
+            bool backInRoom=party.live && !party.playing && party.people.Count==size;
+            if(server)
+            {
+                yield return new WaitForSecondsRealtime(2);
+                party.AddBot();
+                Activate(Item.Back);
+                Activate(Item.Confirm);
+            }
+            bool pass=false;
+            while(Time.realtimeSinceStartup<deadline)
+            {
+                party.Pump();
+                pass=!party.Migrating && !party.busy && (server?!party.live:
+                    party.live && party.Local!=null && !party.playing && party.people.Count==size && party.people.Exists(p=>p.Bot) &&
+                    party.people[0].name!="Test0" && party.Local.name=="Test"+seat);
+                if(pass) break;
+                yield return null;
+            }
+            pass &= backInRoom;
+            Debug.Log($"Transfer seat={seat} backInRoom={backInRoom} host={party.host} passed={pass} {party.status}");
+            yield return new WaitForSecondsRealtime(2);
+            if(party.live) party.Leave();
+            while(party.busy) yield return null;
+            Application.Quit(pass?0:1);yield break;
+        }
         if(System.Array.IndexOf(args,"-oplooRideTest")>=0)
         {
             yield return RideTest(System.Array.IndexOf(args,"-oplooSquadCapture")>=0);

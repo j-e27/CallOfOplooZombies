@@ -16,6 +16,7 @@ public partial class VillageWalk
         online=party.OnlineAvailable;
         textKeys=Keyboard.current;
         if(textKeys!=null) textKeys.onTextInput+=PartyChar;
+        Application.wantsToQuit+=CanCloseParty;
         party.start=BeginSquad;
         party.checkpoint=SaveSquad;
         party.returned=RejoinPartner;
@@ -32,8 +33,23 @@ public partial class VillageWalk
             page=Page.Party;chatting=false;chatText="";
         };
     }
+    bool CanCloseParty()
+    {
+        if(OplooSave.Scripted || !party.live || !party.host || !party.people.Exists(p=>p.id!=0 && !p.Bot)) return true;
+        if(!closingParty) CloseParty();
+        return false;
+    }
+    bool closingParty;
+    async void CloseParty()
+    {
+        closingParty=true;
+        party.LeaveRoom();
+        while(party.Migrating || party.busy) await System.Threading.Tasks.Task.Yield();
+        Application.Quit();
+    }
     void OnDestroy()
     {
+        Application.wantsToQuit-=CanCloseParty;
         if(textKeys!=null) textKeys.onTextInput-=PartyChar;
         party.closed=null;
         party.StopScan();
@@ -158,7 +174,7 @@ public partial class VillageWalk
         }
         if(item==Item.Back)
         {
-            // The room closes with its host, so one stray Escape must not send the others away.
+            // Confirm before moving the room to another host.
             if(party.live && party.host && party.people.Exists(p=>p.id!=0 && !p.Bot)) Ask(Item.Secondary);
             else if(party.live) party.Leave();
             else {page=Page.Home;party.status="";}
@@ -185,7 +201,7 @@ public partial class VillageWalk
             if(item==Item.Ready){if(party.host) party.Launch();else party.Ready();}
             if((item==Item.Next || item==Item.Previous) && party.host)
             {
-                roundChoice=(roundChoice+(item==Item.Next?1:Starts.Length-1))%Starts.Length;
+                int roundChoice=(System.Array.IndexOf(Starts,party.round)+(item==Item.Next?1:Starts.Length-1))%Starts.Length;
                 party.round=Starts[roundChoice];
                 party.Roster();
             }
@@ -196,6 +212,11 @@ public partial class VillageWalk
                 party.Roster();
             }
             if(item==Item.Area && party.host) party.StepArea(index);
+            if(item==Item.MatchHealth && party.host)
+            {
+                party.pvpHealth=100+50*((party.pvpHealth/50-2+index+3)%3);
+                party.Roster();
+            }
             if(item==Item.Team) party.SwitchTeam();
             if(item==Item.Level && party.host)
             {
@@ -225,7 +246,8 @@ public partial class VillageWalk
     }
     void PartyPage(float x,float y,float pw)
     {
-        if(party.Mismatch) VersionPanel(x,y,pw);
+        if(party.Migrating) Caption(x,y+100,pw,48,"Changing hosts...",24,Gold);
+        else if(party.Mismatch) VersionPanel(x,y,pw);
         else if(party.live) LobbyPage(x,y,pw);
         else JoinPage(x,y,pw);
     }
@@ -426,13 +448,13 @@ public partial class VillageWalk
     {
         var mode=party.mode;
         Stepper(Item.Area,x,y,w,party.AreaName,17);
-        // Gun game has the longest rules, and no team to choose.
-        float rules=mode==NightWatch.Contest.GunGame?70:46;
-        overlay.Paragraph(x,y+50,w,rules,NightWatch.ContestNotes[(int)mode],17,Theme.Chalk);
+        Stepper(Item.MatchHealth,x,y+48,w,$"Health   {party.pvpHealth} HP",18);
+        // Keep the team control clear of the host's start button.
         int goal=NightWatch.ScoreLimit(mode,party.people.Count),minutes=NightWatch.MatchMinutes(mode);
-        Caption(x,y+48+rules,w,26,mode==NightWatch.Contest.GunGame?$"{goal} guns, at most {minutes} minutes":$"First to {goal} kills, or {minutes} minutes",17,Theme.Haze);
+        Caption(x,y+94,w,26,mode==NightWatch.Contest.GunGame?$"{goal} guns, {minutes} min":$"First to {goal} kills, {minutes} min",17,Theme.Haze);
         if(mode==NightWatch.Contest.Teams && party.Local!=null)
-            Choice(Item.Team,x,y+122,w,38,"Switch to "+NightWatch.TeamNames[1-party.Local.team]);
+            Choice(Item.Team,x,y+121,w,36,"Switch to "+NightWatch.TeamNames[1-party.Local.team]);
+        else overlay.Paragraph(x,y+120,w,38,mode==NightWatch.Contest.GunGame?"Knife kills set victims back one gun.":"Everyone for themselves.",16,Theme.Chalk);
     }
     // One choice of the room. The host gets an arrow on either side, guests only read it.
     void Stepper(Item item,float x,float y,float w,string title,int size)

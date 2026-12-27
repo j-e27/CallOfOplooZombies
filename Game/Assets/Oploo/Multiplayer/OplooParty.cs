@@ -9,6 +9,7 @@ using Unity.Services.Core;
 using Unity.Services.Authentication;
 using Unity.Services.Multiplayer;
 using UnityEngine;
+using Task=System.Threading.Tasks.Task;
 
 // One listen server owns membership and match transitions. The LAN option
 // bypasses cloud sign-in but uses the same messages and simulation.
@@ -67,7 +68,7 @@ internal sealed partial class OplooParty
     public readonly List<Chat> chat=new();
     public string status="",nickname="Survivor";
     public bool busy,live,host,playing;
-    public int round=1;
+    public int round=1,pvpHealth=NightWatch.PlayerHealth;
     public NightWatch.Difficulty level;
     public NightWatch.Contest mode;
     // What the host chose, and the area that this comes down to for the people who are here.
@@ -154,6 +155,7 @@ internal sealed partial class OplooParty
     {
         if(busy || live) return;
         busy=true;
+        if(!Migrating) transfer="";
         ClearMismatch();
         build??=new Version(Application.version);
         attemptedOnline=online;
@@ -278,7 +280,7 @@ internal sealed partial class OplooParty
         if(host && playing)
         {
             ExpireSeats();
-            if(people.Count==1 && reserved.Count==0) Leave("Rejoin window closed.",true);
+            if(people.Count==1 && reserved.Count==0) Reopen();
         }
         if(host || Local!=null) return;
         if(Time.realtimeSinceStartup>deadline)
@@ -329,8 +331,85 @@ internal sealed partial class OplooParty
             reserved.Add(p);
         }
         if(playing && people.Count>0) people[0].survivor.Players=people.Count;
-        if(playing && people.Count==1 && reserved.Count==0){Leave("Last teammate left.",drainGuests:true);return;}
+        if(playing && people.Count==1 && reserved.Count==0){Reopen();return;}
         Roster();
+    }
+    // A listen server cannot move its transport. Advertise the successor with a
+    // unique room tag so the other guests can follow even across relay changes.
+    string transfer="";
+    public bool Migrating {get; private set;}
+    public async void LeaveRoom()
+    {
+        if(busy || Migrating) return;
+        var next=people.Find(p=>p.id!=0 && !p.Bot);
+        if(host && live && next!=null)
+        {
+            Migrating=true;
+            if(playing) Reopen();
+            using(var w=Packet(16))
+            {
+                w.WriteValueSafe(Guid.NewGuid().ToString("N"));
+                w.WriteValueSafe((byte)next.slot);
+                foreach(var p in people) if(p.id!=0) Send(p.id,w);
+            }
+            await Task.Delay(600);
+            Migrating=false;
+        }
+        Leave("",true);
+    }
+    async void MoveRoom(string key,int seat)
+    {
+        Migrating=true;
+        bool create=Local.slot==seat,online=attemptedOnline;
+        int team=Local.team;
+        var bots=people.FindAll(p=>p.Bot);
+        var history=chat.ToArray();
+        // Leave the network callback before shutting down its manager.
+        await Task.Yield();
+        if(live) Leave();
+        retryUntil=0;
+        Application.runInBackground=true;
+        while(busy) await Task.Yield();
+        await Task.Delay(1300);
+        if(Application.exitCancellationToken.IsCancellationRequested) return;
+        if(create)
+        {
+            transfer=key;
+            Connect(true,online);
+            while(busy) await Task.Yield();
+            if(live)
+            {
+                Local.team=team;
+                foreach(var bot in bots)
+                {
+                    bot.Rest();
+                    bot.id=BotIds+botCount++;
+                    bot.ready=true;
+                    people.Add(bot);
+                }
+                Roster();
+            }
+        }
+        else
+        {
+            float until=Time.realtimeSinceStartup+35;
+            while(!live && Time.realtimeSinceStartup<until)
+            {
+                if(Application.exitCancellationToken.IsCancellationRequested) return;
+                Scan(online);
+                var room=rooms.Find(r=>r.transfer==key);
+                if(!string.IsNullOrEmpty(room.id))
+                {
+                    Connect(false,online,room.id);
+                    while(busy || live && Local==null) await Task.Yield();
+                }
+                await Task.Delay(100);
+            }
+            if(live && Local.team!=team) SwitchTeam();
+        }
+        if(live) chat.InsertRange(0,history);
+        else status="Could not transfer the room. Check the room list.";
+        Migrating=false;
     }
     public async void Leave(string reason="",bool drainGuests=false)
     {
@@ -456,6 +535,7 @@ internal sealed partial class OplooParty
     public void Reopen()
     {
         if(!host || !live || !playing) return;
+        checkpoint?.Invoke();
         playing=false;
         turn++;
         reserved.Clear();
@@ -508,9 +588,11 @@ internal sealed partial class OplooParty
         {
             w.WriteValueSafe(p.id);w.WriteValueSafe(p.slot);w.WriteValueSafe(p.name);w.WriteValueSafe(p.ready);w.WriteValueSafe(p.position);w.WriteValueSafe(p.respawns);w.WriteValueSafe((byte)p.team);w.WriteValueSafe((byte)p.bot);
         }
+        w.WriteValueSafe((byte)pvpHealth);
         foreach(var p in people) if(p.id!=0) Send(p.id,w);
     }
     Dictionary<string,SessionProperty> RoomDetails()=>new(){
+        ["transfer"]=new SessionProperty(transfer==""?"-":transfer),
         ["v"]=new SessionProperty(Application.version),
         ["round"]=new SessionProperty(round.ToString()),
         ["level"]=new SessionProperty(NightWatch.LevelName(level)),
@@ -671,6 +753,13 @@ internal sealed partial class OplooParty
             }
             return;
         }
+        if(kind==16 && Local!=null && !Migrating)
+        {
+            r.ReadValueSafe(out string key);
+            r.ReadValueSafe(out byte seat);
+            MoveRoom(key,seat);
+            return;
+        }
         if(kind==9)
         {
             r.ReadValueSafe(out string name);r.ReadValueSafe(out string text);
@@ -699,6 +788,7 @@ internal sealed partial class OplooParty
         r.ReadValueSafe(out byte contest);mode=(NightWatch.Contest)Mathf.Min(contest,NightWatch.ContestNames.Length-1);
         r.ReadValueSafe(out byte chosen);area=(NightWatch.Battleground)Mathf.Min(chosen,NightWatch.GroundCount-1);
         r.ReadValueSafe(out byte field);ground=(NightWatch.Battleground)Mathf.Clamp(field,1,NightWatch.GroundCount-1);
+        if(playing && !play) checkpoint?.Invoke();
         r.ReadValueSafe(out matchId);r.ReadValueSafe(out int count);
         // The host took everyone back to the room.
         bool reopen=playing && !play;
@@ -715,6 +805,8 @@ internal sealed partial class OplooParty
         }
         foreach(var p in people) if(!members.Contains(p) && p.model!=null) UnityEngine.Object.Destroy(p.model.gameObject);
         if(playing) foreach(var p in members) if(Find(p.id)==null) returned(p);
+        pvpHealth=NightWatch.PlayerHealth;
+        if(r.Position<r.Length){r.ReadValueSafe(out byte hp);if(hp is 150 or 200) pvpHealth=hp;}
         people.Clear();people.AddRange(members);
         status="Connected";
         if(reopen) reopened?.Invoke();

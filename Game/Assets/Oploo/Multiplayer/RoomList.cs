@@ -15,7 +15,7 @@ internal sealed partial class OplooParty
     {
         // What to join: the session id online, the host's address on the same network.
         public string id;
-        public string key,name,version,level,mode,round;
+        public string key,transfer,name,version,level,mode,round;
         public int open;
         internal float seen;
     }
@@ -80,7 +80,7 @@ internal sealed partial class OplooParty
                     if(info==null || info.MaxPlayers!=8 || info.IsLocked || info.AvailableSlots<=0) continue;
                     string Read(string key)=>info.Properties!=null && info.Properties.TryGetValue(key,out var p) && p!=null?p.Value??"":"";
                     if(!Version.TryParse(Read("v"),out _)) continue;
-                    found.Add(new Room{id=info.Id,key=info.Id,name=info.Name,version=Read("v"),
+                    found.Add(new Room{id=info.Id,key=info.Id,transfer=Read("transfer"),name=info.Name,version=Read("v"),
                         level=Read("level"),mode=Read("mode"),round=Read("round"),open=info.AvailableSlots});
                 }
                 Show(found);
@@ -153,7 +153,7 @@ internal sealed partial class OplooParty
             var f=text.Split('|');
             if(f.Length!=9 || f[0]!=Answer || !Version.TryParse(f[2],out _) || !int.TryParse(f[4],out int open) || open<=0) continue;
             var room=new Room{key=f[1],id=from.Address.ToString(),version=f[2],name=Clean(f[3]),open=Mathf.Min(open,7),
-                round=f[5],level=f[6],mode=f[7],seen=now};
+                round=f[5],level=f[6],mode=f[7],transfer=f[8],seen=now};
             int at=found.FindIndex(r=>r.key==room.key);
             if(at<0) found.Add(room);
             else
@@ -227,7 +227,7 @@ internal sealed partial class OplooParty
         {
             if(text!=Query || playing || people.Count>=8) continue;
             var reply=Encoding.UTF8.GetBytes(string.Join("|",Answer,hostKey,Application.version,Clean(nickname),(8-people.Count).ToString(),
-                round.ToString(),NightWatch.LevelName(level),mode==NightWatch.Contest.Zombies?"":NightWatch.ContestNames[(int)mode],""));
+                round.ToString(),NightWatch.LevelName(level),mode==NightWatch.Contest.Zombies?"":NightWatch.ContestNames[(int)mode],transfer));
             try{beacon.Send(reply,reply.Length,from);}
             catch(SocketException){}
         }

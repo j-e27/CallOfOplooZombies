@@ -133,18 +133,19 @@ public sealed partial class NightWatch
     }
     internal void JoinVersus(Contest mode,int players,Battleground ground)=>Enter(mode,players,ground);
     // Host only, once every member has a survivor.
-    internal void StartVersus(Contest mode,Battleground ground)
+    internal void StartVersus(Contest mode,Battleground ground,int health=PlayerHealth)
     {
         foreach(var m in squad)
         {
             var s=m.survivor;
             s.Enter(mode,squad.Count,ground);
+            s.MaxHealth=health;
             s.match=this;s.me=m;
             s.Out=true;
             m.tier=0;
             m.mind=null;
             if(m.Bot) m.kit=Kits[loot.Next(Kits.Length)];
-            m.body=new Walker{slot=m.slot,rival=m,age=1,hp=PlayerHealth,heading=Vector3.forward};
+            m.body=new Walker{slot=m.slot,rival=m,age=1,hp=health,heading=Vector3.forward};
         }
         FindSpawns();
         foreach(var m in squad) Spawn(m);
@@ -158,7 +159,7 @@ public sealed partial class NightWatch
         s.lastPlayer=m.position;
         s.Down=s.Out=false;
         s.Bleed=0;
-        s.Health=s.MaxHealth=PlayerHealth;
+        s.Health=s.MaxHealth;
         System.Array.Clear(s.harm,0,s.harm.Length);
         s.recovery=s.healing=s.Hurt=0;
         s.fullTime=2;

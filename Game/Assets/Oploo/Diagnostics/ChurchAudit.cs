@@ -57,7 +57,7 @@ public static class ChurchAudit
         {
             if(!reach[i,j] || back[i,j]) continue;
             float u=U0+i*Step, v=V0+j*Step;
-            if(u<.9f || u>33.6f || Mathf.Abs(v)>4.7f) continue;
+            if(u<.9f || u>34.5f || Mathf.Abs(v)>4.7f) continue;
             pockets++;
             if(pockets<=6) Debug.Log($"Church pocket u={u:F2} v={v:F2} floor={floor[i,j]:F2}");
         }

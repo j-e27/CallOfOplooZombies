@@ -73,7 +73,7 @@ public sealed partial class NightWatch
             {
                 if(struck?.rival!=null)
                 {
-                    Wound(struck.rival,PlayerHealth,false,System.Array.IndexOf(Catalogue,bolt.gun));
+                    Wound(struck.rival,struck.rival.survivor.MaxHealth,false,System.Array.IndexOf(Catalogue,bolt.gun));
                     FleshHit?.Invoke(from+bolt.direction*reach,false,struck.hp<=0,false);
                 }
                 return false;
@@ -106,7 +106,7 @@ public sealed partial class NightWatch
             float damage=strength>0?Mathf.Lerp(shot.BlastEdge,shot.BlastCentre,strength):0;
             if(e==struck) damage+=shot.Close;
             // A direct hit on a player always kills.
-            if(e==struck && e.rival!=null){Wound(e.rival,PlayerHealth,false,System.Array.IndexOf(Catalogue,gun));continue;}
+            if(e==struck && e.rival!=null){Wound(e.rival,e.rival.survivor.MaxHealth,false,System.Array.IndexOf(Catalogue,gun));continue;}
             BlastWound(e,centre,Mathf.CeilToInt(damage),strength,gun);
             // Black Ops pays 10 points for every zombie a blast wounds.
             if(e.hp>0 && e.rival==null && e.nestOwner==null) Earn(Double>0?20:10,"HIT");

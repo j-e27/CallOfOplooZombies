@@ -738,8 +738,49 @@ internal sealed class Watermill
         }
     }
 
+    // Rail-mounted details share the mill meshes and keep the bridge decks clear.
+    void Lifebuoy(Vector3 centre,Vector3 along)
+    {
+        along.Normalize();
+        Vector3 side=Vector3.Cross(up,along);
+        centre+=side*.17f+up*.77f;
+        this["Iron"].Box(centre-side*.09f,along*.08f,up*.55f,side*.12f);
+        Vector3 Rim(float a)=>centre+.30f*(along*Mathf.Cos(a)+up*Mathf.Sin(a));
+        for(int i=0;i<24;i++)
+        {
+            float a=i*Mathf.PI/12;
+            this[i%6<2?"White":"Red"].Beam(Rim(a-.015f),Rim(a+.277f),.105f,.105f);
+        }
+    }
+    void FlowerBox(Vector3 centre,Vector3 along)
+    {
+        along.Normalize();
+        Vector3 side=Vector3.Cross(up,along);
+        centre+=up*.91f+side*.20f;
+        this["Timber"].Box(centre,along*1.14f,up*.23f,side*.25f);
+        this["Dark"].Box(centre+up*.12f,along*1.17f,up*.045f,side*.27f);
+        for(int s=-1;s<=1;s+=2)
+            this["Iron"].Box(centre+along*(s*.42f),along*.045f,up*.26f,side*.29f);
+        for(int i=0;i<17;i++)
+        {
+            Vector3 foot=centre+along*((i-8)*.061f)+up*.13f;
+            Vector3 tip=foot+up*(.11f+i*7%5*.027f)+side*(i%2==0?.09f:-.09f);
+            this["Dark"].Beam(foot,tip,.021f,.021f);
+            var petals=this[i%4==0?"White":"Red"];
+            petals.Box(tip,along*.104f,up*.054f,side*.066f);
+            petals.Box(tip,along*.06f,up*.093f,side*.085f);
+        }
+    }
     void Yard()
     {
+        Vector3 rail=new(5.45f,0,6.2f);
+        Lifebuoy(new(40.875f,0,-124.95f),rail);
+        FlowerBox(new(39.35f,0,-126.68f),rail);
+        FlowerBox(new(42.4f,0,-123.22f),rail);
+        Lifebuoy(new(31.08f,0,-135.63f),new(2.95f,0,-2.85f));
+        Lifebuoy(new(3.21f,0,-97.27f),new(-4.82f,0,-3.94f));
+        FlowerBox(new(4.75f,0,-96.01f),new(-4.82f,0,-3.94f));
+        FlowerBox(new(1.67f,0,-98.53f),new(-4.82f,0,-3.94f));
         // Paddock fence between the mill corner and the road, along the brick quay.
         Vector3 corner=new(38.15f,0,-128.05f),road=new(43.6f,0,-121.85f);
         Fence("Timber",1.02f,2,2.1f,false,true,corner,road);

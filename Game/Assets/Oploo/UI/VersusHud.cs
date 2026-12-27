@@ -65,6 +65,11 @@ public partial class VillageWalk
             float wide=Mathf.Max(420,overlay.Measure("Killed by "+killerName,44)+170);
             overlay.Blood(cx,h*.2f-42,wide,176,1);
             Caption(cx-400,h*.2f,800,58,killerName==""?"You died":"Killed by "+killerName,44,Theme.Chalk,true);
+            if(party.people.Exists(WatchingKiller))
+            {
+                overlay.Board(cx-175,h*.2f+92,350,32,Theme.Track);
+                Caption(cx-175,h*.2f+94,350,28,"Watching "+killerName,18,Gold,true);
+            }
             string back=$"Back in {Mathf.Max(1,Mathf.CeilToInt(watch.Bleed))}";
             Caption(cx-400,h*.2f+56,800,32,killerGun==""?back:killerGun+".   "+back,21,Theme.Chalk,true);
             KitRow(w,h);

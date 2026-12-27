@@ -70,7 +70,7 @@ For local play, everyone must switch from Online to Same network. Use a trusted 
 
 ### During a match
 
-Hold Tab to see points, kills, headshots, downs, revives and each guest's round-trip time to the host. Player colours match the helmets and name labels. Esc opens the match menu. The match continues while you adjust settings or confirm leaving. The host leaving ends the session. New players can join only before the match starts.
+Hold Tab to see points, kills, headshots, downs, revives and each guest's round-trip time to the host. Player colours match the helmets and name labels. Esc opens the match menu. The match continues while you adjust settings or confirm leaving. The host can choose **Return everyone to room** to end the match and keep everyone together. When the host leaves the room or quits normally, another player takes over and everyone else reconnects automatically. Any active match ends. A crash or lost host connection can still close the session. New players can join only before the match starts.
 
 If a guest loses connection, choose **Rejoin** in the main menu or on the Multiplayer page within two minutes. Keep the game open and use the same PC. The host must still be playing. Your slot, weapons, score and health state are held while the match continues. Thrown and cooked equipment clears on disconnect. Quitting the application or joining another room discards the return ticket.
 
@@ -92,7 +92,7 @@ The host picks the mode in the room with the arrows under the room's name. **Zom
 
 If nobody gets there, the best score wins after 10 minutes, or 15 minutes in gun game.
 
-Everyone has 100 health and guns do different damage than against zombies. After you die you return in three seconds at a place away from your enemies. You are protected for two seconds, or until you attack. In team deathmatch and free for all, press 1 to 5 before the start or at any moment in the match to choose the class for your next life.
+In all three PvP modes the host can choose 100, 150 or 200 HP for everyone, including bots. The default is 100 HP. Guns do different damage than against zombies. If another player kills you, you see their live view while they remain alive during your three-second respawn countdown. You return away from your enemies. You are protected for two seconds, or until you attack. In team deathmatch and free for all, press 1 to 5 before the start or at any moment in the match to choose the class for your next life.
 
 You have five classes and can change all of them. Select **Edit classes** in the room, or **Classes** in the match menu. A class has:
 
@@ -147,6 +147,8 @@ In team deathmatch each team starts together at its own end of the area. After t
 | C while sprinting | Dive in the current movement direction. The weapon stays down until recovery. |
 | G | Throw a frag, also while sprinting. Hold to cook and release before the three-second fuse expires. |
 | X | Throw a bag of mussenvoer onto reachable ground. |
+
+In the key bindings, **Primary throwable** covers grenades and other bombs. **Secondary throwable** covers lures and tactical equipment.
 
 Mussenvoer is a bag of seeds and cherry pits. Zombies and hell mussen go to eat it before they come for you. The heap is gone after seven seconds of eating, or after fourteen seconds if nothing reaches it. You can shoot them while they eat.
 

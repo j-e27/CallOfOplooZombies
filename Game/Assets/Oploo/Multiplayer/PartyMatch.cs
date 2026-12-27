@@ -224,7 +224,7 @@ public partial class VillageWalk
                 MovePartner(p,t);
                 t.rotation=Quaternion.Euler(0,p.yaw,0);
             }
-            p.rig.Draw(p,Time.deltaTime);
+            p.rig.Draw(p,Time.deltaTime,WatchingKiller(p));
         }
         if(now>=saveAt || watch.Finished){SaveSquad();saveAt=now+5;}
         runSeconds+=Time.deltaTime;
@@ -243,6 +243,20 @@ public partial class VillageWalk
             watchSlot=(watchSlot+1)%8;
         }
         return null;
+    }
+    bool WatchingKiller(OplooParty.Member p)=>watch.Versus && watch.Out && !watch.Finished &&
+        p.slot==watch.HitFrom && !p.outOfPlay && p.model!=null;
+    void KillerCamera(ref Vector3 pivot,ref Quaternion look)
+    {
+        foreach(var p in party.people)
+        {
+            if(!WatchingKiller(p)) continue;
+            var at=p.model.position;
+            float eye=(p.pose&8192)!=0?.64f:(p.pose&128)!=0?.92f:1.52f;
+            pivot=at+Vector3.up*(eye-Wading.Depth(at));
+            look=Quaternion.Euler(p.pitch,p.yaw,0);
+            return;
+        }
     }
     void FollowPartner(ref Vector3 pivot,ref Vector3 offset,ref Quaternion look)
     {

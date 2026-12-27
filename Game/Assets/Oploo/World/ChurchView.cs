@@ -25,6 +25,9 @@ public sealed partial class WatchView
         // The stair turret's surveyed wall bulges into the tower here. It only collides from one
         // side, so without this block the player can step into it and not get back out.
         Seal("tower foot",-2.30f,.89f,0,2.0f,-2.65f,-2.12f);
+        // Overlap the two one-sided returns behind the chancel, clear of the doorway.
+        Seal("chancel return",32.86f,35.28f,0,2.6f,-3.85f,-3.38f);
+        Seal("rear jamb",34.93f,35.29f,0,2.55f,-3.73f,1.21f);
         Seal("gallery back",-2.85f,-2.58f,5.35f,8.7f,-2.68f,2.68f);
         Seal("gallery south",-2.66f,1.04f,5.45f,7.45f,1.89f,2.63f);
         Seal("gallery north",-2.66f,1.04f,5.45f,7.45f,-2.65f,-2.41f);

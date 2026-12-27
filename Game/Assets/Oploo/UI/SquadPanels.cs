@@ -38,6 +38,7 @@ public partial class VillageWalk
             overlay.Right(x+edge[5],top,Row-4,Latency(p),18,PingTint(p));
             top+=Row;
         }
+        if(watch.Finished && party.host) Choice(Item.Primary,x+Width-270,y+height-45,244,38,"Back to the room",true);
         float cap=overlay.Key(x+28,y+height-44,26,"Esc");
         Caption(x+28+cap+10,y+height-46,300,30,"Match menu",17,Theme.Haze);
     }

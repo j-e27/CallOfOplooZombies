@@ -48,7 +48,7 @@ public sealed partial class NightWatch
             if(Physics.Linecast(eye,seen,1,QueryTriggerInteraction.Ignore)) continue;
             if(e.rival!=null)
             {
-                if(along<=kill) Wound(e.rival,PlayerHealth,false,GunIndex);
+                if(along<=kill) Wound(e.rival,e.rival.survivor.MaxHealth,false,GunIndex);
                 continue;
             }
             // With Insta-Kill the whole reach of the gust is deadly.

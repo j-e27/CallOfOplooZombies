@@ -68,6 +68,7 @@ public partial class VillageWalk
     {
         float limit=Time.realtimeSinceStartup+70;
         party.mode=contest;
+        party.pvpHealth=contest==NightWatch.Contest.Teams?150:100;
         // Another area for each mode. The host's choice has to hold on every screen.
         party.area=contest switch {
             NightWatch.Contest.Teams=>NightWatch.Battleground.Mill,NightWatch.Contest.Everyone=>NightWatch.Battleground.Graves,_=>NightWatch.Battleground.Church};
@@ -161,7 +162,7 @@ public partial class VillageWalk
                         watch.TestDaze(0);
                     }}
                 if(watch.Out){stage=3;deaths++;died=now;// In an area full of players somebody else can run into the line of fire first.
-                    point=guest.survivor.Cleared>=1 && watch.HitFrom==guest.slot;
+                    point=guest.survivor.Cleared>=1 && WatchingKiller(guest);
                     // Whoever fired is on the minimap. Without captures nothing has drawn it.
                     seen=Seen(guest) && (!capture || chart!=null && chart.Picture && chart.Open(spot));}
             }
@@ -170,7 +171,7 @@ public partial class VillageWalk
                 if(capture && died>0 && now-died>1){died=-1;VersusShot("Death"+contest);}
                 if(!watch.Out)
                 {
-                    respawned=watch.Health==NightWatch.PlayerHealth && (transform.position-spot).magnitude>2;
+                    respawned=watch.Health==party.pvpHealth && (transform.position-spot).magnitude>2;
                     watch.TestMatchPoint(guest);
                     stage=4;
                     FaceOff();
@@ -201,7 +202,7 @@ public partial class VillageWalk
             if(party.Local!=null && !party.Local.ready){party.Ready();yield return new WaitForSecondsRealtime(.4f);}
             yield return null;
         }
-        bool started=party.playing && watch.Mode==contest && watch.Waiting && watch.Field==party.area && watch.Field!=NightWatch.Battleground.Auto;
+        bool started=party.playing && party.pvpHealth==(contest==NightWatch.Contest.Teams?150:100) && watch.Mode==contest && watch.Waiting && watch.Field==party.area && watch.Field!=NightWatch.Battleground.Auto;
         bool shooter=party.Local?.slot==1,shot=false,board=false,thrown=false,flew=false,spotOk=true,praised=false;
         int most=0,result=0;
         float swing=0,aimed=0;
