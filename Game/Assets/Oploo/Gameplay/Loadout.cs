@@ -83,7 +83,7 @@ public sealed partial class NightWatch
     }
     // The classes everybody starts with. Players can change them.
     public static Kit[] Kits=>Armoury.Kits;
-    public static bool Primary(Gear gun)=>gun.Class!=WeaponClass.Pistol && !gun.Wonder;
+    public static bool Primary(Gear gun)=>gun.Class!=WeaponClass.Pistol && !gun.Wonder && !gun.LadderOnly;
     public static bool Secondary(Gear gun)=>gun.Class==WeaponClass.Pistol;
     // What can be hung on a gun and also does something there.
     public static bool Fits(Gear gun,Mod mod)

@@ -177,7 +177,7 @@ public sealed partial class NightWatch
         if(e.rival!=null)
         {
             // A bolt that struck them has no blast strength of its own when they stand in cover.
-            Wound(e.rival,Mathf.CeilToInt(strength*(weapon==null?FragDamage:BoltDamage)*(e.rival.survivor.Tough?ToughBlast:1)),false,
+            Wound(e.rival,Mathf.CeilToInt(strength*(weapon==null?FragDamage:weapon.Class==WeaponClass.Launcher?weapon.Base.BlastCentre:BoltDamage)*(e.rival.survivor.Tough?ToughBlast:1)),false,
                 weapon==null?GrenadeKill:System.Array.IndexOf(Catalogue,weapon));
             FleshHit?.Invoke(centre,false,e.hp<=0,false);
             return;
@@ -191,7 +191,7 @@ public sealed partial class NightWatch
         active.Remove(e);fallen.Add(e);Cleared++;
         if(weapon!=null) RecordKill(weapon,false);
         if(e.sparrow) SparrowDown(e); else if(!e.Special) Drop(e.position);
-        Earn(Double>0?100:50,"EXPLOSIVE");
+        if(e.nestOwner==null) Earn(Double>0?100:50,"EXPLOSIVE");
     }
     void BlastSelf(Vector3 point,float radius,int damage)
     {

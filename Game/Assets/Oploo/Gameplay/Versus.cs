@@ -59,7 +59,7 @@ public sealed partial class NightWatch
         {
             var steps=new List<Gear>();
             foreach(string key in new[]{"vijf","k12","msmc","kort","spark","duin","trom","oud","brak","vespers","galm","peel",
-                "valk","eik","donder","cinder","dubbel","eclipse","hamer","zaag","sperwer","kanon","reiger","wolf","straal","wiek","op12"})
+                "valk","eik","donder","cinder","dubbel","eclipse","hamer","zaag","sperwer","kanon","reiger","wolf","straal","wiek","op12","buis","boog"})
                 if(Gun(key) is Gear gun) steps.Add(gun);
             return steps.ToArray();
         }
@@ -77,12 +77,12 @@ public sealed partial class NightWatch
     static (int close,int far) RivalBase(Gear gun)=>gun.Key switch {
         "op12"=>(34,20),"wolf"=>(70,45),"duin"=>(34,20),"msmc"=>(28,16),
         "vespers" or "galm"=>(30,22),"eclipse"=>(30,24),"valk"=>(40,30),"eik"=>(50,35),
-        "cinder"=>(30,4),"donder"=>(18,3),"storm"=>(17,3),"reiger"=>(110,100),"kanon"=>(90,80),
+        "cinder"=>(30,4),"donder"=>(18,3),"storm"=>(17,3),"reiger"=>(110,100),"kanon"=>(108,90),
         "dubbel"=>(28,3),"zaag"=>(22,17),"sperwer"=>(60,50),"boer"=>(75,65),"licht"=>(38,28),"prik"=>(20,11),
         _=>gun.Class switch {
             WeaponClass.Smg=>(29,17),WeaponClass.Rifle=>(36,26),WeaponClass.Lmg=>(32,25),
             WeaponClass.Shotgun=>(26,3),WeaponClass.Sniper=>(70,60),
-            WeaponClass.Energy or WeaponClass.Wind=>(PlayerHealth,PlayerHealth),
+            WeaponClass.Energy or WeaponClass.Wind or WeaponClass.Launcher or WeaponClass.Crossbow=>(PlayerHealth,PlayerHealth),
             _=>(36,22)}};
     const float FragDamage=160,BoltDamage=75;
     int RivalDamage(Gear gun,float distance,ZoneHit zone,float energy)
@@ -91,7 +91,7 @@ public sealed partial class NightWatch
         float t=Mathf.Clamp01((distance/RangeScale-gun.FalloffStart)/Mathf.Max(.01f,gun.FalloffEnd-gun.FalloffStart));
         float hit=Mathf.Lerp(close,far,t);
         if(zone==ZoneHit.Head) hit*=gun.Class==WeaponClass.Shotgun?1:gun.Class==WeaponClass.Sniper?2:1.4f;
-        if(zone==ZoneHit.Leg) hit*=.8f;
+        if(zone==ZoneHit.Leg || gun.Key=="kanon" && zone==ZoneHit.Arm) hit*=.8f;
         return Mathf.Max(1,Mathf.RoundToInt(hit*energy));
     }
 

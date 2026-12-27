@@ -5,9 +5,9 @@ public sealed partial class NightWatch
 {
     // Same order as Catalogue. Timings are seconds, recoil is degrees.
 
-    static readonly float[] Empty={1.65f,2.35f,.55f,2.7f,5.5f,1.75f,3.2f,2.5f,2.6f,2.4f,3.4f,3.6f,2.24f,3f,3.4f,1.9f,3.1f,2.9f,2.7f,2.7f,3.1f,4.9f,3.9f,2.6f,3.1f,2.9f,2.8f,2.7f,3.0f,5.1f,3.2f,2.0f,1.7f,3.2f,2.2f,2.7f,3.7f};
-    static readonly float[] Ads={.15f,.18f,.22f,.25f,.35f,.15f,.2f,.18f,.25f,.23f,.28f,.4f,.17f,.2f,.28f,.15f,.22f,.25f,.25f,.25f,.26f,.35f,.4f,.18f,.19f,.22f,.25f,.26f,.24f,.35f,.36f,.15f,.14f,.21f,.16f,.23f,.27f};
-    static readonly float[] Rise={1.6f,.68f,3.5f,1.12f,1.05f,1.4f,4.1f,.84f,1.02f,.86f,2.6f,4.9f,.76f,2.4f,4.4f,1.5f,.74f,.95f,2.0f,2.1f,3.0f,1.0f,4.6f,.80f,.60f,4.4f,1.15f,1.5f,.90f,.95f,3.4f,1.5f,1.3f,.95f,.85f,1.5f,3.0f};
+    static readonly float[] Empty={1.65f,2.35f,.55f,2.7f,5.5f,1.75f,3.2f,2.5f,2.6f,2.4f,3.4f,3.6f,2.24f,3f,3.4f,1.9f,3.1f,2.9f,2.7f,2.7f,3.1f,4.9f,3.9f,2.6f,3.1f,2.9f,2.8f,2.7f,3.0f,5.1f,3.2f,2.0f,1.7f,3.2f,2.2f,2.7f,3.7f,2.65f,1.85f};
+    static readonly float[] Ads={.15f,.18f,.22f,.25f,.35f,.15f,.2f,.18f,.25f,.23f,.28f,.4f,.17f,.2f,.28f,.15f,.22f,.25f,.25f,.25f,.26f,.35f,.4f,.18f,.19f,.22f,.25f,.26f,.24f,.35f,.36f,.15f,.14f,.21f,.16f,.23f,.27f,.35f,.26f};
+    static readonly float[] Rise={1.6f,.68f,3.5f,1.12f,1.05f,1.4f,4.1f,.84f,1.02f,.86f,2.6f,4.9f,.76f,2.4f,4.4f,1.5f,.74f,.95f,2.0f,2.1f,3.0f,1.0f,4.6f,.80f,.60f,4.4f,1.15f,1.5f,.90f,.95f,3.4f,1.5f,1.3f,.95f,.85f,1.5f,3.0f,5f,1.3f};
     // BO2 Mustang & Sally: up to 1,200 at the centre of the blast on a 1,000 direct hit.
     const float SplashShare=1.2f;
     int GunIndex=>System.Array.IndexOf(Catalogue,Current);
@@ -179,7 +179,7 @@ public sealed partial class NightWatch
     {
         float control=(1-.39f*aimHold)*(Fitted==Mod.Grip?.68f:Fitted==Mod.Scope?1-.2f*aimHold:1)*(Deadshot?.75f:1)*
             (Packed?.9f:1)*Mathf.Min(1,StanceSpread);
-        float impulse=Rise[index]*control*(series==1?1.12f:1+.025f*Mathf.Min(series,10));
+        float impulse=Rise[index]*(Current.Class==WeaponClass.Sniper?1.32f:1)*control*(series==1?1.12f:1+.025f*Mathf.Min(series,10));
         float drift=.38f*Mathf.Sin(Shots*2.37f+index)+.16f*Mathf.Sin(series*.71f);
         Kick=Vector2.ClampMagnitude(Kick+new Vector2(impulse*drift,impulse),11);
         bloom=Mathf.Min(.85f,bloom+.17f*control);
@@ -215,7 +215,7 @@ public sealed partial class NightWatch
         Shots++;
         Ammo--;
         FeedMagazine();
-        if(Current.Class==WeaponClass.Energy) Launch(eye,Recoiled(direction));
+        if(Current.Class==WeaponClass.Energy || Current.LadderOnly) Launch(eye,Recoiled(direction));
         else if(Current.Class==WeaponClass.Wind) Gust(eye,Recoiled(direction));
         else Shoot(eye,Recoiled(direction));
         Recoil(gun);

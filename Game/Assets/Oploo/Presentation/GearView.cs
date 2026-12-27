@@ -100,7 +100,7 @@ public sealed partial class WatchView
         {
             var item=NightWatch.Catalogue[i];
             if(i>0)
-                voices[i]=Tone(item.Name,new[]{0,325,76,185,470,235,150,262,196,392,110,494,346,620,130,250,290,180,140,155,84,440,520,300,360,120,210,230,410,100,480,285,365,200,315,210,125}[i],item.Interval+.1f,.42f);
+                voices[i]=Tone(item.Name,new[]{0,325,76,185,470,235,150,262,196,392,110,494,346,620,130,250,290,180,140,155,84,440,520,300,360,120,210,230,410,100,480,285,365,200,315,210,125,72,270}[i],item.Interval+.1f,.42f);
             Mount(i);
             if(i>0) skins[i].SetActive(false);
         }
@@ -348,7 +348,7 @@ public sealed partial class WatchView
             prize.localRotation=Quaternion.Euler(-9,90+32*Mathf.Sin(left*1.8f),14);
             int next=System.Array.IndexOf(NightWatch.Catalogue,owner.Offer);
             // Fourteen weapons a second at first, four just before the prize stays.
-            if(left>NightWatch.BoxWait) next=1+(next+(int)(spun*(14-1.11f*spun)))%(NightWatch.Catalogue.Length-1);
+            if(left>NightWatch.BoxWait) next=1+(next+(int)(spun*(14-1.11f*spun)))%(NightWatch.BoxEnd-1);
             if(displayed[i]==next) continue;
             if(displayed[i]!=0) previews[i,displayed[i]].SetActive(false);
             previews[i,next].SetActive(true);

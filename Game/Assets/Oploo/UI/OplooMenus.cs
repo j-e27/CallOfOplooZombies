@@ -490,23 +490,37 @@ public partial class VillageWalk
     {
         const float Row=44;
         float cw=(pw-32)/3;
-        // Exploration-only actions are hidden while a survival match is running.
-        bool survival=mode==Mode.Survive;
-        string[] titles={"Movement","Combat","Map and exploring"};
+        bool walk=mode==Mode.Walk,playing=mode==Mode.Survive;
+        bool versus=playing && watch.Versus,ladder=versus && watch.Mode==NightWatch.Contest.GunGame;
+        bool Visible(Bind action)=>action switch {
+            Bind.Crouch or Bind.Dive=>!walk,
+            Bind.Labels or Bind.Light=>!playing,
+            Bind.Map=>!party.playing,
+            Bind.Repair or Bind.Interact=>!versus,
+            Bind.Swap or Bind.Frag or Bind.Decoy=>!ladder,
+            Bind.Reload=>!playing || !watch.Rules.NoReloads,
+            _=>true};
+        string Label(Bind action)=>action switch {
+            Bind.Frag when versus=>"Primary: "+NightWatch.ThrowNames[(int)watch.FirstThrow],
+            Bind.Decoy when versus=>"Secondary: "+NightWatch.ThrowNames[(int)watch.SecondThrow],
+            _=>Names[(int)action]};
+        if(walk) cw=(pw-16)/2;
+        string[] titles={"Movement","Combat",party.playing?"Match controls":playing?"Map":"Map and exploring"};
         for(int c=0;c<3;c++)
         {
-            float cx=x+c*(cw+16),top=y+42;
+            if(walk && c==1) continue;
+            float cx=x+(walk && c==2?1:c)*(cw+16),top=y+42;
             overlay.Board(cx,y,cw,450,Theme.Panel);
             Caption(cx+16,y+6,cw-32,34,titles[c],21,Theme.Chalk);
             for(int i=First[c+1];i<Last[c+1];i++)
             {
-                if(survival && (i==(int)Bind.Labels || i==(int)Bind.Light)) continue;
+                if(!Visible((Bind)i)) continue;
                 bool active=listening==i,over=Hot(Item.Binding,cx+6,top,cw-12,Row-2,i);
                 if(over || active || conflictBinding==i && listening>=0)
                     overlay.Board(cx+6,top,cw-12,Row-2,active?Theme.Sign:conflictBinding==i && listening>=0?new Color(.54f,.11f,.08f):Theme.Track);
                 string key=active?"Listening...":KeyName((Bind)i);
                 float cap=overlay.KeyWidth(key,28);
-                Caption(cx+16,top-1,cw-cap-38,Row-2,Names[i],18,Theme.Chalk);
+                Caption(cx+16,top-1,cw-cap-38,Row-2,Label((Bind)i),18,Theme.Chalk);
                 overlay.Key(cx+cw-16-cap,top+6,28,key,active);
                 top+=Row;
             }
@@ -517,7 +531,9 @@ public partial class VillageWalk
             top+=34;
             foreach(var (name,key) in new[]{("Pause","Esc"),("Scoreboard","Tab"),("Chat","Enter"),("Swap weapon","Wheel"),("Fullscreen","F11")})
             {
-                Caption(cx+16,top-1,cw-120,34,name,18,Theme.Haze);
+                if((key=="Tab" || key=="Enter") && mode!=Mode.Menu && !party.playing) continue;
+                if(key=="Wheel" && (walk || ladder)) continue;
+                Caption(cx+16,top-1,cw-120,34,key=="Esc" && party.playing?"Match menu":name,18,Theme.Haze);
                 overlay.Key(cx+cw-16-overlay.KeyWidth(key,24),top+4,24,key);
                 top+=36;
             }

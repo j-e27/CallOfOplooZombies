@@ -6,7 +6,7 @@ using UnityEngine;
 public sealed partial class WatchView
 {
     // Muzzle star / smoke / light scale, indexed like NightWatch.Catalogue.
-    static readonly float[] FxMuzzleScale={.85f,.78f,1.25f,.90f,1.00f,.82f,.95f,.78f,.88f,.90f,1.15f,1.45f,.8f,1.15f,1f,.84f,.85f,.92f,1.05f,1.0f,1.15f,1.0f,1.5f,.8f,.74f,1.3f,.92f,1.0f,.88f,1.05f,1.3f,.84f,.76f,.8f,.7f,.9f,1.15f};
+    static readonly float[] FxMuzzleScale={.85f,.78f,1.25f,.90f,1.00f,.82f,.95f,.78f,.88f,.90f,1.15f,1.45f,.8f,1.15f,1f,.84f,.85f,.92f,1.05f,1.0f,1.15f,1.0f,1.5f,.8f,.74f,1.3f,.92f,1.0f,.88f,1.05f,1.3f,.84f,.76f,.8f,.7f,.9f,1.15f,1.6f,0f};
 
     Fx fx;
     NightWatch fxState;
@@ -83,8 +83,8 @@ public sealed partial class WatchView
         var dir=cam!=null?cam.transform.forward:actor.forward;
         float scale=FxMuzzleScale[Mathf.Clamp(selected,0,FxMuzzleScale.Length-1)];
         if(IsBoltGun(selected)) fx.BoltFlash(muzzleWorld,dir,BoltTint(fxState.Packed),blaster);
-        else if(!IsWindGun(selected)) fx.Muzzle(muzzleWorld,dir,scale,lastShot,blaster,fxState.Packed?PackTint:null);
-        Eject(selected);
+        else if(!IsWindGun(selected) && scale>0) fx.Muzzle(muzzleWorld,blaster.forward,scale,lastShot,blaster,fxState.Packed?PackTint:null);
+        if(!fxState.Current.LadderOnly) Eject(selected);
 
         bool audible=true;
         foreach(var trace in fxState.Traces)
@@ -104,6 +104,17 @@ public sealed partial class WatchView
     {
         NoteTrace(muzzle,end,gun);
         if(fx==null) return;
+        var weapon=NightWatch.Catalogue[gun];
+        if(weapon.Class==NightWatch.WeaponClass.Launcher)
+        {
+            fx.FlyBolt(muzzle,end,NightWatch.ProjectileSpeed(weapon),new Color(1,.38f,.06f));
+            return;
+        }
+        if(weapon.Class==NightWatch.WeaponClass.Crossbow)
+        {
+            fx.Tracer(muzzle,end,.016f,new Color(.72f,.55f,.27f));
+            return;
+        }
         if(IsBoltGun(gun)){fx.FlyBolt(muzzle,end,NightWatch.BoltSpeed,BoltTint(packed));return;}
         if(IsWindGun(gun)){fx.Gust(muzzle,end,WindTint(packed));return;}
         bool pellet=NightWatch.Catalogue[gun].Class==NightWatch.WeaponClass.Shotgun;

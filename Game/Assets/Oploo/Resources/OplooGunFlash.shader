@@ -8,7 +8,7 @@ Shader "Oploo/Gun flash"
         {
             // Additive HDR muzzle flash: a hot core and a four-ray star, no texture.
             Blend One One
-            Cull Off ZWrite Off ZTest Always
+            Cull Off ZWrite Off ZTest LEqual
             HLSLPROGRAM
             #pragma vertex Vert
             #pragma fragment Frag

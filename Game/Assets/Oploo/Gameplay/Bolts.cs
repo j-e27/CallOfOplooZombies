@@ -6,6 +6,8 @@ using UnityEngine;
 public sealed partial class NightWatch
 {
     internal const float BoltSpeed=48;
+    internal static float ProjectileSpeed(Gear gun)=>gun.Class switch {
+        WeaponClass.Launcher=>26,WeaponClass.Crossbow=>42,_=>BoltSpeed};
     // The most one blast can take from the survivor who fired it.
     const int BoltSelfDamage=75;
     sealed class Bolt
@@ -55,7 +57,7 @@ public sealed partial class NightWatch
         // Start a little behind the bolt: a walker that ran over it since the last tick is still hit.
         var giantZone=ZoneHit.Torso;
         float back=Mathf.Min(.35f,bolt.travelled);
-        float step=Mathf.Min(BoltSpeed*dt,bolt.range-bolt.travelled);
+        float step=Mathf.Min(ProjectileSpeed(bolt.gun)*dt,bolt.range-bolt.travelled);
         var from=bolt.at-bolt.direction*back;
         bool blocked=Physics.Raycast(bolt.at,bolt.direction,out var wall,step,1,QueryTriggerInteraction.Ignore);
         float reach=back+(blocked?wall.distance:step);
@@ -67,6 +69,15 @@ public sealed partial class NightWatch
         if(struck!=null || blocked || bronze)
         {
             if(struck==null && !bronze) SceneryHit?.Invoke(this,wall);
+            if(bolt.gun.Class==WeaponClass.Crossbow)
+            {
+                if(struck?.rival!=null)
+                {
+                    Wound(struck.rival,PlayerHealth,false,System.Array.IndexOf(Catalogue,bolt.gun));
+                    FleshHit?.Invoke(from+bolt.direction*reach,false,struck.hp<=0,false);
+                }
+                return false;
+            }
             // Burst just clear of what it hit, so the wall itself does not shield the horde.
             var point=from+bolt.direction*reach+(struck==null && !bronze?wall.normal:-bolt.direction)*.04f;
             Burst(point,bolt.gun,bolt.packed,struck);
@@ -84,7 +95,7 @@ public sealed partial class NightWatch
     void Burst(Vector3 point,Gear gun,bool packed,Walker struck)
     {
         var shot=gun.Fire(packed);
-        Explosion?.Invoke(point,packed?Burn.Blue:Burn.Green);
+        Explosion?.Invoke(point,gun.Class==WeaponClass.Launcher?Burn.Fire:packed?Burn.Blue:Burn.Green);
         for(int i=active.Count-1;i>=0;i--)
         {
             var e=active[i];
@@ -98,7 +109,7 @@ public sealed partial class NightWatch
             if(e==struck && e.rival!=null){Wound(e.rival,PlayerHealth,false,System.Array.IndexOf(Catalogue,gun));continue;}
             BlastWound(e,centre,Mathf.CeilToInt(damage),strength,gun);
             // Black Ops pays 10 points for every zombie a blast wounds.
-            if(e.hp>0 && e.rival==null) Earn(Double>0?20:10,"HIT");
+            if(e.hp>0 && e.rival==null && e.nestOwner==null) Earn(Double>0?20:10,"HIT");
         }
         BlastSelf(point,shot.Splash,BoltSelfDamage);
     }

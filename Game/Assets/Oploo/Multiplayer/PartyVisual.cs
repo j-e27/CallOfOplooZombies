@@ -143,7 +143,7 @@ public sealed partial class WatchView
             if(!fired) return;
             var muzzle=Muzzle;
             if(IsBoltGun(gun)) v.fx?.BoltFlash(muzzle,weapon.forward,BoltTint(p.packed));
-            else if(!IsWindGun(gun)) v.fx?.Muzzle(muzzle,weapon.forward,1,false,null,p.packed?PackTint:null);
+            else if(!IsWindGun(gun) && NightWatch.Catalogue[gun].Class!=NightWatch.WeaponClass.Crossbow) v.fx?.Muzzle(muzzle,weapon.forward,1,false,null,p.packed?PackTint:null);
             v.PartnerShot(gun,muzzle,p.packed);
         }
 

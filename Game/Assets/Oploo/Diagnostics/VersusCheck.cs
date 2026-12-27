@@ -132,7 +132,7 @@ public sealed partial class NightWatch
         int primaries=0,secondaries=0;
         foreach(var gun in Catalogue)
         {
-            if(gun.Wonder){guns &= !Primary(gun) && !Secondary(gun);continue;}
+            if(gun.Wonder || gun.LadderOnly){guns &= !Primary(gun) && !Secondary(gun);continue;}
             guns &= Primary(gun)!=Secondary(gun);
             if(Primary(gun)) primaries++;else secondaries++;
             for(var mod=Mod.None;mod<=LastMod;mod++)
@@ -328,10 +328,15 @@ public sealed partial class NightWatch
     internal static bool VerifyVersus()
     {
         // Every gun has a place in the numbers, and the lists only name guns that exist.
-        bool tables=Ladder.Length>=20 && new HashSet<Gear>(Ladder).Count==Ladder.Length && Ladder[^1]==Catalogue[0];
+        bool tables=Ladder.Length>=20 && new HashSet<Gear>(Ladder).Count==Ladder.Length && Ladder[^3]==Catalogue[0] && Ladder[^2].Key=="buis" && Ladder[^1].Key=="boog";
         foreach(var set in Kits) tables &= set.Main!=null && set.Side!=null && set.PerkCount==BoonLimit && set.Sound(Kits[0]).Save()==set.Save();
         tables &= Kits.Length==ClassCount;
         var probe=new NightWatch(new HousePaths());
+        var barrett=Gun("kanon");
+        tables &= probe.RivalDamage(barrett,25,ZoneHit.Torso,1)>=PlayerHealth &&
+            probe.RivalDamage(barrett,55,ZoneHit.Torso,1)<PlayerHealth &&
+            probe.RivalDamage(barrett,10,ZoneHit.Leg,1)<PlayerHealth &&
+            probe.RivalDamage(barrett,55,ZoneHit.Head,1)>=PlayerHealth;
         var slow=new System.Text.StringBuilder();
         foreach(var gun in Catalogue)
         {

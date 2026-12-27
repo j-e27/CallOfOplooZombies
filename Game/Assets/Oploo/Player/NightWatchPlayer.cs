@@ -517,6 +517,12 @@ public partial class VillageWalk
                     else custom &= Capture(gun.Key+"Aim.png",1600,900);
                     custom &= SightViews(showcase);
                 }
+                if(gun.Key=="schar")
+                {
+                    showcase.Tick(TickTime,start,view.transform.forward,true);
+                    watchView.Draw(showcase);
+                    custom &= showcase.Shots>0 && Capture("SCARFlash.png",1600,900);
+                }
                 showcase.SimulateReload();
                 custom &= showcase.Reload>0;
                 watchView.Draw(showcase);

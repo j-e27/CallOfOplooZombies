@@ -47,7 +47,7 @@ internal sealed class HandPose
                 all[name]=set;
             }
         }
-        return all[key];
+        return all[key is "buis" or "boog"?"schar":key];
     }
 }
 

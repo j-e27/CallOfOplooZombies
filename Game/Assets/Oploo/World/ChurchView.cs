@@ -29,11 +29,21 @@ public sealed partial class WatchView
         Seal("gallery south",-2.66f,1.04f,5.45f,7.45f,1.89f,2.63f);
         Seal("gallery north",-2.66f,1.04f,5.45f,7.45f,-2.65f,-2.41f);
         Vector3 p=NightWatch.Sites[(int)NightWatch.Site.Shrine];
-        Shape(root,"Sanctuary",p+new Vector3(.35f,-.43f,0),new(.55f,1.61f,.93f),steel);
-        Shape(root,"Crown",p+new Vector3(.33f,.43f,0),new(.69f,.17f,1.08f),brass);
-        shrineLight=new GameObject("Sanctuary ready");
-        shrineLight.transform.SetParent(root,false);
-        Shape(shrineLight.transform,"Beacon",p,new(.09f,.47f,.47f),mint).localRotation=Quaternion.Euler(45,0,0);
+        var machine=Group(root,"Quick Revive",p);
+        machine.rotation=Quaternion.LookRotation(Vector3.right);
+        var cabinet=machine.gameObject.AddComponent<BoxCollider>();
+        cabinet.center=new(0,-.17f,.39f);
+        cabinet.size=new(1.09f,2.1f,.68f);
+        shrineLight=DrinkMachine(machine,"QUICK REVIVE",new Color(.14f,.62f,.85f),
+            new Color(.015f,.13f,.24f),NightWatch.ShrineCost.ToString(),mint);
+        // Enamel first-aid emblems on the sides face the two cemetery approaches.
+        var enamel=Tint(steel,new Color(.92f,.98f,1f),.16f);
+        foreach(float side in new[]{-1f,1f})
+        {
+            var badge=Group(machine,"First aid",new(side*.55f,.15f,.36f));
+            Shape(badge,"Vertical",Vector3.zero,new(.012f,.32f,.11f),enamel);
+            Shape(badge,"Horizontal",Vector3.zero,new(.014f,.11f,.32f),enamel);
+        }
         void Glow(Vector3 point,float range,float intensity,Color color)
         {
             var l=new GameObject("Votive").AddComponent<Light>();
@@ -53,6 +63,6 @@ public sealed partial class WatchView
     {
         northGate.Draw(state.ChurchOpen);
         graveGate.Draw(state.ShortcutOpen);
-        shrineLight.SetActive(state.Powered && !state.Ward);
+        shrineLight.SetActive(state.Powered && !state.Ward && !state.ReviveSoldOut);
     }
 }

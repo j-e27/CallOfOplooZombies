@@ -412,6 +412,11 @@ public sealed partial class NightWatch
         w.ResolveHit(w.active[0],false,false,1,1);
         while(w.active.Count>0) w.ResolveHit(w.active[0],false,false,1,99999);
         ok &= w.Points==score;
+        w.nestWait=0;
+        w.TickNest(dt);
+        var target=w.active[0];
+        w.BlastWound(target,target.position,99999,1,null);
+        ok &= w.Points==score;
         w.Tick(dt,meadow,Vector3.forward,false);
         ok &= w.State==Phase.Break && !w.pickups.Exists(p=>p.kind==Prize.MaxAmmo);
         Debug.Log($"Sparrow nest={ok}");

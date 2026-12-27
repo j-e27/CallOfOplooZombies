@@ -226,3 +226,63 @@ def boer():
     g.anchor.update(back=(0, 0, -98), optic=(0, 13.4, 96), comb=(0, -18, -250), grip=(0, -42, -142), gripangle=62, gripsize=(15.6, 21), fore=(0, -12, 210), foresize=(18.4, 18), muzzle=(0, 0, 612), eject=(10, 10, 30), hold="long",
                     handle=(36, -22, -61))
     return g
+
+
+# Gun Game finishers share the SCAR hand positions and removable feed block.
+def finisher(key, height, end):
+    g = Gun(key)
+    g.finish = "parkerized"
+    g.box(0, -22, 4, 42, 34, 252, 5)
+    g.guard([(46, -38), (46, -58), (32, -67), (0, -68), (-16, -61), (-24, -40)], 14, 3.8)
+    g.trigger(-35, 6, 25, 8, "steel", 8)
+    g.grip([(-2, 15, 25, 3, 1), (16, 14.6, 20.6, 2.6, -2), (46, 16, 22, 2.5, 0), (84, 16.6, 24.4, 2.7, -2), (104, 16, 24, 3, -4)], 19, -35, -47, "stipple")
+    g.curved_mag(-28, 86, 102, 60, 25, 4, 0, "olive", floor_finish="rubber")
+    g.box(0, -9, 226, 49, 44, 140, 8, "stipple")
+    for z in range(168, 295, 12):
+        g.box(0, -10, z, 51, 45, 5, 2, "rubber")
+    for s in (-1, 1):
+        for z in (-94, -66, 22, 106):
+            g.pin(-26, z, 4, 4, x=s * 21)
+        g.box(s * 9, height - 4, -85, 6, 15, 10, 1, "steel")
+        g.box(s * 9, height + 2, -85, 5, 3, 11, 1, "white")
+    g.box(0, height - 18, -85, 26, 20, 14, 2)
+    g.box(0, height - 14, 350, 5, 27, 8, 1)
+    g.box(0, height - 2, 350, 4, 4, 9, .8, "signal")
+    g.anchor.update(front=(0, height, 350), rear=(0, height, -85), back=(0, 0, -292),
+                    optic=(0, height - 22, 30), comb=(0, 30, -270), grip=(0, -78, -62),
+                    gripangle=19, gripsize=(15.8, 22), fore=(0, -4, 226), foresize=(26, 25),
+                    muzzle=(0, 0, end), eject=(21, 6, 56), hold="long")
+    return g
+
+
+def buis():
+    g = finisher("buis", 65, 526)
+    g.lathe([(-302, 54), (-260, 39), (-220, 37), (132, 37), (164, 32),
+             (305, 32), (334, 39), (484, 39), (508, 45), (524, 45)], bore=29, finish="olive", seg=48)
+    for z, r in [(-295, 56), (-232, 44), (-130, 42), (108, 42), (352, 44), (514, 48)]:
+        g.lathe([(z - 9, r - 2), (z - 6, r), (z + 6, r), (z + 9, r - 2)], bore=31, finish="rubber")
+    for z in (386, 405, 460):
+        g.lathe([(z, 40), (z + 10, 40)], bore=38, finish="signal")
+    for s in (-1, 1):
+        g.rod([(s * 34, 14, -123), (s * 34, 14, 109)], 5, "steel")
+        g.box(s * 38, 0, 0, 4, 15, 96, 1, "tan")
+    return g
+
+
+def boog():
+    g = finisher("boog", 43, 470)
+    g.box(0, -15, 132, 36, 36, 560, 6, "walnut")
+    g.box(0, -36, -204, 37, 56, 154, 9, "walnut")
+    g.box(0, -45, -285, 41, 96, 15, 5, "rubber")
+    g.box(0, 13, -60, 31, 33, 100, 4, "anodised")
+    g.box(0, -1, 365, 132, 35, 48, 7, "anodised")
+    for s in (-1, 1):
+        g.box(s * 11, 6, 182, 9, 10, 392, 2, "steel")
+        for y in (-10, 3):
+            g.rod([(s * 38, y, 362), (s * 112, y, 353), (s * 218, y, 310), (s * 286, y, 235)], 8, "olive")
+        g.lathe([(-15, 28), (-12, 31), (-7, 31), (-5, 25), (5, 25), (7, 31), (12, 31), (15, 28)], axis="y", at=(s * 286, 0, 235), bore=9)
+        g.rod([(0, 13, -5), (s * 306, 13, 217), (s * 311, 0, 243), (s * 288, 0, 261), (0, 0, 284)], 1.8, "strap")
+        g.box(s * 52, 16, 365, 14, 6, 33, 2, "signal")
+        g.box(s * 6, 15, 55, 3, 13, 75, 1, "red", "mag")
+    g.lathe([(0, 5), (410, 5), (411, 10), (452, 1)], y=13, finish="brass", part="mag")
+    return g

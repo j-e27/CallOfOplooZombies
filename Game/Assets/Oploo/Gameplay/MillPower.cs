@@ -428,6 +428,7 @@ public partial class VillageWalk
             watchView.Draw(watch);
             bool yard=Route(new(56f,0,48.5f),new(56f,0,51f),new(72.4f,0,51f),new(72.4f,0,56.4f));
             Shot("Cemetery",222);
+            Shot("QuickRevive",90,10);
             bool ward=UseHere(NightWatch.Site.Shrine) && watch.Ward && !UseHere(NightWatch.Site.Shrine)
                 && watch.Points==start-NightWatch.ChurchCost-NightWatch.ShortcutCost-NightWatch.ShrineCost;
             Shot("ChurchMap",90,0,true);

@@ -9,9 +9,9 @@ public sealed partial class WatchView
     const float SwitchTime=.18f,FlashTime=.055f;
     // Per-gun view-model data, indexed like NightWatch.Catalogue.
     // Recoil: peak travel (blaster units) and peak muzzle rise / yaw (degrees).
-    static readonly float[] RecoilTravel={.048f,.030f,.115f,.030f,.036f,.055f,.040f,.060f,.040f,.105f,.085f,.120f,.034f,.050f,.130f,.052f,.034f,.034f,.075f,.085f,.090f,.036f,.125f,.034f,.026f,.120f,.036f,.055f,.030f,.034f,.100f,.050f,.042f,.036f,.026f,.058f,.100f};
-    static readonly float[] RecoilRise={3.0f,2.0f,6.0f,2.0f,1.9f,3.2f,2.4f,2.8f,2.2f,6.0f,5.5f,8.0f,2.1f,3.4f,7.0f,3.0f,2.2f,2.1f,4.4f,4.8f,5.4f,1.9f,7.5f,2.2f,1.6f,7.0f,2.2f,3.4f,1.9f,1.8f,6.0f,3.0f,2.6f,2.2f,1.9f,3.4f,6.2f};
-    static readonly float[] RecoilYaw={.9f,.6f,1.4f,.5f,.5f,.8f,.6f,.8f,.6f,1.3f,1.2f,1.6f,.64f,.7f,1.2f,.8f,.6f,.6f,1.0f,1.1f,1.2f,.5f,1.5f,.65f,.5f,1.5f,.6f,.8f,.6f,.6f,1.2f,.8f,.7f,.7f,.8f,.8f,1.2f};
+    static readonly float[] RecoilTravel={.048f,.030f,.115f,.030f,.036f,.055f,.040f,.060f,.040f,.105f,.085f,.120f,.034f,.050f,.130f,.052f,.034f,.034f,.075f,.085f,.090f,.036f,.125f,.034f,.026f,.120f,.036f,.055f,.030f,.034f,.100f,.050f,.042f,.036f,.026f,.058f,.100f,.095f,.035f};
+    static readonly float[] RecoilRise={3.0f,2.0f,6.0f,2.0f,1.9f,3.2f,2.4f,2.8f,2.2f,6.0f,5.5f,8.0f,2.1f,3.4f,7.0f,3.0f,2.2f,2.1f,4.4f,4.8f,5.4f,1.9f,7.5f,2.2f,1.6f,7.0f,2.2f,3.4f,1.9f,1.8f,6.0f,3.0f,2.6f,2.2f,1.9f,3.4f,6.2f,7f,2f};
+    static readonly float[] RecoilYaw={.9f,.6f,1.4f,.5f,.5f,.8f,.6f,.8f,.6f,1.3f,1.2f,1.6f,.64f,.7f,1.2f,.8f,.6f,.6f,1.0f,1.1f,1.2f,.5f,1.5f,.65f,.5f,1.5f,.6f,.8f,.6f,.6f,1.2f,.8f,.7f,.7f,.8f,.8f,1.2f,1.1f,.4f};
     Camera lens;
     Vector3 springPos,springVel,springRot,springVelRot;
     Vector3 lagRot,lagVel,lagTarget;
@@ -139,7 +139,7 @@ public sealed partial class WatchView
             if(state.Deadshot) grip*=.75f;
             for(int k=0;k<n;k++)
             {
-                float w=22f*grip;
+                float w=22f*grip*(state.Current.Class==NightWatch.WeaponClass.Sniper?1.22f:1);
                 float travel=RecoilTravel[selected],rise=RecoilRise[selected],yaw=RecoilYaw[selected];
                 // Aimed fire stays on the line of sight and comes straight back.
                 float loose=1f-.62f*eased;
@@ -152,7 +152,7 @@ public sealed partial class WatchView
             var glow=IsWindGun(selected)?WindTint(state.Packed):BoltTint(state.Packed);
             if(flashInk!=null) flashInk.SetColor("_Tint",bolt?glow:state.Packed?PackTint:FlashWarm);
             muzzleLight.color=bolt?glow:state.Packed?PackTint:LampWarm;
-            flashTimer=FlashTime;
+            flashTimer=state.Current.Class==NightWatch.WeaponClass.Crossbow?0:FlashTime;
             flashRoll=Random.value*90f;
         }
         poseShots=state.Shots;
@@ -267,7 +267,9 @@ public sealed partial class WatchView
             for(int j=0;j<4;j++)
             {
                 uv[i*4+j]=new(j==1 || j==2?1:0,j>1?1:0);
+                // Keep both longitudinal planes entirely in front of the bore.
                 points[i*4+j]=right*(uv[i*4+j].x-.5f)+up*(uv[i*4+j].y-.5f);
+                if(i!=0) points[i*4+j].z+=.5f;
             }
             for(int j=0;j<6;j++) index[i*6+j]=i*4+(j<3?j:j==3?0:j-2);
         }
