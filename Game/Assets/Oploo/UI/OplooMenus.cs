@@ -8,7 +8,7 @@ public partial class VillageWalk
     Page page;
     int tab, startingRound=1;
     int sensitivity=PlayerPrefsDefault;
-    const int PlayerPrefsDefault=7,LookMin=2,LookMax=30;
+    const int PlayerPrefsDefault=12,LookMin=2,LookMax=30;
     bool draggingLook,showFps;
     int draggingOption=-1;
     // Every slider on the settings pages shares one track.
@@ -70,7 +70,7 @@ public partial class VillageWalk
     }
 
     enum Item { None, Primary, Secondary, Custom, Settings, Stats, Fullscreen, Quit, Back, Previous, Next, Start,
-        Slider, Reset, Tab0, Tab1, Tab2, Tab3, Tab4, Binding, ResetRecords, ShowFps, Party, RoomPage, RefreshRooms, HostRoom, Nick, Ready, Rejoin, UpdateGame, Confirm, Cancel, Option, Solo, NetworkLan, NetworkOnline, Room, Rule, Sparrows, Level, RoundTrack, Chat, Contest, Team, Area, MatchHealth,
+        Slider, Reset, Tab0, Tab1, Tab2, Tab3, Tab4, Binding, ResetRecords, ShowFps, Party, RoomPage, RefreshRooms, HostRoom, Nick, Ready, Rejoin, UpdateGame, LowerQuality, Confirm, Cancel, Option, Solo, NetworkLan, NetworkOnline, Room, Rule, Sparrows, Level, RoundTrack, Chat, Contest, Team, Area, MatchHealth,
         AddBot, DropBot, BotSkill, BotTeam,
         Classes, ClassPick, ClassName, ClassReset, ClassGun, ClassTake, ClassMain, ClassSide, ClassFirst, ClassSecond, ClassPerk, ClassRack }
     readonly List<(Rect bounds,Item item,int index)> targets=new();
@@ -214,7 +214,7 @@ public partial class VillageWalk
                 break;
             case Item.Tab0: case Item.Tab1: case Item.Tab2: case Item.Tab3: case Item.Tab4:
                 SelectTab((int)item-(int)Item.Tab0);break;
-            case Item.Binding: conflictBinding=-1;listening=index;notice="";break;
+            case Item.Binding: listening=index;notice="";break;
         }
     }
 
@@ -346,7 +346,7 @@ public partial class VillageWalk
         float pw=Mathf.Min(1180,w-.148f*w),x=(w-pw)*.5f,y=h*.5f-338;
         footer=h*.5f+286;
         if(page==Page.Confirm){DrawConfirm(w,h);return;}
-        string title=page switch{Page.Solo=>"Singleplayer",Page.Custom=>"Custom match",Page.Stats=>"Stats",Page.Settings=>"Settings",Page.Classes=>"Classes",_=>party.live?"Your room":"Multiplayer"};
+        string title=page switch{Page.Solo=>"Singleplayer",Page.Custom=>"Custom match",Page.Stats=>"Stats",Page.Settings=>"Settings",Page.Classes=>"Classes",_=>party.live || creatingRoom?"Your room":"Multiplayer"};
         overlay.Sign(x,y,overlay.SignWidth(title,66),66,title);
         y+=92;
         switch(page)
@@ -361,7 +361,7 @@ public partial class VillageWalk
         if(padMenu && (page is Page.Solo or Page.Custom or Page.Stats or Page.Settings) && !(page==Page.Settings && tab==KeysTab) && !RecordNoticeActive)
             Caption(x+130,footer,pw-370,46,page==Page.Settings?"D-pad   Adjust     LB / RB   Tabs     B   Back":"D-pad   Move     A   Select     B   Back",17,Theme.Haze,true);
         bool room=page==Page.Party && party.live;
-        if(page==Page.Party && party.busy) Unavailable(x,footer,120,46,"Back");
+        if(page==Page.Party && (party.busy || creatingRoom)) Unavailable(x,footer,120,46,"Back");
         else PageButton(Item.Back,x,room?170:120,room?"Leave room":"Back");
     }
     void PageButton(Item item,float x,float w,string title)=>Choice(item,x,footer,w,46,title);
@@ -487,12 +487,12 @@ public partial class VillageWalk
 
     void KeysPage(float x,float y,float pw)
     {
-        const float Row=44;
+        const float Row=40;
         float cw=(pw-32)/3;
         bool walk=mode==Mode.Walk,playing=mode==Mode.Survive;
         bool versus=playing && watch.Versus,ladder=versus && watch.Mode==NightWatch.Contest.GunGame;
         bool Visible(Bind action)=>action switch {
-            Bind.Crouch or Bind.Dive=>!walk,
+            Bind.Crouch=>!walk,
             Bind.Labels or Bind.Light=>!playing,
             Bind.Map=>!party.playing,
             Bind.Repair or Bind.Interact=>!versus,
@@ -511,12 +511,13 @@ public partial class VillageWalk
             {
                 if(!Visible((Bind)i)) continue;
                 bool active=listening==i,over=Hot(Item.Binding,cx+6,top,cw-12,Row-2,i);
-                if(over || active || conflictBinding==i && listening>=0)
-                    overlay.Board(cx+6,top,cw-12,Row-2,active?Theme.Sign:conflictBinding==i && listening>=0?new Color(.54f,.11f,.08f):Theme.Track);
+                bool shared=SharedBinding(i);
+                if(over || active || shared)
+                    overlay.Board(cx+6,top,cw-12,Row-2,shared?new Color(over?.72f:.49f,.09f,.07f):active?Theme.Sign:Theme.Track);
                 string key=active?"Listening...":KeyName((Bind)i);
                 float cap=overlay.KeyWidth(key,28);
                 Caption(cx+16,top-1,cw-cap-38,Row-2,Names[i],18,Theme.Chalk);
-                overlay.Key(cx+cw-16-cap,top+6,28,key,active);
+                overlay.Key(cx+cw-16-cap,top+4,28,key,active);
                 top+=Row;
             }
             if(c<2) continue;

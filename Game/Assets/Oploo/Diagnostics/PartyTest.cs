@@ -26,7 +26,14 @@ public partial class VillageWalk
         bool lateDrop=System.Array.IndexOf(args,"-oplooLateDrop")>=0,dropArmed=false;
         float deadline=Time.realtimeSinceStartup+100;
         string joined="";
-        if(server) party.Connect(true,internet);
+        if(server && !mismatch)
+        {
+            online=internet;
+            page=Page.Party;
+            PartyAction(Item.HostRoom);
+            while(creatingRoom && Time.realtimeSinceStartup<deadline) yield return null;
+        }
+        else if(server) party.Connect(true,internet);
         else
         {
             int room=-1;
@@ -145,6 +152,8 @@ public partial class VillageWalk
         bool capture=System.Array.IndexOf(args,"-oplooSquadCapture")>=0;
         bool expired=false,returned=false,tossed=false,kit=false,sidearm=false,forced=false;
         bool sent=false,shot=false,down=false,revived=false,advanced=false;
+        int helperShots=-1;
+        bool blocked=true;
         bool returning=party.Local.slot==1,rejoined=!returning,kicked=false;
         bool interrupt=System.Array.IndexOf(args,"-oplooKickTest")>=0;
         // Seat 7 leaves early to test departures. Everyone else stays for two sparrow rounds,
@@ -242,7 +251,8 @@ public partial class VillageWalk
             bool toss=party.Local.slot==1 && !tossed && elapsed>1.5f;
             tossed|=toss;
             if(watch.Down && !watch.Out && party.Local.slot==1) fire=true;
-            SquadFrame(fire,false,false,(fire?1:0)|(elapsed<5?64:0)|(toss?4096:0)|(launch?1024:0));
+            bool helping=seat==1 && party.Find(0)?.revive>.05f && party.Find(0)?.revive<.7f;
+            SquadFrame(fire,false,false,(fire?1:0)|(helping?17:0)|(elapsed<5?64:0)|(toss?4096:0)|(launch?1024:0));
             if(server && elapsed>2 && !observed)
             {
                 observed=true;
@@ -305,6 +315,12 @@ public partial class VillageWalk
             var first=party.Find(0);
             if(first!=null)
             {
+                if(server && size==2 && first.revive>.02f && first.revive<.9f)
+                {
+                    int count=party.people.Find(m=>m.slot==1).survivor.Shots;
+                    if(helperShots<0) helperShots=count;
+                    blocked &= count==helperShots;
+                }
                 down|=first.down;
                 revived|=down && !first.down;
             }
@@ -330,7 +346,8 @@ public partial class VillageWalk
         Debug.Log($"Extended exit={exitDamaged} grenade={grenade} equipment={kit} pistol={sidearm} spectator={expired} respawn={returned}");
         bool sparrowsOk=seat==7 || sparrows.Passed && sparrowReturn;
         Debug.Log($"Sparrow sync seat={seat} passed={sparrowsOk} skipped={seat==7} rejoined={sparrowReturn} {sparrows}");
-        bool ok=sparrowsOk && rejoined && exitDamaged && grenade && kit && sidearm && returned && left && roundTwo && seen>0 && shot && revived && (server || framesReceived>2);
+        if(server && size==2) Debug.Log($"Revive fire blocked={blocked} shots={helperShots}");
+        bool ok=(!server || size!=2 || blocked && helperShots>=0) && sparrowsOk && rejoined && exitDamaged && grenade && kit && sidearm && returned && left && roundTwo && seen>0 && shot && revived && (server || framesReceived>2);
         Debug.Log($"Squad test seat={seat} passed={ok} zombies={seen} shot={shot} revived={revived} wave={watch.Round} snapshots={framesReceived} remaining={party.people.Count}");
         if(party.live) party.Leave();
         while(party.busy) yield return null;

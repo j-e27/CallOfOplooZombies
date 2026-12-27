@@ -4,14 +4,14 @@ using UnityEngine.InputSystem.Controls;
 
 public partial class VillageWalk
 {
-    enum Bind { Forward, Back, Left, Right, Sprint, Crouch, Jump, Dive, Fire, Aim, Reload, Interact, Swap, Melee, Repair, Frag, Decoy, Map, Labels, Light }
+    enum Bind { Forward, Back, Left, Right, Sprint, Crouch, Jump, Fire, Aim, Reload, Interact, Swap, Melee, AltMelee, Repair, Frag, Decoy, Map, Labels, Light }
     const int Lmb=-1, Rmb=-2, Middle=-3, Side1=-4, Side2=-5;
-    static readonly int[] Defaults={(int)Key.W,(int)Key.S,(int)Key.A,(int)Key.D,(int)Key.LeftShift,(int)Key.LeftCtrl,(int)Key.Space,(int)Key.C,
-        Lmb,Rmb,(int)Key.R,(int)Key.F,(int)Key.Q,(int)Key.V,(int)Key.B,(int)Key.G,(int)Key.X,(int)Key.M,(int)Key.H,(int)Key.T};
-    static readonly string[] Names={"Forward","Backward","Move left","Move right","Sprint","Crouch (hold)","Jump","Dive while sprinting","Fire",
-        "Aim down sights","Reload","Interact","Swap weapon","Melee","Repair","Primary throwable","Secondary throwable","Village map","Exploration labels","Change light"};
+    static readonly int[] Defaults={(int)Key.W,(int)Key.S,(int)Key.A,(int)Key.D,(int)Key.LeftShift,(int)Key.LeftCtrl,(int)Key.Space,
+        Lmb,Rmb,(int)Key.R,(int)Key.F,(int)Key.Q,(int)Key.C,Side1,(int)Key.B,(int)Key.G,(int)Key.X,(int)Key.M,(int)Key.H,(int)Key.T};
+    static readonly string[] Names={"Forward","Backward","Move left","Move right","Sprint","Crouch (hold)","Jump","Fire",
+        "Aim down sights","Reload","Interact","Swap weapon","Melee","Melee (alternate)","Repair","Primary throwable","Secondary throwable","Village map","Exploration labels","Change light"};
     static readonly string[] MouseNames={"","Left mouse","Right mouse","Middle mouse","Mouse 4","Mouse 5"};
-    static readonly int[] First={0,0,8,17}, Last={0,8,17,20};
+    static readonly int[] First={0,0,(int)Bind.Fire,(int)Bind.Map}, Last={0,(int)Bind.Fire,(int)Bind.Map,Names.Length};
     readonly int[] bindings=(int[])Defaults.Clone();
     int listening=-1;
     string notice="";
@@ -30,30 +30,19 @@ public partial class VillageWalk
     {
         for(int i=0;i<bindings.Length;i++)
         {
-            if(i==(int)Bind.Interact || i==(int)Bind.Swap || i==(int)Bind.Melee || i==(int)Bind.Repair || i==(int)Bind.Crouch || i==(int)Bind.Jump || i==(int)Bind.Dive || i==(int)Bind.Frag || i==(int)Bind.Decoy){bindings[i]=0;continue;}
             int value=PlayerPrefs.GetInt("Oploo.Key."+Names[i],Defaults[i]);
-            if(!Allowed(value) || System.Array.IndexOf(bindings,value,0,i)>=0)
+            // Older profiles saved the entire list whenever any binding changed.
+            if(!PlayerPrefs.HasKey("Oploo.Key."+Names[(int)Bind.AltMelee]))
             {
-                Defaults.CopyTo(bindings,0);
-                return;
+                if(i==(int)Bind.Melee && value==(int)Key.V) value=Defaults[i];
+                if(i==(int)Bind.AltMelee && bindings[(int)Bind.Melee]==Side1) value=Defaults[(int)Bind.Melee];
             }
-            bindings[i]=value;
-        }
-        // Keep existing bindings when an added action's default is already taken.
-        foreach(var action in new[]{Bind.Interact,Bind.Swap,Bind.Melee,Bind.Repair,Bind.Crouch,Bind.Jump,Bind.Dive,Bind.Frag,Bind.Decoy})
-        {
-            int i=(int)action;
-            int value=PlayerPrefs.GetInt("Oploo.Key."+Names[i],Defaults[i]);
-            if(!Allowed(value) || System.Array.IndexOf(bindings,value)>=0)
-            {
-                value=Defaults[i];
-                if(System.Array.IndexOf(bindings,value)>=0)
-                    for(int k=(int)Key.A;k<=(int)Key.Z;k++)
-                        if(System.Array.IndexOf(bindings,k)<0){value=k;break;}
-            }
-            bindings[i]=value;
+            bindings[i]=Allowed(value)?value:Defaults[i];
         }
     }
+
+    bool MeleePressed=>Control(Bind.Melee).wasPressedThisFrame || Control(Bind.AltMelee).wasPressedThisFrame;
+    bool SharedBinding(int i)=>System.Array.IndexOf(bindings,bindings[i])!=System.Array.LastIndexOf(bindings,bindings[i]);
 
     void SaveBindings()
     {
@@ -68,7 +57,6 @@ public partial class VillageWalk
         _=>Keyboard.current[(Key)code]
     };
     ButtonControl Control(Bind action)=>InputFor(bindings[(int)action]);
-    int conflictBinding=-1;
     string KeyName(Bind action)
     {
         int value=bindings[(int)action];
@@ -89,15 +77,8 @@ public partial class VillageWalk
             notice="Reserved key. Choose another input or press Esc.";
             return false;
         }
-        int other=System.Array.IndexOf(bindings,code);
-        if(other>=0 && other!=listening)
-        {
-            conflictBinding=other;
-            notice="Already used for "+Names[other]+". Choose another input or press Esc.";
-            return false;
-        }
         bindings[listening]=code;
-        notice=Names[listening]+" updated";
+        notice=SharedBinding(listening)?"Shared input. Both actions can trigger.":Names[listening]+" updated";
         listening=-1;
         if(persist) SaveBindings();
         return true;

@@ -96,7 +96,7 @@ public sealed partial class WatchView
             if(gun!=p.gun || fitting!=p.mod || packed!=p.packed) Equip(p);
             dt=Mathf.Min(dt,.066f);
             float Blend(float value,float target,float rate=14)=>Mathf.Lerp(value,target,1-Mathf.Exp(-rate*dt));
-            bool prone=p.down || (p.pose&8192)!=0;
+            bool prone=p.down;
             crouch=Blend(crouch,(p.pose&128)!=0?1:0,10);
             crawl=Blend(crawl,prone?1:0,8);
             sprint=Blend(sprint,(p.pose&16384)!=0?1:0,9);

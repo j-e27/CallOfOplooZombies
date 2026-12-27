@@ -16,7 +16,7 @@ public sealed partial class NightWatch
         {
             p.assists=p.survivor.Assists;
             w.WriteValueSafe((byte)p.slot);w.WriteValueSafe((byte)p.tier);w.WriteValueSafe(p.done);w.WriteValueSafe((byte)Mathf.Min(p.assists,255));
-            w.WriteValueSafe((byte)((p.buttons&8192)!=0?1:0));
+            w.WriteValueSafe((byte)0); // Reserved former dive flag.
         }
         WriteThrowables(w,self);
     }

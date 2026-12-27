@@ -40,7 +40,6 @@ public partial class VillageWalk
             }
             float turn=Mathf.DeltaAngle(bus.Before.Degrees,pose.Degrees);
             yaw+=turn;
-            diveDirection=Quaternion.Euler(0,turn,0)*diveDirection;
             transform.rotation=Quaternion.Euler(0,yaw,0);
         }
         else if(!watch.Out && !bus.Still) StepAside(pose);

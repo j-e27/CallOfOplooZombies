@@ -4,7 +4,7 @@ using UnityEngine.InputSystem;
 public partial class VillageWalk
 {
     readonly OplooParty party=new();
-    bool online,chatting;
+    bool online,chatting,creatingRoom;
     string chatText="";
     Item typing;
     Keyboard textKeys;
@@ -133,7 +133,7 @@ public partial class VillageWalk
         if(typing==Item.Nick && party.live)
         {
             party.Rename();
-            PlayerPrefs.SetString("Oploo.Nickname",party.nickname);
+            if(!OplooSave.Scripted) PlayerPrefs.SetString("Oploo.Nickname",party.nickname);
         }
         typing=Item.None;
     }
@@ -164,7 +164,7 @@ public partial class VillageWalk
             if(CanType && typing!=item) EditText(item);
             return;
         }
-        if(party.busy) return;
+        if(party.busy || creatingRoom) return;
         FinishNickname();
         if(party.Mismatch)
         {
@@ -188,7 +188,7 @@ public partial class VillageWalk
             if(index>=0 && index<party.rooms.Count)
             {
                 Application.runInBackground=true;
-                PlayerPrefs.SetString("Oploo.Nickname",party.nickname);
+                if(!OplooSave.Scripted) PlayerPrefs.SetString("Oploo.Nickname",party.nickname);
                 party.status="";
                 party.Connect(false,online,party.rooms[index].id);
             }
@@ -240,15 +240,27 @@ public partial class VillageWalk
         }
         if(item!=Item.HostRoom) return;
         Application.runInBackground=true;
-        PlayerPrefs.SetString("Oploo.Nickname",party.nickname);
+        if(!OplooSave.Scripted) PlayerPrefs.SetString("Oploo.Nickname",party.nickname);
         party.level=difficulty;
+        StartCoroutine(CreateRoom());
+    }
+    System.Collections.IEnumerator CreateRoom()
+    {
+        creatingRoom=true;
+        party.StopScan();
+        ResetFocus();
+        // Present the room before sign-in or starting the network transport.
+        yield return null;
         party.Connect(true,online);
+        while(party.busy) yield return null;
+        creatingRoom=false;
+        ResetFocus();
     }
     void PartyPage(float x,float y,float pw)
     {
         if(party.Migrating) Caption(x,y+100,pw,48,"Changing hosts...",24,Gold);
         else if(party.Mismatch) VersionPanel(x,y,pw);
-        else if(party.live) LobbyPage(x,y,pw);
+        else if(party.live || creatingRoom) LobbyPage(x,y,pw);
         else JoinPage(x,y,pw);
     }
 
@@ -367,7 +379,12 @@ public partial class VillageWalk
             float cx=x+i%2*(cw+12),cy=y+i/2*(ch+12);
             if(i>=party.people.Count)
             {
-                OpenSeat(cx,cy,cw,ch,i);
+                if(creatingRoom)
+                {
+                    overlay.Board(cx,cy,cw,ch,Theme.Panel);
+                    Caption(cx+24,cy+18,cw-48,48,i==0?party.nickname+" (you)":"Open place",19,i==0?Gold:Theme.Haze);
+                }
+                else OpenSeat(cx,cy,cw,ch,i);
                 continue;
             }
             var p=party.people[i];
@@ -391,6 +408,13 @@ public partial class VillageWalk
         overlay.Board(rx,y,side,504,Theme.Panel);
         string hosted=(party.people.Find(p=>p.id==0)?.name??party.nickname)+"'s room";
         Caption(rx+24,y+24,side-48,46,hosted,28,Theme.Chalk);
+        if(creatingRoom)
+        {
+            Caption(rx+24,y+136,side-48,52,"Creating room...",24,Gold,true);
+            Caption(rx+24,y+196,side-48,42,online?"Online":"Same network",18,Theme.Haze,true);
+            Unavailable(rx+24,y+426,side-48,58,"Start match");
+            return;
+        }
         Field(Item.Nick,rx+24,y+76,side-48,"Your name   /   Enter to save",party.nickname,"Survivor");
         Fill(rx+24,y+166,side-48,1,Theme.Line);
         Stepper(Item.Contest,rx+24,y+180,side-48,NightWatch.ContestNames[(int)party.mode],21);

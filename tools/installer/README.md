@@ -43,6 +43,15 @@ The build signs version, file size and SHA-256 digest with a local RSA key. The 
 
 Keep `tools/installer/update-public.xml` in the project. The private key is protected with Windows DPAPI for the original Windows user at `%LOCALAPPDATA%\OplooReleaseSigning\private.dpapi`. Never distribute it. Preserve the signing account and a recoverable system backup. The encrypted file alone is insufficient on a different account. Losing the key requires distributing a replacement launcher manually.
 
+### Windows Smart App Control
+
+The launcher verifies the update manifest. Windows separately checks publisher signatures on executable code. For releases with [trusted code signing](https://learn.microsoft.com/en-us/windows/apps/develop/smart-app-control/code-signing-for-smart-app-control), use Microsoft Artifact Signing or a code-signing certificate from a trusted provider.
+
+1. Audit the Windows player and libraries. Preserve valid vendor signatures and sign the project's binaries before packaging.
+2. Sign the launcher after compilation. Configure Inno Setup to sign its installer and uninstaller. Check temporary executables and bundled scripts too, following [Microsoft's packaging guidance](https://learn.microsoft.com/en-us/windows/security/application-security/application-control/smart-app-control).
+3. Verify signatures with `Get-AuthenticodeSignature`. Generate the update manifest only after the final installer is signed. Changing the installer later invalidates the advertised hash.
+4. Test setup, game launch, update and uninstall on a Windows machine with Smart App Control enabled.
+
 ## Test before publishing
 
 Use the previous stable release as `-Old` and the candidate as `-New`. Both versions need local installers under `Build/Installer`. The numbers below are an example.

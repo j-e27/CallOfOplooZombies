@@ -504,8 +504,9 @@ public partial class VillageWalk : MonoBehaviour
     {
         party.Pump();
         if(party.Migrating) return;
+        TrackPerformance();
         // The room list follows along while it is on screen, and rests while the game is in the background.
-        if(page!=Page.Party || party.live || party.Mismatch) party.StopScan();
+        if(page!=Page.Party || party.live || creatingRoom || party.Mismatch) party.StopScan();
         else if(Application.isFocused) party.Scan(online);
         var key = Keyboard.current;
         var mouse = Mouse.current;
@@ -562,10 +563,9 @@ public partial class VillageWalk : MonoBehaviour
         {
             if(stamina>=.5f) exhausted=false;
             sprinting &= !exhausted && move.sqrMagnitude>.01f && !Held(Bind.Fire) && !watch.Cooking && watch.GrabTime<=0;
-            if(!watch.Down && !watch.Waiting && body.isGrounded && diveTime<=0 && !low)
+            if(!watch.Down && !watch.Waiting && body.isGrounded && !low)
             {
-                if(sprinting && Control(Bind.Dive).wasPressedThisFrame) Dive(move);
-                else if(Control(Bind.Jump).wasPressedThisFrame) fallSpeed=-4.5f;
+                if(Control(Bind.Jump).wasPressedThisFrame) fallSpeed=-4.5f;
             }
             Stance(watch.Down || Held(Bind.Crouch),Time.deltaTime);
             sprinting &= !low;
@@ -573,38 +573,28 @@ public partial class VillageWalk : MonoBehaviour
             stamina=Mathf.Clamp01(stamina+Time.deltaTime*(sprinting?(watch.Has(0)?-.125f:-.25f):.33f));
             if(stamina<=0) exhausted=true;
         }
-        if(mode==Mode.Walk && body.isGrounded && diveTime<=0 && Control(Bind.Jump).wasPressedThisFrame) fallSpeed=-4.2f;
+        if(mode==Mode.Walk && body.isGrounded && Control(Bind.Jump).wasPressedThisFrame) fallSpeed=-4.2f;
         if(party.playing && (watch.Out || watch.Waiting)) {move=Vector3.zero;sprinting=false;}
         squadSprint=sprinting;
         if(mode==Mode.Survive) watch.Sprinting=sprinting;
         Walk(move,sprinting,Time.deltaTime);
         if(mode==Mode.Survive) Advance(Control(Bind.Fire).wasPressedThisFrame,Control(Bind.Reload).wasPressedThisFrame,
-            wantAim && !sprinting && diveTime<=0);
+            wantAim && !sprinting);
     }
 
     bool low;
-    float diveTime;
-    Vector3 diveDirection;
-    void Dive(Vector3 move)
-    {
-        diveTime=.82f;
-        diveDirection=transform.TransformDirection(move.normalized);
-        fallSpeed=-3.3f;
-        watch.LowerWeapon(diveTime);
-    }
     void Stance(bool crouch,float dt)
     {
-        diveTime=Mathf.Max(0,diveTime-dt);
         var feet=transform.position;
-        low=crouch || diveTime>0 || low && Physics.CheckCapsule(feet+Vector3.up*.83f,feet+Vector3.up*1.52f,.31f,9,QueryTriggerInteraction.Ignore);
-        float height=watch.Down?.88f:diveTime>0?.96f:low?1.24f:1.84f;
+        low=crouch || low && Physics.CheckCapsule(feet+Vector3.up*.83f,feet+Vector3.up*1.52f,.31f,9,QueryTriggerInteraction.Ignore);
+        float height=watch.Down?.88f:low?1.24f:1.84f;
         if(body.height!=height)
         {
             body.height=height;
             body.center=Vector3.up*(height*.5f);
         }
         watch.EyeHeight=Mathf.MoveTowards(watch.EyeHeight,height-.32f-Wading.Depth(feet),dt*6);
-        watch.StanceSpread=fallSpeed!=0 || diveTime>0?1.75f:low?.72f:1;
+        watch.StanceSpread=fallSpeed!=0?1.75f:low?.72f:1;
     }
 
     float stamina=1;
@@ -623,7 +613,6 @@ public partial class VillageWalk : MonoBehaviour
         if(party.playing && watch.Down) speed=.82f;
         if(aiming) speed*=Mathf.Lerp(1f,watch.AimedSpeed,AimBlend);
         var step = transform.TransformDirection(input.normalized) * (speed*dt);
-        if(diveTime>0) step=diveDirection*(dt*7.7f*Mathf.SmoothStep(0,1,diveTime/.47f));
         if(mode==Mode.Survive && watch!=null) step=watch.TakeKnock(step,dt);
         if(mode==Mode.Survive && watch!=null && step.sqrMagnitude>0)
             step=watch.LimitPlayerStep(transform.position,step);
@@ -646,7 +635,21 @@ public partial class VillageWalk : MonoBehaviour
             if(snap>drop && Physics.Raycast(transform.position+step+Vector3.up*.1f,Vector3.down,snap+.15f,1,QueryTriggerInteraction.Ignore))
                 drop=snap;
         }
+        // The house has one continuous ramp. Keep the capsule on it instead of
+        // stepping up against the edges of the support blocks during descent.
+        var feet=transform.position;
+        bool descending=step.x<0 && fallSpeed>=0 && body.isGrounded &&
+            feet.x>=Upstairs.StairFoot && feet.x<=Upstairs.WellEast+.3f &&
+            Mathf.Abs(feet.z-Upstairs.StairZ)<=Upstairs.StairWidth*.5f &&
+            Mathf.Abs(feet.y-Upstairs.Tread(feet.x))<.32f;
+        float offset=body.stepOffset;
+        if(descending)
+        {
+            body.stepOffset=0;
+            drop=Mathf.Max(drop,-step.x*.7f+body.skinWidth);
+        }
         var flags=body.Move(step+Vector3.down*drop);
+        if(descending) body.stepOffset=offset;
         if((flags & CollisionFlags.Below)!=0 && next>3.4f && mode==Mode.Survive) watchView.Landed(next);
         fallSpeed=(flags & CollisionFlags.Below)!=0 || next<0 && (flags & CollisionFlags.Above)!=0?0:next;
         stride += step.magnitude * 2.4f;

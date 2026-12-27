@@ -48,11 +48,59 @@ public partial class VillageWalk
             if(i==FpsRow && showFps) ToggleShowFps();
             if(i<0) continue;
             values[i]=options[i].initial;
-            PlayerPrefs.DeleteKey("Oploo.UI."+(Pref)i);
+            if(i==(int)Pref.Quality) PlayerPrefs.SetInt("Oploo.UI.Quality",values[i]);
+            else PlayerPrefs.DeleteKey("Oploo.UI."+(Pref)i);
         }
         PlayerPrefs.Save();
         ApplyOptions();
     }
+    // Approximate the first preset from memory, CPU threads and display load.
+    static int InitialQuality(int video,int ram,int threads,int pixels)
+    {
+        if(video<=0 || ram<=0 || threads<=0) return 2;
+        if(video<1500 || ram<6000) return 0;
+        if(video<3500 || ram<10000 || threads<4) return 1;
+        int tier=video>=11000 && ram>=15000 && threads>=12?4:
+            video>=6500 && ram>=15000 && threads>=8?3:2;
+        return pixels>5000000?tier-1:tier;
+    }
+
+    int matchFrames,slowFps;
+    float matchTime;
+    bool performancePending;
+    static bool RecommendLower(int quality,int frames,float seconds)=>
+        quality>1 && seconds>=10 && frames<40*seconds;
+
+    void FinishPerformance()
+    {
+        if(RecommendLower(Value(Pref.Quality),matchFrames,matchTime))
+        {
+            slowFps=Mathf.FloorToInt(matchFrames/matchTime);
+            performancePending=true;
+        }
+        matchFrames=0;
+        matchTime=0;
+    }
+
+    void TrackPerformance()
+    {
+        if(OplooSave.Scripted || Application.isBatchMode) return;
+        if(mode==Mode.Survive && !watch.Finished)
+        {
+            if(Application.isFocused && !paused && !squadMenu && !map.Visible && !watch.Waiting &&
+               !watch.Out && Time.unscaledDeltaTime>0 && Time.unscaledDeltaTime<1)
+            {
+                matchTime+=Time.unscaledDeltaTime;
+                matchFrames++;
+            }
+            return;
+        }
+        if(mode==Mode.Survive && matchFrames>0) FinishPerformance();
+        if(!performancePending || chatting || party.Migrating || party.busy || page!=Page.Home && page!=Page.Party) return;
+        performancePending=false;
+        if(Value(Pref.Quality)>1) Ask(Item.LowerQuality);
+    }
+
     void LoadOptions()
     {
         for(int i=0;i<values.Length;i++){
@@ -62,6 +110,14 @@ public partial class VillageWalk
         int asked=GraphicsLevel.Asked;
         if(Application.isBatchMode && asked<0) asked=GraphicsLevel.Highest;
         if(asked>=0) values[(int)Pref.Quality]=asked;
+        else if(!OplooSave.Scripted && !PlayerPrefs.HasKey("Oploo.UI.Quality"))
+        {
+            int preset=System.IO.File.Exists(OplooSave.RealPath)?options[(int)Pref.Quality].initial:
+                InitialQuality(SystemInfo.graphicsMemorySize,SystemInfo.systemMemorySize,SystemInfo.processorCount,Screen.width*Screen.height);
+            values[(int)Pref.Quality]=preset;
+            PlayerPrefs.SetInt("Oploo.UI.Quality",preset);
+            PlayerPrefs.Save();
+        }
         if(Application.isBatchMode)
         {
             GraphicsLevel.Use(Value(Pref.Quality),view);
@@ -105,6 +161,7 @@ public partial class VillageWalk
     }
     void StoreOption(int i,int value)
     {
+        if(i==(int)Pref.Quality){matchTime=0;matchFrames=0;}
         values[i]=value;
         PlayerPrefs.SetInt("Oploo.UI."+(Pref)i,value);
         ApplyOptions();

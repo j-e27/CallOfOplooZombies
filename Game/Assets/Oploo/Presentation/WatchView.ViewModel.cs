@@ -215,7 +215,7 @@ public sealed partial class WatchView
         bool runBlocked=aim>.05f || kick>0f || flashTimer>0f || state.Reload>.02f || state.MeleeTime>0f || switchTimer>0f;
         if(runSprint && runInput>.05f && !runBlocked) runBlend=Mathf.MoveTowards(runBlend,1f,dt/.18f);
         else runBlend=runBlocked?0f:Mathf.MoveTowards(runBlend,0f,dt/.14f);
-        float run=Mathf.SmoothStep(0f,1f,Mathf.Max(runBlend,Mathf.Clamp01(state.ReadyIn*5)));
+        float run=Mathf.SmoothStep(0f,1f,Mathf.Max(runBlend,Mathf.Clamp01(state.ReadyIn*5)*(1-eased)));
         Vector3 runPos=(action.pistol?new Vector3(-.02f,-.035f,-.02f):new Vector3(-.045f,-.035f,.02f))*run;
         Vector3 runRot=(action.pistol?new Vector3(24f,-24f,16f):new Vector3(-22f,-30f,10f))*run;
 

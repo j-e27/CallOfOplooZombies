@@ -90,8 +90,10 @@ public partial class VillageWalk
             sy=Mathf.Clamp(sy,h*.27f,h*.72f);
             overlay.Board(sx-110,sy,220,58,Theme.Panel);
             if(edge) overlay.Arrow(sx+(sx<w*.5f?-94:94),sy+29,16,Gold,sx<w*.5f);
-            Caption(sx-86,sy+2,172,26,p.name,18,Theme.Chalk,true);
-            Caption(sx-94,sy+26,188,26,$"Revive  {metres:F0} m  {Mathf.CeilToInt(p.bleed)}s",17,Gold,true);
+            Caption(sx-86,sy+2,172,26,"Revive "+p.name,17,Gold,true);
+            Caption(sx-85,sy+27,80,24,$"{metres:F0} m away",16,Theme.Chalk,true);
+            Fill(sx-2,sy+31,2,16,Theme.Haze);
+            Caption(sx+3,sy+27,84,24,$"{Mathf.CeilToInt(p.bleed)}s left",17,p.bleed<=10?Theme.Danger:Gold,true);
             Fill(sx-110,sy+54,220*Mathf.Clamp01(p.revive),4,Gold);
         }
         // The match menu keeps the squad list in view and nothing else.

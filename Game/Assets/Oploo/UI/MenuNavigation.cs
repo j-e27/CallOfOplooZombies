@@ -35,6 +35,10 @@ public partial class VillageWalk
         ResetFocus();
         switch(pending)
         {
+            case Item.LowerQuality:
+                StoreOption((int)Pref.Quality,Mathf.Max(1,Value(Pref.Quality)-1));
+                PlayerPrefs.Save();
+                break;
             case Item.ResetRecords:
                 OplooSave.Reset();
                 recordNotice="Stats cleared";
@@ -62,6 +66,19 @@ public partial class VillageWalk
     }
     void DrawConfirm(float w,float h)
     {
+        if(pending==Item.LowerQuality)
+        {
+            float left=(w-660)*.5f,top=(h-260)*.5f;
+            int current=Value(Pref.Quality);
+            string lower=GraphicsLevel.All[current-1].Name;
+            overlay.Board(left,top,660,260,Theme.Panel);
+            Caption(left+32,top+22,596,48,"Lower graphics quality?",34,Theme.Chalk);
+            Caption(left+32,top+78,596,32,$"You averaged {slowFps} FPS on {GraphicsLevel.All[current].Name} this match.",21,Gold);
+            Caption(left+32,top+112,596,32,$"We recommend {lower} for smoother play.",20,Theme.Chalk);
+            Choice(Item.Cancel,left+32,top+174,282,56,"Keep current");
+            Choice(Item.Confirm,left+346,top+174,282,56,"Apply "+lower,true);
+            return;
+        }
         string action=pending switch {
             Item.ResetRecords=>"Reset stats", Item.Reset=>tab==KeysTab?"Reset all keys":"Reset this page",
             Item.Quit=>"Quit game", _=>party.live && !party.playing?"Leave room":party.playing && party.host?"End match":"Leave match"};

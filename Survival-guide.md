@@ -24,12 +24,13 @@ Spend the ten seconds between waves buying equipment or repairing windows. Your 
 | R | Reload |
 | Q or mouse wheel | Cycle weapons |
 | F | Interact, buy or hold to revive |
-| V, B | Melee, hold to repair |
+| C or Mouse 4 | Melee |
+| B | Hold to repair |
 | M | Open the map in Singleplayer or exploration. Select a destination row or press its number to pin it. Select it again to clear it. |
 | Esc | Pause Singleplayer or open the live Multiplayer menu |
 | F11 | Switch between windowed and borderless fullscreen |
 
-**Settings → Look and aim** controls sensitivity, field of view, inverted look and hold or toggle behaviour. **Keys** shows the bindings available in the current mode. Use **Display** for the window, the graphics quality and the frame rate. **Graphics quality** has five levels, from **Very low** to **Ultra**. New players start on **Medium**. Use **Audio** for the mix. **HUD** previews the size of the game display, damage direction and new-player tips. Resetting a settings page asks for confirmation. **Stats** separates singleplayer, co-op and versus results. Resetting stats clears all three after confirmation. A custom match with a later start round or changed rules does not count towards your stats.
+**Settings → Look and aim** controls sensitivity, field of view, inverted look and hold or toggle behaviour. Mouse sensitivity starts at 12. **Keys** shows bindings for the current mode. You can share an input between actions. Red rows show which actions can fire together. Use **Display** for the window, the graphics quality and the frame rate. **Graphics quality** has five levels, from **Very low** to **Ultra**. On first launch the game estimates a preset from your graphics memory, system memory, CPU threads and screen resolution. If you average under 40 FPS over at least ten seconds of active play on Medium or higher, you can drop one level after the match or keep your settings. Use **Audio** for the mix. **HUD** previews the size of the game display, damage direction and new-player tips. Resetting a settings page asks for confirmation. **Stats** separates singleplayer, co-op and versus results. Resetting stats clears all three after confirmation. A custom match with a later start round or changed rules does not count towards your stats.
 
 Face the highlighted object from a couple of steps away and press **F** once. Check the on-screen prompt if you changed your bindings under **Settings → Keys**. Prices are in points. Purchases reset on a new run.
 
@@ -80,7 +81,7 @@ The Multiplayer menu shows your lifetime kills, headshots, revives and highest r
 
 Larger squads get shorter gaps between spawns. When you split up, zombies can enter near different teammates across the village. Later waves taper the extra zombie count for players five through eight. The village still supports up to 24 active zombies at once.
 
-Follow the revive marker to find a downed teammate. When downed you have 60 seconds to crawl to safety and fire a temporary pistol. Hold the interact key (F by default) within two metres of a teammate to revive them before the timer expires. A revive restores their loadout. If you bleed out, press Fire to switch between surviving teammates. You return at the start of the next round with a starter pistol. Tombstone gives you a chance to recover your gear. The whole team loses if everyone is down.
+Follow the revive marker to find a downed teammate. When downed you have 60 seconds to crawl to safety and fire a temporary pistol. Hold the interact key (F by default) within two metres of a teammate to revive them before the timer expires. You cannot fire while reviving someone. A revive restores their loadout. If you bleed out, press Fire to switch between surviving teammates. You return at the start of the next round with a starter pistol. Tombstone gives you a chance to recover your gear. The whole team loses if everyone is down.
 
 ### Play against each other
 
@@ -146,7 +147,6 @@ In team deathmatch each team starts together at its own end of the area. After t
 |---|---|
 | Hold Left Ctrl | Crouch for tighter groups and slower movement. |
 | Space | Jump from standing. Airborne shots spread more. |
-| C while sprinting | Dive in the current movement direction. The weapon stays down until recovery. |
 | G | Throw a frag, also while sprinting. Hold to cook and release before the three-second fuse expires. |
 | X | Throw a bag of mussenvoer onto reachable ground. |
 

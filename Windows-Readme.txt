@@ -42,14 +42,13 @@ WASD        Move
 Left Shift  Sprint
 Left Ctrl   Crouch
 Space       Jump
-C           Dive while sprinting
 Left mouse  Fire
 Right mouse Aim
 R           Reload
 Q or wheel  Cycle weapons
 F           Interact, buy or hold to revive a teammate
 B           Hold to repair
-V           Melee
+C / Mouse 4 Melee
 G / X       Primary / secondary throwable
 Tab         Multiplayer scoreboard
 M           Village map in singleplayer or exploration

@@ -162,9 +162,10 @@ public sealed partial class NightWatch
         return VerifyBolts() && VerifyGust() && cadence && modes && handling && penetration && legs && blast && shells && kit;
     }
 
+    internal void UpdateWeaponReady(float dt)=>ReadyIn=Mathf.Max(0,ReadyIn-dt);
     void Timers(float dt)
     {
-        ReadyIn=Mathf.Max(0,ReadyIn-dt);
+        UpdateWeaponReady(dt);
         handsBusy=Mathf.Max(0,handsBusy-dt);
         overrun=Cooldown>0?Mathf.Clamp(dt-Cooldown,0,1f/60):0;
         Cooldown=Mathf.Max(0,Cooldown-dt);

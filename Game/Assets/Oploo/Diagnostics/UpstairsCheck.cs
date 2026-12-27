@@ -195,6 +195,21 @@ public partial class VillageWalk
         body.enabled=true;
         Until(Vector3.right,p=>p.x>16.4f);
         var top=transform.position;
+        bool smooth=true;
+        foreach(int rate in new[]{30,60,144})
+        {
+            float rise=0,drop=0;
+            for(int i=0;i<rate*3 && transform.position.x>10.9f;i++)
+            {
+                float y=transform.position.y;
+                Walk(Vector3.left,false,1f/rate);
+                rise=Mathf.Max(rise,transform.position.y-y);
+                drop=Mathf.Max(drop,y-transform.position.y);
+            }
+            smooth &= transform.position.x<=10.9f && transform.position.y<.2f && rise<.025f && drop<3.6f/rate+.035f;
+            Debug.Log($"House descent {rate}Hz rise={rise:F3} drop={drop:F3} at={transform.position} smooth={smooth}");
+            Until(Vector3.right,p=>p.x>16.4f);
+        }
         // Along the railing to the corner. The boards hold until the street is open.
         Until(Vector3.back,p=>p.z< -18);
         Until(Vector3.left,p=>p.x<13.4f);
@@ -206,7 +221,7 @@ public partial class VillageWalk
         Until(Vector3.left,p=>p.x<7.9f);
         for(int i=0;i<60;i++) Walk(Vector3.zero,false,1f/60);
         var land=transform.position;
-        bool ok=top.x>16.3f && top.y>3.1f && top.y<3.4f && held.x>9.4f && held.y>3.1f && land.x<8 && land.y<.35f && body.isGrounded;
+        bool ok=smooth && top.x>16.3f && top.y>3.1f && top.y<3.4f && held.x>9.4f && held.y>3.1f && land.x<8 && land.y<.35f && body.isGrounded;
         Debug.Log($"House climb top={top} held={held} landed={land} passed={ok}");
         return ok;
     }

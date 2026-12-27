@@ -89,6 +89,25 @@ public sealed partial class NightWatch
         }
         return chosen;
     }
+    static bool CanRevive(OplooParty.Member helper,OplooParty.Member target)=>
+        !helper.survivor.Down && !helper.survivor.Out && (helper.buttons&64)!=0 &&
+        target.survivor.Down && !target.survivor.Out && (helper.position-target.position).sqrMagnitude<=4 &&
+        !Physics.Linecast(helper.position+Vector3.up,target.position+Vector3.up,1);
+
+    internal int ReviveInput(OplooParty.Member helper,int keys)
+    {
+        if((keys&64)==0) return keys;
+        foreach(var target in squad)
+        {
+            if(!CanRevive(helper,target)) continue;
+            // A queued click or a burst can fire even after the trigger is released.
+            helper.survivor.buffer=0;
+            helper.survivor.burst=0;
+            return keys & ~(1|16);
+        }
+        return keys;
+    }
+
     internal void ReviveTick(float dt)
     {
         int alive=0;
@@ -119,8 +138,7 @@ public sealed partial class NightWatch
             OplooParty.Member helper=null;
             foreach(var q in squad)
             {
-                if(q.survivor.Down || (q.buttons&64)==0 || (q.position-p.position).sqrMagnitude>4 ||
-                    Physics.Linecast(q.position+Vector3.up,p.position+Vector3.up,1)) continue;
+                if(!CanRevive(q,p)) continue;
                 helper=q;break;
             }
             if(helper==null){p.revive=0;continue;}
@@ -211,7 +229,7 @@ public sealed partial class NightWatch
         s.fallen.Clear();
         var pos=member.position;
         var dir=Quaternion.Euler(member.pitch,member.yaw,0)*Vector3.forward;
-        int keys=member.buttons;
+        int keys=ReviveInput(member,member.buttons);
         // Positions arrive about 30 times a second, so most ticks see no movement. Bridge
         // the gaps, or a walking guest's cone flickers between standing and moving.
         var walked=pos-s.lastPlayer;walked.y=0;
@@ -220,7 +238,7 @@ public sealed partial class NightWatch
         s.lastPlayer=pos;
         s.EyeHeight=(s.Down?.56f:(keys&128)!=0?.92f:1.52f)-Wading.Depth(pos);
         s.Sprinting=!s.Down && (keys&16384)!=0;
-        s.StanceSpread=(keys&8192)!=0?1.75f:(keys&128)!=0?.72f:1;
+        s.StanceSpread=(keys&128)!=0?.72f:1;
         if(!s.Down)
         {
             s.TickRecovery(dt,pos);

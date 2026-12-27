@@ -24,7 +24,11 @@ The second floor is a ruin: [HouseUpstairs.cs](Assets/Oploo/World/HouseUpstairs.
 
 The `CrossEast`, `CrossWest` and `CrossRow` captures cover the adjoining residential street. Compare each with its `Baked` (original panels with roof corrections), `Far` (forced distant detail) and `Compact` (Survival layout) views. Check the upper windows against the roof edges and look for overlapping trim at shared walls. Review the `Street roof fit` and `Street facades` counts after survey changes. The convoy renderer reads the full village's Sill mesh during startup, so keep that mesh readable.
 
+The movement smoke test descends the house stairs at 30, 60 and 144 Hz. Look for `House descent` with `smooth=True` at each rate.
+
 ### Survival captures
+
+Check `SharedKeys.png` for two red bindings assigned to the same input. Check that C and Mouse 4 are the default melee inputs after a key reset. Inspect `QualityAdvice.png` for the sample 32 FPS recommendation and both buttons. To check a live recommendation, cap the game at 30 FPS on Medium, play for at least 10 focused seconds and finish the game. Apply Low, restart and verify the preset persisted. Restore the original limit and preset afterwards.
 
 Inspect `Nightfall.png`, `Singleplayer.png`, `MenuCompact.png`, `MenuWide.png`, `Keys.png`, `HudSettings.png`, `ColoursCompact.png`, `CustomCompact.png`, `EndlessReserve.png`, `EndlessAmmo.png`, `NoReloads.png`, `RoundStart.png`, `TipShoot.png`, `TipPower.png`, `TipJuggernog.png`, `TipCompact.png`, `LiveWater.png`, `Sparrows.png` (hell mussen), `Mussenvoer.png`, `Farmer.png` (the farmer and two pigs) and `Stats.png`. Look for `Sparrow flock` (squads), `Sparrow nest` (staying at the Watermolen) with `=True`, and `Sparrow flight`, `Farmer schedule` and `Mussenvoer spread` with `passed=True`.
 
@@ -50,7 +54,7 @@ The defence check tests a clear shot across deep water, blocked walker access be
 
 Start the player with `-batchmode -oplooSquadTest 0 2 -oplooSquadCapture` and its own `-logFile`. When the host log prints **Host room ready**, start a second instance with `-batchmode -oplooSquadTest 1 2 -oplooSquadCapture` and a different log file. The guest joins the room named `Test0` from the room list.
 
-Both logs should report `Squad test` with `passed=True`. Each run takes about a minute. The guest reconnects twice, once in round one and once during the first round with hell mussen, so its log should have two `Rejoined` lines with `restored=True`. In both logs, `Sparrow sync` should report `passed=True`. That line covers the warning and the flock for two of those rounds; the second warning depends on the schedule sent by the host. This exercises LAN play on the local network. The online service needs a separate test.
+Check the host log for `Revive fire blocked=True` while the helper attempts to shoot. Both logs should report `Squad test` with `passed=True`. Each run takes about a minute. The guest reconnects twice, once in round one and once during the first round with hell mussen, so its log should have two `Rejoined` lines with `restored=True`. In both logs, `Sparrow sync` should report `passed=True`. That line covers the warning and the flock for two of those rounds; the second warning depends on the schedule sent by the host. This exercises LAN play on the local network. The online service needs a separate test.
 
 Compare `PartnerIdle.png` and `PartnerAim.png` from the host. The same teammate should hold the muzzle down when idle and raise the sights to eye level when aiming. `Partner.png` shows their live pose.
 
@@ -68,7 +72,7 @@ Start each instance with `-batchmode` and its own `-logFile`. Run three players 
 
 ### PvP
 
-Add `-oplooVersusTest` to both [LAN commands](#two-player-lan-test) to test the matches between players instead. The room plays team deathmatch, free for all and gun game one after the other without reconnecting. Team deathmatch uses 150 HP to check health sync and respawning. Check the death screen for the killer’s view and the Watching label. In each, the guest shoots the host twice: once for a respawn and once to win. Both logs should report `Versus test finished` with `passed=True`. With `-oplooSquadCapture`, inspect the pictures that start with `Versus`: the room, countdown, death screen and scoreboard of the host, and the view and scoreboard of the guest. It takes about a minute and a half. The rules without a network are part of the survival test, which logs `Versus tables` with `passed=True`.
+Add `-oplooVersusTest` to both [LAN commands](#two-player-lan-test) to test the matches between players instead. The room plays team deathmatch, free for all and gun game one after the other without reconnecting. Team deathmatch uses 150 HP to check health sync and respawning. Check the death screen for the killer’s view and the Watching label. Check for `aligned=True` in the shooting guest’s log after transitioning from a sprint to aiming. In each mode the guest shoots the host twice, once for a respawn and once to win. Both logs should report `Versus test finished` with `passed=True`. With `-oplooSquadCapture`, inspect the pictures that start with `Versus`: the room, countdown, death screen and scoreboard of the host, and the view and scoreboard of the guest. It takes about a minute and a half. The rules without a network are part of the survival test, which logs `Versus tables` with `passed=True`.
 
 ### Bots
 

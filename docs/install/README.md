@@ -65,5 +65,5 @@ You don't have to download the installer again. The launcher tells you when ther
 ## If it doesn't work
 
 - **The browser says the file contains a virus, or your virus scanner removes it.** This is a different, stronger warning. Don't bypass it. Delete the file, download it again from the latest release, and [report it](https://github.com/j-e27/CallOfOplooZombies/issues) if it comes back.
-- **There is no "Run anyway" button.** Your PC may be managed by a school or company, or Smart App Control may be on. [Smart App Control can't make an exception for one app](https://support.microsoft.com/en-us/topic/what-is-smart-app-control-285ea03d-fa88-4d56-882e-6698afdb7003), so the game can't be installed while it is on.
+- **Smart App Control blocks the installer or the game.** Keep Windows protections enabled. Check for a newer signed release and [report the blocked filename and version](https://github.com/j-e27/CallOfOplooZombies/issues). On a managed PC, contact your administrator. See [Microsoft's Smart App Control guide](https://support.microsoft.com/en-us/topic/what-is-smart-app-control-285ea03d-fa88-4d56-882e-6698afdb7003).
 - **You can't join a friend's room.** Everyone needs the same version. Press **Update** in the launcher.

@@ -66,6 +66,8 @@ public partial class VillageWalk
 
     void Switch(Mode destination)
     {
+        if(mode==Mode.Survive && destination!=Mode.Survive) FinishPerformance();
+        if(destination==Mode.Survive){matchTime=0;matchFrames=0;performancePending=false;}
         map.ClearWaypoint();
         map.Show(false);
         squadMenu=toggledAim=toggledSprint=false;
@@ -97,7 +99,6 @@ public partial class VillageWalk
         pitch=mode==Mode.Survive?3:9;
         yaw=mode==Mode.Survive?-90:90;
         low=false;
-        diveTime=0;
         body.enabled=false;
         body.height=1.84f;
         body.center=Vector3.up*.92f;
@@ -233,7 +234,7 @@ public partial class VillageWalk
         watch.EquipmentInput(Control(Bind.Frag).wasPressedThisFrame,Control(Bind.Frag).isPressed,Control(Bind.Decoy).wasPressedThisFrame,
             transform.position,watch.Recoiled(direction));
         reloadRequested|=reload;
-        meleeRequested|=Control(Bind.Melee).wasPressedThisFrame;
+        meleeRequested|=MeleePressed;
         TakeSeat();
         watch.SettleRiders();
         int ticks=NightWatch.FrameTicks(ref accumulated,Time.deltaTime);
@@ -369,17 +370,8 @@ public partial class VillageWalk
             jumpPeak=Mathf.Max(jumpPeak,transform.position.y);
         }
         movement &= jumpPeak-floor>.48f && jumpPeak-floor<.8f && body.isGrounded;
-        Vector3 launch=transform.position;
-        Dive(Vector3.back);
-        for(int i=0;i<60;i++)
-        {
-            Stance(false,TickTime);
-            Walk(Vector3.zero,false,TickTime);
-            watch.Tick(TickTime,transform.position,Vector3.forward,i==1);
-        }
-        float diveDistance=Vector3.Distance(launch,transform.position);
-        movement &= diveDistance>1 && diveDistance<5 && watch.Shots==0 && !low && body.isGrounded && watch.ReadyIn==0;
-        Debug.Log($"Movement jump={jumpPeak-floor} dive={diveDistance} passed={movement}");
+        movement &= !low && Defaults[(int)Bind.Melee]==(int)Key.C;
+        Debug.Log($"Movement jump={jumpPeak-floor} passed={movement}");
         gunChecks &= movement;
         bool payouts=supply.VerifyBodyBlock() && gunChecks && supply.VerifyBonuses(start) && new NightWatch(new HousePaths()).VerifyTally(start)
             && new NightWatch(new HousePaths()).VerifyFeed(start) && new NightWatch(new HousePaths()).VerifySpread(start) && NightWatch.VerifySparrows() && NightWatch.VerifyFarmer() && NightWatch.VerifySquadTiming() && NightWatch.VerifyVersus() && NightWatch.VerifyBots(start) && NightWatch.VerifyUpstairs(watchView,watch);
@@ -565,9 +557,16 @@ public partial class VillageWalk
             Activate(button.item);
             Activate(Item.Tab1);
             Capture("Bindings.png",1600,900);
+            custom &= InitialQuality(1024,8000,4,2073600)==0 && InitialQuality(4096,16000,8,2073600)==2 &&
+                InitialQuality(12000,32000,16,2073600)==4 && RecommendLower(2,399,10) &&
+                !RecommendLower(1,300,10) && !RecommendLower(4,400,10);
             int original=bindings[0];
             Activate(Item.Binding,0);
-            custom &= !Assign(bindings[1],false) && !Assign((int)Key.Escape,false);
+            custom &= !Assign((int)Key.Escape,false) && Assign(bindings[1],false) && SharedBinding(0) && SharedBinding(1);
+            custom &= Defaults[(int)Bind.AltMelee]==Side1;
+            LateUpdate();
+            Capture("SharedKeys.png",1280,720);
+            Activate(Item.Binding,0);
             int replacement=System.Array.Find(Defaults,b=>System.Array.IndexOf(bindings,b)<0);
             if(replacement==0) replacement=(int)Key.P;
             if(System.Array.IndexOf(bindings,replacement)<0)
@@ -576,6 +575,15 @@ public partial class VillageWalk
             listening=-1;
             Activate(Item.Back);
             LateUpdate();
+            if(Value(Pref.Quality)>1)
+            {
+                slowFps=32;
+                Ask(Item.LowerQuality);
+                LateUpdate();
+                custom &= Capture("QualityAdvice.png",1280,720);
+                Activate(Item.Cancel);
+                LateUpdate();
+            }
             pointer=Centre(Item.Stats);
             var stats=At(pointer);
             custom &= stats.item==Item.Stats;

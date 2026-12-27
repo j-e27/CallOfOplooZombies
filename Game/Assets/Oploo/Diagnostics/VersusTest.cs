@@ -206,6 +206,7 @@ public partial class VillageWalk
         bool shooter=party.Local?.slot==1,shot=false,board=false,thrown=false,flew=false,spotOk=true,praised=false;
         int most=0,result=0;
         float swing=0,aimed=0;
+        bool carried=false,aligned=false;
         kit=0;
         while(party.live && party.playing && Time.realtimeSinceStartup<limit)
         {
@@ -229,7 +230,11 @@ public partial class VillageWalk
             {
                 Stance(watch.Down,Time.deltaTime);
                 Walk(Vector3.zero,false,Time.deltaTime);
-                SquadFrame(false,false,false,keys);
+                // Simulate the carry delay left over from sprinting on a non-host client.
+                if(shooter && aimed>0 && !carried){watch.CarryWeapon(.16f);carried=true;}
+                SquadFrame(false,false,(keys&32)!=0,keys);
+                if(shooter && aimed>.6f && aimed<1.2f && watch.ReadyIn==0 && AimBlend>.99f && watchView.AimAngle<6f)
+                    aligned=true;
             }
             most=Mathf.Max(most,watch.Cleared);
             flew|=watch.Cans.Count>0;
@@ -253,7 +258,12 @@ public partial class VillageWalk
         int wanted=shooter || contest==NightWatch.Contest.Teams && party.Local?.team==1?1:-1;
         // The class of the guest reached the host, and its flashbang came back over the connection.
         bool tossed=!shooter || flew==(contest!=NightWatch.Contest.GunGame);
-        Debug.Log($"Versus guest mode={contest} started={started} tossed={tossed} minimap={spotOk} medal={praised} kills={most} result={result} wanted={wanted} back={back}");
-        done(started && back && tossed && spotOk && praised==shooter && (!shooter || most>=2) && result==wanted);
+        Debug.Log($"Versus guest mode={contest} aligned={aligned} started={started} tossed={tossed} minimap={spotOk} medal={praised} kills={most} result={result} wanted={wanted} back={back}");
+        done(started && back && tossed && spotOk && praised==shooter && (!shooter || most>=2 && aligned) && result==wanted);
     }
+}
+
+public sealed partial class WatchView
+{
+    internal float AimAngle=>Quaternion.Angle(blaster.localRotation,Quaternion.identity);
 }

@@ -91,7 +91,7 @@ public partial class VillageWalk
         if(p.respawns==lastSpawn) return;
         lastSpawn=p.respawns;
         body.enabled=false;transform.position=p.position;body.enabled=true;
-        fallSpeed=diveTime=0;
+        fallSpeed=0;
         squadButtons=0;
         if(!watch.Versus) return;
         killerName=killerGun="";
@@ -117,9 +117,9 @@ public partial class VillageWalk
             bool swap=SwapPressed();
             squadButtons|=(fire?1:0)|(reload?2:0)|(Control(Bind.Interact).wasPressedThisFrame?4:0)|(swap?8:0);
             squadButtons=(squadButtons&OplooParty.Edges)|(Control(Bind.Fire).isPressed?16:0)|(aim?32:0)|
-                (Control(Bind.Interact).isPressed?64:0)|(low?128:0)|(Control(Bind.Repair).isPressed?256:0)|(Control(Bind.Melee).wasPressedThisFrame?512:0)|
+                (Control(Bind.Interact).isPressed?64:0)|(low?128:0)|(Control(Bind.Repair).isPressed?256:0)|(MeleePressed?512:0)|
                 (Control(Bind.Frag).wasPressedThisFrame?1024:0)|(Control(Bind.Frag).isPressed?2048:0)|
-                (Control(Bind.Decoy).wasPressedThisFrame?4096:0)|(diveTime>0?8192:0)|(squadSprint?16384:0);
+                (Control(Bind.Decoy).wasPressedThisFrame?4096:0)|(squadSprint?16384:0);
         }
         if(squadMenu) squadButtons=0;
         if(watch.Down) squadButtons&=1|2|16|32;
@@ -140,7 +140,7 @@ public partial class VillageWalk
                 if(!saving) Interact();
                 watch.EquipmentInput(Control(Bind.Frag).wasPressedThisFrame,Control(Bind.Frag).isPressed,
                     Control(Bind.Decoy).wasPressedThisFrame,transform.position,watch.Recoiled(direction));
-                meleeRequested|=Control(Bind.Melee).wasPressedThisFrame;
+                meleeRequested|=MeleePressed;
             }
             int ticks=NightWatch.FrameTicks(ref accumulated,Time.deltaTime);
             while(ticks-->0 && !watch.Finished)
@@ -155,7 +155,8 @@ public partial class VillageWalk
                 if(watch.Versus) watch.VersusTick(TickTime);
                 else
                 {
-                    watch.Tick(TickTime,TickPosition,direction,(squadButtons&1)!=0,(squadButtons&2)!=0,meleeRequested,aim,(squadButtons&16)!=0);
+                    int keys=watch.ReviveInput(local,squadButtons);
+                    watch.Tick(TickTime,TickPosition,direction,(keys&1)!=0,(keys&2)!=0,meleeRequested,aim,(keys&16)!=0);
                     watch.ReviveTick(TickTime);
                 }
                 watch.RecordTick(TickTime);
@@ -189,6 +190,8 @@ public partial class VillageWalk
         }
         else
         {
+            // The guest draws its own sprint pose but only the host runs Timers.
+            watch.UpdateWeaponReady(Time.deltaTime);
             if(framesReceived>0) FollowHost(local.position,now-frameAt<.15f);
             TakeSeat();
             if(now-frameAt>15){party.Leave("Host stopped responding.");return;}
@@ -252,7 +255,7 @@ public partial class VillageWalk
         {
             if(!WatchingKiller(p)) continue;
             var at=p.model.position;
-            float eye=(p.pose&8192)!=0?.64f:(p.pose&128)!=0?.92f:1.52f;
+            float eye=(p.pose&128)!=0?.92f:1.52f;
             pivot=at+Vector3.up*(eye-Wading.Depth(at));
             look=Quaternion.Euler(p.pitch,p.yaw,0);
             return;

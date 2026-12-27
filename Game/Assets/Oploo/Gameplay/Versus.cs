@@ -227,7 +227,7 @@ public sealed partial class NightWatch
         b.position=m.position;
         b.heading=Quaternion.Euler(0,m.yaw,0)*Vector3.forward;
         b.hp=m.survivor.Health;
-        b.crawler=(m.buttons&8192)!=0;
+        b.crawler=false;
         b.stoop=(m.buttons&128)!=0?Crouch:0;
         b.legDamage=0;b.stagger=0;b.shove=Vector3.zero;
     }
@@ -277,7 +277,7 @@ public sealed partial class NightWatch
         if(!local)
         {
             s.EyeHeight=(keys&128)!=0?.92f:1.52f;
-            s.StanceSpread=(keys&8192)!=0?1.75f:(keys&128)!=0?.72f:1;
+            s.StanceSpread=(keys&128)!=0?.72f:1;
         }
         s.Sprinting=(keys&16384)!=0;
         if(s.Sprinting) s.CarryWeapon(.095f+s.AimTime*.25f);
