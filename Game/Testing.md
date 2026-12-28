@@ -70,6 +70,8 @@ Run the game with `-oplooGround` to measure the village and check the areas for 
 
 Add `-oplooLiveTransfer` to three LAN players with seat arguments `0 3`, `1 3` and `2 3`. Expect `ping=True resumed=True` on all three and one successor. Repeat with `0 2` and `1 2` to verify that the remaining player can continue the wave alone.
 
+Repeat with `-oplooHostLoss` instead of `-oplooLiveTransfer`. The host shuts down the connection without sending a handover. Allow up to 85 seconds for the guests to retry the original host and find the replacement. Check for the same match ID and wave (reported as `resumed=True`), one new host and a fresh frame on the other guest. For a transport timeout, terminate just the host process after the second snapshot, at least five seconds into play. Only the guests should finish the test in that case.
+
 For a separate two-player run, replace `-oplooLiveTransfer` with `-oplooJoinTest` on both players to test mid-wave entry into a match with a bot. Expect `Join in progress` and `passed=True`. Repeat on separate internet connections before relying on relay timing.
 
 The following test checks lobby transfer separately.

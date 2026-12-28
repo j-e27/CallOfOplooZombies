@@ -126,9 +126,46 @@ internal sealed partial class OplooParty
     internal NightWatch.MatchCopy resume;
     readonly System.Text.StringBuilder incoming=new();
     string transferTicket;
-    void SendTransfer(Member next)
+    // Keep the last complete copy separate from the next one in flight.
+    // The room code and private seat tokens stay valid across refreshes so a
+    // disconnect between deliveries cannot strand guests on different copies.
+    float backupAt;
+    string backupCode,backupToken,backupJson;
+    int backupSeat;
+    readonly List<Member> backupRoster=new();
+    readonly Dictionary<int,string> backupTokens=new();
+    internal bool testHostLoss;
+
+    void ClearBackup()
     {
-        var copy=CanPass && !people[0].survivor.Finished?people[0].survivor.CopyMatch(matchId):null;
+        backupCode=backupToken=backupJson=null;
+        backupRoster.Clear();
+        backupTokens.Clear();
+        incoming.Clear();
+        backupAt=0;
+    }
+
+    void RefreshBackup()
+    {
+        if(Migrating || Time.realtimeSinceStartup<backupAt || !CanPass) return;
+        backupAt=Time.realtimeSinceStartup+4;
+        var next=people.Find(p=>p.id!=0 && !p.Bot);
+        SendTransfer(next,true);
+    }
+
+    void SendTransfer(Member next,bool backup=false)
+    {
+        var copy=CanPass?people[0].survivor.CopyMatch(matchId):null;
+        if(backup)
+        {
+            if(backupCode==null)
+            {
+                backupRoster.AddRange(people);
+                backupCode=Guid.NewGuid().ToString("N");
+                foreach(var seat in copy.seats) backupTokens.Add(seat.slot,seat.token);
+            }
+            else foreach(var seat in copy.seats) seat.token=backupTokens[seat.slot];
+        }
         if(copy!=null)
         {
             string json=JsonUtility.ToJson(copy);
@@ -140,15 +177,26 @@ internal sealed partial class OplooParty
                 Send(next.id,part);
             }
         }
-        string code=Guid.NewGuid().ToString("N");
+        string code=backup?backupCode:Guid.NewGuid().ToString("N");
         foreach(var p in people)
         {
             if(p.id==0 || p.Bot) continue;
-            using var w=Packet(16);
+            using var w=Packet(backup?(byte)19:(byte)16);
             w.WriteValueSafe(code);w.WriteValueSafe((byte)next.slot);
             w.WriteValueSafe(copy?.seats.Find(a=>a.slot==p.slot)?.token??"");
             Send(p.id,w);
         }
+    }
+
+    void ReceiveBackup(FastBufferReader r)
+    {
+        if(!playing || Migrating || Local==null) return;
+        r.ReadValueSafe(out backupCode);
+        r.ReadValueSafe(out byte seat);
+        backupSeat=seat;
+        r.ReadValueSafe(out backupToken);
+        if(Local.slot==seat) backupJson=incoming.ToString();
+        incoming.Clear();
     }
 
     void ReceiveTransfer(ulong sender,FastBufferReader r)

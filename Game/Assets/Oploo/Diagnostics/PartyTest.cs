@@ -134,7 +134,8 @@ public partial class VillageWalk
             Debug.Log($"Admission seat={seat} refused={refused} reason={party.status}");
             Application.Quit(refused?0:1);yield break;
         }
-        if(System.Array.IndexOf(args,"-oplooLiveTransfer")>=0)
+        party.testHostLoss=System.Array.IndexOf(args,"-oplooHostLoss")>=0;
+        if(party.testHostLoss || System.Array.IndexOf(args,"-oplooLiveTransfer")>=0)
         {
             string original=party.matchId;
             float until=Time.realtimeSinceStartup+(server?6:3);
@@ -147,8 +148,9 @@ public partial class VillageWalk
             }
             int wave=watch.Round;
             bool pinged=party.people.Exists(m=>m.taggedUntil>0);
-            if(server) party.LeaveRoom();
-            deadline=Time.realtimeSinceStartup+55;
+            if(server && party.testHostLoss) party.Leave();
+            else if(server) party.LeaveRoom();
+            deadline=Time.realtimeSinceStartup+85;
             bool resumed=false;
             while(Time.realtimeSinceStartup<deadline)
             {

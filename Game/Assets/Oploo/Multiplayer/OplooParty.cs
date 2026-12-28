@@ -142,7 +142,12 @@ internal sealed partial class OplooParty
     }
     internal void LostHost(string message)
     {
-        bool reconnect=playing && !host && !Migrating && !OplooSave.Scripted;
+        bool reconnect=playing && !host && !Migrating && (!OplooSave.Scripted || testHostLoss);
+        if(reconnect && backupCode!=null && Local?.survivor!=null && !Local.survivor.Finished)
+        {
+            MoveRoom(backupCode,backupSeat,true);
+            return;
+        }
         Leave(message);
         if(reconnect){retryAt=Time.realtimeSinceStartup+2;status="Connection lost. Reconnecting...";}
     }
@@ -310,6 +315,7 @@ internal sealed partial class OplooParty
         if(host && playing)
         {
             ExpireSeats();
+            RefreshBackup();
             if(people.Count==1 && reserved.Count==0 && mode!=NightWatch.Contest.Zombies) Reopen();
         }
         if(host || Local!=null) return;
@@ -381,22 +387,37 @@ internal sealed partial class OplooParty
         }
         Leave("",true);
     }
-    async void MoveRoom(string key,int seat)
+    async void MoveRoom(string key,int seat,bool recover=false)
     {
         Migrating=true;
         bool create=Local.slot==seat,online=attemptedOnline;
         int team=Local.team;
-        var continuation=create && !string.IsNullOrEmpty(transferTicket)?JsonUtility.FromJson<NightWatch.MatchCopy>(incoming.ToString()):null;
+        string token=recover?backupToken:transferTicket;
+        var continuation=create && !string.IsNullOrEmpty(token)?
+            JsonUtility.FromJson<NightWatch.MatchCopy>(recover?backupJson:incoming.ToString()):null;
         incoming.Clear();
         var bots=people.FindAll(p=>p.Bot);
         var history=chat.ToArray();
         // Leave the network callback before shutting down its manager.
         await Task.Yield();
         if(live) Leave();
-        retryUntil=0;
         Application.runInBackground=true;
         while(busy) await Task.Yield();
-        await Task.Delay(1300);
+        await Task.Delay(recover?2000:1300);
+        if(recover && CanRetry && !Application.exitCancellationToken.IsCancellationRequested)
+        {
+            // A dropped guest should reclaim its seat before starting a replacement room.
+            Retry();
+            while(busy || live && Local==null) await Task.Yield();
+            if(live || Mismatch)
+            {
+                Migrating=false;
+                return;
+            }
+            await Task.Yield();
+        }
+        retryUntil=0;
+        transferTicket=token;
         if(Application.exitCancellationToken.IsCancellationRequested) return;
         if(create)
         {
@@ -463,6 +484,7 @@ internal sealed partial class OplooParty
             checkpoint?.Invoke();
             if(!host) retryUntil=Time.realtimeSinceStartup+120;
         }
+        ClearBackup();
         reserved.Clear();
         StopBeacon();Forget();chat.Clear();
         live=playing=false;
@@ -624,6 +646,8 @@ internal sealed partial class OplooParty
     void Settle(){if(host && !playing) ground=NightWatch.PickGround(area,people.Count,turn);}
     public void Roster()
     {
+        if(!playing || backupRoster.Count!=people.Count || !backupRoster.TrueForAll(people.Contains))
+            ClearBackup();
         Settle();
         if(host && session!=null && published!=(round,level,mode)){published=(round,level,mode);PublishRoom();}
         using var w=Packet(3);
@@ -700,6 +724,7 @@ internal sealed partial class OplooParty
         if(!live || !host && sender!=0) return;
         r.ReadValueSafe(out byte kind);
         if(kind==17){ReadSignal(sender,r);return;}
+        if(kind==19 && !host){ReceiveBackup(r);return;}
         if(kind==18){ReceiveTransfer(sender,r);return;}
         if(host)
         {
@@ -849,6 +874,7 @@ internal sealed partial class OplooParty
         r.ReadValueSafe(out byte chosen);area=(NightWatch.Battleground)Mathf.Min(chosen,NightWatch.GroundCount-1);
         r.ReadValueSafe(out byte field);ground=(NightWatch.Battleground)Mathf.Clamp(field,1,NightWatch.GroundCount-1);
         if(playing && !play) checkpoint?.Invoke();
+        string backupMatch=matchId;
         r.ReadValueSafe(out matchId);r.ReadValueSafe(out int count);
         // The host took everyone back to the room.
         bool reopen=playing && !play;
@@ -867,6 +893,8 @@ internal sealed partial class OplooParty
         if(playing) foreach(var p in members) if(Find(p.id)==null) returned(p);
         pvpHealth=NightWatch.PlayerHealth;
         if(r.Position<r.Length){r.ReadValueSafe(out byte hp);if(hp is 150 or 200) pvpHealth=hp;}
+        if(!play || matchId!=backupMatch || people.Count!=members.Count || !people.TrueForAll(members.Contains))
+            ClearBackup();
         people.Clear();people.AddRange(members);
         status="Connected";
         if(reopen) reopened?.Invoke();
