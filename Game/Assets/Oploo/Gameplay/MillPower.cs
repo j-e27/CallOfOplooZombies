@@ -373,6 +373,17 @@ public partial class VillageWalk
                 ok &= Excur("tower foot",N(10),N(6,-1f),N(2.2f,-1.6f),N(.2f,-2.2f));
                 ok &= Excur("loft south",P(10,0,-1.79f),P(-.5f,5.46f,-1.79f),P(-1.2f,5.46f,2.0f));
                 ok &= Excur("loft north",P(10,0,-1.79f),P(-.5f,5.46f,-1.79f),P(-1.2f,5.46f,-2.2f));
+                // Run into the back wall of the loft along its whole width and walk away from it again.
+                foreach(float across in new[]{-1.9f,-1.79f,-1.2f,-.6f,0f,.6f,1.2f,1.45f})
+                {
+                    Place(P(-1,5.58f,across));
+                    for(int i=0;i<60;i++) Walk(-NightWatch.Nave,true,TickTime);
+                    var wall=Rel(transform.position);
+                    bool left=wall.x> -1.75f && wall.x< -1.4f && Route(P(-.5f,5.46f,across),P(-.5f,5.46f,-1.79f));
+                    if(!left) Debug.Log($"Escape loft wall across={across} stood={wall} at={Rel(transform.position)}");
+                    ok &= left;
+                }
+                Shot("LoftWall",-110,0);
                 Place(N(4,0)+Vector3.up*.12f);
                 bool foot=Route(N(2,-1.6f)) && !Route(N(.3f,-2.4f)) && Free() && Home();
                 if(!foot) Debug.Log($"Escape tower wall at={transform.position}");

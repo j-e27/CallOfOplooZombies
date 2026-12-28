@@ -152,12 +152,32 @@ internal static class ChurchExterior
         return made;
     }
 
-    static void Solid(Transform parent,string name,Vector3 centre,Vector3 size,Vector3 along)
+    static GameObject Solid(Transform parent,string name,Vector3 centre,Vector3 size,Vector3 along)
     {
         var node=new GameObject(name);
         node.transform.SetParent(parent,false);
         node.transform.SetPositionAndRotation(World(centre),Quaternion.LookRotation(along));
         node.AddComponent<BoxCollider>().size=size;
+        return node;
+    }
+
+    // The surveyed west wall runs through the choir loft, just in front of the brickwork that shows. It
+    // only collides from outside, so a player could step through it and not get back. This wall fills the gap.
+    static void LoftWall(Transform walls,Material brick)
+    {
+        var centre=new Vector3(-2.29f,7.33f,0);
+        var size=new Vector3(.58f,3.94f,5.28f);
+        var node=Solid(walls,"Church loft wall",centre,size,NightWatch.Aisle);
+        var half=size*.5f;
+        var points=new Vector3[]{new(half.x,-half.y,half.z),new(half.x,-half.y,-half.z),new(half.x,half.y,-half.z),new(half.x,half.y,half.z)};
+        // Same brick size as the baked walls around it, see OplooBuild.ProjectUV.
+        var uv=System.Array.ConvertAll(points,p=>{var q=World(centre+p);return new Vector2(q.z,q.y)*.5f;});
+        var mesh=new Mesh{name="Church loft wall",vertices=points,uv=uv,triangles=new[]{0,1,2,0,2,3}};
+        mesh.RecalculateNormals();
+        mesh.RecalculateTangents();
+        mesh.UploadMeshData(true);
+        node.AddComponent<MeshFilter>().sharedMesh=mesh;
+        node.AddComponent<MeshRenderer>().sharedMaterial=brick;
     }
 
     // Call before CompactVillage reads the scene. It shifts everything with a collider.
@@ -193,6 +213,7 @@ internal static class ChurchExterior
             float end=side>0?.3f:-.2f;
             Solid(walls,"Church side wall",new((end-3.2f)*.5f,3.2f,side*3.28f),new(end+3.2f,6.4f,.56f),aisle);
         }
+        LoftWall(walls,detail.Find("MillBase").GetComponent<MeshRenderer>().sharedMaterial);
         // One solid block covers the pedestal, the fence and the shrubs. It is too tall to climb,
         // and it leaves no corner that a player can enter and the infected cannot.
         var look=NightWatch.Nave*Look.x+aisle*Look.z;
