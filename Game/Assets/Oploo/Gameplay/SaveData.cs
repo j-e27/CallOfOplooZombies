@@ -155,7 +155,7 @@ public sealed partial class SaveData
 public static class OplooSave
 {
     // Any of these turns the game into a scripted probe: never touch the real save.
-    static readonly string[] ScriptedFlags={"-oplooSquadTest","-oplooSurvivalTest","-oplooBenchmark","-oplooCombatPerf","-oplooTest","-oplooGround"};
+    static readonly string[] ScriptedFlags={"-oplooHorde","-oplooSquadTest","-oplooSurvivalTest","-oplooBenchmark","-oplooCombatPerf","-oplooTest","-oplooGround"};
     static readonly Lazy<bool> scripted=new(() =>
     {
         var args=Environment.GetCommandLineArgs();
@@ -170,7 +170,7 @@ public static class OplooSave
     {
         var args=Environment.GetCommandLineArgs();
         bool Has(string flag)=>Array.Exists(args,arg=>string.Equals(arg,flag,StringComparison.OrdinalIgnoreCase));
-        return (Scripted || Has("-oplooHorde") || Has("-oplooFuzz")) && !Has("-oplooAudioPass");
+        return (Scripted || Has("-oplooFuzz")) && !Has("-oplooAudioPass");
     });
     public static bool Silent=>silent.Value;
 

@@ -1,8 +1,7 @@
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
 
-// The five quality levels in Settings, Display. This table is the only place that decides what a
-// level draws. Grade, Lawn, Haze and Fx look at Current, and the shaders at _OplooPlain.
+// Built-in presets. PlayerOptions applies overrides to a copy for Custom.
 internal sealed class GraphicsLevel
 {
     internal string Name;
@@ -24,7 +23,10 @@ internal sealed class GraphicsLevel
     // To work on it, start with -oplooBounce and this number.
     internal int Bounce;
     // Wet ground, water and glass mirror what stands around them, not only the sky.
-    internal bool Reflections;
+    internal bool Reflections,ScreenReflections=true,FSR;
+    internal int TargetFPS,MinimumLines=540,SunSteps=14;
+    internal AntialiasingQuality Smoothing=AntialiasingQuality.High;
+    internal GraphicsLevel Copy()=> (GraphicsLevel)MemberwiseClone();
     // Sun shadows: metres, cascades and map size. Lamps: how many near the player throw shadows.
     internal float Shadows=64;
     internal int Cascades=4,ShadowMap=2048,Lamps=2;
@@ -50,12 +52,12 @@ internal sealed class GraphicsLevel
     internal static readonly GraphicsLevel[] All=
     {
         // For laptops without a graphics card of their own.
-        new(){Name="Very low",Scale=.6f,Lines=480,Detail=.7f,Sight=.7f,Crowd=4,Samples=1,Renderer=2,Shadows=0,Cascades=2,ShadowMap=1024,Lamps=0,Grass=0,Particles=.35f,Bodies=4,Rest=4,
+        new(){Name="Very low",Scale=.75f,Lines=720,Detail=.7f,Sight=.7f,Crowd=4,Samples=1,Renderer=2,Shadows=0,Cascades=2,ShadowMap=1024,Lamps=0,Grass=0,Particles=.35f,Bodies=4,Rest=4,
             Bloom=false,Mirrors=false,Plain=true,Beams=false,Dust=false,Relief=false,SmallTextures=true,Slant=AnisotropicFiltering.Disable},
-        new(){Name="Low",Scale=.75f,Detail=1.25f,Samples=1,Renderer=2,Shadows=26,Cascades=2,ShadowMap=1024,Lamps=0,Grass=0,Particles=.6f,Bodies=6,Rest=8,
+        new(){Name="Low",Scale=.8f,Detail=1.15f,Crowd=8,Relief=false,Samples=1,Renderer=2,Shadows=24,Cascades=1,ShadowMap=1024,Lamps=0,Grass=0,Particles=.6f,Bodies=6,Rest=8,
             Bloom=false,Mirrors=false,Beams=false,Dust=false,Slant=AnisotropicFiltering.Enable},
-        new(){Name="Medium",Scale=.9f,Detail=1.5f,Renderer=1,Shadows=42,Cascades=2,Lamps=1,Grass=12,Bodies=10,Rest=14,Slant=AnisotropicFiltering.Enable},
-        new(){Name="High",Detail=1.75f,Renderer=1,Shadows=54,Grass=17,Smooth=true,Reflections=true,Bodies=14},
+        new(){Name="Medium",Scale=.9f,Detail=1.5f,Renderer=1,Crowd=10,SunSteps=8,Shadows=38,Cascades=2,Lamps=1,Grass=10,Bodies=10,Rest=14,Slant=AnisotropicFiltering.Enable},
+        new(){Name="High",Detail=1.75f,Renderer=1,SunSteps=11,Smoothing=AntialiasingQuality.Medium,Shadows=50,Cascades=3,Grass=16,Smooth=true,Reflections=true,ScreenReflections=false,Bodies=14},
         // Everything on. Most values are those in PC_RPAsset and QualitySettings.
         new(){Name="Ultra",Samples=4,Smooth=true,Reflections=true}
     };
@@ -109,9 +111,17 @@ internal sealed class GraphicsLevel
 
     internal static void Use(int index,Camera camera)
     {
-        var level=All[index];
+        Use(All[index],camera);
+    }
+
+    internal static void Use(GraphicsLevel level,Camera camera)
+    {
         if(level==Current && camera==seen) return;
         Current=level;
+        reduction=0;
+        samples=0;
+        selected=null;
+        Shader.SetGlobalFloat("_OplooLightSteps",level.SunSteps);
         seen=camera;
         Shader.SetGlobalFloat("_OplooPlain",level.Plain?2:level.Mirrors?0:1);
         // In the editor these would be saved into the project.
@@ -126,7 +136,7 @@ internal sealed class GraphicsLevel
         Fill.Follow(camera);
         data.requiresColorOption=level.Plain?CameraOverrideOption.Off:CameraOverrideOption.UsePipelineSettings;
         data.antialiasing=level.Smooth && !Without("smooth")?AntialiasingMode.SubpixelMorphologicalAntiAliasing:AntialiasingMode.None;
-        data.antialiasingQuality=AntialiasingQuality.High;
+        data.antialiasingQuality=level.Smoothing;
         // Only bloom can spread an invalid pixel over the screen.
         data.stopNaN=level.Bloom;
         var pipeline=UniversalRenderPipeline.asset;
@@ -157,10 +167,46 @@ internal sealed class GraphicsLevel
         finally {if(sharpen) pipeline.renderScale=scale;}
     }
 
+    static UniversalRenderPipeline selected;
+    static readonly FrameTiming[] timing=new FrameTiming[1];
+    static ulong stamp;
+    static int samples;
+    static float reduction;
+    static double total;
+    // Use GPU time only. Waiting for the CPU, a frame cap or vertical sync must not cost detail.
+    internal static void Adapt(Camera camera)
+    {
+        if(Current.TargetFPS==0 || Application.isEditor) return;
+        FrameTimingManager.CaptureFrameTimings();
+        if(FrameTimingManager.GetLatestTimings(1,timing)==0) return;
+        var frame=timing[0];
+        if(frame.frameStartTimestamp==stamp || !(frame.gpuFrameTime>0 && frame.gpuFrameTime<100)) return;
+        stamp=frame.frameStartTimestamp;
+        if(samples==0) total=0;
+        total+=frame.gpuFrameTime;
+        if(++samples<30) return;
+        double load=total/samples*Current.TargetFPS/1000;
+        samples=0;
+        reduction=NextReduction(load,reduction,Maximum(camera.pixelHeight),Current.MinimumLines,camera.pixelHeight);
+    }
+
+    internal static float NextReduction(double load,float previous,float ceiling,int minimum,int height)
+    {
+        float floor=Mathf.Min(ceiling,Mathf.Max(.1f,(float)minimum/Mathf.Max(1,height)));
+        return Mathf.Clamp(previous+(load>1.05?.05f:load<.80?-.05f:0),0,ceiling-floor);
+    }
+
+    static float Maximum(int height)=>Mathf.Clamp((float)Current.Lines/Mathf.Max(1,height),.1f,Current.Scale);
+
     // Sets the share of the resolution for the present size of the window.
     internal static float Fit(Camera camera)
     {
-        float scale=Mathf.Min(Current.Scale,(float)Current.Lines/Mathf.Max(1,camera.pixelHeight));
+        float maximum=Maximum(camera.pixelHeight);
+        float scale=maximum-NextReduction(1,reduction,maximum,Current.MinimumLines,camera.pixelHeight);
+        if(!Application.isEditor && UnityEngine.Rendering.RenderPipelineManager.currentPipeline is UniversalRenderPipeline urp && selected!=urp)
+        {
+            if((Current.FSR && urp.SetUpscaler("amd.fsr1")) || urp.SetUpscaler("unity.bilinear")) selected=urp;
+        }
         var pipeline=UniversalRenderPipeline.asset;
         if(pipeline && !Application.isEditor && !Mathf.Approximately(pipeline.renderScale,scale)) pipeline.renderScale=scale;
         return scale;

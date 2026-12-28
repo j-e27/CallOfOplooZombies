@@ -77,22 +77,24 @@ Shader "Oploo/Haze"
                 }
                 return _Glow.rgb*(sum/8*(till-from)/b*Damp(eye+ray*clamp(middle,start,end))*exp(-start*.022));
             }
+            float _OplooLightSteps;
             half3 Sun(float3 eye,float3 ray,float limit,float jitter)
             {
+                int steps=_OplooLightSteps>0?(int)_OplooLightSteps:14;
                 const float g=.62;
                 float toward=dot(ray,_MainLightPosition.xyz);
                 float phase=(1-g*g)/(12.566*pow(abs(1+g*g-2*g*toward),1.5));
                 float reach=min(limit,_Lamp.w),sum=0;
                 UNITY_LOOP
-                for(int s=0;s<14;s++)
+                for(int s=0;s<steps;s++)
                 {
                     // Short steps close by and longer ones further away.
-                    float u=(s+jitter)/14,t=reach*u*sqrt(u);
+                    float u=(s+jitter)/steps,t=reach*u*sqrt(u);
                     float3 p=eye+ray*t;
                     float lit=GetMainLight(TransformWorldToShadowCoord(p,false),true,false).shadowAttenuation;
                     sum+=lit*sqrt(u)*exp(-max(0,p.y-eye.y)*.05)*Damp(p)*smoothstep(1,.7,t/_Lamp.w);
                 }
-                return _MainLightColor.rgb*_Glow.rgb*(phase*sum*1.5*reach/14);
+                return _MainLightColor.rgb*_Glow.rgb*(phase*sum*1.5*reach/steps);
             }
             half3 Church(float3 eye,float3 ray,float limit,float jitter,float2 screen,float3 across)
             {

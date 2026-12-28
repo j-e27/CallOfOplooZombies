@@ -17,6 +17,43 @@ public sealed partial class NightWatch
 
 public partial class VillageWalk
 {
+    // Exercise overrides without writing to the player's preferences.
+    void CheckGraphics()
+    {
+        var before=(int[])values.Clone();
+        var original=GraphicsLevel.Current;
+        try
+        {
+            values[(int)Pref.Base]=0;
+            values[(int)Pref.Resolution]=9;
+            values[(int)Pref.Filter]=1;
+            values[(int)Pref.Dynamic]=3;
+            values[(int)Pref.Grass]=3;
+            var custom=CustomGraphics();
+            if(custom.Scale!=1 || custom.Lines!=int.MaxValue || custom.Grass!=16 || !custom.FSR ||
+                custom.TargetFPS!=60 || !custom.Plain || GraphicsLevel.All[0].Grass!=0 ||
+                GraphicsLevel.All[0].Lines!=720 || GraphicsLevel.All[0].Scale!=.75f)
+                throw new System.InvalidOperationException("Custom preset isolation");
+            float drop=0;
+            for(int i=0;i<30;i++) drop=GraphicsLevel.NextReduction(1.2,drop,1,540,1080);
+            if(!Mathf.Approximately(drop,.5f) || GraphicsLevel.NextReduction(.6,drop,1,540,1080)>=drop ||
+                GraphicsLevel.NextReduction(1,drop,1,540,1080)!=drop || GraphicsLevel.NextReduction(2,0,.5f,720,1080)!=0)
+                throw new System.InvalidOperationException("Dynamic resolution limits");
+            values[(int)Pref.Resolution]=2;
+            values[(int)Pref.Base]=2;
+            GraphicsLevel.Use(CustomGraphics(),view);
+            if(!Capture("CustomFSR.png",1600,900)) throw new System.InvalidOperationException("Custom graphics capture");
+            var active=UnityEngine.Rendering.RenderPipelineManager.currentPipeline as UnityEngine.Rendering.Universal.UniversalRenderPipeline;
+            Debug.Log($"Custom graphics passed=True upscaler={active?.activeUpscalerName}");
+        }
+        finally
+        {
+            System.Array.Copy(before,values,values.Length);
+            GraphicsLevel.Use(original,view);
+            ApplySparrowAtmosphere();
+        }
+    }
+
     IEnumerator HordeProfile()
     {
         Application.runInBackground=true;
@@ -63,6 +100,7 @@ public partial class VillageWalk
                 watch.Tick(TickTime,transform.position,aim,true,watch.Ammo==0,false,false,true);
                 debt-=TickTime;
             }
+            GraphicsLevel.Adapt(view);
             watchView.Draw(watch);
             LateUpdate();
             FrameTimingManager.CaptureFrameTimings();
@@ -100,7 +138,7 @@ public partial class VillageWalk
             presents>0 && gpuCount>0 && cpuCount>0 && drawCount>0 && peakMB>0 &&
             watch.Shots>0 && !watch.Finished && samples.Count/previous>=60 && p99<=1000.0/60;
         string Mean(double total,int count)=>count==0?"unavailable":(total/count).ToString("F2");
-        Debug.Log($"Horde hardware={SystemInfo.graphicsDeviceName} cpu={SystemInfo.processorType} preset={QualitySettings.names[QualitySettings.GetQualityLevel()]} scale={UniversalRenderPipeline.asset.renderScale} resolution={Screen.width}x{Screen.height} batch={Application.isBatchMode} renders={rendered} presentTimings={presents}");
+        Debug.Log($"Horde hardware={SystemInfo.graphicsDeviceName} cpu={SystemInfo.processorType} preset={GraphicsLevel.Current.Name} scale={UniversalRenderPipeline.asset.renderScale} resolution={Screen.width}x{Screen.height} batch={Application.isBatchMode} renders={rendered} presentTimings={presents}");
         Debug.Log($"Horde seconds={previous:F2} frames={samples.Count} fps={samples.Count/previous:F1} p99ms={p99:F2} maxms={samples[^1]:F2} overBudget={stalls} activeMin={minCount} shots={watch.Shots} mainMs={Mean(cpu,cpuCount)} gpuMs={Mean(gpu,gpuCount)} draws={Mean(draws,drawCount)} peakAllocatedMiB={peakMB:F1} passed={ok}");
         Application.Quit(ok?0:1);
     }

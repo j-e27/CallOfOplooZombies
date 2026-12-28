@@ -65,7 +65,8 @@ internal sealed class Hollow
             next.sharedMaterials=worn.materials;
             next.bones=joints;
             next.rootBone=body;
-            next.quality=SkinQuality.Bone4;
+            // Only reduce vertex blending on the distant mesh. Keep all pose and hit bones live.
+            next.quality=detail==0?SkinQuality.Bone4:SkinQuality.Bone2;
             // Room for reaching, falling and lying down without recomputing bounds.
             next.localBounds=new Bounds(Vector3.up*.9f,look==Looks?new Vector3(4,3.4f,4.4f):new Vector3(2.6f,2.4f,3.2f));
         }

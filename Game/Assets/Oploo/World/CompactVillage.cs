@@ -26,6 +26,9 @@ internal sealed class CompactVillage
     }
 
     internal readonly List<(Vector3 centre,Vector3 normal,float width,float height,int panes)> SurveyWindows=new();
+    internal Transform RoofParent(Transform owner,Transform south,Transform middle,Transform north)
+        =>moved.ContainsKey(owner)?north:omitted.Contains(owner.gameObject)?middle:south;
+
     bool compact;
     public CompactVillage()
     {

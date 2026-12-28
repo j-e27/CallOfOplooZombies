@@ -40,7 +40,9 @@ internal sealed class Lawn
     readonly Mesh near,far;
     // How far the blades reach at this quality level. None are drawn at zero.
     static float Reach=>GraphicsLevel.Current.Grass;
-    float drawnReach;
+    float drawnReach=-1;
+    Vector3 lastEye;
+    bool settled;
 
     internal Lawn(Transform parent,Transform detail)
     {
@@ -107,6 +109,7 @@ internal sealed class Lawn
     {
         System.Array.Clear(cells,0,cells.Length);
         work=null;
+        settled=false;
         Survey();
     }
 
@@ -152,12 +155,14 @@ internal sealed class Lawn
 
     internal void Tick(Vector3 eye,bool all=false)
     {
+        if(settled && !all && drawnReach==Reach && (Reach==0 || (eye-lastEye).sqrMagnitude<.04f)) return;
+        lastEye=eye;
         if(drawnReach!=Reach)
         {
             drawnReach=Reach;
             material.SetVector("_Reach",new(Reach,Close,(float)Sparse/Dense,Cell*Across));
         }
-        if(Reach>0) Explore(eye,all);
+        settled=Reach==0 || Explore(eye,all);
         // Lay the squares out around the player. They always lie on the same grid.
         int used=0,reach=Mathf.CeilToInt(Reach/Tile),cx=Mathf.FloorToInt(eye.x/Tile),cz=Mathf.FloorToInt(eye.z/Tile);
         for(int x=cx-reach;x<=cx+reach;x++)
@@ -196,7 +201,7 @@ internal sealed class Lawn
     }
 
     // Looks where grass can grow in the nearest unknown cells, a few rows per frame.
-    void Explore(Vector3 eye,bool all)
+    bool Explore(Vector3 eye,bool all)
     {
         long end=System.Diagnostics.Stopwatch.GetTimestamp()+System.Diagnostics.Stopwatch.Frequency/5000;
         bool changed=false;
@@ -210,9 +215,12 @@ internal sealed class Lawn
             }
             if(!all && System.Diagnostics.Stopwatch.GetTimestamp()>=end) break;
         }
-        if(!changed) return;
-        mask.SetPixelData(ground,0);
-        mask.Apply(false);
+        if(changed)
+        {
+            mask.SetPixelData(ground,0);
+            mask.Apply(false);
+        }
+        return work==null && (!changed || all);
     }
 
     // Picks the nearest unknown cell.

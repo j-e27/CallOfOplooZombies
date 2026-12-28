@@ -359,6 +359,10 @@ public partial class VillageWalk
             SelectTab(KeysTab);Capture("Keys.png",1600,900);
             Activate(Item.Tab2);
             Capture("Display.png",1600,900);
+            Activate(Item.Tab5);
+            Capture("CustomGraphics.png",1600,900);
+            Capture("CustomGraphicsCompact.png",1024,768);
+            CheckGraphics();
             SelectTab(4);Capture("HudSettings.png",1600,900);
             Capture("ColoursCompact.png",1024,768);
             SelectTab(3);Capture("Audio.png",1600,900);
@@ -588,7 +592,7 @@ public partial class VillageWalk
             listening=-1;
             Activate(Item.Back);
             LateUpdate();
-            if(Value(Pref.Quality)>1)
+            if(Value(Pref.Quality)>1 && Value(Pref.Quality)!=CustomQuality)
             {
                 slowFps=32;
                 Ask(Item.LowerQuality);

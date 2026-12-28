@@ -6,6 +6,8 @@ public sealed partial class WatchView
     void BuildInterior(Transform detail)
     {
         Material Surface(string name)=>detail.Find(name).GetComponent<MeshRenderer>().sharedMaterial;
+        // The visible shell and furniture remain. Cull small decorative layers together.
+        var trim=Group(lookRoot,"House interior detail",Vector3.zero);
         var oak=Surface("Oak");
         var paint=Tint(oak,new Color(.72f,.91f,.83f));
         paint.SetFloat("_Smoothness",.42f);
@@ -33,7 +35,7 @@ public sealed partial class WatchView
         foreach(int sign in new[]{-1,1})
             Panel(new(23+sign*1.798f,.56f,-16.3f),Vector3.right*sign,.97f,.856f);
         edges.Profile(new(23,.15f,-16.8f),back,3.55f,.08f,(0,0),(0,.018f),(.008f,.026f));
-        doors.Attach(lookRoot,"Sage cabinet fronts",paint);
+        doors.Attach(trim,"Sage cabinet fronts",paint);
 
         // Warm task lights under the cabinets. Leave the room pendants and grade alone.
         void Lamp(Vector3 position,float range,float intensity)
@@ -63,7 +65,7 @@ public sealed partial class WatchView
             Cushion(seats,new(x,.818f,-24.39f),new(.395f,.45f,1.25f),Quaternion.identity);
         Cushion(rust,new(12.79f,1.111f,-24.26f),new(.57f,.55f,.24f),Quaternion.Euler(-16,23,12));
         Cushion(linen,new(15.15f,1.108f,-24.32f),new(.6f,.54f,.25f),Quaternion.Euler(-12,-19,-8));
-        seats.Attach(lookRoot,"Woven upholstery",Tint(Surface("Fabric"),new Color(.27f,.45f,.46f)));
+        seats.Attach(trim,"Woven upholstery",Tint(Surface("Fabric"),new Color(.27f,.45f,.46f)));
 
         // A striped throw, folded over the near arm and gathered at the hem.
         var fold=new (float x,float y)[]{(15.54f,1.04f),(15.67f,1.061f),(15.87f,1.06f),
@@ -81,8 +83,8 @@ public sealed partial class WatchView
                 var cloth=r==6||r==8?rust:linen;
                 cloth.Quad(Throw(r,c),Throw(r,c+1),Throw(r+1,c+1),Throw(r+1,c));
             }
-        linen.Attach(lookRoot,"Striped throw and cushion",Tint(Surface("Linen"),new Color(.80f,.73f,.60f)));
-        rust.Attach(lookRoot,"Madder stripes and cushion",Tint(Surface("Fabric"),new Color(.66f,.30f,.17f)));
+        linen.Attach(trim,"Striped throw and cushion",Tint(Surface("Linen"),new Color(.80f,.73f,.60f)));
+        rust.Attach(trim,"Madder stripes and cushion",Tint(Surface("Fabric"),new Color(.66f,.30f,.17f)));
 
         // Letters left beside the book, and a glass hob under the existing pans.
         var paper=new HouseMesh();
@@ -100,8 +102,8 @@ public sealed partial class WatchView
         for(int i=0;i<6;i++)
             Patch(ink,new(13.82f-.004f*i,.675f,-22.26f-.016f*i),i==5?.13f:.22f,.006f,14);
         Patch(ink,new(22.39f,1.088f,-16.3f),1.01f,.75f,0);
-        paper.Attach(lookRoot,"Unopened post",Surface("Ivory"));
-        ink.Attach(lookRoot,"Letter print and enamel hob",Surface("Graphite"));
+        paper.Attach(trim,"Unopened post",Surface("Ivory"),false);
+        ink.Attach(trim,"Letter print and enamel hob",Surface("Graphite"),false);
 
         // Reading lamp on the bookcase, with tapered linen shade and turned foot.
         Vector3 axis=new(9.93f,0,-23.85f);
@@ -128,8 +130,9 @@ public sealed partial class WatchView
         Band(bulbs,.872f,.012f,.905f,.018f);
         Band(bulbs,.905f,.018f,.951f,0);
         Lamp(axis+Vector3.up*.985f,2.85f,.86f);
-        edges.Attach(lookRoot,"Exposed oak and lamp trim",oak);
-        bulbs.Attach(lookRoot,"Lampshade and task lighting",Tint(Surface("Ivory"),new Color(1,.81f,.52f),1.25f));
+        edges.Attach(trim,"Exposed oak and lamp trim",oak);
+        bulbs.Attach(trim,"Lampshade and task lighting",Tint(Surface("Ivory"),new Color(1,.81f,.52f),1.25f));
+        FadeOut(trim,.12f);
     }
 
     // Project the six faces of a subdivided cube onto a rounded box (p-norm).

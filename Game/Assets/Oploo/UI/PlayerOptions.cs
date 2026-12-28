@@ -2,8 +2,14 @@ using UnityEngine;
 
 public partial class VillageWalk
 {
-    enum Pref { Fov, Ads, Invert, Aim, Sprint, Sync, Limit, Quality, Master, Music, Effects, Wind, Menu, Scale, Hits, Tips }
-    readonly int[] values=new int[16];
+    enum Pref { Fov, Ads, Invert, Aim, Sprint, Sync, Limit, Quality, Master, Music, Effects, Wind, Menu, Scale, Hits, Tips, Base, Resolution, Filter, Dynamic, Floor, Shadows, Grass, Reflections, Edges, Textures, Crowd }
+    readonly int[] values=new int[options.Length];
+    static int CustomQuality=>GraphicsLevel.All.Length;
+    static readonly string[] presets=System.Array.ConvertAll(GraphicsLevel.All,level=>level.Name);
+    static readonly int[] targetsFPS={0,30,45,60,90,120,144};
+    static readonly int[] minimumLines={480,540,720,900,1080};
+    GraphicsLevel customGraphics;
+    bool savedGraphics;
     static readonly (string title,int min,int max,int step,int initial,string[] labels,string help)[] options={
         ("Field of view",50,105,5,60,null,"How much of the scene you see. A wider view shows more to the sides but makes everything look smaller."),
         ("Aiming speed",25,150,5,50,null,"Mouse speed while you aim down sights, compared with your normal mouse speed."),
@@ -12,7 +18,7 @@ public partial class VillageWalk
         ("Sprint",0,1,1,0,new[]{"Hold","Toggle"},"Hold sprints while the key is down. Toggle switches with each press."),
         ("Vertical sync",0,1,1,0,null,"Matches the game to your monitor to stop tearing. It replaces the frame rate limit and can add a little input delay."),
         ("Frame rate limit",0,5,1,4,new[]{"Unlimited","30","60","120","144","240"},"A lower limit keeps the PC cooler and quieter."),
-        ("Graphics quality",0,GraphicsLevel.Highest,1,2,System.Array.ConvertAll(GraphicsLevel.All,level=>level.Name),"Ultra shows everything. Choose a lower level if the game runs slowly. Very low is made for basic laptops."),
+        ("Graphics quality",0,CustomQuality,1,2,new[]{"Very low","Low","Medium","High","Ultra","Custom"},"Choose a preset or your saved Custom setup. Edit it under Custom graphics."),
         ("Master volume",0,100,10,50,null,"Volume of everything in the game."),
         ("Music",0,100,10,80,null,"The score, in the menus and during the night."),
         ("Effects",0,100,10,100,null,"Guns, zombies, footsteps and everything else that happens around you."),
@@ -20,7 +26,18 @@ public partial class VillageWalk
         ("Menu sounds",0,100,10,50,null,"Clicks in the menus."),
         ("HUD size",80,120,5,100,null,"Size of the points, ammo, round and other information during a match."),
         ("Show where hits come from",0,1,1,1,null,"A curved mark around the crosshair points to the zombie that hit you."),
-        ("Tips for new players",0,1,1,1,null,"Short tips during a match, each shown once. Turn this off and on to see them all again.")
+        ("Tips for new players",0,1,1,1,null,"Short tips during a match, each shown once. Turn this off and on to see them all again."),
+        ("Base preset",0,GraphicsLevel.Highest,1,2,presets,"Editing here activates Custom. Base supplies every setting marked Inherit. Your five presets stay unchanged."),
+        ("Render resolution",0,9,1,0,new[]{"Inherit","480p","720p","50%","60%","70%","75%","80%","90%","100%"},"Fixed heights cap the scene. Percentages use the screen size. Text stays sharp."),
+        ("Upscaling",0,1,1,0,new[]{"Bilinear","FSR 1"},"FSR 1 sharpens lower resolutions where supported. Bilinear is cheaper."),
+        ("Dynamic resolution",0,6,1,0,new[]{"Off","30 FPS","45 FPS","60 FPS","90 FPS","120 FPS","144 FPS"},"Adjust resolution during combat when GPU time is available. Choose a target within your frame limit."),
+        ("Minimum resolution",0,4,1,1,new[]{"480p","540p","720p","900p","1080p"},"Dynamic resolution stops here or at your chosen render resolution, whichever is lower."),
+        ("Shadows",0,5,1,0,new[]{"Inherit","Off","Low","Medium","High","Ultra"},"Sun distance, shadow detail and nearby lamps. Very low uses a simplified shader without shadows."),
+        ("Grass",0,4,1,0,new[]{"Inherit","Off","10 m","16 m","22 m"},"Distance around you where individual grass blades appear."),
+        ("Reflections",0,3,1,0,new[]{"Inherit","Off","Probes","Probes + screen"},"Probes reflect the village. Screen reflections add visible objects. Use Low or higher for lit surfaces."),
+        ("Edge smoothing",0,4,1,0,new[]{"Inherit","Off","2x MSAA","2x + SMAA","4x + SMAA"},"Smooth fine outlines and leaves. More samples cost GPU time."),
+        ("Textures",0,2,1,0,new[]{"Inherit","Half","Full"},"Full textures show more detail up close and use more graphics memory."),
+        ("Zombie detail",0,4,1,0,new[]{"Inherit","4 m","8 m","10 m","13 m"},"Distance for full model detail. Movement and hit detection stay the same.")
     };
     // Rows on each settings page. Mouse sensitivity, window mode and FPS have their own storage.
     const int LookRow=-1,WindowRow=-2,FpsRow=-3;
@@ -29,7 +46,47 @@ public partial class VillageWalk
         new int[0],
         new[]{WindowRow,(int)Pref.Quality,(int)Pref.Limit,(int)Pref.Sync,FpsRow},
         new[]{(int)Pref.Master,(int)Pref.Music,(int)Pref.Effects,(int)Pref.Wind,(int)Pref.Menu},
-        new[]{(int)Pref.Scale,(int)Pref.Hits,(int)Pref.Tips}};
+        new[]{(int)Pref.Scale,(int)Pref.Hits,(int)Pref.Tips},
+        new[]{(int)Pref.Base,(int)Pref.Resolution,(int)Pref.Filter,(int)Pref.Dynamic,(int)Pref.Floor,(int)Pref.Shadows,
+            (int)Pref.Grass,(int)Pref.Reflections,(int)Pref.Edges,(int)Pref.Textures,(int)Pref.Crowd}};
+
+    GraphicsLevel CustomGraphics()
+    {
+        var g=GraphicsLevel.All[Value(Pref.Base)].Copy();
+        g.Name="Custom";
+        int res=Value(Pref.Resolution);
+        if(res!=0)
+        {
+            g.Lines=res==1?480:res==2?720:int.MaxValue;
+            g.Scale=new[]{1f,1,1,.5f,.6f,.7f,.75f,.8f,.9f,1}[res];
+        }
+        g.FSR=On(Pref.Filter);
+        g.TargetFPS=targetsFPS[Value(Pref.Dynamic)];
+        g.MinimumLines=minimumLines[Value(Pref.Floor)];
+        if(On(Pref.Shadows) && !g.Plain)
+        {
+            var s=GraphicsLevel.All[Value(Pref.Shadows)-1];
+            g.Shadows=s.Shadows;
+            g.Cascades=s.Cascades;
+            g.ShadowMap=s.ShadowMap;
+            g.Lamps=s.Lamps;
+        }
+        if(On(Pref.Grass)) g.Grass=new[]{0,0,10,16,22}[Value(Pref.Grass)];
+        if(On(Pref.Reflections))
+        {
+            g.Reflections=Value(Pref.Reflections)>=2;
+            g.ScreenReflections=Value(Pref.Reflections)==3;
+            g.Mirrors=g.Reflections;
+        }
+        if(On(Pref.Edges))
+        {
+            g.Samples=new[]{1,1,2,2,4}[Value(Pref.Edges)];
+            g.Smooth=Value(Pref.Edges)>=3;
+        }
+        if(On(Pref.Textures)) g.SmallTextures=Value(Pref.Textures)==1;
+        if(On(Pref.Crowd)) g.Crowd=new[]{0,4,8,10,13}[Value(Pref.Crowd)];
+        return g;
+    }
     static bool Ranged(int i)=>options[i].labels==null && options[i].max>1;
     // The look sliders rest in the middle. Each half is spread evenly over its own side.
     static float OnTrack(int value,int min,float middle,int max)
@@ -43,6 +100,8 @@ public partial class VillageWalk
     AudioClip click,hover;
     void ResetOptions(int section)
     {
+        customGraphics=null;
+        if(section==5) savedGraphics=false;
         foreach(int i in pages[section])
         {
             if(i==FpsRow && showFps) ToggleShowFps();
@@ -51,6 +110,7 @@ public partial class VillageWalk
             if(i==(int)Pref.Quality) PlayerPrefs.SetInt("Oploo.UI.Quality",values[i]);
             else PlayerPrefs.DeleteKey("Oploo.UI."+(Pref)i);
         }
+        if(!savedGraphics && Value(Pref.Quality)!=CustomQuality) values[(int)Pref.Base]=Value(Pref.Quality);
         PlayerPrefs.Save();
         ApplyOptions();
     }
@@ -73,7 +133,7 @@ public partial class VillageWalk
 
     void FinishPerformance()
     {
-        if(RecommendLower(Value(Pref.Quality),matchFrames,matchTime))
+        if(Value(Pref.Quality)!=CustomQuality && RecommendLower(Value(Pref.Quality),matchFrames,matchTime))
         {
             slowFps=Mathf.FloorToInt(matchFrames/matchTime);
             performancePending=true;
@@ -90,6 +150,7 @@ public partial class VillageWalk
             if(Application.isFocused && !paused && !squadMenu && !map.Visible && !watch.Waiting &&
                !watch.Out && Time.unscaledDeltaTime>0 && Time.unscaledDeltaTime<1)
             {
+                GraphicsLevel.Adapt(view);
                 matchTime+=Time.unscaledDeltaTime;
                 matchFrames++;
             }
@@ -98,7 +159,7 @@ public partial class VillageWalk
         if(mode==Mode.Survive && matchFrames>0) FinishPerformance();
         if(!performancePending || chatting || party.Migrating || party.busy || page!=Page.Home && page!=Page.Party) return;
         performancePending=false;
-        if(Value(Pref.Quality)>1) Ask(Item.LowerQuality);
+        if(Value(Pref.Quality)>1 && Value(Pref.Quality)!=CustomQuality) Ask(Item.LowerQuality);
     }
 
     void LoadOptions()
@@ -118,6 +179,8 @@ public partial class VillageWalk
             PlayerPrefs.SetInt("Oploo.UI.Quality",preset);
             PlayerPrefs.Save();
         }
+        savedGraphics=!Application.isBatchMode && PlayerPrefs.HasKey("Oploo.UI.Base");
+        if(!savedGraphics && Value(Pref.Quality)!=CustomQuality) values[(int)Pref.Base]=Value(Pref.Quality);
         if(Application.isBatchMode)
         {
             GraphicsLevel.Use(Value(Pref.Quality),view);
@@ -137,15 +200,18 @@ public partial class VillageWalk
         normalFov=Value(Pref.Fov);
         QualitySettings.vSyncCount=Value(Pref.Sync);
         Application.targetFrameRate=new[]{-1,30,60,120,144,240}[Value(Pref.Limit)];
-        GraphicsLevel.Use(Value(Pref.Quality),view);
+        if(Value(Pref.Quality)==CustomQuality) GraphicsLevel.Use(customGraphics??=CustomGraphics(),view);
+        else GraphicsLevel.Use(Value(Pref.Quality),view);
         // The levels differ in how far one can see.
         if(baseFogEnd>0) ApplySparrowAtmosphere();
         AudioListener.volume=OplooSave.Silent?0:Value(Pref.Master)*.01f;
         watchView.SetMix(Value(Pref.Effects)*.01f,Value(Pref.Wind)*.01f);
     }
+    bool LockedShadows(int i)=>i==(int)Pref.Shadows && GraphicsLevel.All[Value(Pref.Base)].Plain;
+
     void AdjustOption(int i,int delta)
     {
-        if(i==(int)Pref.Limit && On(Pref.Sync)) return;
+        if(LockedShadows(i) || i==(int)Pref.Limit && On(Pref.Sync)) return;
         var o=options[i];
         int n=values[i]+delta*o.step;
         // Sliders stop at their ends; short lists wrap around.
@@ -161,7 +227,20 @@ public partial class VillageWalk
     }
     void StoreOption(int i,int value)
     {
-        if(i==(int)Pref.Quality){matchTime=0;matchFrames=0;}
+        if(i==(int)Pref.Quality && value!=CustomQuality && !savedGraphics)
+        {
+            values[(int)Pref.Base]=value;
+            customGraphics=null;
+        }
+        if(i>=(int)Pref.Base || (i==(int)Pref.Quality && value==CustomQuality))
+        {
+            savedGraphics=true;
+            if(i!=(int)Pref.Base) PlayerPrefs.SetInt("Oploo.UI.Base",Value(Pref.Base));
+            customGraphics=null;
+            values[(int)Pref.Quality]=CustomQuality;
+            PlayerPrefs.SetInt("Oploo.UI.Quality",CustomQuality);
+        }
+        if(i==(int)Pref.Quality || i>=(int)Pref.Base){matchTime=0;matchFrames=0;}
         values[i]=value;
         PlayerPrefs.SetInt("Oploo.UI."+(Pref)i,value);
         ApplyOptions();
@@ -169,7 +248,8 @@ public partial class VillageWalk
 
     void OptionsPage(float x,float y,float pw)
     {
-        const float Row=56,Control=TrackWidth+92;
+        const float Control=TrackWidth+92;
+        float Row=tab==5?39:56;
         float help=Mathf.Max(270,pw*.3f),width=pw-help-24;
         trackLeft=x+width-24-Control;
         overlay.Board(x,y,width,24+pages[tab].Length*Row,Theme.Panel);
@@ -193,10 +273,11 @@ public partial class VillageWalk
                 else if(o.labels==null) Switcher(right,cy,v==1);
                 else
                 {
-                    bool idle=i==(int)Pref.Limit && On(Pref.Sync);
+                    bool idle=LockedShadows(i) || i==(int)Pref.Limit && On(Pref.Sync);
+                    string label=LockedShadows(i)?"Off on Very low":idle?"Set by vertical sync":o.labels[v];
                     var tint=idle?Theme.Fade(Theme.Haze,.6f):Gold;
                     overlay.Arrow(trackLeft+10,cy,15,tint,true);
-                    Caption(trackLeft+24,cy-22,Control-48,42,idle?"Set by vertical sync":o.labels[v],19,tint,true);
+                    Caption(trackLeft+24,cy-22,Control-48,42,label,19,tint,true);
                     overlay.Arrow(right-10,cy,15,tint);
                 }
             }
@@ -223,6 +304,12 @@ public partial class VillageWalk
                 shown==FpsRow?"Shows frames per second in the top left corner.":options[shown].help;
             Caption(hx,y+14,hw,60,title,23,Theme.Chalk);
             Paragraph(hx,y+74,hw,text);
+        }
+        if(tab==5)
+        {
+            overlay.Board(hx-20,y+262,help,140,Theme.Panel);
+            Caption(hx,y+272,hw,36,"Using "+GraphicsLevel.Current.Name,21,Gold);
+            Paragraph(hx,y+310,hw,"Edits activate Custom. Switch back to a preset in Display.");
         }
         if(looks) HudPreview(hx,y+220,hw);
     }

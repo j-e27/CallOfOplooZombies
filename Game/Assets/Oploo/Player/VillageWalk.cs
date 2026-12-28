@@ -493,7 +493,7 @@ public partial class VillageWalk : MonoBehaviour
         RenderSettings.fogStartDistance=baseFogStart*sight;
         RenderSettings.fogEndDistance=baseFogEnd*sight;
         // With the fog this close, nothing behind it needs drawing.
-        view.farClipPlane=GraphicsLevel.Current.Sight<1?baseFogEnd*sight+2:500;
+        view.farClipPlane=Mathf.Min(500,RenderSettings.fogEndDistance+12);
         RenderSettings.ambientSkyColor=Color.Lerp(baseAmbientSky,new Color(.60f,.46f,.44f),h);
         RenderSettings.ambientEquatorColor=Color.Lerp(baseAmbientEquator,new Color(.58f,.40f,.34f),h);
         RenderSettings.ambientGroundColor=Color.Lerp(baseAmbientGround,new Color(.44f,.29f,.23f),h);

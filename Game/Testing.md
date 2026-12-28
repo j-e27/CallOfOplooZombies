@@ -107,20 +107,36 @@ Select-String 'OPLOO' Build/benchmark.log
 
 Each of three 90-second runs follows a five-second warmup. The test verifies render counts, scale, changed pixels and route accuracy. The 1% low is the reciprocal of the mean duration of the slowest 1% of frames. Add `-oplooQuick` for one ten-second accelerated route check. Use the full test when comparing performance.
 
-Add `-oplooQuality 1` to `-oplooQuality 5` to any test to run it at that graphics level, from Very low to Ultra. Scripted tests default to Ultra. New players start on Medium. [GraphicsLevel.cs](Assets/Oploo/World/GraphicsLevel.cs) sets what each level draws. Add `-oplooWithout light,mirrors` to leave effects out and find the one that causes a problem. The names are `light`, `mirrors`, `probes`, `fill`, `smooth` and `samples`. Tests in `-batchmode` do not show pictures in a window and missed a crash on High and Ultra, so also run `-oplooTest -screen-fullscreen 0 -screen-width 1280 -screen-height 720` before a release.
+Add `-oplooQuality 1` to `-oplooQuality 5` to any test to run it at that graphics level, from Very low to Ultra. Scripted tests default to Ultra. New players get a hardware estimate on first launch. [GraphicsLevel.cs](Assets/Oploo/World/GraphicsLevel.cs) sets what each level draws. Add `-oplooWithout light,mirrors` to leave effects out and find the one that causes a problem. The names are `light`, `mirrors`, `probes`, `fill`, `smooth` and `samples`. Tests in `-batchmode` do not show pictures in a window and missed a crash on High and Ultra, so also run `-oplooTest -screen-fullscreen 0 -screen-width 1280 -screen-height 720` before a release.
 
 The game can follow bounced light with rays (URP's Surface Cache, in `PC_Renderer_Bounce`), but only on graphics cards that trace rays themselves. It is off on every level, because it crashes: see [the open points](../docs/open-points.md). Add `-oplooBounce 3` to try it, with 1 to 4 for coarse to fine. Without it, everything keeps the even light of the sky. `Bounced light leaves out` in the log counts the meshes that take no part, such as leaves and grass. It cannot read a mesh without triangles, so look for `Render Graph Execution error` after adding geometry. It also needs the default mesh buffer target to stay on Raw in the Graphics settings, and static batching to stay off. [Fill.cs](Assets/Oploo/World/Fill.cs) keeps a share of the even light where no other light comes, so rooms stay readable at night: check `Kitchen.png`, `KitchenDusk.png` and `Nave.png`. The light gathers over several frames. Captures now submit one view to avoid a burst of 40 extra renders. [Reflections.cs](Assets/Oploo/World/Reflections.cs) pictures the village and each room for whatever shines.
 
 [Trees.cs](Assets/Oploo/World/Trees.cs) grows the lindens, oaks and birches, with leaves from `tools/make_trees.py`. [Roofs.cs](Assets/Oploo/World/Roofs.cs) adds eaves, gutters and chimneys to the survey houses and logs `Roof edges`. Check them in `GrotestraatFar.png`, `CrossRow.png`, `HouseVerge.png` and `VillageOuter.png`.
 
+The offscreen target has one sample, so use the presented horde profile for MSAA costs. The survival test checks Custom preset isolation and dynamic resolution bounds. Look for `Custom graphics passed=True`, check the reported upscaler and inspect `CustomGraphics.png`, `CustomGraphicsCompact.png` and `CustomFSR.png`. Try switching Display between Custom and each preset after restarting the player. A Custom edit must leave the named presets unchanged.
+
+### Graphics measurements, 28 December 2026
+
+Windows player on a Ryzen 7 3700X and RX 6900 XT. The village columns compare one quick route per preset at 2560 × 1440 before and after tuning. Use the full route for repeatable comparisons. The combat columns are separate 20-second presented horde samples after tuning, at 1920 × 1080 with a 144 FPS limit. All five kept 24 enemies active with zero frames above 16.67 ms.
+
+| Preset | Route FPS before / after | Route 1% low before / after | Combat FPS | Mean GPU ms | Combat p99 ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Very low | 635.7 / 644.7 | 399.1 / 366.5 | 144.0 | 2.40 | 7.16 |
+| Low | 432.4 / 501.8 | 224.3 / 295.7 | 143.9 | 4.03 | 7.14 |
+| Medium | 322.5 / 331.5 | 174.0 / 174.8 | 143.9 | 4.75 | 9.38 |
+| High | 285.5 / 300.2 | 160.3 / 174.2 | 143.3 | 4.97 | 11.17 |
+| Ultra | 248.0 / 251.5 | 147.6 / 151.9 | 143.7 | 5.01 | 10.22 |
+
+Very low moved from 480 to 720 internal lines on this route. Its 1% low fell about 8%. Recheck frame pacing on integrated graphics before assuming the extra pixels are affordable on laptops. Low moved from 75% to 80% scale. High retains reflection probes and leaves screen-space reflections for Ultra or Custom.
+
 ### Presented horde profile
 
-Set `$env:OPLOO_TIMING='1'` for the [Windows build](README.md#build-the-windows-player), then remove that environment variable. The build method temporarily enables Unity frame timing statistics and restores the original editor setting. Run this test in a visible window, with other players closed.
+The [Windows build](README.md#build-the-windows-player) enables Unity frame timing statistics for dynamic resolution and restores the original editor setting after building. Run this test in a visible window, with other players closed.
 
 ```powershell
-& ".\Build\Windows\Call of Oploo Zombies.exe" -screen-fullscreen 0 -screen-width 1920 -screen-height 1080 -oplooHorde -logFile "$PWD\Build\Horde.log"
+& ".\Build\Windows\Call of Oploo Zombies.exe" -screen-fullscreen 0 -screen-width 1920 -screen-height 1080 -oplooHorde -oplooQuality 5 -logFile "$PWD\Build\Horde.log"
 ```
 
 The test starts a round-20 encounter in the garden, stages 24 active villagers and keeps player and enemy health replenished. It runs the simulation at 60 ticks per second with firing, attacks, navigation, reloads and the HUD. The normal display camera targets 144 FPS with VSync off. After three seconds of warmup, it samples 20 seconds. A passing run needs 24 enemies throughout, 1920 × 1080 camera renders, presentation timestamps, timing and drawing counters, an average of at least 60 FPS and a 99th percentile at or below 16.67 ms. Hidden windows can skip rendering. A hidden run with zero camera renders is invalid.
 
-The log reports mean main thread and GPU times, mean draw calls and the peak Unity allocation sampled every 60 frames. These are separate from total frame duration, process working set and VRAM. Check `overBudget` and the slowest frame even when the run passes. Rebuild normally afterward to refresh the single player without the timing instrumentation.
+The log reports mean main thread and GPU times, mean draw calls and the peak Unity allocation sampled every 60 frames. These are separate from total frame duration, process working set and VRAM. Check `overBudget` and the slowest frame even when the run passes.

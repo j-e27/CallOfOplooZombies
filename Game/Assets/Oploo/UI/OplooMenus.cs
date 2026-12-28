@@ -46,7 +46,7 @@ public partial class VillageWalk
     void SlideRound(float offset)
         =>customRound=Mathf.RoundToInt(Mathf.Lerp(1,NightWatch.LastStart,offset/roundWidth));
     const int KeysTab=1;
-    static readonly string[] Tabs={"Look and aim","Keys","Display","Audio","HUD"};
+    static readonly string[] Tabs={"Look and aim","Keys","Display","Audio","HUD","Custom graphics"};
 
     void LoadLook()
     {
@@ -70,7 +70,7 @@ public partial class VillageWalk
     }
 
     enum Item { None, Primary, Secondary, Custom, Settings, Stats, Fullscreen, Quit, Back, Previous, Next, Start,
-        Slider, Reset, Tab0, Tab1, Tab2, Tab3, Tab4, Binding, ResetRecords, ShowFps, Party, RoomPage, RefreshRooms, HostRoom, Nick, Ready, Rejoin, UpdateGame, PassHost, Rematch, Career, Paint, WeaponPage, LowerQuality, Confirm, Cancel, Option, Solo, NetworkLan, NetworkOnline, Room, Rule, Sparrows, Level, RoundTrack, Chat, Contest, Team, Area, MatchHealth,
+        Slider, Reset, Tab0, Tab1, Tab2, Tab3, Tab4, Tab5, Binding, ResetRecords, ShowFps, Party, RoomPage, RefreshRooms, HostRoom, Nick, Ready, Rejoin, UpdateGame, PassHost, Rematch, Career, Paint, WeaponPage, LowerQuality, Confirm, Cancel, Option, Solo, NetworkLan, NetworkOnline, Room, Rule, Sparrows, Level, RoundTrack, Chat, Contest, Team, Area, MatchHealth,
         AddBot, DropBot, BotSkill, BotTeam,
         Classes, ClassPick, ClassName, ClassReset, ClassGun, ClassTake, ClassMain, ClassSide, ClassFirst, ClassSecond, ClassPerk, ClassRack }
     readonly List<(Rect bounds,Item item,int index)> targets=new();
@@ -217,7 +217,7 @@ public partial class VillageWalk
                 else if(index==2) custom.NoReloads=!custom.NoReloads;
                 else custom.Ammo=!custom.Ammo;
                 break;
-            case Item.Tab0: case Item.Tab1: case Item.Tab2: case Item.Tab3: case Item.Tab4:
+            case Item.Tab0: case Item.Tab1: case Item.Tab2: case Item.Tab3: case Item.Tab4: case Item.Tab5:
                 SelectTab((int)item-(int)Item.Tab0);break;
             case Item.Binding: listening=index;notice="";break;
         }

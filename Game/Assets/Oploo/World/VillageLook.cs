@@ -92,7 +92,7 @@ public sealed partial class WatchView
         BuildKorenbloem(detail.transform);
         BuildStreamLook(detail.transform);
         BuildSandbagLook();
-        BuildRoofs();
+        BuildRoofs(village);
         lawn=new Lawn(lookRoot,detail.transform);
         haze=new Haze(lookRoot,northWindows);
         DrawVillageLook(Time.time);

@@ -21,6 +21,8 @@ internal sealed class Haze
     readonly Transform root,church;
     readonly Material sun,beams,dust;
     readonly GameObject sunVolume,beamVolume,dustVolume;
+    readonly MeshFilter dustFilter;
+    readonly Mesh few=Dots(Specks/2),many=Dots(Specks);
     readonly Mesh cube;
     readonly List<Lamp> lamps=new();
     readonly Vector4[] near=new Vector4[4],lit=new Vector4[4];
@@ -48,7 +50,8 @@ internal sealed class Haze
         beamVolume=Volume("Window beams",church,Box(low,high),beams);
 
         dust=new Material(Resources.Load<Shader>("OplooDust")){name="Dust"};
-        dustVolume=Volume("Dust",root,Dots(),dust);
+        dustVolume=Volume("Dust",root,many,dust);
+        dustFilter=dustVolume.GetComponent<MeshFilter>();
     }
 
     static Material Air(float kind)
@@ -82,13 +85,13 @@ internal sealed class Haze
         mesh.RecalculateBounds();
         return mesh;
     }
-    static Mesh Dots()
+    static Mesh Dots(int count)
     {
         var random=new System.Random(77);
-        var points=new Vector3[Specks*4];
+        var points=new Vector3[count*4];
         var corners=new Vector2[points.Length];
-        var indices=new int[Specks*6];
-        for(int i=0;i<Specks;i++)
+        var indices=new int[count*6];
+        for(int i=0;i<count;i++)
         {
             var seed=new Vector3((float)random.NextDouble(),(float)random.NextDouble(),(float)random.NextDouble());
             for(int j=0;j<4;j++)
@@ -138,12 +141,26 @@ internal sealed class Haze
         }
     }
 
+    bool sleeping;
     internal void Draw(Vector3 eye)
     {
         if(!found) Find();
         var level=GraphicsLevel.Current;
+        if(!level.Beams && !level.Dust)
+        {
+            if(sleeping) return;
+            sunVolume.SetActive(false);
+            beamVolume.SetActive(false);
+            dustVolume.SetActive(false);
+            foreach(var lamp in lamps) lamp.volume.SetActive(false);
+            sleeping=true;
+            return;
+        }
+        sleeping=false;
         float dusk=Shader.GetGlobalFloat("_OplooDusk");
         bool specks=level.Dust;
+        var dots=level.SunSteps<10?few:many;
+        if(dustFilter.sharedMesh!=dots) dustFilter.sharedMesh=dots;
         sunVolume.SetActive(level.Beams && level.Shadows>0);
         sunVolume.transform.position=eye;
         sun.SetColor("_Glow",Color.white*Mathf.Lerp(.0016f,.0075f,dusk));

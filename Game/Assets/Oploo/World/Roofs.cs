@@ -22,11 +22,17 @@ public sealed partial class WatchView
 
     const string SurveyMill="BAG 1702100000003679",SurveyChurch="BAG 1702100000004500";
 
-    void BuildRoofs()
+    sealed class RoofBatch
+    {
+        internal readonly HouseMesh roof=new(),paint=new(),zinc=new(),stack=new(),stone=new();
+    }
+
+    void BuildRoofs(CompactVillage village)
     {
         var f=EdgeFinishes();
         var white=VillageSurface("Ivory");
         int houses=0,gutters=0,chimneys=0;
+        var batches=new Dictionary<(Transform parent,int x,int z,Material brick,Material tiles),RoofBatch>();
         foreach(var survey in Object.FindObjectsByType<MeshRenderer>())
         {
             string name=survey.name;
@@ -34,16 +40,32 @@ public sealed partial class WatchView
             var mesh=survey.GetComponent<MeshFilter>().sharedMesh;
             var skin=survey.sharedMaterials;
             if(!mesh || mesh.subMeshCount<2 || skin.Length<2) continue;
-            var node=Group(survey.transform,"Roof edges",Vector3.zero);
-            var (rows,stacks)=Roof(node,mesh,skin[0],skin[1],white,f);
+            // Only group survey meshes in world coordinates with the same map movement.
+            var p=survey.bounds.center;
+            var parent=survey.transform;
+            if(parent.localToWorldMatrix==Matrix4x4.identity && village!=null)
+                parent=village.RoofParent(parent,lookRoot,middleWindows,northWindows);
+            var key=(parent,Mathf.FloorToInt(p.x/32),Mathf.FloorToInt(p.z/32),skin[0],skin[1]);
+            if(!batches.TryGetValue(key,out var batch)) batches[key]=batch=new RoofBatch();
+            var (rows,stacks)=Roof(mesh,batch);
             gutters+=rows;
             chimneys+=stacks;
             houses++;
         }
-        Debug.Log($"Roof edges houses={houses} gutters={gutters} chimneys={chimneys}");
+        foreach(var (key,batch) in batches)
+        {
+            var node=Group(key.parent,"Roof edges",Vector3.zero);
+            batch.roof.Attach(node,"Roof tiles",key.tiles);
+            batch.paint.Attach(node,"Painted boards",white,false);
+            batch.zinc.Attach(node,"Gutters",f.zinc,false);
+            batch.stack.Attach(node,"Chimneys",key.brick);
+            batch.stone.Attach(node,"Roof metal",f.iron,false);
+            FadeOut(node,.02f);
+        }
+        Debug.Log($"Roof edges houses={houses} gutters={gutters} chimneys={chimneys} batches={batches.Count}");
     }
 
-    static (int gutters,int chimneys) Roof(Transform node,Mesh mesh,Material brick,Material tiles,Material white,EdgeFinish f)
+    static (int gutters,int chimneys) Roof(Mesh mesh,RoofBatch batch)
     {
         var up=Vector3.up;
         var points=mesh.vertices;
@@ -67,7 +89,7 @@ public sealed partial class WatchView
                 list.Add((a,b,n,c));
             }
         }
-        HouseMesh roof=new(),paint=new(),zinc=new(),stack=new(),stone=new();
+        HouseMesh roof=batch.roof,paint=batch.paint,zinc=batch.zinc,stack=batch.stack,stone=batch.stone;
         int gutters=0,chimneys=0;
         float bestRidge=3.2f;
         (Vector3 a,Vector3 b) ridge=default;
@@ -217,13 +239,6 @@ public sealed partial class WatchView
             Chimney(seed<.5f?.14f:.86f,.55f+.4f*seed);
             if(bestRidge>9) Chimney(seed<.5f?.88f:.12f,.55f);
         }
-        roof.Attach(node,"Roof tiles",tiles);
-        // These lie against the walls and tiles, which already throw the shadow.
-        paint.Attach(node,"Painted boards",white,false);
-        zinc.Attach(node,"Gutters",f.zinc,false);
-        stack.Attach(node,"Chimneys",brick);
-        stone.Attach(node,"Roof metal",f.iron,false);
-        FadeOut(node,.02f);
         return (gutters,chimneys);
     }
 }
