@@ -146,7 +146,29 @@ A geometry check sampled the [benchmark route](Assets/Oploo/Diagnostics/VillageB
 | 64 m | 51 | 29,776 |
 | 32 m | 126 | 23,973 |
 
-Start with a 128 m split on Sill alone. Its estimate dropped from 40,958 to 21,126 triangles with about four visible sections. Check CPU submission cost and GPU time in the player before adopting any split. The estimate excludes runtime mesh edits, compact map changes, shadow passes and occlusion. It does not predict FPS.
+For Sill alone the 128 m estimate dropped from 40,958 to 21,126 triangles with about four visible sections. The estimate excludes runtime mesh edits, compact map changes, shadow passes and occlusion. It does not predict FPS.
+
+### Sill benchmark
+
+Add `-oplooSillTest` to the benchmark to compare the original Sill renderer with 128 m sections built after village generation. Both versions use the same Windows player and the same full village route. The three pairs run in original/split, split/original and original/split order. Each run has its own five-second warmup and 90-second sample. Add `-oplooQuick` for one accelerated pair to check setup.
+
+```powershell
+Start-Process ".\Build\Windows\Call of Oploo Zombies.exe" -Wait -WindowStyle Hidden -ArgumentList "-batchmode -oplooBenchmark -oplooQuality 5 -oplooSillTest -logFile `"$PWD\Build\SillUltra.log`""
+Select-String 'Sill trial|Sill split|OPLOO run|OPLOO verified|OPLOO route' Build/SillUltra.log
+```
+
+Check that each run has a draw and triangle sample for every rendered frame. Unity reports submissions across the scene, including additional passes. These counts cover more than the triangles visible to the main camera. For a visual check, add `-oplooSillTest` to `-oplooTest` and compare the Original and Split captures for both `SillFull` and `SillCompact` in `Build/Captures`.
+
+On 28 December 2026 the RX 6900 XT ran all six routes at 2560 × 1440 Ultra, scale 1. The table shows arithmetic means of the three runs per version. Every frame rendered and the largest route error was 0.01 m.
+
+| Sill | FPS | 1% low FPS | 99th percentile (ms) | Draw calls/frame | Triangles/frame |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Original | 245.7 | 146.9 | 6.21 | 1,466.8 | 1,927,352 |
+| 128 m | 246.2 | 151.4 | 6.08 | 1,476.1 | 1,798,040 |
+
+The split reduced triangle submissions by 6.7% and added 9.3 draw calls per frame. Paired FPS differences were +4.8, −4.4 and +1.1. The second pair also reversed the improvement in the 1% low. Keep the original renderer in play. This route did not establish a repeatable speedup or measure CPU and GPU time separately.
+
+The full village retained all 31,846 runtime Sill triangles in 11 sections and the compact village retained all 22,606 in 10 sections. In paired 960 × 540 doorway captures, 804 full and 896 compact pixels differed by more than 8 levels in any RGB channel. Neither view showed missing trim. The compact layout was checked visually only.
 
 ### Graphics measurements, 28 December 2026
 

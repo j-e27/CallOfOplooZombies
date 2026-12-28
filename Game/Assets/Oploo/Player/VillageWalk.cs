@@ -243,6 +243,15 @@ public partial class VillageWalk : MonoBehaviour
                 }
                 passed &= GameObject.Find("Village street detail").transform.Find("Sill")
                     .GetComponent<MeshFilter>().sharedMesh.isReadable;
+                void CompareSill(string layout,Vector3 position,Vector3 target)
+                {
+                    if(!VillageBenchmark.CompareSill) return;
+                    var trial=new VillageBenchmark.SillTrial();
+                    Shot("Sill"+layout+"Original",position,target);
+                    trial.Split(true);
+                    Shot("Sill"+layout+"Split",position,target);
+                    trial.Split(false);
+                }
                 void CrossViews(string suffix)
                 {
                     Shot("CrossEast"+suffix,new(49,1.66f,-24),new(55,2.4f,-20));
@@ -277,6 +286,7 @@ public partial class VillageWalk : MonoBehaviour
                 Shot("GrotestraatNorth",eye,target);
                 Vector3 doorEye=new(5.2f,1.64f,113),doorTarget=new(2,1.36f,114.3f);
                 Shot("StreetDoorNorth",doorEye,doorTarget);
+                CompareSill("Full",doorEye,doorTarget);
                 compactVillage.Set(true);
                 UpdateWeather();
                 watchView.DrawVillageLook(Time.time);
@@ -284,6 +294,7 @@ public partial class VillageWalk : MonoBehaviour
                 passed &= cross.activeInHierarchy && cross.transform.position==Vector3.zero;
                 CrossViews("Compact");
                 Shot("StreetDoorCompact",doorEye+CompactVillage.Shift,doorTarget+CompactVillage.Shift);
+                CompareSill("Compact",doorEye+CompactVillage.Shift,doorTarget+CompactVillage.Shift);
                 Shot("HallCompact",new Vector3(16,2.1f,160)+CompactVillage.Shift,new Vector3(1,4.1f,163)+CompactVillage.Shift);
                 Shot("GrotestraatSeam",new(5,1.66f,1),new(11,2.2f,.6f));
                 Shot("GrotestraatCompact",eye+CompactVillage.Shift,target+CompactVillage.Shift);

@@ -3,12 +3,77 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using UnityEngine;
 using UnityEngine.Rendering;
+using Unity.Profiling;
 using UnityEngine.Rendering.Universal;
 using Debug = UnityEngine.Debug;
 
 // Explicit opt-in. The normal player never allocates a benchmark target.
 public static class VillageBenchmark
 {
+    internal static readonly bool CompareSill=System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-oplooSillTest")>=0;
+
+    // Build the trial from the final mesh after the village has extracted its facades.
+    // Preserve the original renderer and swap visibility outside the timed interval.
+    internal sealed class SillTrial
+    {
+        readonly MeshRenderer source;
+        readonly GameObject root;
+        internal SillTrial()
+        {
+            var t=GameObject.Find("Village street detail").transform.Find("Sill");
+            source=t.GetComponent<MeshRenderer>();
+            var mesh=t.GetComponent<MeshFilter>().sharedMesh;
+            var v=mesh.vertices;
+            var indices=mesh.triangles;
+            var cells=new Dictionary<Vector2Int,List<int>>();
+            for(int i=0;i<indices.Length;i+=3)
+            {
+                var centre=(v[indices[i]]+v[indices[i+1]]+v[indices[i+2]])/3;
+                var cell=new Vector2Int(Mathf.FloorToInt(centre.x/128),Mathf.FloorToInt(centre.z/128));
+                if(!cells.TryGetValue(cell,out var list)) cells.Add(cell,list=new List<int>());
+                list.Add(indices[i]);list.Add(indices[i+1]);list.Add(indices[i+2]);
+            }
+            root=new GameObject("Sill trial");
+            root.transform.SetParent(t,false);
+            var normals=mesh.normals;
+            var tangents=mesh.tangents;
+            var uv=mesh.uv;
+            int total=0;
+            foreach(var pair in cells)
+            {
+                var ids=pair.Value;
+                var part=new Mesh{name="Sill "+pair.Key};
+                if(ids.Count>65535) part.indexFormat=IndexFormat.UInt32;
+                part.SetVertices(ids.ConvertAll(i=>v[i]));
+                if(normals.Length>0) part.SetNormals(ids.ConvertAll(i=>normals[i]));
+                if(tangents.Length>0) part.SetTangents(ids.ConvertAll(i=>tangents[i]));
+                if(uv.Length>0) part.SetUVs(0,ids.ConvertAll(i=>uv[i]));
+                for(int i=0;i<ids.Count;i++) ids[i]=i;
+                part.SetTriangles(ids,0);
+                total+=(int)part.GetIndexCount(0);
+                part.UploadMeshData(true);
+                var node=new GameObject(part.name){layer=t.gameObject.layer};
+                node.transform.SetParent(root.transform,false);
+                node.AddComponent<MeshFilter>().sharedMesh=part;
+                var r=node.AddComponent<MeshRenderer>();
+                r.sharedMaterials=source.sharedMaterials;
+                r.shadowCastingMode=source.shadowCastingMode;
+                r.receiveShadows=source.receiveShadows;
+                r.lightProbeUsage=source.lightProbeUsage;
+                r.reflectionProbeUsage=source.reflectionProbeUsage;
+                r.renderingLayerMask=source.renderingLayerMask;
+            }
+            if(!source.enabled || total!=indices.Length || cells.Count<2) throw new System.InvalidOperationException("Sill trial mesh");
+            Debug.Log($"Sill trial triangles={total/3} cells={cells.Count} bounds={mesh.bounds}");
+            Split(false);
+        }
+        internal void Split(bool split)
+        {
+            source.forceRenderingOff=split;
+            root.SetActive(split);
+        }
+    }
+
     // Seconds, east, north, camera heading and pitch. Follow the measured road
     // bends while using the walker's collision, animation and camera code.
     static readonly (float time,float x,float z,float yaw,float pitch)[] Route =
@@ -44,7 +109,8 @@ public static class VillageBenchmark
             yield break;
         }
         bool quick=System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-oplooQuick")>=0;
-        int runs=quick?1:3;
+        var trial=CompareSill?new SillTrial():null;
+        int runs=CompareSill?(quick?2:6):quick?1:3;
         Application.targetFrameRate=-1;
         Application.runInBackground=true;
         var camera=walk.view;
@@ -74,6 +140,8 @@ public static class VillageBenchmark
         Debug.Log($"OPLOO benchmark | {GraphicsLevel.Current.Name} | {SystemInfo.graphicsDeviceName} | {target.width}x{target.height} scale={scale} offscreen, no VSync, daylight, solo");
         for(int run=1;run<=runs;run++)
         {
+            bool split=run is 2 or 3 or 6;
+            trial?.Split(split);
             body.enabled=false;
             walk.transform.position=initial;
             body.enabled=true;
@@ -86,6 +154,10 @@ public static class VillageBenchmark
                 yield return null;
             }while(timer.Elapsed.TotalSeconds<(quick?1:5));
             var first=Flush();
+            using var calls=CompareSill?ProfilerRecorder.StartNew(ProfilerCategory.Render,"Draw Calls Count"):default;
+            using var triangles=CompareSill?ProfilerRecorder.StartNew(ProfilerCategory.Render,"Triangles Count"):default;
+            double draws=0,tris=0;
+            int recorded=0;
             renders=0;
             timer.Restart();
             double elapsed=0;
@@ -106,6 +178,16 @@ public static class VillageBenchmark
                 }
                 camera.Render();
                 yield return null;
+                if(CompareSill && calls.Valid && triangles.Valid)
+                {
+                    long drawCount=calls.LastValue,triangleCount=triangles.LastValue;
+                    if(drawCount>0 && triangleCount>0)
+                    {
+                        draws+=drawCount;
+                        tris+=triangleCount;
+                        recorded++;
+                    }
+                }
                 var now=timer.Elapsed.TotalSeconds;
                 samples.Add((now-elapsed)*1000);
                 elapsed=now;
@@ -117,6 +199,15 @@ public static class VillageBenchmark
             int slowCount=Mathf.Max(1,Mathf.CeilToInt(samples.Count*.01f));
             double slowMs=0;
             for(int j=0;j<slowCount;j++) slowMs+=samples[samples.Count-1-j];
+            if(CompareSill)
+            {
+                if(recorded!=samples.Count)
+                {
+                    Debug.LogError($"Incomplete Sill counters split={split} samples={recorded}/{samples.Count} triangles={tris}");
+                    ok=false;
+                }
+                else Debug.Log($"Sill split={split} draws={draws/recorded:F1} triangles={tris/recorded:F0} samples={recorded}");
+            }
             Debug.Log($"OPLOO run {run}/{runs} frames={samples.Count} seconds={elapsed:F3} avgFPS={samples.Count/elapsed:F1} low1FPS={1000*slowCount/slowMs:F1} p99ms={samples[samples.Count-slowCount]:F2} pathError={worstError:F2}m end={walk.transform.position}");
             Debug.Log($"OPLOO verified renders={renders} centre pixel {first} to {last}");
             if(worstError>=1)

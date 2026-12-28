@@ -118,7 +118,7 @@ internal sealed class CompactVillage
             copy.vertices=vertices;
             copy.SetTriangles(kept,0);
             copy.RecalculateBounds();
-            if(closed) copy.UploadMeshData(true);
+            if(closed && !(f.name=="Sill" && VillageBenchmark.CompareSill)) copy.UploadMeshData(true);
             batches.Add((f,original,copy));
         }
     }
