@@ -96,6 +96,25 @@ internal sealed class Update
         get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "CallOfOplooZombies", "Updates"); }
     }
+    internal static string Downloads
+    {
+        get { return Path.Combine(Path.GetTempPath(), "OplooUpdate"); }
+    }
+    // Setup files are never reused, so everything left here is an old installer or an
+    // unfinished download. Windows refuses to delete one that is still downloading or running.
+    internal static void ClearDownloads()
+    {
+        try
+        {
+            if(!Directory.Exists(Downloads))return;
+            foreach(string path in Directory.GetFiles(Downloads,"Oploo-Setup-*.exe"))
+                try { File.Delete(path); }
+                catch(UnauthorizedAccessException) {}
+                catch(IOException) {}
+        }
+        catch(UnauthorizedAccessException) {}
+        catch(IOException) {}
+    }
     internal static void ClearInstalled(Version installed)
     {
         try
@@ -506,7 +525,7 @@ internal sealed class Launcher : Form
             }
             if(folder==null)
             {
-                folder=Path.Combine(Path.GetTempPath(),"OplooUpdate");
+                folder=global::Update.Downloads;
                 Directory.CreateDirectory(folder);
             }
             downloading=true;settingsOpen=false;percent=0;
@@ -536,6 +555,7 @@ internal sealed class Launcher : Form
             catch{return 1;}
         }
         global::Update.ClearInstalled(Installed);
+        global::Update.ClearDownloads();
         Version requested=null;
         if(args.Length==2 && args[0]=="--room-update") Version.TryParse(args[1],out requested);
         SetProcessDPIAware();
