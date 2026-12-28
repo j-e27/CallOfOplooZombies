@@ -70,13 +70,26 @@ Run the game with `-oplooGround` to measure the village and check the areas for 
 
 Add `-oplooLiveTransfer` to three LAN players with seat arguments `0 3`, `1 3` and `2 3`. Expect `ping=True resumed=True` on all three and one successor. Repeat with `0 2` and `1 2` to verify that the remaining player can continue the wave alone.
 
-Repeat with `-oplooHostLoss` instead of `-oplooLiveTransfer`. The host shuts down the connection without sending a handover. Allow up to 85 seconds for the guests to retry the original host and find the replacement. Check for the same match ID and wave (reported as `resumed=True`), one new host and a fresh frame on the other guest. For a transport timeout, terminate just the host process after the second snapshot, at least five seconds into play. Only the guests should finish the test in that case.
+Repeat with `-oplooHostLoss` instead of `-oplooLiveTransfer`. The host shuts down the connection without sending a handover. Allow up to 85 seconds for the guests to retry the original host and find the replacement. Check for the same match ID and wave (reported as `resumed=True`), one new host and a fresh frame on the other guest. For a transport timeout, terminate just the host process after the second snapshot, at least five seconds into play. Only the guests should finish the test in that case. Compare the guests' `gapSeconds` values from their last original host update until play resumes. Ignore that field on the departing host.
 
 For a separate two-player run, replace `-oplooLiveTransfer` with `-oplooJoinTest` on both players to test mid-wave entry into a match with a bot. Expect `Join in progress` and `passed=True`. Repeat on separate internet connections before relying on relay timing.
 
 The following test checks lobby transfer separately.
 
 Start each instance with `-batchmode` and its own `-logFile`. Run three players with `-oplooSquadTest 0 3`, `-oplooSquadTest 1 3` and `-oplooSquadTest 2 3`, adding `-oplooTransferTest` on all three. Wait for `Host room ready` on seat 0 before starting the guests. Check for `Transfer seat` and `passed=True` in each log. The host ends the match, adds a bot and leaves. The two guests should reconnect to each other with the bot still in the room.
+
+### Packet loss on one PC
+
+Start a separate copy of [lan_loss.py](../tools/lan_loss.py) for each guest. The proxy listens on loopback only and forwards game traffic to the Windows player on port 28964. Room discovery is unaffected. Use separate terminals for the following commands.
+
+```powershell
+python tools/lan_loss.py 29841 --loss 10
+python tools/lan_loss.py 29842 --loss 10
+```
+
+Run the three-player host loss test above. Add `-oplooTestProxy 29841` to guest 1 and `-oplooTestProxy 29842` to guest 2. Each proxy uses its port as the random seed and reports dropped and total datagrams on exit. It stops after 150 seconds by default. This checks random loss in both directions. It does not simulate Relay or network latency.
+
+For a stalled initial connection, run `python tools/lan_loss.py 29851 --loss 5` and use the two-player LAN test with `-oplooKickTest` on both players and `-oplooTestProxy 29851` on the guest. The proxy drops datagrams 2 and 5. Check admission, automatic recovery after the host disconnects the guest, and the later manual rejoin during a sparrow round. Expect two `restored=True` lines and both squad checks to pass.
 
 ### PvP
 

@@ -17,6 +17,8 @@ public partial class VillageWalk
         bool server=seat==0;
         party.nickname="Test"+seat;
         bool internet=System.Array.IndexOf(args,"-oplooOnline")>=0;
+        int proxy=System.Array.IndexOf(args,"-oplooTestProxy");
+        if(!server && !internet && proxy>=0) party.testProxyPort=ushort.Parse(args[proxy+1]);
         bool mismatch=System.Array.IndexOf(args,"-oplooVersionTest")>=0;
         bool oldHost=System.Array.IndexOf(args,"-oplooOldHost")>=0;
         var current=new System.Version(Application.version);
@@ -152,9 +154,16 @@ public partial class VillageWalk
             else if(server) party.LeaveRoom();
             deadline=Time.realtimeSinceStartup+85;
             bool resumed=false;
+            int previousFrames=framesReceived;
+            float lastUpdate=frameAt;
             while(Time.realtimeSinceStartup<deadline)
             {
                 party.Pump();
+                if(!server && !party.Migrating && party.playing && party.people.Count==size && framesReceived!=previousFrames)
+                {
+                    previousFrames=framesReceived;
+                    lastUpdate=frameAt;
+                }
                 if(!party.Migrating && !party.busy && (server?!party.live:
                     party.playing && party.people.Count==size-1 && party.matchId==original && party.Local!=null))
                 {
@@ -168,7 +177,7 @@ public partial class VillageWalk
                 }
                 yield return null;
             }
-            Debug.Log($"Live transfer seat={seat} ping={pinged} resumed={resumed} host={party.host}");
+            Debug.Log($"Live transfer seat={seat} ping={pinged} resumed={resumed} host={party.host} gapSeconds={Time.realtimeSinceStartup-lastUpdate:F2}");
             yield return new WaitForSecondsRealtime(2);
             if(party.live) party.Leave();
             while(party.busy) yield return null;
@@ -225,6 +234,7 @@ public partial class VillageWalk
         bool blocked=true;
         bool returning=party.Local.slot==1,rejoined=!returning,kicked=false;
         bool interrupt=System.Array.IndexOf(args,"-oplooKickTest")>=0;
+        party.testHostLoss=interrupt;
         // Seat 7 leaves early to test departures. Everyone else stays for two sparrow rounds,
         // and seat 1 reconnects during the first of them.
         bool roundTwo=false,sparrowReturn=!returning,partnerLeft=false;
@@ -263,11 +273,15 @@ public partial class VillageWalk
                     menuPreview=true;LateUpdate();Capture("RejoinRooms.png",1280,720);
                     menuPreview=false;
                 }
-                party.Retry();
-                float timeout=Time.realtimeSinceStartup+13;
-                while((party.busy || party.live && (!party.playing || framesReceived==0)) && Time.realtimeSinceStartup<timeout)
+                bool automatic=interrupt && !midSparrows;
+                if(!automatic) party.Retry();
+                float timeout=Time.realtimeSinceStartup+20;
+                while((party.Migrating || party.busy || automatic && party.CanRetry ||
+                    party.live && (!party.playing || framesReceived==0)) && Time.realtimeSinceStartup<timeout)
                 {
                     party.Pump();
+                    // Scripted players run without VillageWalk.Update.
+                    if(automatic) party.AutoRetry(true);
                     yield return null;
                 }
                 bool restored=party.playing && party.Local?.slot==1 && party.matchId==match && framesReceived>0 &&

@@ -158,7 +158,8 @@ internal sealed partial class OplooParty
         float now=Time.realtimeSinceStartup;
         reserved.RemoveAll(m=>m.expires<=now);
     }
-    float deadline;
+    float deadline,frameDeadline,restartAt;
+    internal ushort testProxyPort;
     const ushort Port=28964;
     const string Channel="oploo1";
     public Member Find(ulong id)
@@ -174,7 +175,8 @@ internal sealed partial class OplooParty
         return "127.0.0.1";
     }
     // A guest names the room to join: its session id online, its address on the same network.
-    public async void Connect(bool create,bool online,string entry="")
+    public void Connect(bool create,bool online,string entry="")=>Connect(create,online,entry,0);
+    async void Connect(bool create,bool online,string entry,float originalDeadline)
     {
         if(busy || live) return;
         busy=true;
@@ -222,7 +224,12 @@ internal sealed partial class OplooParty
                     response.Pending=false;
                     if(!response.Approved) response.Reason="Room full.";
                 };
-                transport.SetConnectionData(create?"127.0.0.1":address,Port,"0.0.0.0");
+                // Keep initial joins and Relay on their normal timeouts. During
+                // LAN recovery send several probes before using the backup.
+                if(retry && Migrating) transport.ConnectTimeoutMS=500;
+                if(!create && OplooSave.Scripted && testProxyPort!=0)
+                    transport.SetConnectionData("127.0.0.1",testProxyPort);
+                else transport.SetConnectionData(create?"127.0.0.1":address,Port,"0.0.0.0");
                 if(!(create?net.StartHost():net.StartClient())) throw new InvalidOperationException("Network unavailable");
                 if(create) StartBeacon();
             }
@@ -252,7 +259,10 @@ internal sealed partial class OplooParty
             net.OnClientDisconnectCallback+=Disconnected;
             if(!host){previousRoom=entry;wasOnline=online;}
             live=true;announced=false;
-            deadline=Time.realtimeSinceStartup+15;
+            bool fastRetry=retry && Migrating && !online;
+            float now=Time.realtimeSinceStartup;
+            deadline=originalDeadline>0?originalDeadline:now+(fastRetry?5:15);
+            restartAt=!online && !create && originalDeadline==0?now+(fastRetry?2.5f:6):0;
             if(host) people.Add(new Member{id=0,name=nickname,ready=true,rank=(int)OplooSave.Current.Rank});
             status=host?"Waiting for teammates...":"Connecting to host...";
             busy=false;
@@ -318,13 +328,26 @@ internal sealed partial class OplooParty
             RefreshBackup();
             if(people.Count==1 && reserved.Count==0 && mode!=NightWatch.Contest.Zombies) Reopen();
         }
+        // Keep checking even when gameplay input is paused. Allow extra
+        // time for the first frame and leave completed matches alone.
+        if(!host && playing && !Migrating && Time.realtimeSinceStartup>frameDeadline &&
+            Local?.survivor!=null && !Local.survivor.Finished)
+        {
+            LostHost("Host stopped responding.");
+            return;
+        }
         if(host || Local!=null) return;
         if(Time.realtimeSinceStartup>deadline)
         {
             versionUnknown=announced;
             Leave("Host did not respond.");return;
         }
-        if(announced || !net.IsConnectedClient) return;
+        if(announced) return;
+        if(!net.IsConnectedClient)
+        {
+            if(restartAt>0 && Time.realtimeSinceStartup>=restartAt) RestartLanHandshake();
+            return;
+        }
         announced=true;
         // Legacy hosts ignore this new request rather than admitting an unchecked player.
         using var w=Packet(8);
@@ -333,6 +356,21 @@ internal sealed partial class OplooParty
         w.WriteValueSafe(nickname);w.WriteValueSafe(ticket);w.WriteValueSafe((int)OplooSave.Current.Rank);
         Send(0,w);
     }
+    // A lost connection approval can leave the transport exchanging
+    // heartbeats without admitting the client. Start once with a fresh
+    // transport, before sending a seat ticket, within the original timeout.
+    async void RestartLanHandshake()
+    {
+        busy=true;
+        status="Retrying connection...";
+        net.OnClientDisconnectCallback-=Disconnected;
+        await StopNetwork();
+        await Task.Yield();
+        live=busy=false;
+        if(!Application.exitCancellationToken.IsCancellationRequested)
+            Connect(false,false,previousRoom,deadline);
+    }
+
     internal void InterruptTestConnection()
     {
         if(host && OplooSave.Scripted) net.DisconnectClient(people.Find(m=>m.slot==1).id);
@@ -403,7 +441,7 @@ internal sealed partial class OplooParty
         if(live) Leave();
         Application.runInBackground=true;
         while(busy) await Task.Yield();
-        await Task.Delay(recover?2000:1300);
+        await Task.Delay(recover?(online?2000:500):1300);
         if(recover && CanRetry && !Application.exitCancellationToken.IsCancellationRequested)
         {
             // A dropped guest should reclaim its seat before starting a replacement room.
@@ -513,14 +551,16 @@ internal sealed partial class OplooParty
             catch(Exception e){Debug.LogWarning("Unable to close online room: "+e.Message);}
             session=null;
         }
-        if(net!=null)
-        {
-            if(net.IsListening && !net.ShutdownInProgress) net.Shutdown();
-            while(net!=null && net.ShutdownInProgress) await System.Threading.Tasks.Task.Yield();
-            if(net!=null) UnityEngine.Object.Destroy(net.gameObject);
-            net=null;
-        }
+        await StopNetwork();
         host=busy=false;
+    }
+    async Task StopNetwork()
+    {
+        if(net==null) return;
+        if(net.IsListening && !net.ShutdownInProgress) net.Shutdown();
+        while(net!=null && net.ShutdownInProgress) await Task.Yield();
+        if(net!=null) UnityEngine.Object.Destroy(net.gameObject);
+        net=null;
     }
     // A team match needs somebody on both sides.
     public bool Lopsided=>mode==NightWatch.Contest.Teams && !(people.Exists(p=>p.team==0) && people.Exists(p=>p.team==1));
@@ -866,7 +906,12 @@ internal sealed partial class OplooParty
             return;
         }
         if(kind==10 && playing){marks?.Invoke(r);return;}
-        if(kind==5 && playing){snapshot?.Invoke(r);return;}
+        if(kind==5 && playing)
+        {
+            snapshot?.Invoke(r);
+            frameDeadline=Time.realtimeSinceStartup+8;
+            return;
+        }
         if(kind!=3) return;
         r.ReadValueSafe(out bool play);r.ReadValueSafe(out round);
         r.ReadValueSafe(out sbyte hardness);level=(NightWatch.Difficulty)Mathf.Clamp(hardness,-1,0);
@@ -898,6 +943,6 @@ internal sealed partial class OplooParty
         people.Clear();people.AddRange(members);
         status="Connected";
         if(reopen) reopened?.Invoke();
-        if(play && !playing){playing=true;start?.Invoke();}
+        if(play && !playing){playing=true;frameDeadline=Time.realtimeSinceStartup+15;start?.Invoke();}
     }
 }

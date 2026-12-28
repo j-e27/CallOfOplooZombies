@@ -2,7 +2,7 @@
 
 ## Multiplayer
 
-- Repeat [host transfer and late joins](../Game/Testing.md#host-transfer) on separate internet connections. Check the new host, bots, doors, wave and loadouts after a planned handover. Test during a boss fight and in team play. Check reconnects under packet loss. Repeat abrupt host loss over Relay. Check that a temporary outage on the backup host does not split a group into two matches. Losing both hosts can still end the session.
+- Repeat [host transfer and late joins](../Game/Testing.md#host-transfer) on separate internet connections. Check the new host, bots, doors, wave and loadouts after a planned handover. Test during a boss fight and in team play. The [local packet loss checks](../Game/Testing.md#packet-loss-on-one-pc) passed with 5% simulated loss during reconnects and 10% during forced host loss. Repeat over Relay with varying latency and bursts of loss. Check that a temporary outage on the backup host does not split a group into two matches. Losing both hosts can still end the session.
 - Compare weather, team pings, dismemberment and score records across machines. Test the [PvP health options](../Game/Testing.md#pvp) through death, respawn and a rematch with both humans and bots.
 
 ## Graphics and performance

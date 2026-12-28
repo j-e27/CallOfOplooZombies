@@ -225,7 +225,6 @@ public partial class VillageWalk
             watch.UpdateWeaponReady(Time.deltaTime);
             if(framesReceived>0) FollowHost(local.position,now-frameAt<.15f);
             TakeSeat();
-            if(now-frameAt>15){party.LostHost("Host stopped responding.");return;}
             if((squadButtons&4)!=0 && LocalAction()==4) EscapeGallery();
             // Nothing to report before the first snapshot has said where the bus is.
             if(framesReceived>0 && (now>=nextInput || (squadButtons&OplooParty.Edges)!=0))
