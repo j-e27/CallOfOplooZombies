@@ -261,6 +261,9 @@ public sealed partial class WatchView
             PlayFlat(clip,echoGain[i],echoPitch[i],echoCutoff[i]);
         }
 
+        // Count confirmed kills independently of trigger frames, including delayed guest hits.
+        if(state.Cleared>cleared && cleared>=0 && state.Cleared-cleared<=24)
+            PlayFlat(bank.Chime,.19f,state.KillLabel=="HEADSHOT"?1.9f:1.55f,13500);
         // --- weapon: layered gunshot, meaty hit or kill crack ---
         if(fired)
         {
@@ -496,7 +499,13 @@ public sealed partial class WatchView
         PlayFlat(clip,GunLevel*SoundBank.GunGain[gun]*(indoors?.86f:1f),pitch+Random.Range(-.02f,.02f),indoors?14500f:22000f);
         if(indoors && clip!=null && !sniper) ScheduleEcho(clip,.037f,.075f,pitch*.98f,3400f);
         // Pack-a-Punched guns carry an electric discharge over the report.
-        if(packed) PlayFlat(bank.Pick("gun_packed"),GunLevel*.7f,Random.Range(1.02f,1.1f),indoors?9000f:16000f);
+        if(packed)
+        {
+            float accent=NightWatch.Catalogue[gun].Class switch {
+                NightWatch.WeaponClass.Sniper or NightWatch.WeaponClass.Shotgun=>.78f,
+                NightWatch.WeaponClass.Smg or NightWatch.WeaponClass.Pistol=>1.2f,_=>1f};
+            PlayFlat(bank.Pick("gun_packed"),GunLevel*.78f,accent*Random.Range(.97f,1.04f),indoors?9000f:16000f);
+        }
         if(killed)
         {
             Flat("hit_flesh",.5f);

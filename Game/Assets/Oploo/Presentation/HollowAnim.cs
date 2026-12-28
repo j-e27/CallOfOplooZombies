@@ -427,7 +427,8 @@ internal sealed class HollowAnim
             Bone(j[Upper+o].position,j[Fore+o].position,.083f,NightWatch.ZoneHit.Arm);
             Bone(j[Fore+o].position,j[Hand+o].TransformPoint(0,-.09f,0),.072f,NightWatch.ZoneHit.Arm);
             Bone(j[Thigh+o].position,j[Calf+o].position,.11f,NightWatch.ZoneHit.Leg);
-            Bone(j[Calf+o].position,j[Foot+o].position,.091f,NightWatch.ZoneHit.Leg);
+            if(e.crawler) e.pose[part++]=default;
+            else Bone(j[Calf+o].position,j[Foot+o].position,.091f,NightWatch.ZoneHit.Leg);
         }
     }
 }

@@ -120,6 +120,7 @@ public sealed partial class NightWatch
         void Give(NightWatch s)
         {
             if(!s.Out) s.RefillAll();
+            if(!s.giantHurt && !s.Down) s.cleanGiant=true;
             s.FreePacks++;
             s.Earn(Giant.Prize,"GIANT");
             s.Notify("Tôntje d'n Reus is down   /   Next Pack-a-Punch is free");

@@ -38,6 +38,33 @@ public sealed partial class NightWatch
             s.ChangeWeapon();
         }
     }
+    internal System.Action<OplooParty.Member,string> Announce;
+    internal int PurchaseFlags=>(StreetOpen?1:0)|(MillOpen?2:0)|(ChurchOpen?4:0)|(StairsOpen?8:0)|
+        (ShortcutOpen?16:0)|(Powered?32:0)|(Drained?64:0)|(giant.Open?128:0)|(InPress!=null?256:0)|
+        (MealPerk?512:0)|(Tombstone?1024:0)|(DoubleTap?2048:0)|(Deadshot?4096:0);
+    internal void ReportPurchase(OplooParty.Member member,int before)
+    {
+        if(Announce==null || Versus) return;
+        int gained=member.survivor.PurchaseFlags & ~before;
+        if(gained==0) return;
+        string text=(gained & -gained) switch
+        {
+            1=>"opened the street",2=>"opened the mill",4=>"opened the church",8=>"opened the stairs",
+            16=>"opened the shortcut",32=>"turned on the power",64=>"activated the pump",128=>"opened the weir",
+            256=>"started Pack-a-Punch",512=>"bought quicker reloads",1024=>"bought Tombstone",
+            2048=>"bought Double Tap",_=>"bought Deadshot"
+        };
+        Announce(member,text);
+    }
+
+    internal void JoinWave(NightWatch host,Vector3 position)
+    {
+        CopyWorld(host);
+        lastPlayer=position;
+        Round=host.Round;
+        Points=StartingPoints(Round);
+        Hurt=3;
+    }
     internal void ResumeSeat(OplooParty.Member p,int wave)
     {
         // A disconnected survivor cannot leave a cooked grenade in suspended animation.
@@ -254,12 +281,14 @@ public sealed partial class NightWatch
             if(mate.survivor.Down && !mate.survivor.Out && (mate.position-pos).sqrMagnitude<4) keys&=~4;
         if((keys&4)!=0)
         {
+            int before=s.PurchaseFlags;
             int action=s.DefenceAt(pos);
             if(action>=0)
             {
                 if(action!=4) s.ActivateDefence(action);
             }
             else s.Use(s.Nearby(pos,dir),pos,dir);
+            ReportPurchase(member,before);
             CopyWorld(s);
         }
         if((keys&256)!=0)
@@ -365,6 +394,13 @@ public sealed partial class NightWatch
         w.WriteValueSafe((byte)((int)bus.State|bus.Target<<2));
         w.WriteValueSafe(bus.Wait);w.WriteValueSafe(bus.Speed);w.WriteValueSafe(bus.Now.Z);
         WriteGiant(w,self);
+        w.WriteValueSafe(self.birdKills);w.WriteValueSafe(self.roadKills);w.WriteValueSafe(self.cleanGiant);
+        w.WriteValueSafe((byte)self.runWeaponKills.Count);
+        foreach(var entry in self.runWeaponKills)
+        {
+            w.WriteValueSafe((byte)System.Array.IndexOf(Catalogue,entry.Key));
+            w.WriteValueSafe(entry.Value);
+        }
         var presser=PressOwner;
         w.WriteValueSafe((byte)(presser.InPress==null?255:System.Array.IndexOf(Catalogue,presser.InPress)));
         if(presser.InPress!=null)
@@ -480,7 +516,18 @@ public sealed partial class NightWatch
             r.ReadValueSafe(out float speed);r.ReadValueSafe(out float place);
             bus.Receive(sent,(Shuttle.Stage)(ride&3),ride>>2&1,wait,speed,place);
         }
-        if(r.Position<r.Length) ReadGiant(r,sent);
+        if(r.Position<r.Length)
+        {
+            ReadGiant(r,sent);
+            r.ReadValueSafe(out birdKills);r.ReadValueSafe(out roadKills);r.ReadValueSafe(out cleanGiant);
+            r.ReadValueSafe(out byte weapons);
+            runWeaponKills.Clear();
+            for(int i=0;i<weapons;i++)
+            {
+                r.ReadValueSafe(out byte id);r.ReadValueSafe(out int total);
+                if(id<Catalogue.Length) runWeaponKills[Catalogue[id]]=total;
+            }
+        }
         if(r.Position<r.Length)
         {
             r.ReadValueSafe(out byte pressed);

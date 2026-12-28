@@ -75,6 +75,7 @@ public sealed partial class WatchView
         else
         {
             prop.gameObject.SetActive(false);
+            if(prop.name=="Queue fence") state.RefreshRoutes();
             fx?.FootDust(hit.point,false);
         }
         AudioImpact(hit.point,prop!=tentExit);
@@ -113,7 +114,7 @@ public sealed partial class WatchView
         bool smashed=false;
         foreach(var item in fairProps.Values)
         {
-            if(item==tentExit || targets.Contains(item)) continue;
+            if(item.name!="Bar bottle") continue;
             ShootAt(item,item.position,.43f);
             smashed=!item.gameObject.activeSelf;
             break;

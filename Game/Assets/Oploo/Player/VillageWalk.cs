@@ -278,6 +278,7 @@ public partial class VillageWalk : MonoBehaviour
                 Vector3 doorEye=new(5.2f,1.64f,113),doorTarget=new(2,1.36f,114.3f);
                 Shot("StreetDoorNorth",doorEye,doorTarget);
                 compactVillage.Set(true);
+                UpdateWeather();
                 watchView.DrawVillageLook(Time.time);
                 passed &= !street.activeSelf && north.transform.position==CompactVillage.Shift;
                 passed &= cross.activeInHierarchy && cross.transform.position==Vector3.zero;
@@ -287,6 +288,7 @@ public partial class VillageWalk : MonoBehaviour
                 Shot("GrotestraatSeam",new(5,1.66f,1),new(11,2.2f,.6f));
                 Shot("GrotestraatCompact",eye+CompactVillage.Shift,target+CompactVillage.Shift);
                 compactVillage.Set(false);
+                UpdateWeather();
                 watchView.DrawVillageLook(Time.time);
                 passed &= street.activeSelf && north.transform.position==Vector3.zero;
             }
@@ -393,8 +395,7 @@ public partial class VillageWalk : MonoBehaviour
         map.CaptureCamera(view);
         try {
             Canvas.ForceUpdateCanvases();
-            // Bounced light gathers over a number of frames.
-            for(int i=GraphicsLevel.Bounces?40:0;i>0;i--) view.Render();
+            // Avoid submitting 40 extra ray-traced views in a single capture frame.
             view.Render();
         } finally {
             overlay?.CaptureCamera(null);
@@ -488,7 +489,7 @@ public partial class VillageWalk : MonoBehaviour
     {
         float h=Mathf.SmoothStep(0f,1f,sparrowBlend);
         RenderSettings.fogColor=view.backgroundColor=Color.Lerp(baseFog,new Color(.32f,.16f,.125f),h);
-        float sight=GraphicsLevel.Current.Sight*Mathf.Lerp(1,.8f,h);
+        float sight=GraphicsLevel.Current.Sight*Mathf.Lerp(1,.8f,h)*Mathf.Lerp(1,.56f,fogBank);
         RenderSettings.fogStartDistance=baseFogStart*sight;
         RenderSettings.fogEndDistance=baseFogEnd*sight;
         // With the fog this close, nothing behind it needs drawing.
@@ -497,12 +498,14 @@ public partial class VillageWalk : MonoBehaviour
         RenderSettings.ambientEquatorColor=Color.Lerp(baseAmbientEquator,new Color(.58f,.40f,.34f),h);
         RenderSettings.ambientGroundColor=Color.Lerp(baseAmbientGround,new Color(.44f,.29f,.23f),h);
         sun.color=Color.Lerp(baseSunColor,new Color(1f,.48f,.28f),h);
-        sun.intensity=Mathf.Lerp(baseSunIntensity,baseSunIntensity*.82f,h);
+        sun.intensity=Mathf.Lerp(baseSunIntensity,baseSunIntensity*.82f,h)+cloudLight;
     }
 
     void Update()
     {
         party.Pump();
+        CheckIdle();
+        party.AutoRetry(mode==Mode.Menu && page==Page.Party);
         if(party.Migrating) return;
         TrackPerformance();
         // The room list follows along while it is on screen, and rests while the game is in the background.
@@ -674,6 +677,7 @@ public partial class VillageWalk : MonoBehaviour
     {
         DriveMusic();
         GraphicsLevel.Fit(view);
+        UpdateWeather();
         watchView.DrawVillageLook(Time.time);
         float sparrowTarget=mode==Mode.Survive && watch!=null && watch.SparrowRound && watch.State!=NightWatch.Phase.Break?1f:0f;
         float sparrowNext=Mathf.MoveTowards(sparrowBlend,sparrowTarget,Time.deltaTime/1.1f);

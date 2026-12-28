@@ -43,7 +43,7 @@ internal sealed class Aftermath
     readonly Vector3[] seeds=new Vector3[Count],corners=new Vector3[Count*4],homes=new Vector3[FireflyCount];
     readonly Color[] tint=new Color[Count*4];
 
-    static bool Indoor(Vector3 p)
+    internal static bool Indoor(Vector3 p)
     {
         if(NightWatch.InsideHall(p)) return true;
         if(p.y<HouseEave)

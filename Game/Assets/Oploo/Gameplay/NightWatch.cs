@@ -22,6 +22,7 @@ public sealed partial class NightWatch
         public int entry=-1;
         public float entryTime,rise;
         public Vector3 position,heading;
+        internal Vector3 impact;
         public float age,stagger,travel,gait,swing,fall;
         public bool critical,runner,breaching,sparrow;
         public float vault;
@@ -284,6 +285,7 @@ public sealed partial class NightWatch
         Health=PlayerHealth;
         Headshots=0;
         runWeaponKills.Clear();
+        CareerReset();
     }
 
     internal static bool VerifyScaling()
@@ -474,7 +476,7 @@ public sealed partial class NightWatch
             active.Remove(target);
             Cleared++;
             // T6: a sparrow round rolls no random drops; the last sparrow down leaves the Max Ammo.
-            if(target.sparrow) SparrowDown(target); else if(!target.Special) Drop(target.position);
+            if(target.sparrow){birdKills++;SparrowDown(target);} else if(!target.Special) Drop(target.position);
             award=melee?130:critical?100:60;
             label=melee?"MELEE":critical?"HEADSHOT":"KILL";
             if(!melee) RecordKill(Current,critical);
@@ -671,6 +673,7 @@ public sealed partial class NightWatch
         hasLastPlayer=true;
         aimHold=Mathf.MoveTowards(aimHold,aimed && Reload<=0 && MeleeTime<=0 && !HandsEmpty?1f:0f,dt>0f?dt/AimTime:1f);
         MeleeTime=Mathf.Max(0,MeleeTime-dt);
+        TrackVillage(player);
         TickSites(dt);
         TickRewards(dt,player);
         if(UnlimitedMoney && Points<UnlimitedPoints) Points=UnlimitedPoints;
@@ -872,6 +875,7 @@ public sealed partial class NightWatch
         }
         CrowdSettle(dt,Out?lead:ownerPosition);
         if(State!=Phase.Wave || Remaining>0 || giant.Fighting) return;
+        EndVillageWave();
         // No free resupply between rounds: ammo only comes from wall buys and MAX AMMO.
         // A reload in progress carries on into the break.
         if(SparrowRound && !sparrowDropped)

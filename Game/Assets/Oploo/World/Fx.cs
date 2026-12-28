@@ -809,6 +809,7 @@ public sealed class Fx
         Vector3 normal=Vector3.up;
         if(Physics.Raycast(position+Vector3.up*.45f,Vector3.down,out var hit,2.2f,1,QueryTriggerInteraction.Ignore))
         {
+            if(hit.normal.y<.65f) return;
             point=hit.point;
             normal=hit.normal;
         }

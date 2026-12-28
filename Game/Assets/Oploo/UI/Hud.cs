@@ -253,6 +253,13 @@ public partial class VillageWalk
     // Full records page opened with Stats (start, pause and death menus).
     void DrawRecordsPage(float x,float y,float pw)
     {
+        if(!RecordNoticeActive)
+        {
+            for(int i=0;i<4;i++)
+                Choice(Item.Career,x+132+i*(pw-342)/4,footer,(pw-342)/4-7,46,
+                    i switch{0=>"Stats",1=>"Profile",2=>"Weapons",_=>"Records"},i==careerTab,index:i);
+        }
+        if(careerTab!=0 && !RecordNoticeActive){CareerPanel(x,y,pw);return;}
         var data=OplooSave.Current;
         float cell=(pw-32)/3;
         float left=cell,right=cell,rx=x+cell+16,vx=rx+cell+16;
@@ -357,7 +364,10 @@ public partial class VillageWalk
         {
             Vector3 local=transform.InverseTransformPoint(hit.from);
             float age=(now-hit.at)/WoundTime;
-            overlay.HurtArc(cx,cy,Mathf.Atan2(local.x,local.z)*Mathf.Rad2Deg,.95f*(1-age*age));
+            float angle=Mathf.Atan2(local.x,local.z);
+            overlay.HurtArc(cx,cy,angle*Mathf.Rad2Deg,.95f*(1-age*age));
+            if(local.z<0 && age<.75f && hit==wounds[^1])
+                Caption(cx+Mathf.Sin(angle)*105-55,cy-Mathf.Cos(angle)*105,110,24,"Behind",16,Theme.Fade(Theme.Danger,1-age),true);
         }
     }
 
@@ -415,12 +425,13 @@ public partial class VillageWalk
         if(hudPoints<0) hudPoints=watch.Points;
         if(watch.Points!=hudPoints){hudPoints=watch.Points;pointsPulseAt=now;}
         float pop=Mathf.Clamp01(1-(now-pointsPulseAt)/.3f);
+        DrawSignals(w,h);
         TrackWounds(now);
         float hurt=Mathf.Clamp01((watch.Hurt-.5f)/.6f);
         bool low=watch.Health<=watch.MaxHealth/4;
         float lowHealth=low?Mathf.Clamp01(1-watch.Health/Mathf.Max(1,watch.MaxHealth/4f)):0;
         float beat=Heartbeat(now);
-        float edge=Mathf.Clamp01(hurt*.92f+lowHealth*(.10f+.26f*beat));
+        float edge=Mathf.Clamp01(hurt*.92f+(low?.12f:0)+lowHealth*(.16f+.33f*beat));
         if(edge>.01f) overlay.Panel(0,0,w,h,new Color(.82f,.06f,.02f,edge),false,true);
         DrawWounds(x0,y0,now);
         revivePrompt=false;

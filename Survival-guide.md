@@ -34,6 +34,18 @@ Spend the ten seconds between waves buying equipment or repairing windows. Your 
 
 Face the highlighted object from a couple of steps away and press **F** once. Check the on-screen prompt if you changed your bindings under **Settings → Keys**. Prices are in points. Purchases reset on a new run.
 
+## Career and combat
+
+Open **Stats** and choose **Profile** for your level, title, challenges and achievements. Kills earn 10 XP, headshots add 5, co-op revives earn 50 and PvP wins earn 100. Every 1,000 XP adds a level. Past saved totals count. New records and achievement counters start tracking with this version.
+
+Earn 250 bonus XP for 50 kills a day and 750 XP for 100 headshots a week. Days reset at midnight UTC and weeks start on Monday. Solo kills count when the standard run is recorded, co-op during the match and PvP at the end. Custom solo matches are excluded. Your career is stored locally. Resetting stats clears it too.
+
+**Weapons** shows one level per 25 kills and a finish selector. Copper unlocks at 25 kills per weapon, Cobalt at 100 and Gold at 250. Each ordinary weapon wears its highest unlocked finish up to your selection. Pack-a-Punch has its own glow. **Records** lists best rounds by difficulty and best PvP kills by mode and area.
+
+White markers indicate hits, gold indicates a headshot and red indicates a regular kill. Listen for a short confirmation sound. Compare close damage per shot, magazine capacity and rounds per minute before swapping weapons. After one minute with only one enemy left, follow the marker.
+
+In Zombies the weather changes between waves. Storms can briefly dim the fair and street lights. The power stays available for purchases. Listen for church bells every fifth round. Look for the ticket office beside the food truck. Both doors are open and its windows and queue fence break when shot.
+
 ## Difficulty
 
 Pick **Easier** or **Normal** on the singleplayer page, in a custom match, or in a room you host. The host's choice counts for everyone. The number of zombies, the points and the prices stay the same.
@@ -73,9 +85,13 @@ For local play, everyone must switch from Online to Same network. Use a trusted 
 
 ### During a match
 
-Hold Tab to see points, kills, headshots, downs, revives and each guest's round-trip time to the host. Player colours match the helmets and name labels. Esc opens the match menu. The match continues while you adjust settings or confirm leaving. The host can choose **Return everyone to room** to end the match and keep everyone together. When the host leaves the room or quits normally, another player takes over and everyone else reconnects automatically. Any active match ends. A crash or lost host connection can still close the session. New players can join only before the match starts.
+Hold Tab to see points, kills, headshots, downs, revives and each guest's round-trip time to the host. Player colours match the helmets and name labels. Esc opens the match menu. The match continues while you adjust settings or confirm leaving. The host can choose **Return everyone to room** to end the match and keep everyone together. When the host leaves the room or quits normally, another player takes over and everyone else reconnects automatically. In a live match with another human available to host and enough opponents remaining for PvP, choose **Transfer host and leave** to continue from a snapshot. The handover keeps the round, score, surviving enemies, gear and major gates. Brief effects, thrown equipment, the exact boss animation and some interactions reset. A crash can still close the session. New players can join Zombies in progress when a seat is free. PvP admission during play is limited to returning players.
 
-If a guest loses connection, choose **Rejoin** in the main menu or on the Multiplayer page within two minutes. Keep the game open and use the same PC. The host must still be playing. Your slot, weapons, score and health state are held while the match continues. Thrown and cooked equipment clears on disconnect. Quitting the application or joining another room discards the return ticket.
+Click the **middle mouse button** in Zombies or Team Deathmatch to mark a place for seven seconds. Aim at an enemy to mark danger. Nearby weapons and objectives get their own labels. The markers point to a fixed location. Guests see warnings if updates stop arriving, too many go missing or latency exceeds 180 ms. Lobby players appear AFK after a minute of inactivity.
+
+On the results screen select **Rematch**. When all human players agree, the next match starts automatically. Select **Cancel vote** to withdraw before everyone agrees.
+
+After an unexpected disconnect the game tries once to reconnect while the Multiplayer page stays open. If needed, choose **Rejoin** in the main menu or on the Multiplayer page within two minutes. Keep the game open and use the same PC. The host must still be playing. Your slot, weapons, score and health state are held while the match continues. Thrown and cooked equipment clears on disconnect. Quitting the application or joining another room discards the return ticket.
 
 The Multiplayer menu shows your lifetime kills, headshots, revives and highest round on this PC. These totals use the local save and are tracked separately from solo runs.
 

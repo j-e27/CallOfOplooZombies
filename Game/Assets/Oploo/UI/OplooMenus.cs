@@ -70,7 +70,7 @@ public partial class VillageWalk
     }
 
     enum Item { None, Primary, Secondary, Custom, Settings, Stats, Fullscreen, Quit, Back, Previous, Next, Start,
-        Slider, Reset, Tab0, Tab1, Tab2, Tab3, Tab4, Binding, ResetRecords, ShowFps, Party, RoomPage, RefreshRooms, HostRoom, Nick, Ready, Rejoin, UpdateGame, LowerQuality, Confirm, Cancel, Option, Solo, NetworkLan, NetworkOnline, Room, Rule, Sparrows, Level, RoundTrack, Chat, Contest, Team, Area, MatchHealth,
+        Slider, Reset, Tab0, Tab1, Tab2, Tab3, Tab4, Binding, ResetRecords, ShowFps, Party, RoomPage, RefreshRooms, HostRoom, Nick, Ready, Rejoin, UpdateGame, PassHost, Rematch, Career, Paint, WeaponPage, LowerQuality, Confirm, Cancel, Option, Solo, NetworkLan, NetworkOnline, Room, Rule, Sparrows, Level, RoundTrack, Chat, Contest, Team, Area, MatchHealth,
         AddBot, DropBot, BotSkill, BotTeam,
         Classes, ClassPick, ClassName, ClassReset, ClassGun, ClassTake, ClassMain, ClassSide, ClassFirst, ClassSecond, ClassPerk, ClassRack }
     readonly List<(Rect bounds,Item item,int index)> targets=new();
@@ -161,6 +161,11 @@ public partial class VillageWalk
     {
         if(uiSound && click) uiSound.PlayOneShot(click,Value(Pref.Menu)*.01f);
         if(item==Item.Cancel){page=returnPage; ResetFocus();return;}
+        if(item==Item.Career){careerTab=index;ResetFocus();return;}
+        if(item==Item.WeaponPage){weaponPage=(weaponPage+index+WeaponPages)%WeaponPages;return;}
+        if(item==Item.Paint){OplooSave.Current.paint=index;OplooSave.Save();return;}
+        if(item==Item.PassHost){Ask(item);return;}
+        if(item==Item.Rematch){party.Signal(4,Vector3.zero);return;}
         if(item==Item.Confirm){ConfirmAction();return;}
         // Clicking left of the middle of a value lowers it, anywhere else raises it.
         if(item==Item.Option)
@@ -197,7 +202,7 @@ public partial class VillageWalk
             case Item.Secondary: Switch(mode==Mode.Menu?Mode.Walk:Mode.Menu);break;
             case Item.Custom: page=Page.Custom;break;
             case Item.Settings: page=Page.Settings;SelectTab(0);break;
-            case Item.Stats: page=Page.Stats;break;
+            case Item.Stats: careerTab=0;page=Page.Stats;break;
             case Item.Fullscreen: SetDisplay(!Screen.fullScreen);break;
             case Item.ShowFps: ToggleShowFps();break;
             case Item.Back: page=page==Page.Custom?Page.Solo:Page.Home;notice="";break;
@@ -494,6 +499,7 @@ public partial class VillageWalk
         bool Visible(Bind action)=>action switch {
             Bind.Crouch=>!walk,
             Bind.Labels or Bind.Light=>!playing,
+            Bind.Ping=>!walk && (!playing || party.playing && (!versus || watch.Mode==NightWatch.Contest.Teams)),
             Bind.Map=>!party.playing,
             Bind.Repair or Bind.Interact=>!versus,
             Bind.Swap or Bind.Frag or Bind.Decoy=>!ladder,

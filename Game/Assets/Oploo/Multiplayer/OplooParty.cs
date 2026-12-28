@@ -21,7 +21,11 @@ internal sealed partial class OplooParty
         public string ticket;
         public float expires;
         public string name;
-        public bool ready;
+        public bool ready,afk,vote;
+        public int rank=1;
+        public float taggedUntil;
+        public Vector3 tagPoint;
+        public byte tagType;
         public int slot;
         public Vector3 position;
         public float yaw,pitch;
@@ -128,6 +132,20 @@ internal sealed partial class OplooParty
     }
     bool announced,wasOnline;
     float retryUntil;
+    float retryAt;
+    internal void AutoRetry(bool inLobby)
+    {
+        if(!inLobby || live || Migrating || Mismatch){retryAt=0;return;}
+        if(retryAt==0 || !CanRetry || Time.realtimeSinceStartup<retryAt) return;
+        retryAt=0;
+        Retry();
+    }
+    internal void LostHost(string message)
+    {
+        bool reconnect=playing && !host && !Migrating && !OplooSave.Scripted;
+        Leave(message);
+        if(reconnect){retryAt=Time.realtimeSinceStartup+2;status="Connection lost. Reconnecting...";}
+    }
     public bool CanRetry=>!live && !busy && previousRoom!="" && Time.realtimeSinceStartup<retryUntil;
     public void Retry()=>Connect(false,wasOnline,previousRoom);
     void ExpireSeats()
@@ -155,14 +173,14 @@ internal sealed partial class OplooParty
     {
         if(busy || live) return;
         busy=true;
-        if(!Migrating) transfer="";
+        if(!Migrating){transfer="";resume=null;transferTicket=null;}
         ClearMismatch();
         build??=new Version(Application.version);
         attemptedOnline=online;
         host=create;
         StopScan();
         bool retry=!create && entry==previousRoom && wasOnline==online && Time.realtimeSinceStartup<retryUntil;
-        if(!retry){ticket=Guid.NewGuid().ToString("N");retryUntil=0;}
+        if(!retry){ticket=string.IsNullOrEmpty(transferTicket)?Guid.NewGuid().ToString("N"):transferTicket;retryUntil=0;}
         if(create){matchId=Guid.NewGuid().ToString("N");previousRoom="";}
         status=create?"Creating room...":"Joining room...";
         try
@@ -230,7 +248,7 @@ internal sealed partial class OplooParty
             if(!host){previousRoom=entry;wasOnline=online;}
             live=true;announced=false;
             deadline=Time.realtimeSinceStartup+15;
-            if(host) people.Add(new Member{id=0,name=nickname,ready=true});
+            if(host) people.Add(new Member{id=0,name=nickname,ready=true,rank=(int)OplooSave.Current.Rank});
             status=host?"Waiting for teammates...":"Connecting to host...";
             busy=false;
         }
@@ -275,12 +293,24 @@ internal sealed partial class OplooParty
     public void Pump()
     {
         if(!live || busy) return;
-        if(!net.IsListening){Leave("Connection closed.");return;}
+        if(!net.IsListening){LostHost("Connection closed.");return;}
         AnswerQueries();
+        if(host && playing && !Migrating && people.Count>0 && people[0].survivor.Finished && people.TrueForAll(m=>m.Bot || m.vote))
+        {
+            Reopen();
+            foreach(var m in people) m.ready=true;
+            if(people.Count==1 && mode==NightWatch.Contest.Zombies)
+            {
+                playing=true;
+                start?.Invoke();
+            }
+            else Launch();
+            return;
+        }
         if(host && playing)
         {
             ExpireSeats();
-            if(people.Count==1 && reserved.Count==0) Reopen();
+            if(people.Count==1 && reserved.Count==0 && mode!=NightWatch.Contest.Zombies) Reopen();
         }
         if(host || Local!=null) return;
         if(Time.realtimeSinceStartup>deadline)
@@ -294,7 +324,7 @@ internal sealed partial class OplooParty
         using var w=Packet(8);
         w.WriteValueSafe(build.Major);w.WriteValueSafe(build.Minor);w.WriteValueSafe(build.Build);
         deadline=Time.realtimeSinceStartup+8;
-        w.WriteValueSafe(nickname);w.WriteValueSafe(ticket);
+        w.WriteValueSafe(nickname);w.WriteValueSafe(ticket);w.WriteValueSafe((int)OplooSave.Current.Rank);
         Send(0,w);
     }
     internal void InterruptTestConnection()
@@ -316,7 +346,7 @@ internal sealed partial class OplooParty
                 if(!playing && reason.StartsWith(VersionReason,StringComparison.Ordinal) &&
                     Version.TryParse(reason.Substring(VersionReason.Length),out var version) &&
                     version.Build>=0 && version.Revision<0 && version!=build) required=version;
-                Leave("Disconnected from host. "+reason);
+                LostHost("Disconnected from host. "+reason);
             }
             return;
         }
@@ -331,7 +361,7 @@ internal sealed partial class OplooParty
             reserved.Add(p);
         }
         if(playing && people.Count>0) people[0].survivor.Players=people.Count;
-        if(playing && people.Count==1 && reserved.Count==0){Reopen();return;}
+        if(playing && people.Count==1 && reserved.Count==0 && mode!=NightWatch.Contest.Zombies){Reopen();return;}
         Roster();
     }
     // A listen server cannot move its transport. Advertise the successor with a
@@ -345,14 +375,8 @@ internal sealed partial class OplooParty
         if(host && live && next!=null)
         {
             Migrating=true;
-            if(playing) Reopen();
-            using(var w=Packet(16))
-            {
-                w.WriteValueSafe(Guid.NewGuid().ToString("N"));
-                w.WriteValueSafe((byte)next.slot);
-                foreach(var p in people) if(p.id!=0) Send(p.id,w);
-            }
-            await Task.Delay(600);
+            SendTransfer(next);
+            await Task.Delay(900);
             Migrating=false;
         }
         Leave("",true);
@@ -362,6 +386,8 @@ internal sealed partial class OplooParty
         Migrating=true;
         bool create=Local.slot==seat,online=attemptedOnline;
         int team=Local.team;
+        var continuation=create && !string.IsNullOrEmpty(transferTicket)?JsonUtility.FromJson<NightWatch.MatchCopy>(incoming.ToString()):null;
+        incoming.Clear();
         var bots=people.FindAll(p=>p.Bot);
         var history=chat.ToArray();
         // Leave the network callback before shutting down its manager.
@@ -375,11 +401,13 @@ internal sealed partial class OplooParty
         if(create)
         {
             transfer=key;
+            resume=continuation;
             Connect(true,online);
             while(busy) await Task.Yield();
             if(live)
             {
                 Local.team=team;
+                if(resume!=null) Local.slot=seat;
                 foreach(var bot in bots)
                 {
                     bot.Rest();
@@ -388,6 +416,21 @@ internal sealed partial class OplooParty
                     people.Add(bot);
                 }
                 Roster();
+                if(resume!=null)
+                {
+                    float deadline=Time.realtimeSinceStartup+35;
+                    while(live && people.Count<resume.seats.Count && Time.realtimeSinceStartup<deadline) await Task.Yield();
+                    if(live && (mode==NightWatch.Contest.Zombies || people.Count>=2) && (mode!=NightWatch.Contest.Teams || people.Exists(m=>m.team!=Local.team)))
+                    {
+                        matchId=resume.match;
+                        ground=(NightWatch.Battleground)resume.field;
+                        playing=true;
+                        start?.Invoke();
+                        Roster();
+                    }
+                    else if(live) status="Too few players returned to resume.";
+                    resume=null;
+                }
             }
         }
         else
@@ -407,6 +450,7 @@ internal sealed partial class OplooParty
             }
             if(live && Local.team!=team) SwitchTeam();
         }
+        transferTicket=null;
         if(live) chat.InsertRange(0,history);
         else status="Could not transfer the room. Check the room list.";
         Migrating=false;
@@ -474,8 +518,8 @@ internal sealed partial class OplooParty
     }
     int FreeSlot()
     {
-        int slot=1;
-        while(people.Exists(p=>p.slot==slot)) slot++;
+        int slot=0;
+        while(people.Exists(p=>p.slot==slot) || reserved.Exists(p=>p.slot==slot)) slot++;
         return slot;
     }
     ulong botCount;
@@ -540,7 +584,7 @@ internal sealed partial class OplooParty
         turn++;
         reserved.Clear();
         matchId=Guid.NewGuid().ToString("N");
-        foreach(var p in people){p.Rest();p.ready=p.id==0 || p.Bot;}
+        foreach(var p in people){p.Rest();p.vote=false;p.taggedUntil=0;p.ready=p.id==0 || p.Bot;}
         status="Waiting for teammates...";
         reopened?.Invoke();
         Roster();
@@ -586,7 +630,7 @@ internal sealed partial class OplooParty
         w.WriteValueSafe(playing);w.WriteValueSafe(round);w.WriteValueSafe((sbyte)level);w.WriteValueSafe((byte)mode);w.WriteValueSafe((byte)area);w.WriteValueSafe((byte)ground);w.WriteValueSafe(matchId);w.WriteValueSafe(people.Count);
         foreach(var p in people)
         {
-            w.WriteValueSafe(p.id);w.WriteValueSafe(p.slot);w.WriteValueSafe(p.name);w.WriteValueSafe(p.ready);w.WriteValueSafe(p.position);w.WriteValueSafe(p.respawns);w.WriteValueSafe((byte)p.team);w.WriteValueSafe((byte)p.bot);
+            w.WriteValueSafe(p.id);w.WriteValueSafe(p.slot);w.WriteValueSafe(p.name);w.WriteValueSafe(p.ready);w.WriteValueSafe(p.position);w.WriteValueSafe(p.respawns);w.WriteValueSafe((byte)p.team);w.WriteValueSafe((byte)p.bot);w.WriteValueSafe(p.afk);w.WriteValueSafe(p.rank);
         }
         w.WriteValueSafe((byte)pvpHealth);
         foreach(var p in people) if(p.id!=0) Send(p.id,w);
@@ -609,11 +653,12 @@ internal sealed partial class OplooParty
         catch(Exception e){Debug.LogWarning("Room details: "+e.Message);}
     }
     // Text chat: clients send to the host, the host relays to everyone else.
-    public void Say(string text)
+    public void Say(string text)=>SayAs(Local,text);
+    internal void SayAs(Member author,string text)
     {
         text=CleanLine(text,120);
         if(!live || text.Length==0) return;
-        var line=new Chat{name=Local?.name??Clean(nickname),text=text,time=Time.unscaledTime};
+        var line=new Chat{name=author?.name??Clean(nickname),text=text,time=Time.unscaledTime};
         PushChat(line);
         using var w=Packet(9);
         w.WriteValueSafe(line.name);w.WriteValueSafe(line.text);
@@ -654,6 +699,8 @@ internal sealed partial class OplooParty
     {
         if(!live || !host && sender!=0) return;
         r.ReadValueSafe(out byte kind);
+        if(kind==17){ReadSignal(sender,r);return;}
+        if(kind==18){ReceiveTransfer(sender,r);return;}
         if(host)
         {
             var p=Find(sender);
@@ -665,6 +712,7 @@ internal sealed partial class OplooParty
                 if(major!=build.Major || minor!=build.Minor || patch!=build.Build)
                 {RefuseVersion(sender);return;}
                 r.ReadValueSafe(out string title);r.ReadValueSafe(out string key);
+                r.ReadValueSafe(out int rank);rank=Mathf.Clamp(rank,1,99999);
                 if(playing)
                 {
                     ExpireSeats();
@@ -679,19 +727,30 @@ internal sealed partial class OplooParty
                         if(net.ConnectedClients.ContainsKey(old)) net.DisconnectClient(old);
                     }
                     var seat=reserved.Find(m=>m.ticket==key);
+                    if(seat==null && mode==NightWatch.Contest.Zombies && !people[0].survivor.Finished &&
+                        people.Count+reserved.Count<8 && Guid.TryParseExact(key,"N",out _))
+                        seat=new Member{name=Clean(title),slot=FreeSlot(),ticket=key,ready=true};
                     if(seat==null || people[0].survivor.Finished){net.DisconnectClient(sender,"No reserved seat for this player.");return;}
                     reserved.Remove(seat);
-                    seat.id=sender;seat.inputAt=Time.realtimeSinceStartup;
+                    seat.rank=rank;seat.id=sender;seat.inputAt=Time.realtimeSinceStartup;
                     people.Add(seat);
                     returned(seat);
                     Roster();
                     return;
                 }
                 bool known=Guid.TryParseExact(key,"N",out _) && !people.Exists(m=>m.ticket==key);
+                if(resume!=null)
+                {
+                    var saved=resume.seats.Find(m=>m.token==key);
+                    if(!known || saved==null || people.Exists(m=>m.slot==saved.slot)){net.DisconnectClient(sender);return;}
+                    people.Add(new Member{id=sender,rank=rank,name=Clean(title),slot=saved.slot,ticket=key,team=saved.team,ready=true});
+                    Roster();
+                    return;
+                }
                 // A person goes before a bot.
                 if(known && people.Count>=8) people.Remove(people.FindLast(m=>m.Bot));
                 if(people.Count>=8 || !known){net.DisconnectClient(sender);return;}
-                people.Add(new Member{id=sender,name=Clean(title),slot=FreeSlot(),ticket=key,team=SmallTeam()});
+                people.Add(new Member{id=sender,rank=rank,name=Clean(title),slot=FreeSlot(),ticket=key,team=SmallTeam()});
                 Roster();
             }
             else if(kind==9 && p!=null)
@@ -757,6 +816,7 @@ internal sealed partial class OplooParty
         {
             r.ReadValueSafe(out string key);
             r.ReadValueSafe(out byte seat);
+            r.ReadValueSafe(out transferTicket);
             MoveRoom(key,seat);
             return;
         }
@@ -792,14 +852,14 @@ internal sealed partial class OplooParty
         r.ReadValueSafe(out matchId);r.ReadValueSafe(out int count);
         // The host took everyone back to the room.
         bool reopen=playing && !play;
-        if(reopen){playing=false;retryUntil=0;foreach(var p in people) p.Rest();}
+        if(reopen){playing=false;retryUntil=0;foreach(var p in people){p.Rest();p.vote=false;p.taggedUntil=0;}}
         var members=new List<Member>();
         for(int i=0;i<count;i++)
         {
             r.ReadValueSafe(out ulong id);
             var p=Find(id)??new Member{id=id};
             r.ReadValueSafe(out p.slot);r.ReadValueSafe(out p.name);r.ReadValueSafe(out p.ready);
-            r.ReadValueSafe(out Vector3 position);r.ReadValueSafe(out int life);r.ReadValueSafe(out byte side);p.team=side&1;r.ReadValueSafe(out byte bot);p.bot=bot;
+            r.ReadValueSafe(out Vector3 position);r.ReadValueSafe(out int life);r.ReadValueSafe(out byte side);p.team=side&1;r.ReadValueSafe(out byte bot);p.bot=bot;r.ReadValueSafe(out p.afk);r.ReadValueSafe(out p.rank);
             if(!playing || Find(id)==null){p.position=position;p.respawns=life;}
             members.Add(p);
         }

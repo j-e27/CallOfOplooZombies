@@ -119,9 +119,11 @@ public sealed partial class WatchView
         float leave=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.52f,1,t));
         var at=Vector3.Lerp(new(-.34f,-.46f,.22f),new(-.23f,-.16f,.34f),raise);
         at=Vector3.Lerp(at,new(.05f,-.10f,.60f),stab);
+        float follow=Mathf.Sin(Mathf.PI*Mathf.InverseLerp(.30f,.72f,t));
+        at+=new Vector3(.10f,-.04f,-.065f)*follow;
         at=Vector3.Lerp(at,new(.02f,-.52f,.34f),leave);
         var turn=Quaternion.Slerp(Quaternion.Euler(20,10,40),Quaternion.Euler(74,-14,-38),stab);
-        turn=Quaternion.Slerp(turn,Quaternion.Euler(50,-20,-70),leave);
+        turn=Quaternion.Slerp(turn*Quaternion.Euler(0,18f*follow,-22f*follow),Quaternion.Euler(50,-20,-70),leave);
         slash.SetLocalPositionAndRotation(at*ViewScale,turn);
         knifeGlove.Reach(viewFrame.TransformPoint(new Vector3(-.34f,-.44f,.14f)*ViewScale));
     }

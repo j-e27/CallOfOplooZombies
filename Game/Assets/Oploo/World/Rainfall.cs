@@ -92,6 +92,14 @@ internal sealed class Rainfall
             float x=garden?29.4f+Rand()*14:-2.7f+.085f*(z+22)+Rand()*8.8f;
             Quad(new(x,0,z),.004f+Rand()*.005f,.065f+Rand()*.075f,1,Rand());
         }
+        // Open ground around the village landmarks. Keep streaks out of interiors.
+        foreach(var centre in new[]{new Vector3(63,0,45),new Vector3(28,0,-134),new Vector3(-41,0,-58)})
+            for(int i=0;i<1100;i++)
+            {
+                var drop=centre+new Vector3(Rand()*28-14,0,Rand()*24-12);
+                if(!Aftermath.Indoor(drop+Vector3.up) && !WatchView.Indoors(drop+Vector3.up))
+                    Quad(drop,.005f,.08f+Rand()*.07f,1,Rand());
+            }
         var obj=new GameObject("Dusk • pooled water and air");
         obj.transform.SetParent(parent,false);
         var mesh=obj.AddComponent<MeshFilter>().mesh;
@@ -113,6 +121,7 @@ internal sealed class Rainfall
     }
     public void Animate(float time,float dusk)
     {
+        dusk*=Shader.GetGlobalFloat("_OplooGrid");
         for(int i=0;i<5;i++)
             lamps[i].intensity=dusk*Mathf.Lerp(6,1.4f,Mathf.SmoothStep(0,1,
                 Mathf.InverseLerp(.69f,.82f,Mathf.PerlinNoise(i+3.74f,time*4))));

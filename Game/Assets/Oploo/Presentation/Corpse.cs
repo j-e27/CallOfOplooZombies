@@ -112,7 +112,7 @@ internal sealed class Corpse
             rag.Tie(KneeL+s,AnkleL+s,calf,calf);
             rag.Tie(AnkleL+s,ToeL+s,foot,foot);
             Apart(ShoulderL+s,WristL+s,.19f);
-            Apart(HipL+s,AnkleL+s,.42f);
+            Apart(HipL+s,AnkleL+s,.53f);
             // The foot bends between pointed toes and a right angle.
             rag.Tie(KneeL+s,ToeL+s,calf*.98f,(calf+foot)*.975f);
             Apart(ElbowL+s,ShoulderL+t,.27f);Apart(ElbowL+s,Belly,.17f);

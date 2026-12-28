@@ -606,7 +606,7 @@ internal sealed partial class NightOverlay
         float t=age/life;
         float fade=1f-t*t;
         float snap=kill?1f+.4f*(1f-Mathf.SmoothStep(0f,1f,Mathf.Clamp01(age/.06f))):1f;
-        var tint=kill?Theme.Danger:Color.white;
+        var tint=head?new Color(1f,.77f,.18f):kill?Theme.Danger:Color.white;
         tint.a=fade*(kill?.98f:.88f);
         var ink=new Color(0f,0f,0f,tint.a*.6f);
         float radius=(kill?13.5f:10.5f)*snap;

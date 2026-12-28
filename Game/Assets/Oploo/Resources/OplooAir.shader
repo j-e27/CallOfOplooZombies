@@ -13,7 +13,7 @@ Shader "Oploo/After rain"
             #pragma fragment Frag
             #pragma target 3.0
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
-            float _OplooDusk;
+            float _OplooDusk, _OplooRain, _OplooGrid;
             TEXTURE2D(_Clouds); SAMPLER(sampler_Clouds);
             #include "Assets/Oploo/OplooMirror.hlsl"
             struct Input { float3 centre:POSITION; float2 corner:TEXCOORD0; float4 data:TEXCOORD1; };
@@ -70,6 +70,8 @@ Shader "Oploo/After rain"
                 float k=i.data.x,s=i.data.y,t=_Time.y;
                 float r=dot(p,p);
                 float dusk=i.data.z*_OplooDusk;
+                if(k>.5 && k<1.5) dusk*=_OplooRain;
+                if(k>2.5 && k<3.5) dusk*=_OplooGrid;
                 half3 col;
                 float alpha;
                 if(k<.5)

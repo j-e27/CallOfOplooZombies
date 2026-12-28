@@ -246,6 +246,7 @@ public partial class VillageWalk
         float cap=overlay.Key(x+28,bottom+(over?11:2),26,"Esc");
         Caption(x+28+cap+10,bottom+(over?9:0),300,30,"Match menu",17,Theme.Haze);
         if(!over) return;
+        RematchButton(x+Width*.5f,bottom,48);
         if(party.host) Choice(Item.Primary,x+Width-268,bottom,240,48,"Back to the room",true);
         else overlay.Right(x+Width-28,bottom,48,"The host can start another match",18,Theme.Haze);
     }

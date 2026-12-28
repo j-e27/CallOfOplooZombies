@@ -68,7 +68,7 @@ public partial class VillageWalk
     {
         float limit=Time.realtimeSinceStartup+70;
         party.mode=contest;
-        party.pvpHealth=contest==NightWatch.Contest.Teams?150:100;
+        party.pvpHealth=contest==NightWatch.Contest.Teams?150:contest==NightWatch.Contest.Everyone?200:100;
         // Another area for each mode. The host's choice has to hold on every screen.
         party.area=contest switch {
             NightWatch.Contest.Teams=>NightWatch.Battleground.Mill,NightWatch.Contest.Everyone=>NightWatch.Battleground.Graves,_=>NightWatch.Battleground.Church};
@@ -202,7 +202,7 @@ public partial class VillageWalk
             if(party.Local!=null && !party.Local.ready){party.Ready();yield return new WaitForSecondsRealtime(.4f);}
             yield return null;
         }
-        bool started=party.playing && party.pvpHealth==(contest==NightWatch.Contest.Teams?150:100) && watch.Mode==contest && watch.Waiting && watch.Field==party.area && watch.Field!=NightWatch.Battleground.Auto;
+        bool started=party.playing && party.pvpHealth==(contest==NightWatch.Contest.Teams?150:contest==NightWatch.Contest.Everyone?200:100) && watch.Mode==contest && watch.Waiting && watch.Field==party.area && watch.Field!=NightWatch.Battleground.Auto;
         bool shooter=party.Local?.slot==1,shot=false,board=false,thrown=false,flew=false,spotOk=true,praised=false;
         int most=0,result=0;
         float swing=0,aimed=0;

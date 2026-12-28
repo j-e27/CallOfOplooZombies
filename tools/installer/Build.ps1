@@ -1,8 +1,24 @@
 param(
  [Parameter(Mandatory=$true)][ValidatePattern('^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$')][string]$Version,
- [string]$Source = 'https://github.com/j-e27/CallOfOplooZombies/releases/latest/download/',[switch]$Repackage
+ [string]$Source = 'https://github.com/j-e27/CallOfOplooZombies/releases/latest/download/',[switch]$Repackage,
+ [ValidatePattern('^[0-9A-Fa-f]{40}$')][string]$PublisherThumbprint,
+ [ValidatePattern('^https://[a-zA-Z0-9.-]+(/[a-zA-Z0-9._/-]*)?$')][string]$TimestampUrl
 )
 $ErrorActionPreference='Stop'
+$signing=@()
+if ($PublisherThumbprint -or $TimestampUrl) {
+    if (!$PublisherThumbprint -or !$TimestampUrl) {throw 'Provide both PublisherThumbprint and TimestampUrl for Windows signing.'}
+    $cert=Get-ChildItem Cert:\CurrentUser\My -CodeSigningCert | Where-Object Thumbprint -eq $PublisherThumbprint
+    if (!$cert -or !$cert.HasPrivateKey -or !$cert.Verify()) {throw 'A trusted, valid Windows code signing certificate with private key is required.'}
+    $tool=(Get-Command signtool.exe -CommandType Application -ErrorAction Stop).Source
+    $signing=@('/DPublisherSigning',('/SOploo=$q'+$tool+'$q sign /fd SHA256 /sha1 '+$PublisherThumbprint+' /tr '+$TimestampUrl+' /td SHA256 $f'))
+}
+function Confirm-PublisherSignature([string]$Path) {
+    $verified=Get-AuthenticodeSignature -LiteralPath $Path
+    if ($verified.Status -ne 'Valid' -or $verified.SignerCertificate.Thumbprint -ne $PublisherThumbprint -or !$verified.TimeStamperCertificate) {
+        throw "Publisher signature or timestamp verification failed for $Path"
+    }
+}
 $root=(Resolve-Path "$PSScriptRoot\..\..").Path
 $settings=Get-Content "$root\Game\ProjectSettings\ProjectSettings.asset" -Raw
 if ($settings -notmatch '(?m)^\s*bundleVersion:\s*([0-9.]+)\s*$' -or $Matches[1] -ne $Version) {
@@ -50,11 +66,25 @@ try {$icon.Save($stream)} finally {$stream.Dispose();$icon.Dispose()}
 $fonts="$root\Game\Assets\Oploo\Resources"
 & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /platform:x64 /optimize+ "/win32icon:$stage\Game.ico" "/out:$stage\Oploo Launcher.exe" /r:System.Windows.Forms.dll /r:System.Drawing.dll "/resource:$PSScriptRoot\art\backdrop.jpg,backdrop.jpg" "/resource:$fonts\BarlowCondensed-Bold.ttf,head.ttf" "/resource:$fonts\Barlow-SemiBold.ttf,body.ttf" "/resource:$fonts\SignLettering.ttf,sign.ttf" "/resource:$fonts\VillageSign.png,village.png" "$stage\Release.cs" "$PSScriptRoot\Launcher.cs"
 if ($LASTEXITCODE) {throw 'Launcher compile failed'}
+if ($signing.Count) {
+    # Work on the isolated stage. Keep existing valid vendor signatures intact.
+    $code=@(Get-ChildItem -LiteralPath $player -Recurse -File | Where-Object Extension -in '.dll','.exe')
+    $code+=Get-Item "$stage\Oploo Launcher.exe"
+    foreach ($binary in $code) {
+        $status=(Get-AuthenticodeSignature -LiteralPath $binary.FullName).Status
+        if ($status -eq 'Valid') {continue}
+        if ($status -ne 'NotSigned') {throw "Review existing signature on $($binary.FullName)"}
+        & $tool sign /fd SHA256 /sha1 $PublisherThumbprint /tr $TimestampUrl /td SHA256 $binary.FullName
+        if ($LASTEXITCODE) {throw "Signing failed for $($binary.FullName)"}
+        Confirm-PublisherSignature $binary.FullName
+    }
+}
 [IO.File]::WriteAllLines("$stage\release.iss",@("#define WithFeed $([int][bool]$Source)","#define Release ""$Version""","#define Stage ""$stage""","#define ReleaseDir ""$out""","#define Art ""$PSScriptRoot\art"""))
 Copy-Item "$PSScriptRoot\Oploo.iss" "$stage\Oploo.iss"
-& $compiler /Q "$stage\Oploo.iss"
+& $compiler /Q @signing "$stage\Oploo.iss"
 if ($LASTEXITCODE) {throw 'Installer compile failed'}
 $setup=Get-Item "$out\Oploo-Setup-$Version.exe"
+if ($signing.Count) {Confirm-PublisherSignature $setup.FullName}
 $payload="$Version|$($setup.Length)|$((Get-FileHash $setup.FullName -Algorithm SHA256).Hash)"
 $sig=[Convert]::ToBase64String($rsa.SignData([Text.Encoding]::ASCII.GetBytes($payload),'SHA256'))
 $rsa.Dispose()

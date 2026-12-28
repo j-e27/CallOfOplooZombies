@@ -9,7 +9,7 @@ using UnityEngine;
 // leaves the previous file intact. Scripted test runs are redirected to a temp
 // folder and never touch the player's real save.
 [Serializable]
-public sealed class SaveData
+public sealed partial class SaveData
 {
     public const int CurrentVersion=1;
     public int version=CurrentVersion;
@@ -25,6 +25,7 @@ public sealed class SaveData
     {
         if(string.IsNullOrEmpty(match) || match==lastVersusMatch) return false;
         lastVersusMatch=match;
+        Challenges(kills,heads);
         versusMatches++;
         if(won) versusWins++;
         versusKills+=Mathf.Max(0,kills);
@@ -44,6 +45,7 @@ public sealed class SaveData
         }
         if(!fresh && round<=coopRound && kills<=creditedKills && heads<=creditedHeads && rescues<=creditedRevives) return false;
         coopRound=Mathf.Max(coopRound,round);
+        Challenges(kills-creditedKills,heads-creditedHeads);
         coopKills+=Mathf.Max(0,kills-creditedKills);
         coopHeads+=Mathf.Max(0,heads-creditedHeads);
         coopRevives+=Mathf.Max(0,rescues-creditedRevives);
@@ -69,6 +71,7 @@ public sealed class SaveData
     public void Sanitize()
     {
         version=CurrentVersion;
+        RepairCareer();
         if(highestRound<0) highestRound=0;
         if(bestScore<0) bestScore=0;
         if(bestEarned<0) bestEarned=0;
@@ -107,6 +110,7 @@ public sealed class SaveData
     public void AddRun(int round,int score,int kills,int runHeadshots,float seconds,
         string[] keys,string[] names,long[] counts)
     {
+        Challenges(kills,runHeadshots);
         if(round>highestRound) highestRound=round;
         if(score>bestScore) bestScore=score;
         if(kills>0) totalKills+=kills;
@@ -301,7 +305,7 @@ public static class OplooSave
         string previous=overridePath;
         string folder=Path.Combine(Path.GetTempPath(),"CallOfOplooZombies-verify-"+Guid.NewGuid().ToString("N"));
         string path=Path.Combine(folder,"save.json");
-        bool ok=true;
+        bool ok=SaveData.VerifyCareer();
         try
         {
             overridePath=path;

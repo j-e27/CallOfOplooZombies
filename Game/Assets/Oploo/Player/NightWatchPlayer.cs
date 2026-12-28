@@ -77,6 +77,7 @@ public partial class VillageWalk
         // The wrecks and window frames follow the map at once, before the next LateUpdate.
         watchView.DrawVillageLook(Time.time);
         mode=destination;
+        BeginForecast();
         watchView.StartDistrict(mode==Mode.Survive);
         AimView(false,1);
         page=Page.Home;
@@ -154,6 +155,13 @@ public partial class VillageWalk
             keys[i]=tallies[i].Key.Key;
             names[i]=tallies[i].Key.Name;
             counts[i]=tallies[i].Value;
+        }
+        if(!CustomMatch)
+        {
+            var profile=OplooSave.Current;
+            profile.countedBirds=profile.countedBus=0;
+            profile.Track(watch,"",watch.Level==NightWatch.Difficulty.Normal?0:1,watch.Round);
+            if(watch.pistolOnly) profile.pistolBest=Mathf.Max(profile.pistolBest,watch.Round);
         }
         if(!CustomMatch) OplooSave.RecordRun(watch.Round,watch.Points,watch.Cleared,watch.Headshots,runSeconds,keys,names,counts);
     }
@@ -311,7 +319,7 @@ public partial class VillageWalk
             focus=0;
             // Capture the actual final display composite, including the native UI layer.
             LateUpdate();
-            ScreenCapture.CaptureScreenshot(System.IO.Directory.Exists("Build/Captures")
+            if(!Application.isBatchMode) ScreenCapture.CaptureScreenshot(System.IO.Directory.Exists("Build/Captures")
                 ? "Build/Captures/SingleplayerNative.png" : "SingleplayerNative.png");
             yield return null;
             Activate(Item.Custom);
@@ -320,6 +328,11 @@ public partial class VillageWalk
             page=Page.Stats;
             Capture("Stats.png",1600,900);
             Capture("StatsCompact.png",1024,768);
+            for(int i=1;i<=3;i++)
+            {
+                Activate(Item.Career,i);LateUpdate();Capture($"Career{i}.png",1280,720);
+            }
+            Activate(Item.Career,0);
             Activate(Item.ResetRecords);
             Capture("Confirm.png",1600,900);
             Activate(Item.Cancel);
@@ -664,7 +677,12 @@ public partial class VillageWalk
             yield return BodyCheck(result=>ok &= result);
             Switch(Mode.Survive);
             watch.Reset(20);
-            for(int i=0;i<155;i++) watch.Tick(TickTime,start,Vector3.forward,false);
+            // Warm up to a representative crowd even when the spawn interval changes.
+            for(int i=0;i<900 && watch.Enemies.Count<8 && !watch.Finished;i++)
+            {
+                watch.HoldHorde();
+                watch.Tick(TickTime,start,Vector3.forward,false);
+            }
             Application.targetFrameRate=-1;
             var target=RenderTexture.GetTemporary(2560,1440,24);
             view.enabled=false;
@@ -676,15 +694,16 @@ public partial class VillageWalk
                 if(rendered==view && rendered.pixelWidth==2560 && rendered.pixelHeight==1440) renders++;
             }
             UnityEngine.Rendering.RenderPipelineManager.endCameraRendering+=CountFrame;
-            var previousPositions=new Vector3[24];
+            var previousPositions=new System.Collections.Generic.Dictionary<int,Vector3>();
             for(int frame=0;frame<420;frame++)
             {
                 if(frame==60) timer.Restart();
+                watch.HoldHorde();
                 watch.Tick(TickTime,start,Vector3.forward,false);
                 peak=Mathf.Max(peak,watch.Enemies.Count);
                 foreach(var walker in watch.Enemies)
                 {
-                    var previous=previousPositions[walker.slot];
+                    previousPositions.TryGetValue(walker.slot,out var previous);
                     if(previous!=Vector3.zero && Physics.Linecast(previous+Vector3.up,walker.position+Vector3.up,1))
                         wallCrossings++;
                     previousPositions[walker.slot]=walker.position;

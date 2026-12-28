@@ -276,6 +276,7 @@ public sealed partial class NightWatch
         {
             foreach(var s in e.pose)
             {
+                if(s.radius<=0) continue;
                 float t=Entry(start,dir,s.a,s.b,s.radius);
                 if(t<nearest){nearest=t;zone=s.zone;}
             }

@@ -1,5 +1,9 @@
 #include "release.iss"
 [Setup]
+#ifdef PublisherSigning
+SignTool=Oploo
+SignedUninstaller=yes
+#endif
 AppId={{1A6F720D-3427-4DCF-9F3E-E714CD82E393}
 AppName=Call of Oploo Zombies
 AppVersion={#Release}

@@ -343,6 +343,18 @@ public sealed partial class NightWatch
     internal static readonly int[] WallGuns={1,2,3,System.Array.FindIndex(Catalogue,g=>g.Key=="licht")};
     static Gear Wall(Site site)=>Catalogue[WallGuns[site-Site.HouseWall]];
     bool Own(Gear item)=>Current==item || Spare==item || third.gun==item;
+    internal string CompareGear(Site site)
+    {
+        if(site<Site.HouseWall || site>Site.MillBox) return null;
+        if(site>=Site.GardenBox && (BoxBusy || OfferTime<=0 || OfferTime>BoxWait || site!=Box)) return null;
+        var item=site>=Site.GardenBox?Offer:Wall(site);
+        if(item==null || Own(item) || !otherPress && item==InPress) return null;
+        var old=Packed?Current.Upgraded:Current.Base;
+        int damage=item.Base.Close*item.Base.Pellets-old.Close*old.Pellets;
+        int size=item.Size-Current.Magazine(Packed);
+        int rpm=Mathf.RoundToInt(60/item.Interval-60/Current.Cadence(Packed));
+        return $"vs equipped     Close damage {damage:+0;-0;0}     Mag {size:+0;-0;0}     RPM {rpm:+0;-0;0}";
+    }
     public string GearPrompt(Site site,string key)
     {
         if(site>=Site.GardenBox)

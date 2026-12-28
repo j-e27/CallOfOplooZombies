@@ -27,7 +27,9 @@ and selects I'm ready. Online rooms are public.
 
 The host can return everyone to the room between matches. When the host
 leaves normally, another player takes over and the group reconnects.
-A match in progress ends. A host crash can still close the room.
+Transfer host and leave lets a remaining human host the match. PvP needs
+opponents on both sides. A crash can still close the room.
+Open Stats for XP, challenges, weapon finishes and personal records.
 
 If you lose your connection during a match, keep the game open and
 choose Rejoin within two minutes while the host is still playing.
@@ -50,6 +52,7 @@ F           Interact, buy or hold to revive a teammate
 B           Hold to repair
 C / Mouse 4 Melee
 G / X       Primary / secondary throwable
+Middle mouse  Team ping in Zombies and Team Deathmatch
 Tab         Multiplayer scoreboard
 M           Village map in singleplayer or exploration
 H / T       Toggle labels / change light in exploration

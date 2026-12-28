@@ -184,6 +184,11 @@ public partial class VillageWalk
         var offer=SitePrompt(site);
         if(offer==null) return;
         DrawPrompt(cx,y,offer.Value);
+        if(watch.CompareGear(site) is string comparison)
+        {
+            overlay.Board(cx-244,y-36,488,33,Theme.Panel);
+            Caption(cx-238,y-36,476,33,comparison,17,Theme.Chalk,true);
+        }
         if((site==NightWatch.Site.Porch || site==NightWatch.Site.Gate) && watch.Boards((int)site)<3)
             DrawPrompt(cx,y+84,new Prompt{key=KeyName(Bind.Repair),hold=true,title="Board it up",
                 detail=$"{watch.Boards((int)site)} of 3 boards"},watch.Boards((int)site)/3f);

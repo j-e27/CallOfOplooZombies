@@ -55,6 +55,7 @@ public partial class VillageWalk
                 SaveBindings();
                 notice="Default bindings restored";
                 break;
+            case Item.PassHost: if(party.CanPass) party.LeaveRoom();break;
             case Item.Secondary:
                 if(party.playing && party.host) party.Reopen();
                 else if(party.playing) party.Leave("Left the match.");
@@ -81,8 +82,9 @@ public partial class VillageWalk
         }
         string action=pending switch {
             Item.ResetRecords=>"Reset stats", Item.Reset=>tab==KeysTab?"Reset all keys":"Reset this page",
-            Item.Quit=>"Quit game", _=>party.live && !party.playing?"Leave room":party.playing && party.host?"End match":"Leave match"};
+            Item.PassHost=>"Transfer and leave", Item.Quit=>"Quit game", _=>party.live && !party.playing?"Leave room":party.playing && party.host?"End match":"Leave match"};
         string detail=pending switch {
+            Item.PassHost=>"The other players reconnect to a new host and continue the match.",
             Item.ResetRecords=>"This erases all solo, co-op and versus stats on this PC. You can't undo it.",
             Item.Reset=>tab==KeysTab?"Every action goes back to its original key.":"Restore the defaults for "+Tabs[tab]+"? Other pages stay as they are.",
             _ when party.live && !party.playing=>"Another player will host the room. The others will reconnect automatically.",
@@ -119,6 +121,7 @@ public partial class VillageWalk
         SmallButton(Item.Settings,x,row+144,"Settings");
         SmallButton(Item.Stats,x+134,row+144,"Stats");
         if(watch.Versus && !watch.Finished && watch.Mode!=NightWatch.Contest.GunGame) SmallButton(Item.Classes,x+268,row+144,"Classes");
+        if(!watch.Finished && party.CanPass) MenuButton(Item.PassHost,x,row+214,"Transfer host and leave",false);
         if(party.playing && !watch.Finished && !watch.Out) SquadHud(w,h);
     }
 

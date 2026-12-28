@@ -133,6 +133,12 @@ public sealed partial class WatchView
     void Judge(Corpse body)
     {
         if(body.Aboard){body.Judged=true;return;}
+        if(body.walker.impact.sqrMagnitude>0)
+        {
+            body.Strike(body.walker.position+Vector3.up*.68f,body.walker.impact.normalized,body.walker.impact.magnitude);
+            body.Judged=true;
+            return;
+        }
         // An explosion throws everything within reach, except who was shot at the same moment.
         for(int i=blasts.Count-1;i>=0;i--)
         {

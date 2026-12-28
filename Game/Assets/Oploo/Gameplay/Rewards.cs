@@ -50,6 +50,7 @@ public sealed partial class NightWatch
 
     void Damage(int amount)
     {
+        if(amount>0 && giant.Fighting) giantHurt=true;
         Health=Mathf.Max(0,Health-amount);
         recovery=healing=fullTime=0;
         Hurt=1.1f;

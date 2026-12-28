@@ -1,0 +1,164 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using Unity.Netcode;
+
+// A planned handover is taken between ticks. Use fresh, single-use seat tokens so the
+// successor never needs an old reconnect ticket, and names need not be unique.
+public sealed partial class NightWatch
+{
+    [Serializable]
+    internal class MatchCopy
+    {
+        public string match;
+        public int round,pending,serial,limit,next,field,box,spawned;
+        public int[] teams,boards,fitted;
+        public Phase phase;
+        public float time,instant,twice;
+        public bool street,mill,church,power,shortcut,stairs,drained,sparrows;
+        public List<SeatCopy> seats=new();
+        public List<EnemyCopy> enemies=new();
+        public int bossHp,bossMax,bossNext;
+        public bool weir,broken;
+        public Vector3 boss;
+        public int stop;
+        public Shuttle.Stage stage;
+        public float wait,speed,z;
+    }
+    [Serializable]
+    internal class EnemyCopy
+    {
+        public int slot,hp;
+        public Vector3 at,heading;
+        public bool runner,crawler,sparrow,farmer,pig;
+        public float age,lift;
+    }
+    [Serializable]
+    internal class GunCopy
+    {
+        public int gun,ammo,stock;
+        public Mod mod;
+        public bool packed;
+        public GunCopy((Gear gun,bool packed,Mod mod,int ammo,int stock) g)
+        {
+            gun=Array.IndexOf(Catalogue,g.gun);packed=g.packed;mod=g.mod;ammo=g.ammo;stock=g.stock;
+        }
+        public (Gear,bool,Mod,int,int) Get()=>(gun>=0?Catalogue[gun]:null,packed,mod,ammo,stock);
+    }
+    [Serializable]
+    internal class SeatCopy
+    {
+        public string token;
+        public int slot,team,tier,kills,points,hp,max,downs,heads,revives,assists,frags,lures,packs,charges,extra,birds,road;
+        public bool down,outOfPlay,meal,tomb,clean;
+        public float bleed,yaw;
+        public Vector3 at;
+        public bool[] perks;
+        public int[] weapons;
+        public GunCopy held,second,third,before;
+    }
+    internal MatchCopy CopyMatch(string id)
+    {
+        var c=new MatchCopy{match=id,round=Round,pending=pending+partyLeft,serial=serial,limit=Limit,next=NextSparrowRound,
+            field=(int)Field,box=(int)ActiveBox,spawned=spawned,teams=TeamScore,boards=boards,fitted=fitted,
+            phase=State,time=Timer,instant=Instant,twice=Double,street=StreetOpen,mill=MillOpen,church=ChurchOpen,
+            power=Powered,shortcut=ShortcutOpen,stairs=StairsOpen,drained=Drained,sparrows=SparrowRound,
+            weir=giant.Open,bossHp=giant.Fighting?giant.hp:0,bossMax=giant.max,bossNext=giant.nextRound,
+            boss=giant.now.position,broken=giant.now.broken,stop=bus.Target,stage=bus.State,wait=bus.Wait,speed=bus.Speed,z=bus.Now.Z};
+        if(!Versus) foreach(var e in active)
+        {
+            if(e.nestOwner!=null) continue;
+            c.enemies.Add(new EnemyCopy{slot=e.slot,hp=e.hp,at=e.position,heading=e.heading,age=e.age,
+                runner=e.runner,crawler=e.crawler,sparrow=e.sparrow,farmer=e.farmer,pig=e.pig,lift=e.gateLift});
+        }
+        foreach(var m in squad)
+        {
+            if(m.id==0) continue;
+            var s=m.survivor;
+            var copy=new SeatCopy{token=Guid.NewGuid().ToString("N"),slot=m.slot,team=m.team,tier=m.tier,
+                kills=s.Cleared,points=s.Points,hp=s.Health,max=s.MaxHealth,downs=s.Downs,heads=s.Headshots,
+                revives=m.revives,assists=m.assists,frags=s.Frags,lures=s.Lures,packs=s.FreePacks,charges=s.Revives,
+                extra=s.extraSlot,birds=s.birdKills,road=s.roadKills,down=s.Down,outOfPlay=s.Out,meal=s.MealPerk,
+                tomb=s.Tombstone,clean=s.cleanGiant,bleed=s.Bleed,yaw=m.yaw,at=m.position,perks=s.perks,
+                held=new(s.HeldGun),second=new(s.SecondGun),third=new(s.third),before=new(s.savedBeforeDown),
+                weapons=new int[Catalogue.Length]};
+            foreach(var pair in s.runWeaponKills) copy.weapons[Array.IndexOf(Catalogue,pair.Key)]=pair.Value;
+            c.seats.Add(copy);
+        }
+        return c;
+    }
+
+    internal void ResumeMatch(MatchCopy c)
+    {
+        Round=c.round;pending=c.pending;serial=c.serial;Limit=c.limit;NextSparrowRound=c.next;spawned=c.spawned;
+        ActiveBox=(Site)c.box;c.teams.CopyTo(TeamScore,0);c.boards.CopyTo(boards,0);c.fitted.CopyTo(fitted,0);
+        State=c.phase;Timer=c.time;Instant=c.instant;Double=c.twice;StreetOpen=c.street;MillOpen=c.mill;
+        ChurchOpen=c.church;Powered=c.power;ShortcutOpen=c.shortcut;StairsOpen=c.stairs;Drained=c.drained;SparrowRound=c.sparrows;
+        bus.Receive(0,c.stage,c.stop,c.wait,c.speed,c.z);
+        giant.Open=c.weir;giant.nextRound=c.bossNext;
+        if(c.bossHp>0)
+        {
+            giant.hp=c.bossHp;giant.max=c.bossMax;
+            giant.now=new Giant.Moment{act=Giant.Act.Hunt,position=c.boss,broken=c.broken};
+        }
+        active.Clear();
+        foreach(var e in c.enemies) active.Add(new Walker{level=Level,slot=e.slot,hp=e.hp,position=e.at,heading=e.heading,
+            age=e.age,runner=e.runner,crawler=e.crawler,sparrow=e.sparrow,farmer=e.farmer,pig=e.pig,gateLift=e.lift});
+        foreach(var m in squad)
+        {
+            var a=c.seats.Find(p=>p.slot==m.slot);
+            var s=m.survivor;
+            m.tier=a.tier;m.revives=a.revives;m.assists=a.assists;m.yaw=a.yaw;m.position=s.lastPlayer=a.at;m.respawns++;
+            s.Round=c.round;s.State=c.phase;s.Timer=c.time;s.Cleared=a.kills;s.Points=a.points;s.Health=a.hp;s.MaxHealth=a.max;
+            s.Downs=a.downs;s.Headshots=a.heads;s.Frags=a.frags;s.Lures=a.lures;s.FreePacks=a.packs;s.Revives=a.charges;
+            s.extraSlot=a.extra;s.birdKills=a.birds;s.roadKills=a.road;s.Down=a.down;s.Out=a.outOfPlay;s.MealPerk=a.meal;
+            s.Tombstone=a.tomb;s.cleanGiant=a.clean;s.Bleed=a.bleed;a.perks.CopyTo(s.perks,0);
+            s.HeldGun=a.held.Get();s.SecondGun=a.second.Get();s.third=a.third.Get();s.savedBeforeDown=a.before.Get();
+            for(int i=0;i<a.weapons.Length;i++) if(a.weapons[i]>0) s.runWeaponKills[Catalogue[i]]=a.weapons[i];
+            s.Hurt=2;
+        }
+        RefreshRoutes();
+    }
+}
+
+internal sealed partial class OplooParty
+{
+    internal NightWatch.MatchCopy resume;
+    readonly System.Text.StringBuilder incoming=new();
+    string transferTicket;
+    void SendTransfer(Member next)
+    {
+        var copy=CanPass && !people[0].survivor.Finished?people[0].survivor.CopyMatch(matchId):null;
+        if(copy!=null)
+        {
+            string json=JsonUtility.ToJson(copy);
+            for(int i=0;i<json.Length;i+=450)
+            {
+                using var part=Packet(18);
+                part.WriteValueSafe(i==0);
+                part.WriteValueSafe(json.Substring(i,Math.Min(450,json.Length-i)));
+                Send(next.id,part);
+            }
+        }
+        string code=Guid.NewGuid().ToString("N");
+        foreach(var p in people)
+        {
+            if(p.id==0 || p.Bot) continue;
+            using var w=Packet(16);
+            w.WriteValueSafe(code);w.WriteValueSafe((byte)next.slot);
+            w.WriteValueSafe(copy?.seats.Find(a=>a.slot==p.slot)?.token??"");
+            Send(p.id,w);
+        }
+    }
+
+    void ReceiveTransfer(ulong sender,FastBufferReader r)
+    {
+        if(sender!=0 || host || !playing || Migrating) return;
+        r.ReadValueSafe(out bool first);r.ReadValueSafe(out string piece);
+        if(first) incoming.Clear();
+        if(incoming.Length<131072) incoming.Append(piece);
+    }
+    internal bool CanPass=>host && live && playing && !people[0].survivor.Finished &&
+        people.Exists(p=>!p.Bot && p.id!=0) && (mode==NightWatch.Contest.Zombies || people.Count>2) &&
+        (mode!=NightWatch.Contest.Teams || people.Exists(p=>p.id!=0 && p.team==0) && people.Exists(p=>p.id!=0 && p.team==1));
+}

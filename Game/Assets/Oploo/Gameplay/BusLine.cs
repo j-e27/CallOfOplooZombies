@@ -143,6 +143,8 @@ public sealed partial class NightWatch
             }
             if(!fast) return;
         }
+        // Push the hips forward and up, with a lateral component at the bumper corner.
+        w.impact=bus.Now.Turn(new Vector3(Mathf.Clamp(l.x,-1,1)*2,1.9f,bus.Speed*.72f));
         // Bus impacts award no points.
         w.hp=0;
         w.critical=false;
@@ -151,6 +153,7 @@ public sealed partial class NightWatch
         if(w.sparrow) SparrowDown(w);
         active.RemoveAt(index);
         fallen.Add(w);
+        roadKills++;
         Cleared++;
     }
 

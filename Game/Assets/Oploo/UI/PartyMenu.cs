@@ -400,8 +400,17 @@ public partial class VillageWalk
             }
             else Fill(cx+14,cy+16,8,ch-32,c);
             float room=cx+cw-16-name-BotSeat(p,i,cx,cy,cw,ch);
-            Caption(name,cy+12,room,34,p.name+(p==party.Local?" (you)":""),23,Theme.Chalk);
-            string state=SeatNote(p),full=teams?state+", "+NightWatch.TeamNames[p.team]:state;
+            float badge=p.Bot?0:Mathf.Min(room*.34f,74);
+            Caption(name,cy+12,room-badge,34,p.name+(p==party.Local?" (you)":""),23,Theme.Chalk);
+            if(!p.Bot)
+            {
+                var shade=SaveData.Colours[Mathf.Min(3,p.rank/5)];
+                float badgeLeft=name+room-badge;
+                overlay.Board(badgeLeft,cy+15,badge,27,Theme.Fade(Theme.Night,.8f));
+                Fill(badgeLeft,cy+15,3,27,shade);
+                Caption(badgeLeft+3,cy+15,badge-3,27,$"LV {p.rank}",16,shade,true);
+            }
+            string state=p.afk?"AFK":SeatNote(p),full=teams?state+", "+NightWatch.TeamNames[p.team]:p.Bot?state:state+" · "+SaveData.RankName(p.rank);
             // Without room for both, the sign in front already tells the team.
             Caption(name,cy+44,room,26,overlay.Measure(full,18)>room-4?state:full,18,p.id==0 || p.Bot?Theme.Haze:p.ready?Theme.Good:Gold);
         }

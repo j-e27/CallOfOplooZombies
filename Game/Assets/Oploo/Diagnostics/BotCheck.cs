@@ -199,6 +199,7 @@ public partial class VillageWalk
     IEnumerator BotMatch(NightWatch.Contest contest,bool capture,System.Action<bool> done)
     {
         party.mode=contest;
+        party.pvpHealth=contest==NightWatch.Contest.Teams?200:NightWatch.PlayerHealth;
         party.area=NightWatch.Battleground.Auto;
         party.Roster();
         if(capture){page=Page.Party;BotShot("Room"+contest);page=Page.Home;}
@@ -246,6 +247,13 @@ public partial class VillageWalk
         Time.timeScale=1;
         bool ok=party.playing && most>0 && drawn && (versus?watch.Finished:revived);
         Debug.Log($"Bot match mode={contest} area={watch.Field} kills={most} finished={watch.Finished} revived={revived} passed={ok}");
+        if(versus && watch.Finished && party.playing)
+        {
+            string previousMatch=party.matchId;
+            Activate(Item.Rematch);
+            party.Pump();
+            ok &= party.playing && party.matchId!=previousMatch && !watch.Finished;
+        }
         if(party.playing) party.Reopen();
         ok&=party.live && !party.playing && party.CanStart && party.people.Count==4;
         done(ok);

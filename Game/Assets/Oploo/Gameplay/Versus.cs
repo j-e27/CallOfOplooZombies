@@ -345,7 +345,8 @@ public sealed partial class NightWatch
         Honour(killer,v);
         if(killer==null) return;
         killer.Cleared++;
-        if(head) killer.Headshots++;
+        if(weapon<Catalogue.Length) killer.RecordKill(Catalogue[weapon],head);
+        else if(head) killer.Headshots++;
         killer.Points+=100;
         killer.NoteAward(100,head?"HEADSHOT":weapon==KnifeKill?"MELEE":"KILL");
         if(Mode==Contest.Teams)

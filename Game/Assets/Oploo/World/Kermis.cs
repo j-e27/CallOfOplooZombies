@@ -59,6 +59,7 @@ public sealed partial class WatchView
         BuildCycloon();
         BuildTrampoline();
         BuildGenerator();
+        TicketOffice(Attraction("Kassa",-8.7f,-68,0),wood,rail);
         fair.Attach();
         Debug.Log($"Kermis triangles={fair.Triangles}");
         fair=null;
@@ -122,7 +123,7 @@ public sealed partial class WatchView
             foreach(var target in targets) target.localRotation=Quaternion.identity;
             resetTargets=0;
         }
-        bool on=state.Powered;
+        bool on=state.Powered && !Blackout;
         // The two groups of bulbs take turns, without ever going fully dark.
         float beat=.4f*Mathf.Sin(Time.time*4.5f);
         fairCoats[(int)Coat.LampsA].SetFloat("_Glow",on?1.25f+beat:0);

@@ -86,6 +86,12 @@ public partial class VillageWalk
             yield return VersusTest(size,System.Array.IndexOf(args,"-oplooSquadCapture")>=0);
             yield break;
         }
+        bool midWave=System.Array.IndexOf(args,"-oplooJoinTest")>=0;
+        if(midWave && server)
+        {
+            party.AddBot();
+            party.Launch();
+        }
         bool readied=false;
         float fullAt=0;
         while(Time.realtimeSinceStartup<deadline && !party.playing && party.live)
@@ -99,11 +105,72 @@ public partial class VillageWalk
             if(!server && !readied && party.Local!=null){party.Ready();readied=true;}
             yield return null;
         }
+        if(midWave)
+        {
+            deadline=Time.realtimeSinceStartup+35;
+            bool joinedWave=false;
+            while(party.playing && Time.realtimeSinceStartup<deadline)
+            {
+                party.Pump();
+                if(!party.playing) break;
+                SquadFrame(false,false,false,0);
+                if(party.people.Count==3 && (server?party.chat.Exists(c=>c.text=="Received first wave"):framesReceived>5))
+                {
+                    joinedWave=party.Local!=null && (server?party.people[2].survivor!=null:watch.Health>0);
+                    if(!server && joinedWave) party.Say("Received first wave");
+                    break;
+                }
+                yield return null;
+            }
+            Debug.Log($"Join in progress seat={seat} passed={joinedWave} frames={framesReceived} hp={watch.Health}");
+            yield return new WaitForSecondsRealtime(server?4:1);
+            if(party.live) party.Leave();
+            while(party.busy) yield return null;
+            Application.Quit(joinedWave?0:1);yield break;
+        }
         if(!party.playing || party.people.Count!=size)
         {
             bool refused=seat==8 && !readied && !party.live && party.status.ToLowerInvariant().Contains("room full");
             Debug.Log($"Admission seat={seat} refused={refused} reason={party.status}");
             Application.Quit(refused?0:1);yield break;
+        }
+        if(System.Array.IndexOf(args,"-oplooLiveTransfer")>=0)
+        {
+            string original=party.matchId;
+            float until=Time.realtimeSinceStartup+(server?6:3);
+            while(Time.realtimeSinceStartup<until)
+            {
+                party.Pump();
+                SquadFrame(false,false,false,0);
+                if(!server && party.Local.taggedUntil==0) party.Signal(0,transform.position);
+                yield return null;
+            }
+            int wave=watch.Round;
+            bool pinged=party.people.Exists(m=>m.taggedUntil>0);
+            if(server) party.LeaveRoom();
+            deadline=Time.realtimeSinceStartup+55;
+            bool resumed=false;
+            while(Time.realtimeSinceStartup<deadline)
+            {
+                party.Pump();
+                if(!party.Migrating && !party.busy && (server?!party.live:
+                    party.playing && party.people.Count==size-1 && party.matchId==original && party.Local!=null))
+                {
+                    if(!server)
+                    {
+                        SquadFrame(false,false,false,0);
+                        if(!party.host && framesReceived==0){yield return null;continue;}
+                    }
+                    resumed=server || watch.Round==wave && watch.Health>0;
+                    break;
+                }
+                yield return null;
+            }
+            Debug.Log($"Live transfer seat={seat} ping={pinged} resumed={resumed} host={party.host}");
+            yield return new WaitForSecondsRealtime(2);
+            if(party.live) party.Leave();
+            while(party.busy) yield return null;
+            Application.Quit(resumed && pinged?0:1);yield break;
         }
         if(System.Array.IndexOf(args,"-oplooTransferTest")>=0)
         {

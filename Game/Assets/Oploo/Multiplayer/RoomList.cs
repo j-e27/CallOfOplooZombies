@@ -225,9 +225,9 @@ internal sealed partial class OplooParty
         if(beacon==null) return;
         for(int i=0;i<16 && Next(beacon,out var text,out var from);i++)
         {
-            if(text!=Query || playing || people.Count>=8) continue;
-            var reply=Encoding.UTF8.GetBytes(string.Join("|",Answer,hostKey,Application.version,Clean(nickname),(8-people.Count).ToString(),
-                round.ToString(),NightWatch.LevelName(level),mode==NightWatch.Contest.Zombies?"":NightWatch.ContestNames[(int)mode],transfer));
+            if(text!=Query || playing && (mode!=NightWatch.Contest.Zombies || people[0].survivor.Finished) || people.Count+reserved.Count>=8) continue;
+            var reply=Encoding.UTF8.GetBytes(string.Join("|",Answer,hostKey,Application.version,Clean(nickname),(8-people.Count-reserved.Count).ToString(),
+                (playing?people[0].survivor.Round:round).ToString(),NightWatch.LevelName(level),mode==NightWatch.Contest.Zombies?"":NightWatch.ContestNames[(int)mode],transfer));
             try{beacon.Send(reply,reply.Length,from);}
             catch(SocketException){}
         }

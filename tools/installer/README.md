@@ -47,6 +47,8 @@ Keep `tools/installer/update-public.xml` in the project. The private key is prot
 
 The launcher verifies the update manifest. Windows separately checks publisher signatures on executable code. For releases with [trusted code signing](https://learn.microsoft.com/en-us/windows/apps/develop/smart-app-control/code-signing-for-smart-app-control), use Microsoft Artifact Signing or a code-signing certificate from a trusted provider.
 
+For an Authenticode build add `-PublisherThumbprint <40-hex-digit-thumbprint> -TimestampUrl <https-timestamp-url>` to the build command. Use the certificate provider's timestamp server. Install the trusted code signing certificate with private key in the current user's Personal store and place Windows SDK `signtool.exe` on PATH. The build signs staged unsigned DLLs, executables, launcher, installer and uninstaller. Existing valid signatures are retained. The portable ZIP is unchanged. Omitting both options keeps the original manifest-only workflow.
+
 1. Audit the Windows player and libraries. Preserve valid vendor signatures and sign the project's binaries before packaging.
 2. Sign the launcher after compilation. Configure Inno Setup to sign its installer and uninstaller. Check temporary executables and bundled scripts too, following [Microsoft's packaging guidance](https://learn.microsoft.com/en-us/windows/security/application-security/application-control/smart-app-control).
 3. Verify signatures with `Get-AuthenticodeSignature`. Generate the update manifest only after the final installer is signed. Changing the installer later invalidates the advertised hash.

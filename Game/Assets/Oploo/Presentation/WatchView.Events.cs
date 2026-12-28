@@ -114,6 +114,7 @@ public sealed partial class WatchView
         {
             Music?.Sting(bank.Pick(state.SparrowRound?"mus_sparrow_start":"mus_round_start"));
             // The flock is heard above the clouds before it arrives.
+            if(!state.Versus && now.round>0 && now.round%5==0) PlayFlat(bank.Bell,.46f,.92f,12000);
             if(state.SparrowRound) sound.PlayOneShot(bank.Pick("sparrow_call"),inside?.3f:.44f);
         }
         if(first) return;
@@ -292,10 +293,13 @@ public sealed partial class WatchView
         float street=new Vector2(Mathf.Max(0,Mathf.Abs(p.x-1.7f)-4.4f),Mathf.Max(0,Mathf.Abs(p.z+15.5f)-23.5f)).magnitude;
         float garden=new Vector2(Mathf.Max(0,Mathf.Abs(p.x-36.4f)-7),Mathf.Max(0,Mathf.Abs(p.z+20.5f)-6)).magnitude;
         float rain=(1-Mathf.Clamp01(Mathf.Min(street,garden)/14))*Shader.GetGlobalFloat("_OplooDusk")*(inside?.45f:1);
-        rainGain=Mathf.MoveTowards(rainGain,rain,dt*.6f);
+        float nearby=Mathf.Min(Vector3.Distance(p,NightWatch.ChurchOrigin),Mathf.Min(Vector3.Distance(p,Giant.Home),
+            Vector3.Distance(p,NightWatch.MillPoint(0,0,0))));
+        rain=Mathf.Max(rain,Mathf.Clamp01((30-nearby)/18)*Shader.GetGlobalFloat("_OplooDusk")*(inside?.35f:1));
+        rainGain=Mathf.MoveTowards(rainGain,rain*Shader.GetGlobalFloat("_OplooRain"),dt*.6f);
         Run(rainSound,rainGain*RainLevel*windVolume);
         rainSound.GetComponent<AudioLowPassFilter>().cutoffFrequency=ambienceMuffle.cutoffFrequency;
-        generatorGain=Mathf.MoveTowards(generatorGain,state.Powered?1:0,dt*.4f);
+        generatorGain=Mathf.MoveTowards(generatorGain,state.Powered && !Blackout?1:0,dt*.4f);
         Run(generatorSound,generatorGain*GeneratorLevel*effectsGain);
         foreach(var fire in fireSound) Run(fire,fire.gameObject.activeInHierarchy?FireLevel*effectsGain:0);
     }
