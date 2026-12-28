@@ -45,8 +45,8 @@ public partial class VillageWalk
     void StepRound(int change)=>customRound=Mathf.Clamp(customRound+change,1,NightWatch.LastStart);
     void SlideRound(float offset)
         =>customRound=Mathf.RoundToInt(Mathf.Lerp(1,NightWatch.LastStart,offset/roundWidth));
-    const int KeysTab=1;
-    static readonly string[] Tabs={"Look and aim","Keys","Display","Audio","HUD","Custom graphics"};
+    const int KeysTab=1,DisplayTab=2;
+    static readonly string[] Tabs={"Look and aim","Keys","Display","Audio","HUD"};
 
     void LoadLook()
     {
@@ -70,7 +70,7 @@ public partial class VillageWalk
     }
 
     enum Item { None, Primary, Secondary, Custom, Settings, Stats, Fullscreen, Quit, Back, Previous, Next, Start,
-        Slider, Reset, Tab0, Tab1, Tab2, Tab3, Tab4, Tab5, Binding, ResetRecords, ShowFps, Party, RoomPage, RefreshRooms, HostRoom, Nick, Ready, Rejoin, UpdateGame, PassHost, Rematch, Career, Paint, WeaponPage, LowerQuality, Confirm, Cancel, Option, Solo, NetworkLan, NetworkOnline, Room, Rule, Sparrows, Level, RoundTrack, Chat, Contest, Team, Area, MatchHealth,
+        Slider, Reset, Tab0, Tab1, Tab2, Tab3, Tab4, Customize, ResetGraphics, Binding, ResetRecords, ShowFps, Party, RoomPage, RefreshRooms, HostRoom, Nick, Ready, Rejoin, UpdateGame, PassHost, Rematch, Career, Paint, WeaponPage, LowerQuality, Confirm, Cancel, Option, Solo, NetworkLan, NetworkOnline, Room, Rule, Sparrows, Level, RoundTrack, Chat, Contest, Team, Area, MatchHealth,
         AddBot, DropBot, BotSkill, BotTeam,
         Classes, ClassPick, ClassName, ClassReset, ClassGun, ClassTake, ClassMain, ClassSide, ClassFirst, ClassSecond, ClassPerk, ClassRack }
     readonly List<(Rect bounds,Item item,int index)> targets=new();
@@ -167,6 +167,14 @@ public partial class VillageWalk
         if(item==Item.PassHost){Ask(item);return;}
         if(item==Item.Rematch){party.Signal(4,Vector3.zero);return;}
         if(item==Item.Confirm){ConfirmAction();return;}
+        if(item==Item.Customize)
+        {
+            StoreOption((int)Pref.Quality,CustomQuality);
+            PlayerPrefs.Save();
+            // The first custom control replaces the button in the focus order.
+            return;
+        }
+        if(item==Item.ResetGraphics){Ask(item);return;}
         if(item==Item.Option){AdjustOption(index,optionDirection);return;}
         if(item==Item.Party || item==Item.Rejoin && page==Page.Home)
         {
@@ -211,7 +219,7 @@ public partial class VillageWalk
                 else if(index==2) custom.NoReloads=!custom.NoReloads;
                 else custom.Ammo=!custom.Ammo;
                 break;
-            case Item.Tab0: case Item.Tab1: case Item.Tab2: case Item.Tab3: case Item.Tab4: case Item.Tab5:
+            case Item.Tab0: case Item.Tab1: case Item.Tab2: case Item.Tab3: case Item.Tab4:
                 SelectTab((int)item-(int)Item.Tab0);break;
             case Item.Binding: listening=index;notice="";break;
         }
@@ -269,7 +277,7 @@ public partial class VillageWalk
             else if(hit.item==Item.Option && Ranged(hit.index) && pointer.x>=trackLeft-12) draggingOption=hit.index;
             else if(hit.item!=Item.None)
             {
-                Activate(hit.item,hit.index,OptionDirection(pointer.x-trackLeft));
+                Activate(hit.item,hit.index,hit.item==Item.Option?OptionClick(hit.index,pointer.x):1);
                 if(hit.item is Item.Nick or Item.ClassName && typing==hit.item && CanType) PressText();
                 suppressClick=true;
                 return;
@@ -480,8 +488,9 @@ public partial class VillageWalk
         }
         y+=62;
         if(tab==KeysTab) KeysPage(x,y,pw);
+        else if(tab==DisplayTab) DisplayPage(x,y,pw);
         else OptionsPage(x,y,pw);
-        PageButton(Item.Reset,x+pw-220,220,tab==KeysTab?"Reset all keys":"Reset this page");
+        PageButton(Item.Reset,x+pw-220,220,tab==KeysTab?"Reset all keys":tab==DisplayTab?"Reset display":"Reset this page");
     }
 
     void KeysPage(float x,float y,float pw)

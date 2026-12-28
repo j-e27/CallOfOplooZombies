@@ -18,7 +18,7 @@ public partial class VillageWalk
         ("Sprint",0,1,1,0,new[]{"Hold","Toggle"},"Hold sprints while the key is down. Toggle switches with each press."),
         ("Vertical sync",0,1,1,0,null,"Matches the game to your monitor to stop tearing. It replaces the frame rate limit and can add a little input delay."),
         ("Frame rate limit",0,5,1,4,new[]{"Unlimited","30","60","120","144","240"},"A lower limit keeps the PC cooler and quieter."),
-        ("Graphics quality",0,CustomQuality,1,2,new[]{"Very low","Low","Medium","High","Ultra","Custom"},"Choose a preset or your saved Custom setup. Edit it under Custom graphics."),
+        ("Graphics quality",0,CustomQuality,1,2,new[]{"Very low","Low","Medium","High","Ultra","Custom"},"Choose a preset or select Custom to adjust individual settings on the right."),
         ("Master volume",0,100,10,50,null,"Volume of everything in the game."),
         ("Music",0,100,10,80,null,"The score, in the menus and during the night."),
         ("Effects",0,100,10,100,null,"Guns, zombies, footsteps and everything else that happens around you."),
@@ -27,7 +27,7 @@ public partial class VillageWalk
         ("HUD size",80,120,5,100,null,"Size of the points, ammo, round and other information during a match."),
         ("Show where hits come from",0,1,1,1,null,"A curved mark around the crosshair points to the zombie that hit you."),
         ("Tips for new players",0,1,1,1,null,"Short tips during a match, each shown once. Turn this off and on to see them all again."),
-        ("Base preset",0,GraphicsLevel.Highest,1,2,presets,"Editing here activates Custom. Base supplies every setting marked Inherit. Your five presets stay unchanged."),
+        ("Base preset",0,GraphicsLevel.Highest,1,2,presets,"Settings marked Auto follow this preset. Your other choices stay fixed when you change the base."),
         ("Render resolution",0,9,1,0,new[]{"Inherit","480p","720p","50%","60%","70%","75%","80%","90%","100%"},"Fixed heights cap the scene. Percentages use the screen size. Text stays sharp."),
         ("Upscaling",0,1,1,0,new[]{"Bilinear","FSR 1"},"FSR 1 sharpens lower resolutions where supported. Bilinear is cheaper."),
         ("Dynamic resolution",0,6,1,0,new[]{"Off","30 FPS","45 FPS","60 FPS","90 FPS","120 FPS","144 FPS"},"Adjust resolution during combat when GPU time is available. Choose a target within your frame limit."),
@@ -47,8 +47,9 @@ public partial class VillageWalk
         new[]{WindowRow,(int)Pref.Quality,(int)Pref.Limit,(int)Pref.Sync,FpsRow},
         new[]{(int)Pref.Master,(int)Pref.Music,(int)Pref.Effects,(int)Pref.Wind,(int)Pref.Menu},
         new[]{(int)Pref.Scale,(int)Pref.Hits,(int)Pref.Tips},
-        new[]{(int)Pref.Base,(int)Pref.Resolution,(int)Pref.Filter,(int)Pref.Dynamic,(int)Pref.Floor,(int)Pref.Shadows,
-            (int)Pref.Grass,(int)Pref.Reflections,(int)Pref.Edges,(int)Pref.Textures,(int)Pref.Crowd}};
+    };
+    static readonly int[] graphicsRows={(int)Pref.Base,(int)Pref.Resolution,(int)Pref.Filter,(int)Pref.Dynamic,(int)Pref.Floor,(int)Pref.Shadows,
+            (int)Pref.Grass,(int)Pref.Reflections,(int)Pref.Edges,(int)Pref.Textures,(int)Pref.Crowd};
 
     GraphicsLevel CustomGraphics()
     {
@@ -101,7 +102,6 @@ public partial class VillageWalk
     void ResetOptions(int section)
     {
         customGraphics=null;
-        if(section==5) savedGraphics=false;
         foreach(int i in pages[section])
         {
             if(i==FpsRow && showFps) ToggleShowFps();
@@ -113,6 +113,17 @@ public partial class VillageWalk
         if(!savedGraphics && Value(Pref.Quality)!=CustomQuality) values[(int)Pref.Base]=Value(Pref.Quality);
         PlayerPrefs.Save();
         ApplyOptions();
+    }
+    void ResetCustomGraphics()
+    {
+        foreach(int i in graphicsRows)
+        {
+            if(i==(int)Pref.Base) continue;
+            values[i]=options[i].initial;
+            PlayerPrefs.DeleteKey("Oploo.UI."+(Pref)i);
+        }
+        StoreOption((int)Pref.Base,Value(Pref.Base));
+        PlayerPrefs.Save();
     }
     // Approximate the first preset from memory, CPU threads and display load.
     static int InitialQuality(int video,int ram,int threads,int pixels)
@@ -211,7 +222,11 @@ public partial class VillageWalk
 
     const float OptionWidth=TrackWidth+92;
     // Include the padding beside the left arrow. The row title still cycles forward.
-    static int OptionDirection(float offset)=>offset>=-24 && offset<OptionWidth*.5f?-1:1;
+    static int OptionDirection(float offset,float width=OptionWidth)=>offset>=-24 && offset<width*.5f?-1:1;
+    const float DisplayControl=212;
+    float graphicsLeft;
+    int OptionClick(int i,float x)=>tab==DisplayTab?
+        OptionDirection(x-(i>=(int)Pref.Base?graphicsLeft:trackLeft),DisplayControl):OptionDirection(x-trackLeft);
     int NextOption(int i,int delta)
     {
         var o=options[i];
@@ -221,7 +236,7 @@ public partial class VillageWalk
     }
     void AdjustOption(int i,int delta)
     {
-        if(LockedShadows(i) || i==(int)Pref.Limit && On(Pref.Sync)) return;
+        if(LockedShadows(i) || i==(int)Pref.Limit && On(Pref.Sync) || i==(int)Pref.Floor && !On(Pref.Dynamic)) return;
         StoreOption(i,NextOption(i,delta));
         if(i==(int)Pref.Tips && On(Pref.Tips)) RestartGuide();
         PlayerPrefs.Save();
@@ -255,69 +270,119 @@ public partial class VillageWalk
 
     void OptionsPage(float x,float y,float pw)
     {
-        float Row=tab==5?39:56;
         float help=Mathf.Max(270,pw*.3f),width=pw-help-24;
         trackLeft=x+width-24-OptionWidth;
-        overlay.Board(x,y,width,24+pages[tab].Length*Row,Theme.Panel);
-        int shown=int.MinValue;
-        float top=y+12;
-        foreach(int i in pages[tab])
+        overlay.Board(x,y,width,24+pages[tab].Length*56,Theme.Panel);
+        int shown=OptionRows(pages[tab],x,y+12,width,56,OptionWidth,pages[tab][0]);
+        float hx=x+width+24;
+        overlay.Board(hx,y,help,tab==4?438:250,Theme.Panel);
+        OptionHelp(shown,hx,y,help);
+        if(tab==4) HudPreview(hx+20,y+220,help-40);
+    }
+
+    // Keep the Display controls in the same place when the preset changes.
+    void DisplayPage(float x,float y,float pw)
+    {
+        const float gap=18,height=452;
+        float width=(pw-gap)*.5f,right=x+width+gap;
+        trackLeft=x+width-24-DisplayControl;
+        graphicsLeft=right+width-24-DisplayControl;
+        overlay.Board(x,y,width,284,Theme.Panel);
+        int shown=OptionRows(pages[DisplayTab],x,y+12,width,52,DisplayControl,(int)Pref.Quality);
+        overlay.Board(right,y,width,height,Theme.Panel);
+        int quality=Value(Pref.Quality);
+        bool custom=quality==CustomQuality;
+        Caption(right+22,y+6,width-164,42,custom?"Custom graphics":presets[quality]+" preset",23,Theme.Chalk);
+        Fill(right+20,y+50,width-40,1,Theme.Line);
+        if(custom)
         {
-            bool over=i==LookRow?Hot(Item.Slider,x+8,top,width-16,Row-4):i==WindowRow?Hot(Item.Fullscreen,x+8,top,width-16,Row-4):
-                i==FpsRow?Hot(Item.ShowFps,x+8,top,width-16,Row-4):Hot(Item.Option,x+8,top,width-16,Row-4,i);
-            if(over){overlay.Board(x+8,top,width-16,Row-4,Theme.Fade(Theme.Sign,.85f));shown=i;}
-            string title=i==LookRow?"Mouse sensitivity":i==WindowRow?"Fullscreen":i==FpsRow?"Show frame rate":options[i].title;
-            Caption(x+24,top-1,width-OptionWidth-60,Row-4,title,20,Theme.Chalk);
-            float cy=top+Row*.5f-2,right=x+width-24;
+            shown=OptionRows(graphicsRows,right,y+56,width,35,DisplayControl,shown);
+            Choice(Item.ResetGraphics,right+width-118,y+8,100,34,"Reset");
+        }
+        else
+        {
+            int n=0;
+            foreach(int i in graphicsRows)
+            {
+                if(options[i].labels[0]!="Inherit") continue;
+                float top=y+59+39*n++;
+                Caption(right+22,top,width*.5f,39,options[i].title,19,Theme.Haze);
+                overlay.Right(right+width-22,top,39,PresetLabel(i,quality),19,Theme.Chalk);
+            }
+            Fill(right+20,y+340,width-40,1,Theme.Line);
+            Caption(right+16,y+346,width-32,34,savedGraphics?"Saved setup based on "+presets[Value(Pref.Base)]:"Start with the "+presets[quality]+" preset",17,Theme.Haze,true);
+            Choice(Item.Customize,right+20,y+385,width-40,48,savedGraphics?"Use saved Custom":"Customize graphics",true);
+        }
+        overlay.Board(x,y+298,width,height-298,Theme.Panel);
+        OptionHelp(shown,x,y+298,width,true);
+    }
+
+    static string PresetLabel(int i,int quality)
+    {
+        var g=GraphicsLevel.All[quality];
+        return (Pref)i switch
+        {
+            Pref.Resolution=>Mathf.RoundToInt(g.Scale*100)+"%"+(g.Lines==int.MaxValue?"":" / "+g.Lines+"p"),
+            Pref.Shadows=>g.Shadows==0?"Off":g.Name,
+            Pref.Grass=>g.Grass==0?"Off":g.Grass+" m",
+            Pref.Reflections=>!g.Reflections?"Off":g.ScreenReflections?"Probes + screen":"Probes",
+            Pref.Edges=>g.Samples==1?"Off":g.Samples+"x"+(g.Smooth?" + SMAA":" MSAA"),
+            Pref.Textures=>g.SmallTextures?"Half":"Full",
+            Pref.Crowd=>g.Crowd+" m",
+            _=>""
+        };
+    }
+
+    static string OptionTitle(int i)=>i==LookRow?"Mouse sensitivity":i==WindowRow?"Fullscreen":i==FpsRow?"Show frame rate":options[i].title;
+    void OptionHelp(int i,float x,float y,float width,bool compact=false)
+    {
+        string text=i==LookRow?"How far the view turns when you move the mouse.":
+            i==WindowRow?"Fills the whole screen without a border. F11 switches this at any time.":
+            i==FpsRow?"Shows frames per second in the top left corner.":options[i].help;
+        Caption(x+20,y+12,width-40,compact?36:60,OptionTitle(i),compact?21:23,Theme.Chalk);
+        overlay.Paragraph(x+20,y+(compact?52:74),width-40,compact?96:150,text,compact?18:19,Theme.Haze);
+    }
+
+    int OptionRows(int[] rows,float x,float top,float width,float row,float control,int shown)
+    {
+        float right=x+width-24,left=right-control;
+        foreach(int i in rows)
+        {
+            bool over=i==LookRow?Hot(Item.Slider,x+8,top,width-16,row-4):i==WindowRow?Hot(Item.Fullscreen,x+8,top,width-16,row-4):
+                i==FpsRow?Hot(Item.ShowFps,x+8,top,width-16,row-4):Hot(Item.Option,x+8,top,width-16,row-4,i);
+            if(over){overlay.Board(x+8,top,width-16,row-4,Theme.Fade(Theme.Sign,.85f));shown=i;}
+            Caption(x+24,top-1,width-control-54,row-4,OptionTitle(i),row<40?18:20,Theme.Chalk);
+            float cy=top+row*.5f-2;
             if(i==LookRow) Slide(cy,OnTrack(sensitivity,LookMin,PlayerPrefsDefault,LookMax),sensitivity.ToString());
             else if(i==WindowRow) Switcher(right,cy,Screen.fullScreen);
             else if(i==FpsRow) Switcher(right,cy,showFps);
             else
             {
                 var o=options[i];int v=values[i];
-                if(Ranged(i)) Slide(cy,OnTrack(v,o.min,Halfway(i),o.max),v+(i==0?"Â°":"%"));
+                if(Ranged(i)) Slide(cy,OnTrack(v,o.min,Halfway(i),o.max),v+(i==0?"°":"%"));
                 else if(o.labels==null) Switcher(right,cy,v==1);
                 else
                 {
-                    bool idle=LockedShadows(i) || i==(int)Pref.Limit && On(Pref.Sync);
-                    string label=LockedShadows(i)?"Off on Very low":idle?"Set by vertical sync":o.labels[v];
-                    var tint=idle?Theme.Fade(Theme.Haze,.6f):Gold;
-                    overlay.Arrow(trackLeft+10,cy,15,tint,true);
-                    Caption(trackLeft+24,cy-22,OptionWidth-48,42,label,19,tint,true);
-                    overlay.Arrow(right-10,cy,15,tint);
+                    bool floor=i==(int)Pref.Floor && !On(Pref.Dynamic);
+                    bool idle=LockedShadows(i) || i==(int)Pref.Limit && On(Pref.Sync) || floor;
+                    string label=floor?"Dynamic off":LockedShadows(i)?"Off on Very low":idle?"VSync on":o.labels[v];
+                    if(label=="Inherit") label="Auto · "+PresetLabel(i,Value(Pref.Base));
+                    var tint=idle?Theme.Haze:Gold;
+                    if(!idle) overlay.Arrow(left+10,cy,15,tint,true);
+                    Caption(left+19,cy-21,control-38,42,label,row<40?17:19,tint,true);
+                    if(!idle) overlay.Arrow(right-10,cy,15,tint);
                 }
             }
-            top+=Row;
+            top+=row;
         }
+        return shown;
         void Slide(float cy,float t,string value)
         {
-            Fill(trackLeft,cy-3,TrackWidth,6,Theme.Track);
-            Fill(trackLeft,cy-3,Mathf.Max(6,TrackWidth*t),6,Gold);
-            Knob(trackLeft+TrackWidth*t,cy);
-            overlay.Right(x+width-24,cy-22,42,value,21,Gold);
+            Fill(left,cy-3,TrackWidth,6,Theme.Track);
+            Fill(left,cy-3,Mathf.Max(6,TrackWidth*t),6,Gold);
+            Knob(left+TrackWidth*t,cy);
+            overlay.Right(right,cy-22,42,value,21,Gold);
         }
-
-        // The selected row explains itself here, so no setting needs guessing.
-        float hx=x+width+24,hw=help-40;
-        overlay.Board(hx,y,help,tab==4?438:250,Theme.Panel);
-        hx+=20;
-        bool looks=tab==4;
-        if(shown==int.MinValue) shown=pages[tab][0];
-        {
-            string title=shown==LookRow?"Mouse sensitivity":shown==WindowRow?"Fullscreen":shown==FpsRow?"Show frame rate":options[shown].title;
-            string text=shown==LookRow?"How far the view turns when you move the mouse.":
-                shown==WindowRow?"Fills the whole screen without a border. F11 switches this at any time.":
-                shown==FpsRow?"Shows frames per second in the top left corner.":options[shown].help;
-            Caption(hx,y+14,hw,60,title,23,Theme.Chalk);
-            Paragraph(hx,y+74,hw,text);
-        }
-        if(tab==5)
-        {
-            overlay.Board(hx-20,y+262,help,140,Theme.Panel);
-            Caption(hx,y+272,hw,36,"Using "+GraphicsLevel.Current.Name,21,Gold);
-            Paragraph(hx,y+310,hw,"Edits activate Custom. Switch back to a preset in Display.");
-        }
-        if(looks) HudPreview(hx,y+220,hw);
     }
     void Paragraph(float x,float y,float w,string text)=>overlay.Paragraph(x,y,w,150,text,19,Theme.Haze);
 

@@ -75,7 +75,7 @@ Repeat with `-oplooHostLoss` instead of `-oplooLiveTransfer`. The host shuts dow
 Use three players for each of the following checks, replacing `-oplooLiveTransfer` on all three. Repeat with `-oplooHostLoss` added to each command and terminate the host about five seconds into the match. Both surviving players should log `After transfer` with `passed=True` and `resumed=True`.
 
 - `-oplooBossTransfer` stages round 12 with the Watermolen gate open and the giant at 22,000 of 66,000 HP. Check the broken bench, open routes, wake count and remaining summons on the new host. The test gives the giant a target and applies 100 damage. Both players should see movement and 21,900 HP.
-- `-oplooTeamTransfer` stages Team Deathmatch at 9–7 with 200 HP. Check the teams, timer, class equipment, assists and shots. The new host simulates a kill. Both players should see 9–8 and the victim respawn at 200 HP.
+- `-oplooTeamTransfer` stages Team Deathmatch at 9-7 with 200 HP. Check the teams, timer, class equipment, assists and shots. The new host simulates a kill. Both players should see 9-8 and the victim respawn at 200 HP.
 
 For a separate two-player run, replace `-oplooLiveTransfer` with `-oplooJoinTest` on both players to test mid-wave entry into a match with a bot. Expect `Join in progress` and `passed=True`. Repeat on separate internet connections before relying on relay timing.
 
@@ -133,7 +133,20 @@ The game can follow bounced light with rays (URP's Surface Cache, in `PC_Rendere
 
 [Trees.cs](Assets/Oploo/World/Trees.cs) grows the lindens, oaks and birches, with leaves from `tools/make_trees.py`. [Roofs.cs](Assets/Oploo/World/Roofs.cs) adds eaves, gutters and chimneys to the survey houses and logs `Roof edges`. Check them in `GrotestraatFar.png`, `CrossRow.png`, `HouseVerge.png` and `VillageOuter.png`.
 
-The offscreen target has one sample, so use the presented horde profile for MSAA costs. The survival test checks the graphics selector in both directions, Custom preset isolation and dynamic resolution bounds. Look for `Graphics quality arrows choices=6 passed=True`. On the Display page, click the left arrow and the space immediately beside it, then use Left and Right while hovering the row and again with keyboard focus. Medium should step left to Low and right to High. Very low wraps left to Custom. Look for `Custom graphics passed=True`, check the reported upscaler and inspect `CustomGraphics.png`, `CustomGraphicsCompact.png` and `CustomFSR.png`. Try switching Display between Custom and each preset after restarting the player. A Custom edit must leave the named presets unchanged.
+The offscreen target has one sample, so use the presented horde profile for MSAA costs. The survival test checks the graphics selector in both directions, Custom preset isolation and dynamic resolution bounds. Look for `Graphics quality arrows choices=6 passed=True`. On the Display page, click the left arrow and the space immediately beside it, then use Left and Right while hovering the row and again with keyboard focus. Medium should step left to Low and right to High. Very low wraps left to Custom. Look for `Custom graphics passed=True`, check the reported upscaler and compare `Display.png` and `DisplayCompact.png` with `CustomGraphics.png` and `CustomGraphicsCompact.png`. Check that the five tabs and the left column stay in place when Custom is selected. Verify both columns respond to the arrows and check `CustomFSR.png`. Confirm that resetting Display preserves Custom and resetting the custom controls keeps the base preset. Try switching Display between Custom and each preset after restarting the player. A Custom edit must leave the named presets unchanged.
+
+### Village mesh visibility estimate
+
+A geometry check sampled the [benchmark route](Assets/Oploo/Diagnostics/VillageBenchmark.cs) once a second for 90 samples. It used the five source meshes Sill, Frame, Glass, Door and Plinth, a 1.52 m eye height, a 60-degree vertical field of view and 16:9 aspect ratio. Each triangle belonged to the grid cell containing its centre. Each cell's bounding box included the full triangles. The table counts the triangles in boxes touching the camera frustum, averaged over the route.
+
+| Grid | Visible mesh sections | Triangles in those sections |
+| --- | ---: | ---: |
+| Original | 5 | 74,782 |
+| 128 m | 21 | 39,368 |
+| 64 m | 51 | 29,776 |
+| 32 m | 126 | 23,973 |
+
+Start with a 128 m split on Sill alone. Its estimate dropped from 40,958 to 21,126 triangles with about four visible sections. Check CPU submission cost and GPU time in the player before adopting any split. The estimate excludes runtime mesh edits, compact map changes, shadow passes and occlusion. It does not predict FPS.
 
 ### Graphics measurements, 28 December 2026
 

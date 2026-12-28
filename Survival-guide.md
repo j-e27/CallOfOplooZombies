@@ -34,7 +34,9 @@ Spend the ten seconds between waves buying equipment or repairing windows. Your 
 
 ### Custom graphics
 
-Open **Settings** and select **Custom graphics**. The first edit activates Custom. Pick a base preset and change only the settings you want. **Inherit** follows the base preset. Switch to a built-in preset under **Display** and choose **Custom** again to return to your saved choices. Resetting the Custom graphics page clears those choices.
+Open **Settings → Display**. The panel on the right shows what each preset uses. Choose **Customize graphics** to start with the current preset, or select **Custom** under **Graphics quality**. You can edit the settings in that same panel. **Auto** shows the value supplied by the base preset. Switch the base to change all Auto values together.
+
+Switching to a built-in preset keeps your edits. Choose **Use saved Custom** to return to them. **Reset** in the Custom graphics panel clears the overrides and keeps your base preset. **Reset display** leaves your saved Custom setup intact.
 
 - **Very low** renders at 75% of screen height up to 720p. Select **100%** for native resolution or **480p** to save GPU time. Fixed heights never exceed the window size. The simplified Very low shader cannot show sun shadows.
 - Try **FSR 1** for a sharper image below native resolution. Bilinear is the default fallback. For smoother gameplay at full resolution, lower shadows, grass or edge smoothing, or use **Probes** for reflections.

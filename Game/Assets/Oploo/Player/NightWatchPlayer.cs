@@ -359,9 +359,23 @@ public partial class VillageWalk
             SelectTab(KeysTab);Capture("Keys.png",1600,900);
             Activate(Item.Tab2);
             Capture("Display.png",1600,900);
-            Activate(Item.Tab5);
+            Capture("DisplayCompact.png",1024,768);
+            if(tab!=DisplayTab || !targets.Exists(t=>t.item==Item.Customize) || targets.Exists(t=>t.item==Item.ResetGraphics))
+                throw new System.InvalidOperationException("Display preset controls");
+            int preset=Value(Pref.Quality);
+            values[(int)Pref.Quality]=CustomQuality;
             Capture("CustomGraphics.png",1600,900);
             Capture("CustomGraphicsCompact.png",1024,768);
+            foreach(int i in graphicsRows)
+                if(!targets.Exists(t=>t.item==Item.Option && t.index==i))
+                    throw new System.InvalidOperationException("Missing graphics control "+i);
+            if(OptionClick((int)Pref.Quality,trackLeft+10)!=-1 || OptionClick((int)Pref.Base,graphicsLeft+10)!=-1 ||
+                OptionClick((int)Pref.Base,graphicsLeft+DisplayControl-10)!=1)
+                throw new System.InvalidOperationException("Display arrow positions");
+            Activate(Item.ResetGraphics);
+            if(page!=Page.Confirm || pending!=Item.ResetGraphics) throw new System.InvalidOperationException("Custom reset confirmation");
+            Activate(Item.Cancel);
+            values[(int)Pref.Quality]=preset;
             CheckGraphics();
             SelectTab(4);Capture("HudSettings.png",1600,900);
             Capture("ColoursCompact.png",1024,768);

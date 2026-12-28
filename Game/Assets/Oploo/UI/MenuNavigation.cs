@@ -44,6 +44,7 @@ public partial class VillageWalk
                 recordNotice="Stats cleared";
                 recordNoticeUntil=Time.unscaledTime+3;
                 break;
+            case Item.ResetGraphics: ResetCustomGraphics();break;
             case Item.Reset:
                 if(tab!=KeysTab)
                 {
@@ -81,11 +82,14 @@ public partial class VillageWalk
             return;
         }
         string action=pending switch {
+            Item.ResetGraphics=>"Reset custom graphics",
             Item.ResetRecords=>"Reset stats", Item.Reset=>tab==KeysTab?"Reset all keys":"Reset this page",
             Item.PassHost=>"Transfer and leave", Item.Quit=>"Quit game", _=>party.live && !party.playing?"Leave room":party.playing && party.host?"End match":"Leave match"};
         string detail=pending switch {
             Item.PassHost=>"The other players reconnect to a new host and continue the match.",
             Item.ResetRecords=>"This erases all solo, co-op and versus stats on this PC. You can't undo it.",
+            Item.ResetGraphics=>"Clear your overrides and use the "+presets[Value(Pref.Base)]+" preset as the base? Display settings stay the same.",
+            Item.Reset when tab==DisplayTab=>"Restore the default display settings? Your saved Custom setup stays available.",
             Item.Reset=>tab==KeysTab?"Every action goes back to its original key.":"Restore the defaults for "+Tabs[tab]+"? Other pages stay as they are.",
             _ when party.live && !party.playing=>"Another player will host the room. The others will reconnect automatically.",
             _ when party.playing && party.host=>"This ends the match and returns everyone to the same room.",
