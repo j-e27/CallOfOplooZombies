@@ -16,11 +16,11 @@ Use the [performance checks](../Game/Testing.md#performance-checks) with other p
 
 ### Rendering and build experiments
 
-The [performance checks](../Game/Testing.md#performance-checks) use the Unity 6000.7 Windows player. The first two experiments have benchmark results.
+The [performance checks](../Game/Testing.md#performance-checks) use the Unity 6000.7 Windows player. The first three experiments have benchmark results.
 
 1. **Frustum culling.** Unity [already checks renderer bounds](https://docs.unity3d.com/6000.0/Documentation/Manual/OcclusionCulling.html). The [128 m Sill trial](../Game/Testing.md#sill-benchmark) cut submitted triangles by 6.7% on the full village route at Ultra and added about nine draw calls per frame. FPS changes varied in direction across the three pairs. Keep the original renderer. Revisit on a GPU-limited machine with separate CPU and GPU timings before splitting more batches.
 2. **Occlusion culling.** The [GPU occlusion trial](../Game/Testing.md#gpu-occlusion-benchmark) reduced average FPS from 242.4 to 211.4 on the RX 6900 XT at 1440p Ultra. GPU Resident Drawer alone averaged 239.2 FPS. Leave both disabled. If retesting on other hardware, keep all BRG shader variants and verify geometry after opening doors and switching maps. The compact map moves buildings and the game creates geometry at runtime.
-3. **Distant trees.** [Trees.cs](../Game/Assets/Oploo/World/Trees.cs) uses three mesh levels and disables shadows on the distant trunk and leaf cards. Trial a [billboard](https://docs.unity3d.com/6000.0/Documentation/Manual/class-BillboardRenderer.html) for the smallest trees on Low. Compare GPU time, foliage overdraw, silhouettes and crossfades at dusk and in daylight.
+3. **Distant trees.** The [billboard trial](../Game/Testing.md#distant-tree-billboard-benchmark) raised average FPS by 3.0% and the 1% low by 12.7% on Low. Use `-oplooTreeCards` to preview it. Check transitions in motion, overdraw and GPU time on lower-end hardware before enabling by default. The current projection makes crowns denser and adds texture memory.
 4. **Dead code.** The Mono build has no explicit managed stripping level. The managed DLLs occupied about 39 MiB of a 1,204 MiB player excluding the backup directory. Only part of that can be removed. Try [managed code stripping](https://docs.unity3d.com/6000.0/Documentation/Manual/managed-code-stripping-configure.html) for download size. Compare packaged bytes and verify saved profiles, JSON snapshots, online sign-in, room discovery and migration.
 
 ## Windows distribution

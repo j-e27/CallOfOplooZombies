@@ -201,6 +201,37 @@ Occlusion ran at 208.5–213.4 FPS, below every baseline and drawer-only run. Re
 
 Both drawer modes showed the previous door and map transforms in immediate scripted camera renders. The following frame showed the correct open door and compact street. The church, meadow, cut back to the nave and route endpoint showed no obvious missing geometry with BRG variants retained. These offscreen checks do not establish whether the same delay occurs during normal screen presentation.
 
+### Distant tree billboard benchmark
+
+For a gameplay preview, launch the normal player with `-oplooTreeCards` and select Low in Display. This flag applies to every preset for that session. Restart without it to restore the usual meshes. It does not change saved graphics settings. Look for `Tree preview cards=True` in the player log. Check the walk from the water towards the windmill for changes in crown shape as the trees switch detail levels.
+
+Use the normal Windows player. Run the two commands separately from the other graphics experiments. The first captures the trees and the second compares performance on Low.
+
+```powershell
+$player = "$PWD\Build\Windows\Call of Oploo Zombies.exe"
+foreach ($test in 'Test','Benchmark') {
+    $log = "$PWD\Build\Tree$test.log"
+    $run = Start-Process $player -Wait -WindowStyle Hidden -PassThru -ArgumentList "-batchmode -oplooTreeTest -oplooQuality 2 -oploo$test -logFile `"$log`""
+    if ($run.ExitCode) { throw "Check $log" }
+    Select-String 'Tree trial|Tree cards|OPLOO run |OPLOO verified|OPLOO route|OPLOO smoke' $log
+}
+```
+
+[TreeTrial](Assets/Oploo/Diagnostics/TreeTrial.cs) projects the nearest bark and leaf meshes for each of nine shapes into a 256 × 256 cutout. The 139 trees share these textures, about 3 MiB including mipmaps. Each camera-facing quad replaces the distant trunk and leaf meshes together. The original LOD thresholds, crossfade widths, near meshes and colliders stay in place. The cards use sun, sky and fog with a fixed silhouette. Projection and readback happen before the timed runs. The test keeps both versions in memory.
+
+Compare `TreeDay` and `TreeDusk` captures in `Build/Captures`. The numbers 145, 132 and 120 refer to camera positions along the water with automatic LOD selection. The 110 view forces the farthest level on all trees for close inspection. Compare each `Mesh` image with its `Card` counterpart. The forced view exaggerates the change in crown density. Still images do not measure shimmer or popping in motion.
+
+The benchmark runs mesh/card, card/mesh and mesh/card pairs. Each route lasts 90 seconds after five seconds of warmup. Add `-oplooQuick` for one ten-second run per version to check setup.
+
+On 28 December 2026 the RX 6900 XT ran all six routes on Low, 2560 × 1440 offscreen at 0.8 scale. The table averages the three runs per version. All render counts matched and maximum route error was 0.01 m.
+
+| Distant trees | FPS | 1% low FPS | 99th percentile (ms) | Draw calls/frame | Triangles/frame |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Meshes | 463.0 | 249.8 | 3.65 | 550.2 | 587,721 |
+| Billboards | 477.1 | 281.4 | 3.32 | 534.8 | 585,253 |
+
+Paired FPS differences were +17.4, +2.5 and +22.4. The cards reduced average draw calls by 2.8% and raised average FPS by 3.0%. The 1% low rose 12.7%. The route does not isolate GPU time or foliage overdraw. Daylight and dusk captures show fuller silhouettes with fewer gaps between branches. Keep the preview optional pending motion checks and tests on lower-end hardware.
+
 ### Graphics measurements, 28 December 2026
 
 Windows player on a Ryzen 7 3700X and RX 6900 XT. The village columns compare one quick route per preset at 2560 × 1440 before and after tuning. Use the full route for repeatable comparisons. The combat columns are separate 20-second presented horde samples after tuning, at 1920 × 1080 with a 144 FPS limit. All five kept 24 enemies active with zero frames above 16.67 ms.

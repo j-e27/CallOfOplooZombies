@@ -48,6 +48,7 @@ public partial class VillageWalk : MonoBehaviour
         // Batch runs skip the player's options, so silence them here.
         if(OplooSave.Silent) AudioListener.volume=0;
         LoadOptions();
+        if(VillageBenchmark.PreviewTrees) StartCoroutine(TreeTrial.Preview());
         if(System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-oplooHorde")>=0)
         {
             enabled=false;
@@ -207,6 +208,24 @@ public partial class VillageWalk : MonoBehaviour
         passed &= VerifyHouseClimb();
         Relocate(returned,Quaternion.identity);
         Move(Vector3.zero,0,1f/60);
+        var treeTrial=graphics && VillageBenchmark.CompareTrees?new TreeTrial():null;
+        void TreeViews(string time)
+        {
+            if(treeTrial==null) return;
+            passed &= treeTrial.Valid;
+            foreach(bool cards in new[]{false,true})
+            {
+                foreach(int z in new[]{-145,-132,-120,-110})
+                {
+                    treeTrial.Set(cards,z==-110);
+                    view.transform.position=new Vector3(12,1.66f,z);
+                    view.transform.LookAt(new Vector3(4,4,-72));
+                    watchView.DrawVillageLook(Time.time,true);
+                    passed &= Capture($"Tree{time}{-z}{(cards?"Card":"Mesh")}.png",1600,900);
+                }
+            }
+            treeTrial.Set(false);
+        }
         if(graphics)
         {
             void Shot(string filename,Vector3 position,Vector3 target)
@@ -379,6 +398,7 @@ public partial class VillageWalk : MonoBehaviour
             Shot("ChurchTower",new(-3,1.66f,136.8f),new(28,17,148));
             Shot("ChurchStatue",new(24.6f,1.66f,158.2f),new(28.07f,1.8f,162.1f));
             Shot("ChurchLawn",new(8,1.66f,150),new(31,5,154));
+            TreeViews("Day");
         }
         SetLight(true);
         if(graphics)
@@ -399,6 +419,7 @@ public partial class VillageWalk : MonoBehaviour
             view.transform.position=new(29.1f,1.56f,-19.2f);
             view.transform.LookAt(new Vector3(38,.74f,-18.48f));
             passed &= Capture("GardenRain.png");
+            TreeViews("Dusk");
         }
         LateUpdate();
         yield return null;

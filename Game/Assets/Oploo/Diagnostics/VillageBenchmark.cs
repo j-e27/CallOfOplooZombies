@@ -18,6 +18,12 @@ public static class VillageBenchmark
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
     static void ConfigureGPU()
     {
+        if((CompareTrees && (CompareGPU || CompareSill)) || (PreviewTrees && (CompareTrees || CompareGPU || CompareSill)))
+        {
+            Debug.LogError("Run the tree preview and tree comparison separately from other rendering trials.");
+            Application.Quit(2);
+            return;
+        }
         if(!CompareGPU) return;
         var pc=(UniversalRenderPipelineAsset)QualitySettings.renderPipeline;
         if(!pc || pc.gpuResidentDrawerMode==GPUResidentDrawerMode.Disabled || CompareSill)
@@ -31,6 +37,8 @@ public static class VillageBenchmark
     }
 
     internal static readonly bool CompareSill=System.Array.IndexOf(Args,"-oplooSillTest")>=0;
+    internal static readonly bool CompareTrees=System.Array.IndexOf(Args,"-oplooTreeTest")>=0;
+    internal static readonly bool PreviewTrees=System.Array.IndexOf(Args,"-oplooTreeCards")>=0;
 
     // Build the trial from the final mesh after the village has extracted its facades.
     // Preserve the original renderer and swap visibility outside the timed interval.
@@ -130,8 +138,9 @@ public static class VillageBenchmark
         }
         bool quick=System.Array.IndexOf(Args,"-oplooQuick")>=0;
         var trial=CompareSill?new SillTrial():null;
-        int runs=CompareSill?(quick?2:6):quick?1:3;
-        bool counters=CompareSill || CompareGPU;
+        var trees=CompareTrees?new TreeTrial():null;
+        int runs=CompareSill || CompareTrees?(quick?2:6):quick?1:3;
+        bool counters=CompareSill || CompareGPU || CompareTrees;
         Application.targetFrameRate=-1;
         Application.runInBackground=true;
         var camera=walk.view;
@@ -144,7 +153,7 @@ public static class VillageBenchmark
         var timer=new Stopwatch();
         int renders=0;
         float wanted=GraphicsLevel.Fit(camera),scale=UniversalRenderPipeline.asset.renderScale;
-        bool ok=Mathf.Approximately(scale,wanted);
+        bool ok=Mathf.Approximately(scale,wanted) && (trees==null || trees.Valid);
         void Rendered(ScriptableRenderContext context,Camera rendered)
         {
             if(rendered==camera && rendered.pixelWidth==2560 && rendered.pixelHeight==1440) renders++;
@@ -161,8 +170,9 @@ public static class VillageBenchmark
         Debug.Log($"OPLOO benchmark | {GraphicsLevel.Current.Name} | {SystemInfo.graphicsDeviceName} | {target.width}x{target.height} scale={scale} offscreen, no VSync, daylight, solo");
         for(int run=1;run<=runs;run++)
         {
-            bool split=run is 2 or 3 or 6;
-            trial?.Split(split);
+            bool alternate=run is 2 or 3 or 6;
+            trial?.Split(alternate);
+            trees?.Set(alternate);
             body.enabled=false;
             walk.transform.position=initial;
             body.enabled=true;
@@ -240,7 +250,7 @@ public static class VillageBenchmark
             for(int j=0;j<slowCount;j++) slowMs+=samples[samples.Count-1-j];
             if(counters)
             {
-                string label=CompareSill?$"Sill split={split}":"GPU test";
+                string label=CompareSill?$"Sill split={alternate}":CompareTrees?$"Tree cards={alternate}":"GPU test";
                 if(recorded!=samples.Count)
                 {
                     Debug.LogError($"Incomplete {label} counters samples={recorded}/{samples.Count} triangles={tris}");
