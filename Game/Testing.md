@@ -72,6 +72,11 @@ Add `-oplooLiveTransfer` to three LAN players with seat arguments `0 3`, `1 3` a
 
 Repeat with `-oplooHostLoss` instead of `-oplooLiveTransfer`. The host shuts down the connection without sending a handover. Allow up to 85 seconds for the guests to retry the original host and find the replacement. Check for the same match ID and wave (reported as `resumed=True`), one new host and a fresh frame on the other guest. For a transport timeout, terminate just the host process after the second snapshot, at least five seconds into play. Only the guests should finish the test in that case. Compare the guests' `gapSeconds` values from their last original host update until play resumes. Ignore that field on the departing host.
 
+Use three players for each of the following checks, replacing `-oplooLiveTransfer` on all three. Repeat with `-oplooHostLoss` added to each command and terminate the host about five seconds into the match. Both surviving players should log `After transfer` with `passed=True` and `resumed=True`.
+
+- `-oplooBossTransfer` stages round 12 with the Watermolen gate open and the giant at 22,000 of 66,000 HP. Check the broken bench, open routes, wake count and remaining summons on the new host. The test gives the giant a target and applies 100 damage. Both players should see movement and 21,900 HP.
+- `-oplooTeamTransfer` stages Team Deathmatch at 9–7 with 200 HP. Check the teams, timer, class equipment, assists and shots. The new host simulates a kill. Both players should see 9–8 and the victim respawn at 200 HP.
+
 For a separate two-player run, replace `-oplooLiveTransfer` with `-oplooJoinTest` on both players to test mid-wave entry into a match with a bot. Expect `Join in progress` and `passed=True`. Repeat on separate internet connections before relying on relay timing.
 
 The following test checks lobby transfer separately.

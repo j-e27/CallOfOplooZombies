@@ -1,6 +1,67 @@
 using UnityEngine;
 using System.Collections;
 
+public sealed partial class NightWatch
+{
+    internal void StageTransfer(bool boss)
+    {
+        if(boss)
+        {
+            Round=Giant.FirstRound;
+            StreetOpen=MillOpen=Powered=giant.Open=true;
+            paths.SetMill(true);paths.SetSouth(true);
+            giant.Wake(Round,squad.Count);
+            giant.Pretend(Giant.Act.Hunt,1,Giant.Home,30,true);
+            giant.Wound(giant.max*2/3);
+            summoned=7;
+            return;
+        }
+        foreach(var m in squad) ChooseKit(m,Kits[2]);
+        foreach(var m in squad)
+        {
+            var s=m.survivor;
+            s.State=Phase.Wave;s.Shots=12+m.slot;s.Assists=2;s.Streak=3;
+            s.Frags=1;
+        }
+        Timer=245;TeamScore[0]=9;TeamScore[1]=7;
+    }
+
+    internal void ExerciseTransfer(bool boss)
+    {
+        if(boss)
+        {
+            // Give the resumed giant a target just outside melee range.
+            standing.Clear();
+            standing.Add((this,Giant.Home+Vector3.forward*6));
+            for(int i=0;i<60;i++) giant.Tick(1f/60,standing,(_,_)=>{},(_,_)=>{});
+            WoundGiant(100,false,giant.now.position,false);
+        }
+        else
+        {
+            var shooter=squad.Find(m=>m.slot==1);
+            var victim=squad.Find(m=>m.slot==2);
+            shooter.survivor.Wound(victim,200,false,KnifeKill);
+        }
+    }
+
+    internal bool CheckTransfer(bool boss,int size,OplooParty party)
+    {
+        if(boss)
+        {
+            int hp=Giant.Health+(size-1)*Giant.HealthPerPlayer;
+            bool routes=!party.host || giant.GroundCells>0 && giant.GroundClear(Giant.Home) && giant.woken==1 && summoned==7;
+            Debug.Log($"Transfer giant hp={giant.hp}/{giant.max} broken={giant.now.broken} routes={routes} wave={Round}");
+            return routes && giant.Fighting && giant.Open && giant.now.broken && giant.max==hp && giant.hp==hp-hp*2/3 &&
+                giant.nextRound==Giant.FirstRound+Giant.RestRounds && Powered && MillOpen && Round==Giant.FirstRound;
+        }
+        bool kit=Current==Kits[2].Main && FirstThrow==Throw.Flash && SecondThrow==Throw.Smoke && Tough && Swift && Frags==1;
+        bool stats=Shots==12+party.Local.slot && (party.host?Assists==2 && Streak==3:party.Local.assists==2);
+        Debug.Log($"Transfer teams score={TeamScore[0]}-{TeamScore[1]} hp={MaxHealth} timer={Timer} kit={kit} stats={stats} slot={party.Local.slot}");
+        return Mode==Contest.Teams && !party.Lopsided && party.people.TrueForAll(p=>p.team==p.slot%2) &&
+            TeamScore[0]==9 && TeamScore[1]==7 && MaxHealth==200 && Timer>220 && Timer<=245 && State==Phase.Wave && kit && stats;
+    }
+}
+
 public partial class VillageWalk
 {
     bool testScores;
@@ -88,6 +149,14 @@ public partial class VillageWalk
             yield return VersusTest(size,System.Array.IndexOf(args,"-oplooSquadCapture")>=0);
             yield break;
         }
+        bool boss=System.Array.IndexOf(args,"-oplooBossTransfer")>=0;
+        bool teams=System.Array.IndexOf(args,"-oplooTeamTransfer")>=0;
+        if(teams && size!=3)
+        {
+            Debug.LogError("Team transfer test requires three players.");
+            Application.Quit(1);yield break;
+        }
+        if(server && teams){party.mode=NightWatch.Contest.Teams;party.pvpHealth=200;party.Roster();}
         bool midWave=System.Array.IndexOf(args,"-oplooJoinTest")>=0;
         if(midWave && server)
         {
@@ -102,7 +171,11 @@ public partial class VillageWalk
             if(server && party.people.Count==size && party.CanStart)
             {
                 if(fullAt==0){Debug.Log("Roster ready "+size);fullAt=Time.realtimeSinceStartup;}
-                if(Time.realtimeSinceStartup-fullAt>(size==8?13:1)) party.Launch();
+                if(Time.realtimeSinceStartup-fullAt>(size==8?13:1))
+                {
+                    party.Launch();
+                    if(boss || teams) watch.StageTransfer(boss);
+                }
             }
             if(!server && !readied && party.Local!=null){party.Ready();readied=true;}
             yield return null;
@@ -137,7 +210,7 @@ public partial class VillageWalk
             Application.Quit(refused?0:1);yield break;
         }
         party.testHostLoss=System.Array.IndexOf(args,"-oplooHostLoss")>=0;
-        if(party.testHostLoss || System.Array.IndexOf(args,"-oplooLiveTransfer")>=0)
+        if(boss || teams || party.testHostLoss || System.Array.IndexOf(args,"-oplooLiveTransfer")>=0)
         {
             string original=party.matchId;
             float until=Time.realtimeSinceStartup+(server?6:3);
@@ -148,6 +221,7 @@ public partial class VillageWalk
                 if(!server && party.Local.taggedUntil==0) party.Signal(0,transform.position);
                 yield return null;
             }
+            bool staged=!(boss || teams) || watch.CheckTransfer(boss,size,party);
             int wave=watch.Round;
             bool pinged=party.people.Exists(m=>m.taggedUntil>0);
             if(server && party.testHostLoss) party.Leave();
@@ -172,12 +246,38 @@ public partial class VillageWalk
                         SquadFrame(false,false,false,0);
                         if(!party.host && framesReceived==0){yield return null;continue;}
                     }
-                    resumed=server || watch.Round==wave && watch.Health>0;
+                    resumed=staged && (server || watch.Round==wave && watch.Health>0 &&
+                        (!(boss || teams) || watch.CheckTransfer(boss,size,party)));
                     break;
                 }
                 yield return null;
             }
-            Debug.Log($"Live transfer seat={seat} ping={pinged} resumed={resumed} host={party.host} gapSeconds={Time.realtimeSinceStartup-lastUpdate:F2}");
+            float gap=Time.realtimeSinceStartup-lastUpdate;
+            if(resumed && !server && (boss || teams))
+            {
+                float start=Time.realtimeSinceStartup;
+                bool acted=false;
+                var victim=party.people.Find(m=>m.slot==2);
+                int life=victim?.respawns??0;
+                while(party.playing && Time.realtimeSinceStartup-start<5)
+                {
+                    party.Pump();
+                    if(!party.playing || party.Migrating) break;
+                    if(party.host && !acted && Time.realtimeSinceStartup-start>1)
+                    {
+                        watch.ExerciseTransfer(boss);
+                        acted=true;
+                    }
+                    SquadFrame(false,false,false,0);
+                    yield return null;
+                }
+                int hp=Giant.Health+(size-1)*Giant.HealthPerPlayer;
+                resumed=party.playing && (boss?
+                    watch.giant.hp==hp-hp*2/3-100 && Vector3.Distance(watch.giant.now.position,Giant.Home)>.2f:
+                    watch.TeamScore[0]==9 && watch.TeamScore[1]==8 && victim.respawns>life && victim.health==200);
+                Debug.Log($"After transfer seat={seat} bossHp={watch.giant.hp} moved={Vector3.Distance(watch.giant.now.position,Giant.Home):F2} score={watch.TeamScore[0]}-{watch.TeamScore[1]} life={life}->{victim?.respawns} hp={victim?.health} passed={resumed}");
+            }
+            Debug.Log($"Live transfer seat={seat} ping={pinged} resumed={resumed} host={party.host} gapSeconds={gap:F2}");
             yield return new WaitForSecondsRealtime(2);
             if(party.live) party.Leave();
             while(party.busy) yield return null;

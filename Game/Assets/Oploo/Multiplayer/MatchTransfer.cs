@@ -18,7 +18,10 @@ public sealed partial class NightWatch
         public bool street,mill,church,power,shortcut,stairs,drained,sparrows;
         public List<SeatCopy> seats=new();
         public List<EnemyCopy> enemies=new();
-        public int bossHp,bossMax,bossNext;
+        public int bossHp,bossMax,bossNext,woken,summoned;
+        public Giant.Act bossAct;
+        public float bossAge,bossYaw;
+        public bool prized,blooded;
         public bool weir,broken;
         public Vector3 boss;
         public int stop;
@@ -50,7 +53,11 @@ public sealed partial class NightWatch
     {
         public string token;
         public int slot,team,tier,kills,points,hp,max,downs,heads,revives,assists,frags,lures,packs,charges,extra,birds,road;
-        public bool down,outOfPlay,meal,tomb,clean;
+        public bool down,outOfPlay,meal,tomb,clean,giantHurt;
+        public int shots,streak,boons;
+        public Throw firstThrow,secondThrow;
+        public float shield;
+        public string nextKit;
         public float bleed,yaw;
         public Vector3 at;
         public bool[] perks;
@@ -63,7 +70,8 @@ public sealed partial class NightWatch
             field=(int)Field,box=(int)ActiveBox,spawned=spawned,teams=TeamScore,boards=boards,fitted=fitted,
             phase=State,time=Timer,instant=Instant,twice=Double,street=StreetOpen,mill=MillOpen,church=ChurchOpen,
             power=Powered,shortcut=ShortcutOpen,stairs=StairsOpen,drained=Drained,sparrows=SparrowRound,
-            weir=giant.Open,bossHp=giant.Fighting?giant.hp:0,bossMax=giant.max,bossNext=giant.nextRound,
+            weir=giant.Open,bossHp=giant.hp,bossMax=giant.max,bossNext=giant.nextRound,woken=giant.woken,
+            bossAct=giant.now.act,bossAge=giant.now.age,bossYaw=giant.now.yaw,summoned=summoned,prized=prized,blooded=blooded,
             boss=giant.now.position,broken=giant.now.broken,stop=bus.Target,stage=bus.State,wait=bus.Wait,speed=bus.Speed,z=bus.Now.Z};
         if(!Versus) foreach(var e in active)
         {
@@ -77,7 +85,9 @@ public sealed partial class NightWatch
             var s=m.survivor;
             var copy=new SeatCopy{token=Guid.NewGuid().ToString("N"),slot=m.slot,team=m.team,tier=m.tier,
                 kills=s.Cleared,points=s.Points,hp=s.Health,max=s.MaxHealth,downs=s.Downs,heads=s.Headshots,
-                revives=m.revives,assists=m.assists,frags=s.Frags,lures=s.Lures,packs=s.FreePacks,charges=s.Revives,
+                shots=s.Shots,streak=s.Streak,boons=s.boons,shield=s.shield,giantHurt=s.giantHurt,
+                firstThrow=s.FirstThrow,secondThrow=s.SecondThrow,nextKit=Versus?m.kit?.Save():null,
+                revives=m.revives,assists=Versus?s.Assists:m.assists,frags=s.Frags,lures=s.Lures,packs=s.FreePacks,charges=s.Revives,
                 extra=s.extraSlot,birds=s.birdKills,road=s.roadKills,down=s.Down,outOfPlay=s.Out,meal=s.MealPerk,
                 tomb=s.Tombstone,clean=s.cleanGiant,bleed=s.Bleed,yaw=m.yaw,at=m.position,perks=s.perks,
                 held=new(s.HeldGun),second=new(s.SecondGun),third=new(s.third),before=new(s.savedBeforeDown),
@@ -95,11 +105,24 @@ public sealed partial class NightWatch
         State=c.phase;Timer=c.time;Instant=c.instant;Double=c.twice;StreetOpen=c.street;MillOpen=c.mill;
         ChurchOpen=c.church;Powered=c.power;ShortcutOpen=c.shortcut;StairsOpen=c.stairs;Drained=c.drained;SparrowRound=c.sparrows;
         bus.Receive(0,c.stage,c.stop,c.wait,c.speed,c.z);
-        giant.Open=c.weir;giant.nextRound=c.bossNext;
-        if(c.bossHp>0)
+        blooded=c.blooded;
+        if(!Versus)
         {
+            paths.SetMill(MillOpen);
+            paths.SetNorth(ChurchOpen,ShortcutOpen);
+            paths.SetSouth(c.weir);
+            giant.Open=c.weir;giant.nextRound=c.bossNext;giant.woken=c.woken;
             giant.hp=c.bossHp;giant.max=c.bossMax;
-            giant.now=new Giant.Moment{act=Giant.Act.Hunt,position=c.boss,broken=c.broken};
+            summoned=c.summoned;prized=c.prized;
+            // Keep waking and freezing on their timelines, including the prize.
+            // Restart attacks in pursuit so damage cannot fire twice.
+            if(c.bossAct!=Giant.Act.Bronze)
+            {
+                bool transition=c.bossAct is Giant.Act.Waking or Giant.Act.Freeze;
+                giant.now=new Giant.Moment{act=transition?c.bossAct:Giant.Act.Hunt,age=transition?c.bossAge:0,
+                    position=c.boss,yaw=c.bossYaw,broken=c.broken};
+                if(giant.Fighting) giant.BakeGround();
+            }
         }
         active.Clear();
         foreach(var e in c.enemies) active.Add(new Walker{level=Level,slot=e.slot,hp=e.hp,position=e.at,heading=e.heading,
@@ -115,6 +138,14 @@ public sealed partial class NightWatch
             s.Tombstone=a.tomb;s.cleanGiant=a.clean;s.Bleed=a.bleed;a.perks.CopyTo(s.perks,0);
             s.HeldGun=a.held.Get();s.SecondGun=a.second.Get();s.third=a.third.Get();s.savedBeforeDown=a.before.Get();
             for(int i=0;i<a.weapons.Length;i++) if(a.weapons[i]>0) s.runWeaponKills[Catalogue[i]]=a.weapons[i];
+            s.Shots=a.shots;s.giantHurt=a.giantHurt;
+            if(Versus)
+            {
+                // A class chosen mid-life applies on the next spawn only.
+                m.kit=Kit.Load(a.nextKit,Kits[0]);
+                s.boons=a.boons;s.FirstThrow=a.firstThrow;s.SecondThrow=a.secondThrow;
+                s.Assists=a.assists;s.Streak=a.streak;s.shield=a.shield;
+            }
             s.Hurt=2;
         }
         RefreshRoutes();
