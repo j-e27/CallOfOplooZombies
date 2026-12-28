@@ -170,6 +170,37 @@ The split reduced triangle submissions by 6.7% and added 9.3 draw calls per fram
 
 The full village retained all 31,846 runtime Sill triangles in 11 sections and the compact village retained all 22,606 in 10 sections. In paired 960 × 540 doorway captures, 804 full and 896 compact pixels differed by more than 8 levels in any RGB channel. Neither view showed missing trim. The compact layout was checked visually only.
 
+### GPU occlusion benchmark
+
+Use the [Windows build command](README.md#build-the-windows-player) with `-executeMethod OplooBuild.BuildOcclusionTest` for this experiment. It temporarily enables GPU Resident Drawer and camera occlusion on the PC asset and keeps all BatchRendererGroup (BRG) shader variants. Check for `GPU test BRG variants KeepAll` in the build log. The first shader compilation can take a long time. **Rebuild with OplooBuild.Build after the experiment** to restore the normal player before playing or packaging.
+
+```powershell
+$player = "$PWD\Build\Windows\Call of Oploo Zombies.exe"
+foreach ($mode in 'Base','Occlusion','Drawer') {
+    $flag = if ($mode -eq 'Base') { '' } else { "-oploo$mode" }
+    $log = "$PWD\Build\Gpu$mode.log"
+    $run = Start-Process $player -Wait -WindowStyle Hidden -PassThru -ArgumentList "-batchmode -oplooGpuTest -oplooBenchmark -oplooQuality 5 $flag -logFile `"$log`""
+    if ($run.ExitCode) { throw "Check $log" }
+    Select-String 'GPU Resident Drawer created|GPU test|OPLOO run |OPLOO verified|OPLOO route' $log
+}
+```
+
+Only the latter two modes should log `GPU Resident Drawer created`. Only Occlusion should report `occlusionActive=True`. Add `-oplooQuick` to capture the route endpoint in `GpuBase.png`, `GpuCull.png` and `GpuDrawer.png`. Inspect the church and street before accepting timings. A stripped BRG build passed the route checks while most of the village was missing.
+
+Replace `-oplooBenchmark` with `-oplooTest` to check rapid camera changes and geometry updates. Save each mode's captures before starting the next. Compare `StreetDoorCompact` and `HouseDoorOpen` with their next-frame counterparts `GpuCompact` and `GpuDoorOpen`. Compare `GpuNave` with `GpuTurnBack` after the cut to `GpuMeadow`.
+
+On 28 December 2026 the RX 6900 XT ran three 90-second routes per mode in the same Windows test build at 2560 × 1440 Ultra, scale 1, DirectX 12. The modes ran in baseline, occlusion, drawer-only order. Each row averages three runs. All nine matched render counts and stayed within 0.01 m of the route.
+
+| Mode | FPS | 1% low FPS | 99th percentile (ms) | Draw calls/frame | Reported triangles/frame |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Baseline | 242.4 | 147.1 | 6.30 | 1,463.4 | 1,927,077 |
+| GPU Resident Drawer | 239.2 | 156.3 | 6.00 | 1,412.8 | 1,932,478 |
+| Drawer with GPU occlusion | 211.4 | 130.4 | 7.16 | 1,742.9 | 1,213,777 |
+
+Occlusion ran at 208.5–213.4 FPS, below every baseline and drawer-only run. Relative to the baseline, Unity reported 37.0% fewer triangles, 19.1% more draw calls and 12.8% lower FPS. The counters include multiple passes and cannot establish how many triangles the GPU actually discarded. Keep both features off for this configuration.
+
+Both drawer modes showed the previous door and map transforms in immediate scripted camera renders. The following frame showed the correct open door and compact street. The church, meadow, cut back to the nave and route endpoint showed no obvious missing geometry with BRG variants retained. These offscreen checks do not establish whether the same delay occurs during normal screen presentation.
+
 ### Graphics measurements, 28 December 2026
 
 Windows player on a Ryzen 7 3700X and RX 6900 XT. The village columns compare one quick route per preset at 2560 × 1440 before and after tuning. Use the full route for repeatable comparisons. The combat columns are separate 20-second presented horde samples after tuning, at 1920 × 1080 with a 144 FPS limit. All five kept 24 enemies active with zero frames above 16.67 ms.

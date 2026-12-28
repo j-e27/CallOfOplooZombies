@@ -10,7 +10,27 @@ using Debug = UnityEngine.Debug;
 // Explicit opt-in. The normal player never allocates a benchmark target.
 public static class VillageBenchmark
 {
-    internal static readonly bool CompareSill=System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-oplooSillTest")>=0;
+    static readonly string[] Args=System.Environment.GetCommandLineArgs();
+    internal static readonly bool CompareGPU=System.Array.IndexOf(Args,"-oplooGpuTest")>=0;
+    static readonly bool Occlusion=System.Array.IndexOf(Args,"-oplooOcclusion")>=0;
+    static readonly bool Drawer=Occlusion || System.Array.IndexOf(Args,"-oplooDrawer")>=0;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+    static void ConfigureGPU()
+    {
+        if(!CompareGPU) return;
+        var pc=(UniversalRenderPipelineAsset)QualitySettings.renderPipeline;
+        if(!pc || pc.gpuResidentDrawerMode==GPUResidentDrawerMode.Disabled || CompareSill)
+        {
+            Debug.LogError("GPU test requires OplooBuild.BuildOcclusionTest without -oplooSillTest");
+            Application.Quit(2);
+            return;
+        }
+        pc.gpuResidentDrawerEnableOcclusionCullingInCameras=Occlusion;
+        pc.gpuResidentDrawerMode=Drawer?GPUResidentDrawerMode.InstancedDrawing:GPUResidentDrawerMode.Disabled;
+    }
+
+    internal static readonly bool CompareSill=System.Array.IndexOf(Args,"-oplooSillTest")>=0;
 
     // Build the trial from the final mesh after the village has extracted its facades.
     // Preserve the original renderer and swap visibility outside the timed interval.
@@ -108,9 +128,10 @@ public static class VillageBenchmark
             Application.Quit(2);
             yield break;
         }
-        bool quick=System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-oplooQuick")>=0;
+        bool quick=System.Array.IndexOf(Args,"-oplooQuick")>=0;
         var trial=CompareSill?new SillTrial():null;
         int runs=CompareSill?(quick?2:6):quick?1:3;
+        bool counters=CompareSill || CompareGPU;
         Application.targetFrameRate=-1;
         Application.runInBackground=true;
         var camera=walk.view;
@@ -154,8 +175,14 @@ public static class VillageBenchmark
                 yield return null;
             }while(timer.Elapsed.TotalSeconds<(quick?1:5));
             var first=Flush();
-            using var calls=CompareSill?ProfilerRecorder.StartNew(ProfilerCategory.Render,"Draw Calls Count"):default;
-            using var triangles=CompareSill?ProfilerRecorder.StartNew(ProfilerCategory.Render,"Triangles Count"):default;
+            if(CompareGPU)
+            {
+                bool active=GPUResidentDrawer.IsInstanceOcclusionCullingEnabled() && camera.GetUniversalAdditionalCameraData().scriptableRenderer.supportsGPUOcclusion;
+                Debug.Log($"GPU test drawerRequested={Drawer} occlusionActive={active}");
+                ok &= active==Occlusion;
+            }
+            using var calls=counters?ProfilerRecorder.StartNew(ProfilerCategory.Render,"Draw Calls Count"):default;
+            using var triangles=counters?ProfilerRecorder.StartNew(ProfilerCategory.Render,"Triangles Count"):default;
             double draws=0,tris=0;
             int recorded=0;
             renders=0;
@@ -178,7 +205,7 @@ public static class VillageBenchmark
                 }
                 camera.Render();
                 yield return null;
-                if(CompareSill && calls.Valid && triangles.Valid)
+                if(counters && calls.Valid && triangles.Valid)
                 {
                     long drawCount=calls.LastValue,triangleCount=triangles.LastValue;
                     if(drawCount>0 && triangleCount>0)
@@ -195,18 +222,31 @@ public static class VillageBenchmark
             // Wait for the final GPU submission once, outside the individual frames.
             var last=Flush();
             elapsed=timer.Elapsed.TotalSeconds;
+            if(CompareGPU && quick)
+            {
+                var previous=RenderTexture.active;
+                RenderTexture.active=target;
+                var shot=new Texture2D(target.width,target.height,TextureFormat.RGB24,false);
+                shot.ReadPixels(new Rect(0,0,target.width,target.height),0,0);
+                RenderTexture.active=previous;
+                string mode=Occlusion?"Cull":Drawer?"Drawer":"Base";
+                System.IO.Directory.CreateDirectory("Build/Captures");
+                System.IO.File.WriteAllBytes($"Build/Captures/Gpu{mode}.png",shot.EncodeToPNG());
+                Object.Destroy(shot);
+            }
             samples.Sort();
             int slowCount=Mathf.Max(1,Mathf.CeilToInt(samples.Count*.01f));
             double slowMs=0;
             for(int j=0;j<slowCount;j++) slowMs+=samples[samples.Count-1-j];
-            if(CompareSill)
+            if(counters)
             {
+                string label=CompareSill?$"Sill split={split}":"GPU test";
                 if(recorded!=samples.Count)
                 {
-                    Debug.LogError($"Incomplete Sill counters split={split} samples={recorded}/{samples.Count} triangles={tris}");
+                    Debug.LogError($"Incomplete {label} counters samples={recorded}/{samples.Count} triangles={tris}");
                     ok=false;
                 }
-                else Debug.Log($"Sill split={split} draws={draws/recorded:F1} triangles={tris/recorded:F0} samples={recorded}");
+                else Debug.Log($"{label} draws={draws/recorded:F1} triangles={tris/recorded:F0} samples={recorded}");
             }
             Debug.Log($"OPLOO run {run}/{runs} frames={samples.Count} seconds={elapsed:F3} avgFPS={samples.Count/elapsed:F1} low1FPS={1000*slowCount/slowMs:F1} p99ms={samples[samples.Count-slowCount]:F2} pathError={worstError:F2}m end={walk.transform.position}");
             Debug.Log($"OPLOO verified renders={renders} centre pixel {first} to {last}");

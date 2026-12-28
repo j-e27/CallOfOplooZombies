@@ -298,10 +298,21 @@ public partial class VillageWalk : MonoBehaviour
                 Shot("HallCompact",new Vector3(16,2.1f,160)+CompactVillage.Shift,new Vector3(1,4.1f,163)+CompactVillage.Shift);
                 Shot("GrotestraatSeam",new(5,1.66f,1),new(11,2.2f,.6f));
                 Shot("GrotestraatCompact",eye+CompactVillage.Shift,target+CompactVillage.Shift);
+                if(VillageBenchmark.CompareGPU)
+                {
+                    // The drawer uploads changed transforms during PostLateUpdate.
+                    // Compare the immediate shot above with the following frame.
+                    yield return null;
+                    Shot("GpuCompact",doorEye+CompactVillage.Shift,doorTarget+CompactVillage.Shift);
+                    Shot("GpuNave",NightWatch.ChurchPoint(6,1.66f,0),NightWatch.ChurchPoint(23,3.4f,0));
+                    Shot("GpuMeadow",new(13,1.66f,-128),new(2,1.6f,-100));
+                    Shot("GpuTurnBack",NightWatch.ChurchPoint(6,1.66f,0),NightWatch.ChurchPoint(23,3.4f,0));
+                }
                 compactVillage.Set(false);
                 UpdateWeather();
                 watchView.DrawVillageLook(Time.time);
                 passed &= street.activeSelf && north.transform.position==Vector3.zero;
+                if(VillageBenchmark.CompareGPU) yield return null;
             }
             else passed=false;
             Shot("Belfry",new(9,4,135),new(30,14,143));
@@ -322,6 +333,15 @@ public partial class VillageWalk : MonoBehaviour
             Shot("HouseDoor",new(6.4f,1.64f,-18.55f),new(9,1.48f,-18.77f));
             door.Swing(door.transform.position,.5f);
             Shot("HouseDoorOpen",new(11.9f,1.62f,-18.3f),new(9.2f,1.35f,-18.77f));
+            if(VillageBenchmark.CompareGPU)
+            {
+                // Hold the pose while waiting for the renderer to catch up.
+                bool wasEnabled=door.enabled;
+                door.enabled=false;
+                yield return null;
+                door.enabled=wasEnabled;
+                Shot("GpuDoorOpen",new(11.9f,1.62f,-18.3f),new(9.2f,1.35f,-18.77f));
+            }
             door.Swing(start,.5f);
             Shot("Side",new(7,2,-37),new(20,3,-26));
             Shot("HouseVerge",new(2.4f,1.66f,-37),new(8.7f,3.04f,-30.8f));

@@ -4,6 +4,7 @@ using System.Linq;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEditor.Build.Reporting;
+using UnityEditor.Rendering;
 using UnityEngine;
 using UnityEngine.Rendering;
 using Object = UnityEngine.Object;
@@ -237,6 +238,40 @@ public static partial class OplooBuild
     {
         Generate();
         Build();
+    }
+
+    // Include the GPU-driven shader variants only in the comparison player.
+    public static void BuildOcclusionTest()
+    {
+        var pc=AssetDatabase.LoadAssetAtPath<UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset>("Assets/Settings/PC_RPAsset.asset");
+        var mode=pc.gpuResidentDrawerMode;
+        var settings=new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/GraphicsSettings.asset")[0]);
+        var brg=settings.FindProperty("m_BrgStripping");
+        int stripping=brg.intValue;
+        bool cull=pc.gpuResidentDrawerEnableOcclusionCullingInCameras;
+        try
+        {
+            brg.intValue=(int)BatchRendererGroupStrippingMode.KeepAll;
+            settings.ApplyModifiedPropertiesWithoutUndo();
+            Debug.Log($"GPU test BRG variants {EditorGraphicsSettings.batchRendererGroupShaderStrippingMode}");
+            if(EditorGraphicsSettings.batchRendererGroupShaderStrippingMode!=BatchRendererGroupStrippingMode.KeepAll)
+                throw new InvalidOperationException("GPU test requires BRG variants");
+            pc.gpuResidentDrawerMode=GPUResidentDrawerMode.InstancedDrawing;
+            pc.gpuResidentDrawerEnableOcclusionCullingInCameras=true;
+            EditorUtility.SetDirty(pc);
+            AssetDatabase.SaveAssetIfDirty(pc);
+            Build();
+        }
+        finally
+        {
+            settings.Update();
+            settings.FindProperty("m_BrgStripping").intValue=stripping;
+            settings.ApplyModifiedPropertiesWithoutUndo();
+            pc.gpuResidentDrawerMode=mode;
+            pc.gpuResidentDrawerEnableOcclusionCullingInCameras=cull;
+            EditorUtility.SetDirty(pc);
+            AssetDatabase.SaveAssetIfDirty(pc);
+        }
     }
 
     public static void Build()
