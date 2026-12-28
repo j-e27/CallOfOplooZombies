@@ -148,6 +148,11 @@ public partial class VillageWalk
         }
         if(targets.Count==0) return false;
         if(focus>=targets.Count) focus=-1;
+        if(page==Page.Settings && focus<0 && side!=0)
+        {
+            var hovered=At(pointer);
+            if(hovered.item==Item.Option){AdjustOption(hovered.index,side);return true;}
+        }
         if(focus>=0 && side!=0){
             var t=targets[focus];
             if(t.item==Item.Slider){ChangeLook(side);return true;}

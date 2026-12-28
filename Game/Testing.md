@@ -133,7 +133,7 @@ The game can follow bounced light with rays (URP's Surface Cache, in `PC_Rendere
 
 [Trees.cs](Assets/Oploo/World/Trees.cs) grows the lindens, oaks and birches, with leaves from `tools/make_trees.py`. [Roofs.cs](Assets/Oploo/World/Roofs.cs) adds eaves, gutters and chimneys to the survey houses and logs `Roof edges`. Check them in `GrotestraatFar.png`, `CrossRow.png`, `HouseVerge.png` and `VillageOuter.png`.
 
-The offscreen target has one sample, so use the presented horde profile for MSAA costs. The survival test checks Custom preset isolation and dynamic resolution bounds. Look for `Custom graphics passed=True`, check the reported upscaler and inspect `CustomGraphics.png`, `CustomGraphicsCompact.png` and `CustomFSR.png`. Try switching Display between Custom and each preset after restarting the player. A Custom edit must leave the named presets unchanged.
+The offscreen target has one sample, so use the presented horde profile for MSAA costs. The survival test checks the graphics selector in both directions, Custom preset isolation and dynamic resolution bounds. Look for `Graphics quality arrows choices=6 passed=True`. On the Display page, click the left arrow and the space immediately beside it, then use Left and Right while hovering the row and again with keyboard focus. Medium should step left to Low and right to High. Very low wraps left to Custom. Look for `Custom graphics passed=True`, check the reported upscaler and inspect `CustomGraphics.png`, `CustomGraphicsCompact.png` and `CustomFSR.png`. Try switching Display between Custom and each preset after restarting the player. A Custom edit must leave the named presets unchanged.
 
 ### Graphics measurements, 28 December 2026
 

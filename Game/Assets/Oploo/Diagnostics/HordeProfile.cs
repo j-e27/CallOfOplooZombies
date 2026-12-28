@@ -24,6 +24,20 @@ public partial class VillageWalk
         var original=GraphicsLevel.Current;
         try
         {
+            int quality=(int)Pref.Quality,count=options[quality].labels.Length;
+            for(int i=0;i<count;i++)
+            {
+                values[quality]=i;
+                int left=(i+count-1)%count,right=(i+1)%count;
+                if(NextOption(quality,-1)!=left || NextOption(quality,1)!=right ||
+                    NextOption(quality,OptionDirection(-8))!=left || NextOption(quality,OptionDirection(10))!=left ||
+                    NextOption(quality,OptionDirection(OptionWidth*.5f-1))!=left ||
+                    NextOption(quality,OptionDirection(OptionWidth*.5f+1))!=right ||
+                    NextOption(quality,OptionDirection(OptionWidth-10))!=right)
+                    throw new System.InvalidOperationException("Graphics quality arrows at "+i);
+            }
+            values[quality]=before[quality];
+            Debug.Log($"Graphics quality arrows choices={count} passed=True");
             values[(int)Pref.Base]=0;
             values[(int)Pref.Resolution]=9;
             values[(int)Pref.Filter]=1;

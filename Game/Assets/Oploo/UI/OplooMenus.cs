@@ -157,7 +157,7 @@ public partial class VillageWalk
         notice="";
     }
 
-    void Activate(Item item,int index=-1)
+    void Activate(Item item,int index=-1,int optionDirection=1)
     {
         if(uiSound && click) uiSound.PlayOneShot(click,Value(Pref.Menu)*.01f);
         if(item==Item.Cancel){page=returnPage; ResetFocus();return;}
@@ -167,13 +167,7 @@ public partial class VillageWalk
         if(item==Item.PassHost){Ask(item);return;}
         if(item==Item.Rematch){party.Signal(4,Vector3.zero);return;}
         if(item==Item.Confirm){ConfirmAction();return;}
-        // Clicking left of the middle of a value lowers it, anywhere else raises it.
-        if(item==Item.Option)
-        {
-            bool lower=pointer.x>=trackLeft && pointer.x<trackLeft+TrackWidth*.5f;
-            AdjustOption(index,focus<0 && lower?-1:1);
-            return;
-        }
+        if(item==Item.Option){AdjustOption(index,optionDirection);return;}
         if(item==Item.Party || item==Item.Rejoin && page==Page.Home)
         {
             page=Page.Party;typing=Item.None;
@@ -275,7 +269,7 @@ public partial class VillageWalk
             else if(hit.item==Item.Option && Ranged(hit.index) && pointer.x>=trackLeft-12) draggingOption=hit.index;
             else if(hit.item!=Item.None)
             {
-                Activate(hit.item,hit.index);
+                Activate(hit.item,hit.index,OptionDirection(pointer.x-trackLeft));
                 if(hit.item is Item.Nick or Item.ClassName && typing==hit.item && CanType) PressText();
                 suppressClick=true;
                 return;

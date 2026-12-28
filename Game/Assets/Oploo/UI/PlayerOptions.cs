@@ -209,13 +209,20 @@ public partial class VillageWalk
     }
     bool LockedShadows(int i)=>i==(int)Pref.Shadows && GraphicsLevel.All[Value(Pref.Base)].Plain;
 
-    void AdjustOption(int i,int delta)
+    const float OptionWidth=TrackWidth+92;
+    // Include the padding beside the left arrow. The row title still cycles forward.
+    static int OptionDirection(float offset)=>offset>=-24 && offset<OptionWidth*.5f?-1:1;
+    int NextOption(int i,int delta)
     {
-        if(LockedShadows(i) || i==(int)Pref.Limit && On(Pref.Sync)) return;
         var o=options[i];
         int n=values[i]+delta*o.step;
         // Sliders stop at their ends; short lists wrap around.
-        StoreOption(i,Ranged(i)?Mathf.Clamp(n,o.min,o.max):n>o.max?o.min:n<o.min?o.max:n);
+        return Ranged(i)?Mathf.Clamp(n,o.min,o.max):n>o.max?o.min:n<o.min?o.max:n;
+    }
+    void AdjustOption(int i,int delta)
+    {
+        if(LockedShadows(i) || i==(int)Pref.Limit && On(Pref.Sync)) return;
+        StoreOption(i,NextOption(i,delta));
         if(i==(int)Pref.Tips && On(Pref.Tips)) RestartGuide();
         PlayerPrefs.Save();
     }
@@ -248,10 +255,9 @@ public partial class VillageWalk
 
     void OptionsPage(float x,float y,float pw)
     {
-        const float Control=TrackWidth+92;
         float Row=tab==5?39:56;
         float help=Mathf.Max(270,pw*.3f),width=pw-help-24;
-        trackLeft=x+width-24-Control;
+        trackLeft=x+width-24-OptionWidth;
         overlay.Board(x,y,width,24+pages[tab].Length*Row,Theme.Panel);
         int shown=int.MinValue;
         float top=y+12;
@@ -261,7 +267,7 @@ public partial class VillageWalk
                 i==FpsRow?Hot(Item.ShowFps,x+8,top,width-16,Row-4):Hot(Item.Option,x+8,top,width-16,Row-4,i);
             if(over){overlay.Board(x+8,top,width-16,Row-4,Theme.Fade(Theme.Sign,.85f));shown=i;}
             string title=i==LookRow?"Mouse sensitivity":i==WindowRow?"Fullscreen":i==FpsRow?"Show frame rate":options[i].title;
-            Caption(x+24,top-1,width-Control-60,Row-4,title,20,Theme.Chalk);
+            Caption(x+24,top-1,width-OptionWidth-60,Row-4,title,20,Theme.Chalk);
             float cy=top+Row*.5f-2,right=x+width-24;
             if(i==LookRow) Slide(cy,OnTrack(sensitivity,LookMin,PlayerPrefsDefault,LookMax),sensitivity.ToString());
             else if(i==WindowRow) Switcher(right,cy,Screen.fullScreen);
@@ -277,7 +283,7 @@ public partial class VillageWalk
                     string label=LockedShadows(i)?"Off on Very low":idle?"Set by vertical sync":o.labels[v];
                     var tint=idle?Theme.Fade(Theme.Haze,.6f):Gold;
                     overlay.Arrow(trackLeft+10,cy,15,tint,true);
-                    Caption(trackLeft+24,cy-22,Control-48,42,label,19,tint,true);
+                    Caption(trackLeft+24,cy-22,OptionWidth-48,42,label,19,tint,true);
                     overlay.Arrow(right-10,cy,15,tint);
                 }
             }
