@@ -408,11 +408,14 @@ sealed class FairKit
         {
             var part=new GameObject("Fair detail");
             part.transform.SetParent(pair.Key.Item1,false);
-            var mesh=new Mesh{name="Kermis",indexFormat=UnityEngine.Rendering.IndexFormat.UInt32};
+            var mesh=new Mesh{name="Kermis"};
+            if(pair.Value.points.Count>65535) mesh.indexFormat=UnityEngine.Rendering.IndexFormat.UInt32;
             mesh.SetVertices(pair.Value.points);
             mesh.SetNormals(pair.Value.normals);
             mesh.SetUVs(0,pair.Value.uv);
             mesh.SetTriangles(pair.Value.faces,0);
+            // Rides move their transforms. The vertex buffers never change after assembly.
+            mesh.UploadMeshData(true);
             part.AddComponent<MeshFilter>().sharedMesh=mesh;
             var look=part.AddComponent<MeshRenderer>();
             look.sharedMaterial=coats[(int)pair.Key.Item2];

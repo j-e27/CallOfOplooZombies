@@ -28,9 +28,12 @@ half4 Mirror(float3 world,float3 ray,float2 pixel) {
     if(_OplooPlain>.5) return 0;
     float reach=.45*(.7+.6*InterleavedGradientNoise(pixel,0));
     float gone=reach;
+    // Project the ray once. Its direction has no translation in homogeneous coordinates.
+    float4 origin=TransformWorldToHClip(world);
+    float4 direction=mul(UNITY_MATRIX_VP,float4(ray,0));
     UNITY_LOOP
     for(int s=0;s<10;s++) {
-        float4 clip=TransformWorldToHClip(world+ray*gone);
+        float4 clip=origin+direction*gone;
         if(clip.w<=.05) break;
         float2 uv=clip.xy/clip.w*.5+.5;
         #if UNITY_UV_STARTS_AT_TOP

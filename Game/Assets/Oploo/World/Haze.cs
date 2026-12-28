@@ -17,6 +17,9 @@ internal sealed class Haze
         internal Material material;
         // Share of the light that stays in the air, and metres it reaches.
         internal float air,range;
+        internal Vector3 lastPosition;
+        internal Color lastGlow;
+        internal bool placed;
     }
     readonly Transform root,church;
     readonly Material sun,beams,dust;
@@ -178,19 +181,30 @@ internal sealed class Haze
         int slot=0,used=0;
         foreach(var lamp in lamps)
         {
-            bool on=lamp.light && lamp.light.isActiveAndEnabled && lamp.light.intensity>.05f;
-            float far=on?(lamp.light.transform.position-eye).sqrMagnitude:0;
+            float intensity=lamp.light && lamp.light.isActiveAndEnabled?lamp.light.intensity:0;
+            bool on=intensity>.05f;
+            var at=on?lamp.light.transform.position:default;
+            float far=on?(at-eye).sqrMagnitude:0;
             on&=far<Near*Near;
             bool draw=on && level.Beams;
             if(lamp.volume.activeSelf!=draw) lamp.volume.SetActive(draw);
-            if(!on) continue;
-            var at=lamp.light.transform.position;
-            Color glow=lamp.light.color.linear*lamp.light.intensity;
+            if(!on || (!draw && far>150)) continue;
+            Color glow=lamp.light.color.linear*intensity;
             if(draw)
             {
-                lamp.volume.transform.position=at;
-                lamp.material.SetVector("_Lamp",new(at.x,at.y,at.z,lamp.range));
-                lamp.material.SetColor("_Glow",glow*lamp.air);
+                // Fixed lamps usually keep both values for the entire round.
+                if(!lamp.placed || !lamp.lastPosition.Equals(at))
+                {
+                    lamp.volume.transform.position=at;
+                    lamp.material.SetVector("_Lamp",new(at.x,at.y,at.z,lamp.range));
+                    lamp.lastPosition=at;
+                }
+                if(!lamp.placed || !lamp.lastGlow.Equals(glow))
+                {
+                    lamp.material.SetColor("_Glow",glow*lamp.air);
+                    lamp.lastGlow=glow;
+                }
+                lamp.placed=true;
             }
             if(!specks || far>150) continue;
             // Keep the four nearest lamps for the dust.

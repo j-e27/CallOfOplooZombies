@@ -140,3 +140,18 @@ The [Windows build](README.md#build-the-windows-player) enables Unity frame timi
 The test starts a round-20 encounter in the garden, stages 24 active villagers and keeps player and enemy health replenished. It runs the simulation at 60 ticks per second with firing, attacks, navigation, reloads and the HUD. The normal display camera targets 144 FPS with VSync off. After three seconds of warmup, it samples 20 seconds. A passing run needs 24 enemies throughout, 1920 × 1080 camera renders, presentation timestamps, timing and drawing counters, an average of at least 60 FPS and a 99th percentile at or below 16.67 ms. Hidden windows can skip rendering. A hidden run with zero camera renders is invalid.
 
 The log reports mean main thread and GPU times, mean draw calls and the peak Unity allocation sampled every 60 frames. These are separate from total frame duration, process working set and VRAM. Check `overBudget` and the slowest frame even when the run passes.
+
+### HUD and village rendering check, 28 December 2026
+
+One visible horde run per build on the Ryzen 7 3700X and RX 6900 XT at 1080p Ultra, scale 1. Both runs held 24 enemies and had zero frames over 16.67 ms.
+
+| Windows player | FPS | Main thread (ms) | GPU (ms) | 99th percentile (ms) | Peak Unity allocation (MiB) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Before | 143.9 | 3.45 | 4.54 | 7.68 | 721.2 |
+| After | 143.9 | 3.29 | 4.66 | 8.01 | 720.6 |
+
+Both runs reached the frame cap. These samples check the frame budget. Small timing differences need repeated runs to establish a trend.
+
+In the separate offscreen checks, the 1440p crowd sample went from 204.2 to 197.6 FPS and House combat held 111.4 FPS. The 1080p first wave took 10.98 ms before and 10.17 ms after at the 99th percentile. Both waves had two frames over 16.67 ms, with a longest frame of 79.72 ms before and 80.02 ms after.
+
+For HUD regressions, switch from a long settings page to the game, then open and close the map. Check that unused labels disappear, rounded cards keep their edges and the minimap turns with the player. Check wet street reflections in `HouseKerbDusk.png` and the lamp glow through a day-to-night transition.

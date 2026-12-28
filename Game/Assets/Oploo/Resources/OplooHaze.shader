@@ -49,9 +49,16 @@ Shader "Oploo/Haze"
                 return o;
             }
             // Patches of thicker air that drift slowly.
-            half Damp(float3 p)
+            float2 CloudOffset(float3 p)
             {
-                float2 uv=p.xz*float2(.041,.057)+p.y*.09+float2(_Time.y*.011,-_Time.y*.007);
+                return p.xz*float2(.041,.057)+p.y*.09;
+            }
+            float2 CloudUV(float3 p)
+            {
+                return CloudOffset(p)+float2(_Time.y*.011,-_Time.y*.007);
+            }
+            half Damp(float2 uv)
+            {
                 return .55+.9*SAMPLE_TEXTURE2D_LOD(_Clouds,sampler_Clouds,uv,0).r;
             }
             half3 Around(float3 eye,float3 ray,float limit,float jitter)
@@ -75,7 +82,7 @@ Shader "Oploo/Haze"
                     float d=dot(v,v),fade=saturate(1-d/(range*range));
                     sum+=fade*fade*smoothstep(_Cone.w,_Cone.w+.22,dot(v,_Cone.xyz)*rsqrt(d+1e-4));
                 }
-                return _Glow.rgb*(sum/8*(till-from)/b*Damp(eye+ray*clamp(middle,start,end))*exp(-start*.022));
+                return _Glow.rgb*(sum/8*(till-from)/b*Damp(CloudUV(eye+ray*clamp(middle,start,end)))*exp(-start*.022));
             }
             float _OplooLightSteps;
             half3 Sun(float3 eye,float3 ray,float limit,float jitter)
@@ -85,14 +92,18 @@ Shader "Oploo/Haze"
                 float toward=dot(ray,_MainLightPosition.xyz);
                 float phase=(1-g*g)/(12.566*pow(abs(1+g*g-2*g*toward),1.5));
                 float reach=min(limit,_Lamp.w),sum=0;
+                // March through cloud UVs along the same ray as the shadow samples.
+                float2 uv=CloudUV(eye),delta=CloudOffset(ray);
+                float falloff=-max(0,ray.y)*.05;
+                float invSteps=rcp((float)steps);
                 UNITY_LOOP
                 for(int s=0;s<steps;s++)
                 {
                     // Short steps close by and longer ones further away.
-                    float u=(s+jitter)/steps,t=reach*u*sqrt(u);
+                    float u=(s+jitter)*invSteps,weight=sqrt(u),t=reach*u*weight;
                     float3 p=eye+ray*t;
                     float lit=GetMainLight(TransformWorldToShadowCoord(p,false),true,false).shadowAttenuation;
-                    sum+=lit*sqrt(u)*exp(-max(0,p.y-eye.y)*.05)*Damp(p)*smoothstep(1,.7,t/_Lamp.w);
+                    sum+=lit*weight*exp(falloff*t)*Damp(uv+delta*t)*smoothstep(1,.7,t/_Lamp.w);
                 }
                 return _MainLightColor.rgb*_Glow.rgb*(phase*sum*1.5*reach/steps);
             }

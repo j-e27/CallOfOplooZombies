@@ -340,7 +340,7 @@ internal sealed partial class NightOverlay
         float a=yaw*Mathf.Deg2Rad;
         Vector2 right=new Vector2(Mathf.Cos(a),-Mathf.Sin(a))*reach,ahead=new Vector2(Mathf.Sin(a),Mathf.Cos(a))*reach;
         Vector2 Corner(int across,int up)=>chart.Spot(middle.x+right.x*across+ahead.x*up,middle.z+right.y*across+ahead.y*up);
-        var image=Take(images,art,cards++,x,y,size,size);
+        var image=Take(images,art,cards++,x,y,size,size,customShape:true);
         image.texture=chart.Picture;
         image.color=Color.white;
         image.Corners(Corner(-1,-1),Corner(-1,1),Corner(1,1),Corner(1,-1));

@@ -23,7 +23,12 @@ internal sealed class Plate : RawImage
     }
     // Shows a turned piece of the texture: what belongs in each corner, clockwise from the bottom left.
     Vector2[] corners;
-    public void Corners(params Vector2[] corners){this.corners=corners;SetVerticesDirty();}
+    public void Corners(Vector2 a,Vector2 b,Vector2 c,Vector2 d)
+    {
+        corners??=new Vector2[4];
+        corners[0]=a;corners[1]=b;corners[2]=c;corners[3]=d;
+        SetVerticesDirty();
+    }
     protected override void OnPopulateMesh(VertexHelper vh)
     {
         if(corners!=null)
@@ -43,7 +48,7 @@ internal sealed class Plate : RawImage
         vh.Clear();
         var r=GetPixelAdjustedRect();
         float c=Mathf.Min(radius,Mathf.Min(r.width,r.height)*.5f);
-        float[] x={r.xMin,r.xMin+c,r.xMax-c,r.xMax},y={r.yMin,r.yMin+c,r.yMax-c,r.yMax},t={0,.5f,.5f,1};
+        Vector4 x=new(r.xMin,r.xMin+c,r.xMax-c,r.xMax),y=new(r.yMin,r.yMin+c,r.yMax-c,r.yMax),t=new(0,.5f,.5f,1);
         for(int j=0;j<4;j++)
         for(int i=0;i<4;i++) vh.AddVert(new Vector3(x[i],y[j]),color,new Vector2(t[i],t[j]));
         for(int j=0;j<3;j++)
@@ -118,7 +123,7 @@ internal sealed partial class NightOverlay
     readonly Texture2D[] teamIcons;
     readonly Texture2D skull,knife;
     readonly Texture2D[] perkIcons;
-    int cards,lines;
+    int cards,lines,activeCards,activeLines;
     const float FeedTime=NightWatch.AwardLife;
     static string Scored(int value)=>value.ToString("N0",CultureInfo.InvariantCulture);
 
@@ -503,12 +508,17 @@ internal sealed partial class NightOverlay
     public void Begin(bool visible)
     {
         root.gameObject.SetActive(visible);
+        activeCards=Mathf.Max(activeCards,cards);
+        activeLines=Mathf.Max(activeLines,lines);
         cards=lines=0;
     }
     public void End()
     {
-        for(int i=cards;i<images.Count;i++) images[i].enabled=false;
-        for(int i=lines;i<labels.Count;i++) labels[i].enabled=false;
+        // Only the tail that disappeared since the last draw needs disabling.
+        for(int i=cards;i<activeCards;i++) images[i].enabled=false;
+        for(int i=lines;i<activeLines;i++) labels[i].enabled=false;
+        activeCards=cards;
+        activeLines=lines;
     }
 
     // A single irregular wash and scattered droplets, shared by both counters.
@@ -691,7 +701,7 @@ internal sealed partial class NightOverlay
             return lettering;
         }
     }
-    static T Take<T>(List<T> pool,RectTransform layer,int index,float x,float y,float w,float h,Vector2? pivot=null) where T:Graphic
+    static T Take<T>(List<T> pool,RectTransform layer,int index,float x,float y,float w,float h,Vector2? pivot=null,bool customShape=false) where T:Graphic
     {
         if(pool.Count==index)
         {
@@ -700,19 +710,21 @@ internal sealed partial class NightOverlay
             var graphic=obj.AddComponent<T>();
             graphic.raycastTarget=false;
             graphic.material=Foreground;
+            graphic.rectTransform.anchorMin=graphic.rectTransform.anchorMax=new Vector2(0,1);
             pool.Add(graphic);
         }
         var item=pool[index];
-        item.enabled=true;
-        if(item is Plate plate) plate.Shape(0);
-        item.rectTransform.localRotation=Quaternion.identity;
-        item.rectTransform.localScale=Vector3.one;
+        if(!item.enabled) item.enabled=true;
+        // Round, Board and the minimap set their own shape. Resetting first dirties a stable mesh.
+        if(!customShape && item is Plate plate) plate.Shape(0);
+        var rect=item.rectTransform;
+        rect.localRotation=Quaternion.identity;
+        if(item is Text) rect.localScale=Vector3.one;
         // Anchors stay at the parent's top-left; only the pivot moves, so x/y always
         // read as the pivot's design-space offset from that corner.
-        item.rectTransform.anchorMin=item.rectTransform.anchorMax=new Vector2(0,1);
-        item.rectTransform.pivot=pivot??new Vector2(0,1);
-        item.rectTransform.anchoredPosition=new Vector2(x,-y);
-        item.rectTransform.sizeDelta=new Vector2(w,h);
+        rect.pivot=pivot??new Vector2(0,1);
+        rect.anchoredPosition=new Vector2(x,-y);
+        rect.sizeDelta=new Vector2(w,h);
         return item;
     }
 
@@ -976,7 +988,7 @@ internal sealed partial class NightOverlay
     public void Round(float x,float y,float w,float h,float radius,Color c)
     {
         if(w<=0 || h<=0) return;
-        var image=Take(images,art,cards++,x,y,w,h);
+        var image=Take(images,art,cards++,x,y,w,h,customShape:true);
         image.texture=disc;
         image.uvRect=new Rect(0,0,1,1);
         image.color=c;
@@ -988,7 +1000,7 @@ internal sealed partial class NightOverlay
     public void Board(float x,float y,float w,float h,Color c,float tip=0)
     {
         if(w<=0 || h<=0) return;
-        var image=Take(images,art,cards++,x,y,w,h);
+        var image=Take(images,art,cards++,x,y,w,h,customShape:true);
         image.texture=paint;
         image.uvRect=new Rect(0,0,1,1);
         image.color=c;

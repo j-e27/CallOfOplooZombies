@@ -384,7 +384,7 @@ public sealed partial class WatchView
         dry.SetFloat("_Wet",.04f);
         flood.SetFloat("_Wet",.85f);
         if(noise!=null){dry.SetTexture("_Clouds",noise);flood.SetTexture("_Clouds",noise);}
-        var bags=new[]{BagMesh(0),BagMesh(1),BagMesh(2)};
+        var bags=new[]{BagGeometry(0),BagGeometry(1),BagGeometry(2)};
         var rng=new System.Random(90210);
         foreach(var pile in StreetSacks)
             AddSandbagPile(lookRoot,pile.p,pile.yaw,pile.courses,pile.wet?flood:dry,bags,rng);
@@ -440,11 +440,20 @@ public sealed partial class WatchView
         mesh.SetUVs(1,verts);
         mesh.SetTriangles(tris,0);
         mesh.RecalculateNormals();
-        mesh.RecalculateBounds();
         return mesh;
     }
 
-    static void AddSandbagPile(Transform parent,Vector3 origin,float yaw,int[] courses,Material material,Mesh[] bags,System.Random rng)
+    // Unity copies each array on access. Read once per variant, not once per sack.
+    static (Vector3[],Vector3[],Vector2[],int[]) BagGeometry(int variant)
+    {
+        var mesh=BagMesh(variant);
+        var geometry=(mesh.vertices,mesh.normals,mesh.uv,mesh.triangles);
+        Object.Destroy(mesh);
+        return geometry;
+    }
+
+    static void AddSandbagPile(Transform parent,Vector3 origin,float yaw,int[] courses,Material material,
+        (Vector3[],Vector3[],Vector2[],int[])[] bags,System.Random rng)
     {
         var verts=new List<Vector3>();
         var normals=new List<Vector3>();
@@ -457,16 +466,12 @@ public sealed partial class WatchView
             int count=courses[g];
             for(int j=0;j<count;j++)
             {
-                var bag=bags[rng.Next(bags.Length)];
+                var (bv,bn,bu,bt)=bags[rng.Next(bags.Length)];
                 float sway=(float)rng.NextDouble()-.5f;
                 Vector3 at=new((j-(count-1)*.5f)*.585f+sway*.05f,.105f+g*.205f+Mathf.Abs(sway)*.012f,sway*.05f);
                 var turn=basis*Quaternion.Euler(sway*9f,((float)rng.NextDouble()-.5f)*18f,((float)rng.NextDouble()-.5f)*10f);
                 float scale=.95f+(float)rng.NextDouble()*.10f;
                 var matrix=Matrix4x4.TRS(origin+basis*at,turn,Vector3.one*scale);
-                var bv=bag.vertices;
-                var bn=bag.normals;
-                var bu=bag.uv;
-                var bt=bag.triangles;
                 int start=verts.Count;
                 for(int k=0;k<bv.Length;k++)
                 {
@@ -480,13 +485,13 @@ public sealed partial class WatchView
         }
         if(verts.Count==0) return;
         var mesh=new Mesh{name="Oploo sandbags"};
-        mesh.indexFormat=IndexFormat.UInt32;
+        if(verts.Count>65535) mesh.indexFormat=IndexFormat.UInt32;
         mesh.SetVertices(verts);
         mesh.SetNormals(normals);
         mesh.SetUVs(0,uv);
         mesh.SetUVs(1,local);
         mesh.SetTriangles(tris,0);
-        mesh.RecalculateBounds();
+        mesh.UploadMeshData(true);
         var go=new GameObject("Sandbags");
         go.transform.SetParent(parent,false);
         go.AddComponent<MeshFilter>().sharedMesh=mesh;
