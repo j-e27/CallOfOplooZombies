@@ -441,7 +441,7 @@ public sealed partial class NightWatch
     bool FullyPacked=>Packed && Current.Wonder;
     int PackPrice=>Packed?RepackCost:FreePacks>0?0:PackCost;
     public string PackPrompt(string key)=>PressBusy?"Teammate using the Pack-a-Punch":
-        InPress!=null?PressReady?$"[{key}]   Take {InPress.Packed}   /   {Mathf.CeilToInt(PressTime)}s left":$"Upgrading {InPress.Name}...":
+        InPress!=null?PressReady?$"[{key}]   Take {InPress.Packed}{(PressAfter==Mod.None?"":" + "+Attachments[(int)PressAfter-1])}   /   {Mathf.CeilToInt(PressTime)}s left":$"Upgrading {InPress.Name}...":
         FullyPacked?$"{Current.Packed}   /   Fully upgraded":Packed
         ?$"[{key}]   Fit {Attachments[(int)NextMod-1]}   /   {Current.Packed}   /   {RepackCost} pts"
         :$"[{key}]   Pack-a-Punch   {Current.Name}   /   {(PackPrice==0?"Free, from the giant":PackCost+" pts")}";
@@ -749,6 +749,9 @@ public sealed partial class NightWatch
             if(i<(int)Mod.Drum){Points+=RepackCost;repack &= BuyPack();TickSites(PackWork);repack &= BuyPack();}
         }
         repack &= Capacity==17;
+        BeginReload();
+        ReloadTick(Reload,false,false);
+        repack &= Ammo==17 && Reserve==43;
         Equip(Catalogue[1]);
         repack &= Fitted==Mod.None && Swap() && Fitted==Mod.Drum && Capacity==17;
         repack &= NextMod==Mod.Grip;

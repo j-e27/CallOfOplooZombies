@@ -341,11 +341,22 @@ public partial class VillageWalk
         int sparrowStage=0;
         float sparrowStageAt=0,sparrowsDoneAt=0;
         var sparrows=new SparrowAudit();
+        bool tagged=false;
+        int cues=0;
+        var cue=party.pingSound;
+        party.pingSound=()=>{cues++;cue?.Invoke();};
+        var wall=NightWatch.Sites[(int)NightWatch.Site.HouseWall];
+        var machine=NightWatch.Sites[(int)NightWatch.Site.Cabinet];
         float duration=server?77:seat==7?22:75;
         while(party.playing && Time.realtimeSinceStartup-began<duration)
         {
             bool fire=!sent && Time.realtimeSinceStartup-began>1;
             sent|=fire;
+            if(size==2 && !tagged && Time.realtimeSinceStartup-began>1)
+            {
+                party.Signal((byte)(server?2:3),server?wall:machine);
+                tagged=true;
+            }
             if(server && !down && Time.realtimeSinceStartup-began>2) watch.TestDown();
             float elapsed=Time.realtimeSinceStartup-began;
             if(lateDrop && server && !dropArmed && elapsed>6){dropArmed=true;party.missNextDrop=true;}
@@ -518,6 +529,10 @@ public partial class VillageWalk
             }
             yield return null;
         }
+        party.pingSound=cue;
+        bool signals=size!=2 || cues==2 && SignalTarget(2,wall)==NightWatch.Catalogue[NightWatch.WallGuns[0]].Name &&
+            SignalTarget(3,machine)=="Juggernog";
+        Debug.Log($"Team pings cues={cues} passed={signals}");
         bool left=size!=8 || seat==7 || party.people.Count<8;
         if(server)
         {
@@ -530,7 +545,7 @@ public partial class VillageWalk
         bool sparrowsOk=seat==7 || sparrows.Passed && sparrowReturn;
         Debug.Log($"Sparrow sync seat={seat} passed={sparrowsOk} skipped={seat==7} rejoined={sparrowReturn} {sparrows}");
         if(server && size==2) Debug.Log($"Revive fire blocked={blocked} shots={helperShots}");
-        bool ok=(!server || size!=2 || blocked && helperShots>=0) && sparrowsOk && rejoined && exitDamaged && grenade && kit && sidearm && returned && left && roundTwo && seen>0 && shot && revived && (server || framesReceived>2);
+        bool ok=signals && (!server || size!=2 || blocked && helperShots>=0) && sparrowsOk && rejoined && exitDamaged && grenade && kit && sidearm && returned && left && roundTwo && seen>0 && shot && revived && (server || framesReceived>2);
         Debug.Log($"Squad test seat={seat} passed={ok} zombies={seen} shot={shot} revived={revived} wave={watch.Round} snapshots={framesReceived} remaining={party.people.Count}");
         if(party.live) party.Leave();
         while(party.busy) yield return null;

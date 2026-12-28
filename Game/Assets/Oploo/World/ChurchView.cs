@@ -8,6 +8,25 @@ public sealed partial class WatchView
     void BuildChurch(Material steel,Material brass,Material amber,Material mint)
     {
         BuildChurchGates(brass,amber);
+        // The narrow strip between the south tower wall and the perimeter has no through route.
+        // Match the iron railings on the square and close both ends, including the buttress gap.
+        void Railing(float x,float start,float end)
+        {
+            var frame=Group(root,"South church railing",new(x,0,start));
+            frame.rotation=Quaternion.Euler(0,-90,0);
+            var section=new Stretch(frame,end-start,73);
+            ChurchRailing(section,EdgeFinishes(),true);
+            section.Finish("Churchyard railing");
+            var wall=frame.gameObject.AddComponent<BoxCollider>();
+            wall.center=new((end-start)*.5f,1.1f,0);
+            wall.size=new(end-start,2.2f,.4f);
+        }
+        Railing(16.2f,25.9f,29.1f);
+        Railing(26.2f,25.2f,29.3f);
+        // Keep spawn searches and dropped items out of the fenced strip.
+        var strip=Group(root,"Closed church verge",new(21.2f,0,27.05f)).gameObject.AddComponent<BoxCollider>();
+        strip.center=Vector3.up*.4f;
+        strip.size=new(10,.8f,3.8f);
         // The low end of the choir stair and the gallery's sloping roof leave wedges where the
         // character controller jams (it needs 1.92 m with skin width). Seal the dead space.
         void Seal(string name,float u0,float u1,float y0,float y1,float v0,float v1)

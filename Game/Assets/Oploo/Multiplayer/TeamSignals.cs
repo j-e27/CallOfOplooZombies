@@ -55,10 +55,12 @@ internal sealed partial class OplooParty
             if(m.id!=0 && !m.Bot && (action>=4 || mode!=NightWatch.Contest.Teams || m.team==p.team)) Send(m.id,w);
     }
 
-    static void ShowSignal(Member p,byte action,Vector3 point)
+    internal System.Action pingSound;
+    void ShowSignal(Member p,byte action,Vector3 point)
     {
         if(action>=4){p.vote=action==4;return;}
         p.tagPoint=point;p.tagType=action;p.taggedUntil=Time.unscaledTime+7;
+        if(mode!=NightWatch.Contest.Teams || p.team==Local?.team) pingSound?.Invoke();
     }
 }
 
@@ -104,10 +106,30 @@ public partial class VillageWalk
         }
     }
 
+    static string SignalTarget(byte type,Vector3 point)
+    {
+        if(type<2) return SignalNames[type];
+        if(point==NightWatch.TombMachine) return "Tombstone";
+        if(point==NightWatch.Meal) return NightWatch.MealName;
+        for(int i=0;i<NightWatch.Sites.Length;i++)
+        {
+            if(point!=NightWatch.Sites[i]) continue;
+            var site=(NightWatch.Site)i;
+            if(site>=NightWatch.Site.HouseWall && site<=NightWatch.Site.UpperWall)
+                return NightWatch.Catalogue[NightWatch.WallGuns[i-(int)NightWatch.Site.HouseWall]].Name;
+            if(site>=NightWatch.Site.Oranje && site<=NightWatch.Site.Deadshot)
+                return NightWatch.Brands[i-(int)NightWatch.Site.Oranje];
+            if(site==NightWatch.Site.Cabinet) return "Juggernog";
+            if(site==NightWatch.Site.Shrine) return "Quick Revive";
+            if(site==NightWatch.Site.Pack) return "Pack-a-Punch";
+        }
+        return SignalNames[type];
+    }
+
     void MarkPlace(Vector3 dir)
     {
         var origin=view.transform.position;
-        float range=Physics.Raycast(origin,dir,out var hit,100,1)?hit.distance:75;
+        float range=Physics.Raycast(origin,dir,out var hit,100,1)?hit.distance:100;
         var point=origin+dir*range;
         byte type=0;
         var site=watch.Versus?NightWatch.Site.None:watch.Nearby(transform.position,dir);
@@ -115,6 +137,33 @@ public partial class VillageWalk
         {
             type=(byte)(site>=NightWatch.Site.HouseWall && site<=NightWatch.Site.MillBox?2:3);
             point=NightWatch.Sites[(int)site];
+        }
+        // The use prompt has arm's reach. A ping can target the visible face from across the street.
+        if(!watch.Versus)
+        {
+            float best=float.MaxValue;
+            void Target(Vector3 centre,float radius,byte kind)
+            {
+                var delta=centre-origin;
+                float depth=Vector3.Dot(dir,delta);
+                if(depth<=0 || depth>range+radius) return;
+                float miss=(delta-dir*depth).magnitude;
+                if(miss>radius || miss/depth>=best) return;
+                best=miss/depth;
+                point=centre;
+                type=kind;
+            }
+            for(int i=0;i<NightWatch.Sites.Length;i++)
+            {
+                var target=(NightWatch.Site)i;
+                if(target>=NightWatch.Site.HouseWall && target<=NightWatch.Site.UpperWall)
+                    Target(NightWatch.Sites[i],.67f,2);
+                else if(target==NightWatch.Site.Cabinet || target==NightWatch.Site.Shrine ||
+                    target>=NightWatch.Site.Oranje && target<=NightWatch.Site.Pack)
+                    Target(NightWatch.Sites[i],1.05f,3);
+            }
+            Target(NightWatch.TombMachine,1.05f,3);
+            Target(NightWatch.Meal,.55f,3);
         }
         void Danger(Vector3 at)
         {
@@ -150,7 +199,7 @@ public partial class VillageWalk
         }
         foreach(var p in party.people)
             if(p.taggedUntil>Time.unscaledTime && (!watch.Versus || p.team==party.Local.team))
-                SignalLabel(p.tagPoint,SignalNames[p.tagType]+" · "+p.name,p.tagType==1?Theme.Danger:Tint(p),w,h);
+                SignalLabel(p.tagPoint,SignalTarget(p.tagType,p.tagPoint)+" · "+p.name,p.tagType==1?Theme.Danger:Tint(p),w,h);
     }
 
     void SignalLabel(Vector3 at,string label,Color ink,float w,float h)
@@ -160,8 +209,17 @@ public partial class VillageWalk
         if(screen.z<=0){x=view.transform.InverseTransformPoint(at).x<0?0:w;y=h*.5f;}
         bool edge=x<128 || x>w-128;
         x=Mathf.Clamp(x,128,w-128);y=Mathf.Clamp(y,h*.18f,h*.77f);
-        overlay.Board(x-118,y,236,34,Theme.Fade(Theme.Night,.86f));
-        if(edge) overlay.Arrow(x+(x<w*.5f?-106:106),y+17,14,ink,x<w*.5f);
-        Caption(x-99,y,198,34,$"{label}  {Vector3.Distance(at,transform.position):F0} m",16,ink,true);
+        float half=Mathf.Min(w*.4f,Mathf.Max(118,overlay.Measure(label,16)*.5f+53));
+        x=Mathf.Clamp(x,half+8,w-half-8);
+        overlay.Board(x-half,y,half*2,34,Theme.Fade(Theme.Night,.9f));
+        if(!edge && screen.z>0 && screen.y>0 && screen.y<1)
+        {
+            float px=screen.x*w,py=(1-screen.y)*h;
+            overlay.Round(px-10,py-10,20,20,10,Theme.Night);
+            overlay.Round(px-8,py-8,16,16,8,ink);
+            overlay.Round(px-4,py-4,8,8,4,Theme.Chalk);
+        }
+        if(edge) overlay.Arrow(x+(x<w*.5f?12-half:half-12),y+17,14,ink,x<w*.5f);
+        Caption(x-half+19,y,half*2-38,34,$"{label}  {Vector3.Distance(at,transform.position):F0} m",16,ink,true);
     }
 }

@@ -81,6 +81,8 @@ The host checks your game version before you enter the room. When the host has a
 
 If the host is behind, ask them to update and create a new room. If the launcher offers a version newer than the room, both of you should install the latest release. Older clients without version checking must update through the launcher first. Portable copies without the launcher need the Windows installer.
 
+The menu count includes people connected to public online rooms. In a lobby, select **Settings** or press **K**. Back returns you to the same room.
+
 Online is selected by default. It uses anonymous sign-in and a relay connection. Friends can play from different networks without entering IP addresses or changing router settings. Choose a name and select **Host a room**. Guests pick the room from the list and select **I'm ready**. The list updates by itself. Use **Refresh** to check again. For longer lists use **Previous** and **Next**, the mouse wheel or Page Up and Page Down. Every online room is public. To rename yourself in a waiting room, edit **Your name** and press **Enter**. The host chooses the starting round and the difficulty, and starts once everyone is ready.
 
 ### Bots
@@ -101,7 +103,7 @@ If the host disappears, guests first try to reconnect. If that fails, one guest 
 
 New players can join Zombies in progress when a seat is free. PvP admission during play is limited to returning players.
 
-Click the **middle mouse button** in Zombies or Team Deathmatch to mark a place for seven seconds. Aim at an enemy to mark danger. Nearby weapons and objectives get their own labels. The markers point to a fixed location. Guests see warnings if updates stop arriving, too many go missing or latency exceeds 180 ms. Lobby players appear AFK after a minute of inactivity.
+Click the **middle mouse button** in Zombies or Team Deathmatch to mark a place for seven seconds. Aim at an enemy to mark danger. Aim at a vending machine or wall buy to share its name, location and distance. Everyone on your team hears a chime. The markers point to a fixed location. Guests see warnings if updates stop arriving, too many go missing or latency exceeds 180 ms. Lobby players appear AFK after a minute of inactivity.
 
 On the results screen select **Rematch**. When all human players agree, the next match starts automatically. Select **Cancel vote** to withdraw before everyone agrees.
 
@@ -198,7 +200,7 @@ A sprint into a walker stops at body contact. Strafe along its shoulder or back 
 
 ## Gun handling
 
-Short bursts let your aim settle and the reticle tighten. Pull down to counter climb. Sprinting and changing weapons delay the next shot. An active reload progresses at 65% speed while you sprint. The AN-94 opens with a fast pair before steady automatic fire. The M16A1 fires three rounds per press and becomes automatic after upgrading. Hold fire with the AK-74 or AA-12. The Remington loads one shell at a time. Press fire to interrupt once a shell is ready.
+Short bursts let your aim settle and the reticle tighten. Pull down to counter climb. Sprinting and changing weapons delay the next shot. Reloads run at full speed while you sprint. Melee cancels a reload and keeps any shells you already inserted. The AN-94 opens with a fast pair before steady automatic fire. The M16A1 fires three rounds per press and becomes automatic after upgrading. Hold fire with the AK-74 or AA-12. The Remington loads one shell at a time. Press fire to interrupt once a shell is ready.
 
 Line up walkers with a rifle, SMG, RPD or sniper. Each body leaves 65% of the previous shot energy. Solid cover stops bullets. Arm hits weaken swipes and repeated leg hits can turn walkers into crawlers.
 
@@ -236,8 +238,8 @@ The bus stops for players in front of it, standing or downed. It runs over zombi
 Tôntje d'n Dwerg, the bronze dwarf, sits on his bench at the Watermolen. He is marked **T** on the map. You can wake him, but you never have to.
 
 - **Open the path:** the gate behind De Korenbloem costs **1,250**. It leads past the pond to his bench. Zombies use that path too.
-- **Do not stay for long:** hell mussen nest at the Watermolen. After half a minute there during a round you get a warning, and ten seconds later the first one dives at you. More follow for as long as you stay, one at a time and later in pairs. Leave the first one alive for 45 seconds and a second one joins it. They come on top of the 24 zombies, so running circles with the whole horde behind you does not keep them away. These birds give no points. Leave the meadow and the ones chasing you fly away. They stay away between rounds, while the giant fights, and in a custom match without hell mussen.
-- **Wake him:** from round **12**, with the power on, pay **2,000** at the bench. He grows to five metres and takes his bench along as a club. No new round starts while he fights.
+- **Do not stay for long:** hell mussen nest at the Watermolen. After half a minute there during a round you get a warning, and ten seconds later the first one dives at you. Each arrival triggers a warning. Every 30 seconds after the first attack, another bird per camper can join, up to six at once. These birds deal 55 damage on Normal. They come on top of the 24 zombies, so running circles with the whole horde behind you does not keep them away. These birds give no points. Leave the meadow and the ones chasing you fly away. They stay away between rounds, while the giant fights, and in a custom match without hell mussen.
+- **Wake him:** from round **12**, with the power on, pay **2,000** at the bench. He grows to five metres and takes his bench along as a club. He starts with 45,000 health plus 22,500 per extra player. His bench and charge each deal 90 damage. No new round starts while he fights.
 - **Where to shoot:** his face and the glowing crack in his chest take double damage. Insta-Kill does not kill him, but doubles your damage.
 - **Bench slam:** step aside, then jump over the ring that runs along the ground.
 - **Paving stone:** keep moving sideways or stand behind something solid.
@@ -355,9 +357,9 @@ After the last one, the cycle returns to the grip. Extra loaded rounds return to
 
 You start with **500 points**. A Round 1 zombie takes eight body shots or three headshots from the M1911, and every hit pays.
 
-Walk over a glowing zombie drop within **26.5 seconds**. A drop is armed when earned points pass 2,500 in solo and each arm raises the next threshold by 2,000 growing 14%; every kill also has a 3% random chance. At most four drops a round and only on ground you can walk to. Insta-Kill lasts 30 seconds. Double Points lasts 30 seconds. Nuke clears active zombies and awards 400 points. Max Ammo refills all carried weapons.
+Walk over a glowing zombie drop within **26.5 seconds**. A drop is armed when earned points pass 2,500 in solo and each arm raises the next threshold by 2,000 growing 14%; every kill also has a 3% random chance. Solo play allows four regular drops a round. Co-op shares three across the squad. The game uses points per player and divides the 3% chance by squad size. Special rewards such as the guaranteed Max Ammo after a flock are separate. Insta-Kill lasts 30 seconds. Double Points lasts 30 seconds. Nuke clears active zombies and awards 400 points. Max Ammo refills all carried weapons.
 
-Zombies carry 150 health on round 1 and 100 more each round to 950 on round 9, then 10% more a round. At most 24 are on the map at once; the rest of the round waits in reserve. Each swipe deals 50.
+Zombies carry 150 health on round 1 and 100 more each round to 950 on round 9, then 13% more a round through round 109. At most 24 are on the map at once; the rest of the round waits in reserve. Each swipe deals 50.
 
 Each nonlethal hit earns 10. A regular kill earns 60, a headshot kill 100, a melee kill 130 and an explosive kill 50.
 
@@ -374,7 +376,7 @@ A bird takes 400 health to put down in the first flock, then 900, 1,300 and 1,60
 
 ## The farmer and his pigs
 
-From round 8 or 9 on, a zombie farmer turns up every three or four rounds, in the middle of a normal round. You hear his pigs from far away. He wears a cap, dungarees and clogs, and he brings three hell pigs, or up to five in a full squad. They come through the streets and only after you have opened Grotestraat. They never come together with hell mussen, and they stay away while the giant fights.
+From round 8 or 9 on, a zombie farmer turns up every two or three rounds, in the middle of a normal round. You hear his pigs from far away. He wears a cap, dungarees and clogs, and he brings three hell pigs, or up to five in a full squad. They come through the streets and only after you have opened Grotestraat. They never come together with hell mussen, and they stay away while the giant fights.
 
 - **Keep away from the pitchfork.** It reaches a metre further than a hand and deals 60, but he thrusts straight ahead. Step aside when he draws it back.
 - **The farmer** has five times the health of a zombie of that round. Bullets do not stop him, and neither does shooting his legs.
@@ -406,4 +408,4 @@ From the church, head past the bus to the square with the bells. Go under the st
 
 ## Church and graveyard
 
-Upstairs, use **F** on the marked gallery exit for a one-way drop to the nave. Look for rising walkers between the stone dividers in the graveyard.
+Return to the nave by the choir stairs. At the windmill, walkers can climb onto the gallery behind you. Look for rising walkers between the stone dividers in the graveyard.

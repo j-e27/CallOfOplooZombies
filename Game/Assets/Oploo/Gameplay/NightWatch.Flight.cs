@@ -98,24 +98,18 @@ public sealed partial class NightWatch
         return want;
     }
 
-    static bool NearMill(Vector3 p)
-    {
-        var offset=p-MillPoint(0,0,0);
-        return offset.x*offset.x+offset.z*offset.z<36;
-    }
-
-    // Keep sweeping near the mill even when the ordinary stuck timer would let a bird slip through.
+    // A blocked bird must turn or land. Never disable the sweep to escape a roof.
     static void Glide(Walker w,Vector3 want,float grip,float dt)
     {
         w.velocity=Vector3.MoveTowards(w.velocity,want,grip*dt);
         float speed=w.velocity.magnitude;
         if(speed<1e-3f) return;
-        if((w.snag<1.5f || NearMill(w.position)) && Physics.SphereCast(w.position,.35f,w.velocity/speed,out var hit,speed*dt+.03f,1,QueryTriggerInteraction.Ignore))
+        if(Physics.SphereCast(w.position,.35f,w.velocity/speed,out var hit,speed*dt+.03f,1,QueryTriggerInteraction.Ignore))
         {
             w.velocity=Vector3.ProjectOnPlane(w.velocity,hit.normal)+hit.normal*.6f;
             w.snag+=dt;
         }
-        else w.snag=w.snag>=1.5f && w.snag<2.3f?w.snag+dt:Mathf.Max(0,w.snag>=2.3f?0:w.snag-dt*.5f);
+        else w.snag=Mathf.Max(0,w.snag-dt*.5f);
         w.position+=w.velocity*dt;
         w.position.y=Mathf.Max(w.position.y,.08f+.35f);
         w.travel+=speed*dt;
@@ -244,7 +238,7 @@ public sealed partial class NightWatch
         if(to.magnitude<TalonReach && w.swing>0 && w.swing<.64f)
         {
             if(victim.Hurt<=0 && !victim.Down && !victim.Rules.Health && !Physics.Linecast(w.position,chest,1,QueryTriggerInteraction.Ignore))
-                victim.StrikePlayer(Strength(SparrowSwipe));
+                victim.StrikePlayer(Strength(BirdDamage(w)));
             past=true;
             // Off the player with a kick, past the head and up.
             to.y=0;
@@ -291,7 +285,7 @@ public sealed partial class NightWatch
         else if((w.waited+=dt)>LowPatience)
         {
             w.turned=!w.turned;
-            if(NearMill(w.position) && !Clear(w.PoseOrigin,w.PoseOrigin+Vector3.up*3,.35f))
+            if(!Clear(w.PoseOrigin,w.PoseOrigin+Vector3.up*3,.35f))
             {
                 w.waited=0;
                 return false;

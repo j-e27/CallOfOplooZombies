@@ -228,7 +228,7 @@ public sealed partial class NightWatch
         if(Vector3.Dot(delta.normalized,w.commit)<(w.farmer?.86f:w.attack==Attack.Lunge?.76f:.38f)) return;
         float arm=(w.sparrow?SparrowHover:w.pig?.6f:w.crawler?.45f:1)+(victim.Perch>0?PerchLean:0);
         if(Physics.Linecast(w.position+Vector3.up*arm,player+Vector3.up*(victim.EyeHeight*.65f+victim.Perch),1,QueryTriggerInteraction.Ignore)) return;
-        victim.StrikePlayer(Strength(w.sparrow?SparrowSwipe:w.farmer?ForkDamage:w.pig?BiteDamage:w.weakArm?35:ZombieSwipe));
+        victim.StrikePlayer(Strength(w.sparrow?BirdDamage(w):w.farmer?ForkDamage:w.pig?BiteDamage:w.weakArm?35:ZombieSwipe));
         if(w.attack==Attack.Grab && !victim.Finished && !victim.RespawnPending && victim.Hurt<2)
         {
             victim.GrabTime=.48f;

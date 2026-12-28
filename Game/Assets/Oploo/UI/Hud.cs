@@ -102,6 +102,13 @@ public partial class VillageWalk
         {
             if(watch.Out && !watch.Finished && !scores)
             {
+                if(spectating!=null && watch.Versus)
+                {
+                    if(spectatorGun.Scoped(AimBlend))
+                        overlay.Scope(w,h,spectatorGun.Current.Class==NightWatch.WeaponClass.Sniper,Mathf.InverseLerp(.8f,1,AimBlend));
+                    else if(spectatorGun.Fitted==NightWatch.Mod.Reflex)
+                        overlay.SightDot(w*.5f,h*.5f,true,Mathf.InverseLerp(.6f,1,AimBlend),0);
+                }
                 SquadHud(w,h);
                 // Lift the chat above the spectator panel.
                 ChatHud(w,h-160);
@@ -183,6 +190,7 @@ public partial class VillageWalk
         SmallButton(Item.Stats,x+134,row,"Stats");
         SmallButton(Item.Quit,x+268,row,"Quit game");
         if(padMenu) Caption(x,row+56,420,32,"D-pad   Move     A   Select     B   Back",18,Theme.Haze);
+        overlay.Right(w-28,h-74,26,party.Population,18,Theme.Chalk);
         overlay.Right(w-28,h-46,24,"Version "+Application.version,16,Theme.Haze);
     }
     void PauseMenu(float w,float h)

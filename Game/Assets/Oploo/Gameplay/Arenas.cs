@@ -60,8 +60,8 @@ public sealed partial class NightWatch
             // 1,580 square metres, 92 metres.
             new(){Name="Church",Least=5,Most=8,Church=true,
                 Outline=new Vector2[]{new(-1,24),new(-1,66),new(80,66),new(80,24)},
-                // The road to the mill.
-                Closures=new (Vector2,Vector2)[]{(new(1,25.7f),new(12.5f,24.6f))},
+                // Close the mill road and the western route out of the PvP arena to the hall.
+                Closures=new (Vector2,Vector2)[]{(new(1,25.7f),new(12.5f,24.6f)),(new(.6f,39.6f),new(.6f,60.5f))},
                 Boards=amongGraves,West=new(2.8f,40.8f),East=new(73.6f,35.2f)}};
     }
     internal static Arena ArenaOf(Battleground ground)=>Grounds.All[(int)ground];

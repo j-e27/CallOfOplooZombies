@@ -163,7 +163,7 @@ public sealed partial class WatchView
         lamps.Attach(ruinBoards,"Lock lamps",amber);
     }
     internal void DrawStairLock(NightWatch state)=>stairLock.gameObject.SetActive(!state.StairsOpen && !state.Versus);
-    void DrawSites(NightWatch state)
+    void DrawSites(NightWatch state,NightWatch hands)
     {
         DrawStairLock(state);
         CloseRuin(!state.StreetOpen);
@@ -182,7 +182,7 @@ public sealed partial class WatchView
                 plank.SetActive(scale.x>0);
             }
         }
-        DrawGear(state);
+        DrawGear(state,hands);
         DrawMill(state);
         DrawChurch(state);
         ShowClosures(state.Field);
@@ -195,15 +195,6 @@ public partial class VillageWalk
 {
     Vector3 Facing=>Quaternion.Euler(pitch,yaw,0)*Vector3.forward;
     int LocalAction()=>watch.DefenceAt(transform.position);
-    void EscapeGallery()
-    {
-        var landing=NightWatch.ChurchPoint(3,.08f,.48f);
-        if(!HousePaths.WalkerClear(landing,.34f)) return;
-        body.enabled=false;
-        transform.position=landing+Vector3.up*4.85f;
-        body.enabled=true;
-        fallSpeed=2;
-    }
     void Interact()
     {
         bool open=Control(Bind.Interact).wasPressedThisFrame;
@@ -213,8 +204,7 @@ public partial class VillageWalk
         int action=LocalAction();
         if(open && action>=0)
         {
-            if(action==4) EscapeGallery();
-            else if(watch.ActivateDefence(action))
+            if(watch.ActivateDefence(action))
             {
                 if(action==0 || action==2) watchView.SyncDistrict(watch);
                 watchView.ConfirmPurchase();
@@ -420,14 +410,7 @@ public partial class VillageWalk
             Preview(new(1,.08f,-26),32,"HouseDusk");
             Preview(new(24,.08f,-18.5f),-90,"KitchenDusk");
             ok &= watch.CheckDefences(watchView,Preview);
-            body.enabled=false;
-            transform.position=NightWatch.DropExit;
-            body.enabled=true;
-            EscapeGallery();
-            for(int frame=0;frame<100;frame++) Move(Vector3.zero,0,TickTime);
-            bool escaped=transform.position.y<.3f && transform.position.y>-.1f && LocalAction()!=4;
-            Debug.Log($"Gallery escape={escaped} landed={transform.position}");
-            ok &= escaped;
+            ok &= watch.DefenceAt(NightWatch.ChurchPoint(.3f,5.46f,.5f))<0;
             ok &= watch.VerifyGear(Preview);
             ok &= watch.VerifyRewards(Preview);
             ok &= watch.VerifyUpgrades(Preview);

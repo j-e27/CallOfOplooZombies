@@ -129,7 +129,7 @@ public sealed partial class NightWatch
     public float Hit {get;private set;}
     public int Shots {get;private set;}
     public const float Delay=.16f;
-    // BO2 numbers. Health climbs by a flat 100 to Round 9, then by 10% a round.
+    // BO2 numbers. Health climbs by a flat 100 to Round 9, then by 13% a round.
     // Base damage never scales with the round, so guns drop off on their own.
     public const int ActiveCap=24,PlayerHealth=100,MeleeDamage=150,ZombieSwipe=50;
     public const float DropStart=8,DropEnd=28;
@@ -155,7 +155,7 @@ public sealed partial class NightWatch
     public bool DoubleTap=>Has(2);
     public bool Deadshot=>Has(3);
     public static int ZombieHealth(int round)=>
-        round<10?150+100*(round-1):Mathf.RoundToInt(950*Mathf.Pow(1.1f,round-9));
+        round<10?150+100*(round-1):Mathf.RoundToInt(950*Mathf.Pow(1.13f,Mathf.Min(100,round-9)));
     // Solo totals observed in play to Round 9, then the community fit for round 10+.
     // A larger squad only multiplies how many zombies a round sends, never their health.
     public int Players=1;
@@ -290,8 +290,8 @@ public sealed partial class NightWatch
 
     internal static bool VerifyScaling()
     {
-        bool health=ZombieHealth(1)==150 && ZombieHealth(9)==950 && ZombieHealth(10)==1045 &&
-            ZombieHealth(20)==2710 && ZombieHealth(30)==7030;
+        bool health=ZombieHealth(1)==150 && ZombieHealth(9)==950 && ZombieHealth(10)==1074 &&
+            ZombieHealth(20)==3644 && ZombieHealth(30)==12370;
         bool totals=SquadTotal(1,1)==6 && SquadTotal(1,2)==7 && SquadTotal(1,3)==9 && SquadTotal(1,4)==10 &&
             SquadTotal(5,1)==24 && SquadTotal(9,1)==29 && SquadTotal(9,4)==56 &&
             SquadTotal(10,1)==33 && SquadTotal(20,1)==60 && SquadTotal(20,4)==240 && SquadTotal(1,8)==16 && SquadTotal(20,8)==384;
@@ -509,17 +509,16 @@ public sealed partial class NightWatch
         active.Add(new Walker{position=player+Vector3.forward,hp=ZombieHealth(1),age=1});
         Tick(.22f,player,Vector3.forward,true,false,true);
         ok &= Headshots==0 && Cleared==1 && runWeaponKills.Count==0 && KillLabel=="MELEE";
-        // Reload wins simultaneous inputs. Neither action can interrupt the other.
+        // A knife cancels a reload without transferring rounds.
         Reset();
         spawnTime=2;
         Ammo-=2;
-        Tick(.01f,player,Vector3.forward,false,true,true);
+        Sprinting=true;
+        CarryWeapon(.13f);
+        Tick(.01f,player,Vector3.forward,false,true,false);
         ok &= Reload>0 && MeleeTime==0;
         Tick(.01f,player,Vector3.forward,false,false,true);
-        ok &= Reload>0 && MeleeTime==0;
-        ReloadTick(Reload,false,false);
-        Knife(Vector3.forward);
-        ok &= Ammo==Capacity && MeleeTime>0;
+        ok &= Reload==0 && Ammo==Capacity-2 && MeleeTime>0;
         Ammo--;
         ReloadTick(.01f,true,false);
         ok &= Reload==0 && MeleeTime>0;
@@ -760,6 +759,7 @@ public sealed partial class NightWatch
                 {
                     bool exposed=false;
                     float radius=spawnTime< -2?1.8f:4;
+                    if(arrival.rise>0 && arrival.position.y>5) radius=1.8f;
                     foreach(var mate in squad)
                         if(!mate.survivor.Down && (mate.position-arrival.position).sqrMagnitude<radius*radius) exposed=true;
                     if(exposed){serial--;continue;}

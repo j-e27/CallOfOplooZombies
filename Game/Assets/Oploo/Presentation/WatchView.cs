@@ -229,7 +229,15 @@ public sealed partial class WatchView
     System.Func<int,Sparrow> newSparrow;
     System.Func<int,Pig> newPig;
 
-    public void Draw(NightWatch state,float aim=0)
+    internal void ChangeEyes(int count)
+    {
+        poseShots=count;
+        pendingCase=-1;
+        flashTimer=0;
+        poseGear=-1;
+    }
+
+    public void Draw(NightWatch state,float aim=0,NightWatch spectated=null)
     {
         Contest=state.Versus;
         bool fired=DrawHooks(state);
@@ -240,7 +248,7 @@ public sealed partial class WatchView
             lamp.enabled=(lamp.transform.position-actor.position).sqrMagnitude<225;
             if(lamp.enabled) lamp.intensity=Mathf.Sin(Time.time*5+i)>.54f?6:.35f;
         }
-        DrawSites(state);
+        DrawSites(state,spectated??state);
         DrawDefences(state);
         DrawThrowables(state,Time.deltaTime);
         DrawBus(state);
@@ -313,12 +321,13 @@ public sealed partial class WatchView
         DrawBodies(state,Time.deltaTime);
         for(int i=sparrowUsed;i<sparrows.Count;i++) sparrows[i].Deactivate();
         for(int i=pigUsed;i<pigs.Count;i++) pigs[i].Deactivate();
-        blaster.gameObject.SetActive(!state.Scoped(aim));
+        blaster.gameObject.SetActive(!(spectated??state).Scoped(aim));
         DrawAudio(state,closest,Time.deltaTime,fired);
         // Consume events once per draw, even when the audio bank is unavailable.
         shots=state.Shots;
         cleared=state.Cleared;
         lastReload=state.Reload;
+        if(spectated!=null){state=spectated;fired=state.Shots>poseShots;fxState=state;}
         float kick=Mathf.Clamp01(state.Cooldown/state.FireDelay);
         float distance=Vector3.Distance(lastPosition,actor.position);
         lastPosition=actor.position;

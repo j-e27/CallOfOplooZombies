@@ -207,7 +207,7 @@ public partial class VillageWalk
             case Item.Stats: careerTab=0;page=Page.Stats;break;
             case Item.Fullscreen: SetDisplay(!Screen.fullScreen);break;
             case Item.ShowFps: ToggleShowFps();break;
-            case Item.Back: page=page==Page.Custom?Page.Solo:Page.Home;notice="";break;
+            case Item.Back: page=page==Page.Custom?Page.Solo:page==Page.Settings && party.live && !party.playing?Page.Party:Page.Home;notice="";break;
             case Item.Previous: StepRound(-1);break;
             case Item.Next: StepRound(1);break;
             case Item.Start: startingRound=customRound;rules=custom;rules.Level=difficulty;preRound=startingRound>1;Switch(Mode.Survive);break;

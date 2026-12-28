@@ -32,7 +32,6 @@ public sealed partial class NightWatch
     }
     public static readonly Vector3 Pump=new(-19,1,-57), Meal=new(-.75f,1.58f,-60.72f);
 
-    public static Vector3 DropExit=>ChurchPoint(.3f,5.46f,.5f);
     public readonly int[] fitted=new int[Windows.Length];
     public const string MealName="Kip Saté Speciaal";
     public const int MealPrice=3000;
@@ -110,6 +109,23 @@ public sealed partial class NightWatch
 
     void RouteArrival(Walker w,Vector3 p,int ordinal)
     {
+        // A walker climbs over the far end of the windmill railing.
+        var gallery=MillPoint(-4.1f,5.94f,0);
+        // Count rotations through the squad so every seat can draw a climber.
+        int rotation=ordinal/Mathf.Max(1,squad?.Count??1);
+        if(MillOpen && p.y>5.6f && (p-gallery).sqrMagnitude<9 && rotation%3==0)
+        {
+            var edge=gallery+MillRotation*Vector3.forward*(Vector3.Dot(p-gallery,MillRotation*Vector3.forward)>0?-2:2);
+            if(!active.Exists(other=>(other.position-edge).sqrMagnitude<1) &&
+                (squad==null || !squad.Exists(m=>!m.survivor.Down && (m.position-edge).sqrMagnitude<3.24f)))
+            {
+                w.position=edge;
+                w.heading=(p-edge).normalized;
+                w.rise=1.6f;
+                w.gateLift=-1.65f;
+                return;
+            }
+        }
         if(p.z>26 && p.x>51 && w.position.x>54)
         {
             w.rise=1.6f;
@@ -280,6 +296,13 @@ public sealed partial class NightWatch
         ok &= rising.gateLift< -1;
         for(int i=0;i<110;i++) EntryStep(rising,1f/60,Vector3.zero);
         ok &= rising.gateLift==0;
+        bool wasOpen=MillOpen;
+        MillOpen=true;
+        var climber=new Walker();
+        var perch=MillPoint(-4.1f,5.94f,1.8f);
+        RouteArrival(climber,perch,0);
+        ok &= climber.position.y>5.9f && climber.rise>0 && Vector3.Distance(climber.position,perch)>3;
+        MillOpen=wasOpen;
         Debug.Log($"Defence mechanisms={ok}");
         paths.Track(new(1,.08f,-35));
         for(int i=0;i<Windows.Length;i++)

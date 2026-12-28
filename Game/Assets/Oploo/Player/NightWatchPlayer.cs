@@ -15,8 +15,9 @@ public partial class VillageWalk
     float AimBlend=>Mathf.SmoothStep(0,1,aimProgress);
     // Camera feel only (never changes the aim vector): sprinting widens the lens a touch
     // and eases back when it drops; aiming gathers into the sights over .15 s.
-    void AimView(bool held,float dt)
+    void AimView(bool held,float dt,NightWatch hands=null)
     {
+        hands??=watch;
         if(dt>0f && dt<.25f)
         {
             float speed=(transform.position-fovAnchor).magnitude/dt;
@@ -25,10 +26,10 @@ public partial class VillageWalk
         }
         else sprintBlend=Mathf.MoveTowards(sprintBlend,0f,1f);
         fovAnchor=transform.position;
-        aimProgress=Mathf.MoveTowards(aimProgress,held?1:0,dt/(watch?.AimTime??.15f));
+        aimProgress=Mathf.MoveTowards(aimProgress,held?1:0,dt/(hands?.AimTime??.15f));
         float ads=Mathf.SmoothStep(0f,1f,aimProgress);
         float kick=3.2f*Mathf.SmoothStep(0f,1f,sprintBlend)*(1f-ads);
-        float zoom=watch?.Current==null?0:watch.Magnification;
+        float zoom=hands?.Current==null?0:hands.Magnification;
         view.fieldOfView=Mathf.Lerp(normalFov+kick,
             zoom>0?2*Mathf.Rad2Deg*Mathf.Atan(Mathf.Tan(normalFov*Mathf.Deg2Rad*.5f)/zoom):normalFov*.68f,ads);
         // Only the world comes closer through a scope. The gun itself keeps its size.

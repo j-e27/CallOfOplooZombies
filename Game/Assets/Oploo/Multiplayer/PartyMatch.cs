@@ -4,6 +4,8 @@ using Unity.Netcode;
 
 public partial class VillageWalk
 {
+    NightWatch spectatorGun;
+    OplooParty.Member spectating;
     float nextFrame,nextInput,frameAt;
     int squadButtons,framesReceived;
     void BeginSquad()
@@ -225,7 +227,6 @@ public partial class VillageWalk
             watch.UpdateWeaponReady(Time.deltaTime);
             if(framesReceived>0) FollowHost(local.position,now-frameAt<.15f);
             TakeSeat();
-            if((squadButtons&4)!=0 && LocalAction()==4) EscapeGallery();
             // Nothing to report before the first snapshot has said where the bus is.
             if(framesReceived>0 && (now>=nextInput || (squadButtons&OplooParty.Edges)!=0))
             {
@@ -262,9 +263,25 @@ public partial class VillageWalk
         if(now>=saveAt || watch.Finished){SaveSquad();saveAt=now+5;}
         runSeconds+=Time.deltaTime;
         FadeRoundLight(Time.deltaTime);
-        AimView(aim && !watch.Out && watch.Reload<=0,Time.deltaTime);
-        watchView.Draw(watch,AimBlend);
-        if(watch.Out) watchView.HideHands();
+        var killer=watch.Out && watch.Versus?party.people.Find(WatchingKiller):null;
+        if(spectating!=killer)
+        {
+            aimProgress=0;
+            spectating=killer;
+            spectatorGun=killer==null?null:NightWatch.SpectatorWeapon();
+            watchView.ChangeEyes(killer?.shots??watch.Shots);
+        }
+        if(killer!=null)
+        {
+            spectatorGun.FollowWeapon(killer,Time.deltaTime);
+            bool run=(killer.pose&16384)!=0;
+            watchView.SetMoving(run?1:0,run);
+            aim=(killer.pose&32)!=0 && !spectatorGun.Cooking;
+        }
+        var hands=spectatorGun??watch;
+        AimView(aim && (!watch.Out || killer!=null) && hands.Reload<=0 && hands.MeleeTime<=0,Time.deltaTime,hands);
+        watchView.Draw(watch,AimBlend,spectatorGun);
+        if(watch.Out && (killer==null || killer.unarmed)) watchView.HideHands();
         if(watch.Finished) Cursor.lockState=CursorLockMode.None;
     }
     static Color[] Colours=>Theme.Team;
@@ -278,7 +295,7 @@ public partial class VillageWalk
         return null;
     }
     bool WatchingKiller(OplooParty.Member p)=>watch.Versus && watch.Out && !watch.Finished &&
-        p.slot==watch.HitFrom && !p.outOfPlay && p.model!=null;
+        p!=party.Local && p.slot==watch.HitFrom && !p.outOfPlay && p.model!=null;
     void KillerCamera(ref Vector3 pivot,ref Quaternion look)
     {
         foreach(var p in party.people)

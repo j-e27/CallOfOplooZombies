@@ -3,6 +3,24 @@ using Unity.Netcode;
 
 public sealed partial class NightWatch
 {
+    // A spectator needs weapon fields only. Resetting a partner would close routes on the shared map.
+    private NightWatch() {}
+    internal static NightWatch SpectatorWeapon()=>new NightWatch();
+
+    // Presentation only. Never change the dead player's loadout or drive the killer's simulation.
+    internal void FollowWeapon(OplooParty.Member p,float dt)
+    {
+        HeldGun=(Catalogue[p.gun],p.packed,(Mod)p.mod,(p.weaponFlags&1)!=0?0:1,0);
+        zoomStep=Mathf.Clamp(p.weaponFlags>>2,0,ZoomSteps.Length-1);
+        Cooking=(p.weaponFlags&2)!=0;
+        frag.active=Cooking || p.thrown;
+        ReloadDuration=1;
+        Reload=p.reload;
+        MeleeTime=p.melee;
+        Cooldown=p.shots>Shots?FireDelay:Mathf.Max(0,Cooldown-dt);
+        Shots=p.shots;
+    }
+
     // One shared update for poses and equipment, separate from the per-player enemy snapshot.
     internal void WriteDetails(FastBufferWriter w)
     {
@@ -19,6 +37,8 @@ public sealed partial class NightWatch
             w.WriteValueSafe(p.packed);w.WriteValueSafe((ushort)p.pose);w.WriteValueSafe(p.pitch);
             w.WriteValueSafe(p.heads);w.WriteValueSafe(p.downs);w.WriteValueSafe(p.revives);w.WriteValueSafe(p.ping);
             w.WriteValueSafe(p.reload);w.WriteValueSafe(p.melee);
+            p.weaponFlags=(byte)((s.Ammo==0?1:0)|(s.Cooking?2:0)|(s.zoomStep<<2));
+            w.WriteValueSafe(p.weaponFlags);
             w.WriteValueSafe(p.thrown);if(p.thrown) Put(w,p.fragPos);
             p.food=s.lure.landed?Mathf.Max(.01f,s.lure.food):0;
             w.WriteValueSafe(p.decoy);if(p.decoy){Put(w,p.lurePos);w.WriteValueSafe((byte)Mathf.CeilToInt(Mathf.Clamp01(p.food)*255));}
@@ -38,7 +58,7 @@ public sealed partial class NightWatch
             r.ReadValueSafe(out byte gun);p.gun=gun;r.ReadValueSafe(out byte mod);p.mod=mod&127;p.unarmed=(mod&128)!=0;
             r.ReadValueSafe(out p.packed);r.ReadValueSafe(out ushort pose);p.pose=pose;r.ReadValueSafe(out p.pitch);
             r.ReadValueSafe(out p.heads);r.ReadValueSafe(out p.downs);r.ReadValueSafe(out p.revives);r.ReadValueSafe(out p.ping);
-            r.ReadValueSafe(out p.reload);r.ReadValueSafe(out p.melee);
+            r.ReadValueSafe(out p.reload);r.ReadValueSafe(out p.melee);r.ReadValueSafe(out p.weaponFlags);
             r.ReadValueSafe(out p.thrown);if(p.thrown) p.fragPos=Get(r);
             r.ReadValueSafe(out p.decoy);if(p.decoy){p.lurePos=Get(r);r.ReadValueSafe(out byte food);p.food=food/255f;}
             if(p==party.Local)

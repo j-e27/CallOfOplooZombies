@@ -435,6 +435,12 @@ public partial class VillageWalk
             bool leave=Route(H(4.3f,-2.35f),H(6.15f,-1.3f),H(6.15f,3.8f));
             Debug.Log($"Hall square={square} enter={enter} exit={leave}");
             road &= square && enter && leave;
+            Place(new(14,.12f,27.5f));
+            Shot("ChurchRailing",90,0);
+            bool sealedSide=!Route(new Vector3(19,0,27.5f)) && transform.position.x<16.2f &&
+                !HousePaths.WalkerClear(new Vector3(22,.08f,27));
+            Debug.Log($"Church exterior gap closed={sealedSide}");
+            road &= sealedSide;
             Place(approach);
             Shot("ChurchApproach",69,-28);
             bool nave=Route(N(0),N(6));

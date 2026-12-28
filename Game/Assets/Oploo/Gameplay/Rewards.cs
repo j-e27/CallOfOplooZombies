@@ -74,13 +74,14 @@ public sealed partial class NightWatch
         healing-=gain;
         Health=Mathf.Min(MaxHealth,Health+gain);
     }
+    NightWatch dropHost;
     int rolls,boxUse,roundDrops,dropIncrement;
     bool firstBox=true;
-    float dropThreshold;
+    float dropThreshold,dropScore;
     bool dropReady;
     readonly List<Prize> bag=new();
     // BO2 (_zm_powerups): a drop is armed once the earned score passes a threshold
-    // that starts at 2000 plus 500 a player and grows 14% with every drop.
+    // that starts at 2500 per player and grows 14% with every drop.
     public int Total {get;private set;}
     public Site ActiveBox {get;private set;}
     public string BoxName=>ActiveBox switch {Site.GardenBox=>"Garden",Site.GraveBox=>"Graveyard",Site.StreetBox=>"Grotestraat",_=>"De Korenbloem"};
@@ -91,10 +92,12 @@ public sealed partial class NightWatch
         System.Array.Clear(perks,0,perks.Length);
         Instant=Double=recovery=healing=0;
         fullTime=2;
+        dropHost=null;
         roundDrops=0;
         Total=0;
         dropIncrement=2000;
-        dropThreshold=500*Players+dropIncrement;
+        dropScore=0;
+        dropThreshold=2500;
         dropReady=false;
         ActiveBox=Site.GardenBox;
         rolls=boxUse=0;
@@ -196,9 +199,15 @@ public sealed partial class NightWatch
     {
         // T6: a sparrow round rolls no random drops; the last sparrow down leaves the Max Ammo.
         if(SparrowRound) return;
-        if(roundDrops>=4) return;
-        // BO2 rolls a 3% chance per kill; otherwise the score flag has to be armed.
-        bool lucky=loot.Next(100)<3;
+        // Guest kills use the same budget and prize cycle as the host.
+        if(dropHost!=null && dropHost!=this)
+        {
+            dropHost.Drop(position);
+            return;
+        }
+        if(roundDrops>=(Players>1?3:4)) return;
+        // Offset the extra kills in a larger wave. Earned drops ignore this roll.
+        bool lucky=loot.Next(100*Mathf.Max(1,Players))<3;
         if(!lucky && !dropReady) return;
         // Failing to find walkable ground keeps the flag armed for the next kill.
         if(!Landing(position,out var point)) return;
@@ -212,9 +221,15 @@ public sealed partial class NightWatch
         NoteAward(amount,label);
         Points+=amount;
         Total+=amount;
-        if(Total<=dropThreshold) return;
+        var host=dropHost??this;
+        host.dropScore+=amount/(float)Mathf.Max(1,host.Players);
+        if(host.dropScore<=host.dropThreshold) return;
+        host.ArmDrop();
+    }
+    void ArmDrop()
+    {
         dropIncrement=Mathf.RoundToInt(dropIncrement*1.14f);
-        dropThreshold=Total+dropIncrement;
+        dropThreshold=dropScore+dropIncrement;
         dropReady=true;
     }
     void RefillAll()
@@ -262,6 +277,8 @@ public sealed partial class NightWatch
                     break;
             }
             Notify(PrizeNames[(int)p.kind]);
+            if(squad!=null) foreach(var mate in squad)
+                if(mate.survivor!=this) mate.survivor.Notify(PrizeNames[(int)p.kind]);
         }
     }
 
@@ -298,7 +315,7 @@ public sealed partial class NightWatch
         Sprinting=true;
         ReloadTick(.1f,false,false);
         Sprinting=false;
-        transition &= Mathf.Approximately(Reload,remaining-.065f);
+        transition &= Mathf.Approximately(Reload,remaining-.1f);
         for(int i=0;i<100;i++) Tick(.016f,p,Vector3.up,false);
         transition &= Ammo==Capacity && Reserve==Gear.ReserveCount(Current,false,Capacity)-1 && State==Phase.Break;
         shot(p,90,"Oranje");
@@ -347,6 +364,24 @@ public sealed partial class NightWatch
         TickSites(3);
         ok &= NameTime==0;
         Debug.Log($"Drops collected={collected} gear fade={NameTime} purchases={ok}");
+        Reset();
+        Players=2;
+        var guest=Partner();
+        guest.dropHost=this;
+        paths.Track(here);
+        ok &= Landing(here,out _);
+        guest.Earn(2500,"HIT");
+        ok &= !dropReady;
+        Earn(2502,"HIT");
+        ok &= dropReady;
+        for(int i=0;i<5;i++)
+        {
+            dropReady=true;
+            (i%2==0?guest:this).Drop(here);
+        }
+        ok &= pickups.Count==3 && guest.pickups.Count==0;
+        Debug.Log($"Shared drops={pickups.Count} guest={guest.pickups.Count} passed={ok}");
+        Players=1;
         Reset();
         // 100 health: 2.4 second wait, 5 seconds under 50, then a half-second refill.
         bool regen=HealthAlpha==0 && MaxHealth==PlayerHealth;

@@ -113,14 +113,13 @@ public sealed partial class NightWatch
     // ---- the nest at the Watermolen ----
     // The meadow is the widest place of the village, and running circles there was safe in any round.
     // Hell mussen nest there now: whoever stays too long gets a warning, and then they come for them,
-    // one at a time and later in pairs, on top of the normal round. Leaving calms them down.
-    internal const float NestWarning=30,NestPatience=40,NestGap=15,NestPairs=45;
+    // in growing groups, on top of the normal round. Leaving calms them down.
+    internal const float NestWarning=30,NestPatience=40,NestGap=10,NestPairs=30;
     // They come on top of the horde. Someone who runs circles without shooting keeps all of it alive,
     // and that is who they are for.
     const int NestCap=6;
     internal const int MostWalkers=ActiveCap+NestCap;
-    // A single bird only takes 40 health, which is back before its next dive. So whoever does not shoot
-    // it gets a second one after this many seconds more.
+    // After the initial warning, time in the meadow raises both the cap and the arrival rate.
     float nestLong;
     float nestHeat,nestWait;
     int nestSent;
@@ -135,6 +134,7 @@ public sealed partial class NightWatch
             return birds;
         }
     }
+    static int BirdDamage(Walker bird)=>bird.nestOwner!=null?55:SparrowSwipe;
     // The health of a bird follows the round here, because the flocks of a match may not have started yet.
     static int NestHealth(int round)=>SparrowHealth(round/5);
     static bool Camps(NightWatch who,Vector3 at)=>!who.Down && !who.Out && HousePaths.South(at);
@@ -165,7 +165,7 @@ public sealed partial class NightWatch
                 bird.heading=bird.velocity.normalized;
             }
             bird.departing+=dt;
-            bird.position+=bird.velocity*dt;
+            Glide(bird,bird.velocity,0,dt);
             if(bird.departing>=1.6f) active.RemoveAt(i);
         }
         if(!enabled)
@@ -194,7 +194,7 @@ public sealed partial class NightWatch
             else foreach(var m in squad) if(Camps(m.survivor,m.position)) m.survivor.WarnNest();
         }
         if(nestHeat<NestPatience || nestWait>0 || active.Count>=MostWalkers ||
-            NestBirds>=Mathf.Min(NestCap,nestSent<3*guests && nestLong<NestPairs?guests:guests*2)) return;
+            NestBirds>=Mathf.Min(NestCap,guests*(1+Mathf.FloorToInt(nestLong/NestPairs)))) return;
         // Everyone who stays gets their own.
         var at=lastPlayer;
         var owner=this;
@@ -206,7 +206,15 @@ public sealed partial class NightWatch
         LaunchSparrow(at,NestHealth(Round));
         active[^1].nestOwner=owner;
         nestSent++;
-        nestWait=NestGap/guests;
+        nestWait=Mathf.Max(4,NestGap-2*Mathf.Floor(nestLong/NestPairs))/guests;
+        if(squad==null) NestArrival();
+        else foreach(var m in squad) if(Camps(m.survivor,m.position)) m.survivor.NestArrival();
+    }
+    const string NestNotice="Hell mussen incoming!";
+    void NestArrival()
+    {
+        Notify(NestNotice);
+        MessageLeft=2;
     }
 
     void WarnNest()
@@ -382,13 +390,13 @@ public sealed partial class NightWatch
         ok &= Stay(w,meadow,NestGap*2)==0;
         for(int i=0;i<2;i++){w.active.Clear();ok &= Stay(w,meadow,NestGap-1)==1;}
         w.active.Clear();
-        ok &= Stay(w,meadow,NestGap*3+1)==2;
+        ok &= Stay(w,meadow,NestGap*2)==2;
         // A full horde does not keep them away, and they take no place of it.
         var full=Match();
         for(int i=0;i<ActiveCap;i++) full.active.Add(new Walker{slot=full.serial++,hp=1000,position=street});
         ok &= Stay(full,meadow,NestPatience+1)==1 && full.active.Count==ActiveCap+1 && full.NestBirds==1;
         ok &= Stay(full,meadow,NestPairs-3)==0;
-        ok &= Stay(full,meadow,300)==1 && full.NestBirds==2;
+        ok &= Stay(full,meadow,300)==NestCap-1 && full.NestBirds==NestCap && BirdDamage(full.active[^1])==55;
         // Away from there it calms down, and the warning comes again.
         float height=w.active[0].position.y;
         ok &= Stay(w,street,.5f)==0 && w.active[0].position.y>height && w.NestAlert==0;
@@ -547,8 +555,16 @@ public sealed partial class NightWatch
         }
         bool mill=Roofed(MillPoint(0,.08f,0)) && Held(0,1,1,2.51f) &&
             Held(0,18,-1,15.65f) && !Clear(MillPoint(3.2f,5,0),MillPoint(3.2f,1,0),.3f);
-        Debug.Log($"Sparrow mill roofs={mill}");
-        bool ok=mill && dive && roof && lands && reaches && feeds && falls;
+        var tent=new Vector3(-9.85f,0,-67);
+        bool canvas=true;
+        foreach(float side in new[]{-1f,1f})
+        {
+            var panel=tent+Quaternion.Euler(0,107,0)*Vector3.forward*side;
+            canvas &= !Clear(panel+Vector3.up*5,panel+Vector3.up*2,.35f) &&
+                !Clear(panel+Vector3.up*2,panel+Vector3.up*5,.35f);
+        }
+        Debug.Log($"Sparrow mill roofs={mill} tent={canvas}");
+        bool ok=mill && canvas && dive && roof && lands && reaches && feeds && falls;
         Debug.Log($"Sparrow flight dive={dive} (still {still.strikes}/{still.dives}, warned {still.warning:F2} s, running {running.strikes}/{running.dives}) "+
             $"roof={roof} lands={lands} reaches={reaches} ({inside:F0} s) feeds={feeds} (arrived {arrived:F1}, ate {ate:F1}) falls={falls} passed={ok}");
         return ok;

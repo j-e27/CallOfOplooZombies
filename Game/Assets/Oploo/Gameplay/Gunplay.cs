@@ -191,9 +191,9 @@ public sealed partial class NightWatch
     {
         if(HandsEmpty){Reload=0;return;}
         if(Tube && fire && Ammo>0 && Reload>0){Reload=0;LowerWeapon(.12f);return;}
-        if(reload && Ammo<Capacity && Reserve>0 && Reload<=0 && burst==0 && ReadyIn<=0) BeginReload();
+        if(reload && Ammo<Capacity && Reserve>0 && Reload<=0 && burst==0 && handsBusy<=0 && !Cooking && (ReadyIn<=0 || Sprinting)) BeginReload();
         if(Reload<=0) return;
-        Reload=Mathf.Max(0,Reload-dt*(Sprinting?.65f:1));
+        Reload=Mathf.Max(0,Reload-dt);
         if(Reload>0) return;
         int transfer=Mathf.Min(Tube?1:Capacity-Ammo,Reserve);
         Ammo+=transfer;

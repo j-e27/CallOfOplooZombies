@@ -28,7 +28,7 @@ Keep each Unity asset with its matching `.meta` file. Folder moves preserve scen
 
 ## Match simulation
 
-[NightWatch.cs](Assets/Oploo/Gameplay/NightWatch.cs) sets enemy health, squad totals and wave timing. Enemy health rises from 150 in round one to 950 in round nine, then grows by 10% per round. Round 20 has 60 enemies solo and 240 with four players. Only 24 can be active at once. More players increase the wave size, with a smaller increase per additional guest beyond four in later rounds.
+[NightWatch.cs](Assets/Oploo/Gameplay/NightWatch.cs) sets enemy health, squad totals and wave timing. Enemy health rises from 150 in round one to 950 in round nine, then grows by 13% per round through round 109. Round 20 has 60 enemies solo and 240 with four players. Only 24 can be active at once. More players increase the wave size, with a smaller increase per additional guest beyond four in later rounds.
 
 [Gear.cs](Assets/Oploo/Gameplay/Gear.cs) holds the weapon catalogue, including magazine sizes, fire intervals, damage falloff and aim sensitivity. [Gunplay.cs](Assets/Oploo/Gameplay/Gunplay.cs) handles firing. [Rewards.cs](Assets/Oploo/Gameplay/Rewards.cs) covers health recovery and pickups. Check the [player guide](../Survival-guide.md) when changing prices, perks, controls or ammunition rules.
 

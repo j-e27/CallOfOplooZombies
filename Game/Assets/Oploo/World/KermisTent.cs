@@ -14,6 +14,7 @@ public sealed partial class WatchView
             FairBlock(x,y,z,w,h,d);
         }
         KeepOff(6.7f,2.65f,0,3.5f,5);
+        FairBlock(6.7f,2.72f,0,3.7f,.18f,5.3f);
         Panel(Hue.Teal,5.05f,1.32f,.92f,.1f,2.64f,3.15f);
         Panel(Hue.Teal,5.05f,1.32f,-2.36f,.1f,2.64f,.28f);
         fair.Box(Hue.Cream,V(5.05f,2.45f,-1.45f),V(.1f,.4f,1.6f));
@@ -99,6 +100,9 @@ public sealed partial class WatchView
         }
         foreach(int s in new[]{-1,1})
         {
+            var roof=Group(root,"Canvas roof",V(0,(ridge+eave)*.5f,s*half*.5f));
+            roof.localRotation=Quaternion.Euler(s*Mathf.Atan2(ridge-eave,half)*Mathf.Rad2Deg,0,0);
+            roof.gameObject.AddComponent<BoxCollider>().size=V(10,.12f,Mathf.Sqrt(half*half+(ridge-eave)*(ridge-eave))+.06f);
             // Every bay of the roof sags a little between the rafters.
             for(int i=0;i<5;i++)
                 for(int j=0;j<4;j++)

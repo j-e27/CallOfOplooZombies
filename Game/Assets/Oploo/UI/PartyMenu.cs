@@ -27,6 +27,7 @@ public partial class VillageWalk
         party.detail=r=>{watch.ReadDetails(r,party);watchView.ReadFair(r);};
         party.blast=(point,burn)=>watchView.BlastAt(point,burn);
         party.marks=ReadMarks;
+        party.pingSound=()=>watchView?.PingCue();
         party.closed=()=>{
             Application.runInBackground=previousBackground;
             if(mode==Mode.Survive) Switch(Mode.Menu);
@@ -143,7 +144,8 @@ public partial class VillageWalk
         if(party.busy || party.Mismatch) return;
         if(party.live)
         {
-            if(enter) PartyAction(Item.Ready);
+            if(key.kKey.wasPressedThisFrame) PartyAction(Item.Settings);
+            else if(enter) PartyAction(Item.Ready);
             return;
         }
         if(key.tabKey.wasPressedThisFrame) EditText(Item.Nick);
@@ -196,6 +198,7 @@ public partial class VillageWalk
         }
         if(party.live)
         {
+            if(item==Item.Settings){CloseChat(false);page=Page.Settings;SelectTab(0);return;}
             if(BotAction(item,index)) return;
             if(item==Item.Chat) OpenChat();
             if(item==Item.Ready){if(party.host) party.Launch();else party.Ready();}
@@ -280,6 +283,7 @@ public partial class VillageWalk
     {
         float left=Mathf.Max(360,pw*.36f),rx=x+left+24,rw=pw-left-24;
         float top=y-78,tabs=x+pw-300;
+        if(online) overlay.Right(tabs-20,top,46,party.Population,18,Theme.Chalk);
         for(int i=0;i<2;i++)
         {
             bool on=online==(i==0),over=Hot(i==0?Item.NetworkOnline:Item.NetworkLan,tabs+i*152,top,148,46);
@@ -473,6 +477,8 @@ public partial class VillageWalk
             float cap=overlay.Key(x+12,footer-45,24,"Enter");
             Caption(x+cap+24,footer-55,left-cap-40,42,chatText.Length>0?chatText:"Chat with the room",17,chatText.Length>0?Theme.Chalk:Theme.Haze);
         }
+        if(online) overlay.Right(x+pw,y-78,46,party.Population,18,Theme.Chalk);
+        if(!party.busy) Choice(Item.Settings,x+186,footer,152,46,"Settings");
         if(party.mode is NightWatch.Contest.Teams or NightWatch.Contest.Everyone && !party.busy) Choice(Item.Classes,rx,footer,side,46,"Edit classes");
         if(party.busy) Caption(x,footer,pw,46,party.status,18,Gold);
     }

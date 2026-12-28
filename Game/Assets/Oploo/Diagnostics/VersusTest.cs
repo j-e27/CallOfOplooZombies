@@ -73,13 +73,18 @@ public partial class VillageWalk
         party.area=contest switch {
             NightWatch.Contest.Teams=>NightWatch.Battleground.Mill,NightWatch.Contest.Everyone=>NightWatch.Battleground.Graves,_=>NightWatch.Battleground.Church};
         party.Roster();
-        bool lobby=false;
+        bool lobby=false,settings=false;
         while(!party.playing && party.live && Time.realtimeSinceStartup<limit)
         {
             party.Pump();
             if(party.people.Count==size && party.CanStart)
             {
-                if(capture){page=Page.Party;VersusShot("Lobby"+contest);
+                page=Page.Party;
+                Activate(Item.Settings);
+                settings=party.live && page==Page.Settings;
+                Activate(Item.Back);
+                settings &= page==Page.Party && party.CanStart;
+                if(capture){VersusShot("Lobby"+contest);
                     if(contest==NightWatch.Contest.Teams)
                     {
                         Activate(Item.Classes);VersusShot("Classes");
@@ -94,7 +99,7 @@ public partial class VillageWalk
                         classes[kit]=bare;Activate(Item.Back);
                     }
                     page=Page.Home;}
-                lobby=true;
+                lobby=settings;
                 party.Launch();
             }
             yield return null;
@@ -127,7 +132,7 @@ public partial class VillageWalk
         }
         float started=Time.realtimeSinceStartup,placed=0,died=0,ended=0;
         int stage=0,deaths=0;
-        bool frozen=true,point=false,respawned=false,board=false,seen=false;
+        bool frozen=true,point=false,respawned=false,board=false,seen=false,firstPerson=false;
         var begin=transform.position;
         while(party.playing && Time.realtimeSinceStartup<limit)
         {
@@ -168,6 +173,8 @@ public partial class VillageWalk
             }
             else if(stage==3)
             {
+                firstPerson |= spectating==guest && spectatorGun!=null && spectatorGun.Current==NightWatch.Catalogue[guest.gun] &&
+                    spectatorGun.Shots==guest.shots && AimBlend>.99f;
                 if(capture && died>0 && now-died>1){died=-1;VersusShot("Death"+contest);}
                 if(!watch.Out)
                 {
@@ -186,8 +193,8 @@ public partial class VillageWalk
             yield return null;
         }
         int result=party.playing?watch.Outcome(party.Local,party.people):0;
-        bool ok=lobby && inside && frozen && point && seen && respawned && watch.Finished && result==-1 && party.people.Count==size;
-        Debug.Log($"Versus host mode={contest} area={watch.Field} inside={inside} open={free:F1} frozen={frozen} point={point} minimap={seen} respawned={respawned} finished={watch.Finished} result={result} kills={guest.survivor?.Cleared} stage={stage}");
+        bool ok=lobby && firstPerson && inside && frozen && point && seen && respawned && watch.Finished && result==-1 && party.people.Count==size;
+        Debug.Log($"Versus host mode={contest} settings={settings} firstPerson={firstPerson} area={watch.Field} inside={inside} open={free:F1} frozen={frozen} point={point} minimap={seen} respawned={respawned} finished={watch.Finished} result={result} kills={guest.survivor?.Cleared} stage={stage}");
         if(party.playing && watch.Finished) party.Reopen();
         ok&=party.live && !party.playing && mode==Mode.Menu && page==Page.Party;
         done(ok);
@@ -225,6 +232,8 @@ public partial class VillageWalk
                 if(!thrown && aimed>.9f){thrown=true;keys|=4096;}
                 if(aimed>1.2f && (swing-=Time.deltaTime)<=0){keys|=1;swing=.2f;}
             }
+            // Stay on the sights after the kill to exercise the other player's respawn view.
+            if(shooter && target?.outOfPlay==true) keys=32;
             transform.rotation=Quaternion.Euler(0,yaw,0);
             if(!watch.Finished)
             {

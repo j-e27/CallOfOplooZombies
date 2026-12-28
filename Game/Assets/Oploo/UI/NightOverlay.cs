@@ -287,13 +287,14 @@ internal sealed partial class NightOverlay
         teamIcons=new[]{TeamInk(MillShape),TeamInk(ChurchShape)};
         skull=TeamInk(SkullShape);
         knife=TeamInk(KnifeShape);
-        perkIcons=new Texture2D[12];
+        perkIcons=new Texture2D[PrizeIcon+NightWatch.PrizeNames.Length];
         for(int i=0;i<perkIcons.Length;i++) perkIcons[i]=PerkInk(i);
     }
 
     public void PerkIcon(int kind,float x,float y,float size,Color tint)
         =>Stamp(perkIcons[kind],x-size*.5f,y-size*.5f,size,size,0,tint);
 
+    internal const int PrizeIcon=12;
     internal const int GrenadeIcon=6,LureIcon=7,FlashIcon=8,SmokeIcon=9,MealIcon=10,TombIcon=11;
     // HUD perk badges: 0 Juggernog, 1 Oploo Oranje, 2 Mule Kick, 3 Double Tap II,
     // 4 Deadshot, 5 Quick Revive. The throwables follow, a little finer.
@@ -322,6 +323,29 @@ internal sealed partial class NightOverlay
     {
         switch(kind)
         {
+            case PrizeIcon: // skull
+            {
+                float x=Mathf.Abs(u);
+                bool skull=u*u+(v-.18f)*(v-.18f)<.46f || x<.43f && v>-.76f && v<0;
+                bool eye=(x-.29f)*(x-.29f)+(v-.06f)*(v-.06f)<.036f;
+                return skull && !eye && !(v<-.46f && Mathf.Abs(x-.15f)<.052f) && !(x<.08f && v<-.16f && v>-.34f);
+            }
+            case PrizeIcon+1: // two coins
+            {
+                float front=(u-.25f)*(u-.25f)+(v+.18f)*(v+.18f);
+                float back=(u+.29f)*(u+.29f)+(v-.23f)*(v-.23f);
+                return front<.34f && (front>.18f || Mathf.Abs(u-.25f)<.08f && Mathf.Abs(v+.18f)<.29f) ||
+                    front>.44f && back<.34f && back>.18f;
+            }
+            case PrizeIcon+2: // radiation trefoil
+            {
+                float r=u*u+v*v;
+                return r<.036f || r>.09f && r<.74f && Mathf.Cos(3*Mathf.Atan2(u,v))>0;
+            }
+            case PrizeIcon+3: return Round(u+.51f,v) || Round(u,v) || Round(u-.51f,v);
+            case PrizeIcon+4: // claw hammer
+                return Mathf.Abs(u+v)<.22f && u>-.75f && u<.42f ||
+                    Mathf.Abs(u+v-.8f)<.31f && Mathf.Abs(u-v)<.78f;
             case 0:
                 return Mathf.Abs(u)<.21f && Mathf.Abs(v)<.78f || Mathf.Abs(v)<.21f && Mathf.Abs(u)<.78f;
             case 1:

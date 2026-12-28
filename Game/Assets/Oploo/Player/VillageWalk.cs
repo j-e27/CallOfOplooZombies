@@ -563,6 +563,8 @@ public partial class VillageWalk : MonoBehaviour
         // The room list follows along while it is on screen, and rests while the game is in the background.
         if(page!=Page.Party || party.live || creatingRoom || party.Mismatch) party.StopScan();
         else if(Application.isFocused) party.Scan(online);
+        if(mode==Mode.Menu && Application.isFocused && !OplooSave.Scripted && (page!=Page.Party || party.live || creatingRoom))
+            party.CountPlayers();
         var key = Keyboard.current;
         var mouse = Mouse.current;
         if (key == null) return;

@@ -318,10 +318,10 @@ public sealed partial class WatchView
         return boxOpen>.9f && reveals[i].gameObject.activeInHierarchy?displayed[i]:0;
     }
 
-    void DrawGear(NightWatch state)
+    void DrawGear(NightWatch state,NightWatch hands)
     {
-        int selected=System.Array.IndexOf(NightWatch.Catalogue,state.Current);
-        flash.transform.localPosition=MuzzleLocal(state,selected);
+        int selected=System.Array.IndexOf(NightWatch.Catalogue,hands.Current);
+        flash.transform.localPosition=MuzzleLocal(hands,selected);
         if(gearIndex!=selected)
         {
             skins[gearIndex].SetActive(false);

@@ -45,11 +45,6 @@ public sealed partial class WatchView
             t.gameObject.AddComponent<BoxCollider>();
             return t;
         }
-        void Label(Vector3 p,string text,float yaw=0)
-        {
-            var sign=Sign(district,p,text,.037f,new Color(1,.83f,.46f));
-            sign.transform.localRotation=Quaternion.Euler(0,yaw,0);
-        }
         for(int i=0;i<NightWatch.Windows.Length;i++)
         {
             var w=NightWatch.Windows[i];
@@ -127,7 +122,6 @@ public sealed partial class WatchView
         cover.sharedMesh=block.sharedMesh;
         BuildPump(steel,brass,black,silver);
         BuildLiveWater(black,brass);
-        Shape(district,"Escape mark",NightWatch.DropExit+Vector3.up*.04f,new(.8f,.035f,.46f),lamp);
         // Narrow the cemetery aisles without closing the central cross path.
         var stone=Finish(new Color(.56f,.53f,.47f),"Limestone");
         var coping=Finish(new Color(.66f,.63f,.56f),"Limestone");

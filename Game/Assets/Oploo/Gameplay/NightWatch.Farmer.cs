@@ -1,7 +1,7 @@
 using UnityEngine;
 
 // The zombie farmer and his hell pigs. From about round 8 he comes along with a normal round every
-// 3-4 rounds, on top of its zombies. He takes a lot of bullets and his pitchfork reaches further
+// 2-3 rounds, on top of its zombies. He takes a lot of bullets and his pitchfork reaches further
 // than a hand. His pigs scrape the ground, charge in a straight line and throw back whoever still
 // stands in it. Once he and all his pigs are down they leave a power-up.
 public sealed partial class NightWatch
@@ -38,12 +38,12 @@ public sealed partial class NightWatch
         internal bool Scrapes=>Charging && swing>2;
         internal bool Runs=>Charging && swing>1 && swing<=2;
         internal bool Dazed=>Charging && swing>.5f && swing<=1;
-        // A hit makes a zombie flinch and breaks off its attack.
+        // Ordinary walkers keep their stride and attack. Special enemies can still flinch.
         internal void Flinch(float time)
         {
             if(hp>0)
             {
-                if(farmer && steady>0 || Charging) return;
+                if(!Special && !sparrow || farmer && steady>0 || Charging) return;
                 steady=1.4f;
             }
             stagger=time;
@@ -85,7 +85,7 @@ public sealed partial class NightWatch
             partyOut=true;
             partyLeft=1+PigCount(Players);
             partyAt=partyGate;
-            NextFarmerRound=Round+farmerRoll.Next(3,5);
+            NextFarmerRound=Round+farmerRoll.Next(2,4);
             partyWait=0;
             if(squad==null) Notify("The farmer is coming with his pigs");
             else foreach(var m in squad) m.survivor.Notify("The farmer is coming with his pigs");
@@ -352,11 +352,11 @@ public sealed partial class NightWatch
             w.spawned=w.waveSize;
             schedule &= w.partyLeft==0;
             if(!w.FarmerDue) continue;
-            schedule &= !w.SparrowRound && r>=8 && (last==0 || r-last>=3);
-            w.NextFarmerRound=r+w.farmerRoll.Next(3,5);
+            schedule &= !w.SparrowRound && r>=8 && (last==0 || r-last>=2);
+            w.NextFarmerRound=r+w.farmerRoll.Next(2,4);
             last=r;visits++;
         }
-        schedule &= visits>=5 && visits<=8;
+        schedule &= visits>=7 && visits<=12;
 
         // The whole group comes in, on top of the round, and the round waits for it.
         w=Match(20);
@@ -392,7 +392,7 @@ public sealed partial class NightWatch
             w.Tick(dt,yard,Vector3.forward,false);
         }
         bool reward=w.pickups.Count==1 && w.pickups[0].kind is Prize.InstaKill or Prize.DoublePoints or Prize.MaxAmmo &&
-            w.Reachable(w.pickups[0].point) && !w.partyOut && w.NextFarmerRound is 23 or 24;
+            w.Reachable(w.pickups[0].point) && !w.partyOut && w.NextFarmerRound is 22 or 23;
 
         // One thrust from beyond a hand's reach. Standing still hurts, a step aside does not.
         int Thrust(float range,float aside,out bool began)
@@ -408,6 +408,9 @@ public sealed partial class NightWatch
             return m.MaxHealth-m.Health;
         }
         bool fork=Thrust(2.25f,0,out bool reaches)==ForkDamage && reaches && Thrust(2.25f,2,out _)==0 && Thrust(2.7f,0,out reaches)==0 && !reaches;
+        var walker=new Walker{hp=500,age=2,position=yard};
+        w.ResolveHit(walker,false,false,5,10);
+        fork &= walker.hp==490 && walker.stagger<=0;
         // Bullets do not stop him every time.
         w=Match(9);
         var tank=new Walker{farmer=true,position=yard,hp=4000,age=2,slot=1,heading=Vector3.forward,legDamage=5000};

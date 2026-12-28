@@ -29,6 +29,14 @@ internal sealed partial class OplooParty
     const float OnlineEvery=5,LimitedEvery=20,LanEvery=2,LanForget=5;
     UdpClient finder,beacon;
     bool listOnline,querying;
+    int onlineCount=-1;
+    bool partialCount;
+    public string Population=>!OnlineAvailable?"":onlineCount<0?"Online count unavailable":
+        $"{onlineCount}{(partialCount?"+":"")} online in public rooms";
+    public void CountPlayers()
+    {
+        if(OnlineAvailable && !busy && !querying && Time.realtimeSinceStartup>=nextOnline) QueryOnline();
+    }
     float nextOnline,nextLan;
     string hostKey="";
 
@@ -70,7 +78,14 @@ internal sealed partial class OplooParty
         try
         {
             await EnsureOnline();
-            var result=await MultiplayerService.Instance.QuerySessionsAsync(new QuerySessionsOptions{Count=60});
+            var result=await MultiplayerService.Instance.QuerySessionsAsync(new QuerySessionsOptions{Count=100});
+            int population=0;
+            foreach(var info in result.Sessions)
+                if(info!=null && info.MaxPlayers==8 && info.Properties!=null &&
+                    info.Properties.TryGetValue("v",out var version) && Version.TryParse(version?.Value,out _))
+                    population+=info.MaxPlayers-info.AvailableSlots;
+            onlineCount=population;
+            partialCount=result.Sessions.Count==100;
             // The player may have hosted, joined or switched lists while this was on its way.
             if(!busy && !live && listOnline)
             {
@@ -89,6 +104,7 @@ internal sealed partial class OplooParty
         }
         catch(Exception ex)
         {
+            onlineCount=-1;
             Debug.LogWarning("Room list: "+ex.Message);
             bool limited=ex is SessionException failure && failure.Error==SessionError.RateLimitExceeded;
             if(limited) refreshAfter=nextOnline=Time.realtimeSinceStartup+LimitedEvery;

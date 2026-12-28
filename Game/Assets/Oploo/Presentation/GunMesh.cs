@@ -39,7 +39,13 @@ internal sealed class GunMesh
     internal readonly Dictionary<Mesh,Vector3[]> outlines=new();
     GunMesh(string key)
     {
-        if(!glass) glass=Resources.Load<Material>("Arms/Glass");
+        if(!glass)
+        {
+            glass=new Material(Resources.Load<Material>("Arms/Glass"));
+            var tint=glass.color;
+            tint.a*=.55f;
+            glass.color=tint;
+        }
         material=Surface(key);
         using var file=new BinaryReader(new MemoryStream(Resources.Load<TextAsset>("Arms/"+key).bytes));
         Vector3 V()=>new(file.ReadSingle(),file.ReadSingle(),file.ReadSingle());

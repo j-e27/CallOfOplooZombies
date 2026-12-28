@@ -184,8 +184,9 @@ public sealed partial class NightWatch
     }
     void Knife(Vector3 aim)
     {
-        if(!Down && Reload<=0 && MeleeTime<=0 && handsBusy<=0)
+        if(!Down && !Out && !Cooking && MeleeTime<=0 && handsBusy<=0)
         {
+            Reload=0;
             MeleeTime=.52f;
             Walker nearest=null;
             float best=1.85f;
@@ -206,14 +207,13 @@ public sealed partial class NightWatch
     }
     internal int DefenceAt(Vector3 p)
     {
-        if(Versus) return Vector3.Distance(p,NightWatch.DropExit)<1.5f?4:-1;
+        if(Versus) return -1;
         if(bus.Shown.Holds(p) || bus.Now.Holds(p)) return -1;
         if(!Drained && Vector3.Distance(p,NightWatch.Pump)<2.35f) return 0;
         if(Shuttle.StopAt(p)>=0) return BusAction;
         if(!MealPerk && p.z> -61 &&
             Vector3.Distance(p+Vector3.up*1.5f,NightWatch.Meal)<2.25f) return 3;
         if(ChurchOpen && Vector3.Distance(p,NightWatch.TombMachine)<2.3f) return 5;
-        if(Vector3.Distance(p,NightWatch.DropExit)<1.5f) return 4;
         return GiantAction(p);
     }
     internal NightWatch RollOwner
@@ -243,6 +243,7 @@ public sealed partial class NightWatch
         s.GrabTime=Mathf.Max(0,s.GrabTime-dt);
         s.Recover(dt);
         s.CopyWorld(this);
+        s.dropHost=this;
         s.TickSites(dt);
         ActiveBox=s.ActiveBox;rolls=s.rolls;boxUse=s.boxUse;firstBox=s.firstBox;
         s.Timers(dt);
@@ -285,7 +286,7 @@ public sealed partial class NightWatch
             int action=s.DefenceAt(pos);
             if(action>=0)
             {
-                if(action!=4) s.ActivateDefence(action);
+                s.ActivateDefence(action);
             }
             else s.Use(s.Nearby(pos,dir),pos,dir);
             ReportPurchase(member,before);
@@ -409,7 +410,14 @@ public sealed partial class NightWatch
             w.WriteValueSafe((byte)presser.PressBefore);w.WriteValueSafe((byte)presser.PressAfter);
         }
         if(Versus) WriteContest(w,self);
-        else w.WriteValueSafe(self.NestAlert);
+        else
+        {
+            w.WriteValueSafe(self.NestAlert);
+            // Share short-lived pickup and nest announcements, including their expiry.
+            int notice=self.MessageLeft<=0?-1:self.Message==NestNotice?PrizeNames.Length:System.Array.IndexOf(PrizeNames,self.Message);
+            w.WriteValueSafe((sbyte)notice);
+            if(notice>=0) w.WriteValueSafe(self.MessageLeft);
+        }
     }
     readonly List<Walker> incoming=new(ActiveCap);
     readonly List<Sample> latest=new(ActiveCap);
@@ -542,7 +550,18 @@ public sealed partial class NightWatch
             }
         }
         if(Versus && r.Position<r.Length) ReadContest(r,party,sent);
-        else if(r.Position<r.Length){r.ReadValueSafe(out sbyte alert);NestAlert=alert;}
+        else if(r.Position<r.Length)
+        {
+            r.ReadValueSafe(out sbyte alert);NestAlert=alert;
+            r.ReadValueSafe(out sbyte notice);
+            if(notice>=0)
+            {
+                r.ReadValueSafe(out float noticeTime);
+                Message=notice==PrizeNames.Length?NestNotice:PrizeNames[notice];
+                MessageLeft=noticeTime;
+            }
+            else if(Message==NestNotice || System.Array.IndexOf(PrizeNames,Message)>=0) MessageLeft=0;
+        }
         for(int i=0;i<incoming.Count;i++)
         {
             var e=incoming[i];

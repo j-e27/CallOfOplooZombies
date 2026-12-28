@@ -83,7 +83,7 @@ public partial class VillageWalk
                 var no=watch.GiantRefusal();
                 return no!=null?new Prompt{title="Tôntje d'n Dwerg",detail=no}:
                     new Prompt{key=key,title="Wake Tôntje d'n Dwerg",detail="He will not be happy",cost=Giant.Fee};
-            default: return new Prompt{key=key,title="Drop down",detail="No way back up"};
+            default: return default;
         }
     }
 
@@ -123,7 +123,11 @@ public partial class VillageWalk
     {
         float left=48,cx=w*.5f;
         int perk=0;
-        void Perk(int kind,Color tint)=>PerkBadge(left+44*perk++,h-206,kind,tint);
+        void Perk(int kind,Color tint)
+        {
+            PerkBadge(left+44*(perk%4),h-206-44*(perk/4),kind,tint);
+            perk++;
+        }
         if(watch.Versus?watch.Tough:watch.MaxHealth>NightWatch.PlayerHealth) Perk(0,new Color(.95f,.36f,.27f));
         if(watch.Has(0)) Perk(1,new Color(1,.73f,.31f));
         if(watch.Has(1)) Perk(2,new Color(.85f,.65f,1));
@@ -135,19 +139,20 @@ public partial class VillageWalk
 
         // Timed power-ups sit bottom centre and drain, so the time left reads at a glance.
         int running=(watch.Instant>0?1:0)+(watch.Double>0?1:0);
-        float chip=cx-(running*186-10)*.5f;
-        void Timed(string title,float time)
+        float chip=cx-(running*222-10)*.5f;
+        void Timed(NightWatch.Prize prize,string title,float time)
         {
             var tint=time<5 && Mathf.Repeat(time,.5f)<.2f?Theme.Haze:Gold;
-            overlay.Board(chip,h-82,176,42,Theme.Panel);
-            Caption(chip+14,h-82,124,36,title,18,tint);
-            overlay.Right(chip+162,h-82,36,Mathf.CeilToInt(time).ToString(),18,Theme.Chalk);
-            Fill(chip+14,h-49,148,4,Theme.Track);
-            Fill(chip+14,h-49,148*Mathf.Clamp01(time/30),4,tint);
-            chip+=186;
+            overlay.Board(chip,h-82,212,42,Theme.Panel);
+            overlay.PerkIcon(NightOverlay.PrizeIcon+(int)prize,chip+22,h-64,26,tint);
+            Caption(chip+44,h-82,124,36,title,18,tint);
+            overlay.Right(chip+198,h-82,36,Mathf.CeilToInt(time).ToString(),18,Theme.Chalk);
+            Fill(chip+14,h-49,184,4,Theme.Track);
+            Fill(chip+14,h-49,184*Mathf.Clamp01(time/30),4,tint);
+            chip+=222;
         }
-        if(watch.Instant>0) Timed("Insta-kill",watch.Instant);
-        if(watch.Double>0) Timed("Double points",watch.Double);
+        if(watch.Instant>0) Timed(NightWatch.Prize.InstaKill,"Insta-kill",watch.Instant);
+        if(watch.Double>0) Timed(NightWatch.Prize.DoublePoints,"Double points",watch.Double);
 
         if(watch.Powered && !watch.Drained && NightWatch.LivePool(transform.position))
             Caption(cx-260,h*.5f-150,520,40,"Live water! Get out",30,Theme.Danger,true);
@@ -163,10 +168,13 @@ public partial class VillageWalk
         {
             string note=watch.Message.Replace("   /   ",": ").Replace(" / ",": ");
             float opacity=Mathf.Clamp01(watch.MessageLeft/.25f);
-            float span=Mathf.Min(672,overlay.Measure(note,20)+44);
+            int prize=System.Array.IndexOf(NightWatch.PrizeNames,note);
+            float inset=prize<0?0:34;
+            float span=Mathf.Min(672,overlay.Measure(note,20)+44+inset);
             float top=Mathf.Max(h*.61f,h*.5f+104)-8;
             overlay.Board(cx-span*.5f,top,span,38,Theme.Fade(Theme.Night,.78f*opacity));
-            Caption(cx-span*.5f+8,top,span-16,38,note,20,Theme.Fade(Theme.Chalk,opacity),true);
+            if(prize>=0) overlay.PerkIcon(NightOverlay.PrizeIcon+prize,cx-span*.5f+24,top+19,27,Theme.Fade(Gold,opacity));
+            Caption(cx-span*.5f+8+inset,top,span-16-inset,38,note,20,Theme.Fade(Theme.Chalk,opacity),true);
         }
 
         if(watch.Down) return;

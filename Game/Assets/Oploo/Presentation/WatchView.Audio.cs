@@ -186,6 +186,11 @@ public sealed partial class WatchView
 
     // 2D one-shot on a pooled source so pitch / low-pass stay per-event (the shared
     // `sound` source keeps pitch 1 for hit/reload/hurt/chime).
+    internal void PingCue()
+    {
+        if(bank!=null) PlayFlat(bank.Chime,.48f,1.12f,18000);
+    }
+
     void PlayFlat(AudioClip clip,float volume,float pitch,float cutoff)
     {
         if(clip==null || flat==null) return;

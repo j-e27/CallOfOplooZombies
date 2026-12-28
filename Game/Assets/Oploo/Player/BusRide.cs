@@ -23,7 +23,7 @@ public partial class VillageWalk
         var bus=watch.bus;
         var pose=bus.Shown;
         watchView.PlaceBus(pose);
-        // A respawn or a drop from the gallery took the player elsewhere.
+        // A respawn took the player elsewhere.
         if(riding && transform.position==seatedAt)
         {
             if(!bus.DoorsOpen)
