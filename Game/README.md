@@ -55,6 +55,8 @@ foreach ($test in 'Test','SurvivalTest') {
 }
 python tools/audit_cadence.py
 if ($LASTEXITCODE) { throw 'Cadence audit failed' }
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File tools/audit_stripping.ps1 -Unity $unity
+if ($LASTEXITCODE) { throw 'Managed stripping audit failed' }
 ```
 
 Test runs are muted. The game still plays every sound, but at zero volume. Only `-oplooSurvivalTest -oplooAudioPass` stays audible, because it records and measures the mix.
@@ -64,6 +66,7 @@ Test runs are muted. The game still plays every sound, but at zero volume. Only 
 | `-oplooTest` | `OPLOO smoke passed=True` covers movement, doors, map zones, mill stairs and lighting. Open [the preview](../Oploo-preview.html) locally to inspect landmarks. |
 | `-oplooSurvivalTest` | Look for `Survival passed=True`, and `Guide passed=True` for the tips. See [survival captures](Testing.md#survival-captures) for the detailed checklist. |
 | [Cadence model](../tools/audit_cadence.py) | Compare automatic fire rates at 30, 45, 60 and 144 FPS. This is a separate model of the firing loop. |
+| [Managed stripping](Testing.md#managed-code-stripping) | Compare the game and networking assemblies with the inputs from the same Unity build and check the lighting getter used through reflection. |
 
 For targeted checks, see [scene and weapon captures](Testing.md#visual-checks), [multiplayer](Testing.md#multiplayer), and [performance](Testing.md#performance-checks).
 

@@ -137,6 +137,24 @@ The game can follow bounced light with rays (URP's Surface Cache, in `PC_Rendere
 
 The offscreen target has one sample, so use the presented horde profile for MSAA costs. The survival test checks the graphics selector in both directions, Custom preset isolation and dynamic resolution bounds. Look for `Graphics quality arrows choices=6 passed=True`. On the Display page, click the left arrow and the space immediately beside it, then use Left and Right while hovering the row and again with keyboard focus. Medium should step left to Low and right to High. Very low wraps left to Custom. Look for `Custom graphics passed=True`, check the reported upscaler and compare `Display.png` and `DisplayCompact.png` with `CustomGraphics.png` and `CustomGraphicsCompact.png`. Check that the five tabs and the left column stay in place when Custom is selected. Verify both columns respond to the arrows and check `CustomFSR.png`. Confirm that resetting Display preserves Custom and resetting the custom controls keeps the base preset. Try switching Display between Custom and each preset after restarting the player. A Custom edit must leave the named presets unchanged.
 
+### Managed code stripping
+
+The standalone player uses [Minimal managed stripping](https://docs.unity.com/en-us/engine/6000.7/manual/programming-environment/script-compilation/managed-code-stripping/configure). Run [the audit](../tools/audit_stripping.ps1) after the [Windows build](README.md#run-the-checks) while its input assemblies are still in `Game/Library/Bee/PlayerScriptAssemblies`. The script reads metadata using Unity's bundled Mono.Cecil. It checks type names, serializable flags, field and method signatures for the game, Authentication, Multiplayer, Netcode and Transport. It also checks the URP getter used by `Fill.Find`. This cannot detect every runtime dependency.
+
+For changes to stripping, check `Save records=True` and `Career` in the Survival log. Use the scripted temporary save path. Run [online discovery and reconnects](#online-and-reconnects) and [host loss](#host-transfer) to exercise network services and JSON snapshots. Rebuild the player after any comparison so the player and package use the intended setting.
+
+On 29 December 2026 three Windows x64 Mono builds on Unity 6000.7.0f1 used the same game sources. Each package used `package_windows.py`, the same 0.1.24 launcher and the project's Inno Setup compression settings in an isolated output directory. Installed payload counts uncompressed ZIP entries and excludes launcher and uninstaller overhead. All sizes are bytes.
+
+| Stripping | Managed DLLs | DLL bytes | Installed payload | Portable ZIP | Installer |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Disabled | 169 | 41,174,968 | 1,262,306,837 | 648,575,841 | 646,080,890 |
+| Minimal | 101 | 21,295,616 | 1,242,407,005 | 641,369,026 | 638,917,943 |
+| Medium | 97 | 17,974,784 | 1,239,026,269 | 640,069,732 | 637,629,556 |
+
+Minimal retained all checked members and saved 19.9 MB installed and 7.2 MB in the installer. Both stripped builds retained all 143 instance fields in the save and four transfer types. Medium saved another 1.3 MB in the installer but removed game and networking members. Its online guest reconnected twice and then failed the sparrow synchronization check. That run does not establish the cause.
+
+The final Minimal player passed the windowed smoke test, Survival, career and save checks, two online reconnects, three-player LAN host loss and planned LAN host transfers during the giant encounter and Team Deathmatch. The online tests used two clients on the same PC.
+
 ### Village mesh visibility estimate
 
 A geometry check sampled the [benchmark route](Assets/Oploo/Diagnostics/VillageBenchmark.cs) once a second for 90 samples. It used the five source meshes Sill, Frame, Glass, Door and Plinth, a 1.52 m eye height, a 60-degree vertical field of view and 16:9 aspect ratio. Each triangle belonged to the grid cell containing its centre. Each cell's bounding box included the full triangles. The table counts the triangles in boxes touching the camera frustum, averaged over the route.
