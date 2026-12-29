@@ -18,8 +18,7 @@ These are candidates for future updates.
 
 ## Zombies
 
-- Track how many shots each weapon takes to kill as health scales in late rounds. Use the results to tune upgraded guns.
-- Stagger attack timing, reduce crowd clumping and improve crawling animations.
+- Playtest the late-round health curve in full squads. Track ammo use between drops and compare long-range kills with close-range kills.
 - Add breakable windows, doors and street props. Hide optional side quests around the village.
 - Give Pack-a-Punch more attachment choices and distinctive effects for individual guns.
 - Show accuracy, damage, kills, survival time and favourite weapons after a run.

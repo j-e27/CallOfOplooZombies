@@ -282,6 +282,7 @@ public sealed partial class WatchView
     {
         for(int s=0;s<2;s++)
         {
+            if(!e.MissingCalf(s)) continue;
             int joint=HollowMesh.Calf+s*HollowMesh.Side;
             var at=who.joints[joint];
             fx?.Burst(at.position+Vector3.up*.15f,Vector3.up,.5f);

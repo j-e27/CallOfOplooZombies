@@ -15,6 +15,34 @@ public sealed partial class NightWatch
 
 public sealed partial class WatchView
 {
+    internal bool CheckCrawler(NightWatch.Walker e)
+    {
+        var model=cast[0];
+        float low=1,high=-1,ankle=0;
+        bool ok=true;
+        for(int frame=0;frame<48;frame++)
+        {
+            e.travel=frame*.025f;
+            model.Pose(e,20,4);
+            for(int i=0;i<2;i++)
+            {
+                int side=i*HollowMesh.Side;
+                float hand=model.joints[HollowMesh.Hand+side].position.y-e.position.y;
+                low=Mathf.Min(low,hand);high=Mathf.Max(high,hand);
+                ok &= model.Lacks(HollowMesh.Calf+side)==e.MissingCalf(i);
+                if(!e.MissingCalf(i))
+                {
+                    float y=model.joints[HollowMesh.Foot+side].position.y-e.position.y;
+                    ankle=Mathf.Max(ankle,Mathf.Abs(y));
+                    ok &= e.pose[6+i*4].radius>0;
+                }
+            }
+        }
+        ok &= low>-.02f && low<.11f && high>.13f && ankle<.26f;
+        Debug.Log($"Crawler slot={e.slot} hand={low:F3}..{high:F3} ankle={ankle:F3} passed={ok}");
+        return ok;
+    }
+
     internal bool CheckBootContact(NightWatch.Walker resident)
     {
         var model=cast[0];
@@ -45,6 +73,30 @@ public sealed partial class WatchView
 
 public partial class VillageWalk
 {
+    System.Collections.IEnumerator CrawlerCheck(System.Action<bool> done)
+    {
+        bool ok=true;
+        menuPreview=false;
+        overlay.Begin(false);
+        var e=watch.StageResidents(1);
+        e.crawler=true;
+        for(int i=0;i<3;i++)
+        {
+            e.slot=6+i;
+            watchView.Draw(watch);
+            ok &= watchView.CheckCrawler(e);
+            e.travel=.35f;
+            watchView.Draw(watch);
+            watchView.HideResidentTestGun();
+            yield return null;
+            view.transform.position=e.position+new Vector3(-1.25f,1.05f,1.8f);
+            view.transform.LookAt(e.position+new Vector3(.35f,.2f,0));
+            ok &= Capture("Crawler"+i+".png",1280,720);
+        }
+        menuPreview=true;
+        done(ok);
+    }
+
     System.Collections.IEnumerator ResidentCheck(System.Action<bool> done)
     {
         var e=watch.StageResidents(1);

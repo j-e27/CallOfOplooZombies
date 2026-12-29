@@ -133,11 +133,11 @@ internal sealed class Hollow
         int wanted=distance>GraphicsLevel.Current.Crowd-(level==1?1:0)?1:0;
         if(!same || level!=wanted) Dress(e.farmer?Looks:slot%Looks,level=wanted);
         anim.Pose(e,worn,round,distance);
-        // Shot or blown off the legs: nothing is left below the knees.
+        // Some crawl on two injured legs, others drag the remaining leg.
         if(e.crawler)
         {
-            Sever(HollowMesh.Calf,true);
-            Sever(HollowMesh.Calf+HollowMesh.Side,true);
+            Sever(HollowMesh.Calf,e.MissingCalf(0));
+            Sever(HollowMesh.Calf+HollowMesh.Side,e.MissingCalf(1));
         }
         Stepped=same && anim.Stepped && e.vault<.1f;
     }

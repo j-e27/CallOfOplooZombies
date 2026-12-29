@@ -699,6 +699,11 @@ public partial class VillageWalk
         Debug.Log($"Garden vault={hurdle} window={window} landed={landed} pursuit={close} joggers={fast}");
         ok &= NightWatch.VerifyScaling() && NightWatch.VerifyPaces() && NightWatch.VerifyCustomStart() && NightWatch.VerifyRules() && NightWatch.VerifySpawnView() && hurdle && window && landed && close && fast>0;
         Switch(Mode.Survive);
+        if(menuPreview && SystemInfo.graphicsDeviceType!=UnityEngine.Rendering.GraphicsDeviceType.Null)
+        {
+            yield return CrawlerCheck(result=>ok &= result);
+            Switch(Mode.Survive);
+        }
         bool profileCombat=menuPreview && System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-oplooCombatPerf")>=0;
         if(profileCombat)
         {

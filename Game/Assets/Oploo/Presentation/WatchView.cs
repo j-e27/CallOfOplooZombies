@@ -293,7 +293,7 @@ public sealed partial class WatchView
                 continue;
             }
             ActorOf(e,used);
-            bool walked=cast[used].Slot==e.slot && !cast[used].Lacks(HollowMesh.Calf);
+            bool walked=cast[used].Slot==e.slot && !cast[used].Lacks(HollowMesh.Calf) && !cast[used].Lacks(HollowMesh.Calf+HollowMesh.Side);
             cast[used].Pose(e,state.Round,Mathf.Sqrt(sq));
             if(walked && e.crawler) LoseLegs(cast[used],e);
             if(sq<closestSq && e.age>.65f){closestSq=sq;closest=e;}

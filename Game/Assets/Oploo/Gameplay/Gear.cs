@@ -56,7 +56,7 @@ public sealed partial class NightWatch
         // BO2 zombie reserves per gun, as a multiple of the magazine: M1911 8/80, MP5 30/120,
         // Remington 6/48, AK74u 20/160, RPD 100/400, Python 6/84, MP40 32/192, AN-94 30/300,
         // DSR-50 4/48, MSMC 30/120. Packed: Mustang & Sally 12/50 (48 here), Remington 10/70,
-        // AK74u 40/280, RPD 125/750, MP40 64/256, AN-94 50/600, DSR-50 8/96, M16 30/270.
+        // AK74u 40/280, RPD 125/750, MP40 64/256, AN-94 45/540, DSR-50 8/96, M16 30/270.
         // Ray Gun 20/160, packed 30/150 (BO2: 40/200). The Klap v/d molenwiek 2/12, packed 4/24, like the Thundergun.
         // Five-seveN 20/120, M1927 50/350, Galil 35/315, FAL 20/180, M14 8/96, S12 10/60,
         // HAMR 125/375, Barrett 10/60. Uzi 32/160, P90 50/250, Olympia 2/40, StG-44 30/180, SCAR-H 20/160,
@@ -172,7 +172,7 @@ public sealed partial class NightWatch
         // Two barrels stay two barrels in the Pack-a-Punch, so all of the upgrade goes into the shells.
         new("dubbel","OLYMPIA SHOTGUN","OLYMPIA EMBER",2,2,.30f,.24f,false,0,.65f,
             WeaponClass.Shotgun,16,4,15,6.0f,.20f,
-            new Shot(400,30,4,1),new Shot(1000,120,4,1),2.9f),
+            new Shot(400,30,4,1),new Shot(1125,120,4,1),2.9f),
         new("oud","STG-44 CLASSIC","STG-44 IRON",30,45,.115f,.10f,true,0,.55f,
             WeaponClass.Rifle,38,8,27,2.3f,.12f,
             new Shot(150,100,1,4),new Shot(240,180,1,5),2.3f),

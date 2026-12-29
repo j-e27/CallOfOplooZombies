@@ -63,10 +63,17 @@ public sealed partial class NightWatch
             _=>ZombieTuning.WalkStride+.17f*(slot%3)};
         public float Stride(int round)=>travel*StepRate(round)+slot*2.7f;
         public float Stumble(int round)=>Mathf.Pow(Mathf.Max(0,Mathf.Sin(Stride(round)*.34f+slot)),10)*(Special?0:sparrow?.2f:runner?.44f:1f);
-        // Zombies keep one speed per pace (see ZombieTuning). Sparrows sprint the whole round
-        // (T6: zombie_move_speed "sprint"), a touch ahead of the sprinters.
-        public float Speed(int round)=>(crawler?.63f:pig?herded?3.2f:5.2f:sparrow?Mathf.Min(7f,4.8f+.24f*round):PaceSpeed(PaceAt(round)))
-            *(.95f+.025f*(slot%5))*(1-.38f*Stumble(round));
+        // Guests receive slot and distance. They can reconstruct the pull without another network timer.
+        internal float PullPhase=>travel*(6.3f+.37f*(slot%5))+slot*2.4f;
+        internal bool MissingCalf(int side)=>crawler && slot%3==side;
+        internal float Rhythm=>.91f+.018f*((slot*7)%11);
+        public float Speed(int round)
+        {
+            if(crawler) return .63f*Rhythm*(1-.28f*Mathf.Cos(2*PullPhase));
+            float speed=pig?herded?3.2f:5.2f:sparrow?Mathf.Min(7f,4.8f+.24f*round):PaceSpeed(PaceAt(round));
+            float variation=Special || sparrow?.95f+.025f*(slot%5):Rhythm*(1+.045f*Mathf.Sin(age*2.1f+slot*1.7f));
+            return speed*variation*(1-.38f*Stumble(round));
+        }
 
         // A single, authored one-way link. Stay on the floor between the two jumps.
         public void CrossGarden(float dt,int round)
@@ -129,7 +136,7 @@ public sealed partial class NightWatch
     public float Hit {get;private set;}
     public int Shots {get;private set;}
     public const float Delay=.16f;
-    // BO2 numbers. Health climbs by a flat 100 to Round 9, then by 13% a round.
+    // BO2 numbers. Health climbs by a flat 100 to Round 9, then by 13% a round through 30.
     // Base damage never scales with the round, so guns drop off on their own.
     public const int ActiveCap=24,PlayerHealth=100,MeleeDamage=150,ZombieSwipe=50;
     public const float DropStart=8,DropEnd=28;
@@ -154,8 +161,15 @@ public sealed partial class NightWatch
     internal bool FuzzPathConnected(Vector3 p)=>paths.Connected(p);
     public bool DoubleTap=>Has(2);
     public bool Deadshot=>Has(3);
-    public static int ZombieHealth(int round)=>
-        round<10?150+100*(round-1):Mathf.RoundToInt(950*Mathf.Pow(1.13f,Mathf.Min(100,round-9)));
+    // Keep the original progression through 30. Each later wave closes 22% of the remaining
+    // gap to a full upgraded AN-94 magazine of close body hits with Double Tap.
+    const int LateHealth=18000;
+    public static int ZombieHealth(int round)
+    {
+        if(round<10) return 150+100*(round-1);
+        if(round<=30) return Mathf.RoundToInt(950*Mathf.Pow(1.13f,round-9));
+        return LateHealth-Mathf.RoundToInt((LateHealth-12370)*Mathf.Pow(.78f,round-30));
+    }
     // Solo totals observed in play to Round 9, then the community fit for round 10+.
     // A larger squad only multiplies how many zombies a round sends, never their health.
     public int Players=1;
@@ -305,6 +319,19 @@ public sealed partial class NightWatch
     {
         bool health=ZombieHealth(1)==150 && ZombieHealth(9)==950 && ZombieHealth(10)==1074 &&
             ZombieHealth(20)==3644 && ZombieHealth(30)==12370;
+        for(int wave=31;wave<=120;wave++)
+            health &= ZombieHealth(wave)>=ZombieHealth(wave-1) && ZombieHealth(wave)<=LateHealth;
+        var report=new System.Text.StringBuilder();
+        foreach(var gun in Catalogue)
+        {
+            var shot=gun.Upgraded;
+            if(gun.Wonder || gun.LadderOnly || shot.Explosive) continue;
+            int head=Mathf.RoundToInt(shot.Close*shot.Head*2)*shot.Pellets;
+            int hits=Mathf.CeilToInt(LateHealth/(float)head);
+            report.Append($"{gun.Key}={hits}/{gun.PackedSize} ");
+            health &= hits<=gun.PackedSize;
+        }
+        Debug.Log($"Late rounds HP40/50/100={ZombieHealth(40)}/{ZombieHealth(50)}/{ZombieHealth(100)} packed close headshots with Double Tap per magazine {report}passed={health}");
         bool totals=SquadTotal(1,1)==6 && SquadTotal(1,2)==7 && SquadTotal(1,3)==9 && SquadTotal(1,4)==10 &&
             SquadTotal(5,1)==24 && SquadTotal(9,1)==29 && SquadTotal(9,4)==56 &&
             SquadTotal(10,1)==33 && SquadTotal(20,1)==60 && SquadTotal(20,4)==240 && SquadTotal(1,8)==16 && SquadTotal(20,8)==384;
@@ -522,6 +549,24 @@ public sealed partial class NightWatch
         active.Add(new Walker{position=player+Vector3.forward,hp=ZombieHealth(1),age=1});
         Tick(.22f,player,Vector3.forward,true,false,true);
         ok &= Headshots==0 && Cleared==1 && runWeaponKills.Count==0 && KillLabel=="MELEE";
+        // Measure the reach at torso height and the next legal press at 60 Hz.
+        Reset();
+        spawnTime=2;
+        lastPlayer=player;
+        var near=new Walker{position=player+Vector3.forward*1.84f,hp=300,age=1};
+        var far=new Walker{position=player+Vector3.forward*1.86f,hp=300,age=1};
+        active.Add(far);
+        Knife(Vector3.forward);
+        bool reach=far.hp==300;
+        MeleeTime=0;
+        active.Add(near);
+        Knife(Vector3.forward);
+        reach &= near.hp==150;
+        active.Clear();
+        int ticks=0;
+        while(MeleeTime>0 && ticks<60){Tick(1f/60,player,Vector3.forward,false);ticks++;}
+        ok &= reach && ticks==32;
+        Debug.Log($"Knife range={reach} cooldown ticks={ticks}");
         // A knife cancels a reload without transferring rounds.
         Reset();
         spawnTime=2;
@@ -530,6 +575,9 @@ public sealed partial class NightWatch
         CarryWeapon(.13f);
         Tick(.01f,player,Vector3.forward,false,true,false);
         ok &= Reload>0 && MeleeTime==0;
+        float reloading=Reload;
+        Tick(.1f,player,Vector3.forward,false);
+        ok &= Mathf.Abs(Reload-reloading+.1f)<.001f;
         Tick(.01f,player,Vector3.forward,false,false,true);
         ok &= Reload==0 && Ammo==Capacity-2 && MeleeTime>0;
         Ammo--;

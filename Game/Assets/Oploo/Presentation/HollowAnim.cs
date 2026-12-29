@@ -347,7 +347,7 @@ internal sealed class HollowAnim
     }
 
     // Two-bone reach of an arm to a place and a direction for the hand.
-    void Hold(int i,Vector3 goal,Quaternion grip,Quaternion face,float weight)
+    void Hold(int i,Vector3 goal,Quaternion grip,Quaternion face,float weight,bool braced=false)
     {
         if(weight<=0) return;
         float s=i*2-1,size=body.localScale.y;
@@ -358,7 +358,7 @@ internal sealed class HollowAnim
         float reach=Mathf.Clamp(line.magnitude,.12f,(first+second)*.998f);
         line.Normalize();
         // Elbows hang down, a little out and back.
-        var pole=face*new Vector3(s*.7f,-1,-.45f);
+        var pole=face*(braced?new Vector3(s,0,-.8f):new Vector3(s*.7f,-1,-.45f));
         pole=(pole-line*Vector3.Dot(pole,line)).normalized;
         float along=(first*first-second*second+reach*reach)/(2*reach);
         var elbow=a+line*along+pole*Mathf.Sqrt(Mathf.Max(0,first*first-along*along));
@@ -384,27 +384,41 @@ internal sealed class HollowAnim
     void Crawl(NightWatch.Walker e,Quaternion face,float age,float hold,float strike,float through)
     {
         for(int i=0;i<HollowMesh.Count;i++) j[i].localRotation=Quaternion.identity;
-        float beat=e.travel*7+e.slot,pull=Mathf.Sin(beat);
-        pose.hips=new(.03f*pull,.09f,-.42f);
-        j[Pelvis].localRotation=Quaternion.Euler(82,0,0)*Quaternion.Euler(0,0,7*pull);
+        Stepped=false;
+        float beat=e.PullPhase,pull=Mathf.Sin(beat),drive=pace*(1-hold);
+        float lean=e.MissingCalf(0)?1:e.MissingCalf(1)?-1:0;
+        float breath=Mathf.Sin(age*2.7f+e.slot);
+        float roll=lean*9+pull*6*drive;
+        pose.hips=new(.033f*pull*drive,.085f+.009f*breath,-.42f+.025f*Mathf.Sin(2*beat)*drive);
+        j[Pelvis].localRotation=Quaternion.Euler(82,5*pull*drive,roll);
         PlaceHips(Vector3.zero);
-        for(int k=Waist;k<=Chest;k++) j[k].localRotation=Quaternion.Euler(-9-5*hold*strike,3*pull,-4*pull);
+        for(int k=Waist;k<=Chest;k++)
+            j[k].localRotation=Quaternion.Euler(-9-4*hold*strike-breath,3*pull*drive,-roll*.38f);
         j[Neck].localRotation=Quaternion.Euler(-20,0,0);
-        Aim(Head,face,-4,5*Mathf.Sin(age*1.3f),9*Mathf.Sin(age*.8f+e.slot),1);
+        Aim(Head,face,-4,5*Mathf.Sin(age*1.3f),roll*.6f+5*breath,1);
         j[Jaw].localRotation=Quaternion.Euler(10+8*Mathf.Sin(age*2.3f)+16*hold,0,0);
         for(int i=0;i<2;i++)
         {
-            float s=i*2-1,swing=Mathf.Sin(beat+(i==0?Mathf.PI:0)),lift=Mathf.Max(0,Mathf.Cos(beat+(i==0?Mathf.PI:0)));
             int o=i*Side;
-            Aim(Upper+o,face,Mathf.Lerp(-34,-88,.5f+.5f*swing)-10*lift,0,s*(26+8*lift),1);
-            Bend(Fore+o,Mathf.Lerp(-74,-14,.5f+.5f*swing),0,0,1);
-            Bend(Hand+o,-34+20*lift,0,0,1);
-            float blow=hold*(s==(e.slot%2==0?1:-1)?1:0);
+            float s=i*2-1;
+            // Each hand recovers above the ground, then stays planted during the pull.
+            float phase=Mathf.Repeat(beat/(2*Mathf.PI)+i*.5f,1);
+            float lift=Mathf.Sin(Mathf.PI*Mathf.Clamp01(phase/.4f))*drive;
+            float reach=phase<.4f?Ease(0,.4f,phase):1-(phase-.4f)/.6f;
+            var palm=new Vector3(s*(.29f+.045f*lift),.058f+.12f*lift,.25f+(reach-.5f)*.48f*drive);
+            Hold(i,body.TransformPoint(palm),face*Quaternion.Euler(-75,s*13,0),face,1,true);
+            float blow=hold*(i==(e.attack==NightWatch.Attack.Left?0:1)?1:0);
             Aim(Upper+o,face,Mathf.Lerp(-150,-84,strike)+20*through,0,s*6,blow);
             Bend(Fore+o,Mathf.Lerp(-70,-8,strike),0,0,blow);
-            j[Thigh+o].localRotation=Quaternion.Euler(9+4*swing,0,s*(7+4*swing));
-            j[Calf+o].localRotation=Quaternion.Euler(5+9*Mathf.Max(0,swing),0,0);
-            j[Foot+o].localRotation=Quaternion.Euler(62,s*14,0);
+
+            // The hips lead, with a delayed sideways skid at the ankles. One knee
+            // trails farther out and stays more flexed on the injured side.
+            bool bent=i==(e.slot/3)%2;
+            float drag=Mathf.Sin(beat-.95f)*drive;
+            float spread=(bent?21:8)+s*drag*4;
+            Aim(Thigh+o,face,80,s*(-spread),0,1);
+            Aim(Calf+o,face,90+(bent?6:1),s*(bent?10:4)+drag*5,0,1);
+            Aim(Foot+o,face,159,s*18,s*24,1);
         }
     }
 
@@ -427,7 +441,7 @@ internal sealed class HollowAnim
             Bone(j[Upper+o].position,j[Fore+o].position,.083f,NightWatch.ZoneHit.Arm);
             Bone(j[Fore+o].position,j[Hand+o].TransformPoint(0,-.09f,0),.072f,NightWatch.ZoneHit.Arm);
             Bone(j[Thigh+o].position,j[Calf+o].position,.11f,NightWatch.ZoneHit.Leg);
-            if(e.crawler) e.pose[part++]=default;
+            if(e.MissingCalf(i)) e.pose[part++]=default;
             else Bone(j[Calf+o].position,j[Foot+o].position,.091f,NightWatch.ZoneHit.Leg);
         }
     }

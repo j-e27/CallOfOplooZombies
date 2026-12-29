@@ -74,8 +74,16 @@ public sealed partial class NightWatch
         for(int i=0;i<120;i++) pos+=LimitPlayerStep(pos,Vector3.forward*(8.4f/60));
         active.Remove(left);
         active.Remove(right);
-        Debug.Log($"Body block stop={stop.z:F3} pair={pos.z:F3} lateral={side.x:F3} retreat={back.z:F3}");
-        return pos.z<.51f && Mathf.Abs(stop.z-(1-PlayerClearance))<.001f && side.x>.99f && back.z<-.99f;
+        // Two neighbours in reach at once should wind up at different times.
+        var centre=new Vector3(0,300,0);
+        left.position=centre+new Vector3(-.4f,0,.8f);
+        right.position=centre+new Vector3(.4f,0,.8f);
+        right.slot=1;
+        active.Add(left);active.Add(right);
+        bool staggered=BeginAttack(left,centre,1,0) && BeginAttack(right,centre,1,0) && right.swing-left.swing>.08f;
+        active.Remove(left);active.Remove(right);
+        Debug.Log($"Body block staggered={staggered} stop={stop.z:F3} pair={pos.z:F3} lateral={side.x:F3} retreat={back.z:F3}");
+        return staggered && pos.z<.51f && Mathf.Abs(stop.z-(1-PlayerClearance))<.001f && side.x>.99f && back.z<-.99f;
     }
     Vector3 pursuitVelocity;
     // Height of the player's feet above the walkers' floor: on a bench, a grave or a car.
@@ -142,11 +150,11 @@ public sealed partial class NightWatch
         {
             if(other==w || !CrowdMobile(other)) continue;
             var gap=other.position-pos;
-            if(gap.sqrMagnitude>3.24f) continue;
+            if(gap.sqrMagnitude>4.84f) continue;
             float along=Vector3.Dot(gap,forward);
             if(along<-.1f) continue;
             float across=Vector3.Dot(gap,right);
-            float weight=Mathf.Clamp01(1-Mathf.Abs(across)/.92f)*Mathf.Clamp01(1-along/1.8f);
+            float weight=Mathf.Clamp01(1-Mathf.Abs(across)/1.08f)*Mathf.Clamp01(1-along/2.2f);
             blocking=Mathf.Max(blocking,weight);
             pressure+=weight*(Mathf.Abs(across)<.09f?side:-Mathf.Sign(across));
         }
@@ -173,6 +181,15 @@ public sealed partial class NightWatch
             var flank=target+offset*fan;
             if(paths.CanPass(pos,flank) && paths.CanPass(flank,target)) goal=flank;
         }
+        // Spread direct pursuers over a wider front. Fade the offset at contact and
+        // keep the original path through doors, on stairs and when chasing bait.
+        else if(direct && !LureActive && !w.Special && !w.sparrow && active.Count>=3 && range>1.5f)
+        {
+            float drift=.38f*Mathf.Sin(w.age*1.35f+w.slot*2.4f);
+            float laneBias=((w.slot*5)%9-4)*.26f;
+            var approach=goal+right*((laneBias+drift)*Mathf.InverseLerp(1.5f,5,range));
+            if(paths.CanPass(pos,approach) && paths.CanPass(approach,target)) goal=approach;
+        }
         if(Mathf.Abs(w.steer)<.03f) return goal;
         var lane=pos+Vector3.ClampMagnitude(goal-pos,1.35f)+right*(w.steer*.82f);
         return paths.CanPass(pos,lane)?lane:goal;
@@ -193,10 +210,20 @@ public sealed partial class NightWatch
         if(toward.sqrMagnitude<.001f || Physics.Linecast(w.position+Vector3.up*(w.pig?.6f:perch>0?1+PerchLean:1),player+Vector3.up*(1+perch),1)) return false;
         w.attack=lunge?Attack.Lunge:choice==2 && !w.crawler && !w.weakArm?Attack.Grab:
             choice%2==0?Attack.Left:Attack.Right;
+        // Stagger the wind-up of neighbours entering range together. The same
+        // .45 contact marker still drives the damage and arm animation.
+        float delay=0;
+        if(!w.sparrow && !w.pig)
+        {
+            delay=.016f*((w.slot*5+w.strikes*3)%8);
+            foreach(var other in active)
+                if(other!=w && other.swing>.75f && (other.position-w.position).sqrMagnitude<3.24f)
+                {delay+=.095f;break;}
+        }
         w.strikes++;
         w.heading=w.commit=toward.normalized;
         w.bypassTime=w.stalled=w.steer=0;
-        w.swing=.84f;
+        w.swing=.84f+delay;
         return true;
     }
 
@@ -204,6 +231,7 @@ public sealed partial class NightWatch
     {
         float before=w.swing;
         float rate=w.attack==Attack.Thrust?ForkRate:w.attack==Attack.Grab?.76f:w.attack==Attack.Lunge?.88f:w.attack==Attack.Right?1.09f:1;
+        if(!w.Special && !w.sparrow) rate*=w.Rhythm*(.94f+.03f*((w.strikes+w.slot)%5));
         w.swing=Mathf.Max(0,before-dt*rate);
         if(w.attack==Attack.Lunge && before>.45f)
         {
@@ -420,7 +448,6 @@ public sealed partial class NightWatch
         if(n==0) return;
         if(n>crowdPush.Length) n=crowdPush.Length;
         for(int i=0;i<n;i++){crowdPush[i]=Vector3.zero;crowdHard[i]=Vector3.zero;}
-        float radius=CrowdRadius;
         for(int i=0;i<n;i++)
         {
             var a=active[i];
@@ -444,11 +471,18 @@ public sealed partial class NightWatch
                 if(dy>CrowdFloor || dy< -CrowdFloor) continue;
                 float dx=b.position.x-a.position.x,dz=b.position.z-a.position.z;
                 float d2=dx*dx+dz*dz;
+                const float space=.76f;
+                if(d2>=space*space) continue;
+                // Give moving walkers a soft buffer in the open. Keep the smaller
+                // collision radius in queues and during attacks so routes stay usable.
+                bool loose=a.swing<=0 && b.swing<=0 && a.stalled<.15f && b.stalled<.15f &&
+                    CrowdMobile(a) && CrowdMobile(b) && a.rank<0 && b.rank<0;
+                float radius=loose?space:CrowdRadius;
                 if(d2>=radius*radius) continue;
                 float d=Mathf.Sqrt(d2);
                 Vector3 dir=d>1e-4f?new Vector3(dx/d,0,dz/d):CrowdBearing(a.slot+b.slot);
                 // A breaching or stair walker holds its lane and gets the whole push.
-                float wb=CrowdSettles(b)?1f:0f,share=(radius-d)*CrowdStiffness/(1f+wb);
+                float wb=CrowdSettles(b)?1f:0f,share=(radius-d)*(d<CrowdRadius?CrowdStiffness:.10f)/(1f+wb);
                 crowdPush[i]-=dir*share;
                 if(wb>0f) crowdPush[j]+=dir*share;
             }
