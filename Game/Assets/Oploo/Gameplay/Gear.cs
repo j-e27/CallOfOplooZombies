@@ -252,22 +252,39 @@ public sealed partial class NightWatch
     public float OfferTime {get;private set;}
     // Seconds the weapons roll by in the open box, and how long the prize then waits.
     public const float BoxRoll=4.5f,BoxWait=10;
-    public const int RollCost=950,PackCost=5000,RepackCost=2000;
+    public const int RollCost=950,PackCost=5000,RepackCost=2500;
     public static readonly string[] Attachments={"Grip","Reflex sight","Long barrel","Stock","Quickdraw","Drum magazine","3x scope","Variable scope"};
     // Classes are saved with these numbers, so new ones go at the end.
     public enum Mod { None,Grip,Reflex,Barrel,Stock,Quickdraw,Drum,Scope,Zoom }
     internal const Mod LastMod=Mod.Zoom;
     public Mod Fitted {get;private set;}
     Mod spareMod;
-    // The Pack-a-Punch passes over a sight that does nothing on this gun.
+    // A shuffled cycle per weapon and match. Derive it from shared state so reading
+    // a prompt, swapping guns or reconnecting never rerolls the offer.
+    internal int attachmentSeed;
+    readonly Mod[] cycle=new Mod[(int)LastMod];
+    Gear cycleGun;
+    int cycleSeed,cycleLength;
     Mod NextMod
     {
         get
         {
-            var next=Fitted;
-            do next=next==LastMod?Mod.Grip:next+1;
-            while(next is Mod.Reflex or Mod.Scope or Mod.Zoom && !Fits(Current,next));
-            return next;
+            if(cycleGun!=Current || cycleSeed!=attachmentSeed)
+            {
+                cycleGun=Current;
+                cycleSeed=attachmentSeed;
+                var random=new System.Random(unchecked(attachmentSeed+GunIndex*7919));
+                cycleLength=0;
+                for(var mod=Mod.Grip;mod<=LastMod;mod++)
+                {
+                    if(mod is Mod.Reflex or Mod.Scope or Mod.Zoom && !Fits(Current,mod)) continue;
+                    int at=random.Next(cycleLength+1);
+                    cycle[cycleLength++]=cycle[at];
+                    cycle[at]=mod;
+                }
+            }
+            int index=System.Array.IndexOf(cycle,Fitted,0,cycleLength);
+            return cycle[(index+1)%cycleLength];
         }
     }
     public string ModName=>Fitted==Mod.None?"":Attachments[(int)Fitted-1];
@@ -643,7 +660,7 @@ public sealed partial class NightWatch
     // Pack-a-Punch, Re-pack, Double Tap II and Deadshot on the real damage rule.
     internal bool VerifyUpgrades(System.Action<Vector3,float,string> shot)
     {
-        bool ok=VerifyPress() && PackCost==5000 && RepackCost==2000;
+        bool ok=VerifyPress() && PackCost==5000 && RepackCost==2500;
         Reset();
         var pistol=Catalogue[0].Fire(false);
         // Pellets, class headshots, the range floor and the fact that a headshot
@@ -719,9 +736,10 @@ public sealed partial class NightWatch
         bool punch=Blast(FireShot(),1,false)==1000 && FireShot().Splash>0;
         shot(spot,facing,"PackAPunch");
         shot(Sites[(int)Site.Pack]+PackRotation*new Vector3(0,-1.27f,-2.45f),PackRotation.eulerAngles.y,"PunchCounter");
-        bool repack=Use(Site.Pack,spot,aim,false);
+        var offered=NextMod;
+        bool repack=PackPrompt("F").Contains(Attachments[(int)offered-1]) && Use(Site.Pack,spot,aim,false);
         TickSites(PackWork);
-        repack &= Use(Site.Pack,spot,aim,false) && Repacks==1 && Fitted==Mod.Grip && Points==score-PackCost-RepackCost && Blast(FireShot(),1,false)==1000;
+        repack &= Use(Site.Pack,spot,aim,false) && Repacks==1 && Fitted==offered && Points==score-PackCost-RepackCost && Blast(FireShot(),1,false)==1000;
         bool VerifyReflex()
         {
             float old=aimHold;
@@ -730,11 +748,12 @@ public sealed partial class NightWatch
             aimHold=old;
             return tighter;
         }
-        // The scopes do not fit a pistol, so its cycle ends with the drum.
+        // All six pistol attachments must appear once before the first offer repeats.
+        var tested=new System.Collections.Generic.HashSet<Mod>();
         for(int i=1;i<=(int)Mod.Drum;i++)
         {
-            var mod=(Mod)i;
-            repack &= Fitted==mod && ModName==Attachments[i-1];
+            var mod=Fitted;
+            repack &= tested.Add(mod) && ModName==Attachments[(int)mod-1];
             repack &= mod switch
             {
                 Mod.Grip=>CurrentSpread<Current.HipSpread,
@@ -748,13 +767,21 @@ public sealed partial class NightWatch
             shot(spot,facing,"Mod"+mod);
             if(i<(int)Mod.Drum){Points+=RepackCost;repack &= BuyPack();TickSites(PackWork);repack &= BuyPack();}
         }
+        repack &= NextMod==offered;
+        // Put the drum back on to check its extra rounds across a weapon swap.
+        for(int i=0;i<6 && Fitted!=Mod.Drum;i++)
+        {
+            Points+=RepackCost;
+            repack &= BuyPack();TickSites(PackWork);repack &= BuyPack();
+        }
+        var afterDrum=NextMod;
         repack &= Capacity==17;
         BeginReload();
         ReloadTick(Reload,false,false);
         repack &= Ammo==17 && Reserve==43;
         Equip(Catalogue[1]);
         repack &= Fitted==Mod.None && Swap() && Fitted==Mod.Drum && Capacity==17;
-        repack &= NextMod==Mod.Grip;
+        repack &= NextMod==afterDrum && afterDrum!=Mod.Drum;
         bool optics=VerifyOptics();
         repack &= optics;
         Debug.Log($"Pack-a-Punch locked={locked} dark={dark} found={found} packed={pack} {name} splash={FireShot().Splash} re-pack={repack} punch={punch} optics={optics}");

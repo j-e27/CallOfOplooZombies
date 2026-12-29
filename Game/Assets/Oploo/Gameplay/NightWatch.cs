@@ -263,6 +263,7 @@ public sealed partial class NightWatch
         pursuitVelocity=Vector3.zero;
         GrabTime=0;
         ResetDefences();
+        attachmentSeed=System.Guid.NewGuid().GetHashCode();
         ResetGear();
         ResetRewards();
         ResetSites();

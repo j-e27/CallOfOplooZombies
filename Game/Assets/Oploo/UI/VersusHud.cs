@@ -176,11 +176,17 @@ public partial class VillageWalk
     void KitRow(float w,float h)
     {
         if(watch.Mode==NightWatch.Contest.GunGame) return;
-        const float Cell=164,High=42,Gap=8;
+        const float Cell=164,High=84,Gap=8;
         var kits=classes;
-        float wide=kits.Length*(Cell+Gap)-Gap,x=(w-wide)*.5f,y=h-92;
+        float wide=kits.Length*(Cell+Gap)-Gap,x=(w-wide)*.5f,y=h-134;
         // On a narrow screen the ammunition and the perks are in the way.
-        if(w<wide+2*260) y=h-304;
+        if(w<wide+2*260) y=h-310;
+        stage.Hurry=menuPreview;
+        void Picture(NightWatch.Gear gun,NightWatch.Mod mod,float left,float width)
+        {
+            int index=System.Array.IndexOf(NightWatch.Catalogue,gun);
+            Portrait(stage.Gun(index,mod,width/39),left,y+39,width,39);
+        }
         string guns=ShortName(kits[kit].Main)+" and "+ShortName(kits[kit].Side);
         float line=overlay.Measure(guns,17)+80;
         overlay.Smear((w-line)*.5f,y-42,line,33,Theme.Fade(Theme.Night,.95f));
@@ -191,7 +197,10 @@ public partial class VillageWalk
             if(on) overlay.Plaque(x,y-3,Cell,High+4,Theme.Sign,Theme.Chalk);
             else overlay.Board(x,y,Cell,High,Theme.Panel);
             float cap=overlay.Key(x+10,y+9,22,(i+1).ToString(),on);
-            Caption(x+cap+19,y-1,Cell-cap-26,High,kits[i].Name,18,on?Theme.Chalk:Theme.Haze);
+            var set=kits[i];
+            Fitted(x+cap+19,y-1,Cell-cap-26,42,set.Name,18,on?Theme.Chalk:Theme.Haze);
+            Picture(set.Main,set.MainMod,x+5,104);
+            Picture(set.Side,set.SideMod,x+111,48);
         }
     }
 

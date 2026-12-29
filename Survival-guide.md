@@ -342,7 +342,7 @@ Start the generator at De Korenbloem and unlock the church district. Follow the 
 
 The machine takes the gun out of your hands and works on it for four and a half seconds. Use it again to take the gun back. It waits 15 seconds and sinks away meanwhile; after that the gun and the points are gone. If it was your only gun, your hands are empty until then, but the knife and grenades still work. While you are down the machine holds on to your gun. One player at a time can use it. An upgraded gun glows with moving veins of light, fires with a violet flash and sounds higher.
 
-Each **2,000-point re-pack** replaces the current attachment with the next one in this cycle. Sights that do not work on your gun are skipped. Check the prompt before paying. Each gun keeps its own attachment when you switch slots.
+Each **2,500-point re-pack** replaces the current attachment. Each gun gets a shuffled order for the match. You get every available attachment once before the order repeats. The machine skips incompatible sights. Check the prompt before paying. Each gun keeps its own attachment when you switch slots.
 
 | Attachment | Effect |
 |---|---|

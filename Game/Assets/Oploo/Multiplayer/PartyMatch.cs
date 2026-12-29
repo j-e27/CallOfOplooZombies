@@ -13,6 +13,7 @@ public partial class VillageWalk
         startingRound=party.mode==NightWatch.Contest.Zombies?party.round:1;
         preRound=startingRound>1;
         Switch(Mode.Survive);
+        if(System.Guid.TryParse(party.matchId,out var match)) watch.attachmentSeed=match.GetHashCode();
         settled=party.host;
         lastSpawn=watchSlot=0;nextPing=nextFrame=nextInput=0;
         frameAt=Time.realtimeSinceStartup;

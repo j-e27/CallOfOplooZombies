@@ -86,7 +86,7 @@ public sealed partial class NightWatch
     // Every survivor opens with the host's starting points and rules.
     internal NightWatch Partner()
     {
-        var mate=new NightWatch(paths,ownsWorld:false){Rules=Rules,Points=Points,bus=bus};
+        var mate=new NightWatch(paths,ownsWorld:false){Rules=Rules,Points=Points,bus=bus,attachmentSeed=attachmentSeed};
         mate.ShareGiant(this);
         return mate;
     }
