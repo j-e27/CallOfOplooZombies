@@ -8,6 +8,27 @@ public sealed partial class WatchView
     void BuildChurch(Material steel,Material brass,Material amber,Material mint)
     {
         BuildChurchGates(brass,amber);
+        // Stagger the road barricades to leave several routes through the square.
+        void Barricade(float x,float z,float yaw)
+        {
+            var frame=Group(root,"Church square barricade",new(x,.04f,z));
+            frame.rotation=Quaternion.Euler(0,yaw,0);
+            foreach(float side in new[]{-1f,1f})
+            {
+                Shape(frame,"Foot",new(side*.88f,.08f,0),new(.22f,.16f,.74f),steel);
+                Shape(frame,"Post",new(side*.88f,.54f,0),new(.12f,1.08f,.12f),steel);
+            }
+            Shape(frame,"Rail",new(0,.37f,0),new(2.26f,.13f,.15f),steel);
+            Shape(frame,"Warning",new(0,.87f,0),new(2.26f,.32f,.16f),amber);
+            for(int i=-3;i<=3;i++)
+                Shape(frame,"Stripe",new(i*.31f,.87f,0),new(.14f,.31f,.17f),steel).localRotation=Quaternion.Euler(0,0,-23);
+            var box=frame.gameObject.AddComponent<BoxCollider>();
+            box.center=new(0,.54f,0);
+            box.size=new(2.26f,1.08f,.24f);
+        }
+        Barricade(11.2f,37.8f,25);
+        Barricade(14.4f,46.6f,-34);
+        Barricade(8.9f,51.4f,12);
         // The narrow strip between the south tower wall and the perimeter has no through route.
         // Match the iron railings on the square and close both ends, including the buttress gap.
         void Railing(float x,float start,float end)

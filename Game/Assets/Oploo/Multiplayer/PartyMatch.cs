@@ -156,7 +156,7 @@ public partial class VillageWalk
             watch.SettleRiders();
             local.position=TickPosition;local.pitch=pitch;local.yaw=yaw;local.buttons=squadButtons;
             if(squadMenu && watch.Cooking && !watch.Versus) watch.EquipmentInput(false,false,false,transform.position,direction);
-            if(!watch.Down && scripted<0 && !watch.Versus)
+            if(!watch.Down && !watch.Finished && scripted<0 && !watch.Versus)
             {
                 // This action runs per frame, before the simulation clears buffered edges.
                 if((squadButtons&8)!=0){squadButtons&=~8;watch.Swap();}

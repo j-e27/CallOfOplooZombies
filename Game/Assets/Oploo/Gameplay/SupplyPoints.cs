@@ -76,10 +76,8 @@ public sealed partial class NightWatch
     void ResetSites()
     {
         StairsOpen=StreetOpen=MillOpen=Powered=false;
-        paths.SetMill(false);
         ChurchOpen=ShortcutOpen=false;
         RevivePurchases=Revives=0;
-        paths.SetNorth(false,false);
         MaxHealth=PlayerHealth;
         ReloadDuration=Current.ReloadTime(Packed);
         elapsed=repairAt=MessageLeft=0;

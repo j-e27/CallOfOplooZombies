@@ -297,6 +297,9 @@ public sealed partial class HousePaths
     {
         if(p.y>.3f) p=FootOf(PlaceOf(p));
         int goal=Closest(p);
+        // A rider, a player on a wreck, or a tight corner can be over a blocked cell.
+        // Look beyond the normal three-cell search instead of chasing a stale destination.
+        if(goal<0) goal=Outside(p,true);
         if(goal<0 || target>=0 && goal==asked) return;
         asked=goal;
         System.Array.Fill(next,-1);
@@ -314,7 +317,7 @@ public sealed partial class HousePaths
     const int PocketCells=250,PocketReach=8;
     int asked=-1;
     // Nearest open cell that no flood has reached yet.
-    int Outside(Vector3 p)
+    int Outside(Vector3 p,bool any=false)
     {
         int x=Mathf.RoundToInt((p.x-Origin.x)/Step),z=Mathf.RoundToInt((p.z-Origin.z)/Step);
         float best=float.MaxValue;
@@ -324,7 +327,7 @@ public sealed partial class HousePaths
         {
             int k=j*Width+i;
             float d=(Centre(k)-p).sqrMagnitude;
-            if(Available(k) && next[k]<0 && d<best){best=d;choice=k;}
+            if(Available(k) && (any || next[k]<0) && d<best){best=d;choice=k;}
         }
         return choice;
     }

@@ -170,10 +170,11 @@ internal sealed class Haze
 
         // Metres in the church, straight up from the floor.
         var inside=church.InverseTransformPoint(eye);
-        bool close=inside.x>-6 && inside.x<42 && Mathf.Abs(inside.z)<14;
+        float outside=Mathf.Max(Mathf.Abs(inside.x-18)-24,Mathf.Abs(inside.z)-14);
+        float beamFade=Mathf.SmoothStep(1,0,Mathf.InverseLerp(6,22,outside));
         var pour=Color.Lerp(new(1.5f,1.5f,1.5f),new(1,.96f,1.04f),dusk);
-        beamVolume.SetActive(level.Beams && close);
-        beams.SetColor("_Glow",pour);
+        beamVolume.SetActive(level.Beams && beamFade>0);
+        beams.SetColor("_Glow",pour*beamFade);
 
         System.Array.Clear(near,0,near.Length);
         System.Array.Clear(lit,0,lit.Length);
@@ -225,6 +226,6 @@ internal sealed class Haze
         Shader.SetGlobalVectorArray("_DustLamps",near);
         Shader.SetGlobalVectorArray("_DustLights",lit);
         Shader.SetGlobalMatrix("_DustChurch",church.worldToLocalMatrix);
-        Shader.SetGlobalVector("_DustBeams",(Vector4)(close?pour*.5f:Color.clear));
+        Shader.SetGlobalVector("_DustBeams",(Vector4)(pour*(.5f*beamFade)));
     }
 }

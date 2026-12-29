@@ -519,6 +519,25 @@ public partial class VillageWalk
             for(int i=First[c+1];i<Last[c+1];i++)
             {
                 if(!Visible((Bind)i)) continue;
+                if(i==(int)Bind.AltMelee) continue;
+                if(i==(int)Bind.Melee)
+                {
+                    float right=cx+cw-12;
+                    for(int slot=i+1;slot>=i;slot--)
+                    {
+                        bool waiting=listening==slot;
+                        string label=waiting?"...":KeyName((Bind)slot);
+                        float width=overlay.KeyWidth(label,26)+12;
+                        right-=width;
+                        bool hover=Hot(Item.Binding,right,top,width,Row-2,slot);
+                        if(SharedBinding(slot)) overlay.Board(right,top,width,Row-2,new Color(.55f,.09f,.07f));
+                        else if(hover || waiting) overlay.Board(right,top,width,Row-2,waiting?Theme.Sign:Theme.Track);
+                        overlay.Key(right+6,top+5,26,label,waiting);
+                    }
+                    Caption(cx+16,top-1,right-cx-18,Row-2,Names[i],18,Theme.Chalk);
+                    top+=Row;
+                    continue;
+                }
                 bool active=listening==i,over=Hot(Item.Binding,cx+6,top,cw-12,Row-2,i);
                 bool shared=SharedBinding(i);
                 if(over || active || shared)

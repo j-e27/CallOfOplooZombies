@@ -83,8 +83,9 @@ public sealed partial class NightWatch
             Burst(point,bolt.gun,bolt.packed,struck);
             // A bolt is worth its direct hit to him, without the blast on top.
             var shot=bolt.gun.Fire(bolt.packed);
-            if(bronze) WoundGiant(shot.Close,giantZone==ZoneHit.Head,point);
-            else BlastGiant(point,shot.Splash,shot.Close/2);
+            int bossDamage=bolt.gun.Key=="straal"?Mathf.RoundToInt(shot.Close*.85f):shot.Close;
+            if(bronze) WoundGiant(bossDamage,giantZone==ZoneHit.Head,point);
+            else BlastGiant(point,shot.Splash,bossDamage/2);
             return false;
         }
         bolt.at+=bolt.direction*step;

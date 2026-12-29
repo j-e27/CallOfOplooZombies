@@ -37,7 +37,8 @@ internal sealed partial class OplooParty
         public int kills,revives,health,score,shots;
         public float revive;
         public bool down,outOfPlay,packed,thrown,decoy;
-        public Vector3 spawn,fragPos,lurePos;
+        public bool previousThrown;
+        public Vector3 spawn,fragPos,previousPos,lurePos;
         // Seeds left of their mussenvoer; zero while it is in the air.
         public float food;
         // On the bus, `seat` is the position within it.
@@ -64,12 +65,12 @@ internal sealed partial class OplooParty
             if(model!=null) UnityEngine.Object.Destroy(model.gameObject);
             model=null;rig=null;survivor=null;body=null;mind=null;
             buttons=kills=revives=health=score=shots=respawns=heads=downs=assists=tier=bodyLife=0;
-            down=outOfPlay=riding=thrown=decoy=packed=done=false;
+            down=outOfPlay=riding=previousThrown=thrown=decoy=packed=done=false;
             view=-1;revive=bleed=reload=melee=0;
         }
     }
     public readonly List<Member> people=new();
-    public struct Chat { public string name,text; public float time; }
+    public struct Chat { public bool announcement; public string name,text; public float time; }
     public readonly List<Chat> chat=new();
     public string status="",nickname="Survivor";
     public bool busy,live,host,playing;
@@ -117,6 +118,7 @@ internal sealed partial class OplooParty
     // Protocol 63: the zombie farmer, his pigs and the push that throws a player back.
     // Protocol 64: the gun in the Pack-a-Punch, and hands that are empty meanwhile.
     // Protocol 67 carries spectator weapon state and shared pickup and nest notices.
+    // Protocol 68 adds a second live grenade and distinguishes match notices from player chat.
     // Change the release independently so incompatible players can still receive
     // a human-readable refusal.
     internal Version build;
@@ -215,7 +217,7 @@ internal sealed partial class OplooParty
             net=go.AddComponent<NetworkManager>();
             var transport=go.AddComponent<UnityTransport>();
             net.NetworkConfig=new NetworkConfig{NetworkTransport=transport,EnableSceneManagement=false,
-                AutoSpawnPlayerPrefabClientSide=false,TickRate=30,ProtocolVersion=67,ConnectionApproval=!online};
+                AutoSpawnPlayerPrefabClientSide=false,TickRate=30,ProtocolVersion=68,ConnectionApproval=!online};
             if(!online)
             {
                 if(host) net.ConnectionApprovalCallback=(request,response)=>{
@@ -645,6 +647,7 @@ internal sealed partial class OplooParty
         if(!host || !live || !playing) return;
         checkpoint?.Invoke();
         playing=false;
+        chat.RemoveAll(line=>line.announcement);
         turn++;
         reserved.Clear();
         matchId=Guid.NewGuid().ToString("N");
@@ -719,15 +722,16 @@ internal sealed partial class OplooParty
         catch(Exception e){Debug.LogWarning("Room details: "+e.Message);}
     }
     // Text chat: clients send to the host, the host relays to everyone else.
-    public void Say(string text)=>SayAs(Local,text);
-    internal void SayAs(Member author,string text)
+    public void Say(string text)=>SendChat(Local,text,false);
+    internal void SayAs(Member author,string text)=>SendChat(author,text,true);
+    void SendChat(Member author,string text,bool announcement)
     {
         text=CleanLine(text,120);
-        if(!live || text.Length==0) return;
-        var line=new Chat{name=author?.name??Clean(nickname),text=text,time=Time.unscaledTime};
+        if(!live || text.Length==0 || announcement && !playing) return;
+        var line=new Chat{announcement=announcement,name=author?.name??Clean(nickname),text=text,time=Time.unscaledTime};
         PushChat(line);
         using var w=Packet(9);
-        w.WriteValueSafe(line.name);w.WriteValueSafe(line.text);
+        w.WriteValueSafe(line.name);w.WriteValueSafe(line.text);w.WriteValueSafe(announcement);
         if(host){foreach(var m in people) if(m.id!=0) Send(m.id,w);}
         else Send(0,w);
     }
@@ -828,7 +832,7 @@ internal sealed partial class OplooParty
                 var line=new Chat{name=p.name,text=text,time=Time.unscaledTime};
                 PushChat(line);
                 using var relay=Packet(9);
-                relay.WriteValueSafe(line.name);relay.WriteValueSafe(line.text);
+                relay.WriteValueSafe(line.name);relay.WriteValueSafe(line.text);relay.WriteValueSafe(false);
                 foreach(var m in people) if(m.id!=sender && m.id!=0) Send(m.id,relay);
             }
             else if(kind==15 && !playing && p!=null)
@@ -890,7 +894,9 @@ internal sealed partial class OplooParty
         if(kind==9)
         {
             r.ReadValueSafe(out string name);r.ReadValueSafe(out string text);
-            PushChat(new Chat{name=Clean(name),text=CleanLine(text,120),time=Time.unscaledTime});
+            r.ReadValueSafe(out bool announcement);
+            if(announcement && !playing) return;
+            PushChat(new Chat{announcement=announcement,name=Clean(name),text=CleanLine(text,120),time=Time.unscaledTime});
             return;
         }
         if(kind==6 && playing){detail?.Invoke(r);return;}
@@ -925,7 +931,7 @@ internal sealed partial class OplooParty
         r.ReadValueSafe(out matchId);r.ReadValueSafe(out int count);
         // The host took everyone back to the room.
         bool reopen=playing && !play;
-        if(reopen){playing=false;retryUntil=0;foreach(var p in people){p.Rest();p.vote=false;p.taggedUntil=0;}}
+        if(reopen){chat.RemoveAll(line=>line.announcement);playing=false;retryUntil=0;foreach(var p in people){p.Rest();p.vote=false;p.taggedUntil=0;}}
         var members=new List<Member>();
         for(int i=0;i<count;i++)
         {

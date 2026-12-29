@@ -102,7 +102,6 @@ public sealed partial class NightWatch
         ResetBots();
         bodies.Clear();
         spawns.Clear();
-        paths.Limit(null);
         Field=Battleground.Auto;
         TeamScore[0]=TeamScore[1]=Limit=0;
         HitFrom=Nobody;

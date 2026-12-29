@@ -153,6 +153,17 @@ public sealed partial class NightWatch
         TickEquipment(3.1f);
         kit &= !Cooking && !frag.active && Health<MaxHealth;
         Reset();
+        EquipmentInput(true,false,false,start,Vector3.forward);
+        TickEquipment(.4f);
+        Timers(.4f);
+        EquipmentInput(true,false,false,start,Vector3.right);
+        kit &= Frags==0 && frag.active && previousFrag.active && previousFrag.fuse<frag.fuse;
+        TickEquipment(2.7f);
+        kit &= frag.active && !previousFrag.active;
+        TickEquipment(.4f);
+        kit &= !frag.active;
+        Debug.Log($"Consecutive grenade throws={kit}");
+        Reset();
         paths.Track(start);
         EquipmentInput(false,false,true,start,Vector3.down);
         for(int i=0;i<60;i++) TickEquipment(dt);

@@ -21,6 +21,8 @@ public sealed partial class WatchView
         (new Vector3(-31,.04f,-69),-48,"MillRed"),
         (new Vector3(32,.04f,-29.65f),76,"SlateTrim")
     };
+    // Give the narrow end of the gap along the garden hedge room for a full capsule.
+    static Vector3 GardenOffset(int i)=>i==9?Vector3.back*1.2f:Vector3.zero;
     // The materials of a car, in the order of tools/vehicles and the tables in OplooWreck.
     const int Slots=8;
     static readonly string[] WreckBatches={"Graphite","Ink","SlateTrim","MillRed","MillGreen","Sill","Ivory","Gold","Amber"};
@@ -117,7 +119,7 @@ public sealed partial class WatchView
                 if(shell==null) continue;
                 bool show=!(compact&&wreckDropped[i]);
                 if(shell.gameObject.activeSelf!=show) shell.gameObject.SetActive(show);
-                shell.localPosition=compact?wreckOffsets[i]:Vector3.zero;
+                shell.localPosition=GardenOffset(i)+(compact?wreckOffsets[i]:Vector3.zero);
             }
         }
         if(lens)
@@ -220,7 +222,10 @@ public sealed partial class WatchView
         {
             var wreck=Wrecks[i];
             var paint=detail.Find(wreck.paint)?.GetComponent<MeshRenderer>();
-            var shell=Group(lookRoot,"Wreck • "+wreck.paint,Vector3.zero);
+            var shell=Group(lookRoot,"Wreck • "+wreck.paint,GardenOffset(i));
+            if(GardenOffset(i)!=Vector3.zero)
+                foreach(var collider in Physics.OverlapSphere(wreck.p+Vector3.up*.82f,.15f,1))
+                    if(collider.name=="Abandoned vehicle") collider.transform.position+=GardenOffset(i);
             var body=Group(shell,Van(i)?"Van":"Hatchback",wreck.p);
             body.localRotation=Quaternion.Euler(0,wreck.yaw,0);
             var finish=new Material(shader){name="Oploo wreck"};

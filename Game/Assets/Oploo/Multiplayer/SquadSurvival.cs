@@ -44,7 +44,7 @@ public sealed partial class NightWatch
         (MealPerk?512:0)|(Tombstone?1024:0)|(DoubleTap?2048:0)|(Deadshot?4096:0);
     internal void ReportPurchase(OplooParty.Member member,int before)
     {
-        if(Announce==null || Versus) return;
+        if(Announce==null || Versus || Finished) return;
         int gained=member.survivor.PurchaseFlags & ~before;
         if(gained==0) return;
         string text=(gained & -gained) switch
@@ -68,7 +68,7 @@ public sealed partial class NightWatch
     internal void ResumeSeat(OplooParty.Member p,int wave)
     {
         // A disconnected survivor cannot leave a cooked grenade in suspended animation.
-        Cooking=frag.active=lure.active=false;
+        Cooking=previousFrag.active=frag.active=lure.active=false;
         if(Versus){match.ResumeVersus(p);return;}
         if(Out && wave>Round)
         {
@@ -86,7 +86,7 @@ public sealed partial class NightWatch
     // Every survivor opens with the host's starting points and rules.
     internal NightWatch Partner()
     {
-        var mate=new NightWatch(paths){Rules=Rules,Points=Points,bus=bus};
+        var mate=new NightWatch(paths,ownsWorld:false){Rules=Rules,Points=Points,bus=bus};
         mate.ShareGiant(this);
         return mate;
     }
@@ -97,7 +97,7 @@ public sealed partial class NightWatch
     }
     Vector3 LivingPosition(Vector3 fallback)
     {
-        if(squad!=null) foreach(var m in squad) if(!m.survivor.Down) return m.position;
+        if(squad!=null) foreach(var m in squad) if(!m.survivor.Down) return Stand(m.position,out m.survivor.Perch);
         return fallback;
     }
     NightWatch Victim(Walker walker,Vector3 lead,ref Vector3 target)

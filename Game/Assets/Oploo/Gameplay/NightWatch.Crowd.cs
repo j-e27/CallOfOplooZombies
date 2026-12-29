@@ -186,7 +186,7 @@ public sealed partial class NightWatch
         if(perch>0) range-=PerchReach;
         if(range>(w.sparrow?2.5f:1.68f)) return false;
         int choice=(w.slot+w.strikes)%4;
-        bool lunge=w.sparrow || w.pig || (!w.crawler && w.runner && perch<=0 && range>1.1f && w.position.y<=.09f && player.y<=.09f);
+        bool lunge=w.sparrow || w.pig || (w.rise<=0 && !w.crawler && w.runner && perch<=0 && range>1.1f && w.position.y<=.09f && player.y<=.09f);
         if((!lunge && range>=1.17f) || w.pig && range>1.4f || !CrowdRoom(w)) return false;
         var toward=player-w.position;
         toward.y=0;

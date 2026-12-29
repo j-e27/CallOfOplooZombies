@@ -229,8 +229,12 @@ public sealed partial class NightWatch
         MillOpen && player.z< -37.4f?MillEntries:
         StreetOpen && (player.x<8.6f || player.z< -28)?StreetEntries:Entries;
     static readonly Vector3[] RoadEntries={new(1,.08f,-9),new(3,.08f,7),new(4,.08f,20),new(5,.08f,28)};
-    public NightWatch(HousePaths paths)
+    // A late join initializes personal equipment without closing routes for the live squad.
+    readonly bool ownsWorld;
+    public NightWatch(HousePaths paths):this(paths,true){}
+    NightWatch(HousePaths paths,bool ownsWorld)
     {
+        this.ownsWorld=ownsWorld;
         this.paths=paths;
         Reset();
     }
@@ -244,6 +248,15 @@ public sealed partial class NightWatch
     public void Reset(int firstRound=1,bool preRound=false)
     {
         squad=null;Down=Out=false;Bleed=0;Downs=0;
+        if(ownsWorld)
+        {
+            paths.Limit(null);
+            paths.SetMill(false);
+            paths.SetNorth(false,false);
+            paths.SetSouth(false);
+            paths.Park(null);
+            ResetBus();
+        }
         ResetVersus();
         ResetGunplay();
         ResetTiming();
@@ -255,7 +268,6 @@ public sealed partial class NightWatch
         ResetSites();
         ResetSparrows(firstRound);
         ResetFarmer(firstRound);
-        ResetBus();
         ResetGiant();
         active.Clear();
         fallen.Clear();
@@ -714,6 +726,14 @@ public sealed partial class NightWatch
             StartWave();
         }
         Vector3 lead=Down?LivingPosition(player):player;
+        // Switch the route off the bus as soon as any living passenger gets out.
+        if(squad!=null && bus.Now.Holds(lead))
+            foreach(var m in squad)
+                if(!m.survivor.Down && !bus.Now.Holds(m.position))
+                {
+                    lead=Stand(m.position,out m.survivor.Perch);
+                    break;
+                }
         paths.SetRuin(StreetOpen);
         paths.Track(LureActive?DecoyPosition:bus.Now.Holds(lead)?BusTarget:lead);
         var localFeet=player;
@@ -728,10 +748,13 @@ public sealed partial class NightWatch
         if(State==Phase.Wave && pending>0 && spawnTime<=0 && active.Count-NestBirds<HordeCap-partyLeft && !full)
         {
             // Rotate through living teammates and avoid favouring the host's district.
-            player=Teammate(spawned,player);
+            // Do not retry the same blocked district indefinitely.
+            int retry=Mathf.FloorToInt(-spawnTime*2);
+            player=Teammate(spawned+retry,player);
             int entrances=Mathf.Min(4,(Round<3?2:Round<4?3:4)+(Players-1)/3);
             var entries=EntriesFor(player);
-            if(entries!=Entries) entrances=entries.Length;
+            if(retry>=2 && retry%3==0){player=lead;entries=EntriesFor(lead);}
+            if(entries!=Entries || retry>=2) entrances=entries.Length;
             int index=serial%entrances;
             Vector3 eye=player+Vector3.up*EyeHeight;
             // Birds need no way in: they come out of the sky.
@@ -749,12 +772,12 @@ public sealed partial class NightWatch
                 if((spawn-player).sqrMagnitude<(entries==Entries?25:81) || Physics.CheckCapsule(spawn+Vector3.up*.39f,spawn+Vector3.up*1.39f,.31f,1) || !paths.Connected(spawn)) continue;
                 if(pass==0 && InViewClose(spawn,eye,aim)) continue;
                 int ordinal=spawned;
-                bool breach=entries==Entries && Round>=2 && ordinal%4==2 && player.x<26 &&
+                bool breach=retry<2 && entries==Entries && Round>=2 && ordinal%4==2 && player.x<26 &&
                     !active.Exists(w=>w.breaching);
                 if(breach) spawn=new Vector3(35.6f,.08f,-21);
                 var arrival=new Walker{position=spawn,runner=PaceOf(Round,serial,Level)==Pace.Sprint,breaching=breach,level=Level,
                     hp=Toughness(ZombieHealth(Round)),slot=serial++,heading=Vector3.ProjectOnPlane(player-spawn,Vector3.up).normalized};
-                if(!breach) RouteArrival(arrival,player,ordinal);
+                if(!breach && retry<2) RouteArrival(arrival,player,ordinal);
                 if(squad!=null)
                 {
                     bool exposed=false;
@@ -814,7 +837,7 @@ public sealed partial class NightWatch
             if(!enemy.Special && TryBoard(enemy)) continue;
             // Someone in the bus is out of reach from the street.
             bool rider=bus.Now.Holds(player);
-            if(rider){player=BusTarget;enemy.swing=0;}
+            if(rider){player=ApproachBus(enemy);enemy.swing=0;}
             if(enemy.pig)
             {
                 // With the farmer around they stay near him until they are close.

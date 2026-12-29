@@ -28,7 +28,6 @@ public sealed partial class NightWatch
         bus.Reset();
         leapWait=ambushWait=0;
         blockedRoad=false;
-        paths.Park(null);
     }
     bool CallBus()
     {
@@ -56,6 +55,21 @@ public sealed partial class NightWatch
             p.y=.08f;
             return p;
         }
+    }
+
+    // Use the shared route from a distance, then fan out along reachable windows.
+    Vector3 ApproachBus(Walker walker)
+    {
+        var local=bus.Now.Local(walker.position);
+        if(local.sqrMagnitude>100) return BusTarget;
+        float side=local.x<0?-1:1;
+        for(int i=0;i<3;i++)
+        {
+            float z=((walker.slot+i)%3-1)*1.17f;
+            var spot=bus.Now.World(new Vector3(side*(Shuttle.HalfWidth+.52f),.08f,z));
+            if(paths.Connected(spot) && HousePaths.WalkerClear(spot) && paths.CanPass(walker.position,spot)) return spot;
+        }
+        return BusTarget;
     }
 
     // First thing in a tick. Everyone aboard moves along.

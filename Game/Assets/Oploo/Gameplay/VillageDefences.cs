@@ -107,6 +107,56 @@ public sealed partial class NightWatch
     }
     public void RefreshRoutes()=>paths.Refresh();
 
+    bool CheckLateJoin()
+    {
+        var host=new NightWatch(new HousePaths());
+        host.Reset(24);
+        host.ChurchOpen=host.MillOpen=host.StreetOpen=true;
+        host.paths.SetNorth(true,true);
+        host.paths.SetMill(true);
+        host.paths.SetSouth(true);
+        var square=new Vector3(9,.08f,42);
+        var seats=new System.Collections.Generic.List<OplooParty.Member>();
+        for(int i=0;i<3;i++) seats.Add(new OplooParty.Member{slot=i,position=square+Vector3.forward*i,survivor=i==0?host:host.Partner()});
+        host.Team(seats);
+        host.paths.Track(square);
+        var from=SquareGraves[0];
+        var walker=new Walker{position=from,hp=100,age=2,heading=Vector3.forward};
+        host.active.Add(walker);
+        bool ready=host.paths.Connected(from);
+        var guest=host.Partner();
+        seats.Add(new OplooParty.Member{slot=3,position=square+Vector3.right,survivor=guest});
+        host.Team(seats);
+        guest.Team(seats);
+        guest.JoinWave(host,seats[3].position);
+        bool connected=host.paths.Connected(from) && host.paths.Connected(MillEntries[0]) &&
+            System.Array.Exists(MeadowEntries,host.paths.Connected);
+        host.spawnTime=0;
+        for(int i=0;i<45;i++) host.Tick(1f/60,square,Vector3.forward,false);
+        bool moving=(walker.position-from).sqrMagnitude>.01f;
+        bool spawnedMore=host.active.Count>1;
+        guest.EquipmentInput(false,false,true,seats[3].position,Vector3.down);
+        for(int i=0;i<60;i++) guest.TickEquipment(1f/60);
+        bool feed=guest.LureActive;
+        bool car=HousePaths.WalkerClear(new Vector3(33.8f,.08f,-28.45f),.36f);
+        Debug.Log($"Round 24 fourth seat ready={ready} routes={connected} moving={moving} spawned={spawnedMore} feed={feed} garden={car}");
+        guest.lure.active=false;
+        host.TestCalm();
+        for(int i=0;i<4;i++) seats[i].position=host.bus.Now.World(new Vector3((i%2-.5f)*.8f,Shuttle.Floor,i/2-.5f));
+        host.Tick(1f/60,seats[0].position,Vector3.forward,false);
+        var right=host.bus.Now.World(new Vector3(3.2f,.08f,0));
+        var one=host.ApproachBus(new Walker{position=right,slot=0});
+        var two=host.ApproachBus(new Walker{position=right,slot=2});
+        bool spread=host.Riders(out _)==4 && (one-two).sqrMagnitude>1;
+        seats[3].position=square;
+        host.Tick(1f/60,seats[0].position,Vector3.forward,false);
+        bool exit=host.Riders(out _)==3 && host.paths.Left(square)==0;
+        Debug.Log($"Four passengers spread={spread} retarget={exit}");
+        return ready && connected && moving && spawnedMore && feed && car && spread && exit;
+    }
+
+    const float RiseTime=2.65f;
+    static readonly Vector3[] SquareGraves={new(9,.08f,35),new(12,.08f,42),new(8,.08f,46),new(16,.08f,49)};
     void RouteArrival(Walker w,Vector3 p,int ordinal)
     {
         // A walker climbs over the far end of the windmill railing.
@@ -121,14 +171,28 @@ public sealed partial class NightWatch
             {
                 w.position=edge;
                 w.heading=(p-edge).normalized;
-                w.rise=1.6f;
+                w.rise=RiseTime;
+                w.gateLift=-1.65f;
+                return;
+            }
+        }
+        if(ChurchOpen && p.z>26 && p.z<57 && p.x<21 && rotation%3==1)
+        {
+            for(int i=0;i<SquareGraves.Length;i++)
+            {
+                var point=SquareGraves[(w.slot+i)%SquareGraves.Length];
+                if((point-p).sqrMagnitude<25 || !paths.Connected(point) || !HousePaths.WalkerClear(point) ||
+                    active.Exists(other=>(other.position-point).sqrMagnitude<2.25f)) continue;
+                w.position=point;
+                w.heading=(p-point).normalized;
+                w.rise=RiseTime;
                 w.gateLift=-1.65f;
                 return;
             }
         }
         if(p.z>26 && p.x>51 && w.position.x>54)
         {
-            w.rise=1.6f;
+            w.rise=RiseTime;
             w.gateLift=-1.65f;
             return;
         }
@@ -156,7 +220,15 @@ public sealed partial class NightWatch
         if(w.rise>0)
         {
             w.rise=Mathf.Max(0,w.rise-dt);
-            w.gateLift=-1.65f*Mathf.SmoothStep(0,1,w.rise/1.6f);
+            w.gateLift=-1.65f*Mathf.SmoothStep(0,1,w.rise/RiseTime);
+            // Once the arms are above ground a walker can swipe, but cannot lunge out of the hole.
+            if(w.gateLift>-.74f && !LureActive)
+            {
+                var victim=Victim(w,player,ref player);
+                if(w.swing>0) ResolveAttack(w,player,dt,victim);
+                else if(!victim.Down && !bus.Now.Holds(player) && (player-w.position).sqrMagnitude<1.17f*1.17f)
+                    BeginAttack(w,player,Vector3.Distance(w.position,player),victim.Perch);
+            }
             return true;
         }
         int i=w.entry;
@@ -294,7 +366,16 @@ public sealed partial class NightWatch
         var rising=new Walker{position=new(61,.08f,38)};
         RouteArrival(rising,new(60,.08f,50),0);
         ok &= rising.gateLift< -1;
-        for(int i=0;i<110;i++) EntryStep(rising,1f/60,Vector3.zero);
+        TestHeal();
+        rising.position=new Vector3(9,.08f,42);
+        previous=Health;
+        for(int i=0;i<120;i++) EntryStep(rising,1f/60,rising.position+Vector3.right*.8f);
+        bool swipe=rising.gateLift<0 && Health==previous-ZombieSwipe;
+        Debug.Log($"Rising swipe={swipe}");
+        ok &= swipe;
+        TestHeal();
+        Hurt=0;
+        for(int i=0;i<50;i++) EntryStep(rising,1f/60,Vector3.zero);
         ok &= rising.gateLift==0;
         bool wasOpen=MillOpen;
         MillOpen=true;
@@ -304,6 +385,7 @@ public sealed partial class NightWatch
         ok &= climber.position.y>5.9f && climber.rise>0 && Vector3.Distance(climber.position,perch)>3;
         MillOpen=wasOpen;
         Debug.Log($"Defence mechanisms={ok}");
+        ok &= CheckLateJoin();
         paths.Track(new(1,.08f,-35));
         for(int i=0;i<Windows.Length;i++)
         {

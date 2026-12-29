@@ -705,6 +705,23 @@ public partial class VillageWalk : MonoBehaviour
             body.stepOffset=0;
             drop=Mathf.Max(drop,-step.x*.7f+body.skinWidth);
         }
+        // Yield slightly to other bodies. A teammate can still squeeze past in a doorway.
+        if(party.playing && !watch.Out && !watch.Down && !riding)
+        {
+            Vector3 push=Vector3.zero;
+            foreach(var mate in party.people)
+            {
+                if(mate==party.Local || mate.outOfPlay || mate.down || mate.riding) continue;
+                var away=feet-mate.position;
+                if(Mathf.Abs(away.y)>1.35f) continue;
+                away.y=0;
+                float gap=away.magnitude;
+                if(gap>=.68f) continue;
+                var normal=gap>.001f?away/gap:mate.slot<party.Local.slot?Vector3.right:Vector3.left;
+                push+=normal*(.68f-gap)*5;
+            }
+            step+=Vector3.ClampMagnitude(push,1.8f)*dt;
+        }
         var flags=body.Move(step+Vector3.down*drop);
         if(descending) body.stepOffset=offset;
         if((flags & CollisionFlags.Below)!=0 && next>3.4f && mode==Mode.Survive) watchView.Landed(next);

@@ -186,7 +186,7 @@ In the key bindings, **Primary throwable** covers grenades and other bombs. **Se
 
 Mussenvoer is a bag of seeds and cherry pits. Zombies and hell mussen go to eat it before they come for you. The heap is gone after seven seconds of eating, or after fourteen seconds if nothing reaches it. You can shoot them while they eat.
 
-Carry up to two frags and one bag of mussenvoer. Each new round tops up your frags. Max Ammo refills both. Only one of each can be active at once. Walls shield you from blast damage. Firing Mustang & Sally at your feet can hurt you.
+Carry up to two frags and one bag of mussenvoer. Each new round tops up your frags. Max Ammo refills both. You can throw your second frag while the first is still live. Each has its own fuse. Only one bag of mussenvoer can be active at once. Walls shield you from blast damage. Firing Mustang & Sally at your feet can hurt you.
 
 ## Breaking out of a horde
 
@@ -239,7 +239,7 @@ Tôntje d'n Dwerg, the bronze dwarf, sits on his bench at the Watermolen. He is 
 
 - **Open the path:** the gate behind De Korenbloem costs **1,250**. It leads past the pond to his bench. Zombies use that path too.
 - **Do not stay for long:** hell mussen nest at the Watermolen. After half a minute there during a round you get a warning, and ten seconds later the first one dives at you. Each arrival triggers a warning. Every 30 seconds after the first attack, another bird per camper can join, up to six at once. These birds deal 55 damage on Normal. They come on top of the 24 zombies, so running circles with the whole horde behind you does not keep them away. These birds give no points. Leave the meadow and the ones chasing you fly away. They stay away between rounds, while the giant fights, and in a custom match without hell mussen.
-- **Wake him:** from round **12**, with the power on, pay **2,000** at the bench. He grows to five metres and takes his bench along as a club. He starts with 45,000 health plus 22,500 per extra player. His bench and charge each deal 90 damage. No new round starts while he fights.
+- **Wake him:** from round **12**, with the power on, pay **2,000** at the bench. He grows to five metres and takes his bench along as a club. He starts with 45,000 health plus 22,500 per extra player. His bench and charge each deal 90 damage. Against Tôntje, the mill weapon deals 1,800 damage per gust or 2,700 after upgrading. Ray Gun hits and splash deal 15% less damage to him. No new round starts while he fights.
 - **Where to shoot:** his face and the glowing crack in his chest take double damage. Insta-Kill does not kill him, but doubles your damage.
 - **Bench slam:** step aside, then jump over the ring that runs along the ground.
 - **Paving stone:** keep moving sideways or stand behind something solid.
@@ -334,7 +334,7 @@ The crosshair disappears while you aim, and the sights of your gun take over. A 
 
 ## Pack-a-Punch and attachments
 
-Start the generator at De Korenbloem and unlock the church district. Follow the road west of the church to De Oude Heerlijkheid (map pin 5). Enter under the striped awning to find Pack-a-Punch and Deadshot. The first **5,000 points** upgrades your equipped weapon and fills its magazine and reserve. The M1911 becomes Mustang & Sally and gains explosive splash damage. The Ray Gun becomes the Korenbliksem: blue bolts, 2,000 on a direct hit, a blast of 450 to 2,250, and 30 shots with 150 in reserve. The Klap v/d molenwiek becomes De Noordwester: 14 metres, a wider gust, and 4 shots with 24 in reserve. These two take no attachments, so they need no re-pack.
+Start the generator at De Korenbloem and unlock the church district. Follow the road west of the church to De Oude Heerlijkheid (map pin 5). Enter under the striped awning to find Pack-a-Punch and Deadshot. The first **5,000 points** upgrades your equipped weapon and fills its magazine and reserve. The M1911 becomes Mustang & Sally and gains explosive splash damage. The Ray Gun becomes the Korenbliksem: blue bolts, 2,000 on a direct hit, a blast of 450 to 2,250, and 30 shots with 150 in reserve. The Klap v/d molenwiek becomes Molenkloenker: 14 metres, a wider gust, and 4 shots with 24 in reserve. These two take no attachments, so they need no re-pack.
 
 The machine takes the gun out of your hands and works on it for four and a half seconds. Use it again to take the gun back. It waits 15 seconds and sinks away meanwhile; after that the gun and the points are gone. If it was your only gun, your hands are empty until then, but the knife and grenades still work. While you are down the machine holds on to your gun. One player at a time can use it. An upgraded gun glows with moving veins of light, fires with a violet flash and sounds higher.
 
@@ -408,4 +408,4 @@ From the church, head past the bus to the square with the bells. Go under the st
 
 ## Church and graveyard
 
-Return to the nave by the choir stairs. At the windmill, walkers can climb onto the gallery behind you. Look for rising walkers between the stone dividers in the graveyard.
+Return to the nave by the choir stairs. Walkers can rise from the middle of the church square and swipe before they finish climbing out. Keep a little distance from the rising hands and watch the gaps between the barricades. At the windmill, walkers can climb onto the gallery behind you. Look for rising walkers between the stone dividers in the graveyard.

@@ -114,6 +114,7 @@ public partial class VillageWalk
         for(int i=party.chat.Count-1;i>=first;i--)
         {
             var c=party.chat[i];
+            if(c.announcement && watch.Finished) continue;
             float age=now-c.time;
             if(age>10 && !chatting) continue;
             float a=chatting?1:Mathf.Clamp01(1-(age-8)/2);

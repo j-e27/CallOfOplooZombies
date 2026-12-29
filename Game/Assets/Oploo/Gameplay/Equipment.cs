@@ -10,7 +10,8 @@ public sealed partial class NightWatch
         // What is left of the seeds: 1 is a full pile.
         public float food;
     }
-    internal readonly Canister frag=new(),lure=new();
+    internal Canister frag=new(),previousFrag=new();
+    internal readonly Canister lure=new();
     // Seconds that a pile of mussenvoer keeps the horde busy, and how close they stand to eat it.
     internal const float FeedTime=7,FeedReach=1.17f;
     const int MaxFrags=2,MaxLures=1;
@@ -39,7 +40,7 @@ public sealed partial class NightWatch
     void ResetEquipment()
     {
         remoteSignal.active=false;Frags=MaxFrags;Lures=MaxLures;
-        frag.active=lure.active=Cooking=false;
+        previousFrag.active=frag.active=lure.active=Cooking=false;
         bolts.Clear();
     }
     public void EquipmentInput(bool press,bool hold,bool tactical,Vector3 feet,Vector3 aim)
@@ -48,8 +49,9 @@ public sealed partial class NightWatch
         var origin=feet+Vector3.up*(EyeHeight-.14f);
         if(!Cooking && handsBusy<=0 && Reload<=0 && MeleeTime<=0)
         {
-            if(press && Frags>0 && !frag.active && FirstThrow==Throw.Grenade)
+            if(press && Frags>0 && (!frag.active || !previousFrag.active) && FirstThrow==Throw.Grenade)
             {
+                if(frag.active) (frag,previousFrag)=(previousFrag,frag);
                 Frags--;Cooking=frag.active=true;
                 frag.landed=false;frag.fuse=3;
             }
@@ -141,6 +143,15 @@ public sealed partial class NightWatch
             if(lure.eaten) lure.food-=dt/FeedTime;
             lure.eaten=false;
             if((lure.fuse-=dt)<=0 || lure.food<=0) lure.active=false;
+        }
+        if(previousFrag.active)
+        {
+            Fly(previousFrag,dt);
+            if((previousFrag.fuse-=dt)<=0)
+            {
+                previousFrag.active=false;
+                Detonate(previousFrag.position,4.8f,850,false);
+            }
         }
         if(!frag.active) return;
         if(!Cooking) Fly(frag,dt);

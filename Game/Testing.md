@@ -77,6 +77,8 @@ Use three players for each of the following checks, replacing `-oplooLiveTransfe
 - `-oplooBossTransfer` stages round 12 with the Watermolen gate open and the giant at 30,000 of 90,000 HP. Check the broken bench, open routes, wake count and remaining summons on the new host. The test gives the giant a target and applies 100 damage. Both players should see movement and 29,900 HP.
 - `-oplooTeamTransfer` stages Team Deathmatch at 9-7 with 200 HP. Check the teams, timer, class equipment, assists and shots. The new host simulates a kill. Both players should see 9-8 and the victim respawn at 200 HP.
 
+The survival test also checks a fourth survivor joining a round 24 squad. Look for `Round 24 fourth seat` with routes, movement, spawning, feed and garden clearance all true. Check `Consecutive grenade throws=True` for two independent fuses. The same run checks `Rising swipe=True` and `Four passengers spread=True retarget=True`. The latter verifies different approach points at the windows and a new destination when the first passenger steps off.
+
 For a separate two-player run, replace `-oplooLiveTransfer` with `-oplooJoinTest` on both players to test mid-wave entry into a match with a bot. Expect `Join in progress` and `passed=True`. Repeat on separate internet connections before relying on relay timing.
 
 The following test checks lobby transfer separately.

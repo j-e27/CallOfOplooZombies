@@ -5,8 +5,8 @@ public sealed partial class WatchView
     Transform mealTray,district;
     GameObject floodGate;
 
-    Transform grenade;
-    Vector3 grenadeAt;
+    Transform grenade,previousGrenade;
+    Vector3 grenadeAt,previousAt;
     FeedPile feed;
     readonly Transform[,] battens=new Transform[NightWatch.Windows.Length,3];
     readonly Quaternion[,] restAngle=new Quaternion[NightWatch.Windows.Length,3];
@@ -39,6 +39,7 @@ public sealed partial class WatchView
             GunMesh.Get("frag").Part(grenade,part).GetComponent<Renderer>().shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.On;
         feed=new FeedPile(district,(tint,surface)=>Finish(tint,surface,.5f));
         grenade.gameObject.SetActive(false);
+        previousGrenade=Object.Instantiate(grenade,district,false);
         Transform Solid(string name,Vector3 centre,Vector3 size,Material mat)
         {
             var t=Shape(district,name,centre,size,mat);
@@ -181,6 +182,7 @@ public sealed partial class WatchView
     }
     void DrawDefences(NightWatch state)
     {
+        Tumble(previousGrenade,state.previousFrag.active,state.previousFrag.position,ref previousAt);
         Tumble(grenade,state.frag.active && !state.Cooking,state.frag.position,ref grenadeAt);
         feed.Draw(state.lure.active,state.lure.position,state.lure.landed?Mathf.Max(.01f,state.lure.food):0);
         for(int i=0;i<NightWatch.Windows.Length;i++)

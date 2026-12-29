@@ -132,7 +132,7 @@ public sealed partial class NightWatch
             new Shot(1000,1000,1,1,true,3.2f,1500,300),new Shot(2000,2000,1,1,true,3.2f,2250,450),3f),
         // The Klap v/d molenwiek, the miller's staff. Its gust (Gust.cs) kills whatever it catches in any round,
         // so the damage is only a label. MaxRange is how far it kills; it knocks back to twice that.
-        new("wiek","KLAP V/D MOLENWIEK","DE NOORDWESTER",2,4,.6f,.6f,false,0,.78f,
+        new("wiek","KLAP V/D MOLENWIEK","MOLENKLOENKER",2,4,.6f,.6f,false,0,.78f,
             WeaponClass.Wind,10,9,10,3.0f,.20f,
             new Shot(9999,9999,1,1,true),new Shot(9999,9999,1,1,true),3.4f),
         new("vijf","FIVE-SEVEN PISTOL","FIVE-SEVEN VIOLET",20,30,.12f,.10f,false,0,.78f,

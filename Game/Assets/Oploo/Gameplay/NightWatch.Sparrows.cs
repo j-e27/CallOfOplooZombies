@@ -210,7 +210,7 @@ public sealed partial class NightWatch
         if(squad==null) NestArrival();
         else foreach(var m in squad) if(Camps(m.survivor,m.position)) m.survivor.NestArrival();
     }
-    const string NestNotice="Hell mussen incoming!";
+    const string NestNotice="Hell mussen incoming!  LEAVE THE AREA!";
     void NestArrival()
     {
         Notify(NestNotice);
@@ -219,7 +219,7 @@ public sealed partial class NightWatch
 
     void WarnNest()
     {
-        Notify("Hell mussen nest here   /   Leave before they come for you");
+        Notify("Hell mussen nest here. LEAVE THE AREA!");
         MessageLeft=4;
     }
 

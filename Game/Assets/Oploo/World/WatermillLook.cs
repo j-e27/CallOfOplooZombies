@@ -83,7 +83,12 @@ public sealed partial class WatchView
             var solid=Group(root,name,centre);
             solid.localRotation=Quaternion.LookRotation(forward);
             solid.gameObject.AddComponent<BoxCollider>().size=size;
-            if(name=="Dwarf bench") statue.Add(solid.gameObject);
+            if(name=="Dwarf bench")
+            {
+                // Keep players off the statue without intercepting bullets above the seat.
+                solid.gameObject.layer=3;
+                statue.Add(solid.gameObject);
+            }
         }
 
         // Sculpted by tools/make_dwarf.py: X along the bench, Y up from the seat, Z to the front edge.

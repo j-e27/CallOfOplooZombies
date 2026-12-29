@@ -21,7 +21,6 @@ public sealed partial class NightWatch
         // Partners share the giant of the host, so only his owner puts him back.
         if(sharedGiant) return;
         giant.Reset();
-        paths.SetSouth(false);
         FreePacks=0;
         summoned=0;prized=calledIn=false;
     }
@@ -203,7 +202,7 @@ public sealed partial class NightWatch
         WoundGiant(MeleeDamage,false,skin);
         return true;
     }
-    const int GustGiant=1500;
+    const int GustGiant=1800;
     void BlowGiant(Vector3 eye,Vector3 aim,float reach,bool packed)
     {
         if(!FaceGiant()) return;

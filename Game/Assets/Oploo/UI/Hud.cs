@@ -502,8 +502,9 @@ public partial class VillageWalk
             if(watch.NestAlert!=0)
             {
                 string warning=watch.NestAlert>0?$"Hell mussen in {watch.NestAlert}s":"Hell mussen attacking";
-                overlay.Board(x0-235,h*.18f,470,44,Theme.Panel);
-                Caption(x0-235,h*.18f,470,44,warning+"  /  Leave the meadow",21,Gold,true);
+                overlay.Board(x0-186,h*.18f,372,70,new Color(.32f,.035f,.018f,.94f));
+                Caption(x0-186,h*.18f,372,38,"LEAVE THE AREA!",27,Theme.Chalk,true);
+                Caption(x0-186,h*.18f+35,372,30,warning,19,Gold,true);
             }
             float kick=overlay.PointBurst(right-overlay.ScoreWidth(watch.Points,watch.UnlimitedMoney),h-232,watch,now);
             overlay.HudScore(right,h-262,watch.Points,Mathf.Max(pop*.5f,kick),watch.UnlimitedMoney);
