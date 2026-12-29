@@ -25,6 +25,11 @@ public partial class VillageWalk
             if(p==party.Local)
             {
                 body.enabled=false;transform.position=p.position;body.enabled=true;
+                if(party.mode!=NightWatch.Contest.Zombies)
+                {
+                    MakePartner(p);
+                    p.model.gameObject.SetActive(false);
+                }
                 localRecord=p;
                 lastSpawn=p.respawns;
                 p.survivor=watch;
@@ -58,7 +63,7 @@ public partial class VillageWalk
     {
         p.model=new GameObject("Partner "+p.slot).transform;
         p.model.position=p.position;
-        p.rig=new WatchView.PartnerRig(watchView,p.model,Tint(p));
+        p.rig=new WatchView.PartnerRig(watchView,p.model,Tint(p),p==party.Local);
     }
     void RejoinPartner(OplooParty.Member p)
     {
@@ -251,6 +256,11 @@ public partial class VillageWalk
                 p.kills=p.survivor.Cleared;p.shots=p.survivor.Shots;
             }
             if(p.model==null) continue;
+            if(p==party.Local)
+            {
+                p.rig.Victim(p,transform.position,yaw,watch.Out,Time.deltaTime);
+                continue;
+            }
             var t=p.model;
             if(watch.Versus) MoveRival(p,t);
             else

@@ -22,9 +22,14 @@ public sealed partial class WatchView
         float stepDistance,phase,shotHold,kick,crouch,crawl,sprint,raise,tilt,stab,moving,course;
         bool packed,corpse;
         Vector3 last,velocity;
+        Corpse fall;
+        Vector3 impact;
+        float force,impactUntil;
+        bool headshot;
+        internal bool Fallen=>corpse && body.gameObject.activeInHierarchy && j[HollowMesh.Head].position.y<root.position.y+.65f;
 
         internal Vector3 Muzzle=>weapon.TransformPoint(v.muzzles[Mathf.Max(0,gun)]);
-        internal PartnerRig(WatchView view,Transform root,Color colour)
+        internal PartnerRig(WatchView view,Transform root,Color colour,bool local=false)
         {
             v=view;
             this.root=root;
@@ -53,6 +58,7 @@ public sealed partial class WatchView
                 gear[i].shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.On;
                 if(i>0) gear[i].SetPropertyBlock(dye);
             }
+            if(local) return;
             weapon=Group(root,"Weapon",Vector3.zero);
             weapon.localScale=Vector3.one/GunScale;
             frag=Object.Instantiate(v.grenade,root,false);
@@ -81,6 +87,64 @@ public sealed partial class WatchView
             mod.gameObject.SetActive(Attach(mod,model,worn,gun,(NightWatch.Mod)fitting));
         }
 
+        // The kill notification and the snapshot marking a player dead can arrive in either order.
+        internal void Killed(Vector3 from,int cause,bool head)
+        {
+            impact=Vector3.ProjectOnPlane(root.position-from,Vector3.up).normalized;
+            if(impact==Vector3.zero) impact=-root.forward;
+            force=cause==NightWatch.GrenadeKill?5f:cause==NightWatch.KnifeKill?1.6f:head?3.4f:2.6f;
+            if(cause==NightWatch.GrenadeKill) impact+=Vector3.up*.55f;
+            headshot=head;
+            impactUntil=Time.unscaledTime+1;
+            if(corpse) ApplyHit();
+        }
+
+        void ApplyHit()
+        {
+            if(force>0 && Time.unscaledTime<=impactUntil) fall.HitPlayer(impact,headshot,force);
+            force=0;
+        }
+
+        void Collapse(OplooParty.Member p,float dt,bool local)
+        {
+            if(!corpse)
+            {
+                float depth=Wading.Depth(root.position);
+                if(local || gun<0)
+                {
+                    body.localPosition=Vector3.down*depth;
+                    crouch=(p.pose&128)!=0?1:0;
+                    tilt=p.pitch;
+                    Legs(0,0,false);
+                    Torso();
+                }
+                fall??=new Corpse();
+                fall.BeginPlayer(body,j,velocity,depth);
+                corpse=true;
+                ApplyHit();
+            }
+            if(!fall.Asleep) fall.Fall(dt);
+        }
+
+        // There is no live third-person model in the local player's camera.
+        internal void Victim(OplooParty.Member p,Vector3 at,float yaw,bool dead,float dt)
+        {
+            root.gameObject.SetActive(dead);
+            if(!corpse)
+            {
+                root.SetPositionAndRotation(at,Quaternion.Euler(0,yaw,0));
+                if(!dead && dt>0)
+                {
+                    var step=(at-last)/dt;
+                    if(step.sqrMagnitude<150) velocity=Vector3.Lerp(velocity,step,1-Mathf.Exp(-12*dt));
+                    else velocity=Vector3.zero;
+                }
+            }
+            last=at;
+            if(dead) Collapse(p,dt,true);
+            else if(corpse){corpse=false;velocity=Vector3.zero;}
+        }
+
         // Carried by the bus, so the legs stand still.
         internal void RideAlong(Vector3 by)=>last+=by;
         internal void Draw(OplooParty.Member p,float dt,bool firstPerson=false)
@@ -91,10 +155,11 @@ public sealed partial class WatchView
             // A player shot by another lies there until they are back in the match.
             bool lies=v.Contest && p.outOfPlay;
             if(corpse && !lies){crawl=crouch=0;last=root.position;velocity=Vector3.zero;}
-            corpse=lies;
+            if(!lies) corpse=false;
             body.gameObject.SetActive(!firstPerson && (!p.outOfPlay || lies));
             weapon.gameObject.SetActive(!firstPerson && !p.outOfPlay && !p.unarmed);
-            if(p.outOfPlay && !lies){last=root.position;return;}
+            if(lies){Collapse(p,dt,false);return;}
+            if(p.outOfPlay){last=root.position;return;}
             if(gun!=p.gun || fitting!=p.mod || packed!=p.packed) Equip(p);
             dt=Mathf.Min(dt,.066f);
             float Blend(float value,float target,float rate=14)=>Mathf.Lerp(value,target,1-Mathf.Exp(-rate*dt));
@@ -117,7 +182,7 @@ public sealed partial class WatchView
                 if(step.sqrMagnitude<150) velocity=Vector3.Lerp(velocity,step,1-Mathf.Exp(-12*dt));
             }
             float travel=Vector3.ProjectOnPlane(root.position-last,Vector3.up).magnitude;
-            if(!lies && !prone && travel<1 && Mathf.Abs(root.position.y-last.y)<.12f)
+            if(!prone && travel<1 && Mathf.Abs(root.position.y-last.y)<.12f)
             {
                 bool running=(p.pose&16384)!=0;
                 stepDistance+=travel;

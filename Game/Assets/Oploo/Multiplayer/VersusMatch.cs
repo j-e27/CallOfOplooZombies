@@ -119,6 +119,7 @@ public partial class VillageWalk
         var of=party.people.Find(m=>m.slot==victim);
         if(of==null) return;
         float now=Time.unscaledTime;
+        if(by!=null && by!=of) of.rig?.Killed(by.position,weapon,head);
         killList.Add(new Fell{killer=by?.name??"",victim=of.name,what=by==null?"died":Cause(weapon),weapon=by==null?NightWatch.NoWeapon:weapon,by=by==null?Theme.Haze:Tint(by),of=Tint(of),
             head=head,own=by==party.Local || of==party.Local,at=now});
         if(killList.Count>KillLines) killList.RemoveAt(0);
@@ -171,9 +172,10 @@ public partial class VillageWalk
     // Guests stand where their shooter sees them: a moment ago, between two snapshots.
     void MoveRival(OplooParty.Member p,Transform t)
     {
+        if(p.outOfPlay) return;
         if(!party.host && p.body!=null)
         {
-            if(!p.outOfPlay) t.position=p.body.position;
+            t.position=p.body.position;
             t.rotation=Quaternion.LookRotation(p.body.heading);
             return;
         }

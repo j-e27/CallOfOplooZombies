@@ -30,8 +30,10 @@ internal sealed class Corpse
     internal Vector3 Middle=>Aboard?walker.position+Vector3.up*.3f:(rag.p[HipL]+rag.p[HipR]+rag.p[ShoulderL]+rag.p[ShoulderR])*.25f;
     internal bool Headless=>actor.Lacks(HollowMesh.Head);
 
-    HollowMesh Look=>actor.Worn;
-    Transform J(int joint)=>actor.joints[joint];
+    Transform root;
+    Transform[] joints;
+    HollowMesh Look;
+    Transform J(int joint)=>joints[joint];
 
     internal Corpse(){rag.Limits=Limits;}
 
@@ -45,6 +47,7 @@ internal sealed class Corpse
         Aboard=e.aboard;
         // The pose of the last frame it was alive, or a fresh one.
         actor.Pose(e,round,distance);
+        root=actor.body;joints=actor.joints;Look=actor.Worn;
         actor.Darken(true);
         if(Aboard) return;
         rag.Clear();
@@ -57,12 +60,40 @@ internal sealed class Corpse
                 rag.p[AnkleL+i]=rag.p[KneeL+i]+Vector3.up*(-.44f*scale);
                 rag.p[ToeL+i]=rag.p[AnkleL+i]+J(HollowMesh.Pelvis).forward*(.14f*scale);
             }
-        Tie();
-        pelvisOff=Quaternion.Inverse(Frame(rag.p[HipL],rag.p[HipR],rag.p[Belly]))*J(HollowMesh.Pelvis).rotation;
-        chestOff=Quaternion.Inverse(Frame(rag.p[ShoulderL],rag.p[ShoulderR],rag.p[Neck],rag.p[Belly]))*J(HollowMesh.Chest).rotation;
+        BindPose();
         rag.Sunk=Mathf.Max(0,e.position.y+e.gateLift-e.PoseOrigin.y);
         float pace=e.gait>.3f && !e.crawler?Mathf.Min(3.5f,e.Speed(round))*.6f:0;
         rag.Begin(e.Flat*pace,e.position.y-rag.Sunk);
+    }
+
+    // A survivor already has a posed skeleton. Keep it separate from the infected actor pool.
+    internal void BeginPlayer(Transform body,Transform[] bones,Vector3 velocity,float depth)
+    {
+        root=body;joints=bones;Look=HollowMesh.Survivor;
+        scale=root.localScale.y;
+        rag.Clear();
+        Read(rag.p);
+        BindPose();
+        rag.Sunk=depth;
+        rag.Begin(Vector3.ClampMagnitude(velocity,6),root.position.y);
+        // Release the two-handed grip and let the knees buckle.
+        for(int i=0;i<2;i++)
+        {
+            rag.Push(WristL+i,root.right*(i==0?-1.35f:1.35f)+Vector3.down);
+            rag.Push(KneeL+i,root.forward*(i==0?.7f:1.1f));
+        }
+    }
+
+    internal void HitPlayer(Vector3 direction,bool head,float speed)
+    {
+        Strike(head?rag.p[Head]:(rag.p[ShoulderL]+rag.p[ShoulderR])*.5f,direction,speed);
+    }
+
+    void BindPose()
+    {
+        Tie();
+        pelvisOff=Quaternion.Inverse(Frame(rag.p[HipL],rag.p[HipR],rag.p[Belly]))*J(HollowMesh.Pelvis).rotation;
+        chestOff=Quaternion.Inverse(Frame(rag.p[ShoulderL],rag.p[ShoulderR],rag.p[Neck],rag.p[Belly]))*J(HollowMesh.Chest).rotation;
     }
 
     void Read(Vector3[] at)
@@ -289,6 +320,11 @@ internal sealed class Corpse
             actor.Pose(walker,round,distance);
             Read(target);
         }
+        Fall(dt,grip);
+    }
+
+    internal void Fall(float dt,float grip=0)
+    {
         // Only a trunk that is down may stick to the ground. One that stands on its head falls over first.
         float low=Mathf.Min(Mathf.Min(rag.p[HipL].y,rag.p[HipR].y),Mathf.Min(rag.p[ShoulderL].y,rag.p[ShoulderR].y));
         float high=Mathf.Max(Mathf.Max(rag.p[HipL].y,rag.p[HipR].y),Mathf.Max(rag.p[ShoulderL].y,rag.p[ShoulderR].y));
@@ -309,7 +345,7 @@ internal sealed class Corpse
 
     void Write()
     {
-        var body=actor.body;
+        var body=root;
         float down=sinking>0?Mathf.SmoothStep(0,1,sinking/.8f)*.55f:0;
         Vector3 At(int i)=>rag.At(i)+Vector3.down*down;
         var middle=(At(HipL)+At(HipR))*.5f;
@@ -376,7 +412,7 @@ internal sealed class Corpse
     {
         var body=actor;
         body.Restore();
-        actor=null;walker=null;
+        actor=null;walker=null;root=null;joints=null;Look=null;
         return body;
     }
 }
