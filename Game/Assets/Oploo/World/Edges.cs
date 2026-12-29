@@ -193,9 +193,9 @@ public sealed partial class WatchView
         {
             foreach(var part in parts) pool[part.Key].Join(part.Value,frame);
         }
-        public void Finish(string name)
+        public void Finish(string name,bool cover=false)
         {
-            foreach(var part in parts) part.Value.Attach(frame,name,part.Key);
+            foreach(var part in parts) part.Value.Attach(frame,name,part.Key,cover:cover);
         }
     }
 

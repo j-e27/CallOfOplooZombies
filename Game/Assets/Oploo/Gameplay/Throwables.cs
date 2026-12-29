@@ -85,7 +85,7 @@ public sealed partial class NightWatch
         var eye=feet+Vector3.up*EyeHeight;
         var to=point-eye;
         float distance=to.magnitude;
-        if(distance>=FlashReach || Physics.Linecast(point,eye,1,QueryTriggerInteraction.Ignore)) return 0;
+        if(distance>=FlashReach || SightBlocked(point,eye)) return 0;
         float near=1-Mathf.InverseLerp(5,FlashReach,distance);
         float facing=distance<.4f?1:Mathf.Lerp(.25f,1,Mathf.InverseLerp(-.1f,.6f,Vector3.Dot(to/distance,look)));
         return FlashTime*near*facing*(Tough?ToughFlash:1);

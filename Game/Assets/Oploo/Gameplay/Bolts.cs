@@ -30,7 +30,7 @@ public sealed partial class NightWatch
         float range=Current.MaxRange;
         bolts.Add(new Bolt{at=eye,direction=direction,range=range,gun=Current,packed=Packed,sight=sight,sightTime=sightTime});
         // The view draws the bolt as far as the first wall. The blast ends it earlier.
-        bool blocked=Physics.Raycast(eye,direction,out var wall,range,1,QueryTriggerInteraction.Ignore);
+        bool blocked=ShotCast(eye,direction,out var wall,range);
         damageByWalker.Clear();
         Traces.Clear();
         Traces.Add(new Trace(eye+direction*(blocked?wall.distance:range),blocked?wall:default,true));
@@ -59,7 +59,7 @@ public sealed partial class NightWatch
         float back=Mathf.Min(.35f,bolt.travelled);
         float step=Mathf.Min(ProjectileSpeed(bolt.gun)*dt,bolt.range-bolt.travelled);
         var from=bolt.at-bolt.direction*back;
-        bool blocked=Physics.Raycast(bolt.at,bolt.direction,out var wall,step,1,QueryTriggerInteraction.Ignore);
+        bool blocked=ShotCast(bolt.at,bolt.direction,out var wall,step);
         float reach=back+(blocked?wall.distance:step);
         Walker struck=null;
         bool bronze=FaceGiant() && OnGiant(from,bolt.direction,ref reach,out giantZone);

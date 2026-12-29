@@ -3,6 +3,39 @@ using System.Collections.Generic;
 
 public sealed partial class NightWatch
 {
+    // Keep the simple walking obstacles in the navigation grid. Only weapon and
+    // sight rays include the detailed meshes. Most rays need just one query.
+    internal const int CoverLayer=9;
+    const int ShotMask=1|(1<<CoverLayer);
+    internal static readonly HashSet<Collider> WalkingCover=new();
+    static readonly RaycastHit[] coverHits=new RaycastHit[64];
+
+    internal static bool ShotCast(Vector3 from,Vector3 direction,out RaycastHit hit,float range)
+    {
+        if(!Physics.Raycast(from,direction,out hit,range,ShotMask,QueryTriggerInteraction.Ignore)) return false;
+        if(!WalkingCover.Contains(hit.collider)) return true;
+
+        // Advancing to the back of the box would skip targets inside its corners.
+        var hits=coverHits;
+        int count=Physics.RaycastNonAlloc(from,direction,hits,range,ShotMask,QueryTriggerInteraction.Ignore);
+        if(count==hits.Length)
+        {
+            hits=Physics.RaycastAll(from,direction,range,ShotMask,QueryTriggerInteraction.Ignore);
+            count=hits.Length;
+        }
+        hit=default;
+        float nearest=float.PositiveInfinity;
+        for(int i=0;i<count;i++)
+        {
+            if(hits[i].distance>=nearest || WalkingCover.Contains(hits[i].collider)) continue;
+            hit=hits[i];
+            nearest=hit.distance;
+        }
+        return nearest<float.PositiveInfinity;
+    }
+
+    static bool SightBlocked(Vector3 from,Vector3 to)=>ShotCast(from,to-from,out _,Vector3.Distance(from,to));
+
     // Same order as Catalogue. Timings are seconds, recoil is degrees.
 
     static readonly float[] Empty={1.65f,2.35f,.55f,2.7f,5.5f,1.75f,3.2f,2.5f,2.6f,2.4f,3.4f,3.6f,2.24f,3f,3.4f,1.9f,3.1f,2.9f,2.7f,2.7f,3.1f,4.9f,3.9f,2.6f,3.1f,2.9f,2.8f,2.7f,3.0f,5.1f,3.2f,2.0f,1.7f,3.2f,2.2f,2.7f,3.7f,2.65f,1.85f};
@@ -385,7 +418,7 @@ public sealed partial class NightWatch
         for(int k=0;k<shot.Pellets;k++)
         {
             var dir=SpreadAim(aim,cone,ref seed);
-            bool blocked=Physics.Raycast(eye,dir,out var wall,range,1,QueryTriggerInteraction.Ignore);
+            bool blocked=ShotCast(eye,dir,out var wall,range);
             float stop=blocked?wall.distance:range;
             var giantZone=ZoneHit.Torso;
             // Nothing passes through the giant.

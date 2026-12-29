@@ -127,6 +127,7 @@ public partial class VillageWalk : MonoBehaviour
         bool passed=System.Array.FindAll(meshes,c=>c.name.StartsWith("BAG ") || c.name=="House").Length==191;
         foreach(string name in new[]{"Mill skirt roof","Mill hood"})
             passed &= System.Array.Exists(meshes,c=>c.name==name && c.convex && c.enabled && c.sharedMesh!=null);
+        passed &= watchView.CheckCover();
         passed &= map.zones.Length==6 && map.zones[4].name=="De Oude Heerlijkheid";
         passed &= map.zones[0].Distance(start)<.1f && map.zones[4].Distance(new Vector3(1,0,163))<.1f;
         passed &= System.Array.TrueForAll(map.zones[4].outline,p=>p.y>=20 && p.y<=173);
@@ -309,6 +310,7 @@ public partial class VillageWalk : MonoBehaviour
                 compactVillage.Set(true);
                 UpdateWeather();
                 watchView.DrawVillageLook(Time.time);
+                passed &= watchView.CheckCover();
                 passed &= !street.activeSelf && north.transform.position==CompactVillage.Shift;
                 passed &= cross.activeInHierarchy && cross.transform.position==Vector3.zero;
                 CrossViews("Compact");
@@ -373,6 +375,8 @@ public partial class VillageWalk : MonoBehaviour
             Shot("HouseKerb",new(4.4f,1.66f,-36.6f),new(6,.52f,-33.95f));
             Shot("HouseCanopy",new(11.9f,1.67f,-30.1f),new(7.12f,3.6f,-31.42f));
             Shot("HouseTreesFar",new(-13,2,-41),new(6,3,-26));
+            Shot("Bonnet",new(16.7f,1.54f,-36.6f),new(14.5f,.95f,-32.2f));
+            Shot("Convoy",new(-5,1.62f,-27),new(-1.6f,1,-22.3f));
             Shot("HouseStreetWide",new(-4,2.6f,-44),new(6.6f,3.55f,-30.7f));
             // Same view with the cheaper leaf meshes regardless of the quality preset's LOD bias.
             var foliage=GameObject.Find("Village look").GetComponentsInChildren<LODGroup>();

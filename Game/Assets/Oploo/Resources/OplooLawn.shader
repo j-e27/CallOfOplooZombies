@@ -4,6 +4,7 @@ Shader "Oploo/Lawn" {
 Properties {
     [MainTexture] _BaseMap ("Lawn",2D)="white"{}
     [MainColor] _BaseColor ("Tint",Color)=(1,1,1,1)
+    _Noise ("Growth pattern",2D)="gray"{}
     _Mask ("Where grass grows",2D)="black"{}
     _Reach ("Reach, dense reach, share of blades beyond it, mask size (m)",Vector)=(22,6,.186,64)
 }
@@ -25,6 +26,7 @@ SubShader {
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
         #include_with_pragmas "Assets/Oploo/OplooShade.hlsl"
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
+        TEXTURE2D(_Noise); SAMPLER(sampler_Noise);
         TEXTURE2D(_Mask); SAMPLER(sampler_Mask);
         CBUFFER_START(UnityPerMaterial)
         float4 _BaseMap_ST;
@@ -48,8 +50,11 @@ SubShader {
             float thin=saturate((away-_Reach.y)/(_Reach.x-_Reach.y));
             float grow=saturate((keep-i.blade.w)*9+step(i.blade.w,_Reach.z))*(1-thin*thin);
             grow*=step(.5,SAMPLE_TEXTURE2D_LOD(_Mask,sampler_Mask,root.xz/_Reach.w,0).r);
-            // Longer and shorter patches.
-            grow*=.8+.3*sin(root.x*.83+1.7*sin(root.z*.31))*sin(root.z*.71+root.x*.13);
+            // Dry areas are thinner and shorter, with uneven islands of green.
+            half moisture=SAMPLE_TEXTURE2D_LOD(_Noise,sampler_Noise,root.xz*.063,2).r;
+            half clump=SAMPLE_TEXTURE2D_LOD(_Noise,sampler_Noise,root.zx*.21,2).r;
+            half straw=smoothstep(.32,.85,moisture*.62+clump*.38+.085);
+            grow*=lerp(1.13,.53,straw);
             for(int k=0;k<8;k++)
                 grow*=lerp(1,smoothstep(.75,1.15,distance(root.xz,_OplooFlat[k].xy)/max(_OplooFlat[k].z,.01)),_OplooFlat[k].w);
             float along=i.uv.y,tall=i.blade.y*grow;
@@ -68,7 +73,8 @@ SubShader {
             half3 lawn=SAMPLE_TEXTURE2D_LOD(_BaseMap,sampler_BaseMap,root.xz*.5*_BaseMap_ST.xy,5).rgb*_BaseColor.rgb;
             float dry=frac(i.blade.w*61.7);
             lawn*=lerp(half3(.82,.95,.72),half3(1.16,1.10,.94),dry);
-            lawn=lerp(lawn,half3(.24,.21,.10),step(.965,dry)*.65);
+            lawn*=lerp(half3(.78,.93,.84),half3(1.34,1.05,.82),straw);
+            lawn=lerp(lawn,half3(.24,.21,.10),step(.986-.13*straw,dry)*.65);
             o.colour=lawn*lerp(.42,1.5,along);
             return o;
         }

@@ -44,7 +44,7 @@ public sealed partial class WatchView
         (5,1.25f,0,90,new[]{3,2})
     };
     // Fixed piles: a cordon emplacement on the street edge and floodline sacks by the mill.
-    // None of them carries a collider, so walking routes and pathing grids are unchanged.
+    // Only shots collide with them, so walking routes and pathing grids are unchanged.
     static readonly (Vector3 p,float yaw,int[] courses,bool wet)[] StreetSacks =
     {
         (new Vector3(11.2f,0,-36.35f),0,new[]{4,3},false),
@@ -66,8 +66,14 @@ public sealed partial class WatchView
     readonly List<Vector3> wreckOffsets=new();
     readonly List<bool> wreckDropped=new();
 
-    // Call once from the WatchView constructor (after the fields exist) and tick
-    // DrawVillageLook(Time.time) from VillageWalk.LateUpdate every frame.
+    internal static void ShotSurface(GameObject node,Mesh mesh)
+    {
+        node.layer=NightWatch.CoverLayer;
+        var surface=node.AddComponent<MeshCollider>();
+        surface.excludeLayers=~0;
+        surface.sharedMesh=mesh;
+    }
+
     void BuildVillageLook(CompactVillage village)
     {
         if(lookRoot!=null) return;
@@ -80,7 +86,9 @@ public sealed partial class WatchView
             lookProbe=probe.GetComponent<MeshFilter>();
             lookProbeMesh=lookProbe!=null?lookProbe.sharedMesh:null;
         }
+        NightWatch.WalkingCover.Clear();
         BuildWreckLook(detail.transform);
+        WeatherStreets(detail.transform);
         BuildWindows(detail.transform,village);
         if(!northWindows) northWindows=Group(lookRoot,"Grotestraat north",Vector3.zero);
         HallInterior(detail.transform,northWindows);
@@ -112,7 +120,6 @@ public sealed partial class WatchView
             lawn.Reset();
             if(middleWindows) middleWindows.gameObject.SetActive(!compact);
             if(northWindows) northWindows.localPosition=compact?CompactVillage.Shift:Vector3.zero;
-            Physics.SyncTransforms();
             for(int i=0;i<wreckRoots.Count;i++)
             {
                 var shell=wreckRoots[i];
@@ -121,6 +128,8 @@ public sealed partial class WatchView
                 if(shell.gameObject.activeSelf!=show) shell.gameObject.SetActive(show);
                 shell.localPosition=GardenOffset(i)+(compact?wreckOffsets[i]:Vector3.zero);
             }
+            UpdateWeathering();
+            Physics.SyncTransforms();
         }
         if(lens)
         {
@@ -208,7 +217,6 @@ public sealed partial class WatchView
         mesh.SetNormals(facing);
         mesh.SetUVs(0,part);
         mesh.SetTriangles(index,0);
-        mesh.UploadMeshData(true);
         return mesh;
     }
 
@@ -223,9 +231,12 @@ public sealed partial class WatchView
             var wreck=Wrecks[i];
             var paint=detail.Find(wreck.paint)?.GetComponent<MeshRenderer>();
             var shell=Group(lookRoot,"Wreck • "+wreck.paint,GardenOffset(i));
-            if(GardenOffset(i)!=Vector3.zero)
-                foreach(var collider in Physics.OverlapSphere(wreck.p+Vector3.up*.82f,.15f,1))
-                    if(collider.name=="Abandoned vehicle") collider.transform.position+=GardenOffset(i);
+            foreach(var collider in Physics.OverlapSphere(wreck.p+Vector3.up*.82f,.15f,1))
+                if(collider.name=="Abandoned vehicle")
+                {
+                    NightWatch.WalkingCover.Add(collider);
+                    collider.transform.position+=GardenOffset(i);
+                }
             var body=Group(shell,Van(i)?"Van":"Hatchback",wreck.p);
             body.localRotation=Quaternion.Euler(0,wreck.yaw,0);
             var finish=new Material(shader){name="Oploo wreck"};
@@ -244,6 +255,7 @@ public sealed partial class WatchView
                 return painter;
             }
             // The simple model also casts the shadow of the full one.
+            ShotSurface(body.gameObject,Van(i)?van:car);
             var full=Model("Near",Van(i)?van:car,ShadowCastingMode.Off);
             var simple=Model("Far",Van(i)?vanFar:carFar,ShadowCastingMode.Off);
             Model("Shadow",Van(i)?vanFar:carFar,ShadowCastingMode.ShadowsOnly);
@@ -255,6 +267,39 @@ public sealed partial class WatchView
             wreckDropped.Add(z>-3f&&z<107f);
             wreckOffsets.Add(z>=107f?CompactVillage.Shift:Vector3.zero);
         }
+        carFar.UploadMeshData(true);
+        vanFar.UploadMeshData(true);
+        car.UploadMeshData(true);
+        van.UploadMeshData(true);
+    }
+
+    internal bool CheckCover()
+    {
+        Physics.SyncTransforms();
+        bool passed=wreckRoots.Count==Wrecks.Length;
+        int checkedCars=0;
+        for(int i=0;i<wreckRoots.Count;i++)
+        {
+            var shell=wreckRoots[i];
+            if(!shell.gameObject.activeInHierarchy) continue;
+            checkedCars++;
+            var body=shell.Find(Van(i)?"Van":"Hatchback");
+            var surface=body.GetComponent<MeshCollider>();
+            void Across(float height,float z,bool solid)
+            {
+                var from=body.TransformPoint(-1.18f,height,z);
+                bool blocked=NightWatch.ShotCast(from,body.right,out var hit,2.36f);
+                if(blocked==solid && (!blocked || hit.collider==surface)) return;
+                Debug.LogError($"Cover {i} y={height} z={z} solid={solid} hit={hit.collider}");
+                passed=false;
+            }
+            Across(.62f,1.55f,true);
+            Across(1.38f,1.55f,false);
+            Across(Van(i)?1.88f:1.28f,-.6f,true);
+            Across(Van(i)?2.23f:1.54f,-.6f,false);
+        }
+        Debug.Log($"OPLOO cover vehicles={checkedCars} walking obstacles={NightWatch.WalkingCover.Count} passed={passed}");
+        return passed && checkedCars==(lookCompact?8:10) && NightWatch.WalkingCover.Count==16;
     }
 
     // The 'Water' batch is the stream and millrace only, so its renderer gets an instance of
@@ -321,6 +366,7 @@ public sealed partial class WatchView
             }
             if(fence.name=="Iron fence") BuildGraveFence(Group(fence.transform,"Fence",Vector3.down*.7f),fence.size.x,Mathf.RoundToInt(fence.size.x*10));
             if(fence.name!="Roadblock") continue;
+            NightWatch.WalkingCover.Add(fence);
             BuildRoadblock(Group(fence.transform,"Barrier",Vector3.down*.58f),RoadblockKind(fence.transform.eulerAngles.y));
         }
         var rng=new System.Random(179);
@@ -516,8 +562,9 @@ public sealed partial class WatchView
         mesh.SetUVs(0,uv);
         mesh.SetUVs(1,local);
         mesh.SetTriangles(tris,0);
-        mesh.UploadMeshData(true);
         var go=new GameObject("Sandbags");
+        ShotSurface(go,mesh);
+        mesh.UploadMeshData(true);
         go.transform.SetParent(parent,false);
         go.AddComponent<MeshFilter>().sharedMesh=mesh;
         var painter=go.AddComponent<MeshRenderer>();

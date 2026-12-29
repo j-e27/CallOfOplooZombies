@@ -75,7 +75,7 @@ public sealed partial class WatchView
             }
         }
 
-        public void Attach(Transform parent,string name,Material finish,bool shadow=true)
+        public void Attach(Transform parent,string name,Material finish,bool shadow=true,bool cover=false)
         {
             if(vertices.Count==0) return;
             var mesh=new Mesh{name=name};
@@ -85,8 +85,9 @@ public sealed partial class WatchView
             mesh.SetTriangles(triangles,0);
             mesh.RecalculateNormals();
             mesh.RecalculateTangents();
-            mesh.UploadMeshData(true);
             var node=Group(parent,name,Vector3.zero);
+            if(cover) ShotSurface(node.gameObject,mesh);
+            mesh.UploadMeshData(true);
             node.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;
             var renderer=node.gameObject.AddComponent<MeshRenderer>();
             renderer.sharedMaterial=finish;

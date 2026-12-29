@@ -35,7 +35,7 @@ public sealed partial class NightWatch
         float kill=GustRange(gun,Packed),reach=kill*GustReach;
         damageByWalker.Clear();
         Traces.Clear();
-        bool blocked=Physics.Raycast(eye,aim,out var wall,kill,1,QueryTriggerInteraction.Ignore);
+        bool blocked=ShotCast(eye,aim,out var wall,kill);
         if(blocked) SceneryHit?.Invoke(this,wall);
         int paid=0,cap=Double>0?GustPay*2:GustPay;
         for(int i=active.Count-1;i>=0;i--)
@@ -45,7 +45,7 @@ public sealed partial class NightWatch
             var centre=BlastCentre(e);
             var seen=SeenAt(e,centre);
             if(!InGust(eye,aim,seen,Packed,out float along) || along>reach) continue;
-            if(Physics.Linecast(eye,seen,1,QueryTriggerInteraction.Ignore)) continue;
+            if(SightBlocked(eye,seen)) continue;
             if(e.rival!=null)
             {
                 if(along<=kill) Wound(e.rival,e.rival.survivor.MaxHealth,false,GunIndex);

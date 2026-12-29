@@ -236,7 +236,7 @@ public sealed partial class NightWatch
         bool Clear(Vector3 at)
         {
             var eye=Eye;
-            if(Physics.Linecast(eye,at,1,QueryTriggerInteraction.Ignore)) return false;
+            if(SightBlocked(eye,at)) return false;
             foreach(var cloud in game.Clouds)
             {
                 if(cloud.age<.6f) continue;

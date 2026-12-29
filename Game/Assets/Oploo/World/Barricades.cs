@@ -86,14 +86,14 @@ public sealed partial class WatchView
                 for(int i=0;i<3;i++) Gabion(s,f,new((i-1)*1.2f,0,0),1.17f,i==1?1.12f:1.02f,.68f);
                 break;
         }
-        s.Finish("Roadblock");
+        s.Finish("Roadblock",cover:true);
         // One lamp on each, so that it is seen in the dark.
         if(kind%6 is 0 or 4) return;
         var lamp=new HouseMesh();
         float top=kind%6==1?1.13f:kind%6==5?1.03f:kind%6==3?.9f:1.0f;
         lamp.Tube(new(-1.3f,top,0),new(-1.3f,top+.1f,0),.075f,.07f,12);
         lamp.Tube(new(-1.3f,top+.1f,0),new(-1.3f,top+.14f,0),.07f,.03f,12);
-        lamp.Attach(frame,"Roadblock lamp",f.lamp);
+        lamp.Attach(frame,"Roadblock lamp",f.lamp,cover:true);
     }
 
     static void Jersey(Stretch s,EdgeFinish f,Vector3 at,float yaw,float length)

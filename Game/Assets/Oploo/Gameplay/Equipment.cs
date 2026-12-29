@@ -163,7 +163,7 @@ public sealed partial class NightWatch
     static float Exposure(Vector3 point,Vector3 to,float radius)
     {
         float distance=Vector3.Distance(point,to);
-        if(distance>=radius || Physics.Linecast(point,to,1,QueryTriggerInteraction.Ignore)) return 0;
+        if(distance>=radius || SightBlocked(point,to)) return 0;
         return Mathf.Clamp01((radius-distance)/(.77f*radius));
     }
     static Vector3 BlastCentre(Walker e)=>e.PoseOrigin+Vector3.up*(e.sparrow?0:e.pig?.5f:e.crawler?.34f:.88f-e.stoop);

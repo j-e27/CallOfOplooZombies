@@ -136,7 +136,7 @@ public sealed partial class NightWatch
         if(spawns.Count==0) spawns.Add(new(Flat(area.West),0,0,0));
         swapped=loot.Next(2)==1;
     }
-    static bool InView(Vector3 a,Vector3 b)=>!Physics.Linecast(a+Vector3.up*1.5f,b+Vector3.up*1.5f,1,QueryTriggerInteraction.Ignore);
+    static bool InView(Vector3 a,Vector3 b)=>!SightBlocked(a+Vector3.up*1.5f,b+Vector3.up*1.5f);
     bool Foes(OplooParty.Member a,OplooParty.Member b)=>a!=b && (Mode!=Contest.Teams || a.team!=b.team);
     // Far from enemies, out of their sight, and near the own team.
     Vector3 PickSpawn(OplooParty.Member who)
@@ -165,8 +165,8 @@ public sealed partial class NightWatch
                 // Penalise exposed lanes most when the enemy already faces the spawn.
                 var eye=m.position+Vector3.up*((m.buttons&128)!=0?.92f:1.52f);
                 var target=spot+Vector3.up*1.5f;
-                if(!Physics.Linecast(eye,target,1,QueryTriggerInteraction.Ignore) ||
-                   !Physics.Linecast(eye,target-Vector3.up*.6f,1,QueryTriggerInteraction.Ignore))
+                if(!SightBlocked(eye,target) ||
+                   !SightBlocked(eye,target-Vector3.up*.6f))
                 {
                     var forward=Quaternion.Euler(m.pitch,m.yaw,0)*Vector3.forward;
                     score-=38+32*Mathf.InverseLerp(.5f,.96f,Vector3.Dot(forward,(target-eye).normalized));

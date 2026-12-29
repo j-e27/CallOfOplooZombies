@@ -1,0 +1,67 @@
+Shader "Oploo/Street weathering"
+{
+    Properties {
+        _Noise ("Weather pattern",2D)="gray" {}
+        _Contact ("Contact shadows",2D)="black" {}
+        _Area ("Scale and offset",Vector)=(1,1,0,0)
+        _Kind ("Surface",Float)=0
+    }
+    SubShader {
+        Tags { "Queue"="Geometry+55" "RenderPipeline"="UniversalPipeline" }
+        Pass {
+            ZWrite Off
+            ZTest Equal
+            Blend DstColor Zero
+            ColorMask RGB
+            HLSLPROGRAM
+            #pragma vertex Vert
+            #pragma fragment Frag
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            TEXTURE2D(_Noise); SAMPLER(sampler_Noise);
+            TEXTURE2D(_Contact); SAMPLER(sampler_Contact);
+            CBUFFER_START(UnityPerMaterial)
+                float4 _Area;
+                half _Kind;
+            CBUFFER_END
+            struct V { float4 clip:SV_POSITION; float3 world:TEXCOORD0; half3 normal:TEXCOORD1; };
+            V Vert(float3 p:POSITION,float3 n:NORMAL)
+            {
+                V o;
+                o.clip=TransformObjectToHClip(p);
+                o.world=TransformObjectToWorld(p);
+                o.normal=TransformObjectToWorldNormal(n);
+                return o;
+            }
+            half Cloud(float2 uv) { return SAMPLE_TEXTURE2D(_Noise,sampler_Noise,uv).r; }
+            half4 Frag(V i):SV_Target
+            {
+                float3 p=i.world;
+                if(_Kind>1.5)
+                {
+                    float2 wall=float2(abs(i.normal.x)>.7?p.z:p.x,p.y);
+                    half rain=Cloud(wall*float2(.37,.026));
+                    half patch=Cloud(wall*.144);
+                    half splash=1-smoothstep(.04,.32+.43*patch+.22*rain,p.y);
+                    half damp=saturate(1.65*rain+.7*patch-.62)*splash;
+                    half3 tint=lerp(half3(1,1,1),half3(.52,.61,.48),damp);
+                    return half4(tint*(1+.18*(patch-.45)-.12*rain*saturate(1-p.y*.26)),1);
+                }
+                half shade=SAMPLE_TEXTURE2D(_Contact,sampler_Contact,p.xz*_Area.xy+_Area.zw).r;
+                half patch=Cloud(p.xz*.063);
+                half grit=Cloud(p.xz*.86);
+                half wear=smoothstep(.32,.85,patch*.62+Cloud(p.zx*.21)*.38+grit*.17);
+                half3 tint;
+                if(_Kind>.5)
+                    tint=lerp(half3(.72,.86,.75),half3(1.32,1.04,.83),wear);
+                else
+                {
+                    half dirt=smoothstep(.38,.88,wear*.65+grit*.48);
+                    tint=lerp(half3(.94,.99,1.04),half3(.60,.65,.64),dirt);
+                    tint*=.95+.1*grit;
+                }
+                return half4(tint*(1-shade*.81*saturate(1.5-p.y*3)),1);
+            }
+            ENDHLSL
+        }
+    }
+}

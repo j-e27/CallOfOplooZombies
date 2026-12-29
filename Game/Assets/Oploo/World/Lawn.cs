@@ -51,6 +51,8 @@ internal sealed class Lawn
         layers=detail.GetComponentsInChildren<MeshFilter>();
         var lawn=detail.Find("Grass").GetComponent<MeshRenderer>().sharedMaterial;
         material=new Material(Resources.Load<Shader>("OplooLawn")){name="Oploo lawn"};
+        if(RenderSettings.skybox && RenderSettings.skybox.HasProperty("_Clouds"))
+            material.SetTexture("_Noise",RenderSettings.skybox.GetTexture("_Clouds"));
         material.SetTexture("_BaseMap",lawn.GetTexture("_BaseMap"));
         material.SetTextureScale("_BaseMap",lawn.GetTextureScale("_BaseMap"));
         material.SetColor("_BaseColor",lawn.GetColor("_BaseColor"));
