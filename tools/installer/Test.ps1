@@ -56,6 +56,10 @@ Run-Checked $launcher "--verify ""$source\latest.oploo"" ""$download"""
 if ([IO.File]::ReadAllText($existing) -ne 'keep' -or @(Get-ChildItem $download).Count -ne 1) {throw 'Download collision check failed'}
 Run-Checked $launcher "--verify ""$source\latest.oploo"""
 $stage="$root\Build\SetupTools\stage-$New\player"
+$managed='Call of Oploo Zombies_Data\Managed'
+Get-ChildItem -LiteralPath "$dir\$managed" -Filter '*.dll' -File | ForEach-Object {
+    if (!(Test-Path -LiteralPath "$stage\$managed\$($_.Name)")) {throw "Obsolete assembly after upgrade: $($_.Name)"}
+}
 Get-ChildItem -LiteralPath $stage -Recurse -File | ForEach-Object {
     $installed=$dir+$_.FullName.Substring($stage.Length)
     if((Get-FileHash -LiteralPath $_.FullName).Hash -ne (Get-FileHash -LiteralPath $installed).Hash){throw "Mismatch $installed"}
