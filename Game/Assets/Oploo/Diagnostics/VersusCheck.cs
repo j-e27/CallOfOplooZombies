@@ -337,6 +337,23 @@ public sealed partial class NightWatch
             probe.RivalDamage(barrett,55,ZoneHit.Torso,1)<PlayerHealth &&
             probe.RivalDamage(barrett,10,ZoneHit.Leg,1)<PlayerHealth &&
             probe.RivalDamage(barrett,55,ZoneHit.Head,1)>=PlayerHealth;
+        var svd=Gun("sperwer");
+        // A higher health setting buys more hits. It never increases the SVD's damage.
+        bool fixedDamage=true;
+        foreach(int hp in new[]{100,150,200})
+        {
+            probe.MaxHealth=hp;
+            foreach(var (distance,body,leg) in new[]{(3f,70,56),(svd.FalloffEnd,65,52)})
+            {
+                fixedDamage &= probe.RivalDamage(svd,distance,ZoneHit.Torso,1)==body &&
+                    probe.RivalDamage(svd,distance,ZoneHit.Arm,1)==body &&
+                    probe.RivalDamage(svd,distance,ZoneHit.Leg,1)==leg &&
+                    probe.RivalDamage(svd,distance,ZoneHit.Head,1)==2*body;
+            }
+        }
+        probe.MaxHealth=PlayerHealth;
+        Debug.Log($"SVD fixed damage at 100/150/200 HP passed={fixedDamage}");
+        tables &= fixedDamage;
         var slow=new System.Text.StringBuilder();
         foreach(var gun in Catalogue)
         {

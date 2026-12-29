@@ -121,8 +121,9 @@ public sealed partial class NightWatch
         handling &= Kick.y>0 && CurrentSpread>cone && Recoiled(Vector3.forward).y>0;
         Timers(1);
         handling &= Kick==Vector2.zero && CurrentSpread==cone;
+        int beforeLeg=a.hp;
         Trigger(origin+Vector3.up*.39f,Vector3.forward,true);
-        bool legs=a.crawler;
+        bool legs=a.crawler && a.legDamage>0 && a.hp==beforeLeg-a.legDamage;
         Reset();
         var cover=GameObject.CreatePrimitive(PrimitiveType.Cube);
         cover.transform.position=origin+Vector3.forward;

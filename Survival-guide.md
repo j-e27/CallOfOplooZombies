@@ -136,7 +136,7 @@ The host picks the mode in the room with the arrows under the room's name. **Zom
 
 If nobody gets there, the best score wins after 10 minutes, or 15 minutes in gun game.
 
-In all three PvP modes the host can choose 100, 150 or 200 HP for everyone, including bots. The default is 100 HP. Guns do different damage than against zombies. If another player kills you, you see their live view while they remain alive during your three-second respawn countdown. You return away from your enemies. You are protected for two seconds, or until you attack. In team deathmatch and free for all, press 1 to 5 before the start or at any moment in the match to choose the class for your next life.
+In all three PvP modes the host can choose 100, 150 or 200 HP for everyone, including bots. The default is 100 HP. Guns do different damage than against zombies. The SVD deals 70 body damage up close and 65 at long range at every health setting. At 100 HP, two direct body or limb hits before healing or one direct headshot will kill. If another player kills you, you see their live view while they remain alive during your three-second respawn countdown. You return away from your enemies. You are protected for two seconds, or until you attack. In team deathmatch and free for all, press 1 to 5 before the start or at any moment in the match to choose the class for your next life.
 
 You have five classes and can change all of them. Select **Edit classes** in the room, or **Classes** in the match menu. A class has:
 
@@ -206,7 +206,7 @@ A sprint into a walker stops at body contact. Strafe along its shoulder or back 
 
 Short bursts let your aim settle and the reticle tighten. Pull down to counter climb. Sprinting and changing weapons delay the next shot. Reloads run at full speed while you sprint. Melee cancels a reload and keeps any shells you already inserted. The AN-94 opens with a fast pair before steady automatic fire. The M16A1 fires three rounds per press and becomes automatic after upgrading. Hold fire with the AK-74 or AA-12. The Remington loads one shell at a time. Press fire to interrupt once a shell is ready.
 
-Line up walkers with a rifle, SMG, RPD or sniper. Each body leaves 65% of the previous shot energy. Solid cover stops bullets. Arm hits weaken swipes. A surviving walker starts crawling when accumulated leg damage reaches 45% of its starting health. A strong blast can also knock it down.
+Line up walkers with a rifle, SMG, RPD or sniper. Each body leaves 65% of the previous shot energy. Solid cover stops bullets. Arm hits weaken swipes. Leg hits deal 65% of normal bullet damage. That damage comes off the zombie’s health once and also counts towards crawling. A surviving walker starts crawling when accumulated leg damage reaches 45% of its starting health. A strong blast can also knock it down.
 
 ## Explore Oploo
 
