@@ -76,6 +76,9 @@ public partial class VillageWalk
         }
         else
         {
+            int pickup=watch.NearbyGun(transform.position);
+            if(pickup>=0 && !watch.Cooking && watch.MeleeTime<=0)
+                DrawPrompt(cx,h*.58f,new Prompt{key=KeyName(Bind.Interact),title="Swap for "+ShortName(NightWatch.Catalogue[watch.drops[pickup].gun])});
             float age=now-victimAt;
             if(age<1.8f) Caption(cx-300,h*.77f,600,32,"You killed "+victimName,21,Theme.Fade(Theme.Chalk,Mathf.Clamp01((1.8f-age)/.4f)),true);
             if(watch.Shielded) Caption(cx-300,h*.72f,600,30,"Protected until you attack",18,Theme.Good,true);

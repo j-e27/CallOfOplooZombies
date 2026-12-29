@@ -67,6 +67,7 @@ public partial class VillageWalk
 
     void Switch(Mode destination)
     {
+        ClearFilms();
         if(mode==Mode.Survive && destination!=Mode.Survive) FinishPerformance();
         if(destination==Mode.Survive){matchTime=0;matchFrames=0;performancePending=false;}
         map.ClearWaypoint();
@@ -198,7 +199,16 @@ public partial class VillageWalk
                 if(party.playing && !watch.Finished) SquadFrame(false,false,false,0);
                 return true;
             }
-            if(watch.Finished){Cursor.lockState=CursorLockMode.None;MenuInput(key);return true;}
+            if(watch.Finished)
+            {
+                Cursor.lockState=CursorLockMode.None;
+                if(watch.Versus && PlayKillcam())
+                {
+                    if(Control(Bind.Interact).wasPressedThisFrame) EndReplay();
+                }
+                else MenuInput(key);
+                return true;
+            }
             return false;
         }
         if(map.Visible)

@@ -777,7 +777,14 @@ public partial class VillageWalk : MonoBehaviour
         if (mode!=Mode.Survive && Physics.SphereCast(pivot,.18f,offset.normalized,out var hit,offset.magnitude,1))
             offset = offset.normalized * Mathf.Max(.04f,hit.distance-.06f);
         foreach(var part in avatar) part.enabled=offset.sqrMagnitude>.8f;
-        if(party.playing && watch.Out)
+        if(party.playing && watch.Finished) PlayKillcam();
+        if(replayEye!=null)
+        {
+            var at=replayEye.position;
+            pivot=at+Vector3.up*(((replayEye.pose&128)!=0?.92f:1.52f)-Wading.Depth(at));
+            look=Quaternion.Euler(replayEye.pitch,replayEye.yaw,0);
+        }
+        else if(party.playing && watch.Out)
         {
             if(watch.Versus) KillerCamera(ref pivot,ref look);
             else FollowPartner(ref pivot,ref offset,ref look);

@@ -153,20 +153,35 @@ public sealed partial class NightWatch
             var spot=post.at;
             // A closed door can stand where it was open before.
             if(Physics.CheckCapsule(spot+Vector3.up*.39f,spot+Vector3.up*1.39f,.31f,1|1<<3,QueryTriggerInteraction.Ignore)) continue;
-            float score=(float)loot.NextDouble()*6,nearest=far;
+            float score=(float)loot.NextDouble()*4,nearest=far,friend=far;
             bool taken=false;
             foreach(var m in squad)
             {
                 if(m==who || m.survivor.Out) continue;
                 float d=Vector3.Distance(m.position,spot);
                 taken |= d<1.3f;
-                if(!Foes(who,m)){score-=Mathf.Min(d,far)*.25f;continue;}
+                if(!Foes(who,m)){friend=Mathf.Min(friend,d);continue;}
                 nearest=Mathf.Min(nearest,d);
-                if(InView(spot,m.position)) score-=30;
+                // Penalise exposed lanes most when the enemy already faces the spawn.
+                var eye=m.position+Vector3.up*((m.buttons&128)!=0?.92f:1.52f);
+                var target=spot+Vector3.up*1.5f;
+                if(!Physics.Linecast(eye,target,1,QueryTriggerInteraction.Ignore) ||
+                   !Physics.Linecast(eye,target-Vector3.up*.6f,1,QueryTriggerInteraction.Ignore))
+                {
+                    var forward=Quaternion.Euler(m.pitch,m.yaw,0)*Vector3.forward;
+                    score-=38+32*Mathf.InverseLerp(.5f,.96f,Vector3.Dot(forward,(target-eye).normalized));
+                }
+                if(d<9) score-=(9-d)*9;
             }
             if(taken) continue;
-            score+=nearest*(35/far)-20*post.open;
-            if(who.respawns>0 && Vector3.Distance(who.position,spot)<10) score-=8;
+            score+=nearest*(35/far)-20*post.open-friend*.24f;
+            foreach(var m in squad)
+            {
+                var bomb=m.survivor.frag;
+                if(bomb.active && !m.survivor.Cooking && (bomb.position-spot).sqrMagnitude<49) score-=95;
+            }
+            if(who.respawns>0 && Vector3.Distance(who.spawn,spot)<6) score-=12;
+            if(who.respawns>0 && Vector3.Distance(who.position,spot)<10) score-=24;
             if(score<=best) continue;
             best=score;chosen=spot;
         }

@@ -274,6 +274,7 @@ public partial class VillageWalk
         if(now>=saveAt || watch.Finished){SaveSquad();saveAt=now+5;}
         runSeconds+=Time.deltaTime;
         FadeRoundLight(Time.deltaTime);
+        if(PlayKillcam()) return;
         var killer=watch.Out && watch.Versus?party.people.Find(WatchingKiller):null;
         if(spectating!=killer)
         {

@@ -325,6 +325,34 @@ public sealed partial class NightWatch
         return ok;
     }
 
+    static bool VerifySpawnsAndDrops()
+    {
+        var duel=new Duel(Contest.Everyone,2);
+        duel.Begin();
+        var host=duel.host;
+        var guest=duel[1].survivor;
+        host.spawns.Clear();
+        var safe=Duel.Sky-Vector3.forward*18;
+        host.spawns.Add(new Post(Duel.Sky+Vector3.forward*18,0,0,0));
+        host.spawns.Add(new Post(safe,0,0,0));
+        host.spawns.Add(new Post(Duel.Sky,0,0,0));
+        duel[1].position=Duel.Sky+Vector3.right*20;
+        if(host.PickSpawn(duel[1])!=safe) return false;
+        duel.Line();
+        host.HeldGun=(Gun("reiger"),false,Mod.Quickdraw,2,7);
+        var original=guest.HeldGun;
+        var spare=guest.SecondGun;
+        if(!duel.Shoot(1,0) || host.drops.Count!=1 || host.Exchange(guest,duel[1].position)) return false;
+        var fired=guest.HeldGun;
+        duel[1].position=Duel.Sky;
+        duel[1].buttons=4;
+        duel.Step(.03f);
+        if(guest.HeldGun!=(Gun("reiger"),false,Mod.Quickdraw,2,7) || guest.SecondGun!=spare ||
+            host.drops[0].ammo!=fired.ammo || host.drops[0].gun!=System.Array.IndexOf(Catalogue,original.gun)) return false;
+        host.AgeDrops(23);
+        return host.drops.Count==0;
+    }
+
     internal static bool VerifyVersus()
     {
         // Every gun has a place in the numbers, and the lists only name guns that exist.
@@ -508,10 +536,11 @@ public sealed partial class NightWatch
         late.host.Reset();
         timed &= !late.host.Versus && late.host.Limit==0 && late.host.Remaining==SquadTotal(1,late.host.Players) && !late.host.StreetOpen;
 
-        bool ok=VerifyClasses() && tables && places && start && kill && respawn && guest && knife && blast && rewound && crouch && everyone && teams && ladder && medals && timed;
+        bool pickups=VerifySpawnsAndDrops() && climb.host.drops.Count==0 && late.host.finalBy==Nobody;
+        bool ok=pickups && VerifyClasses() && tables && places && start && kill && respawn && guest && knife && blast && rewound && crouch && everyone && teams && ladder && medals && timed;
         Debug.Log($"Versus time to kill {slow}");
         Debug.Log($"Versus areas {layout}passed={places}");
-        Debug.Log($"Versus tables={tables} areas={places} start={start} kill={kill} shots={shots} respawn={respawn} guest={guest} knife={knife} blast={blast} rewound={rewound} crouch={crouch} everyone={everyone} teams={teams} ladder={ladder} medals={medals} stuck={stuck} timed={timed} passed={ok}");
+        Debug.Log($"Versus tables={tables} pickups={pickups} areas={places} start={start} kill={kill} shots={shots} respawn={respawn} guest={guest} knife={knife} blast={blast} rewound={rewound} crouch={crouch} everyone={everyone} teams={teams} ladder={ladder} medals={medals} stuck={stuck} timed={timed} passed={ok}");
         return ok;
     }
 }

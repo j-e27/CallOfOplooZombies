@@ -240,6 +240,7 @@ public sealed partial class WatchView
     public void Draw(NightWatch state,float aim=0,NightWatch spectated=null)
     {
         Contest=state.Versus;
+        DrawDrops(state,spectated!=null);
         bool fired=DrawHooks(state);
         root.gameObject.SetActive(true);
         for(int i=0;i<signals.Count;i++)

@@ -147,7 +147,7 @@ public sealed partial class WatchView
 
         // Carried by the bus, so the legs stand still.
         internal void RideAlong(Vector3 by)=>last+=by;
-        internal void Draw(OplooParty.Member p,float dt,bool firstPerson=false,bool enemy=false)
+        internal void Draw(OplooParty.Member p,float dt,bool firstPerson=false,bool enemy=false,bool replay=false)
         {
             Tumble(previous,p.previousThrown,p.previousPos,ref previousAt);
             Tumble(frag,p.thrown,p.fragPos,ref fragAt);
@@ -190,7 +190,7 @@ public sealed partial class WatchView
                 if(stepDistance>=length)
                 {
                     stepDistance-=length;
-                    v.AudioFootstep(root.position,p.slot,running,true,enemy);
+                    if(!replay) v.AudioFootstep(root.position,p.slot,running,true,enemy);
                 }
             }
             last=root.position;
@@ -207,7 +207,7 @@ public sealed partial class WatchView
             Legs(dt,pace,reverse);
             Torso();
             Hold(p,dt,fired);
-            if(!fired) return;
+            if(!fired || replay) return;
             var muzzle=Muzzle;
             if(IsBoltGun(gun)) v.fx?.BoltFlash(muzzle,weapon.forward,BoltTint(p.packed));
             else if(!IsWindGun(gun) && NightWatch.Catalogue[gun].Class!=NightWatch.WeaponClass.Crossbow) v.fx?.Muzzle(muzzle,weapon.forward,1,false,null,p.packed?PackTint:null);

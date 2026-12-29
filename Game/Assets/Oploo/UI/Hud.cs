@@ -98,6 +98,7 @@ public partial class VillageWalk
             ChatHud(w,h);
         }
         else if(squadMenu) SquadMenu(w,h);
+        else if(replayEye!=null && (watch.Finished || !scores)) ReplayHud(w,h);
         else if(party.playing && (scores || watch.Finished || watch.Out))
         {
             if(watch.Out && !watch.Finished && !scores)

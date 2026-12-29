@@ -100,7 +100,13 @@ For a stalled initial connection, run `python tools/lan_loss.py 29851 --loss 5` 
 
 ### PvP
 
-Add `-oplooVersusTest` to both [LAN commands](#two-player-lan-test) to test the matches between players instead. The room plays team deathmatch, free for all and gun game one after the other without reconnecting. Team deathmatch uses 150 HP and Free for All uses 200 HP to check health sync and respawning. Check the death screen for the killer’s arms, weapon and Watching label. The host checks for `settings=True` after returning to the lobby and `firstPerson=True` while looking through the killer’s sights. Check for `aligned=True` in the shooting guest’s log after transitioning from a sprint to aiming. In each mode the guest shoots the host twice, once for a respawn and once to win. Check for `fallen=True` on both players after the first kill. The host also checks that the local body disappears on respawn. Inspect `VersusBody*.png` for the resting pose with the weapon hidden. Both logs should report `Versus test finished` with `passed=True`. With `-oplooSquadCapture`, inspect the pictures that start with `Versus`: the room, countdown, death screen and scoreboard of the host, and the view and scoreboard of the guest. It takes about a minute and a half. The rules without a network are part of the survival test, which logs `Versus tables` with `passed=True`.
+Add `-oplooVersusTest` to both [LAN commands](#two-player-lan-test) to test the matches between players instead. The room plays team deathmatch, free for all and gun game one after the other without reconnecting. Team deathmatch uses 150 HP and Free for All uses 200 HP to check health sync and respawning. In each mode the guest shoots the host twice, once for a respawn and once to win.
+
+- The host log should show `settings=True` after returning to the lobby, `replay=True` for recorded frames before the kill and `firstPerson=True` for the killer's sights and lethal weapon. Gun Game should show the gun that earned the promotion.
+- Check for `aligned=True` after the guest stops sprinting to aim. The shooting guest should report `drops=True picked=True` in Team Deathmatch and Free for All and `drops=False picked=False` in Gun Game. Inspect `VersusPickup*` for the swap prompt.
+- Both players should report `fallen=True`, `final=True` and ultimately `Versus test finished passed=True`. The host checks that the body disappears on respawn.
+- With `-oplooSquadCapture` inspect `VersusDeath*`, `VersusBody*`, `VersusFinal*` and `VersusBoard*` for the ordinary replay, resting pose, final replay and scoreboard. The run takes about a minute and a half.
+- The survival test checks spawn facing, pickup range, ammo, attachments, expiry and Gun Game restrictions offline. Look for `Versus tables` with `pickups=True` and `passed=True`.
 
 ### Bots
 

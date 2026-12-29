@@ -97,6 +97,8 @@ public sealed partial class NightWatch
         match=null;me=null;Killed=null;
         ResetBots();
         bodies.Clear();
+        drops.Clear();
+        finalBy=finalOf=Nobody;
         spawns.Clear();
         Field=Battleground.Auto;
         TeamScore[0]=TeamScore[1]=Limit=0;
@@ -198,6 +200,7 @@ public sealed partial class NightWatch
     internal void VersusTick(float dt)
     {
         if(Finished) return;
+        AgeDrops(dt);
         Timer=Mathf.Max(0,Timer-dt);
         if(Timer<=0)
         {
@@ -281,6 +284,7 @@ public sealed partial class NightWatch
         if(!s.Out)
         {
             s.aimHold=Mathf.MoveTowards(s.aimHold,(keys&32)!=0 && s.Reload<=0 && s.MeleeTime<=0?1:0,dt/s.AimTime);
+            if((keys&4)!=0 && Exchange(s,pos)) keys=0;
             if((keys&8)!=0) s.Swap();
             bool shot=(keys&1)!=0;
             int before=s.Shots;
@@ -328,6 +332,8 @@ public sealed partial class NightWatch
     }
     void Fell(NightWatch v,NightWatch killer,int weapon,bool head)
     {
+        if(Mode!=Contest.GunGame) DropWeapon(v);
+        v.lethalWeapon=weapon;v.lethalHead=head;
         v.Down=v.Out=true;
         v.Downs++;
         v.Bleed=RespawnTime;
@@ -355,9 +361,12 @@ public sealed partial class NightWatch
         // Only the gun of this step counts, so one shot through two players is one step.
         else if(weapon<Catalogue.Length && Catalogue[weapon]==Ladder[killer.me.tier])
         {
-            if(killer.me.tier==Ladder.Length-1){killer.me.done=true;Conclude();return;}
-            killer.me.tier++;
-            killer.promoted=true;
+            if(killer.me.tier==Ladder.Length-1){killer.me.done=true;Conclude();}
+            else {killer.me.tier++;killer.promoted=true;}
+        }
+        if(Finished && finalBy==Nobody)
+        {
+            finalBy=killer.me.slot;finalOf=v.me.slot;finalGun=weapon;finalHead=head;
         }
     }
     void Conclude()

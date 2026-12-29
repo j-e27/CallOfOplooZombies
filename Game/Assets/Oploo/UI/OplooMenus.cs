@@ -504,8 +504,8 @@ public partial class VillageWalk
             Bind.Labels or Bind.Light=>!playing,
             Bind.Ping=>!walk && (!playing || party.playing && (!versus || watch.Mode==NightWatch.Contest.Teams)),
             Bind.Map=>!party.playing,
-            Bind.Repair or Bind.Interact=>!versus,
-            Bind.Swap or Bind.Frag or Bind.Decoy=>!ladder,
+            Bind.Repair=>!versus,
+            Bind.Interact or Bind.Swap or Bind.Frag or Bind.Decoy=>!ladder,
             Bind.Reload=>!playing || !watch.Rules.NoReloads,
             _=>true};
         if(walk) cw=(pw-16)/2;

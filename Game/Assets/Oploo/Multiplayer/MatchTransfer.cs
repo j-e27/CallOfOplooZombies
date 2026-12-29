@@ -10,6 +10,7 @@ public sealed partial class NightWatch
     [Serializable]
     internal class MatchCopy
     {
+        public List<GroundGun> weapons;
         public string match;
         public int round,pending,serial,limit,next,field,box,spawned;
         public int[] teams,boards,fitted;
@@ -67,7 +68,7 @@ public sealed partial class NightWatch
     internal MatchCopy CopyMatch(string id)
     {
         var c=new MatchCopy{match=id,round=Round,pending=pending+partyLeft,serial=serial,limit=Limit,next=NextSparrowRound,
-            field=(int)Field,box=(int)ActiveBox,spawned=spawned,teams=TeamScore,boards=boards,fitted=fitted,
+            weapons=new(drops),field=(int)Field,box=(int)ActiveBox,spawned=spawned,teams=TeamScore,boards=boards,fitted=fitted,
             phase=State,time=Timer,instant=Instant,twice=Double,street=StreetOpen,mill=MillOpen,church=ChurchOpen,
             power=Powered,shortcut=ShortcutOpen,stairs=StairsOpen,drained=Drained,sparrows=SparrowRound,
             weir=giant.Open,bossHp=giant.hp,bossMax=giant.max,bossNext=giant.nextRound,woken=giant.woken,
@@ -101,6 +102,7 @@ public sealed partial class NightWatch
     internal void ResumeMatch(MatchCopy c)
     {
         Round=c.round;pending=c.pending;serial=c.serial;Limit=c.limit;NextSparrowRound=c.next;spawned=c.spawned;
+        drops.Clear();if(c.weapons!=null) drops.AddRange(c.weapons);
         ActiveBox=(Site)c.box;c.teams.CopyTo(TeamScore,0);c.boards.CopyTo(boards,0);c.fitted.CopyTo(fitted,0);
         State=c.phase;Timer=c.time;Instant=c.instant;Double=c.twice;StreetOpen=c.street;MillOpen=c.mill;
         ChurchOpen=c.church;Powered=c.power;ShortcutOpen=c.shortcut;StairsOpen=c.stairs;Drained=c.drained;SparrowRound=c.sparrows;

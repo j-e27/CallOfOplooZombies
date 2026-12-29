@@ -67,6 +67,7 @@ public partial class VillageWalk
     IEnumerator VersusHost(NightWatch.Contest contest,int size,bool capture,System.Action<bool> done)
     {
         float limit=Time.realtimeSinceStartup+70;
+        kit=1; // A distinct weapon for the guest to recover.
         party.mode=contest;
         party.pvpHealth=contest==NightWatch.Contest.Teams?150:contest==NightWatch.Contest.Everyone?200:100;
         // Another area for each mode. The host's choice has to hold on every screen.
@@ -132,6 +133,7 @@ public partial class VillageWalk
         }
         float started=Time.realtimeSinceStartup,placed=0,died=0,ended=0;
         int stage=0,deaths=0;
+        bool replayed=false,final=false;
         bool fallen=false,frozen=true,point=false,respawned=false,board=false,seen=false,firstPerson=false;
         var begin=transform.position;
         while(party.playing && Time.realtimeSinceStartup<limit)
@@ -168,15 +170,17 @@ public partial class VillageWalk
                     }}
                 if(watch.Out){stage=3;deaths++;died=now;// In an area full of players somebody else can run into the line of fire first.
                     point=guest.survivor.Cleared>=1 && WatchingKiller(guest);
+                    if(contest!=NightWatch.Contest.GunGame) Place(guest,spot+way*1.35f);
                     // Whoever fired is on the minimap. Without captures nothing has drawn it.
                     seen=Seen(guest) && (!capture || chart!=null && chart.Picture && chart.Open(spot));}
             }
             else if(stage==3)
             {
-                fallen |= party.Local.rig.Fallen;
-                firstPerson |= spectating==guest && spectatorGun!=null && spectatorGun.Current==NightWatch.Catalogue[guest.gun] &&
-                    spectatorGun.Shots==guest.shots && AimBlend>.99f;
-                if(capture && died>0 && now-died>1)
+                replayed |= replayEye!=null && replayEye.shots<guest.shots;
+                fallen |= films[party.Local].actor.rig?.Fallen==true;
+                firstPerson |= spectating==guest && spectatorGun!=null && spectatorGun.Current==NightWatch.Catalogue[watch.lethalWeapon] &&
+                    replayEye!=null && replayProgress>=1 && spectatorGun.Shots==replayEye.shots && AimBlend>.99f;
+                if(capture && died>0 && now-died>2.83f && watch.Out)
                 {
                     died=-1;
                     VersusShot("Death"+contest);
@@ -203,6 +207,13 @@ public partial class VillageWalk
             }
             if(watch.Finished)
             {
+                if(PlayKillcam())
+                {
+                    if(!final && capture) VersusShot("Final"+contest);
+                    final|=spectating==guest;
+                    yield return null;
+                    continue;
+                }
                 if(ended==0) ended=now;
                 if(capture && !board && now-ended>.3f){board=true;VersusShot("Board"+contest);}
                 if(now-ended>2) break;
@@ -210,8 +221,8 @@ public partial class VillageWalk
             yield return null;
         }
         int result=party.playing?watch.Outcome(party.Local,party.people):0;
-        bool ok=lobby && fallen && firstPerson && inside && frozen && point && seen && respawned && watch.Finished && result==-1 && party.people.Count==size;
-        Debug.Log($"Versus host mode={contest} settings={settings} fallen={fallen} firstPerson={firstPerson} area={watch.Field} inside={inside} open={free:F1} frozen={frozen} point={point} minimap={seen} respawned={respawned} finished={watch.Finished} result={result} kills={guest.survivor?.Cleared} stage={stage}");
+        bool ok=replayed && final && !party.Local.model.gameObject.activeSelf && lobby && fallen && firstPerson && inside && frozen && point && seen && respawned && watch.Finished && result==-1 && party.people.Count==size;
+        Debug.Log($"Versus host mode={contest} replay={replayed} final={final} settings={settings} fallen={fallen} firstPerson={firstPerson} area={watch.Field} inside={inside} open={free:F1} frozen={frozen} point={point} minimap={seen} respawned={respawned} finished={watch.Finished} result={result} kills={guest.survivor?.Cleared} stage={stage}");
         if(party.playing && watch.Finished) party.Reopen();
         ok&=party.live && !party.playing && mode==Mode.Menu && page==Page.Party;
         done(ok);
@@ -230,6 +241,7 @@ public partial class VillageWalk
         bool shooter=party.Local?.slot==1,shot=false,board=false,thrown=false,flew=false,spotOk=true,praised=false;
         int most=0,result=0;
         float swing=0,aimed=0;
+        bool final=false,drops=false,attempted=false,picked=false;
         bool carried=false,aligned=false,fallen=false;
         kit=0;
         while(party.live && party.playing && Time.realtimeSinceStartup<limit)
@@ -250,7 +262,16 @@ public partial class VillageWalk
                 if(aimed>1.2f && (swing-=Time.deltaTime)<=0){keys|=1;swing=.2f;}
             }
             // Stay on the sights after the kill to exercise the other player's respawn view.
-            if(shooter && target?.outOfPlay==true) keys=32;
+            if(shooter && target?.outOfPlay==true)
+            {
+                keys=32;
+                if(!attempted && watch.NearbyGun(transform.position)>=0)
+                {
+                    if(capture) VersusShot("Pickup"+contest);
+                    attempted=true;keys|=4;
+                }
+                picked|=attempted && watch.Current==classes[1].Main && watch.Fitted==classes[1].MainMod;
+            }
             transform.rotation=Quaternion.Euler(0,yaw,0);
             if(!watch.Finished)
             {
@@ -262,7 +283,11 @@ public partial class VillageWalk
                 if(shooter && aimed>.6f && aimed<1.2f && watch.ReadyIn==0 && AimBlend>.99f && watchView.AimAngle<6f)
                     aligned=true;
             }
-            if(target?.outOfPlay==true) fallen |= target.rig.Fallen;
+            if(target?.outOfPlay==true)
+            {
+                fallen |= target.rig.Fallen;
+                drops |= watch.drops.Count>0;
+            }
             most=Mathf.Max(most,watch.Cleared);
             flew|=watch.Cans.Count>0;
             praised|=medals.Exists(m=>m.medal==NightWatch.Medal.FirstBlood);
@@ -276,6 +301,7 @@ public partial class VillageWalk
                     // during the countdown and may get a shot off when it ends, so it does not count here.
                     foreach(var p in party.people) if(p!=party.Local && p.slot!=0) spotOk&=Seen(p)==(p.slot==1 && !Mate(p));
                 }
+                if(PlayKillcam()){final|=spectating?.slot==1;yield return null;continue;}
                 if(capture && shooter && !board){board=true;VersusShot("GuestBoard"+contest);}
             }
             yield return null;
@@ -285,8 +311,8 @@ public partial class VillageWalk
         int wanted=shooter || contest==NightWatch.Contest.Teams && party.Local?.team==1?1:-1;
         // The class of the guest reached the host, and its flashbang came back over the connection.
         bool tossed=!shooter || flew==(contest!=NightWatch.Contest.GunGame);
-        Debug.Log($"Versus guest mode={contest} aligned={aligned} fallen={fallen} started={started} tossed={tossed} minimap={spotOk} medal={praised} kills={most} result={result} wanted={wanted} back={back}");
-        done(started && back && tossed && spotOk && praised==shooter && (!shooter || most>=2 && aligned && fallen) && result==wanted);
+        Debug.Log($"Versus guest mode={contest} final={final} drops={drops} picked={picked} aligned={aligned} fallen={fallen} started={started} tossed={tossed} minimap={spotOk} medal={praised} kills={most} result={result} wanted={wanted} back={back}");
+        done(final && (!shooter || picked==drops) && drops==(contest!=NightWatch.Contest.GunGame) && started && back && tossed && spotOk && praised==shooter && (!shooter || most>=2 && aligned && fallen) && result==wanted);
     }
 }
 

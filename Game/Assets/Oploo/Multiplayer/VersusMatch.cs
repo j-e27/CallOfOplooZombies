@@ -6,6 +6,9 @@ using Unity.Netcode;
 // Player against player over the room: what a snapshot adds, the choice of weapons and the kill list.
 public sealed partial class NightWatch
 {
+    internal int finalBy=Nobody,finalOf=Nobody,finalGun;
+    internal bool finalHead,lethalHead;
+    internal int lethalWeapon;
     internal bool Shielded=>shield>0;
     void WriteContest(FastBufferWriter w,NightWatch self)
     {
@@ -19,6 +22,10 @@ public sealed partial class NightWatch
             w.WriteValueSafe((byte)0); // Reserved former dive flag.
         }
         WriteThrowables(w,self);
+        w.WriteValueSafe((byte)finalBy);w.WriteValueSafe((byte)finalOf);
+        w.WriteValueSafe((byte)finalGun);w.WriteValueSafe(finalHead);
+        w.WriteValueSafe((byte)self.lethalWeapon);w.WriteValueSafe(self.lethalHead);
+        WriteDrops(w);
     }
     void ReadContest(FastBufferReader r,OplooParty party,double sent)
     {
@@ -43,6 +50,12 @@ public sealed partial class NightWatch
             bodies.Add(p.body);
         }
         ReadThrowables(r);
+        if(r.Position>=r.Length) return;
+        r.ReadValueSafe(out byte by);r.ReadValueSafe(out byte victim);
+        r.ReadValueSafe(out byte gun);r.ReadValueSafe(out finalHead);
+        finalBy=by;finalOf=victim;finalGun=gun;
+        r.ReadValueSafe(out byte fatal);lethalWeapon=fatal;r.ReadValueSafe(out lethalHead);
+        ReadDrops(r);
     }
 }
 
