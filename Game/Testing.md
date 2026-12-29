@@ -112,6 +112,8 @@ To test the online service from one PC, add `-oplooOnline` to both [LAN commands
 
 ## Performance checks
 
+[Horde profile](#presented-horde-profile) | [Stripping](#managed-code-stripping) | [Sill](#sill-benchmark) | [GPU occlusion](#gpu-occlusion-benchmark) | [Tree cards](#distant-tree-billboard-benchmark) | [Full December 2026 measurements](https://github.com/j-e27/CallOfOplooZombies/blob/c4f6118b9dfb056aeabddc0da739fb34702cf847/Game/Testing.md#managed-code-stripping)
+
 Add `-oplooCombatPerf` to the survival test to check boot contact over 64 poses and save `Resident*.png` in the capture folder. Compare the walk, face, turn, strike, hit and fall with the live vault views in `Hurdle.png`, `Breach.png` and `Infected.png`.
 
 The same flag kills villagers in five ways, against a wall and with a grenade, and saves `Bodies*.png`. The `Bodies` lines report how many lie still and what came off, with `passed=True`. [Corpse.cs](Assets/Oploo/Presentation/Corpse.cs) moves the bodies and `GraphicsLevel.Bodies` sets how many stay.
@@ -143,30 +145,9 @@ The standalone player uses [Minimal managed stripping](https://docs.unity.com/en
 
 For changes to stripping, check `Save records=True` and `Career` in the Survival log. Use the scripted temporary save path. Run [online discovery and reconnects](#online-and-reconnects) and [host loss](#host-transfer) to exercise network services and JSON snapshots. Rebuild the player after any comparison so the player and package use the intended setting.
 
-On 29 December 2026 three Windows x64 Mono builds on Unity 6000.7.0f1 used the same game sources. Each package used `package_windows.py`, the same 0.1.24 launcher and the project's Inno Setup compression settings in an isolated output directory. Installed payload counts uncompressed ZIP entries and excludes launcher and uninstaller overhead. All sizes are bytes.
-
-| Stripping | Managed DLLs | DLL bytes | Installed payload | Portable ZIP | Installer |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Disabled | 169 | 41,174,968 | 1,262,306,837 | 648,575,841 | 646,080,890 |
-| Minimal | 101 | 21,295,616 | 1,242,407,005 | 641,369,026 | 638,917,943 |
-| Medium | 97 | 17,974,784 | 1,239,026,269 | 640,069,732 | 637,629,556 |
-
-Minimal retained all checked members and saved 19.9 MB installed and 7.2 MB in the installer. Both stripped builds retained all 143 instance fields in the save and four transfer types. Medium saved another 1.3 MB in the installer but removed game and networking members. Its online guest reconnected twice and then failed the sparrow synchronization check. That run does not establish the cause.
+On 29 December 2026, Minimal retained all audited members. Medium removed game and networking members. See [open points](../docs/open-points.md#rendering-and-build-experiments) for the size comparison and reconnect issue.
 
 The final Minimal player passed the windowed smoke test, Survival, career and save checks, two online reconnects, three-player LAN host loss and planned LAN host transfers during the giant encounter and Team Deathmatch. The online tests used two clients on the same PC.
-
-### Village mesh visibility estimate
-
-A geometry check sampled the [benchmark route](Assets/Oploo/Diagnostics/VillageBenchmark.cs) once a second for 90 samples. It used the five source meshes Sill, Frame, Glass, Door and Plinth, a 1.52 m eye height, a 60-degree vertical field of view and 16:9 aspect ratio. Each triangle belonged to the grid cell containing its centre. Each cell's bounding box included the full triangles. The table counts the triangles in boxes touching the camera frustum, averaged over the route.
-
-| Grid | Visible mesh sections | Triangles in those sections |
-| --- | ---: | ---: |
-| Original | 5 | 74,782 |
-| 128 m | 21 | 39,368 |
-| 64 m | 51 | 29,776 |
-| 32 m | 126 | 23,973 |
-
-For Sill alone the 128 m estimate dropped from 40,958 to 21,126 triangles with about four visible sections. The estimate excludes runtime mesh edits, compact map changes, shadow passes and occlusion. It does not predict FPS.
 
 ### Sill benchmark
 
@@ -179,16 +160,7 @@ Select-String 'Sill trial|Sill split|OPLOO run|OPLOO verified|OPLOO route' Build
 
 Check that each run has a draw and triangle sample for every rendered frame. Unity reports submissions across the scene, including additional passes. These counts cover more than the triangles visible to the main camera. For a visual check, add `-oplooSillTest` to `-oplooTest` and compare the Original and Split captures for both `SillFull` and `SillCompact` in `Build/Captures`.
 
-On 28 December 2026 the RX 6900 XT ran all six routes at 2560 × 1440 Ultra, scale 1. The table shows arithmetic means of the three runs per version. Every frame rendered and the largest route error was 0.01 m.
-
-| Sill | FPS | 1% low FPS | 99th percentile (ms) | Draw calls/frame | Triangles/frame |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Original | 245.7 | 146.9 | 6.21 | 1,466.8 | 1,927,352 |
-| 128 m | 246.2 | 151.4 | 6.08 | 1,476.1 | 1,798,040 |
-
-The split reduced triangle submissions by 6.7% and added 9.3 draw calls per frame. Paired FPS differences were +4.8, −4.4 and +1.1. The second pair also reversed the improvement in the 1% low. Keep the original renderer in play. This route did not establish a repeatable speedup or measure CPU and GPU time separately.
-
-The full village retained all 31,846 runtime Sill triangles in 11 sections and the compact village retained all 22,606 in 10 sections. In paired 960 × 540 doorway captures, 804 full and 896 compact pixels differed by more than 8 levels in any RGB channel. Neither view showed missing trim. The compact layout was checked visually only.
+The 128 m split preserved the trim in both layouts. FPS gains varied between runs. Keep the original renderer and measure CPU and GPU time separately on any retest.
 
 ### GPU occlusion benchmark
 
@@ -208,16 +180,6 @@ foreach ($mode in 'Base','Occlusion','Drawer') {
 Only the latter two modes should log `GPU Resident Drawer created`. Only Occlusion should report `occlusionActive=True`. Add `-oplooQuick` to capture the route endpoint in `GpuBase.png`, `GpuCull.png` and `GpuDrawer.png`. Inspect the church and street before accepting timings. A stripped BRG build passed the route checks while most of the village was missing.
 
 Replace `-oplooBenchmark` with `-oplooTest` to check rapid camera changes and geometry updates. Save each mode's captures before starting the next. Compare `StreetDoorCompact` and `HouseDoorOpen` with their next-frame counterparts `GpuCompact` and `GpuDoorOpen`. Compare `GpuNave` with `GpuTurnBack` after the cut to `GpuMeadow`.
-
-On 28 December 2026 the RX 6900 XT ran three 90-second routes per mode in the same Windows test build at 2560 × 1440 Ultra, scale 1, DirectX 12. The modes ran in baseline, occlusion, drawer-only order. Each row averages three runs. All nine matched render counts and stayed within 0.01 m of the route.
-
-| Mode | FPS | 1% low FPS | 99th percentile (ms) | Draw calls/frame | Reported triangles/frame |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Baseline | 242.4 | 147.1 | 6.30 | 1,463.4 | 1,927,077 |
-| GPU Resident Drawer | 239.2 | 156.3 | 6.00 | 1,412.8 | 1,932,478 |
-| Drawer with GPU occlusion | 211.4 | 130.4 | 7.16 | 1,742.9 | 1,213,777 |
-
-Occlusion ran at 208.5–213.4 FPS, below every baseline and drawer-only run. Relative to the baseline, Unity reported 37.0% fewer triangles, 19.1% more draw calls and 12.8% lower FPS. The counters include multiple passes and cannot establish how many triangles the GPU actually discarded. Keep both features off for this configuration.
 
 Both drawer modes showed the previous door and map transforms in immediate scripted camera renders. The following frame showed the correct open door and compact street. The church, meadow, cut back to the nave and route endpoint showed no obvious missing geometry with BRG variants retained. These offscreen checks do not establish whether the same delay occurs during normal screen presentation.
 
@@ -243,14 +205,7 @@ Compare `TreeDay` and `TreeDusk` captures in `Build/Captures`. The numbers 145, 
 
 The benchmark runs mesh/card, card/mesh and mesh/card pairs. Each route lasts 90 seconds after five seconds of warmup. Add `-oplooQuick` for one ten-second run per version to check setup.
 
-On 28 December 2026 the RX 6900 XT ran all six routes on Low, 2560 × 1440 offscreen at 0.8 scale. The table averages the three runs per version. All render counts matched and maximum route error was 0.01 m.
-
-| Distant trees | FPS | 1% low FPS | 99th percentile (ms) | Draw calls/frame | Triangles/frame |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Meshes | 463.0 | 249.8 | 3.65 | 550.2 | 587,721 |
-| Billboards | 477.1 | 281.4 | 3.32 | 534.8 | 585,253 |
-
-Paired FPS differences were +17.4, +2.5 and +22.4. The cards reduced average draw calls by 2.8% and raised average FPS by 3.0%. The 1% low rose 12.7%. The route does not isolate GPU time or foliage overdraw. Daylight and dusk captures show fuller silhouettes with fewer gaps between branches. Keep the preview optional pending motion checks and tests on lower-end hardware.
+The Low preset gained 3% average FPS in the December trial. Check the denser crowns in motion and measure overdraw on lower-end hardware before changing defaults.
 
 ### Graphics measurements, 28 December 2026
 
@@ -278,17 +233,6 @@ The test starts a round-20 encounter in the garden, stages 24 active villagers a
 
 The log reports mean main thread and GPU times, mean draw calls and the peak Unity allocation sampled every 60 frames. These are separate from total frame duration, process working set and VRAM. Check `overBudget` and the slowest frame even when the run passes.
 
-### HUD and village rendering check, 28 December 2026
-
-One visible horde run per build on the Ryzen 7 3700X and RX 6900 XT at 1080p Ultra, scale 1. Both runs held 24 enemies and had zero frames over 16.67 ms.
-
-| Windows player | FPS | Main thread (ms) | GPU (ms) | 99th percentile (ms) | Peak Unity allocation (MiB) |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Before | 143.9 | 3.45 | 4.54 | 7.68 | 721.2 |
-| After | 143.9 | 3.29 | 4.66 | 8.01 | 720.6 |
-
-Both runs reached the frame cap. These samples check the frame budget. Small timing differences need repeated runs to establish a trend.
-
-In the separate offscreen checks, the 1440p crowd sample went from 204.2 to 197.6 FPS and House combat held 111.4 FPS. The 1080p first wave took 10.98 ms before and 10.17 ms after at the 99th percentile. Both waves had two frames over 16.67 ms, with a longest frame of 79.72 ms before and 80.02 ms after.
+### HUD and village rendering check
 
 For HUD regressions, switch from a long settings page to the game, then open and close the map. Check that unused labels disappear, rounded cards keep their edges and the minimap turns with the player. Check wet street reflections in `HouseKerbDusk.png` and the lamp glow through a day-to-night transition.

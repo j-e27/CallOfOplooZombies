@@ -1,6 +1,6 @@
 # Call of Oploo Zombies · Survival guide
 
-[Start a run](#start-a-run) | [Multiplayer](#multiplayer) | [PvP](#play-against-each-other) | [Controls](#movement-and-equipment) | [Routes](#routes) | [Perks](#perks-and-health) | [Weapons](#weapons) | [Upgrades](#pack-a-punch-and-attachments)
+[Start a run](#start-a-run) | [Multiplayer](#multiplayer) | [PvP](#play-against-each-other) | [Controls](#controls) | [Routes](#routes) | [Perks](#perks-and-health) | [Weapons](#weapons) | [Upgrades](#pack-a-punch-and-attachments)
 
 ## Start a run
 
@@ -17,18 +17,29 @@ Choose **Singleplayer → Start Match** to begin at the House on round one. **Cu
 
 Spend the ten seconds between waves buying equipment or repairing windows. Your magazine and reserve carry over between rounds. You have 100 health. After 2.4 seconds without damage (5 seconds while at 50 or less) health refills in half a second; Quick Revive cuts the wait by a quarter. The health bar hides when full.
 
+Face the highlighted object from a couple of steps away and press **F** once. Check the on-screen prompt if you changed your bindings under **Settings → Keys**. Prices are in points. Purchases reset on a new run.
+
+### Controls
+
 | Default input | Action |
 | --- | --- |
 | WASD, Left Shift | Move, sprint |
+| Left Ctrl, Space | Crouch, jump |
 | Left mouse, right mouse | Fire, aim |
 | R | Reload |
 | Q or mouse wheel | Cycle weapons |
 | F | Interact, buy or hold to revive |
 | C or Mouse 4 | Melee |
 | B | Hold to repair |
+| G, X | Primary and secondary throwables |
+| Middle mouse | Ping in Zombies and Team Deathmatch |
+| Tab | Multiplayer scoreboard |
+| H, T | Toggle labels and change lighting in exploration |
 | M | Open the map in Singleplayer or exploration. Select a destination row or press its number to pin it. Select it again to clear it. |
 | Esc | Pause Singleplayer or open the live Multiplayer menu |
 | F11 | Switch between windowed and borderless fullscreen |
+
+### Settings
 
 **Settings → Look and aim** controls sensitivity, field of view, inverted look and hold or toggle behaviour. Mouse sensitivity starts at 12. **Keys** shows bindings for the current mode. You can share an input between actions. Red rows show which actions can fire together. Use **Display** for the window, the graphics quality and the frame rate. **Graphics quality** offers five presets from **Very low** to **Ultra**, plus your saved **Custom** setup. On first launch the game estimates a preset from your graphics memory, system memory, CPU threads and screen resolution. If you average under 40 FPS over at least ten seconds of active play on Medium or higher, you can drop one level after the match or keep your settings. Use **Audio** for the mix. **HUD** previews the size of the game display, damage direction and new-player tips. Resetting a settings page asks for confirmation. **Stats** separates singleplayer, co-op and versus results. Resetting stats clears all three after confirmation. A custom match with a later start round or changed rules does not count towards your stats.
 
@@ -41,8 +52,6 @@ Switching to a built-in preset keeps your edits. Choose **Use saved Custom** to 
 - **Very low** renders at 75% of screen height up to 720p. Select **100%** for native resolution or **480p** to save GPU time. Fixed heights never exceed the window size. The simplified Very low shader cannot show sun shadows.
 - Try **FSR 1** for a sharper image below native resolution. Bilinear is the default fallback. For smoother gameplay at full resolution, lower shadows, grass or edge smoothing, or use **Probes** for reflections.
 - **Dynamic resolution** is off by default. Choose a target at or below your frame limit. During active play the game uses GPU timings to adjust scene resolution in five percentage point steps. The minimum cannot raise your chosen maximum. If GPU timings are unavailable the game keeps the chosen scale.
-
-Face the highlighted object from a couple of steps away and press **F** once. Check the on-screen prompt if you changed your bindings under **Settings → Keys**. Prices are in points. Purchases reset on a new run.
 
 ## Career and combat
 
@@ -175,14 +184,9 @@ In team deathmatch each team starts together at its own end of the area. After t
 
 ## Movement and equipment
 
-| Default key | Action |
-|---|---|
-| Hold Left Ctrl | Crouch for tighter groups and slower movement. |
-| Space | Jump from standing. Airborne shots spread more. |
-| G | Throw a frag, also while sprinting. Hold to cook and release before the three-second fuse expires. |
-| X | Throw a bag of mussenvoer onto reachable ground. |
+Hold **Left Ctrl** to crouch for tighter groups and slower movement. Jump from standing with **Space**. Airborne shots spread more.
 
-In the key bindings, **Primary throwable** covers grenades and other bombs. **Secondary throwable** covers lures and tactical equipment.
+Throw a frag with **G**, even while sprinting. Hold to cook and release before the three-second fuse expires. Press **X** to throw mussenvoer onto reachable ground.
 
 Mussenvoer is a bag of seeds and cherry pits. Zombies and hell mussen go to eat it before they come for you. The heap is gone after seven seconds of eating, or after fourteen seconds if nothing reaches it. You can shoot them while they eat.
 

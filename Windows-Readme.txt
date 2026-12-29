@@ -25,14 +25,13 @@ Use the same game version on every PC. Choose Online or Same network
 together. One player selects Host a room. Everyone else picks the room
 and selects I'm ready. Online rooms are public.
 
-The host can return everyone to the room between matches. When the host
-leaves normally, another player takes over and the group reconnects.
-Transfer host and leave lets a remaining human host the match. PvP needs
-opponents on both sides. A crash can still close the room.
-Open Stats for XP, challenges, weapon finishes and personal records.
+The host can return everyone to the room or choose Transfer host and leave
+during a match. If the host disconnects, keep the game open. A remaining
+player may take over from a recent snapshot. A few seconds of progress
+can roll back. Losing both hosts can end the match.
 
-If you lose your connection during a match, keep the game open and
-choose Rejoin within two minutes while the host is still playing.
+If automatic reconnection fails, choose Rejoin within two minutes on
+the same PC while the match is still running.
 On LAN the game uses UDP 28964 for play and UDP 28965 for discovery.
 
 Default controls

@@ -41,9 +41,9 @@ Survey/bgt.json holds the wider survey in RD New coordinates. The [BGT](https://
 
 ## Dusk and surface credits
 
-The brick is drawn by `tools/make_brick.py`. The House, garden and Grotestraat share scanned surfaces from [Poly Haven](https://polyhaven.com/license) under CC0. The source sets are [Worn Asphalt](https://polyhaven.com/a/worn_asphalt), [Wood Floor Worn](https://polyhaven.com/a/wood_floor_worn), [Grey Roof Tiles](https://polyhaven.com/a/grey_roof_tiles), [Rectangular Paving](https://polyhaven.com/a/rectangular_paving), [Grass Ground](https://polyhaven.com/a/grass_ground) and [Square Brick Paving](https://polyhaven.com/a/square_brick_paving).
+The brick is drawn by `tools/make_brick.py`. The [surface credits](../Game/Assets/Oploo/Surfaces/CREDITS.md) list the Poly Haven sources and licences. [The download script](../tools/fetch_surfaces.py) fetches 2K textures. [SurfaceBake](../Game/Assets/Oploo/Editor/SurfaceBake.cs) packs smoothness into the mask alpha channel.
 
-The survey rebuild maps the 1K textures onto projected UVs, recalculates tangents and converts roughness to smoothness in the mask alpha channel. Dusk adds animated fire and smoke, patio lights, mist and stylised wet patches with simulated highlights. The effects have no colliders. Press T in exploration to compare daylight and dusk.
+Dusk adds animated fire and smoke, patio lights, mist and stylised wet patches with simulated highlights. The effects have no colliders. Press T in exploration to compare daylight and dusk.
 
 ## Asset tools
 
@@ -52,5 +52,5 @@ The survey rebuild maps the 1K textures onto projected UVs, recalculates tangent
 - The [outside of Sint Matthias](../tools/church/build_church.py) and the [Sacred Heart statue](../tools/church/build_statue.py) export to `Game/Assets/Oploo/Resources/Church`. Both follow photographs. The statue starts from the CC0 body listed with the characters and needs the same sources. `ChurchExterior` draws them and removes the old tower dressing from the baked scene.
 - [Street props](../tools/make_props.py) and [foliage](../tools/make_leaves.py) have separate generators.
 - The [roof tiles](../tools/make_house_tiles.py) of the starting house are drawn by a script.
-- [Surface credits](../Game/Assets/Oploo/Surfaces/CREDITS.md) and [audio credits](../Game/Assets/Oploo/Resources/Audio/CREDITS.md) accompany the source assets.
+- [Audio credits](../Game/Assets/Oploo/Resources/Audio/CREDITS.md) accompany the source assets.
 - The UI uses Barlow and Barlow Condensed under the [SIL Open Font License](../Game/Assets/Oploo/Resources/OFL.txt). The place-name signs use a modified Overpass Bold under the [same licence](../Game/Assets/Oploo/Resources/SignLettering-OFL.txt).

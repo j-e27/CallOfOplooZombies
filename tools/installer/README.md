@@ -6,7 +6,7 @@ For setup screenshots, launcher updates and troubleshooting, see the [Windows in
 
 The launcher defaults to the latest GitHub release. To switch feeds, open **Update settings** in the launcher and select **Change source**. Select the provided `latest.oploo` in a stable shared folder, paste a UNC folder path or enter the HTTPS address of the release directory. Clearing the field disables checks. A launcher built without a default feed remembers a manifest beside the installer. A copied folder on a player's PC only sees new releases when its files change.
 
-On opening, the launcher checks the selected location in the background. Press **Update** to download the verified installer into `%TEMP%\OplooUpdate` and start setup; no folder prompt is shown. The launcher deletes installers left in that folder the next time it opens. From 0.1.10 on, the update installs over the current installation without questions and then opens the game. Launchers newer than 0.1.11 show the installation progress in between. Launchers up to 0.1.9 open the setup wizard instead. The wizard only asks for a folder when the game is not installed yet, and otherwise reuses the current folder. Uninstall first to move the game. Close the game before updating. You can play offline or run a newer installer directly. Windows Settings > Apps removes the game and launcher. The game save in `%APPDATA%\CallOfOplooZombies` and update source preference are retained.
+Close the game before updating. **Update** downloads the verified installer to `%TEMP%\OplooUpdate`, updates the existing installation and opens the game. The launcher removes leftover installers on its next start. Uninstall first to move the game. Close the game before updating. You can play offline or run a newer installer directly. Windows Settings > Apps removes the game and launcher. The game save in `%APPDATA%\CallOfOplooZombies` and update source preference are retained.
 
 ## Build a new release
 
@@ -56,10 +56,11 @@ For an Authenticode build add `-PublisherThumbprint <40-hex-digit-thumbprint> -T
 
 ## Test before publishing
 
-Use the previous stable release as `-Old` and the candidate as `-New`. Both versions need local installers under `Build/Installer`. The numbers below are an example.
+Use the previous stable release as `-Old` and the candidate as `-New`. Both versions need local installers under `Build/Installer`. Use `$version` from the build step.
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File tools/installer/Test.ps1 -Old 0.1.18 -New 0.1.19
+$previous = Read-Host "Previous stable version (without v)"
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File tools/installer/Test.ps1 -Old $previous -New $version
 ```
 
 The test installs two previously built releases into a unique folder under Build/SetupTools. It skips shortcuts and uninstall registration, checks the update, rejects modified files, verifies the installed payload, launches the Unity movement smoke test, uninstalls and compares the existing save hash. Test logs remain under the unique folder.

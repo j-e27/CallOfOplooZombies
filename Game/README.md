@@ -76,8 +76,4 @@ Run `python package_windows.py` to create `Build/Call of Oploo Zombies.zip` from
 
 ## Project history
 
-These documents record earlier decisions and test results. Their gameplay values and task lists describe the project at the time of writing.
-
-- [Village design and playtests](../docs/history/Oploo-plan.md)
-- [Realism plan and implementation notes](../docs/history/Oploo-realism-plan.md)
-- [Shooting mechanics audit](../docs/history/Shooter-mechanics-audit.md)
+The [archived village plans and shooting audit](https://github.com/j-e27/CallOfOplooZombies/tree/c4f6118b9dfb056aeabddc0da739fb34702cf847/docs/history) record earlier design decisions. See [open points](../docs/open-points.md) for current work.

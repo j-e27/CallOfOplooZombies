@@ -58,7 +58,7 @@ Click **Play**. Next time, start **Call of Oploo Zombies** from the Start menu. 
 
 ## Update the game
 
-You don't have to download the installer again. The launcher tells you when there is a new version. Click **Update**, and the game opens when it is done. Your save and settings stay as they are.
+Close the game. When the launcher offers an update, click **Update**. The game opens when installation finishes. Your save and settings stay as they are.
 
 <img src="update.png" width="560" alt="The launcher with a new version, with an arrow to the Update button">
 
