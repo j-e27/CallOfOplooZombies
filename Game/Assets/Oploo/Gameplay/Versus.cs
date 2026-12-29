@@ -12,7 +12,7 @@ public sealed partial class NightWatch
         "Survive the rounds together.",
         "Two teams. Every kill is a point for your team.",
         "Everyone for themselves. Most kills wins.",
-        "Every kill gives you the next gun. A knife sets your victim back one gun."};
+        "Climb through 20 guns. A knife sets your victim back one gun."};
     public static readonly string[] TeamNames={"Team Mill","Team Church"};
     public sealed partial class Walker
     {
@@ -54,15 +54,11 @@ public sealed partial class NightWatch
             new("Heavy","hamer",Mod.Grip,"k12",Mod.None,Throw.Grenade,Throw.Smoke,Boon.Juggernog,Boon.Meal,Boon.Deadshot),
             new("Sniper","reiger",Mod.Quickdraw,"vijf",Mod.None,Throw.Smoke,Throw.Flash,Boon.Oranje,Boon.Meal,Boon.QuickRevive)};
         internal static readonly Gear[] Ladder=Climb();
-        // Easy guns first, odd ones last. A key that is not in the Catalogue is skipped.
-        static Gear[] Climb()
-        {
-            var steps=new List<Gear>();
-            foreach(string key in new[]{"vijf","k12","msmc","kort","spark","duin","trom","oud","brak","vespers","galm","peel",
-                "valk","eik","donder","cinder","dubbel","eclipse","hamer","zaag","sperwer","kanon","reiger","wolf","straal","wiek","op12","buis","boog"})
-                if(Gun(key) is Gear gun) steps.Add(gun);
-            return steps.ToArray();
-        }
+        // Pistols, automatic weapons, precision and the single-shot finish.
+        static Gear[] Climb()=>System.Array.ConvertAll(new[]{
+            "vijf","k12","msmc","spark","duin","brak","vespers","peel","valk","donder",
+            "cinder","eclipse","zaag","sperwer","reiger","wolf","straal","op12","buis","boog"
+        },Gun);
     }
     public static Gear[] Ladder=>Armoury.Ladder;
 

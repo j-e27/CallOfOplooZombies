@@ -54,9 +54,9 @@ public sealed partial class WatchView
         }
         return edgeFinish=new EdgeFinish{
             red=Tint(boots,new Color(.56f,.12f,.09f)),lamp=Tint(boots,new Color(1,.4f,.125f),1.6f),
-            plastic=new[]{Tint(boots,new Color(.60f,.07f,.05f)),Tint(boots,new Color(.80f,.79f,.75f))},
+            plastic=new[]{Tint(boots,new Color(.68f,.19f,.105f)),Tint(boots,new Color(.76f,.735f,.66f))},
             drum=new[]{Tint(boots,new Color(.11f,.21f,.34f)),Tint(boots,new Color(.36f,.17f,.09f)),Tint(boots,new Color(.17f,.25f,.16f))},
-            rock=new[]{Wear("Kerb",.49f,.49f,.48f),Wear("Kerb",.575f,.56f,.525f)},
+            rock=new[]{Wear("Kerb",.46f,.46f,.44f),Wear("Kerb",.58f,.54f,.48f),Wear("Kerb",.39f,.375f,.35f),Wear("Kerb",.55f,.49f,.44f)},
             tin=new[]{Wear("Copper",.62f,.45f,.36f),Tint(boots,new Color(.44f,.47f,.48f)),Tint(boots,new Color(.20f,.29f,.25f)),Tint(boots,new Color(.36f,.38f,.38f))},
             yard=Wear("MillBase",.64f,.56f,.47f),verdigris=Tint(boots,new Color(.07f,.105f,.09f)),
             // Clay and Brick are the same bricks in another colour, but the scene has no surface with their name.
@@ -102,17 +102,34 @@ public sealed partial class WatchView
             Vector3 P(int i)=>(i%4)switch{0=>x,1=>z,2=>-x,_=>-z};
             for(int i=0;i<4;i++) Face(a+P(i)*start,a+P(i+1)*start,b+P(i+1)*end,b+P(i)*end,P(i)+P(i+1));
         }
-        // A broken stone: a box with its corners knocked about.
+        // A chipped middle ridge between two smaller, uneven fracture surfaces.
         public void Rock(Vector3 centre,Quaternion turn,Vector3 size,System.Random random)
         {
-            var corner=new Vector3[8];
-            for(int i=0;i<8;i++)
+            const int sides=6;
+            var ring=new Vector3[sides*3];
+            float Sample()=>(float)random.NextDouble();
+            float offset=Sample();
+            for(int i=0;i<sides;i++)
             {
-                float Knock()=>.5f-.2f*(float)random.NextDouble();
-                corner[i]=centre+turn*new Vector3((i&1)==0?-size.x*Knock():size.x*Knock(),(i&2)==0?-size.y*Knock():size.y*Knock(),(i&4)==0?-size.z*Knock():size.z*Knock());
+                float angle=(i+offset+.32f*Sample())*Mathf.PI*2/sides;
+                float r=.45f+.12f*Sample();
+                var ray=new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle))*r;
+                Vector3 At(float radius,float y)=>centre+turn*Vector3.Scale(size,ray*radius+Vector3.up*y);
+                ring[i]=At(.52f+.34f*Sample(),-.46f+.12f*Sample());
+                ring[i+sides]=At(1,.32f*Sample()-.16f);
+                ring[i+2*sides]=At(.48f+.31f*Sample(),.48f-.1f*Sample());
             }
-            void Side(int a,int b,int c,int d)=>Face(corner[a],corner[b],corner[c],corner[d],corner[a]+corner[b]+corner[c]+corner[d]-centre*4);
-            Side(0,1,3,2);Side(4,5,7,6);Side(0,1,5,4);Side(2,3,7,6);Side(0,2,6,4);Side(1,3,7,5);
+            for(int i=0;i<2*sides;i++)
+            {
+                int next=i%sides==sides-1?i-sides+1:i+1;
+                Face(ring[i],ring[next],ring[next+sides],ring[i+sides],ring[i]+ring[next]-centre*2);
+            }
+            foreach(int k in new[]{0,2*sides})
+            {
+                var up=turn*Vector3.up*(k==0?-1:1);
+                Face(ring[k],ring[k+1],ring[k+2],ring[k+3],up);
+                Face(ring[k+3],ring[k+4],ring[k+5],ring[k],up);
+            }
         }
         // Everything of another mesh, moved from its own frame to that of this one.
         public void Join(HouseMesh other,Transform frame)

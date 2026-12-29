@@ -328,7 +328,7 @@ public sealed partial class NightWatch
     internal static bool VerifyVersus()
     {
         // Every gun has a place in the numbers, and the lists only name guns that exist.
-        bool tables=Ladder.Length>=20 && new HashSet<Gear>(Ladder).Count==Ladder.Length && Ladder[^3]==Catalogue[0] && Ladder[^2].Key=="buis" && Ladder[^1].Key=="boog";
+        bool tables=Ladder.Length==20 && System.Array.TrueForAll(Ladder,g=>g!=null && g.Key!="wiek") && new HashSet<Gear>(Ladder).Count==Ladder.Length && Ladder[^3]==Catalogue[0] && Ladder[^2].Key=="buis" && Ladder[^1].Key=="boog";
         foreach(var set in Kits) tables &= set.Main!=null && set.Side!=null && set.PerkCount==BoonLimit && set.Sound(Kits[0]).Save()==set.Save();
         tables &= Kits.Length==ClassCount;
         var probe=new NightWatch(new HousePaths());

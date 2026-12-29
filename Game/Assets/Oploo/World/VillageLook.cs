@@ -302,7 +302,8 @@ public sealed partial class WatchView
         var hedge=detail.Find("OplooFoliageHedge").GetComponent<MeshRenderer>().sharedMaterial;
         var grass=detail.Find("OplooFoliageGrass").GetComponent<MeshRenderer>().sharedMaterial;
         var ivy=new HouseVerge.Batch();
-        var enamel=Tint(boots,new Color(.15f,.23f,.25f));
+        var enamel=Tint(boots,new Color(.225f,.335f,.31f));
+        var binTrim=Tint(boots,new Color(.105f,.145f,.14f));
         foreach(var fence in Object.FindObjectsByType<BoxCollider>())
         {
             if(fence.name=="Picket fence")
@@ -363,11 +364,25 @@ public sealed partial class WatchView
             var pile=StreetSacks[i];
             var kerb=Group(lookRoot,"Street furniture",pile.p);
             kerb.localRotation=Quaternion.Euler(0,pile.yaw,0);
-            Block(new(0,.44f,-.41f),new(.47f,.84f,.37f));
-            Block(new(0,.88f,-.41f),new(.53f,.07f,.42f),-3);
-            Block(new(0,.69f,-.208f),new(.23f,.046f,.06f));
-            for(int j=-2;j<=2;j++) Block(new(j*.078f,.49f,-.22f),new(.038f,.31f,.032f));
-            Batch(kerb,"Ribbed refuse bin",enamel);
+            var shell=new HouseMesh();
+            var trim=new HouseMesh();
+            Vector3 centre=new(0,0,-.46f);
+            BarrierShell(shell,centre,Quaternion.identity,.042f,
+                (.065f,.176f,.14f),(.11f,.195f,.15f),(.81f,.24f,.18f),(.84f,.245f,.19f));
+            BarrierShell(trim,centre,Quaternion.identity,.045f,
+                (.83f,.258f,.202f),(.875f,.258f,.202f),(.90f,.231f,.177f));
+            foreach(int side in new[]{-1,1})
+            {
+                var wheel=centre+new Vector3(side*.19f,.102f,-.12f);
+                trim.Tube(wheel, wheel+Vector3.right*(side*.048f),.09f,.09f,12);
+                trim.Tube(wheel+Vector3.right*(side*.048f),wheel+Vector3.right*(side*.052f),.09f,.002f,12);
+                shell.Tube(centre+new Vector3(side*.14f,.16f,.151f),
+                    centre+new Vector3(side*.17f,.8f,.18f),.009f,.018f);
+            }
+            trim.Tube(centre+new Vector3(-.26f,.84f,-.2f),centre+new Vector3(.26f,.84f,-.2f),.022f,.022f);
+            trim.Box(centre+new Vector3(0,.79f,.192f),new(.21f,.028f,.05f));
+            shell.Attach(kerb,"Tapered refuse bin",enamel);
+            trim.Attach(kerb,"Bin lid and wheels",binTrim);
             var weeds=new HouseVerge.Batch();
             for(int j=0;j<14;j++)
             {
@@ -404,32 +419,37 @@ public sealed partial class WatchView
         }
     }
 
-    // One soft sack: superellipse girth, pinched ends, flattened underside, slightly lumpy.
+    // A filled burlap sack flattens into a wide sewn lip at either end.
     static Mesh BagMesh(int variant)
     {
-        const int Around=14,Along=9;
-        const float half=.33f,halfHigh=.13f,halfWide=.20f;
-        float lump=variant*2.1f;
+        const int Around=16,Along=12;
+        float phase=variant*2.1f;
         var verts=new List<Vector3>();
         var uv=new List<Vector2>();
         var tris=new List<int>();
         for(int i=0;i<=Along;i++)
         {
             float t=-Mathf.Cos(Mathf.PI*i/Along);
-            float radial=Mathf.Pow(Mathf.Max(1-Mathf.Pow(Mathf.Abs(t),3f),0),.42f);
+            float end=Mathf.Abs(t),pinch=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.69f,.975f,end));
+            float height=.128f*(1-.89f*pinch)*(1-.095f*t*t);
+            if(i==0 || i==Along) height=0;
             for(int j=0;j<Around;j++)
             {
-                float a=j*2*Mathf.PI/Around;
+                float a=j*2*Mathf.PI/Around-Mathf.PI*.5f;
                 float sa=Mathf.Sin(a),ca=Mathf.Cos(a);
-                float bulge=1+.07f*Mathf.Sin(3*a+lump+t*5)+.04f*Mathf.Sin(2*a-t*8+lump);
-                float y=Mathf.Sign(sa)*Mathf.Pow(Mathf.Abs(sa),.72f)*halfHigh*radial*bulge;
-                float z=Mathf.Sign(ca)*Mathf.Pow(Mathf.Abs(ca),.72f)*halfWide*radial*bulge;
-                // Pinch the stitched ends and flatten the loaded underside.
-                y*=1-.32f*Mathf.Pow(Mathf.Abs(t),6);
-                if(y<0) y*=.84f;
-                z*=1+.065f*Mathf.Pow(Mathf.Abs(ca),16);
-                verts.Add(new Vector3(half*t,y,z));
-                uv.Add(new Vector2((t*.5f+.5f)*.64f,j/(float)Around));
+                float fold=Mathf.Sin(3*a+phase+t*8)*.04f+Mathf.Sin(6*a-phase+t*13)*.026f;
+                float y=Mathf.Sign(sa)*Mathf.Pow(Mathf.Abs(sa),.68f)*height*(1+fold);
+                if(y<0) y*=.91f;
+                float across=Mathf.Sign(ca)*Mathf.Pow(Mathf.Abs(ca),.67f);
+                float z=across*.208f*(1-.19f*pinch+fold*(1-end));
+                // A rolled seam along the two long sides.
+                z+=.011f*across*Mathf.Pow(Mathf.Abs(ca),20);
+                // Paired top and bottom vertices meet along the same wavy hem.
+                float ripple=Mathf.Sin(across*7+phase+t*2);
+                y+=.012f*pinch*ripple+.008f*Mathf.Sin(phase+t*4);
+                float x=t*(.336f+.012f*pinch*ripple);
+                verts.Add(new Vector3(x,y,z));
+                uv.Add(new Vector2(x+.34f,j/(float)Around));
             }
         }
         for(int i=0;i<Along;i++)
@@ -473,7 +493,7 @@ public sealed partial class WatchView
             {
                 var (bv,bn,bu,bt)=bags[rng.Next(bags.Length)];
                 float sway=(float)rng.NextDouble()-.5f;
-                Vector3 at=new((j-(count-1)*.5f)*.585f+sway*.05f,.105f+g*.205f+Mathf.Abs(sway)*.012f,sway*.05f);
+                Vector3 at=new((j-(count-1)*.5f)*.585f+sway*.05f,.096f+g*.195f+Mathf.Abs(sway)*.009f,sway*.05f);
                 var turn=basis*Quaternion.Euler(sway*9f,((float)rng.NextDouble()-.5f)*18f,((float)rng.NextDouble()-.5f)*10f);
                 float scale=.95f+(float)rng.NextDouble()*.10f;
                 var matrix=Matrix4x4.TRS(origin+basis*at,turn,Vector3.one*scale);
@@ -482,8 +502,8 @@ public sealed partial class WatchView
                 {
                     verts.Add(matrix.MultiplyPoint3x4(bv[k]));
                     normals.Add(turn*bn[k]);
-                    uv.Add(bu[k]*scale);
-                    local.Add(bv[k]*scale);
+                    uv.Add(bu[k]);
+                    local.Add(bv[k]);
                 }
                 for(int k=0;k<bt.Length;k++) tris.Add(start+bt[k]);
             }
@@ -502,6 +522,6 @@ public sealed partial class WatchView
         go.AddComponent<MeshFilter>().sharedMesh=mesh;
         var painter=go.AddComponent<MeshRenderer>();
         painter.sharedMaterial=material;
-        painter.receiveShadows=false;
+        painter.receiveShadows=true;
     }
 }

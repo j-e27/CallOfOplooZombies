@@ -134,7 +134,7 @@ public sealed partial class WatchView
                     for(int j=0;j<row;j++)
                     {
                         float phase=i*7+j*3+k;
-                        var at=p+q*new Vector3(((j+.5f)/row-.5f)*w+(k%2)*.14f,.115f+.2f*k,.035f*Mathf.Sin(phase));
+                        var at=p+q*new Vector3(((j+.5f)/row-.5f)*w+(k%2)*.28f,.115f+.2f*k,.035f*Mathf.Sin(phase));
                         var turn=q*Quaternion.Euler(4*Mathf.Sin(phase),8*Mathf.Cos(phase),2*Mathf.Sin(3*phase));
                         floodBags.Add(new CombineInstance{mesh=bags[(i+j+k)%3],
                             transform=Matrix4x4.TRS(at,turn,new Vector3(w/(row*.585f),1,1.35f-.09f*k))});

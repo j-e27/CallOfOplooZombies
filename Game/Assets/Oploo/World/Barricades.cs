@@ -56,7 +56,9 @@ public sealed partial class WatchView
                 void Cube(float x,float y,float w,float yaw)
                 {
                     var turn=Quaternion.Euler(0,yaw,0);
-                    s[f.kerb].Box(new(x,y+.28f,0),turn*Vector3.right*w,Vector3.up*.56f,turn*Vector3.forward*.66f);
+                    float half=w*.5f;
+                    BarrierShell(s[f.kerb],new(x,y,0),turn,.038f,
+                        (0,half-.02f,.31f),(.025f,half,.33f),(.53f,half,.33f),(.56f,half-.03f,.30f));
                     int studs=Mathf.RoundToInt(w/.55f);
                     for(int i=0;i<studs;i++) s[f.kerb].Tube(new(x+((i+.5f)/studs-.5f)*w,y+.55f,0),new(x+((i+.5f)/studs-.5f)*w,y+.62f,0),.13f,.09f,10);
                 }
@@ -115,18 +117,45 @@ public sealed partial class WatchView
             s[f.red].Stripes(at+Vector3.up*.7f+z*side*.139f,turn*Vector3.right*side,up.normalized,length-.1f,.24f,.16f);
         }
     }
+    // Horizontal rings with clipped corners. Changes of slope catch the light along the edges.
+    static void BarrierShell(HouseMesh mesh,Vector3 at,Quaternion turn,float cut,
+        params (float y,float halfWidth,float halfDepth)[] rings)
+    {
+        Vector3 Point(int row,int i)
+        {
+            var (y,w,d)=rings[row];
+            float x=i is 0 or 3 or 4 or 7?w-cut:w;
+            float z=i is 1 or 2 or 5 or 6?d-cut:d;
+            return at+turn*new Vector3(i<4?x:-x,y,i is 0 or 1 or 6 or 7?-z:z);
+        }
+        int last=rings.Length-1;
+        for(int i=0;i<8;i++)
+        {
+            int j=(i+1)%8;
+            var outward=Vector3.ProjectOnPlane(Point(0,i)+Point(0,j)-2*at,Vector3.up);
+            for(int k=0;k<last;k++)
+                mesh.Face(Point(k,i),Point(k,j),Point(k+1,j),Point(k+1,i),outward);
+        }
+        foreach(int k in new[]{0,last})
+        {
+            var normal=k==0?Vector3.down:Vector3.up;
+            for(int i=1;i<=5;i+=2)
+                mesh.Face(Point(k,0),Point(k,i),Point(k,i+1),Point(k,i+2),normal);
+        }
+    }
+
     static void Water(Stretch s,Material body,Material band,Vector3 at,float yaw)
     {
         var turn=Quaternion.Euler(0,yaw,0);
-        Vector3 x=turn*Vector3.right,z=turn*Vector3.forward,up=Vector3.up;
-        void Part(Material m,float dx,float y,float w,float h,float d)=>s[m].Box(at+x*dx+up*y,x*w,up*h,z*d);
-        Part(body,0,.13f,1.16f,.26f,.66f);
-        Part(body,0,.33f,1.16f,.16f,.5f);
-        Part(body,0,.58f,1.16f,.36f,.36f);
-        Part(body,0,.88f,1.16f,.26f,.28f);
-        // Moulded ribs, a filler cap and a reflective band.
-        foreach(float k in new[]{-.42f,-.14f,.14f,.42f}) Part(body,k,.6f,.09f,.76f,.42f);
-        Part(band,0,.86f,1.0f,.13f,.294f);
+        Vector3 x=turn*Vector3.right,up=Vector3.up;
+        BarrierShell(s[body],at,turn,.055f,
+            (0,.55f,.305f),(.04f,.58f,.33f),(.2f,.58f,.33f),(.26f,.58f,.31f),
+            (.48f,.57f,.18f),(.75f,.57f,.15f),(.965f,.57f,.15f),(1.01f,.53f,.11f));
+        // Moulded ribs follow the sloping sides below the reflective band.
+        foreach(float k in new[]{-.42f,-.14f,.14f,.42f})
+            BarrierShell(s[body],at+x*k,turn,.014f,
+                (.16f,.044f,.325f),(.23f,.044f,.348f),(.5f,.044f,.21f),(.69f,.04f,.18f),(.75f,.033f,.145f));
+        BarrierShell(s[band],at,turn,.053f,(.79f,.572f,.153f),(.92f,.572f,.153f));
         s[band].Tube(at+up*1.0f+x*.3f,at+up*1.045f+x*.3f,.06f,.06f,10);
         s[body].Tube(at+x*.6f+up*.1f,at+x*.6f+up*.95f,.05f,.05f,8);
     }

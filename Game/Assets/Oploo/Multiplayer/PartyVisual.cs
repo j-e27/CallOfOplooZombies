@@ -147,7 +147,7 @@ public sealed partial class WatchView
 
         // Carried by the bus, so the legs stand still.
         internal void RideAlong(Vector3 by)=>last+=by;
-        internal void Draw(OplooParty.Member p,float dt,bool firstPerson=false)
+        internal void Draw(OplooParty.Member p,float dt,bool firstPerson=false,bool enemy=false)
         {
             Tumble(previous,p.previousThrown,p.previousPos,ref previousAt);
             Tumble(frag,p.thrown,p.fragPos,ref fragAt);
@@ -190,7 +190,7 @@ public sealed partial class WatchView
                 if(stepDistance>=length)
                 {
                     stepDistance-=length;
-                    v.AudioFootstep(root.position,p.slot,running,true);
+                    v.AudioFootstep(root.position,p.slot,running,true,enemy);
                 }
             }
             last=root.position;

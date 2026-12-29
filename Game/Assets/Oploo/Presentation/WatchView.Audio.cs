@@ -624,18 +624,20 @@ public sealed partial class WatchView
     }
     float hoofAt,pigTimer;
 
-    void AudioFootstep(Vector3 position,int slot,bool runner,bool partner=false)
+    void AudioFootstep(Vector3 position,int slot,bool runner,bool partner=false,bool enemy=false)
     {
         if(bank==null) return;
         float distance=Vector3.Distance(actor.position,position);
         float reach=runner?(partner?23:16):12;
         if(distance>reach) return;
         float gain=Mathf.Lerp(1f,.12f,Mathf.InverseLerp(2,reach,distance));
+        // Enemy steps keep the same spatial falloff and wall filter as squad steps.
+        float volume=enemy?(runner?.88f:.48f):partner?(runner?.58f:.25f):(runner?.39f:.20f);
         float pitch=runner?.98f+.03f*(slot%3):.84f+.055f*(slot%6);
         int sf=SurfaceIndex(position);
         bool wading=Wading.Wet(position);
         PlayNearby(wading?bank.Pick("step_water"):PickSpread(bank.StepSets[sf],bank.Steps[sf],ref zombieStepLast[sf],ref zombieStepPrev[sf]),
-            position,(partner?(runner?.58f:.25f):(runner?.39f:.20f))*gain*(wading?1.5f:1f),pitch);
+            position,volume*gain*(wading?1.5f:1f),pitch);
     }
 
     // Bullet impacts on the world. Callers only know masonry from the rest, so anything

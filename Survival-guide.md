@@ -132,7 +132,7 @@ The host picks the mode in the room with the arrows under the room's name. **Zom
 | --- | --- |
 | Team deathmatch | Two teams. Every kill is a point for your team. The room shows how many points you need: ten for each player, from 20 to 60. Select **Switch to Team Mill** or **Switch to Team Church** in the room to change sides. You cannot hurt teammates. |
 | Free for all | Everyone for themselves. The first to reach the kill limit wins: 15 with two players and up to 30 with five or more. |
-| Gun game | Everyone starts with the same pistol. A kill with your current gun gives you the next one. A knife kill sets your victim back one gun, and so does blowing yourself up. The last two stages are the bazooka and crossbow. Both reload after each shot. Lead moving targets and land a direct crossbow hit to win. |
+| Gun game | Everyone starts with the Five-Seven and works through 20 weapons. A kill with your current gun gives you the next one. A knife kill sets your victim back one gun, and so does blowing yourself up. The last two stages are the bazooka and crossbow. Both reload after each shot. Lead moving targets and land a direct crossbow hit to win. |
 
 If nobody gets there, the best score wins after 10 minutes, or 15 minutes in gun game.
 
@@ -206,7 +206,7 @@ A sprint into a walker stops at body contact. Strafe along its shoulder or back 
 
 Short bursts let your aim settle and the reticle tighten. Pull down to counter climb. Sprinting and changing weapons delay the next shot. Reloads run at full speed while you sprint. Melee cancels a reload and keeps any shells you already inserted. The AN-94 opens with a fast pair before steady automatic fire. The M16A1 fires three rounds per press and becomes automatic after upgrading. Hold fire with the AK-74 or AA-12. The Remington loads one shell at a time. Press fire to interrupt once a shell is ready.
 
-Line up walkers with a rifle, SMG, RPD or sniper. Each body leaves 65% of the previous shot energy. Solid cover stops bullets. Arm hits weaken swipes and repeated leg hits can turn walkers into crawlers.
+Line up walkers with a rifle, SMG, RPD or sniper. Each body leaves 65% of the previous shot energy. Solid cover stops bullets. Arm hits weaken swipes. A surviving walker starts crawling when accumulated leg damage reaches 45% of its starting health. A strong blast can also knock it down.
 
 ## Explore Oploo
 

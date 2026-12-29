@@ -336,6 +336,11 @@ public partial class VillageWalk : MonoBehaviour
             else passed=false;
             Shot("Belfry",new(9,4,135),new(30,14,143));
             Shot("MillDoor",new(-39.6f,1.65f,-51.5f),new(-41,1.4f,-54));
+            Shot("StreetSacks",new(10.2f,.85f,-34.95f),new(11.2f,.23f,-36.35f));
+            Shot("FloodSacks",new(-10.6f,1.1f,-38.7f),new(-12,.40f,-40.2f));
+            Shot("StoneBaskets",new(24.6f,1.38f,-28.7f),new(23,.55f,-31));
+            Shot("WaterBarriers",new(14,1.4f,131.2f),new(12,.53f,129));
+            Shot("ConcreteBlocks",new(-23,1.45f,-62.4f),new(-25,.6f,-65));
             Shot("VergeEast",new(23,1.66f,-41),new(44,1,-39));
             Shot("VillageOuter",new(25,1.66f,-143),new(17,2,-123));
             Shot("Hall",new(16,2.1f,160),new(1,4.1f,163));

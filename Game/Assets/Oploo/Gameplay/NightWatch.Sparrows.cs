@@ -223,10 +223,12 @@ public sealed partial class NightWatch
         MessageLeft=4;
     }
 
-    // Leg wounds topple a walker; a bird flies on.
+    // Use full health even after body hits, and compare in long to avoid rounding at the threshold.
+    const int CrawlPercent=45;
     void LegWound(Walker e)
     {
-        if(e.hp>0 && !e.sparrow && !e.Special && e.legDamage>=Mathf.Min(185,Toughness(ZombieHealth(Round))*.34f)) e.crawler=true;
+        if(e.hp<=0 || e.sparrow || e.Special || e.legDamage==0) return;
+        if(100L*e.legDamage>=(long)CrawlPercent*Toughness(ZombieHealth(Round))) e.crawler=true;
     }
 
     // The round's guaranteed reward: the last bird down drops Max Ammo where it fell.

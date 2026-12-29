@@ -269,7 +269,7 @@ public partial class VillageWalk
                 MovePartner(p,t);
                 t.rotation=Quaternion.Euler(0,p.yaw,0);
             }
-            p.rig.Draw(p,Time.deltaTime,WatchingKiller(p));
+            p.rig.Draw(p,Time.deltaTime,WatchingKiller(p),!Mate(p));
         }
         if(now>=saveAt || watch.Finished){SaveSquad();saveAt=now+5;}
         runSeconds+=Time.deltaTime;

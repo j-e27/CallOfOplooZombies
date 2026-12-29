@@ -48,6 +48,18 @@ public sealed partial class NightWatch
                 if(runners==ZombieTuning.PaceSpread && all==0) all=round;
             }
             ok &= first==sprint[i] && all==rush[i];
+            foreach(int wave in new[]{1,10,50,109})
+            {
+                w.Round=wave;
+                int full=w.Toughness(ZombieHealth(wave));
+                int threshold=(int)System.Math.Ceiling(full*.45m);
+                var walker=new Walker{hp=full/3,legDamage=threshold-1};
+                w.LegWound(walker);
+                ok &= !walker.crawler;
+                walker.hp--;walker.legDamage++;
+                w.LegWound(walker);
+                ok &= walker.crawler;
+            }
         }
         Debug.Log($"Difficulty levels={ok}");
         return ok;
