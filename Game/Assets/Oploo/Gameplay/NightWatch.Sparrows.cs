@@ -241,6 +241,20 @@ public sealed partial class NightWatch
 
     internal static bool VerifySparrows()
     {
+        var bird=new Body{sparrow=true,way=Vector3.forward,flat=Vector3.forward};
+        bool Hit(Vector3 from,Vector3 direction,ZoneHit expected)
+        {
+            float range=5;
+            return Intersect(bird,from,direction,ref range,out var zone) && zone==expected;
+        }
+        bool margin=Hit(new(-2,.34f,0),Vector3.right,ZoneHit.Torso)
+            && Hit(new(-2,.33f,.62f),Vector3.right,ZoneHit.Head)
+            && Hit(new(1.34f,.1f,-2),Vector3.forward,ZoneHit.Arm);
+        float limit=5;
+        margin &= !Intersect(bird,new(1.5f,.1f,-2),Vector3.forward,ref limit,out _);
+        bird.tucked=true;
+        margin &= !Intersect(bird,new(.8f,.1f,-2),Vector3.forward,ref limit,out _);
+        Debug.Log($"Sparrow hit margins passed={margin}");
         bool numbers=SparrowHealth(1)==400 && SparrowHealth(2)==900 && SparrowHealth(3)==1300 &&
             SparrowHealth(4)==1600 && SparrowHealth(9)==1600 &&
             SparrowTotal(1,1)==6 && SparrowTotal(2,1)==6 && SparrowTotal(3,1)==8 && SparrowTotal(1,2)==12 &&
@@ -323,7 +337,7 @@ public sealed partial class NightWatch
         pack &= !legs.crawler;
         Debug.Log($"Sparrows numbers={numbers} schedule={schedule} pack={pack} born={born} peak={peak} first={firstAt:F1} round={roundOk} bite={bite} why={sparrowWhy}");
         w.Reset();
-        return numbers & schedule & pack & roundOk & bite & VerifyFlock() & VerifyNest() & w.VerifyFlight();
+        return margin & numbers & schedule & pack & roundOk & bite & VerifyFlock() & VerifyNest() & w.VerifyFlight();
     }
 
     // A squad gets its birds in groups, never more than two a player, and none are lost.

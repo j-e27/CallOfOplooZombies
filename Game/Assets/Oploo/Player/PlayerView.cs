@@ -54,6 +54,100 @@ public sealed partial class WatchView
         knifeGlove.Pose(grip);
     }
 
+    const float DrinkDuration=1.48f;
+    Transform bottle;
+    GloveRig bottleHand;
+    Material label;
+    NightWatch drinkOwner;
+    float drinkTime;
+    int lastPerks,drinkPoints;
+    // Juggernog, Quick Revive, meal, Tombstone, then Brands in machine order.
+    static readonly string[] DrinkColours={"BC2823","2188B8","53A448","764DA1","E67814","477146","C29326","465770"};
+
+    void BuildDrink(Material glass,Material paper,Material dark)
+    {
+        bottle=Group(viewFrame,"Perk bottle",Vector3.zero);
+        bottle.localScale=Vector3.one*ViewScale;
+        glass.SetFloat("_Smoothness",.82f);
+        var shell=new HouseMesh();
+        void Ring(float a,float b,float r,float end)=>shell.Tube(Vector3.up*a,Vector3.up*b,r,end,48);
+        Ring(-.077f,-.07f,.028f,.034f);
+        Ring(-.07f,.055f,.034f,.034f);
+        Ring(.055f,.069f,.034f,.030f);
+        Ring(.069f,.09f,.030f,.017f);
+        Ring(.09f,.154f,.017f,.012f);
+        Ring(.154f,.156f,.012f,.015f);
+        Ring(.156f,.161f,.015f,.015f);
+        Ring(.161f,.163f,.015f,.013f);
+        shell.Attach(bottle,"Glass",glass,false);
+        var baseMesh=new HouseMesh();
+        baseMesh.Tube(Vector3.down*.075f,Vector3.down*.0775f,.028f,.028f,24);
+        baseMesh.Tube(Vector3.up*.163f,Vector3.up*.1635f,.010f,.010f,24);
+        baseMesh.Attach(bottle,"Punt and mouth",dark,false);
+
+        label=new Material(paper);
+        var wrap=new HouseMesh();
+        wrap.Tube(Vector3.down*.047f,Vector3.up*.052f,.0345f,.0345f,24);
+        wrap.Tube(Vector3.up*.098f,Vector3.up*.137f,.017f,.014f,24);
+        wrap.Attach(bottle,"Perk label",label,false);
+        var ink=new HouseMesh();
+        foreach(float y in new[]{-.044f,.046f,.101f,.131f})
+            ink.Tube(Vector3.up*y,Vector3.up*(y+.003f),y>.09f?.0172f:.035f,y>.09f?.0172f:.035f,24);
+        ink.Box(new(0,.117f,-.016f),new(.016f,.005f,.001f));
+        ink.Box(new(0,.117f,-.016f),new(.005f,.016f,.001f));
+        ink.Attach(bottle,"Cream pinstripes",paper,false);
+        var grip=Group(bottle,"Bottle grip",Vector3.down*.023f);
+        grip.localRotation=Quaternion.Euler(0,84,0);
+        bottleHand=new GloveRig(grip,false);
+        var fingers=new HandPose();
+        fingers.Set(HandPose.For("frag")[1]);
+        bottleHand.Pose(fingers);
+        StopDrink();
+    }
+
+    void StopDrink()
+    {
+        drinkTime=0;
+        bottle.gameObject.SetActive(false);
+    }
+
+    // Use the same ownership changes for hosts and guests. Restoring equipment
+    // after a death costs no points and should not replay a purchase.
+    void CheckDrink(NightWatch state,bool watching)
+    {
+        int mask=(state.MaxHealth>NightWatch.PlayerHealth?1:0)|(state.Ward?2:0)|
+            (state.MealPerk?4:0)|(state.Tombstone?8:0);
+        for(int i=0;i<NightWatch.Brands.Length;i++) if(state.Has(i)) mask|=16<<i;
+        int added=mask & ~lastPerks;
+        bool bought=state==drinkOwner && !watching && !state.Versus && added!=0 &&
+            (state.Points<drinkPoints || state.UnlimitedMoney);
+        drinkOwner=watching?null:state;
+        lastPerks=mask;
+        drinkPoints=state.Points;
+        if(!bought) return;
+        int index=0;
+        while(index<DrinkColours.Length-1 && (added & (1<<index))==0) index++;
+        ColorUtility.TryParseHtmlString("#"+DrinkColours[index],out var colour);
+        label.color=colour;
+        drinkTime=DrinkDuration;
+        if(bank!=null){Flat("drink",.55f);Flat("mus_perk",.42f);}
+    }
+
+    float PoseDrink(float t)
+    {
+        float Ease(float a,float b)=>Mathf.SmoothStep(0,1,Mathf.InverseLerp(a,b,t));
+        float lift=Ease(.08f,.34f)*(1-Ease(.78f,.98f));
+        float sip=Ease(.31f,.52f)*(1-Ease(.67f,.83f));
+        float swallow=Mathf.Sin(t*54)*sip;
+        var at=Vector3.Lerp(new(-.24f,-.46f,.29f),new(-.145f,-.075f,.365f),lift);
+        at=Vector3.Lerp(at,new(-.048f,-.065f+.004f*swallow,.273f),sip);
+        var turn=Quaternion.Euler(-12-91*sip+2*swallow,-12*sip,-14+6*lift);
+        bottle.gameObject.SetActive(lift>0);
+        bottle.SetLocalPositionAndRotation(at*ViewScale,turn);
+        bottleHand.Reach(viewFrame.TransformPoint(LeftElbow*ViewScale));
+        return Ease(0,.16f)*(1-Ease(.86f,1));
+    }
+
     // Hand grenade: the left hand holds it up while the fuse burns and swings through with the throw.
     Transform nade;
     GloveRig nadeGlove;

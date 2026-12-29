@@ -10,6 +10,7 @@ Shader "Oploo/Defence" {
         // A printed sheet laid out in the mesh UVs, such as a banner.
         _Print ("Print",2D) = "white" {}
         _Printed ("Printed", Float) = 0
+        _TruckCoat ("Food truck finish", Float) = 0
     }
     SubShader {
         Tags { "RenderType"="Opaque" "RenderPipeline"="UniversalPipeline" }
@@ -23,6 +24,7 @@ Shader "Oploo/Defence" {
         float4 _Ride;
         half _Cabin;
         half _Printed;
+        half _TruckCoat;
         CBUFFER_END
         ENDHLSL
         Pass {
@@ -89,6 +91,24 @@ Shader "Oploo/Defence" {
                 float3 cabin=float3(0,2.2,0)-at;
                 light+=_Cabin*half3(1.9,1.63,1.2)*saturate(dot(face,normalize(cabin)))*saturate(1-dot(cabin,cabin)/9);
                 half3 rgb=(baseCol*light+tint*_Glow)*lerp(age,half3(1,1,1),saturate(_Glow-0.7));
+                if(_TruckCoat>.5)
+                {
+                    half3 eye=GetWorldSpaceNormalizeViewDir(i.world);
+                    half3 reflected=reflect(-eye,n);
+                    half sky=smoothstep(-.16,.5,reflected.y);
+                    half rim=pow(1-saturate(dot(eye,n)),3);
+                    half rain=SAMPLE_TEXTURE2D(_Grain,sampler_Grain,plane*float2(.85,.055)).r;
+                    half grit=SAMPLE_TEXTURE2D(_Grain,sampler_Grain,plane*float2(.18,5)).r;
+                    half soil=saturate((1.36-at.y)*.65+rain*.49-.14);
+                    half3 env=lerp(half3(.023,.018,.014),half3(.20,.29,.39),sky);
+                    half glint=pow(saturate(dot(reflected,sun.direction)),64)*sun.shadowAttenuation;
+                    half sheen=.075+.23*rim;
+                    if(_TruckCoat>2.5) sheen=.56+.4*rim;
+                    else if(_TruckCoat>1.5) sheen=.29+.18*grit;
+                    rgb*=.86+.26*rain+.10*grit;
+                    rgb+=sheen*(env+sun.color*glint)*(.5+.5*sun.distanceAttenuation);
+                    rgb=lerp(rgb,rgb*half3(.61,.55,.44),soil);
+                }
                 return half4(BlendDistanceFog(rgb,i.clip),1);
             }
             ENDHLSL

@@ -13,15 +13,24 @@ public sealed partial class WatchView
     static readonly Rect BannerArt=new(0,0,1536,400),MenuArt=new(1536,0,512,860),
         ChalkArt=new(0,400,420,600),WrapArt=new(420,400,1116,300);
 
-    void BuildFoodTruck(Material red,Material silver,Material steel,Material glass,Material lamp)
+    void BuildFoodTruck(Material steel,Material lamp)
     {
         var truck=Group(district,"Kom Thai / street food",TruckFoot);
-        // Much lighter than real black: the night grade crushes dark paint, and the cab lost its shape.
-        var black=Finish(new Color(.29f,.3f,.34f),"Graphite",.3f);
-        var seam=Finish(new Color(.02f,.022f,.026f),"Graphite");
-        // The lamps are orange, so a greener yellow ends up right.
-        var gold=Finish(new Color(.95f,.78f,.03f),"Graphite",.34f);
-        var white=Finish(new Color(.86f,.87f,.85f),"Graphite",.12f);
+        // Use the cloud texture for fine paint mottling and vertical rain trails.
+        Material Panel(Color colour,float glow,int coat=1)
+        {
+            var mat=Finish(colour,"Graphite",glow);
+            mat.SetTexture("_Grain",LookClouds());
+            mat.SetFloat("_TruckCoat",coat);
+            return mat;
+        }
+        var red=Panel(new Color(.71f,.135f,.105f),.18f);
+        var black=Panel(new Color(.275f,.3f,.325f),.23f);
+        var glass=Panel(new Color(.135f,.22f,.26f),.15f,3);
+        var silver=Panel(new Color(.74f,.74f,.7f),.15f,2);
+        var seam=Finish(new Color(.065f,.063f,.056f),"Graphite");
+        var gold=Panel(new Color(.91f,.66f,.245f),.21f);
+        var white=Panel(new Color(.85f,.82f,.735f),.12f);
         var inside=Finish(new Color(.62f,.58f,.5f),"Graphite",.2f);
         var green=Finish(new Color(.42f,.68f,.09f),"Graphite",.25f);
         var leaf=Finish(new Color(.1f,.36f,.08f),"Oak",.15f);
@@ -235,15 +244,52 @@ public sealed partial class WatchView
         Strand(new(1.85f,1.98f,.05f),new(1.2f,1.52f,.05f),.03f,1);
         Strand(new(-1.95f,1.95f,.05f),new(-1.2f,1.52f,.05f),.03f,1);
 
-        // Doors and lights at the back end, a plain rear side.
+        // Riveted aluminium skins, a washable kick plate and a vent behind the cooker.
+        for(int i=-2;i<=2;i++)
+        {
+            float x=i*.82f;
+            Box(steel,x,2,-2.305f,.012f,2.54f,.012f);
+            for(int k=0;k<8;k++) Ball(silver,x, .85f+.33f*k,-2.314f,.023f,.023f);
+        }
+        foreach(float y in new[]{.81f,3.21f})
+        {
+            Box(gold,0,y,-2.32f,4.22f,.052f,.025f);
+            Box(white,0,y+.045f,-2.32f,4.22f,.014f,.02f);
+        }
+        Box(silver,0,2.55f,-2.325f,2.85f,.76f,.04f);
+        Printed(BannerArt,new(0,2.55f,-2.35f),2.79f,.72f,Quaternion.Euler(0,180,0));
+        Box(silver,-.75f,1.43f,-2.32f,1.14f,.54f,.05f);
+        Box(seam,-.75f,1.43f,-2.35f,1.06f,.46f,.02f);
+        for(int i=0;i<7;i++) Box(silver,-.75f,1.24f+i*.064f,-2.38f,1.065f,.041f,.062f,0,-18);
+        for(int i=0;i<10;i++)
+            foreach(int s in new[]{-1,1}) Drum(steel,s*1.79f,.885f+i*.114f,.03f,.022f,.012f,true);
+
+        // Door seals, locking rods and hinge straps.
+
         const float end=TruckHalf+.012f;
         Box(black,end,1.98f,mid,.012f,2.4f,.02f);
         foreach(int s in new[]{-1,1})
         {
-            foreach(float y in new[]{1.1f,2.8f}) Box(silver,end,y,mid+s*.95f,.03f,.09f,.13f);
+            float rod=mid+s*.30f;
+            Box(seam,end,1.98f,mid+s*1.035f,.015f,2.43f,.023f);
+            foreach(float y in new[]{.77f,3.19f}) Box(seam,end,y,mid+s*.52f,.015f,.022f,1.04f);
+            Drum(silver,end+.025f,1.98f,rod,.033f,2.32f);
+            foreach(float y in new[]{.94f,1.87f,3.02f})
+            {
+                Box(steel,end+.024f,y,rod,.065f,.087f,.085f);
+                Box(silver,end,y,mid+s*.94f,.035f,.074f,.23f);
+                Drum(silver,end+.025f,y,mid+s*1.032f,.05f,.135f);
+            }
+            Box(silver,end+.044f,1.53f,mid+s*.205f,.045f,.036f,.23f);
+            Box(seam,end,.6f,mid+s*.91f,.032f,.155f,.34f);
+            Box(gold,end+.015f,.6f,mid+s*.795f,.03f,.105f,.09f);
+            Box(white,end+.012f,3.28f,mid+s*.91f,.034f,.064f,.14f);
             Box(silver,end+.01f,1.55f,mid+s*.09f,.04f,.3f,.035f);
             Box(glow,end+.01f,.6f,mid+s*.98f,.03f,.12f,.2f);
         }
+        Box(seam,end,.6f,mid,.036f,.15f,.56f);
+        Box(gold,end+.022f,.6f,mid,.018f,.115f,.52f);
+        for(int i=0;i<6;i++) Box(black,end+.033f,.6f,mid+(i-2.5f)*.072f,.008f,.068f,.036f);
         Box(steel,end+.05f,.42f,mid,.1f,.12f,TruckDepth-.2f);
 
         // Black cab with a short nose. The lower body and the cabin are separate convex profiles.
@@ -263,11 +309,16 @@ public sealed partial class WatchView
             Box(lamp,-3.86f,.93f,door,.1f,.11f,.05f);
             Tube(steel,new(-3.3f,1.56f,outer),new(-3.42f,1.66f,outer+.2f*step),.025f);
             Box(black,-3.43f,1.74f,outer+.22f*step,.06f,.3f,.17f);
+            Box(silver,-2.87f,1.48f,door,.99f,.022f,.025f);
+            Box(seam,-2.69f,1.88f,outer+.018f*step,.026f,.68f,.016f);
+            Box(steel,-2.52f,.52f,door+.03f*step,.47f,.064f,.14f);
             // Wheels: tyre, pale rim, dark centre and hub.
             foreach(float x in new[]{.57f,-2.88f})
             {
                 float face=s==0?-.02f:-TruckDepth+.02f;
-                Drum(black,x,.36f,face-.13f*step,.72f,.26f,true);
+                Drum(seam,x,.36f,face-.13f*step,.72f,.26f,true);
+                Vector3 Arch(int k)=>new(x+.401f*Mathf.Cos(k*Mathf.PI/14),.36f+.401f*Mathf.Sin(k*Mathf.PI/14),face);
+                for(int k=0;k<14;k++) Tube(steel,Arch(k),Arch(k+1),.048f);
                 Drum(steel,x,.36f,face-.115f*step,.5f,.25f,true);
                 Drum(silver,x,.36f,face-.11f*step,.46f,.25f,true);
                 Drum(steel,x,.36f,face-.105f*step,.37f,.25f,true);
@@ -280,6 +331,11 @@ public sealed partial class WatchView
         }
         // Windscreen, grille and bumper.
         Extrude(glass,-1.95f,-.27f,new(-3.6f,1.54f),new(-3.56f,1.52f),new(-3.12f,2.3f),new(-3.16f,2.32f));
+        foreach(float z in new[]{-.68f,-1.5f})
+        {
+            Tube(seam,new(-3.625f,1.53f,z),new(-3.54f,1.73f,z+.14f),.021f);
+            Tube(seam,new(-3.555f,1.70f,z-.19f),new(-3.52f,1.76f,z+.45f),.029f);
+        }
         Box(steel,-3.98f,.98f,-1.11f,.04f,.24f,1.2f);
         for(int i=0;i<3;i++) Box(silver,-4,.91f+i*.07f,-1.11f,.02f,.014f,1.16f);
         foreach(float z in new[]{-.33f,-1.89f}) Drum(white,-3.96f,.98f,z,.01f,.01f);

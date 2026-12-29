@@ -85,9 +85,32 @@ public sealed partial class WatchView
     // Versus and still captures start with the pump cycle complete.
     internal void SettleCrossing(){drained=1;DrawCrossing(true,0);}
 
+    sealed partial class HouseMesh
+    {
+        // Share vertices along and across the slope for continuous lighting.
+        public void Slope(Vector3[][] rows)
+        {
+            int width=rows[0].Length;
+            foreach(var row in rows)
+                foreach(var p in row)
+                {
+                    vertices.Add(p);
+                    uv.Add(new Vector2(p.x,p.z)*.5f);
+                }
+            for(int i=1;i<rows.Length;i++)
+                for(int k=1;k<width;k++)
+                {
+                    int a=(i-1)*width+k-1,b=a+1,c=b+width,d=a+width;
+                    if(Vector3.Cross(vertices[b]-vertices[a],vertices[d]-vertices[a]).y<0) (b,d)=(d,b);
+                    triangles.Add(a);triangles.Add(b);triangles.Add(c);
+                    triangles.Add(a);triangles.Add(c);triangles.Add(d);
+                }
+        }
+    }
+
     // A ridge of earth along a line, from the water on the left to dry ground on the right.
     // The profile gives metres to the right of the line and metres above the ground.
-    static void Ridge(HouseMesh earth,IReadOnlyList<Vector2> line,bool ring,(float side,float high)[] profile,float step,float wander,System.Func<Vector2,float> size)
+    static void Ridge(HouseMesh earth,IReadOnlyList<Vector2> line,bool ring,(float side,float high)[] profile,float step,float wander,System.Func<Vector2,float> size,bool smooth=false)
     {
         var path=new List<Vector2>();
         int spans=ring?line.Count:line.Count-1;
@@ -111,16 +134,20 @@ public sealed partial class WatchView
             var p=path[i];
             var side=Turned(i);
             float scale=size(p);
+            // The whole cross-section meanders together, including the mud/turf seam.
+            float bend=smooth?wander*(Mathf.PerlinNoise(p.x*.17f+17,p.y*.17f+63)-.5f):0;
+            if(smooth) scale*=.96f+.08f*Mathf.PerlinNoise(p.x*.21f+7,p.y*.21f+31);
             rows[i]=new Vector3[profile.Length];
             for(int k=0;k<profile.Length;k++)
             {
                 var (off,high)=profile[k];
-                float drift=wander*(Mathf.PerlinNoise(p.x*.43f+17+k*3.1f,p.y*.43f+63)-.5f);
+                float drift=smooth?bend:wander*(Mathf.PerlinNoise(p.x*.43f+17+k*3.1f,p.y*.43f+63)-.5f);
                 var q=p+side*(off+drift);
-                float lump=high>0?high*scale*(.82f+.36f*Mathf.PerlinNoise(q.x*.71f+7,q.y*.71f+31)):high;
+                float lump=smooth?high*scale:high>0?high*scale*(.82f+.36f*Mathf.PerlinNoise(q.x*.71f+7,q.y*.71f+31)):high;
                 rows[i][k]=new(q.x,lump,q.y);
             }
         }
+        if(smooth){earth.Slope(rows);return;}
         for(int i=0;i<(ring?count:count-1);i++)
         for(int k=1;k<profile.Length;k++)
         {
@@ -156,9 +183,14 @@ public sealed partial class WatchView
         // From the mill gate past the viskraam and all the way round to the other side of the gate.
         var edge=new Vector2[]{new(4.6f,-38.5f),new(6,-40),new(8,-53),new(51,-57),new(51,-175),new(-79,-175),new(-79,-38),new(-12,-38),new(-6.2f,-37.75f)};
         System.Array.Reverse(edge);
-        float Taper(Vector2 p)=>Mathf.Clamp01(.08f+Mathf.Min((p-edge[0]).magnitude,(p-edge[^1]).magnitude)*.36f);
-        Ridge(mud,edge,false,new[]{(-1.3f,-.03f),(-.5f,.2f),(.15f,.40f)},1.3f,.3f,Taper);
-        Ridge(turf,edge,false,new[]{(.15f,.40f),(.7f,.54f),(1.5f,.52f),(2.4f,.27f),(3.5f,-.03f)},1.3f,.3f,Taper);
+        float Taper(Vector2 p)=>Mathf.SmoothStep(.05f,1,Mathf.Min((p-edge[0]).magnitude,(p-edge[^1]).magnitude)/4.5f);
+        // Keep the shoreline above the .29 m water and ease the dry side into
+        // the village over five metres. Both strips use the same boundary row.
+        Ridge(mud,edge,false,new[]{(-1.65f,-.03f),(-1.2f,.04f),(-.8f,.14f),(-.4f,.255f),
+            (0f,.345f),(.28f,.385f)},.85f,.18f,Taper,true);
+        Ridge(turf,edge,false,new[]{(.28f,.385f),(.6f,.415f),(.95f,.425f),(1.35f,.415f),
+            (1.85f,.38f),(2.4f,.318f),(3f,.236f),(3.6f,.15f),(4.2f,.078f),
+            (4.8f,.025f),(5.4f,-.012f)},.85f,.18f,Taper,true);
         mud.Attach(parent,"Dike mud",WetMud());
         turf.Attach(parent,"Dike turf",Surface("Grass"));
         // A low bank along the stream, so that its water lies in a bed and not on the lawn.

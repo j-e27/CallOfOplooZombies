@@ -320,6 +320,7 @@ public sealed partial class NightWatch
         transition &= Ammo==Capacity && Reserve==Gear.ReserveCount(Current,false,Capacity)-1 && State==Phase.Break;
         shot(p,90,"Oranje");
         ok &= UseAt(Site.Oranje,p) && !UseAt(Site.Oranje,p) && Has(0);
+        shot(p,90,"PerkPurchase");
         var front=new Vector3(11.45f,.1f,-18.77f);
         int before=Points;
         shot(front,-90,"LockedPorch");

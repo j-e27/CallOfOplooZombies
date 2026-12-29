@@ -11,8 +11,8 @@ public sealed partial class WatchView
     struct Heard
     {
         public NightWatch.Phase phase;
-        public int round,points,max,revives,lures;
-        public bool street,mill,weir,church,shortcut,drained,power,meal,tomb,packed,cooking,down;
+        public int round,points,revives,lures;
+        public bool street,mill,weir,church,shortcut,drained,power,packed,cooking,down;
         public NightWatch.Mod mod;
         public NightWatch.Gear gun;
         public NightWatch.Site box;
@@ -21,7 +21,6 @@ public sealed partial class WatchView
     Heard heard;
     bool heardReady;
     readonly int[] heardBoards=new int[2],heardWindows=new int[NightWatch.Windows.Length];
-    readonly bool[] heardPerks=new bool[NightWatch.Brands.Length];
     static readonly int PrizeCount=NightWatch.PrizeNames.Length;
     readonly int[] prizeCount=new int[PrizeCount],prizeNow=new int[PrizeCount];
     readonly float[] prizeLife=new float[PrizeCount],prizeLeft=new float[PrizeCount];
@@ -93,21 +92,14 @@ public sealed partial class WatchView
         heardReady=true;
         heard=new Heard
         {
-            phase=state.State,round=state.Round,points=state.Points,max=state.MaxHealth,revives=state.Revives,lures=state.Lures,
+            phase=state.State,round=state.Round,points=state.Points,revives=state.Revives,lures=state.Lures,
             street=state.StreetOpen,mill=state.MillOpen,church=state.ChurchOpen,shortcut=state.ShortcutOpen,
-            weir=state.giant.Open,drained=state.Drained,power=state.Powered,meal=state.MealPerk,tomb=state.Tombstone,packed=state.Packed,cooking=state.Cooking,
+            weir=state.giant.Open,drained=state.Drained,power=state.Powered,packed=state.Packed,cooking=state.Cooking,
             down=state.Down,mod=state.Fitted,gun=state.Current,box=state.ActiveBox,offer=state.OfferTime,melee=state.MeleeTime,
             instant=state.Instant,twice=state.Double,message=state.MessageLeft
         };
         var now=heard;
 
-        bool perk=now.max>was.max || now.revives>was.revives || now.meal && !was.meal || now.tomb && !was.tomb;
-        for(int i=0;i<heardPerks.Length;i++)
-        {
-            bool has=state.Has(i);
-            perk |= has && !heardPerks[i];
-            heardPerks[i]=has;
-        }
         BoardAudio(state,first);
 
         if(now.phase==NightWatch.Phase.Wave && (first || now.round!=was.round || was.phase!=NightWatch.Phase.Wave))
@@ -128,8 +120,6 @@ public sealed partial class WatchView
         if(now.drained && !was.drained) Carry(bank.Pick("power_on"),NightWatch.Pump,.6f,.8f,40);
         if(now.power && !was.power) Carry(bank.Pick("power_on"),NightWatch.Sites[(int)NightWatch.Site.Power],.95f,1,90);
 
-        // A recovered Tombstone or a squad respawn restores perks without buying one.
-        if(perk && (now.points<was.points || state.UnlimitedMoney)){Flat("drink",.55f);Flat("mus_perk",.42f);}
         bool upgraded=now.gun==was.gun && (now.packed && !was.packed || now.packed && was.packed && now.mod!=was.mod);
         // The machine makes its own noise (PackView).
         if(upgraded || now.gun!=was.gun) Flat("gun_raise",.5f);

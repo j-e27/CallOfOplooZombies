@@ -310,8 +310,7 @@ public partial class VillageWalk
                 overlay.Right(right+width-22,top,39,PresetLabel(i,quality),19,Theme.Chalk);
             }
             Fill(right+20,y+340,width-40,1,Theme.Line);
-            Caption(right+16,y+346,width-32,34,savedGraphics?"Saved setup based on "+presets[Value(Pref.Base)]:"Start with the "+presets[quality]+" preset",17,Theme.Haze,true);
-            Choice(Item.Customize,right+20,y+385,width-40,48,savedGraphics?"Use saved Custom":"Customize graphics",true);
+            Choice(Item.Customize,right+20,y+359,width-40,48,"Custom",true);
         }
         overlay.Board(x,y+298,width,height-298,Theme.Panel);
         OptionHelp(shown,x,y+298,width,true);

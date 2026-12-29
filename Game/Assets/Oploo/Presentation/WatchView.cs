@@ -147,6 +147,7 @@ public sealed partial class WatchView
         flash.transform.localPosition=new Vector3(0,.03f,.30f);
         lens=player.view;
         BuildViewmodel();
+        BuildDrink(Paint("18433D"),Paint("FFE5AF"),Paint("102624"));
         BuildViewModel();
         BuildDefences(Paint("345566"),aftermath);
         BuildBus();
@@ -190,6 +191,8 @@ public sealed partial class WatchView
         blaster.gameObject.SetActive(false);
         slash.gameObject.SetActive(false);
         DropNade();
+        drinkOwner=null;
+        StopDrink();
         shots=cleared=0;
         previousHurt=lastReload=voiceTimer=movement=phase=0;
         AudioReset();
@@ -323,6 +326,7 @@ public sealed partial class WatchView
         for(int i=sparrowUsed;i<sparrows.Count;i++) sparrows[i].Deactivate();
         for(int i=pigUsed;i<pigs.Count;i++) pigs[i].Deactivate();
         blaster.gameObject.SetActive(!(spectated??state).Scoped(aim));
+        CheckDrink(state,spectated!=null);
         DrawAudio(state,closest,Time.deltaTime,fired);
         // Consume events once per draw, even when the audio bank is unavailable.
         shots=state.Shots;
@@ -347,6 +351,13 @@ public sealed partial class WatchView
         if(away>=1) blaster.gameObject.SetActive(false);
         lowered=Mathf.Max(lowered,.42f*away);
         lowered=Mathf.Max(lowered,.42f*PoseNade(state,state.Scoped(aim),Time.deltaTime));
+        if(fired || aim>.05f || state.MeleeTime>0 || state.Down || state.Finished ||
+            state.Reload>0 || nade.gameObject.activeSelf || away>0 || spectated!=null) StopDrink();
+        if(drinkTime>0)
+        {
+            drinkTime=Mathf.Max(0,drinkTime-Time.deltaTime);
+            lowered=Mathf.Max(lowered,.46f*PoseDrink(1-drinkTime/DrinkDuration));
+        }
         PoseViewModel(state,aim,kick,bob,lowered,Time.deltaTime);
 
         MuzzleWorld=flash.transform.position;

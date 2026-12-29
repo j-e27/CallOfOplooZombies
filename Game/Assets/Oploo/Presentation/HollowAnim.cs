@@ -161,47 +161,50 @@ internal sealed class HollowAnim
             {
                 float s=i*2-1;
                 int o=i*Side;
-                // Runners claw the air ahead of them instead of pumping like athletes.
-                // Nearly all or nothing: half way between a pumping arm and a raised one points anywhere.
-                bool raised=style==2 || style==1 && s==side;
-                float grope=(raised?.94f*Ease(0,.5f,effort):.12f*effort)*gait*(1-hold);
-                float beat=Mathf.Sin((phase+(i==0?.5f:0))*6.2831853f);
-                Aim(Upper+o,face,-58-15*beat+6*Mathf.Sin(age*2.1f+i*2+slot),0,s*14,grope);
-                Bend(Fore+o,-34+14*beat,0,0,grope);
-                // Reaching for someone close by.
-                Aim(Upper+o,face,-74+5*Mathf.Sin(age*2.4f+slot*1.1f+i*1.7f)-7*(style==i?1:0),-s*6,
-                    s*(11+4*Mathf.Sin(age*3.1f+i)),reach*.9f);
-                Bend(Fore+o,-20+9*Mathf.Sin(age*2.7f+slot+i),0,0,reach*.9f);
-                Bend(Hand+o,-24+10*Mathf.Sin(age*3.7f+i*2+slot),0,0,Mathf.Max(reach,grope)*.8f);
-
-                float x,y,z,f,w;
-                if(grab)
-                {
-                    x=Mathf.Lerp(-50,-92,strike)+through*26;z=s*Mathf.Lerp(58,7,strike);
-                    y=-s*14*strike;f=Mathf.Lerp(-70,-14,strike)-through*62;w=Mathf.Lerp(-35,20,strike);
-                }
-                else if(rush)
-                {
-                    x=Mathf.Lerp(28,s==hand?-104:-76,strike)+through*34;z=s*Mathf.Lerp(34,9,strike);
-                    y=0;f=Mathf.Lerp(-88,-12,strike)-through*32;w=Mathf.Lerp(-30,24,strike);
-                }
-                else if(s==hand)
-                {
-                    // Up and back over the shoulder, then raked down across the target.
-                    x=Mathf.Lerp(Mathf.Lerp(-138,-82,strike),-26,through);
-                    z=s*Mathf.Lerp(Mathf.Lerp(44,2,strike),-26,through);
-                    y=-s*Mathf.Lerp(10,26,strike);
-                    f=Mathf.Lerp(Mathf.Lerp(-96,-16,strike),-44,through);
-                    w=Mathf.Lerp(-42,30,strike);
-                }
+                if(e.runner && !e.farmer)
+                    RunnerArm(i,face,phase,near,gait,hand,grab,rush,hold,strike,through);
                 else
                 {
-                    x=Mathf.Lerp(-58,-24,strike);z=s*Mathf.Lerp(18,34,strike);
-                    y=0;f=Mathf.Lerp(-62,-78,strike);w=-15;
+                    bool raised=style==2 || style==1 && s==side;
+                    float grope=(raised?.94f*Ease(0,.5f,effort):.12f*effort)*gait*(1-hold);
+                    float beat=Mathf.Sin((phase+(i==0?.5f:0))*6.2831853f);
+                    Aim(Upper+o,face,-58-15*beat+6*Mathf.Sin(age*2.1f+i*2+slot),0,s*14,grope);
+                    Bend(Fore+o,-34+14*beat,0,0,grope);
+                    // Reaching for someone close by.
+                    Aim(Upper+o,face,-74+5*Mathf.Sin(age*2.4f+slot*1.1f+i*1.7f)-7*(style==i?1:0),-s*6,
+                        s*(11+4*Mathf.Sin(age*3.1f+i)),reach*.9f);
+                    Bend(Fore+o,-20+9*Mathf.Sin(age*2.7f+slot+i),0,0,reach*.9f);
+                    Bend(Hand+o,-24+10*Mathf.Sin(age*3.7f+i*2+slot),0,0,Mathf.Max(reach,grope)*.8f);
+
+                    float x,y,z,f,w;
+                    if(grab)
+                    {
+                        x=Mathf.Lerp(-50,-92,strike)+through*26;z=s*Mathf.Lerp(58,7,strike);
+                        y=-s*14*strike;f=Mathf.Lerp(-70,-14,strike)-through*62;w=Mathf.Lerp(-35,20,strike);
+                    }
+                    else if(rush)
+                    {
+                        x=Mathf.Lerp(28,s==hand?-104:-76,strike)+through*34;z=s*Mathf.Lerp(34,9,strike);
+                        y=0;f=Mathf.Lerp(-88,-12,strike)-through*32;w=Mathf.Lerp(-30,24,strike);
+                    }
+                    else if(s==hand)
+                    {
+                        // Up and back over the shoulder, then raked down across the target.
+                        x=Mathf.Lerp(Mathf.Lerp(-138,-82,strike),-26,through);
+                        z=s*Mathf.Lerp(Mathf.Lerp(44,2,strike),-26,through);
+                        y=-s*Mathf.Lerp(10,26,strike);
+                        f=Mathf.Lerp(Mathf.Lerp(-96,-16,strike),-44,through);
+                        w=Mathf.Lerp(-42,30,strike);
+                    }
+                    else
+                    {
+                        x=Mathf.Lerp(-58,-24,strike);z=s*Mathf.Lerp(18,34,strike);
+                        y=0;f=Mathf.Lerp(-62,-78,strike);w=-15;
+                    }
+                    Aim(Upper+o,face,x,y,z,hold);
+                    Bend(Fore+o,f,0,0,hold);
+                    Bend(Hand+o,w,0,0,hold);
                 }
-                Aim(Upper+o,face,x,y,z,hold);
-                Bend(Fore+o,f,0,0,hold);
-                Bend(Hand+o,w,0,0,hold);
 
                 // From the ground to the mouth, left and right in turn.
                 float bite=.5f+.5f*Mathf.Sin(age*4.4f+slot+i*Mathf.PI);
@@ -317,6 +320,45 @@ internal sealed class HollowAnim
         Rotate(Belly,turn);
         if(e.LastHitHead) Rotate(Neck,Quaternion.AngleAxis(30*amount,axis));
         for(int i=0;i<2;i++) Rotate(Upper+i*Side,Quaternion.AngleAxis(12*amount,-axis));
+    }
+
+    // A single wrist path keeps the elbow outside when a sprint stops mid-swipe.
+    void RunnerArm(int i,Quaternion face,float phase,float near,float gait,float hand,
+        bool grab,bool rush,float hold,float strike,float through)
+    {
+        float s=i*2-1;
+        int offset=i*Side;
+        float length=look.local[Fore+offset].magnitude+look.local[Hand+offset].magnitude;
+        float beat=s*Mathf.Sin(phase*2*Mathf.PI)*gait;
+        float lead=s==hand?1:0;
+        var stride=new Vector3(s*.23f,-.79f+.19f*gait+.19f*beat,.22f+.24f*gait+.31f*beat);
+        var ready=new Vector3(s*.14f,-.34f+.12f*lead+.08f*beat,.73f+.10f*lead+.05f*beat);
+        var wrist=Vector3.Lerp(stride,ready,near);
+        Vector3 back,contact,finish;
+        if(grab || rush)
+        {
+            back=new(s*.46f,-.31f,.42f);
+            contact=new(-s*.09f,-.04f-.13f*(1-lead),.97f);
+            finish=new(-s*.19f,-.44f,.67f);
+        }
+        else if(s==hand)
+        {
+            back=new(s*.46f,.34f,.44f);
+            contact=new(-s*.24f,-.05f,.95f);
+            finish=new(-s*.52f,-.52f,.47f);
+        }
+        else
+        {
+            back=new(-s*.10f,-.29f,.71f);
+            contact=new(s*.35f,-.55f,.37f);
+            finish=ready;
+        }
+        var swipe=Vector3.Lerp(Vector3.Lerp(back,contact,strike),finish,through);
+        wrist=Vector3.Lerp(wrist,swipe,hold);
+        var shoulder=j[Upper+offset].position;
+        var goal=shoulder+face*(wrist*(length*body.localScale.y));
+        var grip=face*Quaternion.Euler(-53-22*near-10*beat-16*hold*strike,-s*12,s*9);
+        Hold(i,goal,grip,face,1);
     }
 
     // Both hands on the pitchfork, which is part of his right one: held along his side while he walks,

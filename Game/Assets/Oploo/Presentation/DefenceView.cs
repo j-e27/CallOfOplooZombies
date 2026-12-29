@@ -88,8 +88,7 @@ public sealed partial class WatchView
         var gold=Finish(new Color(1,.51f,.024f),"Timber",.38f);
         var silver=Finish(new Color(.72f,.73f,.68f),"Graphite",.15f);
         var black=Finish(new Color(.13f,.135f,.15f),"Graphite");
-        var glass=Finish(new Color(.13f,.26f,.37f),"Graphite",.36f);
-        BuildFoodTruck(red,silver,steel,glass,lamp);
+        BuildFoodTruck(steel,lamp);
         // The shallow crossing with its live western half, and the part that is too deep until the pump runs.
         FloodLook(water);
         FloodCrossing(water);

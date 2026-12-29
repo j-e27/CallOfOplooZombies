@@ -2,6 +2,54 @@ using UnityEngine;
 
 public sealed partial class WatchView
 {
+    internal bool PreviewDrink(System.Action<string> capture)
+    {
+        bool purchase=drinkTime>0;
+        bool gun=blaster.gameObject.activeSelf;
+        blaster.gameObject.SetActive(false);
+        foreach(var (frame,name) in new[]{(.31f,"Raise"),(.58f,"Sip"),(.84f,"Lower")})
+        {
+            PoseDrink(frame);
+            capture("Perk"+name);
+        }
+        StopDrink();
+        blaster.gameObject.SetActive(gun);
+        Debug.Log($"Perk purchase animation passed={purchase}");
+        return purchase;
+    }
+
+    internal bool PreviewRunner(System.Action<string> capture)
+    {
+        bool gun=blaster.gameObject.activeSelf;
+        blaster.gameObject.SetActive(false);
+        var forward=Vector3.ProjectOnPlane(lens.transform.forward,Vector3.up).normalized;
+        var e=new NightWatch.Walker{runner=true,slot=3,hp=100,age=3,gait=1,travel=1.4f,
+            heading=Quaternion.Euler(0,32,0)*-forward,position=actor.position+forward*2.35f};
+        float Frame(string name,float swing,NightWatch.Attack action)
+        {
+            // Unity skins each renderer once per frame, even across camera captures.
+            var runner=new Hollow(actor.parent,wardrobe);
+            e.attack=action;e.swing=swing;
+            runner.Pose(e,9,swing>0?1:4);
+            capture("Runner"+name);
+            runner.body.gameObject.SetActive(false);
+            Object.Destroy(runner.body.gameObject);
+            // Left shoulder to the end of the left hand, along the committed attack.
+            return Vector3.Dot(e.pose[4].b-e.pose[3].a,e.heading);
+        }
+        Frame("Stride",0,NightWatch.Attack.Left);
+        e.gait=0;
+        float windup=Frame("Windup",.62f,NightWatch.Attack.Left);
+        float swipe=Frame("Swipe",.45f,NightWatch.Attack.Left);
+        float recovery=Frame("Recovery",.18f,NightWatch.Attack.Left);
+        Frame("Grab",.45f,NightWatch.Attack.Grab);
+        Frame("Lunge",.45f,NightWatch.Attack.Lunge);
+        blaster.gameObject.SetActive(gun);
+        bool reaches=swipe>windup+.1f && swipe>recovery+.1f;
+        Debug.Log($"Runner reach {windup:F2}/{swipe:F2}/{recovery:F2} passed={reaches}");
+        return reaches;
+    }
+
     internal void PreviewNuke(Vector3 at)
     {
         fx.PickupCollect(at,(int)NightWatch.Prize.Nuke);
@@ -332,6 +380,7 @@ public partial class VillageWalk
                 watchView.SettleGates();
                 watchView.Draw(watch);
                 LateUpdate();
+                if(name=="PerkPurchase") ok &= watchView.PreviewDrink(frame=>Capture(frame+".png"));
                 bool stand=name=="Convoy" || name.StartsWith("Bonnet") || name=="Evacuation" || name=="Vermist" || name=="Tombstone" || name.StartsWith("KomThai") || name.StartsWith("Kermis");
                 if(stand){menuPreview=false;overlay.Begin(false);}
                 bool plan=name=="KermisPlan";
@@ -406,6 +455,9 @@ public partial class VillageWalk
             Preview(new(-2,.08f,-16.8f),180,"Bonnet");
             SetLight(false);
             Preview(new(1.7f,.08f,-20.3f),-95,"BonnetDay");
+            Preview(new(-.4f,.08f,-54.4f),180,"KomThaiDay");
+            ok &= watchView.PreviewRunner(name=>Capture(name+".png"));
+            Preview(new(-4,.08f,-35),-112,"DikeDay");
             SetLight(true);
             Preview(new(1,.08f,-26),32,"HouseDusk");
             Preview(new(24,.08f,-18.5f),-90,"KitchenDusk");
