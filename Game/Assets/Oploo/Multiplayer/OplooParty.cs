@@ -86,7 +86,8 @@ internal sealed partial class OplooParty
     // Killer or 255, victim, weapon and headshot.
     public Action<int,int,int,bool> killed;
     public Action<NightWatch.Medal> honoured;
-    internal const int Edges=527|1024|4096;
+    internal const int Lunge=32768;
+    internal const int Edges=527|1024|4096|Lunge;
     public Action<FastBufferReader> snapshot,detail;
     public Action<Vector3,NightWatch.Burn> blast;
     public Action<FastBufferReader> marks;

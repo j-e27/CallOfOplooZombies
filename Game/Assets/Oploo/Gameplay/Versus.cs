@@ -240,7 +240,7 @@ public sealed partial class NightWatch
         s.MessageLeft=Mathf.Max(0,s.MessageLeft-dt);
         s.Hurt=Mathf.Max(0,s.Hurt-dt);
         s.Hit=Mathf.Max(0,s.Hit-dt);
-        s.MeleeTime=Mathf.Max(0,s.MeleeTime-dt);
+        s.TickKnife(dt);
         s.shield=Mathf.Max(0,s.shield-dt);
         s.Dazed=Mathf.Max(0,s.Dazed-dt);
         s.AgeAwards(dt);
@@ -294,7 +294,7 @@ public sealed partial class NightWatch
                 s.sight=rewind;
                 s.sightTime=System.Math.Max(m.view,clock-MaxRewind);
             }
-            if((keys&512)!=0){s.shield=0;s.Knife(dir);}
+            if((keys&512)!=0){s.shield=0;s.Knife(dir,(keys&OplooParty.Lunge)!=0);}
             s.Trigger(pos+Vector3.up*s.EyeHeight,dir,shot,(keys&16)!=0);
             s.sight=null;
             if(s.Shots!=before || s.Cooking) s.shield=0;

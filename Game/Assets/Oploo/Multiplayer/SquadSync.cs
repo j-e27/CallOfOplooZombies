@@ -16,7 +16,7 @@ public sealed partial class NightWatch
         frag.active=Cooking || p.thrown;
         ReloadDuration=1;
         Reload=p.reload;
-        MeleeTime=p.melee;
+        KnifeDuration=QuickTime;MeleeTime=p.melee*QuickTime;
         Cooldown=p.shots>Shots?FireDelay:Mathf.Max(0,Cooldown-dt);
         Shots=p.shots;
     }
@@ -30,7 +30,7 @@ public sealed partial class NightWatch
             var s=p.survivor;
             p.gun=s.GunIndex;p.mod=(int)s.Fitted;p.packed=s.Packed;p.unarmed=s.HandsEmpty;p.pose=p.buttons;
             p.heads=s.Headshots;p.downs=s.Downs;
-            p.reload=s.Reload/Mathf.Max(.01f,s.ReloadDuration);p.melee=s.MeleeTime;
+            p.reload=s.Reload/Mathf.Max(.01f,s.ReloadDuration);p.melee=s.MeleeTime/s.KnifeDuration;
             p.thrown=s.frag.active && !s.Cooking;p.fragPos=s.frag.position;
             p.previousThrown=s.previousFrag.active;p.previousPos=s.previousFrag.position;
             p.decoy=s.lure.active;p.lurePos=s.lure.position;

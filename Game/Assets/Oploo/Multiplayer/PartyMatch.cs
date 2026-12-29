@@ -149,7 +149,7 @@ public partial class VillageWalk
             bool swap=SwapPressed();
             squadButtons|=(fire?1:0)|(reload?2:0)|(Control(Bind.Interact).wasPressedThisFrame?4:0)|(swap?8:0);
             squadButtons=(squadButtons&OplooParty.Edges)|(Control(Bind.Fire).isPressed?16:0)|(aim?32:0)|
-                (Control(Bind.Interact).isPressed?64:0)|(low?128:0)|(Control(Bind.Repair).isPressed?256:0)|(MeleePressed?512:0)|
+                (Control(Bind.Interact).isPressed?64:0)|(low?128:0)|(Control(Bind.Repair).isPressed?256:0)|(MeleePressed?512|(forwardKnife?OplooParty.Lunge:0):0)|
                 (Control(Bind.Frag).wasPressedThisFrame?1024:0)|(Control(Bind.Frag).isPressed?2048:0)|
                 (Control(Bind.Decoy).wasPressedThisFrame?4096:0)|(squadSprint?16384:0);
         }
@@ -177,7 +177,6 @@ public partial class VillageWalk
                 }
                 watch.EquipmentInput(Control(Bind.Frag).wasPressedThisFrame,Control(Bind.Frag).isPressed,
                     Control(Bind.Decoy).wasPressedThisFrame,transform.position,watch.Recoiled(direction));
-                meleeRequested|=MeleePressed;
             }
             int ticks=NightWatch.FrameTicks(ref accumulated,Time.deltaTime);
             while(ticks-->0 && !watch.Finished)
@@ -193,7 +192,7 @@ public partial class VillageWalk
                 else
                 {
                     int keys=watch.ReviveInput(local,squadButtons);
-                    watch.Tick(TickTime,TickPosition,direction,(keys&1)!=0,(keys&2)!=0,meleeRequested,aim,(keys&16)!=0);
+                    watch.Tick(TickTime,TickPosition,direction,(keys&1)!=0,(keys&2)!=0,(keys&512)!=0,aim,(keys&16)!=0,(keys&OplooParty.Lunge)!=0);
                     watch.ReviveTick(TickTime);
                 }
                 watch.RecordTick(TickTime);

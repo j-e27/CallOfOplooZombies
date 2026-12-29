@@ -353,6 +353,21 @@ public sealed partial class NightWatch
         return host.drops.Count==0;
     }
 
+    static bool VerifyKnifeInput()
+    {
+        var duel=new Duel(Contest.Everyone,2);
+        duel.Begin();
+        duel.Line(2);
+        var guest=duel[1];
+        guest.yaw=180;
+        guest.buttons=512;
+        duel.Step(.6f);
+        if(duel.host.Out) return false;
+        guest.buttons=512|OplooParty.Lunge;
+        duel.Step(.03f);
+        return duel.host.Out && guest.survivor.KnifeDuration==LungeTime && (guest.buttons&OplooParty.Lunge)==0;
+    }
+
     internal static bool VerifyVersus()
     {
         // Every gun has a place in the numbers, and the lists only name guns that exist.
@@ -537,7 +552,7 @@ public sealed partial class NightWatch
         timed &= !late.host.Versus && late.host.Limit==0 && late.host.Remaining==SquadTotal(1,late.host.Players) && !late.host.StreetOpen;
 
         bool pickups=VerifySpawnsAndDrops() && climb.host.drops.Count==0 && late.host.finalBy==Nobody;
-        bool ok=pickups && VerifyClasses() && tables && places && start && kill && respawn && guest && knife && blast && rewound && crouch && everyone && teams && ladder && medals && timed;
+        bool ok=pickups && VerifyKnifeInput() && VerifyClasses() && tables && places && start && kill && respawn && guest && knife && blast && rewound && crouch && everyone && teams && ladder && medals && timed;
         Debug.Log($"Versus time to kill {slow}");
         Debug.Log($"Versus areas {layout}passed={places}");
         Debug.Log($"Versus tables={tables} pickups={pickups} areas={places} start={start} kill={kill} shots={shots} respawn={respawn} guest={guest} knife={knife} blast={blast} rewound={rewound} crouch={crouch} everyone={everyone} teams={teams} ladder={ladder} medals={medals} stuck={stuck} timed={timed} passed={ok}");

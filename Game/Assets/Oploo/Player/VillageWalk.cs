@@ -620,7 +620,14 @@ public partial class VillageWalk : MonoBehaviour
             else toggledSprint=!toggledSprint;
         }
         bool wantAim=mode==Mode.Survive && (On(Pref.Aim)?toggledAim:Held(Bind.Aim)) && Application.isFocused;
-        bool sprinting=(On(Pref.Sprint)?toggledSprint:Held(Bind.Sprint)) && !wantAim && !(mode==Mode.Survive && AimBlend>.5f);
+        bool reload=mode==Mode.Survive && Control(Bind.Reload).wasPressedThisFrame;
+        if(!Held(Bind.Sprint)) waitSprintRelease=false;
+        if(reload && watch.Ammo<watch.Capacity && watch.Reserve>0 && !watch.Cooking && watch.MeleeTime<=0)
+        {
+            toggledSprint=false;
+            waitSprintRelease=Held(Bind.Sprint);
+        }
+        bool sprinting=!waitSprintRelease && (On(Pref.Sprint)?toggledSprint:Held(Bind.Sprint)) && !wantAim && !(mode==Mode.Survive && AimBlend>.5f);
         if(mode==Mode.Survive)
         {
             if(stamina>=.5f) exhausted=false;
@@ -637,14 +644,15 @@ public partial class VillageWalk : MonoBehaviour
         }
         if(mode==Mode.Walk && body.isGrounded && Control(Bind.Jump).wasPressedThisFrame) fallSpeed=-4.2f;
         if(party.playing && (watch.Out || watch.Waiting)) {move=Vector3.zero;sprinting=false;}
+        forwardKnife=move.z>0;
         squadSprint=sprinting;
         if(mode==Mode.Survive) watch.Sprinting=sprinting;
         Walk(move,sprinting,Time.deltaTime);
-        if(mode==Mode.Survive) Advance(Control(Bind.Fire).wasPressedThisFrame,Control(Bind.Reload).wasPressedThisFrame,
+        if(mode==Mode.Survive) Advance(Control(Bind.Fire).wasPressedThisFrame,reload,
             wantAim && !sprinting);
     }
 
-    bool low;
+    bool low,waitSprintRelease,forwardKnife;
     void Stance(bool crouch,float dt)
     {
         var feet=transform.position;
@@ -669,13 +677,17 @@ public partial class VillageWalk : MonoBehaviour
         // no aim (AimBlend 0, all scripted movement steps) keep the 3.6 / 7 / 8.4 m/s speeds.
         bool aiming=mode==Mode.Survive && watch!=null && AimBlend>0 && !sprint;
         float speed=sprint ? (mode==Mode.Survive && watch.Has(0)?7.7f:7) : 3.6f;
-        if(mode==Mode.Survive) speed*=Wading.Pace(transform.position);
+        if(mode==Mode.Survive)
+        {
+            speed*=Wading.Pace(transform.position);
+            if(!sprint && watch.Reload>0) speed*=NightWatch.ReloadPace;
+        }
         if(mode==Mode.Survive && watch.GrabTime>0) speed*=.56f;
         if(low) speed*=.54f;
         if(party.playing && watch.Down) speed=.82f;
         if(aiming) speed*=Mathf.Lerp(1f,watch.AimedSpeed,AimBlend);
         var step = transform.TransformDirection(input.normalized) * (speed*dt);
-        if(mode==Mode.Survive && watch!=null) step=watch.TakeKnock(step,dt);
+        if(mode==Mode.Survive && watch!=null) step=watch.TakeKnock(step+watch.KnifeStep(dt),dt);
         if(mode==Mode.Survive && watch!=null && step.sqrMagnitude>0)
             step=watch.LimitPlayerStep(transform.position,step);
         Move(step,input.magnitude,dt);

@@ -147,6 +147,17 @@ public sealed partial class NightWatch
         bool shells=Ammo==1 && Reload>0;
         ReloadTick(dt,false,true);
         shells &= Ammo==1 && Reload==0;
+        Timers(.2f);
+        ReloadTick(.56f,true,false);
+        Sprinting=true;
+        ReloadTick(dt,false,false);
+        shells &= Ammo==2 && Reload==0;
+        Sprinting=false;
+        ReloadTick(.15f,true,false);
+        Knife(Vector3.forward);
+        TickKnife(.6f);
+        ReloadTick(.6f,false,false);
+        shells &= Ammo==2 && Reload==0;
         Reset();
         lastPlayer=origin;
         EquipmentInput(true,true,false,origin,Vector3.forward);
@@ -202,8 +213,15 @@ public sealed partial class NightWatch
     void ReloadTick(float dt,bool reload,bool fire)
     {
         if(HandsEmpty){Reload=0;return;}
+        // A fresh sprint interrupts the current magazine or unfinished shell.
+        // A reload request can lower the sprinting gun even during sprint recovery.
+        if(Sprinting && !reload){Reload=0;return;}
         if(Tube && fire && Ammo>0 && Reload>0){Reload=0;LowerWeapon(.12f);return;}
-        if(reload && Ammo<Capacity && Reserve>0 && Reload<=0 && burst==0 && handsBusy<=0 && !Cooking && (ReadyIn<=0 || Sprinting)) BeginReload();
+        if(reload && Ammo<Capacity && Reserve>0 && Reload<=0 && burst==0 && handsBusy<=0 && !Cooking)
+        {
+            Sprinting=false;
+            BeginReload();
+        }
         if(Reload<=0) return;
         Reload=Mathf.Max(0,Reload-dt);
         if(Reload>0) return;

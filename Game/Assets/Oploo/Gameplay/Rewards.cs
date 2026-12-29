@@ -311,11 +311,11 @@ public sealed partial class NightWatch
         bool transition=Shots==1 && Ammo==Capacity-1 && State==Phase.Break;
         Tick(.02f,p,Vector3.up,false,true);
         transition &= Reload>0 && Timer<5;
-        float remaining=Reload;
         Sprinting=true;
         ReloadTick(.1f,false,false);
         Sprinting=false;
-        transition &= Mathf.Approximately(Reload,remaining-.1f);
+        transition &= Reload==0 && Ammo==Capacity-1;
+        ReloadTick(.01f,true,false);
         for(int i=0;i<100;i++) Tick(.016f,p,Vector3.up,false);
         transition &= Ammo==Capacity && Reserve==Gear.ReserveCount(Current,false,Capacity)-1 && State==Phase.Break;
         shot(p,90,"Oranje");

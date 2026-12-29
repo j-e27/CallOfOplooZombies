@@ -339,7 +339,7 @@ public sealed partial class WatchView
         slash.gameObject.SetActive(state.MeleeTime>0);
         if(state.MeleeTime>0)
         {
-            float t=1-state.MeleeTime/.52f;
+            float t=1-state.MeleeTime/state.KnifeDuration;
             PoseKnife(t);
             lowered=.30f*Mathf.Sin(Mathf.PI*Mathf.Pow(t,.65f));
         }

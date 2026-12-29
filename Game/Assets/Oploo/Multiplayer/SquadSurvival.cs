@@ -182,14 +182,34 @@ public sealed partial class NightWatch
         }
         if(alive==0) State=Phase.Lost;
     }
-    void Knife(Vector3 aim)
+    internal const float ReloadPace=.85f,QuickReach=1.6f,LungeReach=2.2f,QuickTime=.55f,LungeTime=.8f;
+    const float ThrustTime=.15f;
+    internal float KnifeDuration {get;private set;}=QuickTime;
+    Vector3 thrust;
+    float thrustLeft;
+    // Feed the short forward impulse through the same crowd and world collision checks as walking.
+    internal Vector3 KnifeStep(float dt)
+    {
+        if(Down || Out || Finished || MeleeTime<=0 || GrabTime>0) thrustLeft=0;
+        float slice=Mathf.Min(dt,thrustLeft);
+        thrustLeft-=slice;
+        return thrust*(slice/ThrustTime);
+    }
+    void TickKnife(float dt)
+    {
+        MeleeTime-=dt;
+        if(MeleeTime<.00001f) MeleeTime=0;
+    }
+    void Knife(Vector3 aim,bool forward=false)
     {
         if(!Down && !Out && !Cooking && MeleeTime<=0 && handsBusy<=0)
         {
             Reload=0;
-            MeleeTime=.52f;
+            MeleeTime=KnifeDuration=forward?LungeTime:QuickTime;
+            thrustLeft=forward?ThrustTime:0;
+            thrust=Vector3.ProjectOnPlane(aim,Vector3.up).normalized*(LungeReach-QuickReach);
             Walker nearest=null;
-            float best=1.85f;
+            float best=forward?LungeReach:QuickReach;
             var from=lastPlayer+Vector3.up*(EyeHeight-.24f);
             foreach(var e in active)
             {
@@ -202,7 +222,7 @@ public sealed partial class NightWatch
                 best=distance;
             }
             if(nearest!=null) ResolveHit(nearest,false,true,best,MeleeDamage);
-            else KnifeGiant(from,aim,2.1f);
+            else KnifeGiant(from,aim,best);
         }
     }
     internal int DefenceAt(Vector3 p)
@@ -247,7 +267,7 @@ public sealed partial class NightWatch
         s.TickSites(dt);
         ActiveBox=s.ActiveBox;rolls=s.rolls;boxUse=s.boxUse;firstBox=s.firstBox;
         s.Timers(dt);
-        s.MeleeTime=Mathf.Max(0,s.MeleeTime-dt);
+        s.TickKnife(dt);
         s.Hit=Mathf.Max(0,s.Hit-dt);
         s.AgeAwards(dt);
         s.Instant=Instant;s.Double=Double;
@@ -300,7 +320,7 @@ public sealed partial class NightWatch
         }
         bool shot=(keys&1)!=0;
         if(!s.Out) s.ReloadTick(dt,(keys&2)!=0,shot);
-        if((keys&512)!=0) s.Knife(dir);
+        if((keys&512)!=0) s.Knife(dir,(keys&OplooParty.Lunge)!=0);
         if(!s.Out)
         {
             var eye=pos+Vector3.up*s.EyeHeight;
@@ -344,6 +364,11 @@ public sealed partial class NightWatch
         w.WriteValueSafe(owner.OfferTime);
         w.WriteValueSafe((byte)(owner.Offer==null?255:System.Array.IndexOf(Catalogue,owner.Offer)));
         w.WriteValueSafe(self.MeleeTime);
+        if(self.MeleeTime>0)
+        {
+            w.WriteValueSafe(self.KnifeDuration==LungeTime);
+            if(self.KnifeDuration==LungeTime) w.WriteValueSafe(self.thrust);
+        }
         w.WriteValueSafe(self.Tombstone);w.WriteValueSafe(self.RecoveryTime);Put(w,self.Grave);
         w.WriteValueSafe((byte)self.Frags);w.WriteValueSafe((byte)self.Lures);w.WriteValueSafe(self.Cooking);
         w.WriteValueSafe(self.frag.fuse);
@@ -436,7 +461,16 @@ public sealed partial class NightWatch
         r.ReadValueSafe(out byte box);ActiveBox=(Site)box;r.ReadValueSafe(out byte offerBox);Box=(Site)offerBox;r.ReadValueSafe(out otherRoll);
         r.ReadValueSafe(out float durationLeft);OfferTime=durationLeft;
         r.ReadValueSafe(out byte offer);Offer=offer==255?null:Catalogue[offer];
-        r.ReadValueSafe(out float knife);MeleeTime=knife;
+        r.ReadValueSafe(out float knife);
+        if(knife>0)
+        {
+            r.ReadValueSafe(out bool lunge);
+            KnifeDuration=lunge?LungeTime:QuickTime;
+            if(lunge) r.ReadValueSafe(out thrust);
+            // Only the first authoritative frame starts movement, never subsequent snapshots.
+            if(knife>MeleeTime) thrustLeft=lunge?Mathf.Max(0,ThrustTime-(LungeTime-knife)):0;
+        }
+        MeleeTime=knife;
         r.ReadValueSafe(out bool tomb);Tombstone=tomb;r.ReadValueSafe(out float recover);RecoveryTime=recover;Grave=Get(r);
         r.ReadValueSafe(out byte frags);Frags=frags;r.ReadValueSafe(out byte lures);Lures=lures;
         r.ReadValueSafe(out bool cooking);Cooking=cooking;r.ReadValueSafe(out frag.fuse);

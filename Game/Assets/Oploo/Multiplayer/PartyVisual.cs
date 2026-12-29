@@ -169,7 +169,7 @@ public sealed partial class WatchView
             sprint=Blend(sprint,(p.pose&16384)!=0?1:0,9);
             raise=Blend(raise,(p.pose&32)!=0?1:0);
             tilt=Blend(tilt,p.pitch,18);
-            stab=Blend(stab,Mathf.Sin(Mathf.PI*Mathf.Clamp01(p.melee/.52f)),24);
+            stab=Blend(stab,Mathf.Sin(Mathf.PI*Mathf.Clamp01(p.melee)),24);
             kick=Mathf.Max(0,kick-dt*9);
             bool fired=shots!=p.shots;
             if(fired){shots=p.shots;kick=1;}

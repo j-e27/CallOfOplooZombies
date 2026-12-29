@@ -363,6 +363,7 @@ public sealed partial class NightWatch
         {
             float speed=run?(Self.Has(0)?FastRun:RunSpeed):WalkSpeed;
             speed*=Wading.Pace(Feet);
+            if(Self.Reload>0) speed*=ReloadPace;
             if(Self.GrabTime>0) speed*=.56f;
             if((keys&32)!=0) speed*=Self.AimedSpeed;
             return speed;
@@ -370,7 +371,7 @@ public sealed partial class NightWatch
         bool Run(float dt,bool want,ref int keys)
         {
             if(winded && breath>.5f) winded=false;
-            bool run=want && !winded && Self.GrabTime<=0;
+            bool run=want && !winded && Self.GrabTime<=0 && Self.Reload<=0;
             breath=Mathf.Clamp01(breath+dt*(run?Self.Has(0)?-.125f:-.25f:.33f));
             if(breath<=0) winded=true;
             if(run) keys|=16384;
@@ -1173,7 +1174,7 @@ public sealed partial class NightWatch
             if(target==null || !sees || knifeIn>0 || Self.Reload>0 || Self.Down) return;
             var to=target.position-Feet;
             to.y=0;
-            if(to.magnitude>1.65f || Vector3.Dot(to.normalized,Quaternion.Euler(0,me.yaw,0)*Vector3.forward)<.8f) return;
+            if(to.magnitude>QuickReach || Vector3.Dot(to.normalized,Quaternion.Euler(0,me.yaw,0)*Vector3.forward)<.8f) return;
             keys|=512;
             knifeIn=Roll(.6f,.9f)+talent.Rest;
         }

@@ -68,6 +68,7 @@ public partial class VillageWalk
     void Switch(Mode destination)
     {
         ClearFilms();
+        waitSprintRelease=false;
         if(mode==Mode.Survive && destination!=Mode.Survive) FinishPerformance();
         if(destination==Mode.Survive){matchTime=0;matchFrames=0;performancePending=false;}
         map.ClearWaypoint();
@@ -239,7 +240,7 @@ public partial class VillageWalk
         return false;
     }
 
-    bool fireRequested,reloadRequested,meleeRequested;
+    bool fireRequested,reloadRequested,meleeRequested,lungeRequested;
     void Advance(bool fire,bool reload,bool aim)
     {
         if(fire && watch.Ammo==0 && watch.Reserve==0 && watch.Reload<=0 && !watch.Out && !watch.HandsEmpty) watchView.DryFire();
@@ -253,14 +254,14 @@ public partial class VillageWalk
         watch.EquipmentInput(Control(Bind.Frag).wasPressedThisFrame,Control(Bind.Frag).isPressed,Control(Bind.Decoy).wasPressedThisFrame,
             transform.position,watch.Recoiled(direction));
         reloadRequested|=reload;
-        meleeRequested|=MeleePressed;
+        if(MeleePressed){meleeRequested=true;lungeRequested=forwardKnife;}
         TakeSeat();
         watch.SettleRiders();
         int ticks=NightWatch.FrameTicks(ref accumulated,Time.deltaTime);
         if(!watch.Finished) runSeconds+=Mathf.Min(.15f,Time.deltaTime);
         while(ticks-->0)
         {
-            watch.Tick(TickTime,TickPosition,direction,fireRequested,reloadRequested,meleeRequested,aim,held);
+            watch.Tick(TickTime,TickPosition,direction,fireRequested,reloadRequested,meleeRequested,aim,held,lungeRequested);
             if(watch.RespawnPending)
             {
                 body.enabled=false;

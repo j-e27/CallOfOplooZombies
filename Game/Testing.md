@@ -120,7 +120,7 @@ To test the online service from one PC, add `-oplooOnline` to both [LAN commands
 
 [Horde profile](#presented-horde-profile) | [Stripping](#managed-code-stripping) | [Sill](#sill-benchmark) | [GPU occlusion](#gpu-occlusion-benchmark) | [Tree cards](#distant-tree-billboard-benchmark) | [Full December 2026 measurements](https://github.com/j-e27/CallOfOplooZombies/blob/c4f6118b9dfb056aeabddc0da739fb34702cf847/Game/Testing.md#managed-code-stripping)
 
-The survival log includes `Late rounds HP40/50/100`. The magazine check assumes an upgraded gun with Double Tap at close range, all pellets landing and headshots where applicable. It excludes explosives, wonder weapons and Gun Game exclusives. Check `Body block staggered=True` for two nearby walkers starting a swing and `Knife range=True cooldown ticks=32` for the player's knife at 60 Hz.
+The survival log includes `Late rounds HP40/50/100`. The magazine check assumes an upgraded gun with Double Tap at close range, all pellets landing and headshots where applicable. It excludes explosives, wonder weapons and Gun Game exclusives. Check `Body block staggered=True` for two nearby walkers starting a swing and `Knife range=True cooldown ticks=33 lunge=True ticks=48 step=0.60` for the player's knife at 60 Hz.
 
 Compare `Crawler0.png`, `Crawler1.png` and `Crawler2.png` for the three injuries. The survival test samples 48 poses each and checks hand heights, ankle heights and hit zones on the remaining lower legs.
 

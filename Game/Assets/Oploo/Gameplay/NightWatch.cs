@@ -553,8 +553,8 @@ public sealed partial class NightWatch
         Reset();
         spawnTime=2;
         lastPlayer=player;
-        var near=new Walker{position=player+Vector3.forward*1.84f,hp=300,age=1};
-        var far=new Walker{position=player+Vector3.forward*1.86f,hp=300,age=1};
+        var near=new Walker{position=player+Vector3.forward*1.59f,hp=300,age=1};
+        var far=new Walker{position=player+Vector3.forward*1.61f,hp=300,age=1};
         active.Add(far);
         Knife(Vector3.forward);
         bool reach=far.hp==300;
@@ -565,8 +565,26 @@ public sealed partial class NightWatch
         active.Clear();
         int ticks=0;
         while(MeleeTime>0 && ticks<60){Tick(1f/60,player,Vector3.forward,false);ticks++;}
-        ok &= reach && ticks==32;
-        Debug.Log($"Knife range={reach} cooldown ticks={ticks}");
+        ok &= reach && ticks==33;
+        far.position=player+Vector3.forward*2.21f;
+        active.Add(far);
+        Knife(Vector3.forward,true);
+        bool lunged=far.hp==300;
+        MeleeTime=0;
+        far.position=player+Vector3.forward*2.19f;
+        Knife(Vector3.forward,true);
+        lunged &= far.hp==150 && MeleeTime==LungeTime;
+        active.Clear();
+        int longTicks=0;
+        Vector3 step=Vector3.zero;
+        while(MeleeTime>0 && longTicks<60)
+        {
+            step+=KnifeStep(1f/60);
+            Tick(1f/60,player,Vector3.forward,false);
+            longTicks++;
+        }
+        ok &= lunged && longTicks==48 && Mathf.Abs(step.z-.6f)<.001f;
+        Debug.Log($"Knife range={reach} cooldown ticks={ticks} lunge={lunged} ticks={longTicks} step={step.z:F2}");
         // A knife cancels a reload without transferring rounds.
         Reset();
         spawnTime=2;
@@ -574,7 +592,7 @@ public sealed partial class NightWatch
         Sprinting=true;
         CarryWeapon(.13f);
         Tick(.01f,player,Vector3.forward,false,true,false);
-        ok &= Reload>0 && MeleeTime==0;
+        ok &= !Sprinting && Reload>0 && MeleeTime==0;
         float reloading=Reload;
         Tick(.1f,player,Vector3.forward,false);
         ok &= Mathf.Abs(Reload-reloading+.1f)<.001f;
@@ -716,7 +734,7 @@ public sealed partial class NightWatch
         return ok;
     }
 
-    public void Tick(float dt,Vector3 player,Vector3 aim,bool fire,bool reload=false,bool melee=false,bool aimed=false,bool held=false)
+    public void Tick(float dt,Vector3 player,Vector3 aim,bool fire,bool reload=false,bool melee=false,bool aimed=false,bool held=false,bool lunge=false)
     {
         if(Finished) return;
         StepBus(dt,ref player);
@@ -732,7 +750,7 @@ public sealed partial class NightWatch
         lastPlayer=player;
         hasLastPlayer=true;
         aimHold=Mathf.MoveTowards(aimHold,aimed && Reload<=0 && MeleeTime<=0 && !HandsEmpty?1f:0f,dt>0f?dt/AimTime:1f);
-        MeleeTime=Mathf.Max(0,MeleeTime-dt);
+        TickKnife(dt);
         TrackVillage(player);
         TickSites(dt);
         TickRewards(dt,player);
@@ -850,7 +868,7 @@ public sealed partial class NightWatch
         TickNest(dt);
         player=localFeet;
         diveGap=Mathf.Max(0,diveGap-dt);
-        if(melee) Knife(aim);
+        if(melee) Knife(aim,lunge);
         if(!Out) Trigger(lastPlayer+Vector3.up*EyeHeight,aim,fire,held);
         if(Finished || RespawnPending) return;
         var ownerPosition=player;
