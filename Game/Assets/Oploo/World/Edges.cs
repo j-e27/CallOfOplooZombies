@@ -534,9 +534,11 @@ public sealed partial class WatchView
             var turn=Quaternion.Euler(0,yaw,0);
             Vector3 x=turn*Vector3.right,y=turn*Vector3.up,z=turn*Vector3.forward;
             s[f.straw].Box(at,x*(Long*part-.03f),y*(High-.012f),z*Deep);
-            for(int k=0;k<5;k++)
+            // Broken stalks project from both cut faces.
+            foreach(float side in new[]{-1f,1f})
+            for(int k=0;k<12;k++)
             {
-                Vector3 p=at+x*s.Range(-.47f,.47f)*part+y*s.Range(-.2f,.2f)+z*(Deep*.5f),q=x*s.Range(-.12f,.12f)+y*s.Range(-.06f,.06f)+z*.03f;
+                Vector3 p=at+x*s.Range(-.47f,.47f)*part+y*s.Range(-.2f,.2f)+z*(side*Deep*.5f),q=x*s.Range(-.12f,.12f)+y*s.Range(-.06f,.06f)+z*(side*.043f);
                 s[f.straw].Box(p,q,y*.007f,z*.007f);
             }
             foreach(float k in new[]{-.24f,.24f}) s[f.twine].Box(at+x*k*part,x*.012f,y*High,z*(Deep+.012f));
@@ -567,7 +569,15 @@ public sealed partial class WatchView
         {
             s[f.paint[2]].Box(new(middle,Floor-.13f,z),new(Bed,.14f,.07f));
             for(int k=0;k<2;k++) s[f.paint[0]].Box(new(middle,Floor+.13f+k*.2f,z),new(Bed-.06f,.185f,.03f));
-            for(int k=0;k<=4;k++) s[f.iron].Box(new(from+.06f+k*(Bed-.12f)/4,Floor+.14f,z+.025f),new(.05f,.5f,.02f));
+            for(int k=0;k<=4;k++)
+            {
+                float x=from+.06f+k*(Bed-.12f)/4;
+                s[f.iron].Box(new(x,Floor+.14f,z+.025f),new(.055f,.53f,.026f));
+                s[f.zinc].Tube(new(x-.085f,Floor,z+.05f),new(x+.085f,Floor,z+.05f),.032f,.032f,8);
+                foreach(float h in new[]{.13f,.33f})
+                    s[f.zinc].Tube(new(x,Floor+h,z+.035f),new(x,Floor+h,z+.052f),.018f,.018f,6);
+                if(k==0 || k==4) s[f.red].Box(new(x+(k==0?.17f:-.17f),Floor-.13f,z+.04f),new(.18f,.085f,.024f));
+            }
         }
         foreach(float x in new[]{from+.85f,to-.85f})
         {
@@ -575,6 +585,11 @@ public sealed partial class WatchView
             s[f.iron].Box(new(x,.68f,Back*.5f),new(.12f,.42f,1.2f));
             foreach(float z in new[]{-.12f,Back+.24f})
             {
+                for(int n=0;n<24;n++)
+                {
+                    var r=Quaternion.Euler(0,0,n*15);
+                    s[f.rubber].Box(new Vector3(x,.42f,z)+r*Vector3.up*.414f,r*Vector3.right*.068f,r*Vector3.up*.038f,Vector3.forward*.206f);
+                }
                 s[f.rubber].Tube(new(x,.42f,z-.1f),new(x,.42f,z+.1f),.42f,.42f,20);
                 s[f.paint[2]].Tube(new(x,.42f,z-.112f),new(x,.42f,z+.112f),.22f,.22f,14);
                 s[f.iron].Tube(new(x,.42f,z-.13f),new(x,.42f,z+.13f),.07f,.07f,8);

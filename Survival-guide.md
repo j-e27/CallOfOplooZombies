@@ -13,7 +13,7 @@ Choose **Singleplayer → Start Match** to begin at the House on round one. **Cu
 - **No reloads:** your gun fires its spare ammo without stopping, until it runs out.
 - **Unlimited ammo:** your spare ammo never runs out, but you still reload. Grenades and mussenvoer stay limited.
 
-**Play Again** keeps your choices. They only apply to Singleplayer. Choose **Explore Oploo** to walk the original village layout without enemies.
+**Play Again** keeps your choices. They only apply to Singleplayer. Choose **Explore Oploo** below Multiplayer on the main menu to walk the original village layout without enemies.
 
 Spend the ten seconds between waves buying equipment or repairing windows. Your magazine and reserve carry over between rounds. You have 100 health. After 2.4 seconds without damage (5 seconds while at 50 or less) health refills in half a second; Quick Revive cuts the wait by a quarter. The health bar hides when full.
 
@@ -112,7 +112,7 @@ If the host disappears, guests first try to reconnect. If that fails, one guest 
 
 New players can join Zombies in progress when a seat is free. PvP admission during play is limited to returning players.
 
-Click the **middle mouse button** in Zombies or Team Deathmatch to mark a place for seven seconds. Aim at an enemy to mark danger. Aim at a vending machine or wall buy to share its name, location and distance. Everyone on your team hears a chime. The markers point to a fixed location. Guests see warnings if updates stop arriving, too many go missing or latency exceeds 180 ms. Lobby players appear AFK after a minute of inactivity.
+Click the **middle mouse button** in Zombies or Team Deathmatch to mark a place for seven seconds. Aim at the ground or an object. In Zombies, perk machines, wall buys, Pack-a-Punch, the pump and bus stops have named markers. Ping the bus itself to follow it as it moves. Teammates hear a chime and see your name and the distance to the marker. Guests see warnings if updates stop arriving, too many go missing or latency exceeds 180 ms. Lobby players appear AFK after a minute of inactivity.
 
 On the results screen select **Rematch**. When all human players agree, the next match starts automatically. Select **Cancel vote** to withdraw before everyone agrees.
 
@@ -210,7 +210,7 @@ Line up walkers with a rifle, SMG, RPD or sniper. Each body leaves 65% of the pr
 
 ## Explore Oploo
 
-Press **V** at the main menu for a shortcut to exploration. Walk through the kitchen to the patio and exit through the hedge, or turn around at spawn to use the front door. **H** toggles location labels, **T** changes the light and **R** returns you to the House. Use the outside stairs at De Korenbloem to reach the gallery. The six exploration zones keep the original street distances.
+Press **V** at the main menu for a shortcut to exploration. Use **Esc** and choose **Main menu** to leave. Walk through the kitchen to the patio and exit through the hedge, or turn around at spawn to use the front door. **H** toggles location labels, **T** changes the light and **R** returns you to the House. Use the outside stairs at De Korenbloem to reach the gallery. The six exploration zones keep the original street distances.
 
 ## Routes
 
@@ -230,7 +230,7 @@ It costs **3,250** to open both major routes from the House. The optional shortc
 A driverless bus links De Korenbloem and Sint Matthias, at either end of the Grotestraat. It runs once both street gates are open. The stops are marked **B** on the map.
 
 - **Pay at a stop:** press **F** at the post. A ride costs **500** for the whole team. If the bus is at the other end, it drives to you first.
-- **Get in:** the doors stay open for 12 seconds. They close after three seconds once every standing player is aboard. The ride takes about 15 seconds.
+- **Get in:** the doors normally stay open for 12 seconds. When every standing player is aboard, the countdown drops to three seconds if it was longer. The horn sounds at three seconds. A teammate at the door in the final second gets one two-second extension. The ride takes about 15 seconds.
 - **Wait for the next one:** the bus rests for two and a half minutes after a ride. The post shows the time left.
 
 The bus is no shelter. Zombies can climb in through the side doors and windows even while the bus moves. One can board if you ride alone, or up to two if you ride together. You can shoot, reload and revive on board. A downed player rides along, and a round can end on the way. If you lose the connection during a ride, you come back on the bus.
@@ -242,7 +242,7 @@ The bus stops for players in front of it, standing or downed. It runs over zombi
 Tôntje d'n Dwerg, the bronze dwarf, sits on his bench at the Watermolen. He is marked **T** on the map. You can wake him, but you never have to.
 
 - **Open the path:** the gate behind De Korenbloem costs **1,250**. It leads past the pond to his bench. Zombies use that path too.
-- **Do not stay for long:** hell mussen nest at the Watermolen. After half a minute there during a round you get a warning, and ten seconds later the first one dives at you. Each arrival triggers a warning. Every 30 seconds after the first attack, another bird per camper can join, up to six at once. These birds deal 55 damage on Normal. They come on top of the 24 zombies, so running circles with the whole horde behind you does not keep them away. These birds give no points. Leave the meadow and the ones chasing you fly away. They stay away between rounds, while the giant fights, and in a custom match without hell mussen.
+- **Do not stay for long:** hell mussen nest at the Watermolen. After half a minute there during a round you get a warning, and ten seconds later the first one dives at you. Each arrival triggers a warning. Every 16 seconds after the first attack, another bird per camper can join, up to six at once. These birds deal 55 damage on Normal. They come on top of the 24 zombies, so running circles with the whole horde behind you does not keep them away. These birds give no points. Leave the meadow and the ones chasing you fly away. They stay away between rounds, while the giant fights, and in a custom match without hell mussen.
 - **Wake him:** from round **12**, with the power on, pay **2,000** at the bench. He grows to five metres and takes his bench along as a club. He starts with 45,000 health plus 22,500 per extra player. His bench and charge each deal 90 damage. Against Tôntje, the mill weapon deals 1,800 damage per gust or 2,700 after upgrading. Ray Gun hits and splash deal 15% less damage to him. No new round starts while he fights.
 - **Where to shoot:** his face and the glowing crack in his chest take double damage. Insta-Kill does not kill him, but doubles your damage.
 - **Bench slam:** step aside, then jump over the ring that runs along the ground.
@@ -338,7 +338,7 @@ The crosshair disappears while you aim, and the sights of your gun take over. A 
 
 ## Pack-a-Punch and attachments
 
-Start the generator at De Korenbloem and unlock the church district. Follow the road west of the church to De Oude Heerlijkheid (map pin 5). Enter under the striped awning to find Pack-a-Punch and Deadshot. The first **5,000 points** upgrades your equipped weapon and fills its magazine and reserve. The M1911 becomes Mustang & Sally and gains explosive splash damage. The Ray Gun becomes the Korenbliksem: blue bolts, 2,000 on a direct hit, a blast of 450 to 2,250, and 30 shots with 150 in reserve. The Klap v/d molenwiek becomes Molenkloenker: 14 metres, a wider gust, and 4 shots with 24 in reserve. These two take no attachments, so they need no re-pack.
+Start the generator at De Korenbloem and unlock the church district. Follow the road west of the church to De Oude Heerlijkheid (map pin 5). Enter through the central doorway to find Pack-a-Punch and Deadshot. The first **5,000 points** upgrades your equipped weapon and fills its magazine and reserve. The M1911 becomes Mustang & Sally and gains explosive splash damage. The Ray Gun becomes the Korenbliksem: blue bolts, 2,000 on a direct hit, a blast of 450 to 2,250, and 30 shots with 150 in reserve. The Klap v/d molenwiek becomes Molenkloenker: 14 metres, a wider gust, and 4 shots with 24 in reserve. These two take no attachments, so they need no re-pack.
 
 The machine takes the gun out of your hands and works on it for four and a half seconds. Use it again to take the gun back. It waits 15 seconds and sinks away meanwhile; after that the gun and the points are gone. If it was your only gun, your hands are empty until then, but the knife and grenades still work. While you are down the machine holds on to your gun. One player at a time can use it. An upgraded gun glows with moving veins of light, fires with a violet flash and sounds higher.
 
@@ -384,7 +384,7 @@ From round 8 or 9 on, a zombie farmer turns up every two or three rounds, in the
 
 - **Keep away from the pitchfork.** It reaches a metre further than a hand and deals 60, but he thrusts straight ahead. Step aside when he draws it back.
 - **The farmer** has five times the health of a zombie of that round. Bullets do not stop him, and neither does shooting his legs.
-- **Watch the pigs' hooves.** A pig that snorts and scrapes the ground charges a moment later, in a straight line. Jump aside: if it hits you, it deals 30 and throws you back. A pig close to you bites for 25.
+- **Watch the pigs' hooves.** A pig that snorts and scrapes the ground charges a moment later, in a straight line. Jump aside: if it hits you, it deals 30 and throws you back. A pig close to you can bite for 25 even as you walk backwards. Sprint or sidestep to dodge it.
 - **Shoot a pig when its run is over.** It stands panting for a moment, and longer when it hits a wall. A charging pig also knocks zombies out of its way.
 - **Mussenvoer** works on all of them, but not on a pig that already runs.
 
@@ -408,7 +408,7 @@ The red **Kom Thai** Vietnamese food truck stands southeast of the crossing. Loo
 
 ## De Oude Heerlijkheid
 
-From the church, head past the bus to the square with the bells. Go under the striped awning for Pack-a-Punch or through the side entrance for Deadshot. Both doors lead back to the square, so you can leave through the other one if zombies crowd the entrance.
+From the church, head past the bus to the square with the bells. Shallow water around the parked cars slows you by 32%. Take the central doorway for Pack-a-Punch or through the side entrance for Deadshot. Both doors lead back to the square, so you can leave through the other one if zombies crowd the entrance.
 
 ## Church and graveyard
 

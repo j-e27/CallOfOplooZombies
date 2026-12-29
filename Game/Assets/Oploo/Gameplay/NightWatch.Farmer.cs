@@ -427,6 +427,21 @@ public sealed partial class NightWatch
         w.BlastWound(tank,yard,10,.9f,null);
         fork &= stops>=3 && stops<=6 && !tank.crawler && tank.hp==4000-610;
 
+        // The snout catches normal backpedalling. A sprint still opens a gap.
+        int Bite(float speed)
+        {
+            var m=Match(9);
+            Rest(m);
+            var pig=m.Pig(yard,yard+Vector3.forward);
+            pig.age=2;
+            m.active.Add(pig);
+            if(!m.BeginAttack(pig,yard+Vector3.forward*1.39f,1.39f,0)) return -1;
+            for(int i=1;i<=60 && pig.swing>.45f;i++)
+                m.ResolveAttack(pig,yard+Vector3.forward*(1.39f+speed*i*dt),dt,m);
+            return m.MaxHealth-m.Health;
+        }
+        bool bites=Bite(3.6f)==BiteDamage && Bite(7)==0;
+
         // A charge: a warning, a straight line, one hit, a push, and out of breath behind the player.
         (int damage,Vector3 push,float warned,float passed) Run(float dodge)
         {
@@ -479,8 +494,8 @@ public sealed partial class NightWatch
         for(int i=0;i<60*2;i++) w.Tick(dt,yard+Vector3.forward,Vector3.forward,false);
         bool feeds=eater.attack==Attack.Eat && guest.attack==Attack.Eat && w.Health==w.MaxHealth;
 
-        bool ok=schedule && party && reward && fork && charge && feeds;
-        Debug.Log($"Farmer schedule={schedule} ({visits}) party={party} ({farmers}/{pigs}, most {most}) reward={reward} fork={fork} (flinched {stops}) "+
+        bool ok=bites && schedule && party && reward && fork && charge && feeds;
+        Debug.Log($"Farmer bites={bites} schedule={schedule} ({visits}) party={party} ({farmers}/{pigs}, most {most}) reward={reward} fork={fork} (flinched {stops}) "+
             $"charge={charge} ({still.damage}/{jumped.damage}, warned {still.warned:F2} s, past {still.passed:F1} m, slid {slid:F1} m) feeds={feeds} passed={ok}");
         return ok;
     }

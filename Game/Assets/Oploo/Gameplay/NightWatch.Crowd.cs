@@ -230,15 +230,16 @@ public sealed partial class NightWatch
     void ResolveAttack(Walker w,Vector3 player,float dt,NightWatch victim)
     {
         float before=w.swing;
-        float rate=w.attack==Attack.Thrust?ForkRate:w.attack==Attack.Grab?.76f:w.attack==Attack.Lunge?.88f:w.attack==Attack.Right?1.09f:1;
+        float rate=w.pig?1.45f:w.attack==Attack.Thrust?ForkRate:w.attack==Attack.Grab?.76f:w.attack==Attack.Lunge?.88f:w.attack==Attack.Right?1.09f:1;
         if(!w.Special && !w.sparrow) rate*=w.Rhythm*(.94f+.03f*((w.strikes+w.slot)%5));
         w.swing=Mathf.Max(0,before-dt*rate);
         if(w.attack==Attack.Lunge && before>.45f)
         {
-            float advance=Mathf.Min(before,.64f)-Mathf.Max(w.swing,.45f);
+            // Pigs drive forward through the wind-up along the committed line.
+            float advance=Mathf.Min(before,w.pig?.84f:.64f)-Mathf.Max(w.swing,.45f);
             if(advance>0)
             {
-                var dest=w.position+w.commit*(advance*(w.sparrow?5.2f:2.85f));
+                var dest=w.position+w.commit*(advance*(w.pig?4.1f:w.sparrow?5.2f:2.85f));
                 if(!CrowdTouchPlayer(dest,player) && !CrowdStepBlocked(w,dest) && paths.CanPass(w.position,dest))
                 {
                     w.travel+=Vector3.Distance(w.position,dest);

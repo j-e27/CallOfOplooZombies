@@ -117,15 +117,6 @@ public sealed partial class WatchView
         zap=Tone("Starter",134,.26f,.94f);   // GearView.voices[0]; all other clips come from SoundBank
         click=Tone("Latch",1230,.067f,.66f); // SupplyView purchase confirm
         InitAudio(player);
-        var rig=player.transform;
-        Shape(rig,"Satchel",new(0,1.16f,-.226f),new(.39f,.46f,.15f),boots);
-        Shape(rig,"Pocket",new(0,1.08f,-.319f),new(.31f,.2f,.078f),trim);
-        Shape(rig,"Reflector",new(0,1.30f,-.306f),new(.31f,.045f,.021f),amber);
-        for(int i=0;i<2;i++)
-        {
-            Shape(player.limbs[i],"Shoe",new(0,-.755f,.05f),new(.215f,.16f,.34f),boots);
-            Shape(player.limbs[i+2],"Glove",new(0,-.54f,0),new(.168f,.187f,.18f),boots);
-        }
         BuildMill(Paint("403C36"),Paint("D0B06C"),Paint("62FFE3",true),amber,warning);
         BuildMeadow(Paint("403C36"),amber,warning);
         Cordons(Paint("3A3F45"),Paint("FF6620",true),warning,Paint("928465"),Paint("345566"));

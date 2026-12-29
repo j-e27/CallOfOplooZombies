@@ -13,7 +13,7 @@ Shader "Oploo/After rain"
             #pragma fragment Frag
             #pragma target 3.0
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
-            float _OplooDusk, _OplooRain, _OplooGrid;
+            float _ShortStreet, _OplooDusk, _OplooRain, _OplooGrid;
             TEXTURE2D(_Clouds); SAMPLER(sampler_Clouds);
             #include "Assets/Oploo/OplooMirror.hlsl"
             struct Input { float3 centre:POSITION; float2 corner:TEXCOORD0; float4 data:TEXCOORD1; };
@@ -31,8 +31,11 @@ Shader "Oploo/After rain"
                 float kind=v.data.z, seed=v.data.w;
                 float3 p=v.centre;
                 float2 offset=v.corner*v.data.xy;
-                // Mist without size is never drawn.
-                if(kind>3.5 && _OplooPlain>1.5) offset=0;
+                if(kind>2.5 && seed>.8 && _ShortStreet>.5)
+                {
+                    if(p.z<107) offset=0;
+                    p+=float3(-11,0,-110);
+                }
                 float dist=distance(_WorldSpaceCameraPos,p);
                 float fade=saturate((84-dist)/45);
                 if(kind<.5) p.xz+=offset;
@@ -46,16 +49,7 @@ Shader "Oploo/After rain"
                 }
                 else
                 {
-                    if(kind>3.5)
-                    {
-                        // Height mist drifts slowly across the ground in world space.
-                        p.x+=sin(_Time.y*.09+seed*31)*1.3+sin(_Time.y*.031+seed*7)*.9;
-                        p.z+=cos(_Time.y*.06+seed*17)*.9;
-                        // Wind-aligned mist patches keep their orientation as the viewer turns.
-                        float angle=seed*3.14159;
-                        p+=float3(cos(angle)*offset.x,offset.y,sin(angle)*offset.x);
-                    }
-                    else p+=UNITY_MATRIX_V[0].xyz*offset.x+UNITY_MATRIX_V[1].xyz*offset.y;
+                    p+=UNITY_MATRIX_V[0].xyz*offset.x+UNITY_MATRIX_V[1].xyz*offset.y;
                 }
                 o.pos=TransformWorldToHClip(p);
                 o.uv=v.corner;
@@ -112,23 +106,9 @@ Shader "Oploo/After rain"
                     alpha=.14*(1-saturate(r))*soft*dusk;
                     return half4(half3(.28,.37,.52)*alpha,alpha);
                 }
-                if(k<3.5)
-                {
-                    col=lerp(half3(1.6,.64,.15),half3(.2,.52,1.3),step(.7,s));
-                    alpha=pow(saturate(1-sqrt(r)),3)*.51*soft*dusk;
-                    return half4(col*alpha,0);
-                }
-                // Height mist cards: slow world-space noise drift, distance and depth fade.
-                float2 muv=i.world.xz*float2(.045,.085)+float2(t*.018+s*7.0,s*3.0);
-                float n=SAMPLE_TEXTURE2D(_Clouds,sampler_Clouds,muv).r;
-                float m2=SAMPLE_TEXTURE2D(_Clouds,sampler_Clouds,muv*2.3+float2(-t*.011,.37)).r;
-                half3 tint=lerp(half3(.19,.24,.32),half3(.44,.52,.62),n*.7+m2*.4);
-                float shape=saturate(1.0-abs(p.x)); shape*=shape;
-                shape*=saturate(1.0-p.y*p.y);
-                float fadeNear=smoothstep(2.5,9.0,i.data.w);
-                float fadeFar=saturate((78-i.data.w)/34);
-                alpha=.28*smoothstep(.12,.78,n*.62+m2*.52)*shape*fadeNear*fadeFar*soft*dusk;
-                return half4(tint*alpha,alpha);
+                col=lerp(half3(1.6,.64,.15),half3(.2,.52,1.3),step(.7,s));
+                alpha=pow(saturate(1-sqrt(r)),3)*.51*soft*dusk;
+                return half4(col*alpha,0);
             }
             ENDHLSL
         }

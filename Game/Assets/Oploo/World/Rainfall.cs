@@ -6,6 +6,8 @@ using UnityEngine.Rendering.Universal;
 internal sealed class Rainfall
 {
     readonly List<Light> lamps=new();
+    readonly Vector3[] bulbs=new Vector3[5];
+    readonly Material air;
     public Rainfall(Transform parent, Camera camera)
     {
         // The global grade Volume lives in Grade.cs (WS-2); only the camera flag stays here.
@@ -55,29 +57,11 @@ internal sealed class Rainfall
         // Water collecting on the low side of the Grotestraat gully.
         Quad(new(5.58f,.036f,-34.53f),.6f,.29f,0,.71f);
         Quad(new(6.41f,.036f,-34.97f),.32f,.21f,0,.56f);
-        for(int i=0;i<12;i++)
-            Quad(new(2+i*1.1f,.58f,-41+16*i),8,1.5f,4,Rand());
-        Quad(new(38,.61f,-22),6,.95f,4,.34f);
-        // Height mist: graveyard and church yard in both worlds (survey coordinates and the
-        // compact village after CompactVillage.Shift -11,0,-110), plus the mill pond bank by the
-        // water mill. All outdoors: see the indoor boxes mirrored in Aftermath.Indoor().
-        for(int i=0;i<6;i++)
-            Quad(new(67+Rand()*17,.5f+Rand()*.45f,144+Rand()*22),5.5f+Rand()*2.5f,1.1f+Rand()*.6f,4,Rand());
-        for(int i=0;i<6;i++)
-            Quad(new(56+Rand()*17.5f,.5f+Rand()*.45f,33.5f+Rand()*22),5.5f+Rand()*2.5f,1.1f+Rand()*.6f,4,Rand());
-        for(int j=0;j<6;j++)
-        {
-            float a=-4+(j%3)*8.5f, side=j%2==0?1:-1;
-            var origin=j<3?NightWatch.ChurchOrigin:new Vector3(29.9f,0,143.02f);
-            var p=origin+NightWatch.Nave*a+NightWatch.Aisle*(side*(6.7f+Rand()*2.1f));
-            Quad(new(p.x,.55f+Rand()*.3f,p.z),6+Rand()*2,1.2f+Rand()*.5f,4,Rand());
-        }
-        for(int i=0;i<6;i++)
-            Quad(new(19+Rand()*25,.45f+Rand()*.3f,-146+Rand()*22),6+Rand()*2,1.0f+Rand()*.5f,4,Rand());
         for(int i=0;i<5;i++)
         {
             var tilt=(Vector3.up+Vector3.right*(i%2==0?.09f:-.27f)).normalized;
             var p=new Vector3(4.76f+3*i,-.165f,9+26*i)+tilt*4.6f;
+            bulbs[i]=p;
             Quad(p,1.57f,1.57f,3,.87f);
             Pool(p,new Color(.42f,.69f,1),12,6);
         }
@@ -108,7 +92,7 @@ internal sealed class Rainfall
         mesh.SetUVs(1,sizes);
         mesh.SetTriangles(indices,0);
         mesh.bounds=new Bounds(new(26,6,30),new(150,30,300));
-        var mat=new Material(Resources.Load<Shader>("OplooAir"));
+        var mat=air=new Material(Resources.Load<Shader>("OplooAir"));
         mat.SetTexture("_Clouds",RenderSettings.skybox.GetTexture("_Clouds"));
         var renderer=obj.AddComponent<MeshRenderer>();
         renderer.sharedMaterial=mat;
@@ -122,9 +106,14 @@ internal sealed class Rainfall
     public void Animate(float time,float dusk)
     {
         dusk*=Shader.GetGlobalFloat("_OplooGrid");
+        bool compact=CompactVillage.Active;
+        air.SetFloat("_ShortStreet",compact?1:0);
         for(int i=0;i<5;i++)
-            lamps[i].intensity=dusk*Mathf.Lerp(6,1.4f,Mathf.SmoothStep(0,1,
+        {
+            lamps[i].transform.position=bulbs[i]+(compact?CompactVillage.Shift:Vector3.zero);
+            lamps[i].intensity=compact && i<4?0:dusk*Mathf.Lerp(6,1.4f,Mathf.SmoothStep(0,1,
                 Mathf.InverseLerp(.69f,.82f,Mathf.PerlinNoise(i+3.74f,time*4))));
+        }
         lamps[5].intensity=4*dusk;
     }
 }

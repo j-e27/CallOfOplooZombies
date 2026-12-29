@@ -317,7 +317,7 @@ public partial class VillageWalk
             else if(key.kKey.wasPressedThisFrame) Activate(Item.Settings);
             else if(mode==Mode.Menu && enter || paused && key.escapeKey.wasPressedThisFrame ||
                     mode==Mode.Survive && watch.Finished && key.rKey.wasPressedThisFrame) Activate(mode==Mode.Menu?Item.Solo:Item.Primary);
-            else if(mode==Mode.Menu?key.vKey.wasPressedThisFrame:key.tabKey.wasPressedThisFrame) Activate(Item.Secondary);
+            else if(mode==Mode.Menu?key.vKey.wasPressedThisFrame:mode!=Mode.Walk && key.tabKey.wasPressedThisFrame) Activate(Item.Secondary);
             else if(key.sKey.wasPressedThisFrame && (mode==Mode.Menu || paused || mode==Mode.Survive && watch.Finished)) Activate(Item.Stats);
             return;
         }
@@ -325,7 +325,6 @@ public partial class VillageWalk
         if(page==Page.Solo){
             if(enter) Activate(Item.Primary);
             else if(key.cKey.wasPressedThisFrame) Activate(Item.Custom);
-            else if(key.vKey.wasPressedThisFrame) Activate(Item.Secondary);
             return;
         }
         if(page==Page.Stats)
@@ -373,7 +372,7 @@ public partial class VillageWalk
     }
     void PageButton(Item item,float x,float w,string title)=>Choice(item,x,footer,w,46,title);
 
-    Texture2D villagePhoto,duskPhoto;
+    Texture2D duskPhoto;
     Item soloPreview=Item.Primary;
     void SoloPage(float x,float y,float pw)
     {
@@ -384,17 +383,14 @@ public partial class VillageWalk
         }
         Way(Item.Primary,"Start match",0);
         Way(Item.Custom,"Custom match",1);
-        Way(Item.Secondary,"Explore Oploo",2);
         float rx=x+MenuWidth+36,rw=pw-MenuWidth-36;
-        bool explore=soloPreview==Item.Secondary,customMode=soloPreview==Item.Custom;
+        bool customMode=soloPreview==Item.Custom;
         if(!housePhoto) housePhoto=Resources.Load<Texture2D>("HouseAtNight");
-        if(!villagePhoto) villagePhoto=Resources.Load<Texture2D>("MenuWindmill");
         if(!duskPhoto) duskPhoto=Resources.Load<Texture2D>("MenuDusk");
         overlay.Board(rx,y,rw,392,Theme.Panel);
-        overlay.Photo(explore?villagePhoto:customMode?duskPhoto:housePhoto,rx+10,y+10,rw-20,250);
-        Caption(rx+24,y+273,rw-48,36,explore?"Explore Oploo":customMode?"Custom survival":"Survival",26,Theme.Chalk);
-        overlay.Paragraph(rx+24,y+317,rw-48,64,explore?"Explore the village in daylight or at dusk without zombies.":
-            customMode?"Choose your starting round and change the rules. Changed rules or later starts disable stats.":
+        overlay.Photo(customMode?duskPhoto:housePhoto,rx+10,y+10,rw-20,250);
+        Caption(rx+24,y+273,rw-48,36,customMode?"Custom survival":"Survival",26,Theme.Chalk);
+        overlay.Paragraph(rx+24,y+317,rw-48,64,customMode?"Choose your starting round and change the rules. Changed rules or later starts disable stats.":
             $"Survive as long as you can. Start round 1 in the house with a pistol and {NightWatch.StartingPoints(1):N0} points.",19,Theme.Haze);
         Fill(x,y+224,MenuWidth,1,Theme.Line);
         Caption(x,y+244,MenuWidth,32,"Survival difficulty",21,Theme.Chalk);

@@ -46,7 +46,7 @@ internal sealed partial class OplooParty
             if(!people[0].survivor.Finished) return;
             action=(byte)(p.vote?7:4);
         }
-        else if(action>3 || mode!=NightWatch.Contest.Teams && mode!=NightWatch.Contest.Zombies ||
+        else if(action==1 || action>3 || mode!=NightWatch.Contest.Teams && mode!=NightWatch.Contest.Zombies ||
             !(point.sqrMagnitude<1000000) || Time.unscaledTime<p.taggedUntil-6) return;
         ShowSignal(p,action,point);
         using var w=Packet(17);
@@ -69,7 +69,7 @@ public partial class VillageWalk
     float activeAt,lossUntil,lastEnemyTime;
     int frameSequence,lastSequence,lostPackets,receivedPackets;
     NightWatch.Walker loneWalker;
-    static readonly string[] SignalNames={"Here","Danger","Weapon","Objective"};
+    static readonly string[] SignalNames={"Here","Here","Weapon","Objective"};
 
     void CheckIdle()
     {
@@ -109,6 +109,9 @@ public partial class VillageWalk
     static string SignalTarget(byte type,Vector3 point)
     {
         if(type<2) return SignalNames[type];
+        if(point==BusMarker) return "Bus";
+        if(point==NightWatch.Pump) return "Pump";
+        foreach(var post in Shuttle.Posts) if(point==post) return "Bus stop";
         if(point==NightWatch.TombMachine) return "Tombstone";
         if(point==NightWatch.Meal) return NightWatch.MealName;
         for(int i=0;i<NightWatch.Sites.Length;i++)
@@ -121,15 +124,21 @@ public partial class VillageWalk
                 return NightWatch.Brands[i-(int)NightWatch.Site.Oranje];
             if(site==NightWatch.Site.Cabinet) return "Juggernog";
             if(site==NightWatch.Site.Shrine) return "Quick Revive";
+            if(site>=NightWatch.Site.GardenBox && site<=NightWatch.Site.MillBox) return "Mystery Box";
+            if(site==NightWatch.Site.Power) return "Power";
             if(site==NightWatch.Site.Pack) return "Pack-a-Punch";
         }
         return SignalNames[type];
     }
 
+    // A reserved coordinate keeps the reliable ping packet compatible while the bus moves.
+    static readonly Vector3 BusMarker=new(0,-500,0);
+    Vector3 BusCentre=>watch.bus.Shown.Position+Vector3.up*1.35f;
+
     void MarkPlace(Vector3 dir)
     {
         var origin=view.transform.position;
-        float range=Physics.Raycast(origin,dir,out var hit,100,1)?hit.distance:100;
+        float range=NightWatch.ShotCast(origin,dir,out var hit,100)?hit.distance:100;
         var point=origin+dir*range;
         byte type=0;
         var site=watch.Versus?NightWatch.Site.None:watch.Nearby(transform.position,dir);
@@ -142,7 +151,7 @@ public partial class VillageWalk
         if(!watch.Versus)
         {
             float best=float.MaxValue;
-            void Target(Vector3 centre,float radius,byte kind)
+            void Target(Vector3 centre,float radius,byte kind,Vector3? anchor=null)
             {
                 var delta=centre-origin;
                 float depth=Vector3.Dot(dir,delta);
@@ -150,7 +159,7 @@ public partial class VillageWalk
                 float miss=(delta-dir*depth).magnitude;
                 if(miss>radius || miss/depth>=best) return;
                 best=miss/depth;
-                point=centre;
+                point=anchor??centre;
                 type=kind;
             }
             for(int i=0;i<NightWatch.Sites.Length;i++)
@@ -159,24 +168,16 @@ public partial class VillageWalk
                 if(target>=NightWatch.Site.HouseWall && target<=NightWatch.Site.UpperWall)
                     Target(NightWatch.Sites[i],.67f,2);
                 else if(target==NightWatch.Site.Cabinet || target==NightWatch.Site.Shrine ||
-                    target>=NightWatch.Site.Oranje && target<=NightWatch.Site.Pack)
+                    target==NightWatch.Site.Power || target==watch.ActiveBox || target>=NightWatch.Site.Oranje && target<=NightWatch.Site.Pack)
                     Target(NightWatch.Sites[i],1.05f,3);
             }
+            for(int i=-1;i<=1;i++) Target(BusCentre+watch.bus.Shown.Turn(Vector3.forward*i*1.65f),1.45f,3,BusMarker);
+            foreach(var post in Shuttle.Posts) Target(post+Vector3.up*1.6f,.85f,3,post);
+            Target(NightWatch.Pump,.9f,3);
             Target(NightWatch.TombMachine,1.05f,3);
             Target(NightWatch.Meal,.55f,3);
         }
-        void Danger(Vector3 at)
-        {
-            var v=at-origin;
-            float d=Vector3.Dot(dir,v);
-            if(d<=0 || d>range || (v-dir*d).sqrMagnitude>1.5f) return;
-            type=1;point=at;range=d;
-        }
-        if(watch.Versus)
-        {
-            foreach(var m in party.people) if(m.team!=party.Local.team && !m.outOfPlay) Danger(m.position+Vector3.up);
-        }
-        else foreach(var e in watch.Enemies) Danger(e.Skull);
+        if(type==0 && !hit.collider) return;
         party.Signal(type,point);
     }
 
@@ -195,11 +196,11 @@ public partial class VillageWalk
         {
             float now=Time.realtimeSinceStartup;
             string issue=now-frameAt>.65f?"Waiting for host":lossUntil>now?"Missing updates":party.Local.ping>180?$"High latency  {party.Local.ping} ms":null;
-            if(issue!=null) Caption(w*.5f-160,54,320,30,issue,19,Gold,true);
+            if(issue!=null) Caption(w*.5f-160,watch.giant.Fighting?128:66,320,30,issue,19,Gold,true);
         }
         foreach(var p in party.people)
             if(p.taggedUntil>Time.unscaledTime && (!watch.Versus || p.team==party.Local.team))
-                SignalLabel(p.tagPoint,SignalTarget(p.tagType,p.tagPoint)+" · "+p.name,p.tagType==1?Theme.Danger:Tint(p),w,h);
+                SignalLabel(p.tagPoint==BusMarker?BusCentre:p.tagPoint,SignalTarget(p.tagType,p.tagPoint)+" · "+p.name,Tint(p),w,h);
     }
 
     void SignalLabel(Vector3 at,string label,Color ink,float w,float h)
@@ -209,7 +210,7 @@ public partial class VillageWalk
         if(screen.z<=0){x=view.transform.InverseTransformPoint(at).x<0?0:w;y=h*.5f;}
         bool edge=x<128 || x>w-128;
         x=Mathf.Clamp(x,128,w-128);y=Mathf.Clamp(y,h*.18f,h*.77f);
-        float half=Mathf.Min(w*.4f,Mathf.Max(118,overlay.Measure(label,16)*.5f+53));
+        float half=Mathf.Min(w*.4f,Mathf.Max(118,overlay.Measure(label,18)*.5f+63));
         x=Mathf.Clamp(x,half+8,w-half-8);
         overlay.Board(x-half,y,half*2,34,Theme.Fade(Theme.Night,.9f));
         if(!edge && screen.z>0 && screen.y>0 && screen.y<1)
@@ -220,6 +221,6 @@ public partial class VillageWalk
             overlay.Round(px-4,py-4,8,8,4,Theme.Chalk);
         }
         if(edge) overlay.Arrow(x+(x<w*.5f?12-half:half-12),y+17,14,ink,x<w*.5f);
-        Caption(x-half+19,y,half*2-38,34,$"{label}  {Vector3.Distance(at,transform.position):F0} m",16,ink,true);
+        Caption(x-half+19,y,half*2-38,34,$"{label}  {Vector3.Distance(at,transform.position):F0} m",18,ink,true);
     }
 }

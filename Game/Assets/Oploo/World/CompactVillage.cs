@@ -123,8 +123,10 @@ internal sealed class CompactVillage
         }
     }
 
+    internal static bool Active {get;private set;}
     public void Set(bool enabled)
     {
+        Active=enabled;
         if(compact==enabled) return;
         compact=enabled;
         foreach(var b in batches)

@@ -97,7 +97,7 @@ public sealed partial class WatchView
 
     // Surface id of the wall a bullet struck, or -1 for flesh, open air and explosive rounds.
     internal static int TraceSurface(in NightWatch.Trace trace)=>
-        trace.wall==null || trace.explosive?-1:FxSurface(trace.wall,trace.normal);
+        trace.wall==null || !trace.wall.enabled || !trace.wall.gameObject.activeInHierarchy || trace.explosive?-1:FxSurface(trace.wall,trace.normal);
 
     // One bullet's trail and wall impact, for the local gun and for shots reported by the host.
     internal void DrawTrace(Vector3 muzzle,Vector3 end,Vector3 normal,int gun,bool packed,int surface,bool audible)

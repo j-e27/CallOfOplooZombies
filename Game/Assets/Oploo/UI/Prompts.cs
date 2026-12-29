@@ -137,19 +137,20 @@ public partial class VillageWalk
         if(watch.MealPerk) Perk(NightOverlay.MealIcon,Gold);
         if(watch.Tombstone) Perk(NightOverlay.TombIcon,new Color(.78f,.82f,.86f));
 
-        // Timed power-ups sit bottom centre and drain, so the time left reads at a glance.
+        // Timed power-ups sit top centre and drain, so the time left reads at a glance.
         int running=(watch.Instant>0?1:0)+(watch.Double>0?1:0);
-        float chip=cx-(running*222-10)*.5f;
+        float chipTop=watch.giant.Fighting?76:14;
+        float chip=cx-(running*260-10)*.5f;
         void Timed(NightWatch.Prize prize,string title,float time)
         {
             var tint=time<5 && Mathf.Repeat(time,.5f)<.2f?Theme.Haze:Gold;
-            overlay.Board(chip,h-82,212,42,Theme.Panel);
-            overlay.PerkIcon(NightOverlay.PrizeIcon+(int)prize,chip+22,h-64,26,tint);
-            Caption(chip+44,h-82,124,36,title,18,tint);
-            overlay.Right(chip+198,h-82,36,Mathf.CeilToInt(time).ToString(),18,Theme.Chalk);
-            Fill(chip+14,h-49,184,4,Theme.Track);
-            Fill(chip+14,h-49,184*Mathf.Clamp01(time/30),4,tint);
-            chip+=222;
+            overlay.Board(chip,chipTop,250,50,Theme.Panel);
+            overlay.PerkIcon(NightOverlay.PrizeIcon+(int)prize,chip+26,chipTop+21,31,tint);
+            Caption(chip+50,chipTop,153,42,title,21,tint);
+            overlay.Right(chip+234,chipTop,42,Mathf.CeilToInt(time).ToString(),22,Theme.Chalk);
+            Fill(chip+14,chipTop+41,222,4,Theme.Track);
+            Fill(chip+14,chipTop+41,222*Mathf.Clamp01(time/30),4,tint);
+            chip+=260;
         }
         if(watch.Instant>0) Timed(NightWatch.Prize.InstaKill,"Insta-kill",watch.Instant);
         if(watch.Double>0) Timed(NightWatch.Prize.DoublePoints,"Double points",watch.Double);

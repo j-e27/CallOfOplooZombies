@@ -13,7 +13,9 @@ internal sealed class HollowAnim
     int lastSlot=-1,lastStep;
     float lastYaw,turnRate,lastAge,pace,eating;
     HollowMotion clip,previous;
-    float blend;
+    float blend,collapse;
+    readonly Quaternion[] upright=new Quaternion[HollowMesh.Count];
+    Vector3 standingHips;
     public bool Stepped {get;private set;}
 
     const int Pelvis=HollowMesh.Pelvis,Waist=HollowMesh.Waist,Belly=HollowMesh.Belly,Chest=HollowMesh.Chest,
@@ -58,6 +60,7 @@ internal sealed class HollowAnim
         var wanted=Gait(e,round);
         if(slot!=lastSlot || age<lastAge)
         {
+            collapse=e.crawler?1:0;
             lastSlot=slot;lastYaw=yaw;turnRate=eating=0;pace=e.gait;
             clip=previous=wanted;blend=1;
         }
@@ -122,7 +125,29 @@ internal sealed class HollowAnim
         float windup=hold*(1-strike);
         body.SetPositionAndRotation(e.PoseOrigin+Vector3.down*(rise*1.8f+.6f*sink)
             +face*new Vector3(0,0,lunge*.35f-.05f*windup+(alive?0:effort*.45f*(1-Mathf.Exp(-4*fall)))),face);
-        if(e.crawler && alive){Crawl(e,face,age,hold,strike,through);Zones(e);return;}
+        if(e.crawler && alive)
+        {
+            // Capture the last planted pose once. Brace with the hands before the hips land.
+            if(collapse==0)
+            {
+                standingHips=j[Pelvis].localPosition;
+                for(int i=0;i<j.Length;i++) upright[i]=j[i].localRotation;
+            }
+            collapse=Mathf.Min(1,collapse+dt/.54f);
+            Crawl(e,face,age,hold,strike,through);
+            if(collapse<1)
+            {
+                for(int i=0;i<j.Length;i++)
+                {
+                    float t=Ease(0,i==Upper || i==Upper+Side?.66f:1,collapse);
+                    j[i].localRotation=Quaternion.Slerp(upright[i],j[i].localRotation,t);
+                }
+                j[Pelvis].localPosition=Vector3.Lerp(standingHips,j[Pelvis].localPosition,Ease(.08f,.94f,collapse));
+            }
+            Zones(e);
+            return;
+        }
+        collapse=0;
         if(!alive) Fall(e,fall);
 
         bool standing=alive || fall<.2f;

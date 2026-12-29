@@ -7,9 +7,9 @@ public sealed class Shuttle
 {
     public enum Stage : byte { Rest, Coming, Boarding, Riding }
     // Metres. The body hangs over the wheels by the same length at both ends.
-    public const float HalfWidth=1.05f,HalfLength=2.5f,Floor=.3f,Roof=2.7f,Axle=1.5f;
+    public const float HalfWidth=1.05f,HalfLength=2.75f,Floor=.3f,Roof=2.7f,Axle=1.5f;
     // The part of the cabin where people stand, between the two benches.
-    public const float RoomX=.68f,RoomZ=1.6f,DoorHalf=.72f;
+    public const float RoomX=.68f,RoomZ=1.76f,DoorHalf=.792f;
     public const int Fare=500;
     public const float TopSpeed=8.5f,Pull=2.5f,Slow=2.2f,Brake=7;
     // Seconds: with the doors open, the last call once everyone is in, and between two rides.
@@ -121,6 +121,10 @@ public sealed class Shuttle
     public void Hurry()
     {
         if(State==Stage.Boarding) Wait=Mathf.Min(Wait,LastCall);
+    }
+    internal void WaitForTeammate()
+    {
+        if(State==Stage.Boarding) Wait=LastCall;
     }
     // `gap` is the free road in front of the bumper.
     public void Step(float dt,float gap)

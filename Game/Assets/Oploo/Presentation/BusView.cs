@@ -17,6 +17,7 @@ public sealed partial class WatchView
     float doorsOpen=1,wheelTurn,hornAt;
     int shownStop=-1;
     Shuttle.Stage busStage;
+    bool soundedLastCall;
 
     // Built by tools/vehicles/build_bus.py: one mesh per moving part. Every corner carries its surface,
     // which OplooBus.shader paints, and how much light reaches it.
@@ -79,7 +80,24 @@ public sealed partial class WatchView
         body.useGravity=false;
         HousePaths.Vehicle=hull.gameObject;
         const float W=Shuttle.HalfWidth,L=Shuttle.HalfLength,Sill=.95f;
-        Piece(hull,"hull",busPaint);
+        const float stretch=L/2.5f;
+        Piece(hull,"hull",busPaint).transform.localScale=new(1,1,stretch);
+        var guard=new HouseMesh();
+        var bolts=new HouseMesh();
+        foreach(int end in new[]{-1,1})
+        {
+            for(int i=-3;i<=3;i++)
+            {
+                float x=i*.28f;
+                guard.Tube(new(x,.29f,end*(L+.09f)),new(x,1.14f,end*(L+.025f)),.039f,.034f,10);
+                foreach(float y in new[]{.42f,.88f})
+                    bolts.Tube(new(x,y,end*(L+.08f)),new(x,y,end*(L+.15f)),.027f,.027f,6);
+            }
+            foreach(float y in new[]{.42f,.88f})
+                guard.Tube(new(-.97f,y,end*(L+.088f)),new(.97f,y,end*(L+.088f)),.057f,.057f,12);
+        }
+        guard.Attach(hull,"Ram guards",VillageSurface("Graphite"));
+        bolts.Attach(hull,"Guard fasteners",VillageSurface("Brass"));
         // Plain blocks inside the model stop players, walkers and bullets.
         void Solid(float x,float y,float z,float w,float h,float d)
         {
@@ -95,24 +113,24 @@ public sealed partial class WatchView
         Open(-W+.05f,Sill,2.52f,0,.1f,2*L);
         for(int k=-1;k<=1;k+=2)
         {
-            Solid(W-.05f,.625f,k*1.585f,.1f,.65f,1.73f);
-            Open(W-.05f,Sill,2.52f,k*1.6f,.1f,1.76f);
+            Solid(W-.05f,.625f,k*1.585f*stretch,.1f,.65f,1.73f*stretch);
+            Open(W-.05f,Sill,2.52f,k*1.6f*stretch,.1f,1.76f*stretch);
             Solid(0,.65f,k*(L-.05f),2*W,.7f,.1f);
             Open(0,1,2.52f,k*(L-.05f),2*W,.1f);
             // The seats across the end.
-            Solid(0,.54f,k*2.16f,2*W-.2f,.48f,.48f);
-            Open(0,.78f,2.52f,k*2.16f,2*W-.2f,.48f);
+            Solid(0,.54f,k*2.16f*stretch,2*W-.2f,.48f,.48f);
+            Open(0,.78f,2.52f,k*2.16f*stretch,2*W-.2f,.48f);
             foreach(int side in new[]{-1,1})
             {
                 Solid(side*(W-.05f),(Sill+2.52f)*.5f,k*(L-.05f),.1f,2.52f-Sill,.1f);
-                Solid(side*(W-.05f),(Sill+2.52f)*.5f,k*.77f,.09f,2.52f-Sill,.09f);
+                Solid(side*(W-.05f),(Sill+2.52f)*.5f,k*.77f*stretch,.09f,2.52f-Sill,.09f);
             }
         }
         // Nobody can stand on the roof.
         PlayerBlock(hull,new(0,4.6f,0),new(2*W,3.8f,2*L));
         doorBlock=new GameObject("Player block"){layer=PlayerOnly};
         doorBlock.transform.SetParent(hull,false);
-        doorBlock.AddComponent<BoxCollider>().size=new(.1f,2.2f,1.5f);
+        doorBlock.AddComponent<BoxCollider>().size=new(.1f,2.2f,1.5f*stretch);
         doorBlock.transform.localPosition=new(W-.05f,1.4f,0);
         // Also carries players over the step. Walkers ignore it.
         ramp=Group(hull,"Bus",new(W+.38f,.135f,0));
@@ -124,10 +142,11 @@ public sealed partial class WatchView
         for(int i=0;i<4;i++)
         {
             int side=i<2?-1:1;
-            busWheels[i]=Group(hull,"Wheel",new(side*(W-.11f),.36f,(i%2==0?-1:1)*Shuttle.Axle));
+            busWheels[i]=Group(hull,"Wheel",new(side*(W-.11f),.36f,(i%2==0?-1:1)*Shuttle.Axle*stretch));
             // Modelled lying down with its outer face up.
             Piece(busWheels[i],"wheel",busPaint).transform.localRotation=Quaternion.Euler(0,0,-90*side);
             busLamps[i]=Piece(hull,"lamp"+i,busWhite);
+            busLamps[i].transform.localScale=new(1,1,stretch);
             busLamps[i].shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
         }
         for(int end=0;end<2;end++)
@@ -138,7 +157,7 @@ public sealed partial class WatchView
         }
         destinations[2]=Sign(hull,new(W+.11f,2.4f,1.6f),"",.017f,new Color(1,.72f,.25f));
         destinations[2].transform.localRotation=Quaternion.Euler(0,-90,0);
-        for(int i=0;i<2;i++) Piece(busDoors[i]=Group(hull,"Bus door",new(W+.02f,0,0)),"door",busPaint);
+        for(int i=0;i<2;i++) Piece(busDoors[i]=Group(hull,"Bus door",new(W+.02f,0,0)),"door",busPaint).transform.localScale=new(1,1,stretch);
         // Above the roof and without shadows: under the ceiling it would hang right beside a
         // rider's hands and bleach them.
         var lamp=Group(hull,"Bus light",new(0,3.5f,0)).gameObject.AddComponent<Light>();
@@ -199,7 +218,7 @@ public sealed partial class WatchView
         bool open=bus.DoorsOpen;
         doorsOpen=Mathf.MoveTowards(doorsOpen,open?1:0,dt*2);
         float slide=Mathf.SmoothStep(0,1,doorsOpen);
-        for(int i=0;i<2;i++) busDoors[i].localPosition=new(Shuttle.HalfWidth+.02f+.03f*slide,0,(i==0?-1:1)*(.355f+.71f*slide));
+        for(int i=0;i<2;i++) busDoors[i].localPosition=new(Shuttle.HalfWidth+.02f+.03f*slide,0,(i==0?-1:1)*(Shuttle.DoorHalf*(.5f+slide)));
         doorBlock.SetActive(!open);
         ramp.gameObject.SetActive(open);
 
@@ -258,6 +277,12 @@ public sealed partial class WatchView
             if(busStage==Shuttle.Stage.Boarding || busStage==Shuttle.Stage.Rest)
                 Carry(busChime,at,.5f,1,60);
             Carry(bank.Pick("gate_open"),at,.4f,1.5f,24);
+        }
+        if(bus.State!=Shuttle.Stage.Boarding) soundedLastCall=false;
+        else if(!soundedLastCall && bus.Wait<=Shuttle.LastCall)
+        {
+            soundedLastCall=true;
+            Carry(busHorn,at,.72f,1,50);
         }
         if(bus.Held && Time.time>hornAt)
         {

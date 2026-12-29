@@ -20,13 +20,15 @@ public sealed partial class NightWatch
     // Both gates have to be open, or there is no road to drive on.
     public bool BusRuns=>ChurchOpen && MillOpen;
     const float LeapTime=.72f,LeapReach=.85f,LeapGap=3.5f;
-    float leapWait,ambushWait;
+    float leapWait,ambushWait,regroup;
+    bool extended;
     bool blockedRoad;
 
     void ResetBus()
     {
         bus.Reset();
-        leapWait=ambushWait=0;
+        leapWait=ambushWait=regroup=0;
+        extended=false;
         blockedRoad=false;
     }
     bool CallBus()
@@ -80,6 +82,7 @@ public sealed partial class NightWatch
         var seat=from.Local(player);
         float gap=float.MaxValue;
         int living=0,riding=0;
+        bool entering=false;
         void Count(NightWatch s,Vector3 p,bool on)
         {
             if(s.Out) return;
@@ -87,6 +90,11 @@ public sealed partial class NightWatch
             if(s.Down) return;
             living++;
             if(on) riding++;
+            else
+            {
+                var local=from.Local(p);
+                entering|=local.x>0 && local.x<Shuttle.HalfWidth+2 && Mathf.Abs(local.z)<1.5f;
+            }
         }
         if(squad==null) Count(this,player,aboard);
         else foreach(var m in squad)
@@ -98,7 +106,16 @@ public sealed partial class NightWatch
             Count(m.survivor,m.position,m.riding);
         }
         if(living>0 && riding==living) bus.Hurry();
+        // One bounded extension for a teammate on the step, never a veto by a bystander.
+        if(bus.State!=Shuttle.Stage.Boarding) extended=false;
+        if(bus.State==Shuttle.Stage.Boarding && living>1 && entering && bus.Wait<=1 && !extended)
+        {
+            bus.WaitForTeammate();
+            extended=true;
+        }
+        bool travelling=bus.State==Shuttle.Stage.Riding;
         bus.Step(dt,gap);
+        if(travelling && bus.State==Shuttle.Stage.Rest && riding>0) regroup=30;
         leapWait=Mathf.Max(0,leapWait-dt);
         if(blockedRoad!=bus.Still)
         {
@@ -223,6 +240,31 @@ public sealed partial class NightWatch
     // The ride is short and the horde is left behind, so part of the round waits further along
     // the road: walkers still to come, or stragglers far away from everyone.
     const float AmbushGap=3.5f,AmbushAhead=17,StragglerRange=30;
+    // Slow walkers left at the other end can occupy every active slot for over a minute.
+    // Reuse those same walkers, keeping wounds and wave counts, after the passengers arrive.
+    void Regroup(float dt,Vector3 lead)
+    {
+        if(regroup<=0) return;
+        regroup-=dt;
+        if(State!=Phase.Wave || bus.State!=Shuttle.Stage.Rest){regroup=0;return;}
+        if(ambushWait>0) return;
+        ambushWait=1;
+        foreach(var w in active)
+        {
+            if(!CrowdMobile(w) || w.sparrow || w.Special || !Lonely(w.position,45)) continue;
+            var entries=EntriesFor(lead);
+            for(int i=0;i<entries.Length;i++)
+            {
+                var spot=entries[(w.slot+i)%entries.Length];
+                if((spot-lead).sqrMagnitude>35*35 || !Lonely(spot,15) || !paths.Connected(spot) ||
+                    !HousePaths.WalkerClear(spot) || CrowdStepBlocked(w,spot)) continue;
+                w.position=spot;
+                w.heading=Vector3.ProjectOnPlane(lead-spot,Vector3.up).normalized;
+                w.swing=w.bypassTime=w.stalled=w.steer=w.stuck=w.trapped=w.vault=w.gateLift=0;
+                return;
+            }
+        }
+    }
     void Ambush(float dt)
     {
         ambushWait=Mathf.Max(0,ambushWait-dt);

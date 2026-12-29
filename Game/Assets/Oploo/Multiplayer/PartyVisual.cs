@@ -214,6 +214,26 @@ public sealed partial class WatchView
             v.PartnerShot(gun,muzzle,p.packed);
         }
 
+        internal void Explore(Vector3 step,float dt,float motion)
+        {
+            var local=root.InverseTransformDirection(step);
+            float speed=dt>0?Mathf.Min(7,new Vector2(local.x,local.z).magnitude/dt):0;
+            moving=dt>0?Mathf.MoveTowards(moving,motion,dt*7):0;
+            sprint=Mathf.InverseLerp(4,6,speed);
+            course=Mathf.Clamp(Mathf.Atan2(local.x,Mathf.Abs(local.z))*Mathf.Rad2Deg,-60,60);
+            Legs(dt,speed,local.z<0);
+            body.localRotation=Quaternion.Euler(0,course*moving,0);
+            float swing=Mathf.Sin(phase*Mathf.PI*2)*moving;
+            j[HollowMesh.Chest].localRotation=Quaternion.Euler(3+8*sprint,7*swing,0);
+            j[HollowMesh.Head].rotation=root.rotation;
+            for(int i=0;i<2;i++)
+            {
+                float side=i*2-1;
+                j[HollowMesh.Upper+i*Side].localRotation=Quaternion.Euler(7+side*swing*28,0,side*9);
+                j[HollowMesh.Fore+i*Side].localRotation=Quaternion.Euler(-16-46*sprint,0,0);
+            }
+        }
+
         void Legs(float dt,float pace,bool reverse)
         {
             var clip=HollowMotion.Of(sprint>.5f?HollowMotion.Kind.Sprint:HollowMotion.Kind.Jog)[0];

@@ -8,7 +8,7 @@
 
 ### Village and interiors
 
-Inspect `WatermillRail.png` and `WatermillWheel.png` for the fence decorations. In the survival log, check for `Rear church corner escape=True` and `Church escape=True pockets=0`.
+Check `ExploreSquare.png` for the survivor and camera framing. Compare `Hall.png` and `HallCompact.png` for the two cars, clear entrances and bell base. Inspect `WatermillRail.png` and `WatermillWheel.png` for the fence decorations. In the survival log, check for `Rear church corner escape=True` and `Church escape=True pockets=0`.
 
 For Grotestraat, compare `Grotestraat.png` and `GrotestraatFar.png` with their `Baked` counterparts. The smoke test lowers the LOD bias for `GrotestraatLowDetail.png` to show the distant fallback from the same camera. Check that the windows line up with the same building in `GrotestraatNorth.png` and `GrotestraatCompact.png` after the Survival shift. Inspect `GrotestraatSeam.png` for detached panels where buildings are omitted.
 
@@ -42,7 +42,7 @@ Check the DSR-50 in `reigerAim.png`, `ScopeCompact.png` and `ScopeWide.png`. The
 
 Look for `Perk pricing through eight drinks=True` and `Swap input passed=True`. The first checks purchases and insufficient funds for perks five through eight. The second checks a continuous scroll burst and closely spaced key presses.
 
-The bus check logs `Bus passed=True` at the end. In the `Bus ride` line, expect `impact=True` for the walker in front and `leapt=True` for the one beside the bus. `Bus lane` lists every collider within 10 cm of its road, so rerun it after moving wrecks, barriers or street furniture near the Grotestraat. The lane is fitted in [Shuttle.cs](Assets/Oploo/Gameplay/Shuttle.cs). Inspect `BusStop.png`, `BusInside.png`, `BusLeap.png`, `BusBoarding.png`, `BusRide.png`, `BusDriving.png`, `BusResting.png` and `BusWaiting.png`.
+The bus check logs `Bus passed=True` at the end. Check `Bus boarding` for one two-second extension when a guest stays beside the ramp. Check `Bus wave` for three bumper kills and an active enemy in the following round. In the `Bus ride` line, expect `impact=True` for the walker in front and `leapt=True` for the one beside the bus. `Bus lane` lists every collider within 10 cm of its road, so rerun it after moving wrecks, barriers or street furniture near the Grotestraat. The lane is fitted in [Shuttle.cs](Assets/Oploo/Gameplay/Shuttle.cs). Inspect `BusStop.png`, `BusInside.png`, `BusLeap.png`, `BusBoarding.png`, `BusRide.png`, `BusDriving.png`, `BusResting.png` and `BusWaiting.png`.
 
 The title on the start page and the loading screen is `Resources/Title.png`, painted around the village sign by `python tools/make_logo.py`.
 
@@ -54,7 +54,7 @@ The defence check tests a clear shot across deep water, blocked walker access be
 
 Start the player with `-batchmode -oplooSquadTest 0 2 -oplooSquadCapture` and its own `-logFile`. When the host log prints **Host room ready**, start a second instance with `-batchmode -oplooSquadTest 1 2 -oplooSquadCapture` and a different log file. The guest joins the room named `Test0` from the room list.
 
-Check both logs for `Team pings cues=2 passed=True`. Check the host log for `Revive fire blocked=True` while the helper attempts to shoot. Both logs should report `Squad test` with `passed=True`. Each run takes about a minute. The guest reconnects twice, once in round one and once during the first round with hell mussen, so its log should have two `Rejoined` lines with `restored=True`. In both logs, `Sparrow sync` should report `passed=True`. That line covers the warning and the flock for two of those rounds; the second warning depends on the schedule sent by the host. This exercises LAN play on the local network. The online service needs a separate test.
+Check both logs for `Team pings cues=3 bus=True passed=True`. Check the host log for `Revive fire blocked=True` while the helper attempts to shoot. Both logs should report `Squad test` with `passed=True`. Each run takes about a minute. The guest reconnects twice, once in round one and once during the first round with hell mussen, so its log should have two `Rejoined` lines with `restored=True`. In both logs, `Sparrow sync` should report `passed=True`. That line covers the warning and the flock for two of those rounds; the second warning depends on the schedule sent by the host. This exercises LAN play on the local network. The online service needs a separate test.
 
 Compare `PartnerIdle.png` and `PartnerAim.png` from the host. The same teammate should hold the muzzle down when idle and raise the sights to eye level when aiming. `Partner.png` shows their live pose.
 

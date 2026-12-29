@@ -64,8 +64,21 @@ internal static class Wading
         return bed*Mathf.Clamp01((.5f-feet.y)/.38f);
     }
 
+    // The dry centre lane links the church stop to both hall entrances.
+    internal static readonly Vector2[][] SquarePools={
+        new Vector2[]{new(-6,45),new(-4,43),new(.6f,43.5f),new(2.4f,46),new(2,48),new(-1,48),new(-2,46),new(-5,47)},
+        new Vector2[]{new(8,45),new(10,42),new(13,42.5f),new(15,46),new(13,49),new(11,48),new(10,46)},
+        new Vector2[]{new(-4,55),new(0,53),new(3,54),new(4,57),new(1,59),new(-3,58)}
+    };
+    static bool SquareWet(Vector3 p)
+    {
+        if(p.y>.35f || p.z<42 || p.z>59 || p.x< -6 || p.x>15) return false;
+        foreach(var pool in SquarePools) if(VillageBoundary.Inside(pool,p.x,p.z)) return true;
+        return false;
+    }
+
     // Splashes, loud steps and slow legs.
-    internal static bool Wet(Vector3 feet)=>NightWatch.Shallows(feet) || Depth(feet)>.1f;
+    internal static bool Wet(Vector3 feet)=>NightWatch.Shallows(feet) || SquareWet(feet) || Depth(feet)>.1f;
     internal static float Pace(Vector3 feet)
-        =>NightWatch.Shallows(feet)?ShallowPace:Mathf.Lerp(1,BedPace,Depth(feet)/Bed);
+        =>SquareWet(feet)?.68f:NightWatch.Shallows(feet)?ShallowPace:Mathf.Lerp(1,BedPace,Depth(feet)/Bed);
 }

@@ -31,8 +31,6 @@ public sealed partial class WatchView
             Shape(plank,"Timber",Vector3.zero,new(.12f,.37f,2.19f),wood);
             for(int j=-1;j<=1;j+=2) Shape(plank,"Bolt",new(.066f,0,.94f*j),new(.025f,.05f,.05f),brass);
         }
-        var sign=Sign(tent,new(-4.86f,2.46f,0),"NOODUITGANG",.036f,new(.65f,1,.69f));
-        sign.transform.localRotation=Quaternion.Euler(0,-90,0);
     }
     void ResetFairDamage()
     {
@@ -116,7 +114,7 @@ public sealed partial class WatchView
         {
             if(item.name!="Bar bottle") continue;
             ShootAt(item,item.position,.43f);
-            smashed=!item.gameObject.activeSelf;
+            smashed=!item.gameObject.activeSelf && state.Traces.Count>0 && TraceSurface(state.Traces[0])<0;
             break;
         }
         Debug.Log($"Gallery knocked={knocked} bar bottle broken={smashed}");

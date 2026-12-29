@@ -296,7 +296,7 @@ public sealed partial class NightWatch
         preview(new(-25,34,-98),0,"KermisOverview");
         preview(new(-18,.08f,-64.5f),107,"KermisTent");
         preview(new(-11.38f,.08f,-66.55f),107,"KermisBar");
-        preview(new(-9.85f,.08f,-67),17,"KermisExit");
+        preview(new(-9.85f,.08f,-68.35f),17,"KermisExit");
         preview(new(-18,.08f,-44.2f),-163,"Evacuation");
         preview(new(-5,.08f,-45),-85,"Viskraam");
         preview(new(-46,.08f,-65),-139,"KermisCars");

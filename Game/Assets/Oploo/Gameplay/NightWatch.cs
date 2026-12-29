@@ -807,6 +807,7 @@ public sealed partial class NightWatch
         player=lead;
         spawnTime-=dt;
         Ambush(dt);
+        Regroup(dt,lead);
         // 24 walkers at once; the rest of the round waits in reserve and feeds in as
         // the herd thins, so a lone survivor lets the player breathe.
         // T6: two alive a player; the next birds wait until enough of them have fallen.
@@ -820,7 +821,15 @@ public sealed partial class NightWatch
             player=Teammate(spawned+retry,player);
             int entrances=Mathf.Min(4,(Round<3?2:Round<4?3:4)+(Players-1)/3);
             var entries=EntriesFor(player);
-            if(retry>=2 && retry%3==0){player=lead;entries=EntriesFor(lead);}
+            // A parked shuttle can cover a district's only connected entries.
+            if(retry>=4) entries=(retry%5) switch
+            {
+                0 when ChurchOpen=>RoadEntries,
+                1 when ChurchOpen=>LawnEntries,
+                2 when MillOpen=>MillEntries,
+                3 when StreetOpen=>StreetEntries,
+                _=>entries
+            };
             if(entries!=Entries || retry>=2) entrances=entries.Length;
             int index=serial%entrances;
             Vector3 eye=player+Vector3.up*EyeHeight;

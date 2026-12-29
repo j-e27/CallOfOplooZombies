@@ -28,6 +28,6 @@ On 64-bit Windows, run `Oploo-Setup-<version>.exe` and choose **Play** in the la
 | :---: | :---: |
 | ![The four sails of De Korenbloem windmill above the village green](docs/screenshots/de-korenbloem.png) | ![The brick tower and clock above the entrance to Sint Matthias church](docs/screenshots/sint-matthias.png) |
 | **De Oude Heerlijkheid** | **Watermolen** |
-| ![The striped awning and lamps on the forecourt of De Oude Heerlijkheid](docs/screenshots/de-oude-heerlijkheid.png) | ![The waterwheel beside the brick Watermolen and its millrace](docs/screenshots/watermolen.png) |
+| ![The bells and two parked cars outside De Oude Heerlijkheid](docs/screenshots/de-oude-heerlijkheid.png) | ![The waterwheel beside the brick Watermolen and its millrace](docs/screenshots/watermolen.png) |
 | **Kom Thai food stand** | **Kermis Oploo tent** |
 | ![The red Kom Thai food truck with its serving hatch open at dusk](docs/screenshots/kom-thai.png) | ![String lights and bunting above the entrance to the white Kermis Oploo tent](docs/screenshots/kermis-tent.png) |

@@ -19,13 +19,16 @@ public sealed partial class WatchView
         (new Vector3(16.45f,.04f,121),-14,"MillGreen"),
         (new Vector3(19,.04f,132),19,"SlateTrim"),
         (new Vector3(-31,.04f,-69),-48,"MillRed"),
-        (new Vector3(32,.04f,-29.65f),76,"SlateTrim")
+        (new Vector3(32,.04f,-29.65f),76,"SlateTrim"),
+        (new Vector3(11.5f,.11f,156),-11,"MillGreen"),
+        (new Vector3(10.3f,.11f,166.4f),169,"Sill")
     };
     // Give the narrow end of the gap along the garden hedge room for a full capsule.
     static Vector3 GardenOffset(int i)=>i==9?Vector3.back*1.2f:Vector3.zero;
     // The materials of a car, in the order of tools/vehicles and the tables in OplooWreck.
     const int Slots=8;
     static readonly string[] WreckBatches={"Graphite","Ink","SlateTrim","MillRed","MillGreen","Sill","Ivory","Gold","Amber"};
+    const int FirstParked=10;
     static bool Van(int car)=>car is 0 or 2 or 7;
     // Sandbag cover in car-local metres: side (x), along (z), turn added to the car heading,
     // and brick courses counted from the ground up.
@@ -241,7 +244,7 @@ public sealed partial class WatchView
             body.localRotation=Quaternion.Euler(0,wreck.yaw,0);
             var finish=new Material(shader){name="Oploo wreck"};
             finish.SetColor("_Colour",paint!=null?paint.sharedMaterial.color:new Color(.3f,.32f,.35f));
-            finish.SetFloat("_Rust",.70f+.07f*(i%4));
+            finish.SetFloat("_Rust",i>=FirstParked?.08f:.70f+.07f*(i%4));
             finish.SetFloat("_Burnt",System.Array.IndexOf(BurningCars,i)>=0?1:0);
             finish.SetFloat("_Seed",i*3.17f+(float)rng.NextDouble()*4f);
             if(noise!=null) finish.SetTexture("_Clouds",noise);
@@ -299,7 +302,7 @@ public sealed partial class WatchView
             Across(Van(i)?2.23f:1.54f,-.6f,false);
         }
         Debug.Log($"OPLOO cover vehicles={checkedCars} walking obstacles={NightWatch.WalkingCover.Count} passed={passed}");
-        return passed && checkedCars==(lookCompact?8:10) && NightWatch.WalkingCover.Count==16;
+        return passed && checkedCars==(lookCompact?10:12) && NightWatch.WalkingCover.Count==18;
     }
 
     // The 'Water' batch is the stream and millrace only, so its renderer gets an instance of
@@ -366,11 +369,12 @@ public sealed partial class WatchView
             }
             if(fence.name=="Iron fence") BuildGraveFence(Group(fence.transform,"Fence",Vector3.down*.7f),fence.size.x,Mathf.RoundToInt(fence.size.x*10));
             if(fence.name!="Roadblock") continue;
+            survivalCover.Add(fence.gameObject);
             NightWatch.WalkingCover.Add(fence);
             BuildRoadblock(Group(fence.transform,"Barrier",Vector3.down*.58f),RoadblockKind(fence.transform.eulerAngles.y));
         }
         var rng=new System.Random(179);
-        for(int i=0;i<wreckRoots.Count;i++)
+        for(int i=0;i<Mathf.Min(FirstParked,wreckRoots.Count);i++)
         {
             var car=Wrecks[i];
             var frame=Group(wreckRoots[i],"Reclaimed by ivy",car.p);
@@ -440,6 +444,11 @@ public sealed partial class WatchView
         }
     }
 
+    readonly List<GameObject> survivalCover=new();
+    internal void ShowCover(bool show)
+    {
+        foreach(var part in survivalCover) part.SetActive(show);
+    }
     void BuildSandbagLook()
     {
         var shader=Resources.Load<Shader>("OplooBurlap");
@@ -523,7 +532,7 @@ public sealed partial class WatchView
         return geometry;
     }
 
-    static void AddSandbagPile(Transform parent,Vector3 origin,float yaw,int[] courses,Material material,
+    void AddSandbagPile(Transform parent,Vector3 origin,float yaw,int[] courses,Material material,
         (Vector3[],Vector3[],Vector2[],int[])[] bags,System.Random rng)
     {
         var verts=new List<Vector3>();
@@ -563,6 +572,7 @@ public sealed partial class WatchView
         mesh.SetUVs(1,local);
         mesh.SetTriangles(tris,0);
         var go=new GameObject("Sandbags");
+        survivalCover.Add(go);
         ShotSurface(go,mesh);
         mesh.UploadMeshData(true);
         go.transform.SetParent(parent,false);

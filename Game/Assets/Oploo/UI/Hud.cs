@@ -157,7 +157,6 @@ public partial class VillageWalk
         Hint(KeyName(Bind.Light),"Day or dusk");
         Hint(KeyName(Bind.Reload),"Back to start");
         Hint(KeyName(Bind.Labels),"Hide this");
-        Hint("Tab","Main menu");
     }
 
     const float MenuWidth=400;
@@ -185,6 +184,7 @@ public partial class VillageWalk
         float row=y+334*size;
         MenuButton(Item.Solo,x,row,"Singleplayer",true);row+=66;
         MenuButton(Item.Party,x,row,"Multiplayer",false);row+=66;
+        MenuButton(Item.Secondary,x,row,"Explore Oploo",false);row+=66;
         if(party.CanRetry){MenuButton(Item.Rejoin,x,row,"Rejoin last match",false,Gold);row+=66;}
         row+=12;
         SmallButton(Item.Settings,x,row,"Settings");
@@ -503,8 +503,8 @@ public partial class VillageWalk
             if(watch.NestAlert!=0)
             {
                 string warning=watch.NestAlert>0?$"Hell mussen in {watch.NestAlert}s":"Hell mussen attacking";
-                overlay.Board(x0-186,h*.18f,372,70,new Color(.32f,.035f,.018f,.94f));
-                Caption(x0-186,h*.18f,372,38,"LEAVE THE AREA!",27,Theme.Chalk,true);
+                overlay.Board(x0-225,h*.18f,450,70,new Color(.32f,.035f,.018f,.94f));
+                Caption(x0-225,h*.18f,450,38,"LEAVE THE OPEN AREA!",27,Theme.Chalk,true);
                 Caption(x0-186,h*.18f+35,372,30,warning,19,Gold,true);
             }
             float kick=overlay.PointBurst(right-overlay.ScoreWidth(watch.Points,watch.UnlimitedMoney),h-232,watch,now);

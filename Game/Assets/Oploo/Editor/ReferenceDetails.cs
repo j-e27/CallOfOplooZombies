@@ -170,13 +170,16 @@ public static partial class OplooBuild
             Part("Ink",a,1.33f,.437f,w-.12f,2.53f,.06f);
             Part("Glass",a,1.59f,.48f,w-.26f,1.81f,.035f);
             Part("Ink",a,2.84f,.446f,w-.12f,.39f,.059f);
-            for(int j=-4;j<=4;j++)
+            Vector3 Arch(float t)=>c+x*(a+w*.5f*t)+up*(3.069f+.174f*(1-t*t))+n*.448f;
+            for(int j=0;j<24;j++)
             {
-                var dx=j*w/9;
-                var height=.174f*(1-j*j/16f);
-                Part("Ink",a+dx,3.015f+height*.5f,.45f,w/9+.001f,height+.075f,.066f);
-                Part("Frame",a+dx,3.069f+height,.448f,w/9+.002f,.074f,.11f);
-                Part("Plinth",a+dx,3.205f+height,.323f,w/9-.02f,.174f,.136f);
+                float t=(j-12)/12f;
+                var left=Arch(t);
+                var right=Arch(t+1/12f);
+                Beam("Frame",left,right,n,.074f,.11f);
+                Beam("Plinth",left+up*.136f-n*.125f,right+up*.136f-n*.125f,n,.174f,.136f);
+                float height=(left.y+right.y)*.5f-3.069f;
+                Part("Ink",a+w*(t+1/24f)*.5f,3.015f+height*.5f,.45f,w/24+.001f,height+.075f,.066f);
             }
             Part("Brass",a-.13f,1.19f,.54f,.04f,.25f,.062f);
             if(i==0) continue;
@@ -200,9 +203,11 @@ public static partial class OplooBuild
             Part("Plinth",side*7.52f,5.39f,.05f,.31f,.62f,.35f);
             Part("SlateTrim",side*7.52f,5.77f,.05f,.38f,.135f,.42f);
         }
-        var bells=c+x*2.35f+n*5.45f;
-        Octagon("Sill",bells,1.05f,.99f,.13f);
-        Octagon("Parking",bells+up*.13f,.91f,.86f,.05f);
+        // Surveyed planting recesses in the paving. Seat the carillon on the square.
+        var bells=new Vector3(8.315f,0,158.895f);
+        Box("Sill",bells+up*.096f,x*1.29f,up*.15f,n*1.29f);
+        Box("Graphite",bells+up*.18f,x*.55f,up*.035f,n*.55f);
+        Box("Footway",new(12.365f,.061f,161.765f),x*2.42f,up*.114f,n*2.42f);
         foreach(float sign in new[]{-1f,1f})
         {
             var planter=c+x*sign*7.37f+n*2.51f;
@@ -237,32 +242,6 @@ public static partial class OplooBuild
                 Octagon("Bronze",basePoint-up*2.08f*r,r*1.03f,r,.11f*r);
                 Octagon("Graphite",basePoint-up*2.19f*r,r*.12f,r*.12f,.82f*r);
             }
-        }
-        // WS-6b: striped canvas awning over the central three bays (the old town hall trades as a
-        // koffiehuis) with its name picked out on the valance and iron arms on the piers.
-        {
-            const float width=4.2f, attachY=3.86f, frontY=3.06f, attachZ=.42f, frontZ=2.08f;
-            const int stripes=12;
-            float sw=width/stripes;
-            var canvasSlope=up*(frontY-attachY)+n*(frontZ-attachZ);
-            var mid=c+up*((attachY+frontY)*.5f)+n*((attachZ+frontZ)*.5f);
-            var face=Vector3.Cross(x,canvasSlope.normalized).normalized;
-            for(int i=0;i<stripes;i++)
-            {
-                float dx=(i+.5f)*sw-width*.5f;
-                string mat=i%2==0?"Rug":"Ivory";
-                Box(mat,mid+x*dx,x*sw,canvasSlope,face*.018f);
-                Box(mat,c+up*(frontY-.13f)+n*frontZ+x*dx,x*sw,up*.32f,n*.016f);
-            }
-            Box("Graphite",c+up*attachY+n*(attachZ+.02f),x*(width+.16f),up*.09f,n*.07f);
-            Box("Graphite",c+up*(frontY-.31f)+n*frontZ,x*(width+.06f),up*.045f,n*.05f);
-            foreach(float s in new[]{-1f,1f})
-            {
-                float dx=s*(width*.5f-.06f);
-                Beam("Graphite",c+x*dx+up*2.74f+n*.48f,c+x*dx+up*(frontY-.02f)+n*frontZ,x,.045f,.045f);
-                Box("Graphite",c+x*dx+up*2.72f+n*.5f,x*.05f,up*.26f,n*.05f);
-            }
-            Lettering("KOFFIE",c+up*(frontY-.14f)+n*(frontZ+.022f),n,.15f,0,"Ink");
         }
     }
 

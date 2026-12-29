@@ -77,6 +77,7 @@ public partial class VillageWalk
         ResetFocus();
         watchView.Hide();
         compactVillage.Set(destination==Mode.Survive);
+        watchView.ShowCover(destination!=Mode.Walk);
         // The wrecks and window frames follow the map at once, before the next LateUpdate.
         watchView.DrawVillageLook(Time.time);
         mode=destination;
@@ -98,7 +99,7 @@ public partial class VillageWalk
         hideLabels=paused=false;
         fireRequested=reloadRequested=meleeRequested=false;
         accumulated=0;
-        fallSpeed=stride=0;
+        fallSpeed=0;
         view.nearClipPlane=.02f;
         pitch=mode==Mode.Survive?3:9;
         yaw=mode==Mode.Survive?-90:90;
@@ -108,7 +109,7 @@ public partial class VillageWalk
         body.center=Vector3.up*.92f;
         transform.SetPositionAndRotation(start,Quaternion.Euler(0,yaw,0));
         body.enabled=true;
-        foreach(var joint in limbs) joint.localRotation=Quaternion.identity;
+        if(mode==Mode.Walk) explorer.Explore(Vector3.zero,0,0);
         if(mode==Mode.Survive) GraphicsLevel.Paint();
         SetLight(mode!=Mode.Walk);
         Cursor.lockState=mode==Mode.Menu?CursorLockMode.None:CursorLockMode.Locked;
@@ -227,10 +228,7 @@ public partial class VillageWalk
             MenuInput(key);
             return true;
         }
-        if(key.tabKey.wasPressedThisFrame){
-            if(mode==Mode.Menu || mode==Mode.Walk) Switch(Mode.Menu);
-            return true;
-        }
+        if(mode==Mode.Survive && key.tabKey.wasPressedThisFrame) return true;
         if(Gamepad.current?.startButton.wasPressedThisFrame==true){SetPaused(true);return true;}
         if(key.escapeKey.wasPressedThisFrame || Control(Bind.Map).wasPressedThisFrame)
         {
@@ -324,10 +322,10 @@ public partial class VillageWalk
             Capture("Nightfall.png",1600,900);
             Capture("MenuWide.png",2520,1080);
             Capture("MenuCompact.png",1024,768);
-            Activate(Item.Solo);
-            Capture("Singleplayer.png",1600,900);
             focus=2;
             Capture("ExplorePreview.png",1024,768);
+            Activate(Item.Solo);
+            Capture("Singleplayer.png",1600,900);
             focus=0;
             // Capture the actual final display composite, including the native UI layer.
             LateUpdate();
@@ -961,6 +959,15 @@ public partial class VillageWalk
         ok &= VerifySupplies() & VerifyBus() & VerifyGiant();
         Switch(Mode.Walk);
         ok &= mode==Mode.Walk && (transform.position-start).sqrMagnitude<.01f;
+        if(SystemInfo.graphicsDeviceType!=UnityEngine.Rendering.GraphicsDeviceType.Null)
+        {
+            body.enabled=false;
+            transform.SetPositionAndRotation(new Vector3(12,.15f,148),Quaternion.identity);
+            body.enabled=true;
+            yaw=0;pitch=8;
+            LateUpdate();
+            ok &= Capture("ExploreSquare.png",1600,900);
+        }
         Debug.Log($"Survival passed={ok}");
         Application.Quit(ok?0:1);
     }

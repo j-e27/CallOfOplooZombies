@@ -341,7 +341,7 @@ public partial class VillageWalk
         int sparrowStage=0;
         float sparrowStageAt=0,sparrowsDoneAt=0;
         var sparrows=new SparrowAudit();
-        bool tagged=false;
+        bool tagged=false,busTagged=false,receivedBus=false;
         int cues=0;
         var cue=party.pingSound;
         party.pingSound=()=>{cues++;cue?.Invoke();};
@@ -357,6 +357,12 @@ public partial class VillageWalk
                 party.Signal((byte)(server?2:3),server?wall:machine);
                 tagged=true;
             }
+            if(size==2 && !server && !busTagged && Time.realtimeSinceStartup-began>3)
+            {
+                party.Signal(3,BusMarker);
+                busTagged=true;
+            }
+            receivedBus|=party.people.Exists(m=>m.tagPoint==BusMarker && m.tagType==3);
             if(server && !down && Time.realtimeSinceStartup-began>2) watch.TestDown();
             float elapsed=Time.realtimeSinceStartup-began;
             if(lateDrop && server && !dropArmed && elapsed>6){dropArmed=true;party.missNextDrop=true;}
@@ -530,9 +536,10 @@ public partial class VillageWalk
             yield return null;
         }
         party.pingSound=cue;
-        bool signals=size!=2 || cues==2 && SignalTarget(2,wall)==NightWatch.Catalogue[NightWatch.WallGuns[0]].Name &&
-            SignalTarget(3,machine)=="Juggernog";
-        Debug.Log($"Team pings cues={cues} passed={signals}");
+        bool signals=size!=2 || cues==3 && receivedBus && SignalTarget(2,wall)==NightWatch.Catalogue[NightWatch.WallGuns[0]].Name &&
+            SignalTarget(3,machine)=="Juggernog" && SignalTarget(3,BusMarker)=="Bus" &&
+            SignalTarget(3,NightWatch.Sites[(int)NightWatch.Site.Pack])=="Pack-a-Punch";
+        Debug.Log($"Team pings cues={cues} bus={receivedBus} passed={signals}");
         bool left=size!=8 || seat==7 || party.people.Count<8;
         if(server)
         {

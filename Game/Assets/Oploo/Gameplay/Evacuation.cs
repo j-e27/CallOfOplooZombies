@@ -143,7 +143,7 @@ public sealed partial class WatchView
         }
         Box(paper,new(.19f,.01f,.21f),new(.17f,.01f,.15f),0,17);
         // Abandoned tables and tickets inside and outside the marquee.
-        Frame(new(-9.85f,0,-67),107);
+        Frame(new(-9.85f,0,-68.35f),107);
         Box(timber,new(3.35f,.53f,.36f),new(1.62f,.9f,.09f),0,0,10);
         for(int s=-1;s<=1;s+=2)
         {

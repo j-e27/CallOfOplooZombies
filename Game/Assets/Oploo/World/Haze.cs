@@ -37,6 +37,20 @@ internal sealed class Haze
         root=new GameObject("Light in the air").transform;
         root.SetParent(parent,false);
         cube=Box(Vector3.one*-.5f,Vector3.one*.5f);
+        var mist=Air(3);
+        void Bank(Transform frame,Vector3 centre,float width,float depth)
+        {
+            var volume=Volume("Ground mist",frame,cube,mist);
+            volume.transform.localPosition=centre;
+            volume.transform.localScale=new(width,2.35f,depth);
+            volume.SetActive(true);
+        }
+        for(int i=0;i<5;i++) Bank(root,new(2+i*1.1f,.5f,-40+15*i),10,22);
+        Bank(root,new(38,.5f,-22),11,9);
+        Bank(north,new(74,.55f,155),26,29);
+        Bank(north,new(28,.55f,151),22,8);
+        Bank(north,new(31,.55f,135),21,8);
+        Bank(root,new(30,.55f,-135),32,24);
         sun=Air(1);
         sun.SetVector("_Lamp",new(0,0,0,Reach));
         sunVolume=Volume("Sun in the air",root,cube,sun);

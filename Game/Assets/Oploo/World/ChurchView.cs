@@ -13,15 +13,30 @@ public sealed partial class WatchView
         {
             var frame=Group(root,"Church square barricade",new(x,.04f,z));
             frame.rotation=Quaternion.Euler(0,yaw,0);
+            var f=EdgeFinishes();
+            var parts=new Stretch(frame,2.26f,32);
+            var yellow=Tint(boots,new Color(.95f,.61f,.038f));
             foreach(float side in new[]{-1f,1f})
             {
-                Shape(frame,"Foot",new(side*.88f,.08f,0),new(.22f,.16f,.74f),steel);
-                Shape(frame,"Post",new(side*.88f,.54f,0),new(.12f,1.08f,.12f),steel);
+                float u=side*.88f;
+                BarrierShell(parts[f.rubber],new(u,0,0),Quaternion.identity,.026f,
+                    (0,.145f,.37f),(.065f,.145f,.37f),(.14f,.104f,.29f));
+                parts[f.zinc].Box(new(u,.59f,0),new(.082f,1.04f,.082f));
+                parts[steel].Box(new(u,1.096f,0),new(.1f,.036f,.1f));
+                foreach(float zSide in new[]{-1f,1f})
+                {
+                    parts[f.zinc].Tube(new(u,.12f,zSide*.26f),new(u,.42f,0),.021f,.021f,8);
+                    foreach(float y in new[]{.38f,.9f})
+                    {
+                        parts[steel].Tube(new(u,y,.09f*zSide),new(u,y,.119f*zSide),.029f,.029f,6);
+                        parts[f.zinc].Box(new(0,y,zSide*.056f),new(2.26f,.294f,.026f));
+                        parts[yellow].Box(new(0,y,zSide*.073f),new(2.21f,.256f,.014f));
+                        for(int i=-3;i<=3;i++)
+                            parts[steel].Box(new(i*.29f,y,zSide*.084f),Vector3.right*.13f,new Vector3(-.119f,.256f,0),Vector3.forward*.008f);
+                    }
+                }
             }
-            Shape(frame,"Rail",new(0,.37f,0),new(2.26f,.13f,.15f),steel);
-            Shape(frame,"Warning",new(0,.87f,0),new(2.26f,.32f,.16f),amber);
-            for(int i=-3;i<=3;i++)
-                Shape(frame,"Stripe",new(i*.31f,.87f,0),new(.14f,.31f,.17f),steel).localRotation=Quaternion.Euler(0,0,-23);
+            parts.Finish("Reflective barricade");
             var box=frame.gameObject.AddComponent<BoxCollider>();
             box.center=new(0,.54f,0);
             box.size=new(2.26f,1.08f,.24f);

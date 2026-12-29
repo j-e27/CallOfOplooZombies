@@ -63,7 +63,7 @@ public sealed partial class WatchView
     void BuildTent(Material wood,Material rail)
     {
         // Face the diagonal street from the Kom Thai side of the crossing.
-        var root=Attraction("Kermis Oploo / feesttent",-9.85f,-67,107);
+        var root=Attraction("Kermis Oploo / feesttent",-9.85f,-68.35f,107);
         FairBlock(0,1.35f,2.45f,10,2.7f,.1f);
         KeepOff(0,2.7f,0,10.1f,5.1f);
         FairBlock(4.95f,1.35f,0,.1f,2.7f,5);
@@ -81,9 +81,14 @@ public sealed partial class WatchView
         foreach(int s in new[]{-1,1})
         {
             Wall(-4.95f,1.75f*s,.1f,1.5f);
-            Wall(3*s,-2.46f,4,.1f);
+            // Welded skirt, header and seams around four clear vinyl panels.
+            fair.Box(Hue.White,V(3*s,.29f,-2.46f),V(4,.58f,.1f),Coat.Cloth);
+            fair.Box(Hue.White,V(3*s,2.5f,-2.46f),V(4,.4f,.1f),Coat.Cloth);
+            for(int j=1;j<=5;j+=2)
+                fair.Box(Hue.White,V((j==1?1.085f:j==5?4.915f:j)*s,1.44f,-2.46f),V(j==3?.34f:.17f,1.72f,.1f),Coat.Cloth);
         }
         fair.Box(Hue.White,V(-4.95f,2.49f,0),V(.1f,.42f,2),Coat.Cloth);
+        var vinyl=new Material(Resources.Load<Material>("Arms/Glass")){color=new Color(.64f,.78f,.84f,.24f)};
         const float eave=2.7f,ridge=3.72f,half=2.56f;
         for(int i=0;i<=5;i++)
         {
@@ -129,8 +134,24 @@ public sealed partial class WatchView
             for(int i=0;i<2;i++)
             {
                 float x=s*(2+2*i);
-                fair.Print(FairKit.TentWindow,x,1.36f,-2.525f,1.62f,2.02f);
-                fair.Print(FairKit.TentWindow,V(x+.81f,.35f,-2.395f),V(x-.81f,.35f,-2.395f),V(x-.81f,2.37f,-2.395f),V(x+.81f,2.37f,-2.395f),Coat.Cloth);
+                Shape(root,"Clear vinyl",V(x,1.44f,-2.46f),V(1.67f,1.73f,.012f),vinyl);
+                for(int k=-1;k<=1;k++)
+                {
+                    fair.Box(Hue.White,V(x+k*.415f,1.44f,-2.46f),V(.032f,1.72f,.034f),Coat.Cloth);
+                    fair.Box(Hue.White,V(x,1.44f+k*.43f,-2.46f),V(1.66f,.032f,.034f),Coat.Cloth);
+                }
+                // Opaque corner gussets and a stitched arch.
+                for(int j=0;j<20;j++)
+                {
+                    Vector3 Edge(int k)
+                    {
+                        float a=k*Mathf.PI/20;
+                        return V(x+.83f*Mathf.Cos(a),1.87f+.43f*Mathf.Sin(a),-2.46f);
+                    }
+                    var a=Edge(j);var b=Edge(j+1);
+                    fair.Cloth(Hue.White,a,b,V(b.x,2.31f,b.z),V(a.x,2.31f,a.z));
+                    fair.Rod(Hue.White,a,b,.027f,-1,6,Coat.Cloth);
+                }
             }
             // The open bay: curtains gathered halfway up its posts.
             float Gather(float v)=>v<.42f?Mathf.Lerp(.3f,.13f,v/.42f):Mathf.Lerp(.13f,.5f,(v-.42f)/.58f);

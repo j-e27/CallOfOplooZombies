@@ -18,7 +18,7 @@ Shader "Oploo/Haze"
         Pass
         {
             // The far side of the volume, so it also shows from the inside.
-            Blend One One
+            Blend One OneMinusSrcAlpha
             Cull Front ZWrite Off ZTest Always
             HLSLPROGRAM
             #pragma vertex Vert
@@ -133,6 +133,28 @@ Shader "Oploo/Haze"
                 }
                 return light*_Glow.rgb;
             }
+            float _OplooDusk, _OplooPlain;
+            half4 Mist(float3 eye,float3 ray,float limit,float jitter)
+            {
+                float3 o=TransformWorldToObject(eye),d=TransformWorldToObjectDir(ray,false);
+                float3 a=(-.5-o)/(d+1e-8),b=(.5-o)/(d+1e-8);
+                float3 lo=min(a,b),hi=max(a,b);
+                float start=max(0,max(lo.x,max(lo.y,lo.z)));
+                float end=min(limit,min(hi.x,min(hi.y,hi.z)));
+                if(end<=start || start>75 || _OplooDusk<.01 || _OplooPlain>1.5) return 0;
+                float stride=(end-start)/10,depth=0;
+                for(int stepIndex=0;stepIndex<10;stepIndex++)
+                {
+                    float t=start+(stepIndex+jitter)*stride;
+                    float3 local=o+d*t,p=eye+ray*t;
+                    float2 uv=CloudUV(p);
+                    float cloud=Damp(uv)+.55*Damp(uv*2.7+p.y*.19-_Time.y*.035);
+                    float falloff=saturate(1-4*dot(local,local));
+                    depth+=falloff*smoothstep(1.21,1.84,cloud)*saturate(t*.4);
+                }
+                float alpha=(1-exp(-depth*stride*.052))*saturate((75-start)/30)*_OplooDusk;
+                return half4(half3(.29,.36,.46)*alpha,alpha);
+            }
             half4 Frag(Output i):SV_Target
             {
                 float3 eye=_WorldSpaceCameraPos,ray=normalize(i.world-eye);
@@ -142,6 +164,7 @@ Shader "Oploo/Haze"
                 float jitter=InterleavedGradientNoise(i.position.xy,0);
                 // The surface behind the air, taken here because every pixel has to do this.
                 float3 surface=ray*limit,across=cross(ddy(surface),ddx(surface));
+                if(_Kind>2.5) return Mist(eye,ray,limit,jitter);
                 half3 light;
                 UNITY_BRANCH
                 if(_Kind<.5) light=Around(eye,ray,limit,jitter);

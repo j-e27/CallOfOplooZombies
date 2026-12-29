@@ -62,7 +62,10 @@ Shader "Oploo/Flame"
                 [loop] for(int j=0;j<steps;j++,p+=delta*dt)
                 {
                     float h=max(0,p.y);
-                    float2 axis=p.xz-float2(.12,.035)*h;
+                    // Wind shear builds with height. Pulses travel from the bonnet into the plume.
+                    float pulse=sin(t*6.4-h*5+i.seed)*.11+sin(t*11.7-h*7)*.065;
+                    float2 wind=float2(.14+.07*sin(t*1.7+i.seed),.052*cos(t*2.3));
+                    float2 axis=p.xz-wind*h*(.5+.4*h);
                     float2 radius=float2(.68,.37)+h*float2(.072,.16);
                     float r=length(axis/radius);
                     if(p.y<-.08 || r>1.5) continue;
@@ -80,16 +83,16 @@ Shader "Oploo/Flame"
                     float right=length((jet-float2(.38,.057))*float2(4.5,5.2));
                     float fuel=max(1.05-centre-.77*h,max(1.04-left-1.08*h,1.08-right-1.21*h));
                     float curl=Noise(q*float3(2.7,.76,1.3)+eddy*.61);
-                    float heat=fuel+eddy*1.08+bend*.55+curl*.78;
+                    float heat=fuel+pulse+eddy*1.08+bend*.55+curl*.78;
                     float burn=smoothstep(.02,.17,heat)*envelope*(1-smoothstep(1.15,1.73,h));
                     float soot=saturate(.89-r+eddy*.83)*smoothstep(.38,1.24,h)
                               *(1-smoothstep(1.7,3.78,h))*envelope;
-                    float flame=burn*7.7;
-                    float smoke=soot*2.15;
+                    float flame=burn*(3.6+3.1*saturate(heat));
+                    float smoke=soot*(1.9+.68*eddy);
                     float density=flame+smoke;
                     float opacity=1-exp(-density*dt);
                     float3 hot=lerp(float3(.84,.021,.001),float3(2.45,.42,.015),smoothstep(.08,.47,heat));
-                    hot=lerp(hot,float3(3.6,2.38,.68),smoothstep(.48,.97,heat));
+                    hot=lerp(hot,float3(4.2,2.75,.97),smoothstep(.48,.97,heat));
                     float3 ash=lerp(float3(.092,.091,.087),float3(.021,.022,.028),_OplooDusk)
                               +float3(.45,.088,.012)*saturate(1.45-h);
                     rgb+=trans*opacity*(hot*flame+ash*smoke)/max(.0001,density);

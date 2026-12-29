@@ -222,7 +222,7 @@ internal sealed class Aftermath
         Vector3[] positions={new(10.2f,1.32f,-17.35f),new(6,.9f,-20),new(30,1.36f,-20)};
         for(int i=0;i<pools.Length;i++)
         {
-            var l=pools[i]=new GameObject("Firelight").AddComponent<Light>();
+            var l=pools[i]=new GameObject("Warm fill").AddComponent<Light>();
             l.transform.SetParent(root.transform,false);
             l.transform.position=positions[i];
             l.range=i==0?4.7f:8;

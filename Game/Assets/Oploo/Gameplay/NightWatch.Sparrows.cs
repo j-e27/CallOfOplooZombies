@@ -114,7 +114,7 @@ public sealed partial class NightWatch
     // The meadow is the widest place of the village, and running circles there was safe in any round.
     // Hell mussen nest there now: whoever stays too long gets a warning, and then they come for them,
     // in growing groups, on top of the normal round. Leaving calms them down.
-    internal const float NestWarning=30,NestPatience=40,NestGap=10,NestPairs=30;
+    internal const float NestWarning=30,NestPatience=40,NestGap=6,NestPairs=16;
     // They come on top of the horde. Someone who runs circles without shooting keeps all of it alive,
     // and that is who they are for.
     const int NestCap=6;
@@ -206,11 +206,11 @@ public sealed partial class NightWatch
         LaunchSparrow(at,NestHealth(Round));
         active[^1].nestOwner=owner;
         nestSent++;
-        nestWait=Mathf.Max(4,NestGap-2*Mathf.Floor(nestLong/NestPairs))/guests;
+        nestWait=Mathf.Max(2,NestGap-2*Mathf.Floor(nestLong/NestPairs))/guests;
         if(squad==null) NestArrival();
         else foreach(var m in squad) if(Camps(m.survivor,m.position)) m.survivor.NestArrival();
     }
-    const string NestNotice="Hell mussen incoming!  LEAVE THE AREA!";
+    const string NestNotice="Hell mussen incoming!  LEAVE THE OPEN AREA!";
     void NestArrival()
     {
         Notify(NestNotice);
@@ -219,7 +219,7 @@ public sealed partial class NightWatch
 
     void WarnNest()
     {
-        Notify("Hell mussen nest here. LEAVE THE AREA!");
+        Notify("Hell mussen nest here. LEAVE THE OPEN AREA!");
         MessageLeft=4;
     }
 
@@ -402,11 +402,8 @@ public sealed partial class NightWatch
         var w=Match();
         bool ok=Stay(w,meadow,NestWarning-1)==0 && !w.nestTold && Stay(w,meadow,2)==0 && w.nestTold;
         ok &= Stay(w,meadow,NestPatience-NestWarning)==1 && w.active.Exists(b=>b.sparrow && b.hp==SparrowHealth(1));
-        // One bird at a time first. It has to be shot before the next one comes.
         ok &= Stay(w,meadow,NestGap*2)==0;
-        for(int i=0;i<2;i++){w.active.Clear();ok &= Stay(w,meadow,NestGap-1)==1;}
-        w.active.Clear();
-        ok &= Stay(w,meadow,NestGap*2)==2;
+        ok &= Stay(w,meadow,NestGap)==1 && w.NestBirds==2;
         // A full horde does not keep them away, and they take no place of it.
         var full=Match();
         for(int i=0;i<ActiveCap;i++) full.active.Add(new Walker{slot=full.serial++,hp=1000,position=street});
@@ -571,7 +568,7 @@ public sealed partial class NightWatch
         }
         bool mill=Roofed(MillPoint(0,.08f,0)) && Held(0,1,1,2.51f) &&
             Held(0,18,-1,15.65f) && !Clear(MillPoint(3.2f,5,0),MillPoint(3.2f,1,0),.3f);
-        var tent=new Vector3(-9.85f,0,-67);
+        var tent=new Vector3(-9.85f,0,-68.35f);
         bool canvas=true;
         foreach(float side in new[]{-1f,1f})
         {

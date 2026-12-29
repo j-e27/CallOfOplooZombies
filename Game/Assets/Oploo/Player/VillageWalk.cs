@@ -7,10 +7,11 @@ public partial class VillageWalk : MonoBehaviour
     public Camera view;
     public Light sun;
     public VillageMap map;
-    public Transform[] limbs;
+    public Material debrisBase;
+    WatchView.PartnerRig explorer;
     CharacterController body;
     Vector3 start;
-    float pitch = 9, yaw = 90, stride;
+    float pitch = 9, yaw = 90;
     bool sunset,hideLabels;
     Renderer[] avatar;
     Light[] lamps;
@@ -33,12 +34,13 @@ public partial class VillageWalk : MonoBehaviour
         // The compact layout moves every collider it finds, so the church has to stand before it.
         ChurchExterior.Build();
         compactVillage=new CompactVillage();
-        aftermath=new Aftermath(GetComponentInChildren<Renderer>().sharedMaterial,view);
+        aftermath=new Aftermath(debrisBase,view);
         grade=new Grade(transform);
         reflections=new Reflections(transform);
         watchView=new WatchView(this,aftermath);
         finish.Match("Forecourt klinkers","Pavers");
-        avatar=GetComponentsInChildren<Renderer>();
+        explorer=new WatchView.PartnerRig(watchView,transform,new Color(.12f,.34f,.32f),true);
+        avatar=transform.Find("Survivor").GetComponentsInChildren<Renderer>();
         lamps=System.Array.FindAll(FindObjectsByType<Light>(),lamp=>lamp.name=="Porch light");
         start = transform.position;
         SetupParty();
@@ -747,9 +749,7 @@ public partial class VillageWalk : MonoBehaviour
         if(descending) body.stepOffset=offset;
         if((flags & CollisionFlags.Below)!=0 && next>3.4f && mode==Mode.Survive) watchView.Landed(next);
         fallSpeed=(flags & CollisionFlags.Below)!=0 || next<0 && (flags & CollisionFlags.Above)!=0?0:next;
-        stride += step.magnitude * 2.4f;
-        for(int i=0;i<limbs.Length;i++)
-            limbs[i].localRotation = Quaternion.Euler((i==0 || i==3 ? 1 : -1)*Mathf.Sin(stride)*motion*29,0,0);
+        if(mode!=Mode.Survive) explorer.Explore(step,dt,motion);
     }
 
     public float FollowRoute(Vector3 target,float heading,float tilt,float dt)
@@ -789,10 +789,10 @@ public partial class VillageWalk : MonoBehaviour
         var pivot = transform.position + Vector3.up*(mode==Mode.Survive?watch.EyeHeight:1.52f);
         Vector2 kick=mode==Mode.Survive?watch.Kick:Vector2.zero;
         var look = Quaternion.Euler(pitch-kick.y,yaw+kick.x,0);
-        var offset = mode==Mode.Survive ? Vector3.zero : look*new Vector3(.54f,0,-3.6f);
+        var offset = mode==Mode.Survive ? Vector3.zero : look*new Vector3(.88f,.15f,-4.75f);
         if (mode!=Mode.Survive && Physics.SphereCast(pivot,.18f,offset.normalized,out var hit,offset.magnitude,1))
             offset = offset.normalized * Mathf.Max(.04f,hit.distance-.06f);
-        foreach(var part in avatar) part.enabled=offset.sqrMagnitude>.8f;
+        foreach(var part in avatar) part.enabled=offset.sqrMagnitude>2.56f;
         if(party.playing && watch.Finished) PlayKillcam();
         if(replayEye!=null)
         {

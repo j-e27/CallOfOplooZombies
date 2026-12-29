@@ -136,8 +136,8 @@ public sealed partial class WatchView
         motor.Tube(new(-.34f,axle,0),new(-.5f,axle,0),.095f,.095f,16);
         Flange(new(-.5f,axle,0),Vector3.right,.15f);
         var suction=new HouseMesh();
-        var path=new Vector3[]{new(-.52f,axle,0),new(-.74f,.6f,-.04f),new(-.88f,.33f,-.4f),new(-.86f,.12f,-1f),new(-.62f,.09f,-1.9f),new(-.72f,.09f,-2.9f),new(-.9f,.07f,-3.9f)};
-        const int ribs=96;
+        var path=new Vector3[]{new(-.52f,axle,0),new(-.74f,.6f,-.04f),new(-.88f,.33f,-.4f),new(-.86f,.12f,-1f),new(-.62f,.09f,-1.9f),new(-.72f,.09f,-2.9f),new(-.9f,.11f,-3.9f),new(-1.22f,.23f,-4.65f),new(-1.55f,.13f,-5.45f),new(-1.7f,.06f,-6.8f)};
+        const int ribs=158;
         for(int i=0;i<ribs;i++)
         {
             Vector3 a=Curve(path,i/(float)ribs),b=Curve(path,(i+.5f)/ribs),c=Curve(path,(i+1f)/ribs);

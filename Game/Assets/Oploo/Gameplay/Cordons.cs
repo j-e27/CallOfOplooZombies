@@ -221,6 +221,7 @@ public sealed partial class WatchView
         var outside=VillageBoundary.Shore();
         outside.AddRange(new Vector2[]{new(6,-40),new(8,-53),new(51,-57),
             new(51,-175),new(-79,-175),new(-79,-38),new(-12,-38)});
+        foreach(var outline in Wading.SquarePools) FloodSurface(anchor,"Square water",outline,.19f,water);
         FloodSurface(anchor,"Floodplain",outside.ToArray(),.29f,water);
         Dike(anchor);
         foreach(var bag in bags) Object.Destroy(bag);

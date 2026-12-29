@@ -45,6 +45,7 @@ public partial class VillageWalk
             overlay.Begin(false);
             watchView.Draw(watch);
             LateUpdate();
+            watchView.HideHands();
             view.transform.position=from;
             view.transform.LookAt(to);
             Capture(name+".png",1600,900);
@@ -159,7 +160,7 @@ public partial class VillageWalk
                 Outside("BusBoarding",bus.Shown.World(new Vector3(-4.2f,1.9f,-4.4f)),bus.Shown.World(new Vector3(-.6f,1.4f,0)));
             }
             if(leapt && guest.leap<=0 && !shoot){shoot=true;Watch(guest);Shot("BusRide");
-                Outside("BusDriving",bus.Shown.World(new Vector3(6,2,-7)),bus.Shown.World(new Vector3(0,1.2f,0)));}
+                Outside("BusDriving",bus.Shown.World(new Vector3(-2.3f,4.4f,-5.7f)),bus.Shown.World(new Vector3(0,1.2f,0)));}
             if(watch.Health<health && guest!=null && guest.aboard) struck=true;
             watch.TestHeal();
         }
@@ -209,8 +210,9 @@ public partial class VillageWalk
         Debug.Log($"Bus roof height={transform.position.y:F2}");
         watch.RefreshRoutes();
         bool restored=HousePaths.Vehicle.activeSelf;
+        bool nextWave=watch.VerifyBusWave();
         menuPreview=graphics;
-        bool ok=closed && lane && fare && boarded && arrived && steady && drift<.03f && impact && leapt && struck && left && followed &&
+        bool ok=nextWave && closed && lane && fare && boarded && arrived && steady && drift<.03f && impact && leapt && struck && left && followed &&
             resting && called && braked && drove && crushed && roof && restored && NightWatch.VerifyBusSync();
         Debug.Log($"Bus passed={ok}");
         Switch(Mode.Survive);
@@ -235,6 +237,45 @@ public sealed partial class NightWatch
         State=Phase.Break;
         Timer=9999;
         Health=MaxHealth;
+    }
+    internal bool VerifyBusWave()
+    {
+        TestCalm();
+        TestOpenRoads();
+        State=Phase.Wave;
+        const float dt=1f/60;
+        int round=Round,kills=roadKills;
+        // A guest beside the ramp gets a single extension, even if they stay there.
+        var seat=bus.Now.World(new Vector3(0,Shuttle.Floor,0));
+        squad=new()
+        {
+            new(){survivor=this,position=seat},
+            new(){survivor=Partner(),position=bus.Now.World(new Vector3(1.7f,.08f,0))}
+        };
+        int frames=0;
+        while(bus.State==Shuttle.Stage.Boarding && frames<60*16)
+        {
+            StepBus(dt,ref seat);
+            frames++;
+        }
+        squad=null;
+        float seconds=frames*dt;
+        bool grace=bus.State==Shuttle.Stage.Riding && Mathf.Abs(seconds-Shuttle.BoardTime-2)<.1f;
+        Debug.Log($"Bus boarding seconds={seconds:F2} grace={grace}");
+        // Leave only three walkers in the road.
+        for(int i=-1;i<=1;i++)
+        {
+            var w=TestWalker(new Shuttle.Pose(-39).World(new Vector3(i*.65f,.08f,0)));
+            w.stagger=60;
+        }
+        for(int i=0;i<60*28 && (Round==round || active.Count==0);i++)
+        {
+            PlaceHull?.Invoke(bus.Now);
+            Tick(dt,bus.Now.World(new Vector3(0,Shuttle.Floor,0)),Vector3.forward,false);
+        }
+        bool ok=grace && roadKills>=kills+3 && Round==round+1 && active.Count>0;
+        Debug.Log($"Bus wave impacts={roadKills-kills} round={Round} active={active.Count} passed={ok}");
+        return ok;
     }
     internal void TestHeal(){Health=MaxHealth;}
     internal Walker TestWalker(Vector3 at)

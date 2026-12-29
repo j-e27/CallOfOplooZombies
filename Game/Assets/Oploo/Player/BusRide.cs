@@ -87,12 +87,13 @@ public partial class VillageWalk
         p.rig.RideAlong(along-t.position);
         t.position=Vector3.Lerp(along,watch.bus.OnScreen(p.position),1-Mathf.Exp(-18*Time.deltaTime));
     }
-    // Shown to everyone aboard while the doors are open.
+    // Let teammates approaching the open door see the same host countdown.
     bool BusNotice(out Prompt notice)
     {
         notice=default;
         var bus=watch.bus;
-        if(bus.State!=Shuttle.Stage.Boarding || !bus.Shown.Holds(transform.position)) return false;
+        if(bus.State!=Shuttle.Stage.Boarding || !bus.Shown.Holds(transform.position) &&
+            (!party.playing || (transform.position-bus.Shown.Position).sqrMagnitude>100)) return false;
         notice=new Prompt{title="Bus to "+Shuttle.Names[1-bus.Target],detail=$"Doors close in {Mathf.CeilToInt(bus.Wait)}s"};
         return true;
     }

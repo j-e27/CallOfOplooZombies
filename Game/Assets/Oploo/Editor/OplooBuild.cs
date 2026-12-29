@@ -143,30 +143,7 @@ public static partial class OplooBuild
         if(walk.map.zones.Length!=6) throw new InvalidDataException("Unexpected zone count");
         camera.AddComponent<AudioListener>();
         camera.transform.SetPositionAndRotation(new Vector3(10.8f,2.12f,-18.5f), Quaternion.Euler(9,90,0));
-        var coat=Paint("Coat","238380");
-        var dark=Paint("Charcoal","343b45");
-        void Part(Transform parent,string name,Vector3 position,Vector3 scale,Material material)
-        {
-            var part=GameObject.CreatePrimitive(PrimitiveType.Capsule);
-            Object.DestroyImmediate(part.GetComponent<Collider>());
-            part.name=name;
-            part.transform.SetParent(parent,false);
-            part.transform.localPosition=position;
-            part.transform.localScale=scale;
-            part.GetComponent<Renderer>().sharedMaterial=material;
-        }
-        Part(player.transform,"Jacket",Vector3.up*1.14f,new Vector3(.49f,.41f,.34f),coat);
-        Part(player.transform,"Hood",Vector3.up*1.62f,new Vector3(.34f,.19f,.34f),dark);
-        walk.limbs=new Transform[4];
-        for(int i=0;i<4;i++)
-        {
-            bool leg=i<2;
-            var joint=new GameObject(leg?"Hip":"Shoulder").transform;
-            joint.SetParent(player.transform,false);
-            joint.localPosition=new Vector3((i%2==0?1:-1)*(leg?.125f:.3f),leg?.85f:1.36f,0);
-            walk.limbs[i]=joint;
-            Part(joint,leg?"Leg":"Arm",Vector3.down*(leg?.37f:.25f),leg?new Vector3(.205f,.47f,.22f):new Vector3(.16f,.34f,.17f),leg?dark:coat);
-        }
+        walk.debrisBase=Paint("Coat","238380");
     }
 
     [MenuItem("Oploo/Rebuild survey scene")]
