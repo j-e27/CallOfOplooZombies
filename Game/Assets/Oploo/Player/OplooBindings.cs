@@ -4,12 +4,12 @@ using UnityEngine.InputSystem.Controls;
 
 public partial class VillageWalk
 {
-    enum Bind { Forward, Back, Left, Right, Sprint, Crouch, Jump, Fire, Aim, Reload, Interact, Swap, Melee, AltMelee, Repair, Frag, Decoy, Ping, Map, Labels, Light }
+    enum Bind { Forward, Back, Left, Right, Sprint, Crouch, Jump, Fire, Aim, Reload, Interact, Swap, Melee, AltMelee, Repair, Frag, Decoy, Ping, Map, Labels, Light, Player }
     const int Lmb=-1, Rmb=-2, Middle=-3, Side1=-4, Side2=-5;
     static readonly int[] Defaults={(int)Key.W,(int)Key.S,(int)Key.A,(int)Key.D,(int)Key.LeftShift,(int)Key.LeftCtrl,(int)Key.Space,
-        Lmb,Rmb,(int)Key.R,(int)Key.F,(int)Key.Q,(int)Key.C,Side1,(int)Key.B,(int)Key.G,(int)Key.X,Middle,(int)Key.M,(int)Key.H,(int)Key.T};
+        Lmb,Rmb,(int)Key.R,(int)Key.F,(int)Key.Q,(int)Key.C,Side1,(int)Key.B,(int)Key.G,(int)Key.X,Middle,(int)Key.M,(int)Key.H,(int)Key.T,(int)Key.P};
     static readonly string[] Names={"Forward","Backward","Move left","Move right","Sprint","Crouch (hold)","Jump","Fire",
-        "Aim down sights","Reload","Interact","Swap weapon","Melee","Melee (alternate)","Repair","Primary throwable","Secondary throwable","Team ping","Village map","Exploration labels","Change light"};
+        "Aim down sights","Reload","Interact","Swap weapon","Melee","Melee (alternate)","Repair","Primary throwable","Secondary throwable","Team ping","Village map","Toggle HUD","Change light","Toggle player"};
     static readonly string[] MouseNames={"","Left mouse","Right mouse","Middle mouse","Mouse 4","Mouse 5"};
     static readonly int[] First={0,0,(int)Bind.Fire,(int)Bind.Map}, Last={0,(int)Bind.Fire,(int)Bind.Map,Names.Length};
     readonly int[] bindings=(int[])Defaults.Clone();

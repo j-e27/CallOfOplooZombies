@@ -62,7 +62,7 @@ Copy-Item -LiteralPath "$PSScriptRoot/art/Game.ico" -Destination "$stage/Game.ic
 [IO.File]::WriteAllText("$stage\version.txt",$Version)
 [IO.File]::WriteAllText("$stage\Release.cs","internal static class Release {public const string Number=""$Version"", PublicKey=""$xml"", Source=""$Source"";}")
 $fonts="$root\Game\Assets\Oploo\Resources"
-& "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /platform:x64 /optimize+ "/win32icon:$stage\Game.ico" "/out:$stage\Oploo Launcher.exe" /r:System.Windows.Forms.dll /r:System.Drawing.dll "/resource:$PSScriptRoot\art\backdrop.jpg,backdrop.jpg" "/resource:$fonts\BarlowCondensed-Bold.ttf,head.ttf" "/resource:$fonts\Barlow-SemiBold.ttf,body.ttf" "/resource:$fonts\SignLettering.ttf,sign.ttf" "/resource:$fonts\VillageSign.png,village.png" "$stage\Release.cs" "$PSScriptRoot\Launcher.cs"
+& "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /platform:x64 /optimize+ "/win32icon:$stage\Game.ico" "/out:$stage\Oploo Launcher.exe" /r:System.Windows.Forms.dll /r:System.Drawing.dll "/resource:$fonts\MenuMill.png,mill.png" "/resource:$fonts\BarlowCondensed-Bold.ttf,head.ttf" "/resource:$fonts\Barlow-SemiBold.ttf,body.ttf" "/resource:$fonts\Title.png,title.png" "$stage\Release.cs" "$PSScriptRoot\Launcher.cs"
 if ($LASTEXITCODE) {throw 'Launcher compile failed'}
 if ($signing.Count) {
     # Work on the isolated stage. Keep existing valid vendor signatures intact.

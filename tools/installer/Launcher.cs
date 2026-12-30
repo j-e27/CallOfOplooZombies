@@ -158,17 +158,16 @@ internal sealed class Update
     }
 }
 
-// The launcher shares the game's look: blue Oploo place-name signs over the church at
-// night. Sizes are in design units, so the window stays sharp at any display scaling.
+// The launcher shares the game's look: cream lettering and a red divider over the mill. Sizes are in design units, so the window stays sharp at any display scaling.
 internal static class Look
 {
-    internal static readonly Color Night=Color.FromArgb(6,8,12), Chalk=Color.FromArgb(242,242,235),
-        Haze=Color.FromArgb(176,187,201), Sign=Color.FromArgb(19,68,158), SignInk=Color.FromArgb(13,43,107),
-        Lamp=Color.FromArgb(255,187,79), Red=Color.FromArgb(242,51,33), Quiet=Color.FromArgb(48,53,62);
+    internal static readonly Color Night=Color.FromArgb(23,22,15), Chalk=Color.FromArgb(255,235,207),
+        Haze=Color.FromArgb(236,205,172), Sign=Color.FromArgb(199,37,26), SignInk=Color.FromArgb(29,22,19),
+        Lamp=Color.FromArgb(255,187,79), Red=Color.FromArgb(199,37,26), Quiet=Color.FromArgb(54,41,37);
     internal static float Unit=1;
-    internal static readonly Image Backdrop=LoadImage("backdrop.jpg"), Village=LoadImage("village.png");
+    internal static readonly Image Backdrop=LoadImage("mill.png"), Title=LoadImage("title.png");
     static readonly PrivateFontCollection fonts=new PrivateFontCollection();
-    static readonly FontFamily head=LoadFont("head.ttf"), body=LoadFont("body.ttf"), lettering=LoadFont("sign.ttf");
+    static readonly FontFamily head=LoadFont("head.ttf"), body=LoadFont("body.ttf");
     internal static int Px(float units){return (int)Math.Round(units*Unit);}
     internal static Font Head(float size){return Make(head,size);}
     internal static Font Body(float size){return Make(body,size);}
@@ -219,31 +218,6 @@ internal static class Look
             path.CloseFigure();g.FillPath(brush,path);
         }
     }
-    // The place-name sign as it stands at Oploo: 94 by 34 cm, a white border on the very edge
-    // and open road lettering with capitals 43% of the plate high, set slightly high.
-    internal static void PlaceName(Graphics g,string name,float x,float y,float h)
-    {
-        // The shot-up sign from the game: 94 by 34 cm in the middle of a 100 by 40 cm picture.
-        if(name=="Oploo" && Village!=null){g.DrawImage(Village,x-h*3/34,y-h*3/34,h*100/34,h*40/34);return;}
-        float w=h*94/34,edge=h*.05f;
-        Round(g,Chalk,x,y,w,h,h*.075f);
-        Round(g,Sign,x+edge,y+edge,w-2*edge,h-2*edge,h*.045f);
-        using(var brush=new SolidBrush(Chalk))
-        using(var letters=new GraphicsPath())
-        using(var capital=new GraphicsPath())
-        using(var fallback=new FontFamily("Segoe UI"))
-        {
-            FontFamily face=lettering ?? fallback;
-            int style=(int)(face.IsStyleAvailable(FontStyle.Regular)?FontStyle.Regular:FontStyle.Bold);
-            letters.AddString(name,face,style,100,PointF.Empty,StringFormat.GenericTypographic);
-            capital.AddString("H",face,style,100,PointF.Empty,StringFormat.GenericTypographic);
-            RectangleF ink=letters.GetBounds(),cap=capital.GetBounds();
-            float scale=Math.Min(h*.43f/cap.Height,w*.8f/ink.Width);
-            using(var place=new Matrix(scale,0,0,scale,x+w/2-scale*(ink.X+ink.Width/2),y+h*.455f-scale*(cap.Y+cap.Height/2)))
-                letters.Transform(place);
-            g.FillPath(brush,letters);
-        }
-    }
     internal static void Write(Graphics g,string text,Font font,Color colour,RectangleF box,StringAlignment across,StringAlignment down)
     {
         using(var brush=new SolidBrush(colour))
@@ -271,9 +245,13 @@ internal sealed class SignButton : Button
         Look.Smooth(g);
         Launcher.PaintBackdrop(g,Parent.ClientSize,Left,Top);
         bool hot=over && Enabled, link=Style==Kind.Link;
-        float r=6*Look.Unit;
         Color ink=!Enabled?Color.FromArgb(120,Look.Haze):link?(hot?Color.White:Look.Haze):hot?Look.SignInk:Look.Chalk;
-        if(!link) Look.Round(g,!Enabled?Color.FromArgb(120,Look.Quiet):hot?Look.Chalk:Style==Kind.Primary?Look.Sign:Look.Quiet,0,0,Width,Height,r);
+        if(!link)
+        {
+            float cut=6*Look.Unit;
+            using(var brush=new SolidBrush(!Enabled?Look.Quiet:hot?Look.Chalk:Style==Kind.Primary?Look.Red:Look.Quiet))
+                g.FillPolygon(brush,new[]{new PointF(cut,0),new PointF(Width,0),new PointF(Width-cut,Height),new PointF(0,Height)});
+        }
         if(Focused && ShowFocusCues)
             using(var pen=new Pen(hot&&!link?Look.SignInk:Look.Chalk,2*Look.Unit)) g.DrawRectangle(pen,4*Look.Unit,4*Look.Unit,Width-8*Look.Unit,Height-8*Look.Unit);
         Look.Write(g,Text,Font,ink,new RectangleF(0,0,Width,Height),link?StringAlignment.Far:StringAlignment.Center,StringAlignment.Center);
@@ -291,7 +269,7 @@ internal sealed class Launcher : Form
     const int DesignWidth=760, DesignHeight=430, Edge=36, Column=330;
     static readonly Version Installed = new Version(Release.Number);
     readonly SignButton play, check, sourceButton, settings, update;
-    readonly Font title=Look.Head(58), small=Look.Head(24), headline=Look.Head(24), detail=Look.Body(14);
+    readonly Font headline=Look.Head(24), detail=Look.Body(14);
     bool settingsOpen, failed, trouble;
     string says="Ready to play", explains="Choose an update source to get new versions.";
     int percent=-1;
@@ -397,7 +375,19 @@ internal sealed class Launcher : Form
     internal static void PaintBackdrop(Graphics g,Size size,int left,int top)
     {
         g.Clear(Look.Night);
-        if(Look.Backdrop!=null) g.DrawImage(Look.Backdrop,-left,-top,size.Width,size.Height);
+        var saved=g.Save();
+        g.TranslateTransform(-left,-top);
+        float w=size.Width,h=size.Height;
+        if(Look.Backdrop!=null)
+        {
+            float width=h*Look.Backdrop.Width/Look.Backdrop.Height;
+            g.DrawImage(Look.Backdrop,.76f*w-width/2,0,width,h);
+            using(var shade=new SolidBrush(Color.FromArgb(116,25,11,8))) g.FillRectangle(shade,0,0,w,h);
+        }
+        using(var coal=new SolidBrush(Look.Night))
+            g.FillPolygon(coal,new[]{new PointF(0,0),new PointF(.60f*w,0),new PointF(.52f*w,h),new PointF(0,h)});
+        using(var stripe=new Pen(Look.Red,6*Look.Unit)) g.DrawLine(stripe,.60f*w,0,.52f*w,h);
+        g.Restore(saved);
     }
     protected override void OnPaintBackground(PaintEventArgs e){}
     protected override void OnPaint(PaintEventArgs e)
@@ -405,12 +395,9 @@ internal sealed class Launcher : Form
         Graphics g=e.Graphics;
         Look.Smooth(g);
         PaintBackdrop(g,ClientSize,0,0);
-        // The place-name sign you pass when you enter the village.
-        const float x=Edge,y=56,h=66;
-        float u=Look.Unit;
-        Look.PlaceName(g,"Oploo",x*u,y*u,h*u);
-        Look.Write(g,"Call of",small,Look.Chalk,new RectangleF(x*u,24*u,200*u,30*u),StringAlignment.Near,StringAlignment.Center);
-        Look.Write(g,"Zombies",title,Look.Red,new RectangleF((x-1)*u,116*u,300*u,84*u),StringAlignment.Near,StringAlignment.Center);
+        float x=Edge,u=Look.Unit;
+        if(Look.Title!=null) g.DrawImage(Look.Title,x*u,20*u,336*u,172*u);
+        else Look.Write(g,Text,headline,Look.Chalk,new RectangleF(x*u,40*u,Column*u,96*u),StringAlignment.Near,StringAlignment.Center);
         if(trouble) Look.Round(g,Look.Red,(x-14)*u,219*u,4*u,24*u,2*u);
         Look.Write(g,says,headline,Look.Chalk,new RectangleF(x*u,214*u,(Column+30)*u,34*u),StringAlignment.Near,StringAlignment.Center);
         Look.Write(g,explains,detail,Look.Haze,new RectangleF(x*u,252*u,Column*u,62*u),StringAlignment.Near,StringAlignment.Near);
@@ -429,7 +416,7 @@ internal sealed class Launcher : Form
     {
         using(Font words=Look.Body(14)) using (var dialog=new Form {Text="Update source",StartPosition=FormStartPosition.CenterParent,AutoScaleMode=AutoScaleMode.None,
             ClientSize=new Size(Look.Px(540),Look.Px(176)),FormBorderStyle=FormBorderStyle.FixedDialog,MaximizeBox=false,MinimizeBox=false,
-            ShowInTaskbar=false,BackColor=Color.FromArgb(18,22,31),ForeColor=Look.Chalk})
+            ShowInTaskbar=false,BackColor=Color.FromArgb(39,30,26),ForeColor=Look.Chalk})
         {
             var box=new TextBox {Text=source,Font=new Font("Segoe UI",15*Look.Unit,GraphicsUnit.Pixel),BackColor=Look.Chalk,ForeColor=Look.SignInk,BorderStyle=BorderStyle.FixedSingle};
             var save=new Button {Text="Save",DialogResult=DialogResult.OK,BackColor=Look.Sign};

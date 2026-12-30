@@ -568,11 +568,11 @@ public sealed partial class NightWatch
         }
         bool mill=Roofed(MillPoint(0,.08f,0)) && Held(0,1,1,2.51f) &&
             Held(0,18,-1,15.65f) && !Clear(MillPoint(3.2f,5,0),MillPoint(3.2f,1,0),.3f);
-        var tent=new Vector3(-9.85f,0,-68.35f);
+        var tent=WatchView.TentCentre;
         bool canvas=true;
         foreach(float side in new[]{-1f,1f})
         {
-            var panel=tent+Quaternion.Euler(0,107,0)*Vector3.forward*side;
+            var panel=tent+Quaternion.Euler(0,WatchView.TentYaw,0)*Vector3.forward*side;
             canvas &= !Clear(panel+Vector3.up*5,panel+Vector3.up*2,.35f) &&
                 !Clear(panel+Vector3.up*2,panel+Vector3.up*5,.35f);
         }

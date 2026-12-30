@@ -59,7 +59,6 @@ public sealed partial class WatchView
         BuildCycloon();
         BuildTrampoline();
         BuildGenerator();
-        TicketOffice(Attraction("Kassa",-8.7f,-68,0),wood,rail);
         fair.Attach();
         Debug.Log($"Kermis triangles={fair.Triangles}");
         fair=null;

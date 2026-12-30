@@ -160,6 +160,25 @@ public sealed partial class WatchView
                 Tree(-276,-163-i*17);
                 Tree(-126-i*17,-306);
             }
+            // Stagger the allotment entrances so neither end of the field overlooks
+            // the entire lane. Leave room to run around both ends of each hedge.
+            foreach(var (x,z,side) in new[]{(-131f,-231f,1),(-140f,-246f,-1),(-152f,-258f,1)})
+            {
+                Fence(x,z,10);
+                Block(hedge,new(x,.93f,z-.72f),new(9.8f,1.86f,1.12f));
+                Block(hedge,new(x+side*4.4f,.78f,z-4.9f),new(1.02f,1.56f,7.3f));
+                Tree(x-side*3.8f,z-3.1f);
+                Tree(x+side*4.3f,z-10.1f);
+                Shed(x+side*.85f,z-4.35f);
+                Batch(pave).Box(new(x+side*1.81f,.029f,z-7.9f),new(1.5f,.03f,3.8f));
+            }
+            // Frame the junction from the north without closing the branch road.
+            foreach(float x in new[]{-154f,-146f,-137f})
+            {
+                Tree(x,-180);
+                Fence(x,-177.5f,6);
+                Block(hedge,new(x,.92f,-176.6f),new(6.6f,1.84f,1.22f));
+            }
             // Kitchen gardens and a small orchard on the field side of the shops.
             // Leave a walkable strip on both sides of each row.
             for(int i=0;i<3;i++)

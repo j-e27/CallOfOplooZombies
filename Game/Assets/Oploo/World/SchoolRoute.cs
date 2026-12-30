@@ -1,8 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// The surveyed bicycle shop (BAG 1702100000004027) straddles the original west edge.
-// Keep that shell. Shorten the residential stretches between it and the school.
+// Distances run from the original west edge towards the school.
 public sealed partial class WatchView
 {
     internal sealed partial class SchoolRoute
@@ -20,6 +19,7 @@ public sealed partial class WatchView
             green=Finish(new(.04f,.46f,.23f),"Graphite",.15f), gold=Finish(new(1,.64f,.11f),"Graphite",.35f),
             rust=Finish(new(.54f,.29f,.16f),"Graphite"), blue=Finish(new(.08f,.36f,.6f),"Graphite",.22f);
         internal static readonly Vector3 Start=new(-120,0,-189);
+        internal static Vector3 Monument=>Along(31,-7.8f);
         static readonly Quaternion Street=Quaternion.Euler(0,143.13f,0);
         internal static Vector3 Along(float distance,float side=0)=>Start+Street*new Vector3(distance,0,side);
         readonly List<(Vector3,Vector3,float,float,int)> windows=new();
@@ -87,16 +87,18 @@ public sealed partial class WatchView
 
             Frame("Vloetweg carriageway",Start,143.13f);
             Road(158);
-            Frame("Vloetweg junction",Along(44),-126.87f);
-            Road(16);
-            Frame("Deken Schmerlingstraat",Along(44,-15),180);
-            Road(87);
+            Frame("Vloetweg junction",Along(23),-126.87f);
+            Road(18);
+            Frame("Deken bend",Along(20,-17),143.13f);
+            Road(28);
+            Frame("Deken Schmerlingstraat",Along(46.67f,-17),180);
+            Road(83);
             Frame("Blauwstraat",new(-250,0,-287),-90);
             Road(90);
             Frame("Halte Vloetweg",Along(56,5.2f),143.13f);
             Shelter();
             Shops();
-            Frame("Wielertroon",new(-169,0,-213),-144);
+            Frame("Wielertroon",Monument,-36.87f);
             Throne();
             Cafe();
             Station();
@@ -115,6 +117,7 @@ public sealed partial class WatchView
             for(int i=0;i<6;i++) Tree(-110-i*17,-248-i*8);
             for(int i=0;i<10;i++) Tree(-272+i*5,-298+i%3*3);
             Tree(-159,-188);
+            Tree(-151,-186);
             Tree(-199,-216);
             Tree(-241,-215);
             Tree(-241,-208);
@@ -140,7 +143,7 @@ public sealed partial class WatchView
                 }
             }
             // Close gaps between the commercial buildings with residential frontages.
-            foreach(var (distance,side) in new[]{(30,1),(46,1),(62,-1),(84,-1),(127,-1)})
+            foreach(var (distance,side) in new[]{(30,1),(46,1),(84,-1),(127,-1)})
             {
                 Frame("Vloetweg house",Along(distance,side*10),side>0?143.13f:-36.87f);
                 Building(11,9,5.6f,distance==84?tan:brick);
@@ -237,7 +240,7 @@ public sealed partial class WatchView
         void Road(float length)
         {
             float lift=frame.name switch {
-                "Blauwstraat"=>.018f,"Deken Schmerlingstraat"=>.012f,"Vloetweg junction"=>.006f,_=>0
+                "Blauwstraat"=>.018f,"Deken bend"=>.009f,"Deken Schmerlingstraat"=>.012f,"Vloetweg junction"=>.006f,_=>0
             };
             frame.position+=Vector3.up*lift;
             Batch(pave).Box(new(length/2,.032f,0),new(length,.036f,11));
@@ -250,7 +253,7 @@ public sealed partial class WatchView
                     Batch(cream).Box(new(x,.067f,s*2.7f),new(.95f,.008f,.1f));
                 for(float x=frame.name=="Vloetweg carriageway"?17:11;x<length;x+=24)
                 {
-                    if(length<20 || (frame.name=="Vloetweg carriageway" && s<0 && x<50)) continue;
+                    if(length<30 || (frame.name=="Vloetweg carriageway" && s<0 && x<50)) continue;
                     if(frame.name=="Deken Schmerlingstraat" && x==59 && s>0) continue;
                     // Keep the forecourt and house doorway free of lamp posts.
                     float distance=frame.name=="Vloetweg carriageway" && x==113?122:x;
@@ -339,9 +342,9 @@ public sealed partial class WatchView
         }
         void Shops()
         {
-            Frame("Bike Totaal Marc Ermens",Along(5,-5.35f),-36.87f);
+            Frame("Bike Totaal Marc Ermens",Along(46,-6),-36.87f);
             Lamp(new(0,3,-1),9);
-            Block(brick,new(0,1.76f,.28f),new(21,3.52f,.8f));
+            Building(21,5.25f,3.76f,brick);
             for(int i=-4;i<=4;i++)
             {
                 float x=i*2.27f;
@@ -361,7 +364,7 @@ public sealed partial class WatchView
             Name("BIKE TOTAAL   |   MARC ERMENS",.28f,3.23f,-.72f,.043f);
             Batch(gold).Ring(new(-2.27f,3.23f,-.71f),Vector3.back,.228f,.18f,0,360,.03f);
             foreach(int i in new[]{-1,1,2,3}) Bicycle(i*2.18f,-1.19f,i==1?blue:iron);
-            Frame("Super+",Along(26,-9),-36.87f);
+            Frame("Super+",Along(68,-9),-36.87f);
             Lamp(new(0,2.9f,-1.7f),8);
             // Nested trolley frames with swivel wheels and a stainless return rail.
             for(int j=0;j<6;j++)

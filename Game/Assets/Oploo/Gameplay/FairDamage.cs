@@ -91,6 +91,12 @@ public sealed partial class WatchView
         Physics.SyncTransforms();
         var p=tentExit.position;
         bool ok=!HousePaths.WalkerClear(new Vector3(p.x,.08f,p.z));
+        foreach(int side in new[]{-1,1})
+        {
+            var wall=p+tentExit.forward*(1.72f*side);
+            ok &= !HousePaths.WalkerClear(new Vector3(wall.x,.08f,wall.z)) &&
+                Physics.Linecast(wall+tentExit.right,wall-tentExit.right,1,QueryTriggerInteraction.Ignore);
+        }
         state.Reset();
         var shooter=p+tentExit.right*1.35f;
         shooter.y=.08f;

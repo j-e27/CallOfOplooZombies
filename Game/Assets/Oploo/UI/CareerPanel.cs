@@ -39,7 +39,7 @@ public partial class VillageWalk
             }
             Choice(Item.WeaponPage,x,y+390,92,42,"Prev",index:-1);
             Choice(Item.WeaponPage,right-68,y+390,92,42,"Next",index:1);
-            Caption(x+95,y+390,width-190,42,$"{weaponPage+1}/{WeaponPages}    Finish limit   /   Copper 25  ·  Cobalt 100  ·  Gold 250 kills per gun",17,Theme.Haze,true);
+            Caption(x+95,y+390,width-190,42,$"{weaponPage+1}/{WeaponPages}    Finish limit   /   Copper 100  ·  Cobalt 500  ·  Gold 1000 kills per gun",17,Theme.Haze,true);
             for(int i=0;i<4;i++) Choice(Item.Paint,x+i*width/4,y+442,width/4-5,43,SaveData.Finishes[i],i==d.paint,index:i);
             return;
         }

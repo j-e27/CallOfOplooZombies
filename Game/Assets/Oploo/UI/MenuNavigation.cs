@@ -16,6 +16,8 @@ public partial class VillageWalk
     {
         focus=-1;
         targets.Clear();
+        retained=default;
+        heardTarget=default;
         menuAt=Time.unscaledTime;
     }
     void Ask(Item action)

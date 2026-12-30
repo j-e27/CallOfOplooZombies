@@ -76,6 +76,7 @@ public partial class VillageWalk
     readonly List<(Rect bounds,Item item,int index)> targets=new();
     Vector2 pointer;
     bool menuIdle;
+    (Item item,int index) retained;
     (Item item,int index) heardTarget;
     // Registers a clickable area and says whether it is the one under the mouse or in focus.
     bool Hot(Item item,float x,float y,float width,float height,int index=-1)
@@ -83,14 +84,14 @@ public partial class VillageWalk
         if(listening>=0) return false;
         Rect bounds=new(x,y,width,height);
         targets.Add((bounds,item,index));
-        if(!((focus>=0?focus==targets.Count-1:bounds.Contains(pointer)) || item==Item.Slider && draggingLook || item==Item.RoundTrack && draggingRound ||
+        if(!((focus>=0?focus==targets.Count-1:bounds.Contains(pointer) || retained==(item,index)) || item==Item.Slider && draggingLook || item==Item.RoundTrack && draggingRound ||
             item==Item.Option && draggingOption>=0 && draggingOption==index)) return false;
         if(uiSound && hover && heardTarget!=(item,index)) uiSound.PlayOneShot(hover,Value(Pref.Menu)*.01f);
         heardTarget=(item,index);
         return true;
     }
     void Selected(float x,float y,float w,float h)
-        =>overlay.Slant(x+3,y,w-6,h,5,Theme.Bone);
+        =>overlay.Panel(x,y,w,h,Theme.Bone);
 
     void ActionBar(float x,float y,float width,string title,bool active,Color tint)
     {
@@ -498,7 +499,7 @@ public partial class VillageWalk
         bool versus=playing && watch.Versus,ladder=versus && watch.Mode==NightWatch.Contest.GunGame;
         bool Visible(Bind action)=>action switch {
             Bind.Crouch=>!walk,
-            Bind.Labels or Bind.Light=>!playing,
+            Bind.Labels or Bind.Light or Bind.Player=>!playing,
             Bind.Ping=>!walk && (!playing || party.playing && (!versus || watch.Mode==NightWatch.Contest.Teams)),
             Bind.Map=>!party.playing,
             Bind.Repair=>!versus,

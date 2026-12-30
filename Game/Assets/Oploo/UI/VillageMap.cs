@@ -434,12 +434,14 @@ public sealed class VillageMap : MonoBehaviour
         school=Card(map,0,0,480,800,ink).rectTransform;
         Label(school,"Vloetweg",24,24,430,54,38,Theme.Chalk,bold:true);
         Label(school,"North is up    /    B   Route 23 to Sint Matthias",24,80,440,32,17,muted);
-        var corner=WatchView.SchoolRoute.Along(44);
-        var fork=WatchView.SchoolRoute.Along(44,-15);
+        var corner=WatchView.SchoolRoute.Along(23);
+        var fork=WatchView.SchoolRoute.Along(23,-17);
+        var bend=WatchView.SchoolRoute.Along(46.67f,-17);
         Line(school,South(corner.x,corner.z),South(fork.x,fork.z),14,Theme.Track);
         Line(school,South(-120,-189),South(-250,-286),14,Theme.Track);
-        Line(school,South(fork.x,fork.z),South(-250,fork.z),14,Theme.Track);
-        Line(school,South(-250,-286),South(-250,fork.z),14,Theme.Track);
+        Line(school,South(fork.x,fork.z),South(bend.x,bend.z),14,Theme.Track);
+        Line(school,South(bend.x,bend.z),South(-250,bend.z),14,Theme.Track);
+        Line(school,South(-250,-286),South(-250,bend.z),14,Theme.Track);
         void Key(int index,string place,Vector3 point)
         {
             var p=South(point.x,point.z);
@@ -447,9 +449,9 @@ public sealed class VillageMap : MonoBehaviour
             Label(school,index.ToString(),p.x-11,p.y-11,22,22,16,ink,TextAnchor.MiddleCenter,true);
             Label(school,index+"    "+place,26+(index-1)/4*224,570+(index-1)%4*45,218,40,17,Theme.Chalk);
         }
-        Key(1,"Marc Ermens",WatchView.SchoolRoute.Along(3,-6));
-        Key(2,"Wielertroon",new(-169,0,-213));
-        Key(3,"Super+",WatchView.SchoolRoute.Along(26,-9));
+        Key(1,"Marc Ermens",WatchView.SchoolRoute.Along(46,-6));
+        Key(2,"Wielertroon",WatchView.SchoolRoute.Monument);
+        Key(3,"Super+",WatchView.SchoolRoute.Along(68,-9));
         Key(4,"De Neije Waard",WatchView.SchoolRoute.Along(69,10));
         Key(5,"Cafetaria",WatchView.SchoolRoute.Along(82,10));
         Key(6,"AVIA",WatchView.SchoolRoute.Along(107,8));

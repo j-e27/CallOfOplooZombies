@@ -305,8 +305,8 @@ public partial class VillageWalk
         float tall=footer-24-y;
         overlay.Board(x,y,left,Mathf.Min(tall,online?368:418),Theme.Coal);
         Field(Item.Nick,x+24,y+20,left-48,"Your name",party.nickname,"Survivor");
-        if(party.busy) Unavailable(x+24,y+114,left-48,52,"Host a room");
-        else Choice(Item.HostRoom,x+24,y+114,left-48,52,"Host a room",true);
+        if(party.busy) Unavailable(x+24,y+114,left-48,52,"Create a room");
+        else Choice(Item.HostRoom,x+24,y+114,left-48,52,"Create a room",true);
         Fill(x+24,y+188,left-48,1,Theme.Line);
         Caption(x+24,y+204,left-48,32,"Game modes",21,Theme.Chalk);
         overlay.Paragraph(x+24,y+244,left-48,62,"Zombies, Team Deathmatch, Free for All and Gun Game",18,Theme.Haze);
@@ -336,9 +336,8 @@ public partial class VillageWalk
         {
             bool error=party.listError.Length>0;
             if(!party.roomsLoaded && !error) overlay.Spinner(x+w*.5f,y+h*.38f,22,Time.unscaledTime*.8f);
-            else overlay.Village(x+w*.5f-NightOverlay.VillageWidth(54)*.5f,y+h*.38f-27,54);
             Caption(x+20,y+h*.5f,w-40,36,error?"Room search unavailable":party.roomsLoaded?online?"No public rooms yet":"No rooms on this network":"Looking for rooms...",22,Theme.Chalk,true);
-            Caption(x+20,y+h*.5f+44,w-40,64,error?party.listError:party.roomsLoaded?"Host a room or wait for the list to update.":"Checking for open places",18,error?Gold:Theme.Haze,true);
+            Caption(x+20,y+h*.5f+44,w-40,64,error?party.listError:party.roomsLoaded?"Create a room or wait for the list to update.":"Checking for open places",18,error?Gold:Theme.Haze,true);
             return;
         }
         int first=roomPage*rows;
@@ -429,7 +428,7 @@ public partial class VillageWalk
             Unavailable(rx+24,y+426,side-48,58,"Start match");
             return;
         }
-        Field(Item.Nick,rx+24,y+76,side-48,"Your name   /   Enter to save",party.nickname,"Survivor");
+        Field(Item.Nick,rx+24,y+76,side-48,"Your name",party.nickname,"Survivor");
         Fill(rx+24,y+166,side-48,1,Theme.Line);
         Stepper(Item.Contest,rx+24,y+180,side-48,NightWatch.ContestNames[(int)party.mode],21);
         if(party.mode!=NightWatch.Contest.Zombies) ContestRoom(rx+24,y+230,side-48);

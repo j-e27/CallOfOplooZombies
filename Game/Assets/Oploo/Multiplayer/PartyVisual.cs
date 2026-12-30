@@ -218,10 +218,13 @@ public sealed partial class WatchView
         {
             var local=root.InverseTransformDirection(step);
             float speed=dt>0?Mathf.Min(7,new Vector2(local.x,local.z).magnitude/dt):0;
-            moving=dt>0?Mathf.MoveTowards(moving,motion,dt*7):0;
-            sprint=Mathf.InverseLerp(4,6,speed);
-            course=Mathf.Clamp(Mathf.Atan2(local.x,Mathf.Abs(local.z))*Mathf.Rad2Deg,-60,60);
-            Legs(dt,speed,local.z<0);
+            moving=dt>0?Mathf.MoveTowards(moving,Mathf.Min(motion,speed/2),dt*7):0;
+            sprint=Mathf.MoveTowards(sprint,Mathf.InverseLerp(4,6,speed),dt*6);
+            bool backwards=local.z<-.25f*speed*dt;
+            float facing=Mathf.Atan2(local.x,local.z)*Mathf.Rad2Deg;
+            if(backwards) facing=Mathf.DeltaAngle(180,facing);
+            course=dt<=0?0:Mathf.MoveTowards(course,speed>.1f?facing:0,dt*480);
+            Legs(dt,speed,backwards,true);
             body.localRotation=Quaternion.Euler(0,course*moving,0);
             float swing=Mathf.Sin(phase*Mathf.PI*2)*moving;
             j[HollowMesh.Chest].localRotation=Quaternion.Euler(3+8*sprint,7*swing,0);
@@ -234,7 +237,7 @@ public sealed partial class WatchView
             }
         }
 
-        void Legs(float dt,float pace,bool reverse)
+        void Legs(float dt,float pace,bool reverse,bool exploring=false)
         {
             var clip=HollowMotion.Of(sprint>.5f?HollowMotion.Kind.Sprint:HollowMotion.Kind.Jog)[0];
             float stretch=Mathf.Clamp(pace/(clip.length*look.leg)*.62f,.42f,1.25f);
@@ -248,7 +251,7 @@ public sealed partial class WatchView
             for(int i=0;i<2;i++)
             {
                 float s=i*2-1;
-                still.foot[i]=new(s*.17f,0,-s*.15f);
+                still.foot[i]=exploring?new(s*.12f,0,-s*.035f):new(s*.17f,0,-s*.15f);
                 still.turn[HollowMesh.Foot+i*Side]=Quaternion.Euler(0,s*16,0);
             }
             pose.Toward(still,1-moving);
@@ -274,6 +277,14 @@ public sealed partial class WatchView
             {
                 var target=pose.foot[i]*look.leg;
                 target.y+=look.ankle;
+                if(exploring)
+                {
+                    // Plant the sole flat and allow toe-off only during the passing phase.
+                    var foot=j[HollowMesh.Foot+i*Side];
+                    float lift=Mathf.Clamp01(pose.foot[i].y*7);
+                    foot.rotation=body.rotation*Quaternion.Euler(12*lift,(i*2-1)*4,0);
+                    j[HollowMesh.Ball+i*Side].localRotation=Quaternion.identity;
+                }
                 anim.Leg(i,target,1-crawl);
             }
         }

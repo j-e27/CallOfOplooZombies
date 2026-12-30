@@ -64,7 +64,20 @@ public partial class VillageWalk
 
     void WatchHud()
     {
+        // Only retain visual focus. Clicks still use At(pointer) and the true hit boxes.
+        retained=default;
         menuIdle=focus<0 && At(pointer).item==Item.None;
+        if(menuIdle && heardTarget.item!=Item.None)
+            foreach(var t in targets)
+            {
+                if((t.item,t.index)!=heardTarget) continue;
+                var area=t.bounds;
+                area.xMin-=12;area.xMax+=12;area.yMin-=16;area.yMax+=16;
+                if(!area.Contains(pointer)) continue;
+                retained=heardTarget;
+                menuIdle=false;
+                break;
+            }
         targets.Clear();
         if(overlay==null)
         {
@@ -158,27 +171,30 @@ public partial class VillageWalk
         string place=WalkPlace();
         overlay.Sign(28,24,overlay.SignWidth(place,54),54,place);
         if(showFps) DrawFps(88);
-        float x=28;
+        bool twoRows=flying && w<1260;
+        float x=28,baseline=h-(twoRows?89:52);
         void Hint(string key,string label)
         {
             float cap=overlay.KeyWidth(key,26),text=overlay.Measure(label,17);
-            overlay.Key(x,h-52,26,key);
-            Caption(x+cap+8,h-54,text+20,30,label,17,Theme.Chalk);
+            overlay.Key(x,baseline,26,key);
+            Caption(x+cap+8,baseline-2,text+20,30,label,17,Theme.Chalk);
             x+=cap+text+32;
         }
-        overlay.Wash(0,h-74,w,74,Theme.Fade(Theme.Night,.8f),w*.55f,w*.45f);
+        overlay.Wash(0,baseline-22,w,h-baseline+22,Theme.Fade(Theme.Night,.8f),w*.55f,w*.45f);
         Hint("Esc","Pause");
         Hint(KeyName(Bind.Map),"Map");
         if(flying)
         {
-            Hint(KeyName(Bind.Jump),"Up");
+            Hint(KeyName(Bind.Jump),"Up / tap twice to drop");
             Hint(KeyName(Bind.Crouch),"Down");
             Hint(KeyName(Bind.Sprint),"Boost");
+            if(twoRows){x=28;baseline=h-52;}
         }
         else Hint(KeyName(Bind.Jump),"Tap twice to fly");
         Hint(KeyName(Bind.Light),"Day or dusk");
-        Hint(KeyName(Bind.Reload),"Back to start");
-        Hint(KeyName(Bind.Labels),"Hide this");
+        Hint(KeyName(Bind.Reload),flying?"Reset":"Back to start");
+        Hint(KeyName(Bind.Labels),"Hide HUD");
+        Hint(KeyName(Bind.Player),hidePlayer?"Show player":"Hide player");
     }
 
     const float MenuWidth=400;
@@ -220,7 +236,7 @@ public partial class VillageWalk
         if(retry) ActionBar(x-6,row+186,width,"REJOIN LAST MATCH",rejoin,Gold);
         if(quit) overlay.Slant(x+117,extras,112,44,6,Theme.Red);
         Caption(x+120,extras,112,44,"Quit game",20,Theme.Bone,true);
-        string hint=multi?"Form a squad or join a match":walk?"Explore the village at your own pace":
+        string hint=multi?"Form a squad or play with bots":walk?"Explore the village at your own pace":
             rejoin?"Return to your last match":settings?"Settings":stats?"Stats":quit?"Exit to desktop":"Survive the night on your own";
         if(padMenu) Caption(x,h-100,346,28,"D-pad   Move     A   Select     B   Back",17,Theme.Haze);
         Caption(x,h-74,340,32,hint,18,new Color(.97f,.76f,.58f));

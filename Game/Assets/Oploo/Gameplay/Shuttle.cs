@@ -16,7 +16,7 @@ public sealed class Shuttle
     public static int Price(int stop)=>stop==2?0:Fare;
     public const float TopSpeed=8.5f,Pull=2.5f,Slow=2.2f,Brake=7;
     // Seconds: with the doors open, the last call once everyone is in, and between two rides.
-    public const float BoardTime=12,LastCall=3,RestTime=150;
+    public const float BoardTime=12,LastCall=3,RestTime=60;
 
     // Centre of the lane: z, x and dx/dz. Fitted so the body keeps clear of the wrecks and barriers.
     static readonly Vector3[] Lane={
@@ -172,7 +172,7 @@ public sealed class Shuttle
             Now=new Pose(Ends[Target]);
             bool ride=State==Stage.Riding;
             State=ride?Stage.Rest:Stage.Boarding;
-            Wait=ride?(Target==2?35:RestTime):BoardTime;
+            Wait=ride?(Target==2?18:RestTime):BoardTime;
             return;
         }
         Speed=side*now;

@@ -149,9 +149,6 @@ public sealed partial class WatchView
                 Block(teal,new(5.2f+4.33f*i,1.34f,-9.41f),new(.13f,2.62f,.13f));
             Block(teal,new(9.53f,2.72f,-8.81f),new(9.38f,.17f,1.95f));
             Batch(gold).Box(new(9.53f,2.72f,-9.82f),new(9.45f,.22f,.13f));
-            Block(iron,new(-4.68f,1.19f,-10.65f),new(.14f,2.26f,.14f));
-            Batch(teal).Box(new(-4.68f,1.81f,-10.72f),new(1.83f,1.15f,.14f));
-            Name("MATTHIAS\nSCHOOLPLEIN",-4.68f,1.84f,-10.81f,.038f);
             Bin(-15.27f,-10.03f);
         }
 

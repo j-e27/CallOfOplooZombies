@@ -6,7 +6,7 @@ using System.Collections.Generic;
 // side, +x is the customer's left and the cab points west.
 public sealed partial class WatchView
 {
-    internal static readonly Vector3 TruckFoot=new(0,0,-61);
+    internal static readonly Vector3 TruckFoot=new(-7.5f,0,-61.5f);
     const float TruckHalf=2.15f,TruckDepth=2.3f,TruckTop=3.3f,TruckSill=1.98f,HatchHalf=1.25f,HatchTop=3.16f;
 
     // The printed sheet: banner, menu, chalkboard and the wrap of the bin (pixels from the top left).

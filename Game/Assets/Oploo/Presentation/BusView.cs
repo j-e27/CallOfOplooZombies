@@ -89,15 +89,20 @@ public sealed partial class WatchView
         var bolts=new HouseMesh();
         foreach(int end in new[]{-1,1})
         {
-            for(int i=-3;i<=3;i++)
+            for(int i=-4;i<=4;i++)
             {
-                float x=i*.28f;
-                guard.Tube(new(x,.29f,end*(L+.09f)),new(x,1.14f,end*(L+.025f)),.039f,.034f,10);
-                foreach(float y in new[]{.42f,.88f})
-                    bolts.Tube(new(x,y,end*(L+.08f)),new(x,y,end*(L+.15f)),.027f,.027f,6);
+                float x=i*.263f;
+                guard.Tube(new(x,.22f,end*(L+.32f)),new(x,1.25f,end*(L+.025f)),.061f,.047f,10);
+                foreach(float y in new[]{.36f,.72f,1.08f})
+                    bolts.Tube(new(x,y,end*(L+.39f-.28f*y)),new(x,y,end*(L+.49f-.28f*y)),.038f,.038f,6);
             }
-            foreach(float y in new[]{.42f,.88f})
-                guard.Tube(new(-.97f,y,end*(L+.088f)),new(.97f,y,end*(L+.088f)),.057f,.057f,12);
+            foreach(float y in new[]{.36f,.72f,1.08f})
+                {
+                float z=end*(L+.39f-.28f*y);
+                guard.Tube(new(-1.16f,y,z),new(1.16f,y,z),.084f,.084f,12);
+                foreach(int s in new[]{-1,1})
+                    guard.Tube(new(1.16f*s,y,z),new(1.24f*s,y,end*(L-.12f)),.084f,.071f,10);
+            }
         }
         guard.Attach(hull,"Ram guards",VillageSurface("Graphite"));
         bolts.Attach(hull,"Guard fasteners",VillageSurface("Brass"));

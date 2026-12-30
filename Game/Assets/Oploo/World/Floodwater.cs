@@ -187,10 +187,10 @@ public sealed partial class WatchView
         // Keep the shoreline above the .29 m water and ease the dry side into
         // the village over five metres. Both strips use the same boundary row.
         Ridge(mud,edge,false,new[]{(-1.65f,-.03f),(-1.2f,.04f),(-.8f,.14f),(-.4f,.255f),
-            (0f,.345f),(.28f,.385f)},.85f,.18f,Taper,true);
-        Ridge(turf,edge,false,new[]{(.28f,.385f),(.6f,.415f),(.95f,.425f),(1.35f,.415f),
-            (1.85f,.38f),(2.4f,.318f),(3f,.236f),(3.6f,.15f),(4.2f,.078f),
-            (4.8f,.025f),(5.4f,-.012f)},.85f,.18f,Taper,true);
+            (0f,.345f),(.28f,.373f)},.85f,.18f,Taper,true);
+        Ridge(turf,edge,false,new[]{(.28f,.373f),(.6f,.389f),(.95f,.39f),(1.35f,.38f),
+            (1.85f,.356f),(2.4f,.316f),(3f,.266f),(3.6f,.208f),(4.2f,.151f),
+            (4.8f,.105f),(5.4f,.066f),(6f,.035f),(6.6f,.014f),(7.2f,.004f),(7.8f,-.006f)},.85f,.18f,Taper,true);
         mud.Attach(parent,"Dike mud",WetMud());
         turf.Attach(parent,"Dike turf",Surface("Grass"));
         // A low bank along the stream, so that its water lies in a bed and not on the lawn.

@@ -215,6 +215,7 @@ public partial class VillageWalk
         for(int i=0;i<1800 && bus.State!=Shuttle.Stage.Rest;i++) Frame();
         bool passenger=bus.Shown.Holds(transform.position);
         Outside("Evacuation",WatchView.SchoolRoute.Along(83,-2)+Vector3.up*2,WatchView.SchoolRoute.Along(90,9)+Vector3.up*1.35f);
+        Outside("SurvivalWielertroon",WatchView.SchoolRoute.Along(29,3)+Vector3.up*1.7f,WatchView.SchoolRoute.Monument+Vector3.up*3.4f);
         Outside("SchoolBus",bus.Now.World(new Vector3(-7,2.1f,8)),bus.Now.World(new Vector3(2,1.3f,0)));
         for(int i=0;i<120 && bus.Now.Local(transform.position).x<2;i++) Frame(bus.Now.Turn(Vector3.right));
         bool disembarked=!bus.Shown.Holds(transform.position) && LocalAction()==NightWatch.BusAction;

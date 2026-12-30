@@ -67,12 +67,12 @@ public partial class VillageWalk
         watch.TestPower();
         watch.Grant(20000);
         Physics.SyncTransforms();
-        Place(new Vector3(-5.3f,.14f,-69.4f));
-        bool office=Route(new Vector3(-2,0,-69.4f),new Vector3(-2,0,-64.7f));
-        Debug.Log($"Ticket office passage={office}");
-        Place(new Vector3(1.9f,.12f,-67.8f));
-        Look(new Vector3(-2,1.4f,-68));
-        Shot("TicketOffice");
+        Place(new Vector3(-12,.14f,-72));
+        bool office=Route(new Vector3(-12,0,-65),new Vector3(-3,0,-65));
+        Debug.Log($"Mill approach past marquee={office}");
+        Place(new Vector3(-1,.12f,-54));
+        Look(new Vector3(-6,1.4f,-65));
+        Shot("MarqueeApproach");
         // The gate: shut, paid once, open.
         Place(new Vector3(VillageBoundary.WeirX,.15f,-73),180);
         Shot("MeadowGate");

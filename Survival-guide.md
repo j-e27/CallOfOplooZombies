@@ -59,7 +59,7 @@ Open **Stats** and choose **Profile** for your level, title, challenges and achi
 
 Earn 250 bonus XP for 50 kills a day and 750 XP for 100 headshots a week. Days reset at midnight UTC and weeks start on Monday. Solo kills count when the standard run is recorded, co-op during the match and PvP at the end. Custom solo matches are excluded. Your career is stored locally. Resetting stats clears it too.
 
-**Weapons** shows one level per 25 kills and a finish selector. Copper unlocks at 25 kills per weapon, Cobalt at 100 and Gold at 250. Each ordinary weapon wears its highest unlocked finish up to your selection. Pack-a-Punch has its own glow. **Records** lists best rounds by difficulty and best PvP kills by mode and area.
+**Weapons** shows one level per 25 kills and a finish selector. Copper unlocks at 100 kills per weapon, Cobalt at 500 and Gold at 1,000. Each ordinary weapon wears its highest unlocked finish up to your selection. Pack-a-Punch has its own glow. **Records** lists best rounds by difficulty and best PvP kills by mode and area.
 
 White markers indicate hits, gold indicates a headshot and red indicates a regular kill. Listen for a short confirmation sound. Compare close damage per shot, magazine capacity and rounds per minute before swapping weapons. After one minute with only one enemy left, follow the marker.
 
@@ -92,7 +92,7 @@ If the host is behind, ask them to update and create a new room. If the launcher
 
 The menu count includes people connected to public online rooms. In a lobby, select **Settings** or press **K**. Back returns you to the same room.
 
-Online is selected by default. It uses anonymous sign-in and a relay connection. Friends can play from different networks without entering IP addresses or changing router settings. Choose a name and select **Host a room**. Guests pick the room from the list and select **I'm ready**. The list updates by itself. Use **Refresh** to check again. For longer lists use **Previous** and **Next**, the mouse wheel or Page Up and Page Down. Every online room is public. To rename yourself in a waiting room, edit **Your name** and press **Enter**. The host chooses the starting round and the difficulty, and starts once everyone is ready.
+Online is selected by default. It uses anonymous sign-in and a relay connection. Friends can play from different networks without entering IP addresses or changing router settings. Choose a name and select **Create a room**. Guests pick the room from the list and select **I'm ready**. The list updates by itself. Use **Refresh** to check again. For longer lists use **Previous** and **Next**, the mouse wheel or Page Up and Page Down. Every online room is public. To rename yourself in a waiting room, edit **Your name** and press **Enter**. The host chooses the starting round and the difficulty, and starts once everyone is ready.
 
 ### Bots
 
@@ -210,11 +210,11 @@ Line up walkers with a rifle, SMG, RPD or sniper. Each body leaves 65% of the pr
 
 ## Explore Oploo
 
-Double-tap **Space** to fly. Hold **Space** to climb, **Left Ctrl** to descend and **Shift** to boost. Release the movement keys to hover. Landing returns you to walking. Flight follows your jump, crouch and sprint bindings.
+Double-tap **Space** to fly. Hold **Space** to climb, **Left Ctrl** to descend and **Shift** to boost. Release the movement keys to hover. Double-tap **Space** again to drop, or descend to the ground to resume walking. Flight follows your jump, crouch and sprint bindings.
 
 Follow Vloetweg southwest past the shops, café and petrol station, then head north to Basisschool Matthias. For the shorter route, turn right just past Super+ and follow the road by the Wielertroon. Press **M** here for a street plan. This extension shortens the distances between landmarks.
 
-Press **V** at the main menu for a shortcut to exploration. Use **Esc** and choose **Main menu** to leave. Walk through the kitchen to the patio and exit through the hedge, or turn around at spawn to use the front door. **H** toggles location labels, **T** changes the light and **R** returns you to the House. Use the outside stairs at De Korenbloem to reach the gallery. The six exploration zones keep the original street distances.
+Press **V** at the main menu for a shortcut to exploration. Use **Esc** and choose **Main menu** to leave. Walk through the kitchen to the patio and exit through the hedge, or turn around at spawn to use the front door. **H** toggles the HUD, **P** hides or shows your character, **T** changes the light and **R** returns you to the House. Use the outside stairs at De Korenbloem to reach the gallery. The six exploration zones keep the original street distances.
 
 ## Routes
 
@@ -237,7 +237,7 @@ At Vloetweg, cut through **De Neije Waard** beside the friettent or **Autobedrij
 
 - **Pay at a stop:** press **F** at the post. A fare costs **500** for the whole team and the return from Vloetweg is free. If the bus is elsewhere, it drives to you first.
 - **Get in:** the doors normally stay open for 12 seconds. When every standing player is aboard, the countdown drops to three seconds if it was longer. The horn sounds at three seconds. A teammate at the door in the final second gets one two-second extension. A trip takes about 9 to 20 seconds.
-- **Wait for the next one:** the bus rests for 35 seconds at Vloetweg and two and a half minutes at the other stops. The post shows the time left.
+- **Wait for the next one:** the bus rests for 18 seconds at Vloetweg and one minute at the other stops. The post shows the time left.
 
 The bus is no shelter. Zombies can climb in through the side doors and windows even while the bus moves. One can board if you ride alone, or up to two if you ride together. You can shoot, reload and revive on board. A downed player rides along, and a round can end on the way. If you lose the connection during a ride, you come back on the bus.
 

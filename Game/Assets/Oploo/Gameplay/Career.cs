@@ -26,7 +26,7 @@ public sealed partial class SaveData
         var copy=JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(test));
         copy.Sanitize();
         bool ok=initial==810 && after==3050 && copy.XP==after && copy.WeaponKills(0)==50 &&
-            Tier(24)==0 && Tier(25)==1 && Tier(100)==2 && Tier(250)==3;
+            Tier(99)==0 && Tier(100)==1 && Tier(499)==1 && Tier(500)==2 && Tier(999)==2 && Tier(1000)==3;
         copy.Rotate(DateTime.UtcNow.AddDays(8));
         ok &= copy.daily==0 && copy.weekly==0 && copy.XP==after;
         Debug.Log($"Career XP={after} passed={ok}");
@@ -46,7 +46,7 @@ public sealed partial class SaveData
         return (n>=0?weaponKills[n]:0)+mastery[i];
     }
     internal int FinishFor(int i)=>Math.Min(paint,Tier(WeaponKills(i)));
-    internal static int Tier(long kills)=>kills>=250?3:kills>=100?2:kills>=25?1:0;
+    internal static int Tier(long kills)=>kills>=1000?3:kills>=500?2:kills>=100?1:0;
     internal static readonly string[] Finishes={"Standard","Copper","Cobalt","Gold"};
     internal static readonly Color[] Colours={Color.white,new(1,.52f,.27f),new(.32f,.64f,1),new(1,.82f,.28f)};
     internal void Rotate(DateTime date)

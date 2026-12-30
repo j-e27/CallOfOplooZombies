@@ -41,6 +41,22 @@ internal sealed class Plate : RawImage
             vh.AddVert(new Vector3(area.xMax,area.yMin),color,corners?[3]??Vector2.zero);
             vh.AddTriangle(0,1,2);
             vh.AddTriangle(2,3,0);
+            if(corners==null)
+            {
+                // Screen-space coverage on both diagonal edges, independent of canvas scale.
+                float feather=1.3f/Mathf.Max(.01f,canvas.scaleFactor);
+                Color32 clear=color;
+                clear.a=0;
+                for(int side=0;side<2;side++)
+                {
+                    float edgeX=side==0?area.xMin-feather:area.xMax+feather;
+                    int i=4+2*side,lo=side==0?0:3,hi=side==0?1:2;
+                    vh.AddVert(new Vector3(edgeX,area.yMin),clear,Vector2.zero);
+                    vh.AddVert(new Vector3(edgeX+skew,area.yMax),clear,Vector2.zero);
+                    vh.AddTriangle(lo,hi,i);
+                    vh.AddTriangle(i,hi,i+1);
+                }
+            }
             return;
         }
         if(worn){Worn(vh);return;}
@@ -1027,17 +1043,15 @@ internal sealed partial class NightOverlay
         image.Shape(radius);
     }
 
-    // A plate of sheet metal with chipped paint: every panel, button and card. With a tip it
-    // becomes a direction sign, pointing left when the tip is negative.
+    // Keep chipped paint on directional signs only. Buttons and their highlights share a clean rectangle.
     public void Board(float x,float y,float w,float h,Color c,float tip=0)
     {
         if(w<=0 || h<=0) return;
         var image=Take(images,art,cards++,x,y,w,h,customShape:true);
-        image.texture=paint;
+        image.texture=tip==0?Texture2D.whiteTexture:paint;
         image.uvRect=new Rect(0,0,1,1);
         image.color=c;
-        // Neighbours get a different piece of the sheet; a plate that slides a little keeps its own.
-        image.Shape(0,true,tip,Mathf.Repeat(Mathf.Round(x/48)*.37f+Mathf.Round(y/48)*.61f,1));
+        image.Shape(0,tip!=0,tip);
     }
     // The same plate with the painted border of a road sign.
     public void Plaque(float x,float y,float w,float h,Color plate,Color edge,float tip=0)

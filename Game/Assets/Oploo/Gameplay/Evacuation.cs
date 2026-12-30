@@ -115,7 +115,7 @@ public sealed partial class WatchView
         Notice(new(6.7f,0,14.4f),70,false);
 
         // A discarded meal on the eastern standing table at Kom Thai.
-        Frame(new(1,1.076f,-58.87f),19);
+        Frame(TruckFoot+new Vector3(1,1.076f,2.13f),19);
         Box(paper,new(0,.026f,0),new(.33f,.052f,.22f));
         for(int i=-1;i<=1;i++)
         {
@@ -124,7 +124,7 @@ public sealed partial class WatchView
         }
         Box(paper,new(.19f,.01f,.21f),new(.17f,.01f,.15f),0,17);
         // Abandoned tables and tickets inside and outside the marquee.
-        Frame(new(-9.85f,0,-68.35f),107);
+        Frame(TentCentre,TentYaw);
         Box(timber,new(3.35f,.53f,.36f),new(1.62f,.9f,.09f),0,0,10);
         for(int s=-1;s<=1;s+=2)
         {

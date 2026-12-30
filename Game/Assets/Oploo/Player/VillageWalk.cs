@@ -12,7 +12,7 @@ public partial class VillageWalk : MonoBehaviour
     CharacterController body;
     Vector3 start;
     float pitch = 9, yaw = 90;
-    bool sunset,hideLabels;
+    bool sunset,hideLabels,hidePlayer;
     Renderer[] avatar;
     Light[] lamps;
     NightFinish finish;
@@ -595,6 +595,7 @@ public partial class VillageWalk : MonoBehaviour
         if (mouse.leftButton.wasPressedThisFrame) Cursor.lockState = CursorLockMode.Locked;
         if (mode==Mode.Walk && Control(Bind.Light).wasPressedThisFrame) SetLight(!sunset);
         if (mode==Mode.Walk && Control(Bind.Labels).wasPressedThisFrame) hideLabels=!hideLabels;
+        if(mode==Mode.Walk && Control(Bind.Player).wasPressedThisFrame) hidePlayer=!hidePlayer;
         if (mode==Mode.Walk && Control(Bind.Reload).wasPressedThisFrame)
         {
             body.enabled = false;
@@ -679,20 +680,19 @@ public partial class VillageWalk : MonoBehaviour
     }
     void TapJump(float now)
     {
-        if(flying) return;
         if(now-lastJump<=.32f)
         {
-            flying=true;
+            flying=!flying;
             fallSpeed=0;
             lastJump=-1;
             return;
         }
         lastJump=now;
-        if(body.isGrounded) fallSpeed=-4.2f;
+        if(!flying && body.isGrounded) fallSpeed=-4.2f;
     }
     void Fly(Vector3 input,bool fast,float dt)
     {
-        var step=transform.TransformDirection(Vector3.ClampMagnitude(input,1))*(dt*(fast?16:6));
+        var step=transform.TransformDirection(Vector3.ClampMagnitude(input,1))*(dt*(fast?22:8));
         step.y=Mathf.Min(step.y,80-transform.position.y);
         var flags=body.Move(step);
         if((flags & CollisionFlags.Below)!=0) ResetFlight();
@@ -786,11 +786,12 @@ public partial class VillageWalk : MonoBehaviour
             }
             step+=Vector3.ClampMagnitude(push,1.8f)*dt;
         }
+        var beforeMove=transform.position;
         var flags=body.Move(step+Vector3.down*drop);
         if(descending) body.stepOffset=offset;
         if((flags & CollisionFlags.Below)!=0 && next>3.4f && mode==Mode.Survive) watchView.Landed(next);
         fallSpeed=(flags & CollisionFlags.Below)!=0 || next<0 && (flags & CollisionFlags.Above)!=0?0:next;
-        if(mode!=Mode.Survive) explorer.Explore(step,dt,motion);
+        if(mode!=Mode.Survive) explorer.Explore(transform.position-beforeMove,dt,Mathf.Clamp01(motion));
     }
 
     public float FollowRoute(Vector3 target,float heading,float tilt,float dt)
@@ -833,7 +834,7 @@ public partial class VillageWalk : MonoBehaviour
         var offset = mode==Mode.Survive ? Vector3.zero : look*new Vector3(.88f,.15f,-4.75f);
         if (mode!=Mode.Survive && Physics.SphereCast(pivot,.18f,offset.normalized,out var hit,offset.magnitude,1))
             offset = offset.normalized * Mathf.Max(.04f,hit.distance-.06f);
-        foreach(var part in avatar) part.enabled=offset.sqrMagnitude>2.56f;
+        foreach(var part in avatar) part.enabled=offset.sqrMagnitude>2.56f && !(mode==Mode.Walk && hidePlayer);
         if(party.playing && watch.Finished) PlayKillcam();
         if(replayEye!=null)
         {

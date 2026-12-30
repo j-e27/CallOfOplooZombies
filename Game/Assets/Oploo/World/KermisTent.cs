@@ -5,65 +5,12 @@ using Coat=FairKit.Coat;
 // The white party tent on the street side of the kermis, with its bar.
 public sealed partial class WatchView
 {
-    // A timber ticket office on the grass south of the food truck, open on two sides.
-    void TicketOffice(Transform root,Material wood,Material steel)
-    {
-        void Panel(Hue colour,float x,float y,float z,float w,float h,float d)
-        {
-            fair.Box(colour,V(x,y,z),V(w,h,d));
-            FairBlock(x,y,z,w,h,d);
-        }
-        KeepOff(6.7f,2.65f,0,3.5f,5);
-        FairBlock(6.7f,2.72f,0,3.7f,.18f,5.3f);
-        Panel(Hue.Teal,5.05f,1.32f,.92f,.1f,2.64f,3.15f);
-        Panel(Hue.Teal,5.05f,1.32f,-2.36f,.1f,2.64f,.28f);
-        fair.Box(Hue.Cream,V(5.05f,2.45f,-1.45f),V(.1f,.4f,1.6f));
-        fair.Box(Hue.Dark,V(6.7f,.03f,0),V(3.4f,.06f,5));
-        fair.Box(Hue.Maroon,V(6.7f,2.72f,0),V(3.7f,.18f,5.3f));
-        for(int i=0;i<14;i++)
-            fair.Box(Hue.Wood,V(5.13f+i*.24f,.064f,0),V(.231f,.018f,4.94f));
-        Panel(Hue.Teal,6.7f,1.32f,-2.45f,3.4f,2.64f,.1f);
-        Panel(Hue.Teal,5.45f,1.32f,2.45f,.9f,2.64f,.1f);
-        Panel(Hue.Teal,8,1.32f,2.45f,.8f,2.64f,.1f);
-        Panel(Hue.Navy,8.35f,.49f,0,.1f,.98f,5);
-        Panel(Hue.Teal,8.35f,2.38f,0,.1f,.52f,5);
-        foreach(int sign in new[]{-1,1})
-            Panel(Hue.Teal,8.35f,1.55f,sign*2,.1f,1.14f,1);
-        var glass=Resources.Load<Material>("Arms/Glass");
-        for(int i=0;i<3;i++)
-        {
-            var pane=Fragile(root,"Ticket window",V(8.35f,1.55f,i-1),V(.045f,1.13f,.96f));
-            Shape(pane,"Glass",Vector3.zero,V(.025f,1.13f,.96f),glass);
-            foreach(float y in new[]{-.53f,.53f}) Shape(pane,"Trim",V(0,y,0),V(.06f,.045f,.98f),steel);
-        }
-        for(int i=0;i<=3;i++) fair.Box(Hue.Cream,V(8.35f,1.55f,i-1.5f),V(.11f,1.15f,.05f));
-        fair.Box(Hue.Cream,V(8.33f,1,0),V(.5f,.07f,3.3f));
-        fair.Box(Hue.Navy,V(6.7f,2.44f,-2.53f),V(3,.45f,.05f));
-        Sign(root,V(6.7f,2.44f,-2.57f),"K A S S A",.035f,Color.white);
-        fair.Bulbs(Hue.Amber,V(5,2.62f,-2.65f),V(8.44f,2.62f,-2.65f),.18f,.05f);
-        FairLamp("Ticket counter",V(6.7f,2.36f,0),new Color(1,.68f,.36f),4,3);
-        // A low breakable rail along the queue, away from both exits.
-        for(int i=0;i<2;i++)
-        {
-            var rail=Fragile(root,"Queue fence",V(9.5f,.53f,i*1.6f-.8f),V(.13f,1.06f,1.55f));
-            foreach(int side in new[]{-1,1})
-            {
-                Shape(rail,"Post",V(0,0,.71f*side),V(.105f,1.06f,.105f),wood);
-                Shape(rail,"Board",V(0,.19f*side,0),V(.085f,.13f,1.55f),wood);
-            }
-        }
-        Panel(Hue.Wood,5.3f,.55f,.86f,.55f,1.1f,2.1f);
-        for(int i=0;i<4;i++)
-        {
-            var tin=Fragile(root,"Ticket roll",V(5.3f,1.2f,.15f+i*.42f),V(.18f,.2f,.18f));
-            Shape(tin,"Roll",Vector3.zero,V(.18f,.1f,.18f),steel,PrimitiveType.Cylinder);
-        }
-    }
-
+    internal static readonly Vector3 TentCentre=new(-4.2f,0,-68.8f);
+    internal const float TentYaw=180;
     void BuildTent(Material wood,Material rail)
     {
-        // Face the diagonal street from the Kom Thai side of the crossing.
-        var root=Attraction("Kermis Oploo / feesttent",-9.85f,-68.35f,107);
+        // Both counters face north, leaving the weir approach clear on the west.
+        var root=Attraction("Feesttent",TentCentre.x,TentCentre.z,TentYaw);
         FairBlock(0,1.35f,2.45f,10,2.7f,.1f);
         KeepOff(0,2.7f,0,10.1f,5.1f);
         FairBlock(4.95f,1.35f,0,.1f,2.7f,5);
@@ -81,6 +28,7 @@ public sealed partial class WatchView
         foreach(int s in new[]{-1,1})
         {
             Wall(-4.95f,1.75f*s,.1f,1.5f);
+            FairBlock(-4.95f,1.35f,1.75f*s,.1f,2.7f,1.5f);
             // Welded skirt, header and seams around four clear vinyl panels.
             fair.Box(Hue.White,V(3*s,.29f,-2.46f),V(4,.58f,.1f),Coat.Cloth);
             fair.Box(Hue.White,V(3*s,2.5f,-2.46f),V(4,.4f,.1f),Coat.Cloth);
@@ -168,13 +116,8 @@ public sealed partial class WatchView
         }
         fair.Rod(Hue.White,V(-5.02f,ridge+.02f,0),V(5.02f,ridge+.02f,0),.04f,-1,6,Coat.Cloth);
 
-        // Name above the entrance.
-        fair.Box(Hue.Navy,V(0,2.76f,-2.65f),V(4.62f,.7f,.06f));
-        fair.Print(FairKit.TentSign,0,2.76f,-2.69f,4.5f,.6f);
         foreach(int s in new[]{-1,1})
         {
-            fair.Bulbs(Hue.Amber,V(-2.31f,2.76f+s*.35f,-2.69f),V(2.31f,2.76f+s*.35f,-2.69f),.16f,.06f,Hue.WhiteLamp);
-            fair.Bulbs(Hue.Amber,V(s*2.31f,2.45f,-2.69f),V(s*2.31f,3.07f,-2.69f),.16f,.06f);
             for(int i=0;i<2;i++) fair.Festoon(V(s*(1.05f+2*i),2.6f,-2.66f),V(s*(3+2*i),2.6f,-2.66f),.16f,7);
             // Lights along the ridge, across the dance floor.
             fair.Festoon(V(s*4.8f,2.72f,-2.2f),V(0,3.45f,0),.25f,12);
