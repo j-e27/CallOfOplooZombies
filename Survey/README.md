@@ -2,7 +2,7 @@
 
 Open [the village map](../Oploo-map.html) locally to see the six zones. The map uses the aerial images beside the HTML file. The 240 × 400 m survey covers 191 building records. The interiors, gardens and playable routes include fictional details.
 
-The match layout cuts a 110 m stretch of Grotestraat and shifts the northern district 11 m west to line up the road. Concrete cordons, fencing and warning lamps narrow the routes. Sandbags hold back floodwater at the windmill. The map stitches two survey strips together for survival. Free exploration keeps the original village layout.
+The match layout cuts a 110 m stretch of Grotestraat and shifts the northern district 11 m west to line up the road. Concrete cordons, fencing and warning lamps narrow the routes. Sandbags hold back floodwater at the windmill. The map stitches two survey strips together for survival. Free exploration keeps the original survey and adds a shorter Vloetweg loop in [SchoolRoute.cs](../Game/Assets/Oploo/World/SchoolRoute.cs). The route starts on the west edge by the existing bicycle shop. Its streets and shop fronts are approximations based on the PDOK aerial, address points, local photographs and player-supplied Street View references. The [school](https://www.basisschoolmatthias.nl/) and [Van Katwijk sculpture](https://www.bhic.nl/ontdekken/verhalen/kok-wielerfamilie) are modelled separately. The [café and snack bar](https://deneijewaard.nl/) share a frontage in the village and have adjoining signs in the game. The in-game map switches to a street plan outside the original crop.
 
 ## Regenerate the map
 

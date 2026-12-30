@@ -116,6 +116,21 @@ Shader "Oploo/Bus" {
                 half runs=Noise(float2(wall.x*2.9,wall.y*.16)+.53);
                 half within=_Cabin*saturate(1-smoothstep(.96,1.02,abs(p.x)))*saturate(1-smoothstep(2.38,2.47,abs(p.z)))*step(p.y,2.7);
 
+                // Route 23. Sweep the red nose into a white skirt beneath the dark window band.
+                if(_Cabin>.5 && part<2) {
+                    half3 red=half3(.81,.021,.017);
+                    half3 white=half3(.85,.87,.86);
+                    half3 black=half3(.009,.013,.019);
+                    float end=abs(p.z);
+                    paint=p.y<.91 ? (end>2.32-.79*p.y ? red : white) :
+                          p.y<2.55 ? black : (end>1.48 && p.y<2.72 ? red : white);
+                    if(p.y<.27 || (p.y<2.52 && abs(p.z)<.74 && p.x>.99)) paint=black;
+                    // Blue and red diamonds on the side panels.
+                    float d=abs(end-.98)+abs(p.y-.7);
+                    if(abs(face.x)>.85 && d<.14) paint=p.y>.7 ? red : half3(.018,.10,.46);
+                    rusts*=.22;
+                    soil*=.58;
+                }
                 half3 albedo=paint*(.87+.26*broad);
                 // Road spray climbs the skirts, rain leaves streaks under the windows, dust lies on top.
                 half spray=(1-smoothstep(.20,.95,p.y+broad*.5-.25))*(1-within);

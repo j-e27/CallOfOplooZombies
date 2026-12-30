@@ -210,6 +210,10 @@ Line up walkers with a rifle, SMG, RPD or sniper. Each body leaves 65% of the pr
 
 ## Explore Oploo
 
+Double-tap **Space** to fly. Hold **Space** to climb, **Left Ctrl** to descend and **Shift** to boost. Release the movement keys to hover. Landing returns you to walking. Flight follows your jump, crouch and sprint bindings.
+
+Follow Vloetweg southwest past the shops, café and petrol station, then head north to Basisschool Matthias. For the shorter route, turn right just past Super+ and follow the road by the Wielertroon. Press **M** here for a street plan. This extension shortens the distances between landmarks.
+
 Press **V** at the main menu for a shortcut to exploration. Use **Esc** and choose **Main menu** to leave. Walk through the kitchen to the patio and exit through the hedge, or turn around at spawn to use the front door. **H** toggles location labels, **T** changes the light and **R** returns you to the House. Use the outside stairs at De Korenbloem to reach the gallery. The six exploration zones keep the original street distances.
 
 ## Routes
@@ -227,7 +231,7 @@ It costs **3,250** to open both major routes from the House. The optional shortc
 
 ## Bus
 
-A driverless bus links De Korenbloem and Sint Matthias, at either end of the Grotestraat. It runs once both street gates are open. The stops are marked **B** on the map.
+The driverless route 23 bus links De Korenbloem and Sint Matthias, at either end of the Grotestraat. It runs once both street gates are open. The stops are marked **B** on the map.
 
 - **Pay at a stop:** press **F** at the post. A ride costs **500** for the whole team. If the bus is at the other end, it drives to you first.
 - **Get in:** the doors normally stay open for 12 seconds. When every standing player is aboard, the countdown drops to three seconds if it was longer. The horn sounds at three seconds. A teammate at the door in the final second gets one two-second extension. The ride takes about 15 seconds.
@@ -265,8 +269,8 @@ You can carry all eight perks. The first four cost the prices below. Your fifth 
 | Kip Saté Speciaal | Kom Thai shelf | Halves reload time | 3,000 |
 | Tombstone Soda | East graveyard fence | Respawn at the House and recover your gear within 90 seconds | 2,000 |
 | Quick Revive | Northeast graveyard shrine | Solo: one self-revive per purchase, up to three per run. Co-op: a perk that speeds up reviving, lost when you go down. | 500 |
-| Double Tap II | Garage facade beside the garden exit (after the 750 door) | Double bullet damage and 33% faster fire. Explosives are exempt. | 2,000 |
-| Deadshot | Inside De Oude Heerlijkheid | Tightens hip fire by 35%, reduces recoil and removes sniper idle sway. | 1,500 |
+| Double Tap II | West side of Grotestraat before the mill barrier | Double bullet damage and 33% faster fire. Explosives are exempt. | 2,000 |
+| Deadshot | East side of Grotestraat on the way to the church | Tightens hip fire by 35%, reduces recoil and removes sniper idle sway. | 1,500 |
 
 **Co-op downs** — Going down costs you every perk, even when a teammate revives you. You keep your weapons except the extra Mule Kick gun. Bleeding out with Tombstone still lets you recover your gear.
 
@@ -292,8 +296,8 @@ The bumper cars sit southwest of the mill, beyond the children's carousel and cl
 | RPD Light Machine | Random weapon box only | 950 per roll | No wall refill |
 | M9 Service Pistol | Random weapon box only | 950 per roll | No wall refill |
 | .44 Magnum | Random weapon box only | 950 per roll | No wall refill |
-| MP40 Classic | Random weapon box only | 950 per roll | No wall refill |
-| AN-94 Rifle | Random weapon box only | 950 per roll | No wall refill |
+| MP40 Classic | Garage beside the garden exit | 1,250 | 625 |
+| AN-94 Rifle | Back wall of De Oude Heerlijkheid | 2,000 | 1,000 |
 | M16A1 Rifle | Random weapon box only | 950 per roll | No wall refill |
 | AA-12 Auto Shotgun | Random weapon box only | 950 per roll | No wall refill |
 | MSMC | Random weapon box only | 950 per roll | No wall refill |
@@ -338,7 +342,7 @@ The crosshair disappears while you aim, and the sights of your gun take over. A 
 
 ## Pack-a-Punch and attachments
 
-Start the generator at De Korenbloem and unlock the church district. Follow the road west of the church to De Oude Heerlijkheid (map pin 5). Enter through the central doorway to find Pack-a-Punch and Deadshot. The first **5,000 points** upgrades your equipped weapon and fills its magazine and reserve. The M1911 becomes Mustang & Sally and gains explosive splash damage. The Ray Gun becomes the Korenbliksem: blue bolts, 2,000 on a direct hit, a blast of 450 to 2,250, and 30 shots with 150 in reserve. The Klap v/d molenwiek becomes Molenkloenker: 14 metres, a wider gust, and 4 shots with 24 in reserve. These two take no attachments, so they need no re-pack.
+Start the generator at De Korenbloem and unlock the church district. Follow the road west of the church to De Oude Heerlijkheid (map pin 5). Enter through the central doorway to find Pack-a-Punch and the AN-94 wall buy. The first **5,000 points** upgrades your equipped weapon and fills its magazine and reserve. The M1911 becomes Mustang & Sally and gains explosive splash damage. The Ray Gun becomes the Korenbliksem: blue bolts, 2,000 on a direct hit, a blast of 450 to 2,250, and 30 shots with 150 in reserve. The Klap v/d molenwiek becomes Molenkloenker: 14 metres, a wider gust, and 4 shots with 24 in reserve. These two take no attachments, so they need no re-pack.
 
 The machine takes the gun out of your hands and works on it for four and a half seconds. Use it again to take the gun back. It waits 15 seconds and sinks away meanwhile; after that the gun and the points are gone. If it was your only gun, your hands are empty until then, but the knife and grenades still work. While you are down the machine holds on to your gun. One player at a time can use it. An upgraded gun glows with moving veins of light, fires with a violet flash and sounds higher.
 
@@ -361,7 +365,7 @@ After the last one, the cycle returns to the grip. Extra loaded rounds return to
 
 You start with **500 points**. A Round 1 zombie takes eight body shots or three headshots from the M1911, and every hit pays.
 
-Walk over a glowing zombie drop within **26.5 seconds**. A drop is armed when earned points pass 2,500 in solo and each arm raises the next threshold by 2,000 growing 14%; every kill also has a 3% random chance. Solo play allows four regular drops a round. Co-op shares three across the squad. The game uses points per player and divides the 3% chance by squad size. Special rewards such as the guaranteed Max Ammo after a flock are separate. Insta-Kill lasts 30 seconds. Double Points lasts 30 seconds. Nuke clears active zombies and awards 400 points. Max Ammo refills all carried weapons.
+Walk over a glowing zombie drop within **26.5 seconds**. The coloured bar beneath its name shrinks as time runs out. A drop is armed when earned points pass 2,500 in solo and each arm raises the next threshold by 2,000 growing 14%; every kill also has a 3% random chance. Solo play allows four regular drops a round. Co-op shares three across the squad. The game uses points per player and divides the 3% chance by squad size. Special rewards such as the guaranteed Max Ammo after a flock are separate. Insta-Kill lasts 30 seconds. Double Points lasts 30 seconds. Nuke clears active zombies and awards 400 points. Max Ammo refills all carried weapons.
 
 Zombies carry 150 health on round 1 and 100 more each round to 950 on round 9, then 13% more a round through round 30. On Normal, health rises from 12,370 at round 30 to 17,531 at round 40 and levels off at 18,000. At most 24 are on the map at once; the rest of the round waits in reserve. Each swipe deals 50.
 
@@ -408,7 +412,7 @@ The red **Kom Thai** Vietnamese food truck stands southeast of the crossing. Loo
 
 ## De Oude Heerlijkheid
 
-From the church, head past the bus to the square with the bells. Shallow water around the parked cars slows you by 32%. Take the central doorway for Pack-a-Punch or through the side entrance for Deadshot. Both doors lead back to the square, so you can leave through the other one if zombies crowd the entrance.
+From the church, head past the bus to the square with the bells. Shallow water around the parked cars slows you by 32%. Take the central doorway for Pack-a-Punch or the side entrance for the AN-94. Both doors lead back to the square, so you can leave through the other one if zombies crowd the entrance.
 
 ## Church and graveyard
 

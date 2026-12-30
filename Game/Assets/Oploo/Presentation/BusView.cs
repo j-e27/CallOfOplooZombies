@@ -1,8 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// The bus and its two stops. The village has no working transport company, so it carries no
-// brand. The windows are gone: riders shoot out and walkers climb in through them.
+// Route 23 keeps open windows so riders can shoot out and walkers can climb in.
 public sealed partial class WatchView
 {
     Transform hull,ramp;
@@ -82,6 +81,10 @@ public sealed partial class WatchView
         const float W=Shuttle.HalfWidth,L=Shuttle.HalfLength,Sill=.95f;
         const float stretch=L/2.5f;
         Piece(hull,"hull",busPaint).transform.localScale=new(1,1,stretch);
+        var logo=Sign(hull,new(-W-.016f,.59f,0),"Bravo",.058f,new Color(.87f,.1f,.075f));
+        logo.fontStyle=FontStyle.BoldAndItalic;
+        logo.transform.localRotation=Quaternion.Euler(0,90,0);
+        Drape(logo);
         var guard=new HouseMesh();
         var bolts=new HouseMesh();
         foreach(int end in new[]{-1,1})
@@ -152,10 +155,10 @@ public sealed partial class WatchView
         for(int end=0;end<2;end++)
         {
             int k=end==0?-1:1;
-            destinations[end]=Sign(hull,new(0,2.42f,k*(L+.055f)),"",.026f,new Color(1,.72f,.25f));
+            destinations[end]=Sign(hull,new(0,2.42f,k*(L+.055f)),"",.023f,new Color(1,.64f,.08f));
             destinations[end].transform.localRotation=Quaternion.Euler(0,end==0?0:180,0);
         }
-        destinations[2]=Sign(hull,new(W+.11f,2.4f,1.6f),"",.017f,new Color(1,.72f,.25f));
+        destinations[2]=Sign(hull,new(W+.11f,2.4f,1.6f),"",.014f,new Color(1,.64f,.08f));
         destinations[2].transform.localRotation=Quaternion.Euler(0,-90,0);
         for(int i=0;i<2;i++) Piece(busDoors[i]=Group(hull,"Bus door",new(W+.02f,0,0)),"door",busPaint).transform.localScale=new(1,1,stretch);
         // Above the roof and without shadows: under the ceiling it would hang right beside a
@@ -185,7 +188,7 @@ public sealed partial class WatchView
             {
                 var face=Group(board,"Face",Vector3.zero);
                 face.localRotation=Quaternion.Euler(0,side*180,0);
-                Sign(face,new(0,2.41f,-.055f),"BUS",.036f,new Color(.05f,.05f,.06f));
+                Sign(face,new(0,2.41f,-.055f),"23",.036f,new Color(.05f,.05f,.06f));
                 Sign(face,new(0,2.18f,-.055f),Shuttle.Names[i],.0125f,new Color(.05f,.05f,.06f));
                 Sign(face,new(0,1.5f,-.055f),"Grotestraat",.0085f,new Color(.05f,.05f,.06f));
                 Sign(face,new(0,1.36f,-.055f),"Fare  "+Shuttle.Fare,.0085f,new Color(.05f,.05f,.06f));
@@ -231,7 +234,7 @@ public sealed partial class WatchView
         if(shownStop!=next)
         {
             shownStop=next;
-            foreach(var sign in destinations){sign.text=Shuttle.Names[next];Drape(sign);}
+            foreach(var sign in destinations){sign.text="23  "+Shuttle.Names[next];Drape(sign);}
             for(int i=0;i<4;i++) busLamps[i].sharedMaterial=i/2==next?busWhite:busRed;
         }
         for(int i=0;i<2;i++)

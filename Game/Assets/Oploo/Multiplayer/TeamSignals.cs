@@ -118,7 +118,7 @@ public partial class VillageWalk
         {
             if(point!=NightWatch.Sites[i]) continue;
             var site=(NightWatch.Site)i;
-            if(site>=NightWatch.Site.HouseWall && site<=NightWatch.Site.UpperWall)
+            if(site>=NightWatch.Site.HouseWall && site<=NightWatch.Site.HallWall)
                 return NightWatch.Catalogue[NightWatch.WallGuns[i-(int)NightWatch.Site.HouseWall]].Name;
             if(site>=NightWatch.Site.Oranje && site<=NightWatch.Site.Deadshot)
                 return NightWatch.Brands[i-(int)NightWatch.Site.Oranje];
@@ -165,7 +165,7 @@ public partial class VillageWalk
             for(int i=0;i<NightWatch.Sites.Length;i++)
             {
                 var target=(NightWatch.Site)i;
-                if(target>=NightWatch.Site.HouseWall && target<=NightWatch.Site.UpperWall)
+                if(target>=NightWatch.Site.HouseWall && target<=NightWatch.Site.HallWall)
                     Target(NightWatch.Sites[i],.67f,2);
                 else if(target==NightWatch.Site.Cabinet || target==NightWatch.Site.Shrine ||
                     target==NightWatch.Site.Power || target==watch.ActiveBox || target>=NightWatch.Site.Oranje && target<=NightWatch.Site.Pack)

@@ -154,6 +154,13 @@ public partial class VillageWalk
         overlay.Wash(0,h-74,w,74,Theme.Fade(Theme.Night,.8f),w*.55f,w*.45f);
         Hint("Esc","Pause");
         Hint(KeyName(Bind.Map),"Map");
+        if(flying)
+        {
+            Hint(KeyName(Bind.Jump),"Up");
+            Hint(KeyName(Bind.Crouch),"Down");
+            Hint(KeyName(Bind.Sprint),"Boost");
+        }
+        else Hint(KeyName(Bind.Jump),"Tap twice to fly");
         Hint(KeyName(Bind.Light),"Day or dusk");
         Hint(KeyName(Bind.Reload),"Back to start");
         Hint(KeyName(Bind.Labels),"Hide this");
@@ -187,12 +194,28 @@ public partial class VillageWalk
         MenuButton(Item.Secondary,x,row,"Explore Oploo",false);row+=66;
         if(party.CanRetry){MenuButton(Item.Rejoin,x,row,"Rejoin last match",false,Gold);row+=66;}
         row+=12;
-        SmallButton(Item.Settings,x,row,"Settings");
-        SmallButton(Item.Stats,x+134,row,"Stats");
+        HomeIcon(Item.Settings,x,row,"Settings");
+        HomeIcon(Item.Stats,x+60,row,"Stats");
         SmallButton(Item.Quit,x+268,row,"Quit game");
-        if(padMenu) Caption(x,row+56,420,32,"D-pad   Move     A   Select     B   Back",18,Theme.Haze);
+        if(padMenu) Caption(x,row+76,420,32,"D-pad   Move     A   Select     B   Back",18,Theme.Haze);
         overlay.Right(w-28,h-74,26,party.Population,18,Theme.Chalk);
         overlay.Right(w-28,h-46,24,"Version "+Application.version,16,Theme.Haze);
+    }
+    void HomeIcon(Item item,float x,float y,string hint)
+    {
+        bool over=Hot(item,x,y,50,44);
+        overlay.Panel(x,y,50,44,over?Theme.Lamp:Theme.Track);
+        var ink=over?Theme.Night:Theme.Chalk;
+        for(int i=0;i<3;i++)
+        {
+            if(item==Item.Settings)
+            {
+                overlay.Panel(x+13,y+13+8*i,24,2,ink);
+                overlay.Panel(x+17+9*(i%2),y+11+8*i,5,6,ink);
+            }
+            else overlay.Panel(x+14+8*i,y+22-6*i,5,10+6*i,ink);
+        }
+        if(over) Caption(x-22,y+45,94,28,hint,17,Theme.Chalk,true);
     }
     void PauseMenu(float w,float h)
     {

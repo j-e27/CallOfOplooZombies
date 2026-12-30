@@ -42,7 +42,7 @@ Some actions are available only in certain modes.
 WASD        Move
 Left Shift  Sprint
 Left Ctrl   Crouch
-Space       Jump
+Space       Jump. In Explore, double-tap to fly, then Space up, Ctrl down, Shift boost. Land to walk.
 Left mouse  Fire
 Right mouse Aim
 R           Reload

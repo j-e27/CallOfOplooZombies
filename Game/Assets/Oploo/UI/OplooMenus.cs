@@ -96,12 +96,10 @@ public partial class VillageWalk
     void MenuButton(Item item,float x,float y,string title,bool primary,Color tint)
     {
         bool over=Hot(item,x,y,MenuWidth,58);
-        // The main choices hang under each other like the arms of a signpost.
-        const float Tip=22;
-        if(over) overlay.Plaque(x,y,MenuWidth,58,Theme.Chalk,Theme.Sign,Tip);
-        else if(primary) overlay.Plaque(x,y,MenuWidth,58,Theme.Sign,Theme.Chalk,Tip);
-        else overlay.Board(x,y,MenuWidth,58,Theme.Track,Tip);
-        var ink=over?Theme.SignInk:tint;
+        overlay.Panel(x,y,MenuWidth,58,over?Theme.Chalk:primary?Theme.Sign:Theme.Track);
+        overlay.Panel(x,y,5,58,primary || over?Theme.Lamp:Theme.Line);
+        var ink=over?Theme.Night:tint;
+        if(over) overlay.Arrow(x+MenuWidth-30,y+29,20,ink);
         Caption(x+22,y-1,MenuWidth-80,58,title,28,ink);
     }
     void SmallButton(Item item,float x,float y,string title)

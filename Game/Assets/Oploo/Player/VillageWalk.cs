@@ -597,6 +597,7 @@ public partial class VillageWalk : MonoBehaviour
         if (mode==Mode.Walk && Control(Bind.Reload).wasPressedThisFrame)
         {
             body.enabled = false;
+            ResetFlight();
             transform.position = start;
             body.enabled = true;
             yaw = 90;
@@ -648,7 +649,16 @@ public partial class VillageWalk : MonoBehaviour
             stamina=Mathf.Clamp01(stamina+Time.deltaTime*(sprinting?(watch.Has(0)?-.125f:-.25f):.33f));
             if(stamina<=0) exhausted=true;
         }
-        if(mode==Mode.Walk && body.isGrounded && Control(Bind.Jump).wasPressedThisFrame) fallSpeed=-4.2f;
+        if(mode==Mode.Walk)
+        {
+            if(Control(Bind.Jump).wasPressedThisFrame) TapJump(Time.unscaledTime);
+            if(flying)
+            {
+                move.y=(Held(Bind.Jump)?1:0)-(Held(Bind.Crouch)?1:0);
+                Fly(move,sprinting,Time.deltaTime);
+                return;
+            }
+        }
         if(party.playing && (watch.Out || watch.Waiting)) {move=Vector3.zero;sprinting=false;}
         forwardKnife=move.z>0;
         squadSprint=sprinting;
@@ -656,6 +666,36 @@ public partial class VillageWalk : MonoBehaviour
         Walk(move,sprinting,Time.deltaTime);
         if(mode==Mode.Survive) Advance(Control(Bind.Fire).wasPressedThisFrame,reload,
             wantAim && !sprinting);
+    }
+
+    bool flying;
+    float lastJump=-1;
+    void ResetFlight()
+    {
+        flying=false;
+        lastJump=-1;
+        fallSpeed=0;
+    }
+    void TapJump(float now)
+    {
+        if(flying) return;
+        if(now-lastJump<=.32f)
+        {
+            flying=true;
+            fallSpeed=0;
+            lastJump=-1;
+            return;
+        }
+        lastJump=now;
+        if(body.isGrounded) fallSpeed=-4.2f;
+    }
+    void Fly(Vector3 input,bool fast,float dt)
+    {
+        var step=transform.TransformDirection(Vector3.ClampMagnitude(input,1))*(dt*(fast?16:6));
+        step.y=Mathf.Min(step.y,80-transform.position.y);
+        var flags=body.Move(step);
+        if((flags & CollisionFlags.Below)!=0) ResetFlight();
+        explorer.Explore(Vector3.zero,dt,0);
     }
 
     bool low,waitSprintRelease,forwardKnife;
@@ -821,6 +861,13 @@ public partial class VillageWalk : MonoBehaviour
     string WalkPlace()
     {
         var p=transform.position;
+        if(p.x< -120 || p.z< -200)
+        {
+            if(p.x< -201 && p.x> -242 && p.z> -235 && p.z< -201) return "Basisschool Matthias";
+            if(p.z> -210 && p.x< -141) return "Deken Schmerlingstraat";
+            if(p.x< -242) return "Blauwstraat";
+            return "Vloetweg";
+        }
         var nearest=map.zones[0];
         foreach(var zone in map.zones)
             if(zone.Distance(p)<nearest.Distance(p)) nearest=zone;

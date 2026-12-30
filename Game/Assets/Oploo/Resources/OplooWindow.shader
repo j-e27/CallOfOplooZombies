@@ -89,6 +89,22 @@ Shader "Oploo/Street glazing"
                 // Behind the reveal, which only shades the curtain.
                 room=_Blinds>.5?room:lerp(inside*lerp(.55,1,smoothstep(.06,.16,min(edge.x,edge.y))),room,curtain);
 
+                // Storefronts have a recessed display instead of domestic curtains.
+                if(i.room.x<0) {
+                    float2 shelf=offset-.92*float2(dot(eye,right),eye.y)/max(.15,facing);
+                    float2 grid=(shelf+float2(0,1.25))*float2(5,2.6);
+                    float2 cell=frac(grid);
+                    float4 pack=RoomHash(floor(grid.x)+floor(grid.y)*71+seed);
+                    float occupied=step(.08,cell.x)*step(cell.y,.48+.41*pack.y);
+                    float3 box=lerp(float3(.29,.062,.025),float3(.025,.16,.12),step(.5,pack.x));
+                    box=lerp(box,float3(.62,.44,.17),step(.74,pack.z));
+                    box*=.52+.48*step(.28,cell.y);
+                    float3 display=lerp(float3(.017,.017,.013),box,occupied);
+                    display=lerp(display,float3(.29,.26,.18),step(cell.y,.08));
+                    float visible=step(0,grid.y)*step(grid.y,5)*saturate(2-distance(i.world,_WorldSpaceCameraPos)/22);
+                    room=lerp(float3(.012,.017,.021),display,visible)*day;
+                }
+
                 // Approximate the village sky with its cloud field and dusk transition.
                 float3 ray=reflect(-eye,i.normal);
                 float h=saturate(ray.y);

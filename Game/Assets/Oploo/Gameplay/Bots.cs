@@ -953,9 +953,9 @@ public sealed partial class NightWatch
             bool poor=Mathf.Max(Worth(s.Current,s.Packed),s.Spare==null?0:Worth(s.Spare,s.SparePacked))<500;
             Site gun=Site.None;
             float best=empty?0:Mathf.Max(held,kept)*1.05f;
-            for(var site=Site.HouseWall;site<=Site.UpperWall;site++)
+            for(var site=Site.HouseWall;site<=Site.HallWall;site++)
             {
-                if(site==Site.UpperWall && !game.StairsOpen || site==Site.MillWall && !game.MillOpen || site==Site.ChoirWall && !game.ChurchOpen || !Reachable(site)) continue;
+                if(!game.WallOpen(site) || !Reachable(site)) continue;
                 var item=Wall(site);
                 if(s.Own(item))
                 {
@@ -1049,7 +1049,7 @@ public sealed partial class NightWatch
             if(Self.Nearby(Feet,Quaternion.Euler(0,me.yaw,0)*Vector3.forward)!=errand) return true;
             if(IsBox(errand)) return RollBox(ref keys);
             // A new gun takes the place of the one in the hands, so that has to be the worst one.
-            if(errand>=Site.HouseWall && errand<=Site.UpperWall && !Self.Own(Wall(errand))) HoldWorst(ref keys);
+            if(errand>=Site.HouseWall && errand<=Site.HallWall && !Self.Own(Wall(errand))) HoldWorst(ref keys);
             keys|=4;
             EndErrand();
             return true;

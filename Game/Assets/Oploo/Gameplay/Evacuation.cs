@@ -131,7 +131,7 @@ public sealed partial class WatchView
         }
         // Evacuation notice sits west of the abandoned car so it stays visible at the entrance.
         Notice(new(-16.5f,0,-49),163,false);
-        Notice(new(5.1f,0,8),70,false);
+        Notice(new(6.7f,0,14.4f),70,false);
 
         // A discarded meal on the eastern standing table at Kom Thai.
         Frame(new(1,1.076f,-58.87f),19);

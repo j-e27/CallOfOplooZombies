@@ -1,23 +1,23 @@
 using UnityEngine;
 
 // One colour language for every screen, borrowed from the signs around Oploo:
-// road-sign blue is a place or the thing you have selected, lamp amber is a value you can
+// weathered teal is a place or the thing you have selected, lamp amber is a value you can
 // change or spend, and red is only ever danger.
 internal static class Theme
 {
-    public static readonly Color Night=new(.022f,.03f,.047f);
-    public static readonly Color Panel=new(.045f,.063f,.105f,.88f);
-    public static readonly Color Chalk=new(.95f,.95f,.92f);
-    public static readonly Color Haze=new(.74f,.79f,.85f);
-    public static readonly Color Sign=new(.09f,.27f,.71f);
+    public static readonly Color Night=new(.026f,.042f,.052f);
+    public static readonly Color Panel=new(.047f,.077f,.09f,.95f);
+    public static readonly Color Chalk=new(.97f,.945f,.865f);
+    public static readonly Color Haze=new(.73f,.8f,.79f);
+    public static readonly Color Sign=new(.085f,.345f,.373f);
     // Yellow diversion signs: the other side, in a match between teams.
     public static readonly Color Detour=new(1,.67f,.05f);
-    public static readonly Color SignInk=new(.05f,.17f,.42f);
+    public static readonly Color SignInk=new(.025f,.15f,.17f);
     // The game blends in linear space, where thin white washes turn into pale grey.
     // These are slate tints instead, so quiet buttons stay dark behind their labels.
-    public static readonly Color Track=new(.19f,.215f,.26f,.94f);
+    public static readonly Color Track=new(.135f,.182f,.20f,.94f);
     public static readonly Color Line=new(.33f,.36f,.42f,.6f);
-    public static readonly Color Lamp=new(1,.735f,.31f);
+    public static readonly Color Lamp=new(1,.67f,.285f);
     public static readonly Color Danger=new(.95f,.2f,.13f);
     public static readonly Color Good=new(.45f,.86f,.6f);
 

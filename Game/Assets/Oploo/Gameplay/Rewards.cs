@@ -8,7 +8,8 @@ public sealed partial class NightWatch
     {
         public Prize kind;
         public Vector3 point;
-        public float life=26.5f;
+        public const float Lifetime=26.5f;
+        public float life=Lifetime;
     }
     readonly List<Pickup> pickups=new();
     public IReadOnlyList<Pickup> Pickups=>pickups;
@@ -341,7 +342,7 @@ public sealed partial class NightWatch
         bool west=UseAt(Site.Mout,MachineApproach(Site.Mout));
         bool north=UseAt(Site.Deadshot,MachineApproach(Site.Deadshot));
         bool perksPassed=west && north && Has(1) && Has(3) && !Has(2);
-        Debug.Log($"Perks oranje={Has(0)} mill={west} hall={north} transition={transition} box moved={relocated} rolls={count}");
+        Debug.Log($"Perks oranje={Has(0)} mill={west} street={north} transition={transition} box moved={relocated} rolls={count}");
         var here=new Vector3(14,.08f,-18.5f);
         dropReady=true;
         Drop(here+Vector3.right*3);

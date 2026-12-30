@@ -103,10 +103,10 @@ public sealed partial class NightWatch
         new("wolf",".44 MAGNUM",".44 COBRA",6,9,.5f,.44f,false,0,.72f,
             WeaponClass.Pistol,25,8,25,2.8f,.12f,
             new Shot(450,120,1,4),new Shot(900,300,1,5),2.8f),
-        new("duin","MP40 CLASSIC","MP40 TWIN",32,64,.112f,.10f,true,0,.74f,
+        new("duin","MP40 CLASSIC","MP40 TWIN",32,64,.112f,.10f,true,1250,.74f,
             WeaponClass.Smg,25,8,25,3.2f,.15f,
             new Shot(110,60,1,3),new Shot(200,120,1,4),2.1f),
-        new("brak","AN-94 RIFLE","AN-94 HYPERBURST",30,45,.11f,.095f,true,0,.55f,
+        new("brak","AN-94 RIFLE","AN-94 HYPERBURST",30,45,.11f,.095f,true,2000,.55f,
             WeaponClass.Rifle,40,8,28,2.2f,.12f,
             new Shot(120,75,1,5),new Shot(200,160,1,5),2.5f),
         new("peel","M16A1 RIFLE","M16 FULL-AUTO",20,30,.26f,.22f,false,0,.52f,
@@ -357,7 +357,7 @@ public sealed partial class NightWatch
     // full price, so upgrading a wall gun also makes its bullets cost more.
     int AmmoCost(Gear item)=>(Own(item) && !(item==Current?Packed:item==Spare?SparePacked:third.packed))?item.Price/2:item.Price;
     // Which guns hang on the walls, from HouseWall on.
-    internal static readonly int[] WallGuns={1,2,3,System.Array.FindIndex(Catalogue,g=>g.Key=="licht")};
+    internal static readonly int[] WallGuns={1,2,3,System.Array.FindIndex(Catalogue,g=>g.Key=="licht"),7,8};
     static Gear Wall(Site site)=>Catalogue[WallGuns[site-Site.HouseWall]];
     bool Own(Gear item)=>Current==item || Spare==item || third.gun==item;
     internal string CompareGear(Site site)
@@ -553,7 +553,10 @@ public sealed partial class NightWatch
         ok &= Offer!=Current && Offer!=Spare && UseAt(Site.GardenBox,garden) && Current==Offer && Points==after-RollCost;
         Debug.Log($"Garden box={ok}");
         var mill=MillPoint(1.5f,.08f,0);
-        var nave=ChurchPoint(6,.08f,2.77f);
+        var nave=ChurchPoint(9,.08f,2.77f);
+        var garage=new Vector3(41.1f,.08f,-30);
+        var hall=HallPoint(4.3f,.08f,-3.6f);
+        ok &= !UseAt(Site.GarageWall,garage) && !UseAt(Site.HallWall,hall);
         ok &= !UseAt(Site.MillWall,mill) && !UseAt(Site.ChoirWall,nave) && !UseAt(Site.GraveBox,yard);
         StairsOpen=StreetOpen=ChurchOpen=MillOpen=true;
         Equip(Catalogue[4]);
@@ -567,6 +570,11 @@ public sealed partial class NightWatch
         bool above=UseAt(Site.UpperWall,upper) && Current.Key=="licht" && !UseAt(Site.UpperWall,new(10.7f,.08f,-24.4f));
         MessageLeft=0;
         shot(upper,0,"UpperBuy");
+        Points=10000;
+        bool south=UseAt(Site.GarageWall,garage) && Current.Key=="duin";
+        bool north=UseAt(Site.HallWall,hall) && Current.Key=="brak";
+        Debug.Log($"Garage wall={south} hall wall={north}");
+        ok &= south && north;
         ActiveBox=Site.GraveBox;
         var before=Current;
         bool box=UseAt(Site.GraveBox,yard);

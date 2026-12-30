@@ -108,16 +108,22 @@ public sealed partial class WatchView
         {
             int gun=NightWatch.WallGuns[i];
             var p=NightWatch.Sites[(int)NightWatch.Site.HouseWall+i];
-            Vector3 n=i==0?Vector3.right:i==1?NightWatch.MillRotation*Vector3.right:i==2?NightWatch.Aisle:Vector3.forward;
+            Vector3 n=(NightWatch.Site.HouseWall+i) switch {
+                NightWatch.Site.HouseWall=>Vector3.right,
+                NightWatch.Site.MillWall=>NightWatch.MillRotation*Vector3.right,
+                NightWatch.Site.ChoirWall=>NightWatch.Aisle,
+                NightWatch.Site.HallWall=>-NightWatch.HallFront,
+                _=>Vector3.forward
+            };
+            var tint=light[1+i%(light.Length-1)];
             var board=Group(root,"Wall • "+NightWatch.Catalogue[gun].Name,p);
             board.rotation=Quaternion.LookRotation(n);
             Shape(board,"Panel",new(0,0,.064f),new(1.63f,.73f,.088f),iron);
             foreach(int s in new[]{-1,1})
             {
                 Shape(board,"Edge",new(0,.326f*s,0),new(1.57f,.017f,.02f),brass);
-                Shape(board,"Clip",new(s*.75f,0,0),new(.022f,.59f,.025f),light[i+1]);
+                Shape(board,"Clip",new(s*.75f,0,0),new(.022f,.59f,.025f),tint);
             }
-            var tint=light[i+1];
             var spot=new GameObject("Display light").AddComponent<Light>();
             spot.transform.SetParent(board,false);
             spot.transform.localPosition=new(0,.5f,-.62f);

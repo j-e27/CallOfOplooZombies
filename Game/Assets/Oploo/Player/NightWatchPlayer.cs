@@ -6,6 +6,7 @@ public partial class VillageWalk
 {
     enum Mode { Menu, Walk, Survive }
     Mode mode;
+    WatchView.SchoolRoute schoolRoute;
     NightWatch watch;
     WatchView watchView;
     double accumulated;
@@ -81,6 +82,8 @@ public partial class VillageWalk
         // The wrecks and window frames follow the map at once, before the next LateUpdate.
         watchView.DrawVillageLook(Time.time);
         mode=destination;
+        if(mode==Mode.Walk) schoolRoute??=new WatchView.SchoolRoute();
+        schoolRoute?.Show(mode==Mode.Walk);
         BeginForecast();
         watchView.StartDistrict(mode==Mode.Survive);
         AimView(false,1);
@@ -99,7 +102,7 @@ public partial class VillageWalk
         hideLabels=paused=false;
         fireRequested=reloadRequested=meleeRequested=false;
         accumulated=0;
-        fallSpeed=0;
+        ResetFlight();
         view.nearClipPlane=.02f;
         pitch=mode==Mode.Survive?3:9;
         yaw=mode==Mode.Survive?-90:90;
@@ -572,7 +575,7 @@ public partial class VillageWalk
             // Inspect the four modelled pickups side by side, facing the camera.
             var cameraPosition=view.transform.position;
             var cameraRotation=view.transform.rotation;
-            var row=start+Vector3.forward*2;
+            var row=start+Vector3.forward*1.52f;
             for(int i=0;i<4;i++)
             {
                 if(!showcase.FuzzDrop(start,true)){custom=false;break;}
@@ -582,9 +585,17 @@ public partial class VillageWalk
                 token.life=20;
             }
             watchView.Draw(showcase);
-            view.transform.position=start+Vector3.up*1.04f-Vector3.forward*.45f;
+            view.transform.position=row+Vector3.up*1.04f-Vector3.forward*2.52f;
             view.transform.LookAt(row+Vector3.up*.6f);
             custom &= Capture("PowerUps.png",1600,900);
+            if(showcase.Pickups.Count==4)
+            {
+                showcase.Pickups[1].kind=NightWatch.Prize.Carpenter;
+                view.transform.position=row+Vector3.left*.46f+Vector3.up*.92f-Vector3.forward*1.38f;
+                view.transform.LookAt(row+Vector3.left*.46f+Vector3.up*.77f);
+                watchView.Draw(showcase);
+                custom &= Capture("Carpenter.png",1600,900);
+            }
             view.transform.SetPositionAndRotation(cameraPosition,cameraRotation);
             menuPreview=true;
             watchView.Draw(watch);
@@ -959,14 +970,60 @@ public partial class VillageWalk
         ok &= VerifySupplies() & VerifyBus() & VerifyGiant();
         Switch(Mode.Walk);
         ok &= mode==Mode.Walk && (transform.position-start).sqrMagnitude<.01f;
+        body.enabled=false;
+        transform.SetPositionAndRotation(WatchView.SchoolRoute.Along(-6)+Vector3.up*.12f,Quaternion.LookRotation(new(-.8f,0,-.6f)));
+        body.enabled=true;
+        for(int i=0;i<120;i++) Walk(Vector3.forward,true,1f/60);
+        bool extension=Vector3.Distance(transform.position,WatchView.SchoolRoute.Along(8))<.5f;
+        TapJump(1);
+        Walk(Vector3.zero,false,.1f);
+        extension &= !flying && transform.position.y>.22f;
+        TapJump(1.2f);
+        for(int i=0;i<60;i++) Fly(Vector3.up,true,1f/60);
+        extension &= flying && transform.position.y>15;
+        for(int i=0;i<180 && flying;i++) Fly(Vector3.down,false,1f/60);
+        extension &= !flying && body.isGrounded;
+        // Continue through the junction and along Deken Schmerlingstraat to the school gate.
+        for(int i=0;i<309;i++) Walk(Vector3.forward,true,1f/60);
+        transform.rotation=Quaternion.LookRotation(new(-.6f,0,.8f));
+        for(int i=0;i<129;i++) Walk(Vector3.forward,true,1f/60);
+        transform.rotation=Quaternion.LookRotation(Vector3.left);
+        for(int i=0;i<495;i++) Walk(Vector3.forward,true,1f/60);
+        extension &= Vector3.Distance(transform.position,new(-222,0,-203.4f))<.6f;
+        Debug.Log($"School route and flight passed={extension} at {transform.position}");
+        ok &= extension;
         if(SystemInfo.graphicsDeviceType!=UnityEngine.Rendering.GraphicsDeviceType.Null)
         {
+            map.Show(true);
+            ok &= Capture("SchoolMap.png",1600,900);
+            map.Show(false);
             body.enabled=false;
             transform.SetPositionAndRotation(new Vector3(12,.15f,148),Quaternion.identity);
             body.enabled=true;
             yaw=0;pitch=8;
             LateUpdate();
             ok &= Capture("ExploreSquare.png",1600,900);
+            foreach(var part in avatar) part.enabled=false;
+            void StreetShot(string file,Vector3 from,Vector3 to)
+            {
+                body.enabled=false;
+                transform.position=from-Vector3.up*1.52f;
+                body.enabled=true;
+                view.transform.position=from;
+                view.transform.LookAt(to);
+                WatchHud();
+                ok &= Capture(file+".png",1600,900);
+            }
+            StreetShot("Vloetweg",WatchView.SchoolRoute.Along(42)+Vector3.up*2,WatchView.SchoolRoute.Along(73)+Vector3.up*2);
+            StreetShot("Wielertroon",new(-162,1.8f,-205),new(-169,3.55f,-213));
+            StreetShot("School",new(-224,2,-202),new(-222,2,-219));
+            StreetShot("AVIA",WatchView.SchoolRoute.Along(105,-4)+Vector3.up*2,WatchView.SchoolRoute.Along(107,8)+Vector3.up*2);
+            StreetShot("SuperPlus",WatchView.SchoolRoute.Along(27,4)+Vector3.up*2,WatchView.SchoolRoute.Along(26,-9)+Vector3.up*2);
+            StreetShot("Chapel",new(-252,1.9f,-272),new(-261,1.64f,-271));
+            StreetShot("Playground",new(-250,2,-232),new(-231,2,-234));
+            StreetShot("Cafe",WatchView.SchoolRoute.Along(73,-4)+Vector3.up*2,WatchView.SchoolRoute.Along(73,12)+Vector3.up*3);
+            StreetShot("GP",WatchView.SchoolRoute.Along(131,-1)+Vector3.up*2,WatchView.SchoolRoute.Along(135,15)+Vector3.up*2);
+            StreetShot("Bikes",WatchView.SchoolRoute.Along(7,4)+Vector3.up*2,WatchView.SchoolRoute.Along(3,-5)+Vector3.up*2);
         }
         Debug.Log($"Survival passed={ok}");
         Application.Quit(ok?0:1);

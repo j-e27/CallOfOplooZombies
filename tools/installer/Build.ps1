@@ -58,9 +58,7 @@ $player="$stage\player"
 if (!(Test-Path $player)) {
     [IO.Compression.ZipFile]::ExtractToDirectory("$root\Build\Call of Oploo Zombies.zip",$player)
 } elseif ($Repackage) {throw 'Staging directory exists. Use a fresh release number.'}
-$icon=[Drawing.Icon]::ExtractAssociatedIcon("$player\Call of Oploo Zombies.exe")
-$stream=[IO.File]::Create("$stage\Game.ico")
-try {$icon.Save($stream)} finally {$stream.Dispose();$icon.Dispose()}
+Copy-Item -LiteralPath "$PSScriptRoot/art/Game.ico" -Destination "$stage/Game.ico" -Force
 [IO.File]::WriteAllText("$stage\version.txt",$Version)
 [IO.File]::WriteAllText("$stage\Release.cs","internal static class Release {public const string Number=""$Version"", PublicKey=""$xml"", Source=""$Source"";}")
 $fonts="$root\Game\Assets\Oploo\Resources"

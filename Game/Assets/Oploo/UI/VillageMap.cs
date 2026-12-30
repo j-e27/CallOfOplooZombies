@@ -35,7 +35,8 @@ public sealed class VillageMap : MonoBehaviour
     public Texture2D aerial;
     public Camera view;
     GameObject overlay;
-    RectTransform pointer,waypoint,rowPin;
+    RectTransform pointer,waypoint,rowPin,school;
+    static Vector2 South(float x,float z)=>new(12+2.25f*(x+280),132-2.25f*(z+140));
     RectTransform[] zoneRows;
     Vector2[] badges;
     int destination=-1;
@@ -171,7 +172,10 @@ public sealed class VillageMap : MonoBehaviour
     {
         var pos=transform.position;
         var px=compact?LocalPin(pos.x,pos.z):Pixel(pos.x,pos.z);
-        waypoint.gameObject.SetActive(destination>=0);
+        bool south=!compact && (pos.x< -120 || pos.z< -200);
+        school.gameObject.SetActive(south);
+        if(south) px=South(pos.x,pos.z);
+        waypoint.gameObject.SetActive(destination>=0 && !south);
         rowPin.gameObject.SetActive(destination>=0);
         if(destination>=0)
         {
@@ -402,7 +406,7 @@ public sealed class VillageMap : MonoBehaviour
         for(int i=(int)NightWatch.Site.Oranje;i<=(int)NightWatch.Site.Deadshot;i++)
         {
             var p=LocalPin(NightWatch.Sites[i].x,NightWatch.Sites[i].z);
-            if(i==(int)NightWatch.Site.Deadshot) p.y+=10;
+            if(i==(int)NightWatch.Site.Deadshot) p.x+=10;
             Label(plan,"+",p.x-13,p.y-16,26,32,28,new Color(.58f,1,.72f),TextAnchor.MiddleCenter,true);
         }
         foreach(var site in new[]{NightWatch.Meal,NightWatch.TombMachine})
@@ -426,6 +430,30 @@ public sealed class VillageMap : MonoBehaviour
         boxCaption=Label(plan,"",22,674,445,38,19,new Color(.47f,.79f,1),bold:true);
         Label(plan,"+   Perk machine    P   Pack-a-Punch    B   Bus stop    T   Tôntje",22,718,420,34,17,new Color(.58f,1,.72f),bold:true);
         Label(plan,"Tinted areas mark the playable perimeter.",22,752,448,32,16,muted);
+        school=Card(map,0,0,480,800,ink).rectTransform;
+        Label(school,"Vloetweg",24,24,430,54,38,Theme.Chalk,bold:true);
+        Label(school,"North is up    /    Return northeast to Grotestraat",24,80,440,32,17,muted);
+        var corner=WatchView.SchoolRoute.Along(44);
+        var fork=WatchView.SchoolRoute.Along(44,-15);
+        Line(school,South(corner.x,corner.z),South(fork.x,fork.z),14,Theme.Track);
+        Line(school,South(-120,-189),South(-250,-286),14,Theme.Track);
+        Line(school,South(fork.x,fork.z),South(-250,fork.z),14,Theme.Track);
+        Line(school,South(-250,-286),South(-250,fork.z),14,Theme.Track);
+        void Key(int index,string place,Vector3 point)
+        {
+            var p=South(point.x,point.z);
+            Card(school,p.x-11,p.y-11,22,22,amber);
+            Label(school,index.ToString(),p.x-11,p.y-11,22,22,16,ink,TextAnchor.MiddleCenter,true);
+            Label(school,index+"    "+place,26+(index-1)/4*224,570+(index-1)%4*45,218,40,17,Theme.Chalk);
+        }
+        Key(1,"Marc Ermens",WatchView.SchoolRoute.Along(3,-6));
+        Key(2,"Wielertroon",new(-169,0,-213));
+        Key(3,"Super+",WatchView.SchoolRoute.Along(26,-9));
+        Key(4,"De Neije Waard",WatchView.SchoolRoute.Along(69,10));
+        Key(5,"Cafetaria",WatchView.SchoolRoute.Along(82,10));
+        Key(6,"AVIA",WatchView.SchoolRoute.Along(107,8));
+        Key(7,"Huisartsenpraktijk",WatchView.SchoolRoute.Along(135,15));
+        Key(8,"Basisschool Matthias",new(-222,0,-218));
         waypoint=Rect(map,"Pinned destination",0,0,0,0);
         for(int k=0;k<4;k++)
         {

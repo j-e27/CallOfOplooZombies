@@ -8,6 +8,7 @@ Resources/Props/juggernog.obj. Same four material slots as the guns
 import bpy
 import math
 import os
+import sys
 from mathutils import Vector, Matrix
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -99,14 +100,29 @@ def instakill():
     b.sphere((0,.042,0),.087,WOOD,18,11,(1,1.04,1.08))
     b.sphere((0,-.034,.036),.058,WOOD,14,9,(1,.91,.86))
     for s in (-1,1):
-        b.sphere((s*.034,.017,.081),.028,METAL,12,7,(1,.91,.47))
-        b.sphere((s*.034,.014,.092),.011,GLOW,10,6,(1,.65,.52))
-        b.box(s*.038,.042,.083,.061,.012,.014,WOOD,roll=s*17)
+        b.sphere((s*.035,.015,.082),.031,METAL,16,9,(1,.92,.54))
+        b.sphere((s*.035,.015,.098),.009,GLOW,12,7,(.78,1.05,.55))
+        b.box(s*.035,.042,.085,.064,.013,.022,WOOD,roll=s*19)
+        b.sphere((s*.062,-.01,.058),.018,ACCENT,12,6,(1,.65,1.2))
+        b.cyl((s*.063,-.012,.059),(s*.039,-.04,.061),.013,.009,WOOD)
+    # A broken hairline through the brow.
+    crack=[(.01,.119,.047),(.018,.1,.07),(.005,.092,.08),(.022,.067,.091),(.019,.055,.094)]
+    for a,bp in zip(crack,crack[1:]):
+        b.cyl(a,bp,.0024,.0016,METAL,5)
+    b.sphere((0,-.055,.075),.049,METAL,16,7,(1,.5,.23))
+    for s in (-1,1):
         b.sphere((s*.056,-.014,.06),.022,WOOD)
     b.box(0,-.016,.087,.015,.022,.009,METAL)
     for j in range(-3,4):
         b.box(.013*j,-.066+.001*j*j,.077-.0018*j*j,.011,.024,.016,ACCENT)
-    return b, .34
+    # Jaw hinges, a second tooth row and the split nasal cavity.
+    for s in (-1, 1):
+        b.box(.048*s,-.047,.041,.016,.063,.029,WOOD,roll=-s*13)
+        b.sphere((s*.008,-.021,.091),.010,METAL,squash=(.82,1.34,.62))
+    b.sphere((0,-.082,.054),.046,WOOD,16,7,(1,.3,.64))
+    for j in range(-3,4):
+        b.box(.013*j,-.045+.001*j*j,.084-.0018*j*j,.011,.014,.013,ACCENT)
+    return b, .42
 
 
 def doublepoints():
@@ -115,17 +131,32 @@ def doublepoints():
     b.cyl((0,0,-.022),(0,0,.022),.125,.125,ACCENT,32)
     for s in (-1,1):
         b.cyl((0,0,s*.022),(0,0,s*.028),.11,.106,METAL,32)
-        for j in range(16):
-            a=j*math.pi/8
+        # Copper sunburst sunk into a concentric enamel field.
+        for j in range(24):
+            a=j*math.pi/12
+            b.cyl((.081*math.cos(a),.081*math.sin(a),s*.028),
+                  (.101*math.cos(a),.101*math.sin(a),s*.028),.001,.004,ACCENT,5)
+        for j in range(12):
+            a=(j+.25)*math.pi/6
             b.sphere((.096*math.cos(a),.096*math.sin(a),s*.028),.004,WOOD,6,4)
         # Slanted middle stroke distinguishes the two from a squared-off five.
         for y in (-.048,.048):
             b.box(-s*.033,y,s*.034,.062,.015,.013,GLOW)
         b.box(-s*.010,.031,s*.034,.016,.039,.013,GLOW)
-        b.box(-s*.033,-.014,s*.034,.016,.079,.013,GLOW,roll=-s*40)
+        b.box(-s*.033,-.014,s*.034,.016,.076,.013,GLOW,roll=-s*40)
         for j in (-1,1):
             b.box(s*.042,0,s*.031,.014,.078,.012,GLOW,roll=42*j)
-    return b, .38
+    # Milled edge and two raised gold rims.
+    for j in range(40):
+        a=j*math.pi/20
+        b.box(.125*math.cos(a),.125*math.sin(a),0,.009,.009,.038,WOOD,roll=9*j)
+    for s in (-1,1):
+        for j in range(32):
+            def rim(k):
+                a=k*math.pi/16
+                return (.107*math.cos(a),.107*math.sin(a),s*.028)
+            b.cyl(rim(j),rim(j+1),.003,.003,ACCENT,6)
+    return b, .46
 
 
 def nuke():
@@ -134,10 +165,27 @@ def nuke():
     b.cyl((0,-.11,0),(0,0,0),.021,.062,METAL)
     for y,r in ((.021,.073),(.046,.072),(-.113,.048)):
         b.cyl((0,y,0),(0,y+.01,0),r,r,ACCENT,20)
-    b.cyl((0,.108,0),(0,.128,0),.032,.018,GLOW)
+    b.cyl((0,.108,0),(0,.124,0),.034,.024,METAL,20)
+    b.cyl((0,.124,0),(0,.133,0),.019,.016,GLOW,16)
+    for j in range(12):
+        a=j*math.pi/6
+        b.sphere((.072*math.cos(a),.038,.072*math.sin(a)),.0035,METAL,6,4)
+        b.cyl((.073*math.cos(a),.06,.073*math.sin(a)),
+              (.06*math.cos(a),.083,.06*math.sin(a)),.002,.001,ACCENT,5)
+    for s in (-1,1):
+        b.cyl((0,-.008,s*.061),(0,-.008,s*.068),.037,.036,METAL,24)
     for angle in range(0,180,45):
         b.box(0,-.086,0,.115,.062,.007,ACCENT,yaw=angle)
-    return b, .38
+    # Finned tail and a trefoil on each side of the casing.
+    for s in (-1,1):
+        b.cyl((0,-.093,s*.067),(0,-.039,s*.047),.006,.004,GLOW)
+        b.cyl((0,-.008,s*.065),(0,-.008,s*.073),.033,.032,ACCENT,24)
+        for j in range(3):
+            a=2*math.pi*j/3
+            b.cyl((.01*math.sin(a),-.008+.01*math.cos(a),s*.074),
+                  (.025*math.sin(a),-.008+.025*math.cos(a),s*.074),.005,.012,METAL,8)
+        b.sphere((0,-.008,s*.074),.005,METAL)
+    return b, .48
 
 
 def maxammo():
@@ -149,13 +197,30 @@ def maxammo():
     for k in range(4):
         x = -.078 + k * .052
         b.cyl((x, .05, .03), (x, .125, .03), .013, .013, ACCENT, 8)     # bullets
-        b.cyl((x, .125, .03), (x, .142, .03), .008, .008, GLOW, 8)       # tips
+        b.cyl((x,.115,.03),(x,.12,.03),.0135,.0135,METAL,12)
+        b.cyl((x,.125,.03),(x,.132,.03),.013,.008,ACCENT,12)
+        b.cyl((x,.132,.03),(x,.153,.03),.008,.002,ACCENT,12)
+        b.cyl((x,.06,.03),(x,.068,.03),.015,.015,METAL,12)
     for s in (-1,1):
         b.box(s*.095,-.016,0,.018,.144,.183,METAL)
         b.box(s*.095,.023,.093,.027,.039,.011,ACCENT)
-        b.box(0,-.016,s*.09,.082,.014,.008,GLOW)
-        b.box(0,-.016,s*.09,.014,.075,.008,GLOW)
-    return b, .44
+        b.box(0,-.016,s*.09,.137,.087,.009,METAL)
+        for x in (-.032,0,.032):
+            b.box(x,-.025,s*.096,.017,.034,.005,GLOW)
+            b.box(x,-.049,s*.096,.021,.005,.005,ACCENT)
+            b.cyl((x,-.005,s*.096),(x,.014,s*.096),.008,.001,GLOW,8)
+        for y in (-.074,.042):
+            b.box(0,y,s*.088,.244,.009,.01,METAL)
+        for y in (-.054,-.032,-.01,.012):
+            b.box(s*.121,y,0,.008,.01,.115,METAL)
+    # Reinforced corners, rivets and a folded bail handle.
+    for s in (-1,1):
+        for x in (-.095,.095):
+            for y in (-.066,.022):
+                b.sphere((x,y,s*.096),.005,ACCENT,8,4)
+        b.cyl((s*.064,.054,-.032),(s*.064,.095,-.032),.007,.007,ACCENT)
+    b.cyl((-.064,.095,-.032),(.064,.095,-.032),.009,.009,METAL)
+    return b, .52
 
 
 def juggernog():
@@ -220,9 +285,11 @@ def make(name, builder, folder, use_materials=True):
 def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     os.makedirs(ITEMS, exist_ok=True)
-    os.makedirs(PROPS, exist_ok=True)
     for fn in (instakill, doublepoints, nuke, maxammo):
         make(fn.__name__, fn, ITEMS)
+    if "--drops-only" in sys.argv:
+        return
+    os.makedirs(PROPS, exist_ok=True)
     make("juggernog", juggernog, PROPS)
     bpy.ops.wm.save_as_mainfile(filepath=BLEND)
     print("saved", BLEND)

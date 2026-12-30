@@ -2,7 +2,7 @@ using UnityEngine;
 
 public sealed partial class NightWatch
 {
-    public enum Site { Porch, Gate, Cabinet, Mill, Power, Church, Shortcut, Shrine, HouseWall, MillWall, ChoirWall, UpperWall, GardenBox, GraveBox, StreetBox, MillBox, Oranje, Mout, DoubleTap, Deadshot, Pack, Stairs, None }
+    public enum Site { Porch, Gate, Cabinet, Mill, Power, Church, Shortcut, Shrine, HouseWall, MillWall, ChoirWall, UpperWall, GarageWall, HallWall, GardenBox, GraveBox, StreetBox, MillBox, Oranje, Mout, DoubleTap, Deadshot, Pack, Stairs, None }
     public static readonly Vector3 SurveyChurch=new(29.9f,0,143.02f);
     public static readonly Vector3 ChurchOrigin=SurveyChurch+CompactVillage.Shift;
     public static readonly Vector3 Nave=new Vector3(.936f,0,.352f).normalized;
@@ -34,10 +34,11 @@ public sealed partial class NightWatch
         new(9.43f,1.35f,-18.77f),new(39.4f,1.35f,-27.48f),
         new(9.08f,1.26f,-13.75f),new(1,1.25f,-37.15f),MillPoint(0,1.35f,3.2f),
         new(1,1.3f,-12.85f),new(54,1.25f,48.5f),new(73.9f,1.25f,56.4f),
-        new(18.86f,1.55f,-22.9f),MillPoint(3.43f,1.56f,0),ChurchPoint(6,1.38f,4.78f),new(10.7f,4.68f,-22.85f),
+        new(18.86f,1.55f,-22.9f),MillPoint(3.43f,1.56f,0),ChurchPoint(9,1.38f,4.78f),new(10.7f,4.68f,-22.85f),
+        new(41.1f,1.55f,-28.2f),HallPoint(4.3f,1.55f,-5.34f),
         new(35.6f,1.18f,-16),new(74.3f,1.18f,43),new(6.6f,1.18f,-13.6f),new(-24,1.18f,-49),
         new(18.32f,4.39f,-19.6f),MillPoint(2.12f,1.26f,2.12f),
-        new(41.1f,1.26f,-28.2f),HallPoint(4.3f,1.26f,-4.85f),HallPoint(-1.1f,1.35f,-4.75f),
+        new(-3.05f,1.26f,-30),new(5.5f,1.26f,8),HallPoint(-1.1f,1.35f,-4.75f),
         new(Upstairs.StairFoot,1.22f,Upstairs.StairZ)
     };
     public static readonly Quaternion MillRotation=Quaternion.Euler(0,-71,0);
@@ -49,7 +50,9 @@ public sealed partial class NightWatch
     // Direction from the service panel towards its supporting wall.
     public static Vector3 MachineBack(Site site)=>site switch {
         Site.Cabinet or Site.Oranje=>Vector3.right,
-        Site.Deadshot or Site.Pack=>-HallFront,
+        Site.Pack=>-HallFront,
+        Site.DoubleTap=>Vector3.left,
+        Site.Deadshot=>Vector3.right,
         Site.Mout=>MillRotation*new Vector3(1,0,1).normalized,
         _=>Vector3.forward
     };
@@ -95,6 +98,14 @@ public sealed partial class NightWatch
         TickPress(dt);
     }
 
+    bool WallOpen(Site site)=>site switch {
+        Site.UpperWall=>StairsOpen,
+        Site.GarageWall=>StreetOpen,
+        Site.MillWall=>MillOpen,
+        Site.ChoirWall or Site.HallWall=>ChurchOpen,
+        _=>true
+    };
+
     public Site Nearby(Vector3 player,Vector3 direction)
     {
         // The shops are closed when players fight each other.
@@ -111,13 +122,14 @@ public sealed partial class NightWatch
         for(int i=StreetOpen?2:0;i<Sites.Length;i++)
         {
             if(i==(int)Site.Stairs && StairsOpen) continue;
-            if(!StairsOpen && (i==(int)Site.Oranje || i==(int)Site.UpperWall)) continue;
+            if(!StairsOpen && i==(int)Site.Oranje) continue;
             if(i==(int)Site.Mill && (!StreetOpen || MillOpen)) continue;
             if(i==(int)Site.Power && !MillOpen) continue;
             if(i==(int)Site.Church && (!StreetOpen || ChurchOpen)) continue;
             if(i==(int)Site.Shortcut && (!ChurchOpen || ShortcutOpen)) continue;
             if(i==(int)Site.Shrine && !ChurchOpen) continue;
-            if(i==(int)Site.MillWall && !MillOpen || (i==(int)Site.ChoirWall || i==(int)Site.GraveBox) && !ChurchOpen) continue;
+            if(i>=(int)Site.HouseWall && i<=(int)Site.HallWall && !WallOpen((Site)i)) continue;
+            if(i==(int)Site.GraveBox && !ChurchOpen) continue;
             if(i>=(int)Site.GardenBox && i<=(int)Site.MillBox && i!=(int)ActiveBox) continue;
             if(i==(int)Site.Mout && !MillOpen) continue;
             if(i==(int)Site.Deadshot && !ChurchOpen) continue;

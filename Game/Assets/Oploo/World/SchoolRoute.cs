@@ -1,0 +1,690 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+// The surveyed bicycle shop (BAG 1702100000004027) straddles the original west edge.
+// Keep that shell. Shorten the residential stretches between it and the school.
+public sealed partial class WatchView
+{
+    internal sealed class SchoolRoute
+    {
+        readonly Transform district=Group(null,"Vloetweg",Vector3.zero);
+        readonly List<BoxCollider> oldEdges=new();
+        readonly Dictionary<Material,HouseMesh> batches=new();
+        readonly Material brick=Finish(new(.76f,.58f,.47f),"MillBase"), cream=Finish(new(.94f,.9f,.79f),"Render"),
+            slate=Finish(new(.28f,.31f,.34f),"Slate"), iron=Finish(new(.14f,.17f,.18f),"Graphite"),
+            panes=Finish(new(.24f,.38f,.46f),"Graphite",.12f), road=Finish(new(.36f,.33f,.32f),"Asphalt"),
+            pave=Finish(new(.65f,.61f,.54f),"Pavers"), lawn=Finish(new(.4f,.55f,.29f),"Grass"),
+            hedge=Finish(new(.19f,.32f,.14f),"Grass"), red=Finish(new(.94f,.09f,.055f),"Graphite",.22f),
+            green=Finish(new(.04f,.46f,.23f),"Graphite",.15f), gold=Finish(new(1,.64f,.11f),"Graphite",.35f),
+            rust=Finish(new(.54f,.29f,.16f),"Graphite"), blue=Finish(new(.08f,.36f,.6f),"Graphite",.22f);
+        internal static readonly Vector3 Start=new(-120,0,-189);
+        static readonly Quaternion Street=Quaternion.Euler(0,143.13f,0);
+        internal static Vector3 Along(float distance,float side=0)=>Start+Street*new Vector3(distance,0,side);
+        readonly List<(Vector3,Vector3,float,float,int)> windows=new();
+        readonly HashSet<Vector3> shopGlass=new();
+        readonly List<GameObject> trees=new();
+        readonly Material tiles=new(VillageSurface("Slate")){
+            mainTexture=Resources.Load<Texture2D>("HouseTiles"),
+            mainTextureScale=Vector2.one, color=new(.46f,.46f,.48f)};
+        readonly Material stone=Finish(new(.78f,.77f,.76f),"Render");
+        readonly Material concrete=Finish(new(.74f,.72f,.7f),"Render");
+        readonly Material teal=Finish(new(.09f,.56f,.54f),"Graphite",.13f);
+        readonly Material tan=Finish(new(.98f,.87f,.62f),"MillBase");
+        readonly Material clay=new(VillageSurface("Slate")){
+            mainTexture=Resources.Load<Texture2D>("HouseTiles"),
+            mainTextureScale=Vector2.one, color=new(.84f,.47f,.31f)};
+        Transform frame;
+
+        HouseMesh Batch(Material m)
+        {
+            if(!batches.TryGetValue(m,out var mesh)) batches[m]=mesh=new HouseMesh();
+            return mesh;
+        }
+        void Frame(string name,Vector3 position,float yaw=0)
+        {
+            Flush();
+            frame=Group(district,name,position);
+            frame.localRotation=Quaternion.Euler(0,yaw,0);
+        }
+        void Flush()
+        {
+            foreach(var pair in batches) pair.Value.Attach(frame,frame.name,pair.Key);
+            batches.Clear();
+        }
+        void Solid(Vector3 centre,Vector3 size)
+        {
+            var c=frame.gameObject.AddComponent<BoxCollider>();
+            c.center=centre;
+            c.size=size;
+        }
+        void Block(Material m,Vector3 centre,Vector3 size)
+        {
+            Batch(m).Box(centre,size);
+            Solid(centre,size);
+        }
+        void Name(string text,float x,float y,float z,float size)
+            =>Sign(frame,new(x,y,z),text,size,Color.white);
+
+        internal SchoolRoute()
+        {
+            tiles.SetTexture("_BumpMap",Resources.Load<Texture2D>("HouseTiles_nor"));
+            clay.SetTexture("_BumpMap",Resources.Load<Texture2D>("HouseTiles_nor"));
+            foreach(var group in Object.FindObjectsByType<LODGroup>())
+                if(group.name.StartsWith("Village tree ")) trees.Add(group.gameObject);
+            foreach(var edge in Object.FindObjectsByType<BoxCollider>())
+                if(edge.name=="Edge") oldEdges.Add(edge);
+            Frame("Survey extension",Vector3.zero);
+            Block(lawn,new(-200,-.488f,-225),new(160,1,170));
+            Block(lawn,new(-100,-.488f,-255),new(40,1,110));
+            // Tall boundaries keep flight over the two connected ground rectangles.
+            foreach(var (x,z,w,d) in new (float,float,float,float)[]{
+                (120,0,1,402),(0,200,242,1),(-120,30,1,340),(20,-200,200,1),
+                (-200,-140,160,1),(-280,-225,1,170),(-180,-310,200,1),(-80,-255,1,110)})
+                Solid(new(x,45,z),new(w,100,d));
+
+            Frame("Vloetweg carriageway",Start,143.13f);
+            Road(158);
+            Frame("Vloetweg junction",Along(44),-126.87f);
+            Road(16);
+            Frame("Deken Schmerlingstraat",Along(44,-15),180);
+            Road(87);
+            Frame("Blauwstraat",new(-250,0,-287),-90);
+            Road(90);
+            Shops();
+            Frame("Wielertroon",new(-169,0,-213),-144);
+            Throne();
+            Cafe();
+            Station();
+            Practice();
+            Chapel();
+            School();
+            SchoolWing();
+            Frame("Village gardens",Vector3.zero);
+            for(int i=0;i<8;i++)
+            {
+                float x=-162-11*i;
+                Block(hedge,new(x,1,-175),new(10.9f,2,2));
+                Tree(x,-170+(i%3)*3);
+                Tree(x,-300);
+            }
+            for(int i=0;i<7;i++) Tree(-267,-202-i*13);
+            for(int i=0;i<6;i++) Tree(-110-i*17,-248-i*8);
+            for(int i=0;i<10;i++) Tree(-272+i*5,-298+i%3*3);
+            Tree(-171,-211);
+            Tree(-159,-188);
+            Tree(-199,-216);
+            Tree(-241,-215);
+            Tree(-241,-208);
+            for(int i=0;i<9;i++)
+            {
+                var verge=Along(18+i*11,30);
+                Tree(verge.x,verge.z);
+            }
+            for(int i=0;i<5;i++)
+            {
+                Frame("Deken Schmerlingstraat house",new(-169-i*15,0,-194),i%2*4);
+                Building(11,10,5.6f,i%2==0?brick:cream);
+                Roof(11,10,5.6f,i%2==0?clay:slate);
+                Batch(cream).Box(new(0,5.55f,-.21f),new(11.6f,.24f,.43f));
+                Batch(brick).Box(new(3.3f,7.3f,4),new(.84f,3.8f,.84f));
+                Batch(pave).Box(new(0,.044f,-2.1f),new(1.7f,.05f,4.2f));
+                for(int s=-1;s<=1;s+=2) Block(hedge,new(s*3.6f,.46f,-3.3f),new(4.6f,.92f,.65f));
+                for(int j=-1;j<=1;j++)
+                {
+                    Window(3.4f*j,4.15f,1.62f,1.53f);
+                    Window(3.4f*j,1.48f,j==0?1.12f:2.5f,j==0?2.55f:1.75f);
+                }
+            }
+            // Close gaps between the commercial buildings with residential frontages.
+            foreach(var (distance,side) in new[]{(30,1),(46,1),(62,-1),(84,-1),(127,-1)})
+            {
+                Frame("Vloetweg house",Along(distance,side*10),side>0?143.13f:-36.87f);
+                Building(11,9,5.6f,brick);
+                Roof(11,9,5.6f,distance%2==0?clay:slate);
+                for(int j=-1;j<=1;j++)
+                {
+                    Window(3.35f*j,4.25f,1.66f,1.5f);
+                    Window(3.35f*j,1.44f,j==0?1.12f:2.52f,j==0?2.45f:1.75f);
+                }
+                Block(hedge,new(-3.2f,.52f,-3),new(4.35f,1,.65f));
+                Batch(pave).Box(new(0,.044f,-2.4f),new(1.75f,.05f,4.8f));
+            }
+            Flush();
+            var shader=Resources.Load<Shader>("OplooWindow");
+            if(shader && shader.isSupported)
+            {
+                var glass=new Material(shader);
+                glass.SetTexture("_Clouds",LookClouds());
+                var cube=GameObject.CreatePrimitive(PrimitiveType.Cube);
+                cube.SetActive(false);
+                var unit=cube.GetComponent<MeshFilter>().sharedMesh;
+                Object.Destroy(cube);
+                BuildWindowBatch(district,windows,unit,VillageSurface("Ivory"),glass,false,
+                    pane=>shopGlass.Contains(pane.Item1)?new Vector4(-1,0,0,0):StreetRoom(pane));
+            }
+        }
+        internal void Show(bool on)
+        {
+            foreach(var edge in oldEdges) edge.enabled=!on;
+            district.gameObject.SetActive(on);
+            Physics.SyncTransforms();
+        }
+
+        void Road(float length)
+        {
+            float lift=frame.name switch {
+                "Blauwstraat"=>.018f,"Deken Schmerlingstraat"=>.012f,"Vloetweg junction"=>.006f,_=>0
+            };
+            frame.position+=Vector3.up*lift;
+            Batch(pave).Box(new(length/2,.032f,0),new(length,.036f,11));
+            Batch(road).Box(new(length/2,.048f,0),new(length,.03f,6.6f));
+            foreach(int s in new[]{-1,1})
+            {
+                Batch(cream).Box(new(length/2,.056f,s*3.38f),new(length,.016f,.14f));
+                for(float x=1;x<length;x+=3)
+                    Batch(cream).Box(new(x,.067f,s*2.7f),new(.95f,.008f,.1f));
+                for(float x=frame.name=="Vloetweg carriageway"?17:11;x<length;x+=24)
+                {
+                    if(length<20 || (frame.name=="Vloetweg carriageway" && s<0 && x<50)) continue;
+                    if(frame.name=="Deken Schmerlingstraat" && x==59 && s>0) continue;
+                    var p=new Vector3(x,0,s*4.2f);
+                    Batch(iron).Tube(p,p+Vector3.up*5,.082f,.05f);
+                    Batch(iron).Box(p+new Vector3(0,5,-s*.44f),new(.12f,.1f,1));
+                    Batch(gold).Box(p+new Vector3(0,4.92f,-s*.85f),new(.22f,.09f,.48f));
+                    Solid(p+Vector3.up*2.5f,new(.16f,5,.16f));
+                }
+            }
+        }
+        void Building(float w,float d,float h,Material wall)
+        {
+            Block(wall,new(0,h/2,d/2),new(w,h,d));
+            Batch(slate).Box(new(0,h,d/2),new(w+.46f,.23f,d+.42f));
+            Batch(iron).Box(new(0,.27f,d/2),new(w+.08f,.5f,d+.08f));
+            foreach(int s in new[]{-1,1})
+            {
+                Batch(iron).Tube(new(s*(w/2-.14f),0,-.08f),new(s*(w/2-.14f),h,-.08f),.065f,.065f);
+                for(float z=1.6f;z<d-1;z+=3)
+                {
+                    Batch(cream).Box(new(s*(w/2+.02f),1.85f,z),new(.1f,1.96f,1.88f));
+                    Batch(panes).Box(new(s*(w/2+.08f),1.85f,z),new(.08f,1.75f,1.66f));
+                }
+            }
+        }
+        void Roof(float w,float d,float h,Material m)
+        {
+            var top=new Vector3(0,h+3,d/2);
+            foreach(int s in new[]{-1,1})
+            {
+                var eave=new Vector3(0,h,d/2+s*(d/2+.38f));
+                var span=Vector3.right*(w/2+.36f);
+                Batch(m).Slope(eave-span,eave+span,top+span,top-span);
+                Batch(cream).Box(eave,new(w+.76f,.19f,.18f));
+                var a=new Vector3(s*w/2,h,0);
+                Batch(brick).Face(a,a+Vector3.forward*d,top+Vector3.right*(s*w/2),top+Vector3.right*(s*w/2),Vector3.right*s);
+            }
+            Batch(m).Tube(top-Vector3.right*(w/2+.35f),top+Vector3.right*(w/2+.35f),.16f,.16f);
+            var roof=frame.gameObject.AddComponent<MeshCollider>();
+            var mesh=new Mesh{name="Roof"};
+            var vertices=new List<Vector3>();
+            for(int i=0;i<2;i++)
+            {
+                var v=Vector3.right*((i-.5f)*w);
+                vertices.Add(v+new Vector3(0,h,0));
+                vertices.Add(v+top);
+                vertices.Add(v+new Vector3(0,h,d));
+            }
+            mesh.SetVertices(vertices);
+            mesh.SetTriangles(new[]{0,1,3,3,1,4,1,2,4,4,2,5},0);
+            roof.sharedMesh=mesh;
+        }
+        void Window(float x,float y,float w,float h)
+        {
+            windows.Add((frame.TransformPoint(x,y,-.1f),-frame.forward,w,h,w>1.3f?2:1));
+            Batch(cream).Box(new(x,y,-.04f),new(w+.14f,h+.14f,.12f));
+            Batch(panes).Box(new(x,y,-.11f),new(w,h,.074f));
+            Batch(slate).Box(new(x,y-h/2-.06f,-.12f),new(w+.2f,.095f,.28f));
+        }
+        void Front(float width,string name,Material colour)
+        {
+            Batch(pave).Box(new(0,.032f,-2.36f),new(width,.044f,5));
+            int n=(int)(width/5);
+            float step=(width-1)/(2*n+1);
+            for(int i=-n;i<=n;i++) Window(i*step,i==0?1.39f:1.55f,step-.23f,i==0?2.54f:2.22f);
+            Batch(colour).Box(new(0,3.35f,-.23f),new(width-.3f,.93f,.52f));
+            Name(name,0,3.35f,-.51f,Mathf.Min(.115f,width*.23f/name.Length));
+            Batch(iron).Box(new(.22f,1.24f,-.21f),new(.05f,.52f,.09f));
+        }
+        void Shops()
+        {
+            Frame("Bike Totaal Marc Ermens",Along(5,-5.35f),-36.87f);
+            Block(brick,new(0,1.76f,.28f),new(21,3.52f,.8f));
+            for(int i=-4;i<=4;i++)
+            {
+                float x=i*2.27f;
+                Batch(iron).Box(new(x,1.52f,-.2f),new(2.07f,2.77f,.18f));
+                windows.Add((frame.TransformPoint(x,1.54f,-.27f),-frame.forward,1.9f,2.58f,1));
+                shopGlass.Add(windows[^1].Item1);
+                if(i==0)
+                {
+                    Batch(iron).Box(new(0,1.52f,-.46f),new(.043f,2.52f,.06f));
+                    Batch(cream).Box(new(.12f,1.19f,-.52f),new(.038f,.47f,.055f));
+                    continue;
+                }
+                Batch(slate).Tube(new(x,.05f,-2.14f),new(x,.83f,-2.14f),.14f,.092f);
+                Solid(new(x,.42f,-2.14f),new(.22f,.84f,.22f));
+            }
+            Batch(slate).Box(new(0,3.23f,-.4f),new(5.4f,.78f,.59f));
+            Name("BIKE TOTAAL   |   MARC ERMENS",.28f,3.23f,-.72f,.043f);
+            Batch(gold).Ring(new(-2.27f,3.23f,-.71f),Vector3.back,.228f,.18f,0,360,.03f);
+            foreach(int i in new[]{-1,1,2,3}) Bicycle(i*2.18f,-1.19f,i==1?blue:iron);
+            Frame("Super+",Along(26,-9),-36.87f);
+            Building(21,9,3.7f,brick);
+            Batch(pave).Box(new(0,.05f,-2.9f),new(21,.045f,6));
+            for(int i=-4;i<=4;i++)
+            {
+                float x=i*2.2f;
+                Window(x,1.52f,2.09f,2.76f);
+                shopGlass.Add(windows[^1].Item1);
+                if(i==0)
+                {
+                    Batch(cream).Box(new(0,1.54f,-.27f),new(.052f,2.72f,.08f));
+                    Batch(cream).Box(new(0,1.16f,-.27f),new(2.07f,.053f,.08f));
+                }
+                Batch(iron).Box(new(x,.083f,-4.5f),new(.052f,.015f,3.65f));
+                if(i<=0) continue;
+                Batch(green).Box(new(x,1,-.28f),new(2.01f,1.45f,.05f));
+                for(int j=0;j<12;j++)
+                {
+                    var c=new Vector3(x+(j%4-1.5f)*.47f,.55f+j/4*.42f,-.34f);
+                    Batch((j+i)%3==0?red:gold).Tube(c,c+Vector3.back*.05f,.19f,.17f,10);
+                }
+            }
+            Batch(red).Box(new(0,3.33f,-.58f),new(21.3f,.62f,1.28f));
+            Batch(cream).Box(new(0,3.33f,-1.26f),new(3.2f,.74f,.12f));
+            Sign(frame,new(0,3.33f,-1.34f),"Super",.111f,Color.red).fontStyle=FontStyle.BoldAndItalic;
+            Sign(frame,new(1.11f,3.33f,-1.34f),"+",.12f,new Color(.05f,.25f,.31f));
+            for(int i=0;i<6;i++)
+            {
+                float x=-8+i*.56f;
+                Batch(iron).Box(new(x,.66f,-1),new(.48f,.42f,.78f));
+                Batch(red).Box(new(x,.92f,-1.36f),new(.5f,.07f,.08f));
+                foreach(float z in new[]{-.69f,-1.3f}) Batch(iron).Tube(new(x,.1f,z),new(x,.5f,z),.055f,.04f);
+            }
+            Solid(new(-6.6f,.5f,-1),new(3.4f,1,1));
+            foreach(int i in new[]{-9,-7,7,9})
+            {
+                Batch(iron).Tube(new(i,3.3f,-.8f),new(i,4.52f,-2),.033f,.033f);
+                Batch(cream).Box(new(i,4.11f,-2.33f),new(.05f,.74f,.8f));
+                Batch(red).Box(new(i,3.87f,-2.33f),new(.06f,.22f,.81f));
+            }
+        }
+
+        // A gable facing the road. Turn the ridge ninety degrees relative to the houses.
+        void Gable(float width,float depth,float height)
+        {
+            var ridge=frame.position-frame.right*(width/2)+frame.forward*(depth/2);
+            float yaw=frame.eulerAngles.y;
+            Frame("Front gable",ridge, yaw+90);
+            Roof(depth,width,height,tiles);
+            Block(brick,new(0,height+2.55f,width*.5f),new(.86f,2.12f,.85f));
+            Batch(cream).Ring(new(depth/2+.03f,height+1.33f,width*.5f),Vector3.right,.36f,.25f,0,360,.05f);
+            Batch(panes).Ring(new(depth/2+.025f,height+1.33f,width*.5f),Vector3.right,.26f,0,0,360,.05f);
+        }
+
+        void Cafe()
+        {
+            Frame("De Neije Waard",Along(69,11),143.13f);
+            Building(10,12,5.55f,brick);
+            Window(0,1.39f,1.13f,2.56f);
+            Batch(cream).Box(new(0,2.89f,-.25f),new(10,.15f,.52f));
+            Batch(pave).Box(new(4,.05f,-2.89f),new(20,.04f,5.8f));
+            foreach(int s in new[]{-1,1})
+            {
+                Window(s*2.8f,1.58f,2.82f,2);
+                Window(s*1.52f,4.36f,1.36f,1.68f);
+                for(int j=0;j<14;j++)
+                    Batch(cream).Box(new(s*1.52f,3.65f+j*.115f,-.31f),new(1.33f,.112f,.07f));
+            }
+            Batch(iron).Box(new(0,4.3f,-.34f),new(.98f,1.2f,.12f));
+            Name("DE NEIJE\nWAARD",0,4.31f,-.42f,.028f);
+            for(int i=-1;i<=3;i++)
+            {
+                float x=i*3.4f;
+                if(i!=0)
+                {
+                    Block(cream,new(x,.85f,-2.84f),new(1.9f,.11f,.88f));
+                    foreach(int s in new[]{-1,1})
+                    {
+                        Batch(iron).Box(new(x+s*.71f,.42f,-2.84f),new(.12f,.83f,1.72f));
+                        Batch(cream).Box(new(x,.47f,-2.84f+s*.81f),new(1.95f,.1f,.35f));
+                    }
+                    Batch(iron).Tube(new(x,.85f,-2.84f),new(x,2.82f,-2.84f),.14f,.048f);
+                    Block(teal,new(x,.4f,-5),new(3.36f,.8f,.1f));
+                }
+                var post=new Vector3(x+1.66f,0,-5);
+                Batch(iron).Tube(post,post+Vector3.up*1.62f,.062f,.054f);
+                Batch(cream).Tube(post+Vector3.up*1.61f,post+Vector3.up*1.81f,.08f,.23f,12);
+                Batch(cream).Tube(post+Vector3.up*1.81f,post+Vector3.up*2.01f,.23f,.08f,12);
+            }
+            Gable(10,12,5.55f);
+            Frame("Cafetaria",Along(79,11),143.13f);
+            Building(10,9,3.7f,cream);
+            Front(10,"FRIET   &   SNACKS",iron);
+            Block(iron,new(0,1,-.38f),new(5,.11f,.77f));
+        }
+
+        void Station()
+        {
+            Frame("AVIA XPress",Along(107,7),143.13f);
+            Batch(pave).Box(new(0,.048f,5),new(30,.06f,16));
+            Block(cream,new(2,3.25f,2),new(10,.43f,4.55f));
+            Batch(red).Box(new(2,3.26f,-.29f),new(10,.21f,.04f));
+            Batch(cream).Box(new(0,3.27f,-.34f),new(2,.52f,.08f));
+            Batch(blue).Box(new(2,3.27f,-.34f),new(2,.52f,.08f));
+            Sign(frame,new(0,3.27f,-.4f),"AVIA",.091f,Color.red);
+            Name("XPress",2,3.27f,-.4f,.08f);
+            for(int i=0;i<2;i++)
+            {
+                float x=i*5-.55f;
+                Block(iron,new(x,1.59f,3),new(.17f,3.16f,.17f));
+                Block(cream,new(x,1.09f,2),new(1.1f,2.08f,.72f));
+                Batch(red).Box(new(x,.46f,2),new(1.12f,.81f,.75f));
+                Batch(iron).Box(new(x,1.72f,1.6f),new(.98f,.54f,.1f));
+                Name("E10   |   B7",x,1.73f,1.53f,.019f);
+                Sign(frame,new(x,1.04f,1.61f),"AVIA",.04f,Color.red);
+                for(int s=-1;s<=1;s+=2)
+                {
+                    Batch(iron).Tube(new(x+s*.5f,1.8f,2),new(x+s*.82f,.34f,2),.034f,.034f);
+                    Batch(iron).Tube(new(x+s*.82f,.34f,2),new(x+s*.54f,1,2),.034f,.034f);
+                    Batch(s==1?green:gold).Box(new(x+s*.57f,1.12f,1.87f),new(.16f,.39f,.19f));
+                }
+            }
+            Block(slate,new(2,.8f,2),new(1.33f,1.5f,1));
+            Block(red,new(-12,2.35f,0),new(2,4.7f,.34f));
+            Name("AVIA\nXPress",-12,3.83f,-.18f,.077f);
+            foreach(float y in new[]{1.5f,2.66f})
+            {
+                Batch(blue).Box(new(-12,y,-.19f),new(1.75f,.6f,.08f));
+                Name(y>2?"E10   1.819":"B7   1.619",-12,y,-.25f,.041f);
+            }
+            Frame("Autobedrijf Joosten",Along(101,17),143.13f);
+            Building(10,9,4.7f,brick);
+            Batch(blue).Box(new(0,4.04f,-.17f),new(7.5f,.69f,.32f));
+            Name("AUTOBEDRIJF JOOSTEN",0,4.04f,-.35f,.078f);
+            foreach(int s in new[]{-1,1})
+            {
+                Batch(cream).Box(new(1.83f*s,1.85f,-.1f),new(3.56f,3.62f,.21f));
+                for(int i=-1;i<=1;i++)
+                    for(int j=0;j<4;j++) Batch(panes).Box(new(1.83f*s+i*1.09f,1.1f+j*.69f,-.23f),new(.99f,.59f,.08f));
+            }
+            Gable(10,9,4.7f);
+            Frame("Joosten house",Along(117,9),143.13f);
+            Building(10,11,5.5f,brick);
+            foreach(int s in new[]{-1,1})
+            {
+                Window(s*2.55f,1.47f,2.32f,1.92f);
+                Window(s*2.55f,4.24f,1.34f,1.58f);
+            }
+            Gable(10,11,5.5f);
+        }
+
+        void Practice()
+        {
+            Frame("Huisartsenpraktijk Oploo",Along(135,15),143.13f);
+            Building(17,10,3.25f,tan);
+            Batch(pave).Box(new(0,.045f,-5),new(20,.055f,10));
+            Block(cream,new(1.5f,5,4.8f),new(14,3.7f,10.65f));
+            for(int i=0;i<8;i++)
+                for(int j=0;j<7;j++)
+                    Batch((i+j)%3==0?stone:concrete).Box(new(-4.625f+i*1.75f,3.42f+j*.52f,-.56f),new(1.739f,.51f,.13f));
+            Batch(iron).Box(new(-3.1f,4.96f,-.67f),new(2.06f,1.83f,.1f));
+            Batch(panes).Box(new(-3.1f,4.96f,-.75f),new(1.87f,1.65f,.1f));
+            for(int i=0;i<6;i++)
+            {
+                Window(-1.6f+i*1.79f,1.82f,1.54f,2.16f);
+                Batch(cream).Box(new(-2.5f+i*1.79f,1.57f,-.39f),new(.17f,3.14f,.46f));
+                Batch(cream).Box(new(-3+i*2.2f,.079f,-6.8f),new(.064f,.01f,5.7f));
+            }
+            Block(hedge,new(-10,.51f,-5.7f),new(1.55f,1,7.3f));
+            Block(iron,new(-8.55f,1.55f,-9.6f),new(.085f,3.1f,.085f));
+            Batch(cream).Box(new(-8.55f,2.58f,-9.66f),new(.68f,1.12f,.09f));
+            Batch(blue).Box(new(-8.55f,2.71f,-9.72f),new(.61f,.41f,.045f));
+            Name("23", -8.55f,2.72f,-9.76f,.044f);
+            foreach(float x in new[]{-10.6f,-7.3f,-3.9f,-3.34f})
+            {
+                Block(iron,new(x,.13f,-9.7f),new(.36f,.15f,.58f));
+                Block(cream,new(x,.81f,-9.7f),new(.3f,1.25f,.1f));
+                for(int i=0;i<3;i++) Batch(red).Box(new(x,.41f+i*.38f,-9.76f),
+                    new(.27f,-.19f,0),new(0,.2f,0),new(0,0,.04f));
+            }
+            Window(-5.45f,1.49f,1.42f,2.74f);
+            Block(slate,new(-5.28f,3.35f,-1.25f),new(8.15f,.86f,2.7f));
+            Name("HUISARTS",-4.1f,3.34f,-2.63f,.088f);
+            Name("37a",-4.21f,1.47f,-.2f,.044f);
+            for(int i=0;i<2;i++)
+            {
+                float x=-6.72f+i*2.47f;
+                Batch(iron).Box(new(x,1,-4.5f),new(.053f,.053f,6));
+                for(int j=0;j<4;j++)
+                    Batch(iron).Tube(new(x,0,-1.5f-j*2),new(x,1,-1.5f-j*2),.029f,.029f);
+                Solid(new(x,.52f,-4.5f),new(.06f,1,6));
+                Bicycle(-8,-3-i*1.13f,iron);
+            }
+        }
+
+
+        void Chapel()
+        {
+            Frame("Sint Matthiaskapel",new(-261,0,-271),-90);
+            Batch(pave).Box(new(0,.045f,-2),new(12,.045f,8));
+            Block(brick,new(0,1.56f,0),new(1.86f,3.12f,.85f));
+            Batch(iron).Box(new(0,1.76f,-.45f),new(.84f,1.13f,.08f));
+            Batch(iron).Ring(new(0,2.32f,-.45f),Vector3.back,.42f,0,0,180,.04f);
+            Batch(cream).Tube(new(0,1.24f,-.54f),new(0,2.16f,-.54f),.27f,.13f);
+            Batch(cream).Tube(new(0,2.16f,-.54f),new(0,2.44f,-.54f),.14f,.155f);
+            Batch(cream).Box(new(0,1.19f,-.55f),new(1.04f,.14f,.53f));
+            Batch(iron).Box(new(0,.63f,-.46f),new(.77f,.73f,.08f));
+            Name("1940 - 1945",0,.76f,-.52f,.018f);
+            for(int i=-1;i<=1;i++)
+                Batch(iron).Tube(new(i*.23f,1.24f,-.84f),new(i*.23f,2.46f,-.84f),.012f,.012f);
+            for(int i=-5;i<=5;i++)
+            {
+                foreach(int s in new[]{-1,1})
+                    Batch(tiles).Tube(new(i*.19f,3.07f,.63f*s),new(i*.19f,3.46f,0),.115f,.115f);
+            }
+            foreach(int s in new[]{-1,1})
+            {
+                Block(hedge,new(s*3.5f,.86f,0),new(5,1.72f,.87f));
+                Block(rust,new(s*4,.58f,-3.3f),new(.56f,.13f,2.55f));
+                foreach(float z in new[]{-4.1f,-2.5f}) Batch(cream).Box(new(s*4,.27f,z),new(.62f,.54f,.18f));
+            }
+        }
+
+        void SchoolWing()
+        {
+            Frame("Matthias classrooms",new(-236,0,-240),90);
+            Building(18,10,3.65f,brick);
+            Roof(18,10,3.65f,clay);
+            for(int i=-3;i<=3;i++)
+            {
+                float x=i*2.52f;
+                Batch(teal).Box(new(x,1.87f,-.04f),new(2.55f,2.83f,.15f));
+                Window(x,1.87f,2.24f,2.52f);
+                for(int j=0;j<2;j++)
+                    Batch(panes).Box(new(x,4.92f+1.01f*j,1.67f+j*1.82f),
+                        new(2.44f,0,0),new(0,.08f,0),new(0,.965f,1.73f));
+            }
+            Batch(pave).Box(new(0,.045f,-4.33f),new(21,.045f,8.78f));
+            for(int i=-26;i<=26;i++)
+                Batch(iron).Box(new(i*.38f,.58f,-8.25f),new(.035f,1.16f,.035f));
+            Block(iron,new(0,.78f,-8.25f),new(20,.05f,.06f));
+            Block(iron,new(-3,1.52f,-4.55f),new(.14f,3.04f,.14f));
+            Batch(cream).Box(new(-3,3.1f,-4.55f),new(1.72f,1.04f,.12f));
+            Vector3 Rim(float a)=>new(-3+.27f*Mathf.Cos(a),2.96f,-4.88f+.27f*Mathf.Sin(a));
+            for(int i=0;i<16;i++) Batch(red).Tube(Rim(i*Mathf.PI/8),Rim((i+1)*Mathf.PI/8),.025f,.025f);
+            // A slide looking onto Blauwstraat.
+            foreach(int s in new[]{-1,1})
+            {
+                Block(iron,new(4+s*.54f,1.48f,-4),new(.1f,2.96f,.12f));
+                Batch(green).Box(new(4+s*.54f,1.96f,-4),new(.08f,.75f,1));
+            }
+            Batch(red).Box(new(4,3,-4),new(1.66f,.18f,1.48f));
+            Batch(gold).Box(new(5.4f,.94f,-4),new(2.9f,-1.44f,0),new(0,.14f,0),new(0,0,.8f));
+            for(int i=0;i<6;i++) Batch(cream).Box(new(4,.3f+i*.29f,-4),new(1,.065f,.08f));
+        }
+
+        void School()
+        {
+            Frame("Basisschool Matthias",new(-222,0,-218),180);
+            Building(28,13,4.55f,brick);
+            Block(brick,new(6,5.51f,6.6f),new(13,2.2f,12));
+            Batch(cream).Box(new(6,6.65f,6.6f),new(14.1f,.19f,13.4f));
+            var apex=new Vector3(6,9.3f,6.6f);
+            for(int s=-1;s<=1;s+=2)
+            {
+                var a=new Vector3(6-7*s,6.74f,6.6f-6.65f*s);
+                var b=a+Vector3.right*(14*s);
+                Batch(clay).Face(a,b,apex,apex,Vector3.up);
+                Batch(clay).Face(b,b+Vector3.forward*(13.3f*s),apex,apex,Vector3.up);
+            }
+            var hip=new Mesh{name="Matthias roof"};
+            hip.vertices=new Vector3[]{new(-1,6.74f,-.05f),new(13,6.74f,-.05f),
+                new(13,6.74f,13.25f),new(-1,6.74f,13.25f),apex};
+            hip.triangles=new[]{0,4,1,1,4,2,2,4,3,3,4,0};
+            frame.gameObject.AddComponent<MeshCollider>().sharedMesh=hip;
+            for(int i=0;i<4;i++) Batch(panes).Box(new(2+i*2.42f,6,.55f),new(.55f,.52f,.15f));
+            Batch(pave).Box(new(0,.046f,-7),new(33,.048f,14));
+            // The school entrance has alternating courses of buff and red brick,
+            // turquoise casings and a square glazed lantern above its pitched roof.
+            Block(cream,new(-1,6.4f,2),new(3.2f,4.4f,3.2f));
+            Batch(panes).Box(new(-1,6.9f,2),new(3.25f,3.1f,3.25f));
+            Batch(cream).Box(new(-1,8.65f,2),new(3.9f,.24f,3.9f));
+            for(int i=-1;i<=1;i++)
+                Batch(cream).Box(new(-1+i*1.52f,6.88f,.34f),new(.15f,3.27f,.18f));
+            Batch(iron).Tube(new(-1,8.6f,2),new(-1,10.05f,2),.034f,.034f);
+            Batch(gold).Box(new(-1.38f,9.84f,2),new(.76f,.31f,.04f));
+            Window(-3,1.52f,2.4f,2.69f);
+            for(int i=-2;i<=2;i++)
+            {
+                float x=-9+i*1.88f;
+                for(int j=0;j<3;j++)
+                    Batch((i+j)%2==0?tan:brick).Box(new(x,.81f+1.62f*j,-.29f),new(1.88f,1.62f,.58f));
+                if(i==1 || i==-1)
+                {
+                    Batch(teal).Box(new(x,2.4f,-.62f),new(1.64f,1.58f,.17f));
+                    Batch(panes).Box(new(x,2.4f,-.72f),new(1.35f,1.31f,.06f));
+                    windows.Add((frame.TransformPoint(x,2.4f,-.68f),-frame.forward,1.34f,1.3f,1));
+                }
+            }
+            Solid(new(-9,2.43f,-.29f),new(9.4f,4.86f,.58f));
+            Batch(cream).Box(new(-9,4.88f,-.33f),new(9.55f,.13f,.72f));
+            Sign(frame,new(-9,3.99f,-.61f),"BASISSCHOOL MATTHIAS",.117f,new Color(.1f,.09f,.085f));
+            for(int i=0;i<5;i++)
+            {
+                float x=1+i*2.8f;
+                Batch(teal).Box(new(x,1.82f,-.03f),new(2.62f,2.36f,.12f));
+                Window(x,1.82f,2.21f,2.02f);
+            }
+            Block(cream,new(-2.2f,3.49f,-1.47f),new(4.7f,.41f,3.23f));
+            Block(teal,new(-.18f,1.7f,-2.85f),new(.22f,3.4f,.22f));
+            for(int i=-1;i<=1;i+=2)
+            {
+                var p=new Vector3(i*10,0,-11);
+                Block(iron,p+Vector3.up*.62f,new(12,.08f,.12f));
+                for(int j=-19;j<=19;j++)
+                    Batch(iron).Box(p+new Vector3(j*.31f,.68f,0),new(.04f,1.32f,.04f));
+                Batch(iron).Box(p+Vector3.up*1.29f,new(12,.05f,.06f));
+            }
+            for(int i=0;i<4;i++) Bicycle(6+i*2.3f,-8,i%2==0?red:gold);
+            for(int i=-2;i<=2;i++)
+                Batch(cream).Box(new(i*.86f,.084f,-14.5f),new(.48f,.02f,6));
+            for(int i=-1;i<=1;i+=2)
+            {
+                Block(red,new(8+i*2,1.37f,-6),new(.15f,2.74f,.15f));
+                foreach(float dx in new[]{-.45f,.45f})
+                    Batch(iron).Tube(new(8+i+dx,2.7f,-6),new(8+i+dx,.65f,-6),.022f,.022f);
+                Batch(blue).Box(new(8+i,.65f,-6),new(.98f,.1f,.44f));
+            }
+            Batch(gold).Box(new(8,2.74f,-6),new(4.25f,.2f,.2f));
+        }
+
+        void Tree(float x,float z)
+        {
+            var p=new Vector3(x,0,z);
+            if(trees.Count==0) return;
+            int index=Mathf.Abs(Mathf.RoundToInt(x*13+z*37));
+            var tree=Object.Instantiate(trees[index%trees.Count],frame).transform;
+            tree.localPosition=p;
+            tree.localRotation=Quaternion.Euler(0,index%360,0);
+            tree.localScale=Vector3.one*(1.12f+(index%8)*.081f);
+            Solid(p+Vector3.up*2,new(.49f,4,.49f));
+        }
+        void Wheel(Vector3 c,float radius,Material tyre)
+        {
+            foreach(int s in new[]{-1,1})
+                Batch(tyre).Ring(c,Vector3.forward*s,radius,radius*.89f,0,360,.024f);
+            for(int j=0;j<12;j++)
+            {
+                float a=j*Mathf.PI/6;
+                Batch(tyre).Tube(c,c+new Vector3(Mathf.Cos(a),Mathf.Sin(a),0)*radius,.007f,.007f,4);
+            }
+        }
+        void Bicycle(float x,float z,Material paint)
+        {
+            var p=new Vector3(x,.41f,z);
+            var saddle=p+new Vector3(-.2f,.57f,0);
+            var stem=p+new Vector3(.38f,.46f,0);
+            foreach(int s in new[]{-1,1})
+            {
+                var hub=p+Vector3.right*(.54f*s);
+                Wheel(hub,.35f,iron);
+                Batch(paint).Tube(hub,p,.026f,.023f);
+                Batch(paint).Tube(hub,s<0?saddle:stem,.026f,.022f);
+            }
+            Batch(paint).Tube(saddle,stem,.024f,.024f);
+            Batch(paint).Tube(saddle,p,.025f,.025f);
+            Batch(paint).Tube(stem,p,.03f,.03f);
+            Batch(iron).Box(saddle,new(.27f,.062f,.14f));
+            Batch(iron).Tube(stem,stem+Vector3.up*.21f,.028f,.028f);
+            Batch(iron).Box(stem+Vector3.up*.21f,new(.06f,.04f,.52f));
+            Solid(p,new(1.7f,.8f,.3f));
+        }
+        void Throne()
+        {
+            Batch(pave).Box(new(0,.047f,0),new(6,.07f,8));
+            Block(rust,new(0,.22f,0),new(4.2f,.34f,3.42f));
+            var steel=Batch(rust);
+            var peak=Vector3.up*9.5f;
+            steel.Tube(Vector3.up*4.38f,Vector3.up*7.52f,.82f,.02f,4);
+            steel.Tube(Vector3.up*7.45f,Vector3.up*7.94f,.054f,.026f);
+            for(int i=0;i<3;i++)
+            {
+                float a=i*Mathf.PI*2/3;
+                var basePoint=new Vector3(Mathf.Sin(a)*2,0,Mathf.Cos(a)*2);
+                var shoulder=Vector3.Lerp(basePoint,peak,.43f);
+                steel.Tube(basePoint,shoulder,.094f,.074f);
+                steel.Tube(shoulder,Vector3.up*4.78f,.083f,.13f);
+                steel.Tube(shoulder,shoulder+Vector3.up*1.14f,.155f,.014f,4);
+                steel.Tube(basePoint,Vector3.up*.85f,.1f,.08f);
+                steel.Tube(shoulder,Vector3.up*3.78f,.082f,.065f);
+                Solid(basePoint+Vector3.up,new(.3f,2,.3f));
+            }
+            Block(rust,new(0,.77f,0),new(2.94f,.19f,1.35f));
+            Block(slate,new(0,1.63f,.44f),new(1.06f,1.6f,.14f));
+            for(int s=-1;s<=1;s+=2)
+            {
+                Wheel(new(.95f*s,1.35f,.48f),.51f,rust);
+                steel.Tube(new(.52f*s,.84f,-.58f),new(.52f*s,1.27f,-.58f),.041f,.041f);
+                steel.Tube(new(.52f*s,1.27f,-.58f),new(1.64f*s,1.27f,-.58f),.041f,.041f);
+                steel.Tube(new(.95f*s,1.35f,.48f),new(.58f*s,1.79f,.49f),.03f,.03f);
+                steel.Tube(new(.58f*s,1.79f,.49f),new(1.48f*s,1.8f,.49f),.03f,.03f);
+                steel.Tube(new(1.48f*s,1.8f,.49f),new(.95f*s,1.35f,.48f),.03f,.03f);
+            }
+            Wheel(new(0,4.3f,-.87f),.37f,rust);
+            Batch(gold).Ring(new(0,2.82f,.32f),Vector3.back,.37f,.33f,0,360,.08f);
+            Batch(gold).Tube(new(0,3.04f,.32f),new(0,3.26f,.32f),.33f,.11f);
+            Name("VAN KATWIJK",0,1.79f,.35f,.023f);
+            Name("JAN   PIET   FONS",0,1.55f,.35f,.019f);
+        }
+    }
+}

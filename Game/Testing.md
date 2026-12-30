@@ -8,7 +8,7 @@
 
 ### Village and interiors
 
-Check `ExploreSquare.png` for the survivor and camera framing. Compare `Hall.png` and `HallCompact.png` for the two cars, clear entrances and bell base. Inspect `WatermillRail.png` and `WatermillWheel.png` for the fence decorations. In the survival log, check for `Rear church corner escape=True` and `Church escape=True pockets=0`.
+Check `ExploreSquare.png` for the survivor and camera framing. The survival run should log `School route and flight passed=True` after crossing the former map edge, jumping, boosting, landing and walking to the school. Check `Bikes.png`, `SuperPlus.png`, `Cafe.png`, `Chapel.png`, `Playground.png`, `Wielertroon.png`, `Vloetweg.png`, `AVIA.png`, `GP.png`, `School.png` and `SchoolMap.png` for the route. At the garage and hall, look for `Garage wall=True hall wall=True`. Compare `Hall.png` and `HallCompact.png` for the two cars, clear entrances and bell base. Inspect `WatermillRail.png` and `WatermillWheel.png` for the fence decorations. In the survival log, check for `Rear church corner escape=True` and `Church escape=True pockets=0`.
 
 For Grotestraat, compare `Grotestraat.png` and `GrotestraatFar.png` with their `Baked` counterparts. The smoke test lowers the LOD bias for `GrotestraatLowDetail.png` to show the distant fallback from the same camera. Check that the windows line up with the same building in `GrotestraatNorth.png` and `GrotestraatCompact.png` after the Survival shift. Inspect `GrotestraatSeam.png` for detached panels where buildings are omitted.
 

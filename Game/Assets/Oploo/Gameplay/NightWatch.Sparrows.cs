@@ -236,7 +236,7 @@ public sealed partial class NightWatch
     {
         // A bird can come down on a roof or in a garden out of reach.
         if(!Landing(position,out var point) && !Landing(lastPlayer,out point)) point=new Vector3(position.x,.08f,position.z);
-        pickups.Add(new Pickup{point=point,kind=Prize.MaxAmmo,life=26.5f});
+        pickups.Add(new Pickup{point=point,kind=Prize.MaxAmmo});
     }
 
     internal static bool VerifySparrows()

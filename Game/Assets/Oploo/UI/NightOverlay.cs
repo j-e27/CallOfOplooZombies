@@ -1034,7 +1034,7 @@ internal sealed partial class NightOverlay
     // The same plate with the painted border of a road sign.
     public void Plaque(float x,float y,float w,float h,Color plate,Color edge,float tip=0)
     {
-        const float Edge=3;
+        const float Edge=1.5f;
         Board(x,y,w,h,edge,tip);
         Board(x+Edge,y+Edge,w-2*Edge,h-2*Edge,plate,tip*(h-2*Edge)/h);
     }
@@ -1123,7 +1123,7 @@ internal sealed partial class NightOverlay
             float at=((i+.5f)*S-R)/Inner;
             float rough=.55f*Wave(at*96,96,side*977)+.6f*Wave(at*31,31,side*977+300);
             float chip=Mathf.Clamp01((Wave(at*23,23,side*977+600)-.82f)*6);
-            bite[side,i]=.35f+rough+chip*(1.6f+2.4f*Wave(at*61,61,side*977+800));
+            bite[side,i]=.08f+.16f*rough+.35f*chip;
         }
         var pixels=new Color32[n*n];
         for(int y=0;y<n;y++)
@@ -1148,7 +1148,7 @@ internal sealed partial class NightOverlay
             pixels[y*n+x]=p;
         }
         // Scratches stay clear of the rim, so the sheet still closes on itself.
-        for(int i=0;i<26;i++)
+        for(int i=0;i<9;i++)
         {
             float length=20+Rand()*90,angle=(Rand()-.5f)*1.1f+(Rand()<.3f?1.3f:0);
             float dx=Mathf.Cos(angle),dy=Mathf.Sin(angle),px=40+Rand()*(n-180),py=40+Rand()*(n-180);
@@ -1280,8 +1280,7 @@ internal sealed partial class NightOverlay
         Stamp(left?leaving:village,x-3*cm,y-3*cm,100*cm,40*cm,0,Color.white);
     }
 
-    // The name of the game, painted on and around the sign you pass when you enter the village.
-    // tools/make_logo.py makes the picture, with the plate from 40 to 1240 of its 1280 across.
+    // tools/make_logo.py leaves a 40 pixel gutter on either side.
     readonly Texture2D title=Resources.Load<Texture2D>("Title");
     public void GameName(float x,float y,float scale=1)
     {
