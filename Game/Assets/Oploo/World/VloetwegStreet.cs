@@ -120,8 +120,8 @@ public sealed partial class WatchView
                         Batch(j%2==0?red:cream).Tube(p+Vector3.up*(j*.23f),p+Vector3.up*((j+1)*.23f),.098f,.098f,10);
                 }
             }
-            Batch(white).Box(new(2,1.23f,1.48f),new(.81f,.42f,.04f));
-            Sign(frame,new(2,1.23f,1.45f),"PIN",.05f,Color.black);
+            Batch(white).Box(new(2,1.23f,1.46f),new(.81f,.42f,.04f));
+            Sign(frame,new(2,1.23f,1.43f),"PIN",.05f,Color.black);
             for(int i=-1;i<=1;i++)
                 for(int s=-1;s<=1;s+=2)
                 {
@@ -153,7 +153,7 @@ public sealed partial class WatchView
             Block(iron,new(-4.68f,1.19f,-10.65f),new(.14f,2.26f,.14f));
             Batch(teal).Box(new(-4.68f,1.81f,-10.72f),new(1.83f,1.15f,.14f));
             Name("MATTHIAS\nSCHOOLPLEIN",-4.68f,1.84f,-10.81f,.038f);
-            Bin(-13.78f,-4.76f);
+            Bin(-15.27f,-10.03f);
         }
 
         void PlayCourt()

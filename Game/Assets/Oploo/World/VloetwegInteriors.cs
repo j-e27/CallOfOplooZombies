@@ -18,7 +18,6 @@ public sealed partial class WatchView
             Block(brick,new(0,(height+ceiling)/2,depth/2),new(10,height-ceiling,depth));
             Batch(cream).Box(new(0,ceiling,depth/2),new(9.8f,.06f,depth-.2f));
             Batch(garage?concrete:rust).Box(new(0,.032f,depth/2),new(10,.064f,depth));
-            Batch(slate).Box(new(0,height,depth/2),new(10.3f,.21f,depth+.34f));
             Block(brick,new(0,(ceiling+lintel)/2,.1f),new(10,ceiling-lintel,.2f));
             Block(brick,new(0,(ceiling+2.52f)/2,depth-.1f),new(10,ceiling-2.52f,.2f));
             foreach(int s in new[]{-1,1})
@@ -108,48 +107,9 @@ public sealed partial class WatchView
             }
         }
 
-        void Terrace()
-        {
-            Lamp(new(0,2.66f,-3.43f),7);
-            foreach(float x in new[]{-3.4f,3.4f,6.8f,10.2f})
-            {
-                var p=new Vector3(x,0,-2.84f);
-                Drinks(p+Vector3.up*.905f);
-                for(int s=-1;s<=1;s+=2)
-                {
-                    Batch(rust).Box(p+new Vector3(0,.82f,s*1.04f),new(1.97f,.21f,.09f));
-                    for(int j=-1;j<=1;j+=2)
-                        Batch(iron).Box(p+new Vector3(j*.78f,.62f,s*1.04f),new(.058f,.58f,.06f));
-                }
-                if(x>4) continue;
-                // Alternating cloth panels and scalloped valance.
-                Vector3 Edge(int i)
-                {
-                    float a=i*Mathf.PI/6;
-                    return p+new Vector3(Mathf.Cos(a)*1.51f,2.34f,Mathf.Sin(a)*1.51f);
-                }
-                for(int j=0;j<12;j++)
-                {
-                    var panel=Batch(j%2==0?teal:cream);
-                    var a=Edge(j);
-                    var b=Edge(j+1);
-                    var top=p+Vector3.up*2.85f;
-                    panel.Face(a,b,top,top,Vector3.up);
-                    panel.Face(a,top,top,b,Vector3.down);
-                    panel.Face(a,b,b-Vector3.up*.17f,a-Vector3.up*.17f,a-p);
-                    Batch(iron).Tube(a,top,.019f,.019f);
-                }
-                Flowers(x,.94f,-5,2.8f);
-            }
-            Block(iron,new(-1.32f,.69f,-4.21f),new(.69f,1.25f,.19f));
-            Batch(rust).Box(new(-1.32f,1.35f,-4.21f),new(.8f,.1f,.24f));
-            Name("BIER\nVAN DE\nTAP",-1.32f,.84f,-4.32f,.03f);
-        }
-
         void Takeaway()
         {
-            Batch(beacon).Box(new(0,3.84f,-.41f),new(9.65f,.076f,.22f));
-            Batch(warm).Box(new(0,2.53f,-1.62f),new(8.42f,.045f,.09f));
+            Batch(warm).Box(new(0,2.82f,-.32f),new(8.42f,.045f,.09f));
             for(int j=0;j<3;j++)
             {
                 var p=new Vector3(1.15f+j*.46f,1.06f,-.51f);
@@ -158,11 +118,6 @@ public sealed partial class WatchView
                     Batch(gold).Box(p+new Vector3(i*.042f,.29f,i%2*.04f),
                         new(.036f,0,0),new(i*.028f,.2f+.044f*(i%2),0),new(0,0,.041f));
             }
-            var cone=new Vector3(4.13f,2.56f,-2.12f);
-            Batch(red).Tube(cone,cone+Vector3.up*.89f,.085f,.43f,12);
-            for(int i=-3;i<=3;i++)
-                Batch(gold).Box(cone+new Vector3(i*.099f,1.04f,0),
-                    new(.08f,0,0),new(i*.068f,.66f+.105f*(i%2),0),new(0,0,.105f));
             Bin(4,-3.6f);
         }
     }

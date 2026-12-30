@@ -12,6 +12,8 @@ Check `ExploreSquare.png` for the survivor and camera framing. The survival run 
 
 For Vloetweg, check both interior round trips and `Cafe and garage pursuit routes=True`. The player runs through the café and garage in both directions. The bus test checks that walkers can reach the same aisles and rear exits. Inspect `CafeInside.png`, `GarageInside.png`, `TerraceNight.png` and `StationNight.png` for clear exits and lighting. Compare the Survival roadblock in `Evacuation.png` with the daytime street. Check `SchoolCourt.png`, `Blauwstraat.png` and `VloetwegStop.png` for the play equipment, gardens and shelter.
 
+Use `MatthiasEntrance.png` to check the seven brick bays, two teal windows and clearance between the lettering and entrance canopy. Compare `NeijeWaard.png` and `TerraceClose.png` for the printed signs, parasols and clear central passage. In `Joosten.png`, check the kiosk against the house and the garage sign above the canopy.
+
 For Grotestraat, compare `Grotestraat.png` and `GrotestraatFar.png` with their `Baked` counterparts. The smoke test lowers the LOD bias for `GrotestraatLowDetail.png` to show the distant fallback from the same camera. Check that the windows line up with the same building in `GrotestraatNorth.png` and `GrotestraatCompact.png` after the Survival shift. Inspect `GrotestraatSeam.png` for detached panels where buildings are omitted.
 
 Compare `StreetDoor.png` with `StreetDoorBaked.png` and inspect the lintels and foundation at an angle in `StreetCorner.png`. Check the same northern entrance in `StreetDoorNorth.png` and `StreetDoorCompact.png`. A lintel needs wall support above both ends. Distant views should retain reflective glass and pale door surrounds.

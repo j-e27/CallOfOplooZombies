@@ -1045,6 +1045,10 @@ public partial class VillageWalk
             StreetShot("Chapel",new(-252,1.9f,-272),new(-261,1.64f,-271));
             StreetShot("Playground",new(-250,2,-232),new(-231,2,-234));
             StreetShot("Cafe",WatchView.SchoolRoute.Along(73,-4)+Vector3.up*2,WatchView.SchoolRoute.Along(73,12)+Vector3.up*3);
+            StreetShot("MatthiasEntrance",new(-209.3f,1.62f,-208.78f),new(-214.6f,2.81f,-217));
+            StreetShot("NeijeWaard",WatchView.SchoolRoute.Along(86,-3)+Vector3.up*2,WatchView.SchoolRoute.Along(74,11)+Vector3.up*3.82f);
+            StreetShot("TerraceClose",WatchView.SchoolRoute.Along(81,2)+Vector3.up*1.72f,WatchView.SchoolRoute.Along(73,8)+Vector3.up*2.09f);
+            StreetShot("Joosten",WatchView.SchoolRoute.Along(111,-6)+Vector3.up*2.33f,WatchView.SchoolRoute.Along(111,11)+Vector3.up*3.75f);
             StreetShot("SchoolCourt",new(-247,3.8f,-245),new(-239,1.25f,-241));
             StreetShot("Blauwstraat",new(-248,2,-226),new(-260,2,-238));
             StreetShot("VloetwegStop",WatchView.SchoolRoute.Along(53,-2)+Vector3.up*1.8f,WatchView.SchoolRoute.Along(56,6)+Vector3.up*1.52f);

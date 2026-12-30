@@ -207,7 +207,7 @@ public sealed partial class WatchView
         {
             foreach(var lamp in lights) lamp.intensity=dusk*4.2f;
             warm.SetFloat("_Glow",.12f+2.6f*dusk);
-            white.SetFloat("_Glow",.08f+1.9f*dusk);
+            white.SetFloat("_Glow",.65f+1.33f*dusk);
             beacon.SetFloat("_Glow",.12f+1.25f*dusk);
         }
         void Shelter()
@@ -252,7 +252,9 @@ public sealed partial class WatchView
                 {
                     if(length<20 || (frame.name=="Vloetweg carriageway" && s<0 && x<50)) continue;
                     if(frame.name=="Deken Schmerlingstraat" && x==59 && s>0) continue;
-                    var p=new Vector3(x,0,s*4.2f);
+                    // Keep the forecourt and house doorway free of lamp posts.
+                    float distance=frame.name=="Vloetweg carriageway" && x==113?122:x;
+                    var p=new Vector3(distance,0,s*4.2f);
                     Batch(iron).Tube(p,p+Vector3.up*5,.082f,.05f);
                     Batch(iron).Box(p+new Vector3(0,5,-s*.44f),new(.12f,.1f,1));
                     Batch(warm).Box(p+new Vector3(0,4.92f,-s*.85f),new(.22f,.09f,.48f));
@@ -261,7 +263,7 @@ public sealed partial class WatchView
                 }
             }
         }
-        void Building(float w,float d,float h,Material wall,bool display=false)
+        void Building(float w,float d,float h,Material wall,bool display=false,bool pitched=false)
         {
             if(display) DisplayShell(w,d,h,wall);
             else Block(wall,new(0,h/2,d/2),new(w,h,d));
@@ -270,7 +272,7 @@ public sealed partial class WatchView
                 Glazing(new(x,1.66f,d),Vector3.forward,1.75f,1.58f);
                 if(h>5) Glazing(new(x,4.14f,d),Vector3.forward,1.28f,1.42f);
             }
-            Batch(slate).Box(new(0,h,d/2),new(w+.46f,.23f,d+.42f));
+            if(!pitched) Batch(slate).Box(new(0,h,d/2),new(w+.46f,.23f,d+.42f));
             Batch(iron).Box(new(0,.27f,d/2),new(w+.08f,.5f,d+.08f));
             foreach(int s in new[]{-1,1})
             {
@@ -282,17 +284,25 @@ public sealed partial class WatchView
                 }
             }
         }
-        void Roof(float w,float d,float h,Material m)
+        void Roof(float w,float d,float h,Material m,float rise=3)
         {
-            var top=new Vector3(0,h+3,d/2);
+            var top=new Vector3(0,h+rise,d/2);
             foreach(int s in new[]{-1,1})
             {
                 var eave=new Vector3(0,h,d/2+s*(d/2+.38f));
                 var span=Vector3.right*(w/2+.36f);
                 Batch(m).Slope(eave-span,eave+span,top+span,top-span);
-                Batch(cream).Box(eave,new(w+.76f,.19f,.18f));
-                var a=new Vector3(s*w/2,h,0);
-                Batch(brick).Face(a,a+Vector3.forward*d,top+Vector3.right*(s*w/2),top+Vector3.right*(s*w/2),Vector3.right*s);
+                // The tile faces are one-sided. Close the soffit and both verge
+                // overhangs so the sky cannot show through from street level.
+                Batch(cream).Box(eave-Vector3.forward*(s*.19f),new(w+.76f,.15f,.46f));
+                for(int end=-1;end<=1;end+=2)
+                {
+                    var offset=Vector3.right*(end*(w/2+.18f));
+                    Batch(cream).Box((top+eave)*.5f+offset-Vector3.up*.053f,
+                        Vector3.right*.37f,Vector3.up*.104f,top-eave);
+                }
+                var a=new Vector3(s*w/2,h,-.38f);
+                Batch(brick).Face(a,a+Vector3.forward*(d+.76f),top+Vector3.right*(s*w/2),top+Vector3.right*(s*w/2),Vector3.right*s);
             }
             Batch(m).Tube(top-Vector3.right*(w/2+.35f),top+Vector3.right*(w/2+.35f),.16f,.16f);
             var roof=frame.gameObject.AddComponent<MeshCollider>();
@@ -323,8 +333,8 @@ public sealed partial class WatchView
             float step=(width-1)/(2*n+1);
             for(int i=-n;i<=n;i++)
                 DisplayFrame(i*step,i==0?1.39f:1.55f,step-.23f,i==0?2.54f:2.22f);
-            Batch(colour).Box(new(0,3.35f,-.23f),new(width-.3f,.93f,.52f));
-            Name(name,0,3.35f,-.51f,Mathf.Min(.115f,width*.23f/name.Length));
+            Batch(colour).Box(new(0,3.48f,-.23f),new(width-.3f,.61f,.52f));
+            Name(name,0,3.5f,-.51f,Mathf.Min(.068f,width*.23f/name.Length));
             Batch(iron).Box(new(.22f,1.24f,-.21f),new(.05f,.52f,.09f));
         }
         void Shops()
@@ -426,15 +436,37 @@ public sealed partial class WatchView
         }
 
         // A gable facing the road. Turn the ridge ninety degrees relative to the houses.
-        void Gable(float width,float depth,float height)
+        void Gable(float width,float depth,float height,float rise=3,bool cafe=false,bool roundWindow=true)
         {
             var ridge=frame.position-frame.right*(width/2)+frame.forward*(depth/2);
             float yaw=frame.eulerAngles.y;
             Frame("Front gable",ridge, yaw+90);
-            Roof(depth,width,height,tiles);
-            Block(brick,new(0,height+2.55f,width*.5f),new(.86f,2.12f,.85f));
-            Batch(cream).Ring(new(depth/2+.03f,height+1.33f,width*.5f),Vector3.right,.36f,.25f,0,360,.05f);
-            Batch(panes).Ring(new(depth/2+.025f,height+1.33f,width*.5f),Vector3.right,.26f,0,0,360,.05f);
+            var roofTiles=clay;
+            if(cafe)
+            {
+                roofTiles=new Material(clay){color=new Color(.97f,.38f,.19f)};
+                roofTiles.SetFloat("_Smoothness",.04f);
+                roofTiles.SetFloat("_SpecularHighlights",0);
+                roofTiles.EnableKeyword("_SPECULARHIGHLIGHTS_OFF");
+            }
+            Roof(depth,width,height,roofTiles,rise);
+            for(int s=-1;s<=1;s+=2)
+            {
+                var eave=new Vector3(depth/2+.24f,height,width/2+s*(width/2+.38f));
+                var peak=new Vector3(depth/2+.24f,height+rise,width/2);
+                Batch(cream).Box((peak+eave)*.5f,Vector3.right*.23f,Vector3.up*.21f,eave-peak);
+                if(!cafe && roundWindow)
+                    Batch(blue).Box((peak+eave)*.5f+Vector3.right*.13f,Vector3.right*.06f,Vector3.up*.106f,eave-peak);
+            }
+            if(cafe)
+            {
+                Batch(cream).Box(new(-.64f,height+2.05f,width-1.11f),new(1.57f,1.56f,1.87f));
+                Batch(slate).Box(new(-.64f,height+2.84f,width-1.11f),new(1.84f,.14f,2.13f));
+                Batch(panes).Box(new(-.64f,height+2.15f,width-.15f),new(1.27f,.92f,.08f));
+            }
+            if(!roundWindow) return;
+            Batch(cream).Ring(new(depth/2+.03f,height+rise*.44f,width*.5f),Vector3.right,.36f,.25f,0,360,.05f);
+            Batch(panes).Ring(new(depth/2+.025f,height+rise*.44f,width*.5f),Vector3.right,.26f,0,0,360,.05f);
         }
 
         void Cafe()
@@ -444,65 +476,29 @@ public sealed partial class WatchView
             Lamp(new(0,2.38f,1.26f),6);
             Bar();
             Terrace();
-            Batch(cream).Box(new(0,2.89f,-.25f),new(10,.15f,.52f));
-            Batch(pave).Box(new(4,.05f,-2.89f),new(20,.04f,5.8f));
+            Batch(pave).Box(new(5,.05f,-2.89f),new(20,.04f,5.8f));
             foreach(int s in new[]{-1,1})
             {
                 DisplayFrame(s*2.8f,1.58f,2.82f,2);
-                Window(s*1.52f,4.36f,1.36f,1.68f);
-                for(int j=0;j<5;j++)
-                    Batch(cream).Box(new(s*1.52f,5.1f-j*.115f,-.31f),new(1.33f,.112f,.07f));
+                Shutter(s*1.52f,4.36f,1.36f,1.68f);
             }
-            Batch(warm).Box(new(0,4.3f,-.27f),new(1.11f,1.36f,.08f));
-            Batch(iron).Box(new(0,4.3f,-.34f),new(.98f,1.2f,.12f));
-            Name("DE NEIJE\nWAARD",0,4.31f,-.42f,.028f);
-            for(int i=-1;i<=3;i++)
-            {
-                float x=i*3.4f;
-                if(i!=0)
-                {
-                    Block(cream,new(x,.85f,-2.84f),new(1.9f,.11f,.88f));
-                    foreach(int s in new[]{-1,1})
-                    {
-                        Batch(iron).Box(new(x+s*.71f,.42f,-2.84f),new(.12f,.83f,1.72f));
-                        Batch(cream).Box(new(x,.47f,-2.84f+s*.81f),new(1.95f,.1f,.35f));
-                    }
-                    Batch(iron).Tube(new(x,.85f,-2.84f),new(x,2.82f,-2.84f),.14f,.048f);
-                    Block(teal,new(x,.4f,-5),new(3.36f,.8f,.1f));
-                }
-                var post=new Vector3(x+1.66f,0,-5);
-                Batch(iron).Tube(post,post+Vector3.up*1.62f,.062f,.054f);
-                Batch(warm).Tube(post+Vector3.up*1.61f,post+Vector3.up*1.81f,.08f,.23f,12);
-                Batch(warm).Tube(post+Vector3.up*1.81f,post+Vector3.up*2.01f,.23f,.08f,12);
-            }
-            Gable(10,12,5.55f);
+            Gable(10,12,5.55f,5.65f,true);
             Frame("Cafetaria",Along(79,11),143.13f);
             Lamp(new(0,2.55f,-1.85f),7);
-            for(int j=-7;j<=7;j++)
-            {
-                var shade=j%2==0?cream:red;
-                Batch(shade).Box(new(j*.6f,2.86f,-.94f),new(.6f,0,0),new(0,.085f,0),new(0,.48f,1.92f));
-                Batch(shade).Box(new(j*.6f,2.51f,-1.9f),new(.6f,.26f,.075f));
-            }
-            Building(10,9,3.7f,cream,true);
+            Building(10,9,3.7f,brick,true);
             SnackCounter();
             Takeaway();
-            Front(10,"FRIET   &   SNACKS",iron);
+            Front(10,"SNACK & BAR",forest);
             Block(iron,new(0,1,-.38f),new(5,.11f,.77f));
         }
 
         void Station()
         {
-            Frame("AVIA XPress",Along(107,7),143.13f);
+            Frame("AVIA XPress",Along(104.85f,7),143.13f);
             Lamp(new(2,2.84f,1),9,true);
             Forecourt();
             Batch(pave).Box(new(0,.048f,5),new(30,.06f,16));
-            Block(cream,new(2,3.25f,2),new(10,.43f,4.55f));
-            Batch(beacon).Box(new(2,3.26f,-.29f),new(10,.21f,.04f));
-            Batch(white).Box(new(0,3.27f,-.34f),new(2,.52f,.08f));
-            Batch(blue).Box(new(2,3.27f,-.34f),new(2,.52f,.08f));
-            Sign(frame,new(0,3.27f,-.4f),"AVIA",.091f,Color.red);
-            Name("XPress",2,3.27f,-.4f,.08f);
+            Canopy();
             for(int i=0;i<2;i++)
             {
                 float x=i*5-.55f;
@@ -519,29 +515,27 @@ public sealed partial class WatchView
                     Batch(s==1?green:gold).Box(new(x+s*.57f,1.12f,1.87f),new(.16f,.39f,.19f));
                 }
             }
-            Block(slate,new(2,.8f,2),new(1.33f,1.5f,1));
-            Block(red,new(-12,2.35f,0),new(2,4.7f,.34f));
-            Name("AVIA\nXPress",-12,3.83f,-.18f,.077f);
+            Block(stone,new(2,1.08f,2.51f),new(1.74f,2.04f,2));
+            Batch(clearGlass).Box(new(2,2.54f,2.51f),new(1.74f,.91f,2));
+            Batch(iron).Box(new(2,1.23f,1.498f),new(.97f,.61f,.03f));
+            // Keep the roadside pylon clear of the abandoned car in Survival.
+            const float pylon=-9.85f;
+            Block(red,new(pylon,2.35f,0),new(2,4.7f,.34f));
+            Name("AVIA\nXPress",pylon,3.83f,-.18f,.077f);
             foreach(float y in new[]{1.5f,2.66f})
             {
-                Batch(blue).Box(new(-12,y,-.19f),new(1.75f,.6f,.08f));
-                Name(y>2?"E10   1.819":"B7   1.619",-12,y,-.25f,.041f);
+                Batch(blue).Box(new(pylon,y,-.19f),new(1.75f,.6f,.08f));
+                Name(y>2?"E10   1.819":"B7   1.619",pylon,y,-.25f,.041f);
             }
             Frame("Autobedrijf Joosten",Along(101,17),143.13f);
             OpenShop(9,4.7f,true);
             Lamp(new(0,2.7f,1),5);
             Workshop();
-            Batch(blue).Box(new(0,4.04f,-.17f),new(7.5f,.69f,.32f));
-            Name("AUTOBEDRIJF JOOSTEN",0,4.04f,-.35f,.078f);
-            Gable(10,9,4.7f);
-            Frame("Joosten house",Along(117,9),143.13f);
-            Building(10,11,5.5f,brick);
-            foreach(int s in new[]{-1,1})
-            {
-                Window(s*2.55f,1.47f,2.32f,1.92f);
-                Window(s*2.55f,4.24f,1.34f,1.58f);
-            }
-            Gable(10,11,5.5f);
+            Batch(blue).Box(new(0,5.28f,-.17f),new(6.82f,.72f,.32f));
+            Name("AUTOBEDRIJF JOOSTEN",0,5.28f,-.35f,.073f);
+            Gable(10,9,4.7f,3.6f);
+            Frame("Joosten house",Along(116.4f,9.3f),143.13f);
+            JoostenHouse();
         }
 
         void Practice()
@@ -684,13 +678,13 @@ public sealed partial class WatchView
             }
             for(int j=0;j<2;j++)
             {
-                var p=new Vector3(-11+4*j,.5f,-5);
+                var p=new Vector3(-12+4*j,.5f,-10.18f);
                 Block(rust,p,new(3,.12f,.58f));
-                Batch(rust).Box(p+new Vector3(0,.46f,.28f),new(3,.35f,.08f));
+                Batch(rust).Box(p+new Vector3(0,.46f,-.28f),new(3,.35f,.08f));
                 foreach(float end in new[]{-1.18f,1.18f})
                 {
                     Batch(iron).Box(p+new Vector3(end,-.24f,0),new(.1f,.48f,.45f));
-                    Batch(iron).Box(p+new Vector3(end,.2f,.3f),new(.08f,.52f,.08f));
+                    Batch(iron).Box(p+new Vector3(end,.2f,-.3f),new(.08f,.52f,.08f));
                 }
             }
             Building(28,13,4.55f,brick);
@@ -711,39 +705,15 @@ public sealed partial class WatchView
             frame.gameObject.AddComponent<MeshCollider>().sharedMesh=hip;
             for(int i=0;i<4;i++) Batch(panes).Box(new(2+i*2.42f,6,.55f),new(.55f,.52f,.15f));
             Batch(pave).Box(new(0,.046f,-7),new(33,.048f,14));
-            // The school entrance has alternating courses of buff and red brick,
-            // turquoise casings and a square glazed lantern above its pitched roof.
-            Block(cream,new(-1,6.4f,2),new(3.2f,4.4f,3.2f));
-            Batch(panes).Box(new(-1,6.9f,2),new(3.25f,3.1f,3.25f));
-            Batch(cream).Box(new(-1,8.65f,2),new(3.9f,.24f,3.9f));
-            for(int i=-1;i<=1;i++)
-                Batch(cream).Box(new(-1+i*1.52f,6.88f,.34f),new(.15f,3.27f,.18f));
-            Batch(iron).Tube(new(-1,8.6f,2),new(-1,10.05f,2),.034f,.034f);
-            Batch(gold).Box(new(-1.38f,9.84f,2),new(.76f,.31f,.04f));
-            Window(-3,1.52f,2.4f,2.69f);
-            for(int i=-2;i<=2;i++)
-            {
-                float x=-9+i*1.88f;
-                for(int j=0;j<3;j++)
-                    Batch((i+j)%2==0?tan:brick).Box(new(x,.81f+1.62f*j,-.29f),new(1.88f,1.62f,.58f));
-                if(i==1 || i==-1)
-                {
-                    Batch(teal).Box(new(x,2.4f,-.62f),new(1.64f,1.58f,.17f));
-                    Batch(panes).Box(new(x,2.4f,-.72f),new(1.35f,1.31f,.06f));
-                    windows.Add((frame.TransformPoint(x,2.4f,-.68f),-frame.forward,1.34f,1.3f,1));
-                }
-            }
-            Solid(new(-9,2.43f,-.29f),new(9.4f,4.86f,.58f));
-            Batch(cream).Box(new(-9,4.88f,-.33f),new(9.55f,.13f,.72f));
-            Sign(frame,new(-9,3.99f,-.61f),"BASISSCHOOL MATTHIAS",.117f,new Color(.1f,.09f,.085f));
+            MatthiasEntrance();
             for(int i=0;i<5;i++)
             {
                 float x=1+i*2.8f;
                 Batch(teal).Box(new(x,1.82f,-.03f),new(2.62f,2.36f,.12f));
                 Window(x,1.82f,2.21f,2.02f);
             }
-            Block(cream,new(-2.2f,3.49f,-1.47f),new(4.7f,.41f,3.23f));
-            Block(teal,new(-.18f,1.7f,-2.85f),new(.22f,3.4f,.22f));
+            Block(cream,new(-2.08f,3.28f,-1.58f),new(4.36f,.34f,3.21f));
+            Block(teal,new(-.18f,2.09f,-2.85f),new(.18f,4.18f,.18f));
             for(int i=-1;i<=1;i+=2)
             {
                 var p=new Vector3(i*10,0,-11);
