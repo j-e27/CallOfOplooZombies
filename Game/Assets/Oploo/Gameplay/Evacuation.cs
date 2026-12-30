@@ -45,46 +45,27 @@ public sealed partial class WatchView
             if(!batches.TryGetValue(m,out var list)) batches[m]=list=new();
             list.Add(new CombineInstance{mesh=cube,transform=Matrix4x4.TRS(at+rot*pos,rot*Quaternion.Euler(pitch,yaw,roll),size)});
         }
-        void Rod(Material m,Vector3 a,Vector3 b,float w)
-        {
-            var d=b-a;
-            Box(m,(a+b)*.5f,new(d.magnitude,w,w),Mathf.Atan2(d.y,d.x)*Mathf.Rad2Deg);
-        }
         void Letter(string text,Vector3 p,float size,float yaw=0)
         {
             var label=Sign(scenery,at+rot*p,text,size,new Color(1,.95f,.8f));
             label.transform.localRotation=rot*Quaternion.Euler(0,yaw,0);
         }
-        void Bicycle(Vector3 pos,float yaw)
+        void Bicycle(Vector3 pos,float yaw,int style)
         {
-            Frame(pos,yaw);
-            Vector3 crank=new(-.11f,.36f,0),saddle=new(-.21f,.9f,0),fork=new(.43f,.86f,0);
-            foreach(float side in new[]{-1f,1f})
-            {
-                var hub=new Vector3(.56f*side,.36f,0);
-                for(int i=0;i<24;i++)
-                {
-                    Vector3 radius=Quaternion.Euler(0,0,i*15)*Vector3.up;
-                    Box(dark,hub+radius*.334f,new(.093f,.043f,.043f),i*15);
-                    Box(rim,hub+radius*.306f,new(.083f,.014f,.018f),i*15);
-                    if(i%2==0) Rod(rim,hub,hub+radius*.3f,.006f);
-                }
-                Rod(navy,hub,side<0?saddle:fork,.04f);
-            }
-            Rod(navy,new(-.56f,.36f,0),crank,.032f);
-            Rod(navy,crank,saddle,.045f);
-            Rod(navy,crank,fork,.046f);
-            Rod(navy,saddle,fork,.035f);
-            Rod(rim,fork,new(.39f,1.08f,0),.027f);
-            Box(dark,new(-.22f,.95f,0),new(.25f,.065f,.16f),-5);
-            Box(rim,new(.39f,1.08f,0),new(.033f,.033f,.52f));
-            Box(dark,new(-.56f,.756f,0),new(.48f,.03f,.25f));
-            Box(red,new(-.79f,.71f,0),new(.038f,.065f,.08f));
+            var bike=Group(scenery,"City bike",pos);
+            bike.localRotation=Quaternion.Euler(0,yaw,0);
+            HouseMesh paint=new(),tyres=new(),metal=new(),light=new(),saddle=new();
+            CityBike(Vector3.zero,paint,tyres,metal,light,saddle,style);
+            paint.Attach(bike,"Enamel",navy);
+            tyres.Attach(bike,"Tyres",dark);
+            metal.Attach(bike,"Alloy",rim);
+            light.Attach(bike,"Reflector",red);
+            saddle.Attach(bike,"Leather",timber);
         }
         // Leave handlebar clearance from the projecting front window.
-        Bicycle(new(8.35f,.08f,-24.95f),90);
-        Bicycle(new(-28,.09f,-50),-15);
-        Bicycle(new(56,0,53),90);
+        Bicycle(new(8.35f,.08f,-24.95f),90,2);
+        Bicycle(new(-28,.09f,-50),-15,1);
+        Bicycle(new(56,0,53),90,0);
 
         // Unmarked tradesman's van. Keep the baked shell and its cover collider.
         Frame(new(-1.6f,.04f,-22.3f),-12);

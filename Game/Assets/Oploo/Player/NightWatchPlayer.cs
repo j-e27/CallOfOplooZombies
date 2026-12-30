@@ -1045,6 +1045,12 @@ public partial class VillageWalk
             StreetShot("Chapel",new(-252,1.9f,-272),new(-261,1.64f,-271));
             StreetShot("Playground",new(-250,2,-232),new(-231,2,-234));
             StreetShot("Cafe",WatchView.SchoolRoute.Along(73,-4)+Vector3.up*2,WatchView.SchoolRoute.Along(73,12)+Vector3.up*3);
+            void Detail(string file,float x,float z,float height,float targetX,float targetZ,float targetHeight)
+                =>StreetShot(file,WatchView.SchoolRoute.Along(x,z)+Vector3.up*height,
+                    WatchView.SchoolRoute.Along(targetX,targetZ)+Vector3.up*targetHeight);
+            Detail("PinDay",106.85f,6.98f,1.5f,106.85f,8.35f,1.29f);
+            Detail("BikeDetail",3.9f,-2.14f,1.21f,2.82f,-4.24f,.77f);
+            Detail("WorkshopDay",101,19.7f,1.68f,103.3f,23,1.36f);
             StreetShot("MatthiasEntrance",new(-209.3f,1.62f,-208.78f),new(-214.6f,2.81f,-217));
             StreetShot("NeijeWaard",WatchView.SchoolRoute.Along(86,-3)+Vector3.up*2,WatchView.SchoolRoute.Along(74,11)+Vector3.up*3.82f);
             StreetShot("TerraceClose",WatchView.SchoolRoute.Along(81,2)+Vector3.up*1.72f,WatchView.SchoolRoute.Along(73,8)+Vector3.up*2.09f);
@@ -1055,6 +1061,9 @@ public partial class VillageWalk
             StreetShot("GP",WatchView.SchoolRoute.Along(131,-1)+Vector3.up*2,WatchView.SchoolRoute.Along(135,15)+Vector3.up*2);
             StreetShot("Bikes",WatchView.SchoolRoute.Along(7,4)+Vector3.up*2,WatchView.SchoolRoute.Along(3,-5)+Vector3.up*2);
             SetLight(true);
+            Detail("PinNight",106.85f,6.98f,1.5f,106.85f,8.35f,1.29f);
+            Detail("WorkshopNight",101,19.7f,1.68f,103.3f,23,1.36f);
+            Detail("BikeShopNight",7,4,2,3,-5,2);
             StreetShot("TerraceNight",WatchView.SchoolRoute.Along(72,-3)+Vector3.up*2,WatchView.SchoolRoute.Along(73,11)+Vector3.up*2.25f);
             StreetShot("StationNight",WatchView.SchoolRoute.Along(100,-3)+Vector3.up*2,WatchView.SchoolRoute.Along(105,10)+Vector3.up*2);
             StreetShot("CafeInside",WatchView.SchoolRoute.Along(69,11.7f)+Vector3.up*1.75f,WatchView.SchoolRoute.Along(69,19)+Vector3.up*1.37f);

@@ -14,6 +14,8 @@ For Vloetweg, check both interior round trips and `Cafe and garage pursuit route
 
 Use `MatthiasEntrance.png` to check the seven brick bays, two teal windows and clearance between the lettering and entrance canopy. Compare `NeijeWaard.png` and `TerraceClose.png` for the printed signs, parasols and clear central passage. In `Joosten.png`, check the kiosk against the house and the garage sign above the canopy.
 
+Compare `Bikes.png` with `BikeShopNight.png`, `PinDay.png` with `PinNight.png` and `WorkshopDay.png` with `WorkshopNight.png`. Painted text should follow the surface brightness while the terminal and bus displays remain readable. Inspect `BikeDetail.png` and `HouseBicycle.png` for rims, contact with the ground, pedal clearance and handlebar placement.
+
 For Grotestraat, compare `Grotestraat.png` and `GrotestraatFar.png` with their `Baked` counterparts. The smoke test lowers the LOD bias for `GrotestraatLowDetail.png` to show the distant fallback from the same camera. Check that the windows line up with the same building in `GrotestraatNorth.png` and `GrotestraatCompact.png` after the Survival shift. Inspect `GrotestraatSeam.png` for detached panels where buildings are omitted.
 
 Compare `StreetDoor.png` with `StreetDoorBaked.png` and inspect the lintels and foundation at an angle in `StreetCorner.png`. Check the same northern entrance in `StreetDoorNorth.png` and `StreetDoorCompact.png`. A lintel needs wall support above both ends. Distant views should retain reflective glass and pale door surrounds.

@@ -100,14 +100,14 @@ public sealed partial class WatchView
             foreach(int s in new[]{-1,1})
             {
                 Solid(new(s*2.6f,1,1.72f),new(1.8f,2,1.16f));
-                Batch(blue).Box(new(s*1.33f,1.56f,1.42f),new(.23f,2.84f,.31f));
+                Batch(liftPaint).Box(new(s*1.33f,1.56f,1.42f),new(.23f,2.84f,.31f));
                 Solid(new(s*1.33f,1.56f,1.42f),new(.23f,2.84f,.31f));
-                Batch(gold).Box(new(s*1.59f,.87f,1.42f),new(.48f,.14f,.22f));
+                Batch(safetyYellow).Box(new(s*1.59f,.87f,1.42f),new(.48f,.14f,.22f));
             }
-            Batch(red).Box(new(-2.39f,1,1.78f),new(1.32f,1.6f,.63f));
-            for(int i=0;i<6;i++) Batch(cream).Box(new(-2.39f,.64f+i*.21f,1.45f),new(1.16f,.04f,.07f));
-            for(int i=0;i<5;i++) Batch(iron).Tube(new(2.36f,.21f+i*.25f,1.4f),new(2.36f,.44f+i*.25f,1.4f),.54f,.54f,16);
-            Batch(blue).Box(new(0,2.51f,1.42f),new(2.5f,.21f,.31f));
+            Batch(toolRed).Box(new(-2.39f,1,1.78f),new(1.32f,1.6f,.63f));
+            for(int i=0;i<6;i++) Batch(alloy).Box(new(-2.39f,.64f+i*.21f,1.45f),new(1.16f,.04f,.07f));
+            for(int i=0;i<5;i++) Batch(bikeTyre).Tube(new(2.36f,.21f+i*.25f,1.4f),new(2.36f,.44f+i*.25f,1.4f),.54f,.54f,16);
+            Batch(liftPaint).Box(new(0,2.51f,1.42f),new(2.5f,.21f,.31f));
             Name("JOOSTEN",0,2.51f,1.25f,.044f);
         }
 

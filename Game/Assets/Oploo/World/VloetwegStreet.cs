@@ -120,8 +120,7 @@ public sealed partial class WatchView
                         Batch(j%2==0?red:cream).Tube(p+Vector3.up*(j*.23f),p+Vector3.up*((j+1)*.23f),.098f,.098f,10);
                 }
             }
-            Batch(white).Box(new(2,1.23f,1.46f),new(.81f,.42f,.04f));
-            Sign(frame,new(2,1.23f,1.43f),"PIN",.05f,Color.black);
+            PaymentTerminal();
             for(int i=-1;i<=1;i++)
                 for(int s=-1;s<=1;s+=2)
                 {

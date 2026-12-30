@@ -155,10 +155,10 @@ public sealed partial class WatchView
         for(int end=0;end<2;end++)
         {
             int k=end==0?-1:1;
-            destinations[end]=Sign(hull,new(0,2.42f,k*(L+.055f)),"",.023f,new Color(1,.64f,.08f));
+            destinations[end]=Sign(hull,new(0,2.42f,k*(L+.055f)),"",.023f,new Color(1,.64f,.08f),.7f);
             destinations[end].transform.localRotation=Quaternion.Euler(0,end==0?0:180,0);
         }
-        destinations[2]=Sign(hull,new(W+.11f,2.4f,1.6f),"",.014f,new Color(1,.64f,.08f));
+        destinations[2]=Sign(hull,new(W+.11f,2.4f,1.6f),"",.014f,new Color(1,.64f,.08f),.7f);
         destinations[2].transform.localRotation=Quaternion.Euler(0,-90,0);
         for(int i=0;i<2;i++) Piece(busDoors[i]=Group(hull,"Bus door",new(W+.02f,0,0)),"door",busPaint).transform.localScale=new(1,1,stretch);
         // Above the roof and without shadows: under the ceiling it would hang right beside a
@@ -194,7 +194,7 @@ public sealed partial class WatchView
                 Sign(face,new(0,1.36f,-.055f),i==2?"Free return":"Fare  "+Shuttle.Fare,.0085f,new Color(.05f,.05f,.06f));
             }
             // One live line, on the side people walk up to from the village.
-            timetables[i]=Sign(post,new(0,1.92f,i==1?-.055f:.055f),"",.0155f,new Color(1,.72f,.25f));
+            timetables[i]=Sign(post,new(0,1.92f,i==1?-.055f:.055f),"",.0155f,new Color(1,.72f,.25f),.55f);
             timetables[i].transform.localRotation=Quaternion.Euler(0,i==1?0:180,0);
         }
         busChime=Tone("Bus chime",880,.55f);

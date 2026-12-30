@@ -31,9 +31,9 @@ public sealed partial class WatchView
             var shader=Resources.Load<Shader>("OplooSign");
             if(shader==null) return;
             signFace=new Material(shader);
-            signFace.SetFloat("_Boost",1.15f);
+            signFace.SetFloat("_Boost",.84f);
             signFace.SetFloat("_Cutoff",.35f);
-            signFace.SetFloat("_Outline",.7f);
+            signFace.SetFloat("_Outline",.19f);
             signFace.SetColor("_OutlineColor",new Color(.02f,.02f,.02f,.9f));
         }
         // The built-in font atlas can be rebuilt as glyphs are added, so refresh the shared
@@ -45,7 +45,7 @@ public sealed partial class WatchView
         {
             painter.sharedMaterial=signFace;
             painter.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
-            painter.receiveShadows=false;
+            painter.receiveShadows=true;
         }
     }
     // Baked scene labels (the churchyard inscriptions) carry a serialized material; dress
@@ -55,7 +55,7 @@ public sealed partial class WatchView
         foreach(var label in Object.FindObjectsByType<TextMesh>(FindObjectsInactive.Include,FindObjectsSortMode.None))
             Drape(label);
     }
-    static TextMesh Sign(Transform parent,Vector3 position,string text,float size,Color color)
+    static TextMesh Sign(Transform parent,Vector3 position,string text,float size,Color color,float emission=0)
     {
         var label=Group(parent,"Decal",position).gameObject.AddComponent<TextMesh>();
         label.anchor=TextAnchor.MiddleCenter;
@@ -65,6 +65,13 @@ public sealed partial class WatchView
         label.color=color;
         label.text=text;
         Drape(label);
+        if(emission>0)
+        {
+            // Keep the shared font atlas when the dynamic font is refreshed.
+            var properties=new MaterialPropertyBlock();
+            properties.SetFloat("_Emission",emission);
+            label.GetComponent<MeshRenderer>().SetPropertyBlock(properties);
+        }
         return label;
     }
     Transform MountProp(Transform parent,string path,Material[] palette,float scale,float y=0,float z=0)
@@ -199,7 +206,7 @@ public sealed partial class WatchView
             }
             hammer.localScale=Vector3.one*.86f;
             hammer.gameObject.SetActive(false);
-            captions[i]=Sign(token,new(0,.36f,0),"",.016f,Color.white);
+            captions[i]=Sign(token,new(0,.36f,0),"",.016f,Color.white,.52f);
             var label=captions[i].transform;
             accents[i]=Tint(white,DropTint[i],.8f);
             nameplates[i]=Shape(label,"Enamel",new(0,0,.014f),Vector3.one,backing);

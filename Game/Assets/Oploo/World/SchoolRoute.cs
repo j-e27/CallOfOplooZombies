@@ -193,19 +193,19 @@ public sealed partial class WatchView
             Physics.SyncTransforms();
         }
 
-        readonly List<Light> lights=new();
-        void Lamp(Vector3 point,float reach,bool cool=false)
+        readonly List<(Light lamp,float daytime)> lights=new();
+        void Lamp(Vector3 point,float reach,bool cool=false,float daytime=0)
         {
             var lamp=Group(frame,"Porch lantern",point).gameObject.AddComponent<Light>();
             lamp.type=LightType.Point;
             lamp.shadows=LightShadows.None;
             lamp.range=reach;
             lamp.color=cool?new Color(.74f,.89f,1):new Color(1,.7f,.42f);
-            lights.Add(lamp);
+            lights.Add((lamp,daytime));
         }
         internal void LightAt(float dusk)
         {
-            foreach(var lamp in lights) lamp.intensity=dusk*4.2f;
+            foreach(var (lamp,daytime) in lights) lamp.intensity=Mathf.Lerp(daytime,4.2f,dusk);
             warm.SetFloat("_Glow",.12f+2.6f*dusk);
             white.SetFloat("_Glow",.65f+1.33f*dusk);
             beacon.SetFloat("_Glow",.12f+1.25f*dusk);
@@ -495,7 +495,7 @@ public sealed partial class WatchView
         void Station()
         {
             Frame("AVIA XPress",Along(104.85f,7),143.13f);
-            Lamp(new(2,2.84f,1),9,true);
+            Lamp(new(2,2.84f,1),9,true,1.65f);
             Forecourt();
             Batch(pave).Box(new(0,.048f,5),new(30,.06f,16));
             Canopy();
@@ -517,7 +517,6 @@ public sealed partial class WatchView
             }
             Block(stone,new(2,1.08f,2.51f),new(1.74f,2.04f,2));
             Batch(clearGlass).Box(new(2,2.54f,2.51f),new(1.74f,.91f,2));
-            Batch(iron).Box(new(2,1.23f,1.498f),new(.97f,.61f,.03f));
             // Keep the roadside pylon clear of the abandoned car in Survival.
             const float pylon=-9.85f;
             Block(red,new(pylon,2.35f,0),new(2,4.7f,.34f));
@@ -529,7 +528,7 @@ public sealed partial class WatchView
             }
             Frame("Autobedrijf Joosten",Along(101,17),143.13f);
             OpenShop(9,4.7f,true);
-            Lamp(new(0,2.7f,1),5);
+            Lamp(new(0,2.7f,1),5,true,1.8f);
             Workshop();
             Batch(blue).Box(new(0,5.28f,-.17f),new(6.82f,.72f,.32f));
             Name("AUTOBEDRIJF JOOSTEN",0,5.28f,-.35f,.073f);
@@ -755,26 +754,6 @@ public sealed partial class WatchView
                 float a=j*Mathf.PI/6;
                 Batch(tyre).Tube(c,c+new Vector3(Mathf.Cos(a),Mathf.Sin(a),0)*radius,.007f,.007f,4);
             }
-        }
-        void Bicycle(float x,float z,Material paint,float lift=0)
-        {
-            var p=new Vector3(x,.41f+lift,z);
-            var saddle=p+new Vector3(-.2f,.57f,0);
-            var stem=p+new Vector3(.38f,.46f,0);
-            foreach(int s in new[]{-1,1})
-            {
-                var hub=p+Vector3.right*(.54f*s);
-                Wheel(hub,.35f,iron);
-                Batch(paint).Tube(hub,p,.026f,.023f);
-                Batch(paint).Tube(hub,s<0?saddle:stem,.026f,.022f);
-            }
-            Batch(paint).Tube(saddle,stem,.024f,.024f);
-            Batch(paint).Tube(saddle,p,.025f,.025f);
-            Batch(paint).Tube(stem,p,.03f,.03f);
-            Batch(iron).Box(saddle,new(.27f,.062f,.14f));
-            Batch(iron).Tube(stem,stem+Vector3.up*.21f,.028f,.028f);
-            Batch(iron).Box(stem+Vector3.up*.21f,new(.06f,.04f,.52f));
-            if(lift==0) Solid(p,new(1.7f,.8f,.3f));
         }
         void Throne()
         {
