@@ -1017,6 +1017,8 @@ public partial class VillageWalk
             StreetShot("Vloetweg",WatchView.SchoolRoute.Along(42)+Vector3.up*2,WatchView.SchoolRoute.Along(73)+Vector3.up*2);
             StreetShot("Wielertroon",new(-162,1.8f,-205),new(-169,3.55f,-213));
             StreetShot("School",new(-224,2,-202),new(-222,2,-219));
+            StreetShot("VloetwegGardens",WatchView.SchoolRoute.Along(105,4)+Vector3.up*2,WatchView.SchoolRoute.Along(104,-10)+Vector3.up*3);
+            StreetShot("SchoolDistrict",new(-190,122,-237),new(-190,0,-236));
             StreetShot("AVIA",WatchView.SchoolRoute.Along(105,-4)+Vector3.up*2,WatchView.SchoolRoute.Along(107,8)+Vector3.up*2);
             StreetShot("SuperPlus",WatchView.SchoolRoute.Along(27,4)+Vector3.up*2,WatchView.SchoolRoute.Along(26,-9)+Vector3.up*2);
             StreetShot("Chapel",new(-252,1.9f,-272),new(-261,1.64f,-271));

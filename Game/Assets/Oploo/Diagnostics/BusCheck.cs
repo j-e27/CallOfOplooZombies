@@ -256,6 +256,10 @@ public sealed partial class NightWatch
         paths.Track(school);
         bool ride=bus.Target==2 && bus.State==Shuttle.Stage.Rest;
         bool routes=paths.Connected(exit) && paths.Connected(WatchView.SchoolRoute.Along(132)+Vector3.up*.08f);
+        // Follow the school path around the new gardens and out onto Vloetweg.
+        foreach(var corner in new Vector3[]{new(-204,.08f,-211),new(-204,.08f,-232.3f),
+            new(-222,.08f,-232.3f),new(-222,.08f,-249.6f),WatchView.SchoolRoute.Along(118,-6)+Vector3.up*.08f})
+            routes &= paths.Connected(corner);
         bool post=Shuttle.StopAt(exit)==2;
         var enemy=TestWalker(new(1,.08f,-25));
         TransferStragglers(school,1);
