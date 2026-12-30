@@ -521,6 +521,7 @@ public partial class VillageWalk : MonoBehaviour
     void ApplyLight(float dusk)
     {
         finish.Set(dusk);
+        schoolRoute?.LightAt(dusk);
         aftermath.Dusk=dusk;
         grade?.Apply(dusk);
         RenderSettings.fogStartDistance=Mathf.Lerp(74,9,dusk);

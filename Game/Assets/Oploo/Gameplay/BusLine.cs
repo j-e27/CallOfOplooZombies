@@ -27,7 +27,7 @@ public sealed partial class NightWatch
     void ResetBus()
     {
         bus.Reset();
-        leapWait=ambushWait=regroup=0;
+        transferWait=leapWait=ambushWait=regroup=0;
         extended=false;
         blockedRoad=false;
     }
@@ -35,10 +35,11 @@ public sealed partial class NightWatch
     {
         int stop=Shuttle.StopAt(lastPlayer);
         if(!BusRuns || stop<0 || !bus.Ready) return false;
-        if(Points<Shuttle.Fare) return Notify($"Bus / short {Shuttle.Fare-Points} pts");
+        var fare=Shuttle.Price(stop);
+        if(Points<fare) return Notify($"Bus / short {fare-Points} pts");
         if(!bus.Call(stop)) return false;
-        Points-=Shuttle.Fare;
-        return Notify($"Bus to {Shuttle.Names[1-stop]} / free for the whole team",true);
+        Points-=fare;
+        return Notify($"Bus to {Shuttle.Names[Shuttle.Next(stop)]} / free for the whole team",true);
     }
     // Feet on the bus floor count as standing on the ground, never as a perch.
     Vector3 Stand(Vector3 p,out float perch)
@@ -242,6 +243,31 @@ public sealed partial class NightWatch
     const float AmbushGap=3.5f,AmbushAhead=17,StragglerRange=30;
     // Slow walkers left at the other end can occupy every active slot for over a minute.
     // Reuse those same walkers, keeping wounds and wave counts, after the passengers arrive.
+    float transferWait;
+    // Keep the wave intact when the last living player leaves a district. Walkers
+    // left behind enter on the new street in small intervals, retaining wounds.
+    void TransferStragglers(Vector3 lead,float dt)
+    {
+        transferWait-=dt;
+        if(transferWait>0 || bus.State==Shuttle.Stage.Riding) return;
+        foreach(var w in active)
+        {
+            if(w.aboard || w.Airborne || w.departing>0 || HousePaths.AtSchool(w.position)==HousePaths.AtSchool(lead)) continue;
+            var entries=EntriesFor(lead);
+            for(int i=0;i<entries.Length;i++)
+            {
+                var point=entries[(i+w.slot)%entries.Length];
+                if(!Lonely(point,14) || !paths.Connected(point) || !HousePaths.WalkerClear(point) || CrowdStepBlocked(w,point)) continue;
+                w.position=point;
+                w.heading=Vector3.ProjectOnPlane(lead-point,Vector3.up).normalized;
+                w.entry=-1;
+                w.breaching=false;
+                w.swing=w.gateLift=w.plunge=w.rise=w.vault=w.bypassTime=w.stalled=w.steer=w.stuck=w.trapped=0;
+                transferWait=.4f;
+                return;
+            }
+        }
+    }
     void Regroup(float dt,Vector3 lead)
     {
         if(regroup<=0) return;
@@ -270,7 +296,7 @@ public sealed partial class NightWatch
         ambushWait=Mathf.Max(0,ambushWait-dt);
         if(ambushWait>0 || State!=Phase.Wave || SparrowRound || bus.State!=Shuttle.Stage.Riding || Mathf.Abs(bus.Speed)<4 ||
             Riders(out _)==0) return;
-        float way=Mathf.Sign(bus.Speed),z=bus.Now.Z+way*AmbushAhead;
+        float way=Mathf.Sign(bus.Speed),z=bus.Now.Route+way*AmbushAhead;
         // Nobody appears at the stop itself.
         if(Mathf.Abs(bus.Goal-z)<6 || (bus.Goal-z)*way<0) return;
         ambushWait=AmbushGap;

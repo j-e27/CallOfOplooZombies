@@ -235,9 +235,20 @@ public sealed partial class NightWatch
     static readonly Vector3[] MeadowEntries={new(-12,.08f,-78),new(-4,.08f,-91),new(-13,.08f,-121),new(-14,.08f,-134),
         new(-6,.08f,-146),new(9,.08f,-146),new(13,.08f,-112),new(26,.08f,-125.5f),
         new(-9,.08f,-96),new(-1,.08f,-104),new(-13.5f,.08f,-111.5f)};
+    static readonly Vector3[] SchoolEntries=SchoolSpawns();
+    static Vector3[] SchoolSpawns()
+    {
+        var list=new System.Collections.Generic.List<Vector3>();
+        for(int i=14;i<156;i+=14)
+            list.Add(WatchView.SchoolRoute.Along(i,i%4==0?2:-2)+Vector3.up*.08f);
+        for(int i=171;i<251;i+=14) list.Add(new(-i,.08f,-203));
+        for(int i=216;i<290;i+=14) list.Add(new(-250,.08f,-i));
+        return list.ToArray();
+    }
     const float MeadowReach=38;
     static bool GraveSide(Vector3 p)=>p.x>54 || p.x>40 && p.z<36;
     Vector3[] EntriesFor(Vector3 player)=>
+        HousePaths.AtSchool(player)?SchoolEntries:
         ChurchOpen && player.z> -12.6f?player.z<=26?RoadEntries:GraveSide(player)?GraveEntries:LawnEntries:
         giant.Open && HousePaths.South(player)?MeadowEntries:
         MillOpen && player.z< -37.4f?MillEntries:
@@ -802,7 +813,17 @@ public sealed partial class NightWatch
                     break;
                 }
         paths.SetRuin(StreetOpen);
-        paths.Track(LureActive?DecoyPosition:bus.Now.Holds(lead)?BusTarget:lead);
+        var pursuit=LureActive?DecoyPosition:bus.Now.Holds(lead)?BusTarget:lead;
+        Vector3? otherDistrict=null;
+        if(squad!=null)
+            foreach(var mate in squad)
+                if(!mate.survivor.Down && !mate.survivor.Out && HousePaths.AtSchool(mate.position)!=HousePaths.AtSchool(pursuit))
+                {
+                    otherDistrict=bus.Now.Holds(mate.position)?BusTarget:Stand(mate.position,out _);
+                    break;
+                }
+        paths.Track(pursuit,otherDistrict);
+        if(!otherDistrict.HasValue && !LureActive) TransferStragglers(lead,dt);
         var localFeet=player;
         player=lead;
         spawnTime-=dt;
@@ -822,7 +843,7 @@ public sealed partial class NightWatch
             int entrances=Mathf.Min(4,(Round<3?2:Round<4?3:4)+(Players-1)/3);
             var entries=EntriesFor(player);
             // A parked shuttle can cover a district's only connected entries.
-            if(retry>=4) entries=(retry%5) switch
+            if(retry>=4 && entries!=SchoolEntries) entries=(retry%5) switch
             {
                 0 when ChurchOpen=>RoadEntries,
                 1 when ChurchOpen=>LawnEntries,
@@ -844,6 +865,7 @@ public sealed partial class NightWatch
                 var spawn=entries[(index+i)%entrances];
                 if(entries==RoadEntries && Mathf.Abs(spawn.z-player.z)>44) continue;
                 // The meadow is long. From its far end a walker would trail behind for most of the round.
+                if(entries==SchoolEntries && (spawn-player).sqrMagnitude>55*55) continue;
                 if(entries==MeadowEntries && (spawn-player).sqrMagnitude>MeadowReach*MeadowReach) continue;
                 if((spawn-player).sqrMagnitude<(entries==Entries?25:81) || Physics.CheckCapsule(spawn+Vector3.up*.39f,spawn+Vector3.up*1.39f,.31f,1) || !paths.Connected(spawn)) continue;
                 if(pass==0 && InViewClose(spawn,eye,aim)) continue;

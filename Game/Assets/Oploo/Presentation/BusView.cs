@@ -5,10 +5,10 @@ using UnityEngine;
 public sealed partial class WatchView
 {
     Transform hull,ramp;
-    readonly Transform[] busDoors=new Transform[2],busWheels=new Transform[4],postTags=new Transform[2];
+    readonly Transform[] busDoors=new Transform[2],busWheels=new Transform[4],postTags=new Transform[Shuttle.Posts.Length];
     readonly Renderer[] busLamps=new Renderer[4];
-    readonly TextMesh[] destinations=new TextMesh[3],timetables=new TextMesh[2];
-    readonly string[] timetableText=new string[2];
+    readonly TextMesh[] destinations=new TextMesh[3],timetables=new TextMesh[Shuttle.Posts.Length];
+    readonly string[] timetableText=new string[Shuttle.Posts.Length];
     Material busPaint,busWhite,busRed,busReady,busBusy;
     GameObject doorBlock;
     AudioSource busSound;
@@ -172,10 +172,10 @@ public sealed partial class WatchView
 
         // The stops have their own finish, which stays in place.
         var fixedPaint=Paint(0);
-        for(int i=0;i<2;i++)
+        for(int i=0;i<Shuttle.Posts.Length;i++)
         {
             var post=Group(root,"Bus stop",Shuttle.Posts[i]);
-            post.localRotation=Quaternion.Euler(0,new Shuttle.Pose(i==0?-50:41).Degrees,0);
+            post.localRotation=Quaternion.Euler(0,Shuttle.AtStop(i).Degrees,0);
             // Players and grenades only: the pole is too thin to bother a horde with.
             post.gameObject.layer=3;
             var pole=post.gameObject.AddComponent<BoxCollider>();
@@ -190,8 +190,8 @@ public sealed partial class WatchView
                 face.localRotation=Quaternion.Euler(0,side*180,0);
                 Sign(face,new(0,2.41f,-.055f),"23",.036f,new Color(.05f,.05f,.06f));
                 Sign(face,new(0,2.18f,-.055f),Shuttle.Names[i],.0125f,new Color(.05f,.05f,.06f));
-                Sign(face,new(0,1.5f,-.055f),"Grotestraat",.0085f,new Color(.05f,.05f,.06f));
-                Sign(face,new(0,1.36f,-.055f),"Fare  "+Shuttle.Fare,.0085f,new Color(.05f,.05f,.06f));
+                Sign(face,new(0,1.5f,-.055f),i==2?"School":"Grotestraat",.0085f,new Color(.05f,.05f,.06f));
+                Sign(face,new(0,1.36f,-.055f),i==2?"Free return":"Fare  "+Shuttle.Fare,.0085f,new Color(.05f,.05f,.06f));
             }
             // One live line, on the side people walk up to from the village.
             timetables[i]=Sign(post,new(0,1.92f,i==1?-.055f:.055f),"",.0155f,new Color(1,.72f,.25f));
@@ -230,14 +230,14 @@ public sealed partial class WatchView
         foreach(var wheel in busWheels) wheel.localRotation=Quaternion.Euler(wheelTurn,0,0);
 
         // Where it goes next: a bus at rest leaves for the other end.
-        int next=open?1-bus.Target:bus.Target;
+        int next=open?Shuttle.Next(bus.Target):bus.Target;
         if(shownStop!=next)
         {
             shownStop=next;
             foreach(var sign in destinations){sign.text="23  "+Shuttle.Names[next];Drape(sign);}
-            for(int i=0;i<4;i++) busLamps[i].sharedMaterial=i/2==next?busWhite:busRed;
+            for(int i=0;i<4;i++) busLamps[i].sharedMaterial=i/2==(Shuttle.AtStop(next).Route>bus.Shown.Route?1:0)?busWhite:busRed;
         }
-        for(int i=0;i<2;i++)
+        for(int i=0;i<Shuttle.Posts.Length;i++)
         {
             string text=BusNews(state,i);
             if(text==timetableText[i]) continue;

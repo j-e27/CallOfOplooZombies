@@ -82,8 +82,8 @@ public partial class VillageWalk
         // The wrecks and window frames follow the map at once, before the next LateUpdate.
         watchView.DrawVillageLook(Time.time);
         mode=destination;
-        if(mode==Mode.Walk) schoolRoute??=new WatchView.SchoolRoute();
-        schoolRoute?.Show(mode==Mode.Walk);
+        if(mode!=Mode.Menu) schoolRoute??=new WatchView.SchoolRoute();
+        schoolRoute?.Show(mode!=Mode.Menu,mode==Mode.Survive);
         BeginForecast();
         watchView.StartDistrict(mode==Mode.Survive);
         AimView(false,1);

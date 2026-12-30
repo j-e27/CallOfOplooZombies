@@ -70,7 +70,7 @@ public partial class VillageWalk
         HousePaths.Vehicle.SetActive(false);
         Physics.SyncTransforms();
         string last="";
-        for(float z=-50;z<=41;z+=.25f)
+        for(float z=-96;z<=41;z+=.25f)
         {
             var pose=new Shuttle.Pose(z);
             var turn=Quaternion.Euler(0,pose.Degrees,0);
@@ -210,7 +210,16 @@ public partial class VillageWalk
         Debug.Log($"Bus roof height={transform.position.y:F2}");
         watch.RefreshRoutes();
         bool restored=HousePaths.Vehicle.activeSelf;
-        bool nextWave=watch.VerifyBusWave();
+        watch.TestCalm();
+        Place(bus.Now.World(new Vector3(0,Shuttle.Floor+.01f,0)));
+        for(int i=0;i<1800 && bus.State!=Shuttle.Stage.Rest;i++) Frame();
+        bool passenger=bus.Shown.Holds(transform.position);
+        Outside("SchoolBus",bus.Now.World(new Vector3(-7,2.1f,8)),bus.Now.World(new Vector3(2,1.3f,0)));
+        for(int i=0;i<120 && bus.Now.Local(transform.position).x<2;i++) Frame(bus.Now.Turn(Vector3.right));
+        bool disembarked=!bus.Shown.Holds(transform.position) && LocalAction()==NightWatch.BusAction;
+        bool district=watch.VerifySchoolRide() && passenger && disembarked;
+        Debug.Log($"School passenger={passenger} disembarked={disembarked} at={transform.position}");
+        bool nextWave=watch.VerifyBusWave() && district;
         menuPreview=graphics;
         bool ok=nextWave && closed && lane && fare && boarded && arrived && steady && drift<.03f && impact && leapt && struck && left && followed &&
             resting && called && braked && drove && crushed && roof && restored && NightWatch.VerifyBusSync();
@@ -238,10 +247,35 @@ public sealed partial class NightWatch
         Timer=9999;
         Health=MaxHealth;
     }
+    internal bool VerifySchoolRide()
+    {
+        TestCalm();
+        TestOpenRoads();
+        var school=new Vector3(-222,.08f,-203);
+        var exit=bus.Now.World(new Vector3(1.95f,.08f,0));
+        paths.Track(school);
+        bool ride=bus.Target==2 && bus.State==Shuttle.Stage.Rest;
+        bool routes=paths.Connected(exit) && paths.Connected(WatchView.SchoolRoute.Along(132)+Vector3.up*.08f);
+        bool post=Shuttle.StopAt(exit)==2;
+        var enemy=TestWalker(new(1,.08f,-25));
+        TransferStragglers(school,1);
+        bool pursuit=HousePaths.AtSchool(enemy.position) && paths.Connected(enemy.position);
+        paths.Track(school,new(1,.08f,-24));
+        routes &= paths.Connected(exit) && paths.Connected(new(1,.08f,-24));
+        bus.Step(Shuttle.RestTime,float.MaxValue);
+        int before=Points;
+        bool back=CallBus() && Points==before;
+        for(int i=0;i<3000 && bus.State!=Shuttle.Stage.Rest;i++) bus.Step(1f/60,float.MaxValue);
+        back &= bus.State==Shuttle.Stage.Rest && bus.Target==1;
+        Debug.Log($"School service ride={ride} door={exit} routes={routes} post={post} pursuit={pursuit} return={back}");
+        return ride && routes && post && pursuit && back;
+    }
     internal bool VerifyBusWave()
     {
         TestCalm();
         TestOpenRoads();
+        bus.Reset();
+        bus.Receive(0,Shuttle.Stage.Boarding,2,Shuttle.BoardTime,0,Shuttle.AtStop(2).Route);
         State=Phase.Wave;
         const float dt=1f/60;
         int round=Round,kills=roadKills;
@@ -265,7 +299,8 @@ public sealed partial class NightWatch
         // Leave only three walkers in the road.
         for(int i=-1;i<=1;i++)
         {
-            var w=TestWalker(new Shuttle.Pose(-39).World(new Vector3(i*.65f,.08f,0)));
+            // Keep the three staggered targets 11 m ahead of departure, inside the ambush exclusion.
+            var w=TestWalker(new Shuttle.Pose(Shuttle.AtStop(2).Route+11).World(new Vector3(i*.65f,.08f,0)));
             w.stagger=60;
         }
         for(int i=0;i<60*28 && (Round==round || active.Count==0);i++)

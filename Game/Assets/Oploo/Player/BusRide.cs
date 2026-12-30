@@ -94,26 +94,26 @@ public partial class VillageWalk
         var bus=watch.bus;
         if(bus.State!=Shuttle.Stage.Boarding || !bus.Shown.Holds(transform.position) &&
             (!party.playing || (transform.position-bus.Shown.Position).sqrMagnitude>100)) return false;
-        notice=new Prompt{title="Bus to "+Shuttle.Names[1-bus.Target],detail=$"Doors close in {Mathf.CeilToInt(bus.Wait)}s"};
+        notice=new Prompt{title="Bus to "+Shuttle.Names[Shuttle.Next(bus.Target)],detail=$"Doors close in {Mathf.CeilToInt(bus.Wait)}s"};
         return true;
     }
     Prompt StopPrompt(string key)
     {
         var bus=watch.bus;
         int stop=Mathf.Max(0,Shuttle.StopAt(transform.position));
-        string other=Shuttle.Names[1-stop];
+        string other=Shuttle.Names[Shuttle.Next(stop)];
         if(!watch.BusRuns) return new Prompt{title="Bus stop",detail="Runs once both street gates are open"};
         switch(bus.State)
         {
             case Shuttle.Stage.Rest:
                 if(bus.Wait>0) return new Prompt{title="Bus to "+other,detail="Next ride in "+WatchView.Clock(bus.Wait)};
                 return new Prompt{key=key,title="Bus to "+other,
-                    detail=bus.Target==stop?"One fare for the whole team":"One fare for the team, comes from "+other,cost=Shuttle.Fare};
+                    detail=stop==2?"Free return to the church":bus.Target==stop?"One fare for the whole team":"One fare for the team, comes from "+Shuttle.Names[bus.Target],cost=Shuttle.Price(stop)};
             case Shuttle.Stage.Boarding:
                 return bus.Target==stop?new Prompt{title="Get in",detail=$"Doors close in {Mathf.CeilToInt(bus.Wait)}s"}:
-                    new Prompt{title="Bus",detail="Leaving "+other+" soon"};
+                    new Prompt{title="Bus",detail="Leaving "+Shuttle.Names[bus.Target]+" soon"};
             default:
-                return new Prompt{title="Bus",detail=bus.Target==stop?"On its way to this stop":"On its way to "+other};
+                return new Prompt{title="Bus",detail=bus.Target==stop?"On its way to this stop":"On its way to "+Shuttle.Names[bus.Target]};
         }
     }
 }

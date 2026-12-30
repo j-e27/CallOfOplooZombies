@@ -11,6 +11,9 @@ public sealed class Shuttle
     // The part of the cabin where people stand, between the two benches.
     public const float RoomX=.68f,RoomZ=1.76f,DoorHalf=.792f;
     public const int Fare=500;
+    // The school district has no pedestrian exit in Survival. The fare at
+    // De Korenbloem covers the onward trip back to the church as well.
+    public static int Price(int stop)=>stop==2?0:Fare;
     public const float TopSpeed=8.5f,Pull=2.5f,Slow=2.2f,Brake=7;
     // Seconds: with the doors open, the last call once everyone is in, and between two rides.
     public const float BoardTime=12,LastCall=3,RestTime=150;
@@ -22,8 +25,12 @@ public sealed class Shuttle
         new(0,.58f,.0282f),new(5,.85f,.0771f),new(10,1.52f,.2276f),new(15,3.13f,.3807f),
         new(20,4.78f,.2057f),new(25,5.16f,.0143f),new(32,5.31f,.0266f),new(41,5.56f,.0258f)
     };
-    static readonly float[] Ends={-50,41};
-    public static readonly string[] Names={"De Korenbloem","Sint Matthias"};
+    // Route distance skips the residential stretch after the windmill.
+    // The local street and the Vloetweg have different bearings.
+    static readonly float[] Ends={-50,41,-96};
+    public static int Next(int stop)=>stop==0?2:stop==2?1:0;
+    public static Pose AtStop(int stop)=>new(Ends[stop]);
+    public static readonly string[] Names={"De Korenbloem","Sint Matthias","Vloetweg"};
 
     static float LaneX(float z)
     {
@@ -41,10 +48,21 @@ public sealed class Shuttle
     // Position and heading on the lane. Local x points to the doors, local z to the church.
     public readonly struct Pose
     {
-        public readonly float X,Z,Yaw;
+        public readonly float X,Z,Yaw,Route;
         readonly float sin,cos;
         public Pose(float z)
         {
+            Route=z;
+            if(z< -52)
+            {
+                var point=WatchView.SchoolRoute.Along(-z-40);
+                X=point.x;
+                Z=point.z;
+                sin=.8f;
+                cos=.6f;
+                Yaw=Mathf.Atan2(sin,cos);
+                return;
+            }
             float back=LaneX(z-Axle),front=LaneX(z+Axle);
             X=(back+front)*.5f;
             Z=z;
@@ -52,7 +70,7 @@ public sealed class Shuttle
             sin=Mathf.Sin(Yaw);
             cos=Mathf.Cos(Yaw);
         }
-        public float Slant=>cos;
+        public float Slant=>Route< -52?1:cos;
         public float Degrees=>Yaw*Mathf.Rad2Deg;
         public Vector3 Position=>new(X,0,Z);
         public Vector3 Turn(Vector3 v)=>new(cos*v.x+sin*v.z,v.y,cos*v.z-sin*v.x);
@@ -70,11 +88,11 @@ public sealed class Shuttle
     public static bool Overlaps(Vector3 local,float margin)=>
         Mathf.Abs(local.x)<HalfWidth+margin && Mathf.Abs(local.z)<HalfLength+margin && local.y<Roof;
 
-    public static readonly Vector3[] Posts={Post(0),Post(1)};
+    public static readonly Vector3[] Posts={Post(0),Post(1),Post(2)};
     static Vector3 Post(int stop)=>new Pose(Ends[stop]).World(new Vector3(2.35f,0,1.7f));
     public static int StopAt(Vector3 p)
     {
-        for(int i=0;i<2;i++)
+        for(int i=0;i<Posts.Length;i++)
         {
             var d=p-Posts[i];
             if(d.x*d.x+d.z*d.z<5.3f && Mathf.Abs(d.y)<1.5f) return i;
@@ -113,7 +131,7 @@ public sealed class Shuttle
     }
     public bool Call(int stop)
     {
-        if(!Ready || stop<0 || stop>1) return false;
+        if(!Ready || stop<0 || stop>=Ends.Length) return false;
         if(stop==Target){State=Stage.Boarding;Wait=BoardTime;}
         else {Target=stop;State=Stage.Coming;}
         return true;
@@ -136,9 +154,9 @@ public sealed class Shuttle
             Wait=Mathf.Max(0,Wait-dt);
             if(State==Stage.Rest || Wait>0) return;
             State=Stage.Riding;
-            Target=1-Target;
+            Target=Next(Target);
         }
-        float left=Mathf.Abs(Ends[Target]-Now.Z),side=Target==1?1:-1;
+        float left=Mathf.Abs(Ends[Target]-Now.Route),side=Mathf.Sign(Goal-Now.Route);
         float now=Mathf.Abs(Speed);
         float wanted=Mathf.Min(TopSpeed,Mathf.Sqrt(2*Slow*left));
         float safe=Mathf.Sqrt(2*Brake*Mathf.Max(0,gap-.4f));
@@ -154,11 +172,11 @@ public sealed class Shuttle
             Now=new Pose(Ends[Target]);
             bool ride=State==Stage.Riding;
             State=ride?Stage.Rest:Stage.Boarding;
-            Wait=ride?RestTime:BoardTime;
+            Wait=ride?(Target==2?35:RestTime):BoardTime;
             return;
         }
         Speed=side*now;
-        Now=new Pose(Now.Z+side*step);
+        Now=new Pose(Now.Route+side*step);
     }
     // Free road ahead for one person on the street, looking along the lane.
     internal const float LookAhead=9;
@@ -166,11 +184,11 @@ public sealed class Shuttle
     {
         if(DoorsOpen && Wait>0) return LookAhead;
         // Whoever stands beside the bus is moved aside by it instead.
-        int side=(DoorsOpen?1-Target:Target)==1?1:-1;
+        int side=Ends[DoorsOpen?Next(Target):Target]>Now.Route?1:-1;
         if(Now.Local(person).z*side<HalfLength) return LookAhead;
         for(float d=0;d<LookAhead;d+=.5f)
         {
-            var l=new Pose(Now.Z+side*d).Local(person);
+            var l=new Pose(Now.Route+side*d).Local(person);
             if(l.y<Roof && Mathf.Abs(l.x)<HalfWidth+.6f && Mathf.Abs(l.z)<HalfLength+.95f) return d;
         }
         return LookAhead;
@@ -179,8 +197,8 @@ public sealed class Shuttle
     // Host and singleplayer: carry the picture over the part of a tick that has not run yet.
     public void ShowAhead(float time)
     {
-        float z=Now.Z+Speed*Now.Slant*time;
-        Show(new Pose(Mathf.Clamp(z,Ends[0],Ends[1])));
+        float z=Now.Route+Speed*Now.Slant*time;
+        Show(new Pose(Mathf.Clamp(z,Ends[2],Ends[1])));
     }
     void Show(Pose pose){Before=Shown;Shown=pose;}
 
@@ -192,7 +210,7 @@ public sealed class Shuttle
     public void Receive(double time,Stage stage,int target,float wait,float speed,float z)
     {
         State=stage;Target=target;Wait=wait;Speed=speed;
-        if(z!=Now.Z) Now=new Pose(z);
+        if(z!=Now.Route) Now=new Pose(z);
         if(kept>0 && time<=times[kept-1])
         {
             // A late packet. A big step back is a new match on the same connection.
@@ -226,11 +244,11 @@ public sealed class Shuttle
     public void Record(double time)
     {
         pastTimes[written%Trail]=time;
-        past[written++%Trail]=Now.Z;
+        past[written++%Trail]=Now.Route;
     }
     public Pose At(double time)
     {
-        float newer=Now.Z;
+        float newer=Now.Route;
         double newerTime=double.MaxValue;
         for(int back=1;back<=Mathf.Min(written,Trail);back++)
         {

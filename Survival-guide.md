@@ -231,11 +231,11 @@ It costs **3,250** to open both major routes from the House. The optional shortc
 
 ## Bus
 
-The driverless route 23 bus links De Korenbloem and Sint Matthias, at either end of the Grotestraat. It runs once both street gates are open. The stops are marked **B** on the map.
+Route 23 runs from **Sint Matthias to De Korenbloem to Vloetweg**, then returns to Sint Matthias. To reach the shops and school in Survival, board at De Korenbloem. The bus skips the residential stretch. Walk past the steel cycling sculpture and follow Deken Schmerlingstraat to the school. It runs once both street gates are open. The stops are marked **B** on the map.
 
-- **Pay at a stop:** press **F** at the post. A ride costs **500** for the whole team. If the bus is at the other end, it drives to you first.
-- **Get in:** the doors normally stay open for 12 seconds. When every standing player is aboard, the countdown drops to three seconds if it was longer. The horn sounds at three seconds. A teammate at the door in the final second gets one two-second extension. The ride takes about 15 seconds.
-- **Wait for the next one:** the bus rests for two and a half minutes after a ride. The post shows the time left.
+- **Pay at a stop:** press **F** at the post. A fare costs **500** for the whole team and the return from Vloetweg is free. If the bus is elsewhere, it drives to you first.
+- **Get in:** the doors normally stay open for 12 seconds. When every standing player is aboard, the countdown drops to three seconds if it was longer. The horn sounds at three seconds. A teammate at the door in the final second gets one two-second extension. A trip takes about 9 to 20 seconds.
+- **Wait for the next one:** the bus rests for 35 seconds at Vloetweg and two and a half minutes at the other stops. The post shows the time left.
 
 The bus is no shelter. Zombies can climb in through the side doors and windows even while the bus moves. One can board if you ride alone, or up to two if you ride together. You can shoot, reload and revive on board. A downed player rides along, and a round can end on the way. If you lose the connection during a ride, you come back on the bus.
 

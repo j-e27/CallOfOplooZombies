@@ -119,7 +119,20 @@ public partial class VillageWalk
         else if(mode==Mode.Menu) StartMenu(w,h);
         else if(paused) PauseMenu(w,h);
         else if(watch.Finished) DefeatMenu(w,h);
-        else MatchHud(w,h);
+        else
+        {
+            MatchHud(w,h);
+            var coach=watch.bus;
+            if(!coach.DoorsOpen && coach.Shown.Holds(transform.position) && coach.State==Shuttle.Stage.Riding)
+            {
+                float fade=Mathf.InverseLerp(2.1f,.45f,Mathf.Abs(coach.Shown.Route+52));
+                if(fade>0)
+                {
+                    Fill(0,0,w,h,Theme.Fade(Theme.Night,fade));
+                    Caption(0,h*.46f,w,52,"23   /   "+Shuttle.Names[coach.Target],32,Theme.Fade(Mist,fade),true);
+                }
+            }
+        }
         overlay.End();
     }
 

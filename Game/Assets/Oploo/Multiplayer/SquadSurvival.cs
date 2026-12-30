@@ -111,7 +111,8 @@ public sealed partial class NightWatch
             if(m.survivor.Down) continue;
             var point=Stand(m.position,out m.survivor.Perch);
             float d=(walker.position-point).sqrMagnitude;
-            if(d>=best || (m.position-lead).sqrMagnitude>.04f && (d>196 || !(m.survivor.Perch>0?paths.CanReach(walker.position,point):paths.CanPass(walker.position,point)))) continue;
+            if(d>=best || HousePaths.AtSchool(walker.position)!=HousePaths.AtSchool(point) ||
+                HousePaths.AtSchool(lead)==HousePaths.AtSchool(point) && (m.position-lead).sqrMagnitude>.04f && (d>196 || !(m.survivor.Perch>0?paths.CanReach(walker.position,point):paths.CanPass(walker.position,point)))) continue;
             best=d;target=point;chosen=m.survivor;
         }
         return chosen;
@@ -418,7 +419,7 @@ public sealed partial class NightWatch
         w.WriteValueSafe((ushort)NextSparrowRound);
         w.WriteValueSafe(clock);
         w.WriteValueSafe((byte)((int)bus.State|bus.Target<<2));
-        w.WriteValueSafe(bus.Wait);w.WriteValueSafe(bus.Speed);w.WriteValueSafe(bus.Now.Z);
+        w.WriteValueSafe(bus.Wait);w.WriteValueSafe(bus.Speed);w.WriteValueSafe(bus.Now.Route);
         WriteGiant(w,self);
         w.WriteValueSafe(self.birdKills);w.WriteValueSafe(self.roadKills);w.WriteValueSafe(self.cleanGiant);
         w.WriteValueSafe((byte)self.runWeaponKills.Count);
@@ -556,7 +557,7 @@ public sealed partial class NightWatch
         {
             r.ReadValueSafe(out byte ride);r.ReadValueSafe(out float wait);
             r.ReadValueSafe(out float speed);r.ReadValueSafe(out float place);
-            bus.Receive(sent,(Shuttle.Stage)(ride&3),ride>>2&1,wait,speed,place);
+            bus.Receive(sent,(Shuttle.Stage)(ride&3),ride>>2&3,wait,speed,place);
         }
         if(r.Position<r.Length)
         {

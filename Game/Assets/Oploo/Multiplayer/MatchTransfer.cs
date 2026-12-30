@@ -73,7 +73,7 @@ public sealed partial class NightWatch
             power=Powered,shortcut=ShortcutOpen,stairs=StairsOpen,drained=Drained,sparrows=SparrowRound,
             weir=giant.Open,bossHp=giant.hp,bossMax=giant.max,bossNext=giant.nextRound,woken=giant.woken,
             bossAct=giant.now.act,bossAge=giant.now.age,bossYaw=giant.now.yaw,summoned=summoned,prized=prized,blooded=blooded,
-            boss=giant.now.position,broken=giant.now.broken,stop=bus.Target,stage=bus.State,wait=bus.Wait,speed=bus.Speed,z=bus.Now.Z};
+            boss=giant.now.position,broken=giant.now.broken,stop=bus.Target,stage=bus.State,wait=bus.Wait,speed=bus.Speed,z=bus.Now.Route};
         if(!Versus) foreach(var e in active)
         {
             if(e.nestOwner!=null) continue;

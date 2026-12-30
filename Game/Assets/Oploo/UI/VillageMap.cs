@@ -172,7 +172,7 @@ public sealed class VillageMap : MonoBehaviour
     {
         var pos=transform.position;
         var px=compact?LocalPin(pos.x,pos.z):Pixel(pos.x,pos.z);
-        bool south=!compact && (pos.x< -120 || pos.z< -200);
+        bool south=pos.x< -120 || pos.z< -200;
         school.gameObject.SetActive(south);
         if(south) px=South(pos.x,pos.z);
         waypoint.gameObject.SetActive(destination>=0 && !south);
@@ -187,7 +187,7 @@ public sealed class VillageMap : MonoBehaviour
         pointer.anchoredPosition=new Vector2(px.x,-px.y);
         pointer.localRotation=Quaternion.Euler(0,0,-transform.eulerAngles.y);
         int index=compact?(pos.z<VillageBoundary.Weir?5:pos.x< -3 && pos.z>40?4:pos.z>26?3:pos.z< -37.4f?2:pos.z< -12.6f && pos.x>8 && pos.z> -28?0:1):Array.IndexOf(zones,At(pos));
-        current.gameObject.SetActive(index>=0);
+        current.gameObject.SetActive(index>=0 && !south);
         if(index>=0) current.anchoredPosition=new Vector2(535,-218-index*70);
         for(int i=0;i<zones.Length;i++)
         {
@@ -418,6 +418,7 @@ public sealed class VillageMap : MonoBehaviour
         Label(plan,"P",punch.x-13,punch.y-16,26,32,28,new Color(1,.78f,.4f),TextAnchor.MiddleCenter,true);
         foreach(var stop in Shuttle.Posts)
         {
+            if(stop.x< -120) continue;
             var p=LocalPin(stop.x,stop.z);
             Card(plan,p.x-11,p.y-11,22,22,new Color(1,.735f,.31f));
             Label(plan,"B",p.x-11,p.y-11,22,22,16,ink,TextAnchor.MiddleCenter,true);
@@ -432,7 +433,7 @@ public sealed class VillageMap : MonoBehaviour
         Label(plan,"Tinted areas mark the playable perimeter.",22,752,448,32,16,muted);
         school=Card(map,0,0,480,800,ink).rectTransform;
         Label(school,"Vloetweg",24,24,430,54,38,Theme.Chalk,bold:true);
-        Label(school,"North is up    /    Return northeast to Grotestraat",24,80,440,32,17,muted);
+        Label(school,"North is up    /    B   Route 23 to Sint Matthias",24,80,440,32,17,muted);
         var corner=WatchView.SchoolRoute.Along(44);
         var fork=WatchView.SchoolRoute.Along(44,-15);
         Line(school,South(corner.x,corner.z),South(fork.x,fork.z),14,Theme.Track);
@@ -454,6 +455,10 @@ public sealed class VillageMap : MonoBehaviour
         Key(6,"AVIA",WatchView.SchoolRoute.Along(107,8));
         Key(7,"Huisartsenpraktijk",WatchView.SchoolRoute.Along(135,15));
         Key(8,"Basisschool Matthias",new(-222,0,-218));
+        var busPost=Shuttle.Posts[2];
+        var busPin=South(busPost.x,busPost.z);
+        Card(school,busPin.x-11,busPin.y-11,22,22,Theme.Chalk);
+        Label(school,"B",busPin.x-11,busPin.y-11,22,22,16,ink,TextAnchor.MiddleCenter,true);
         waypoint=Rect(map,"Pinned destination",0,0,0,0);
         for(int k=0;k<4;k++)
         {
