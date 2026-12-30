@@ -6,7 +6,7 @@ public sealed partial class WatchView
     {
         Mesh parkedCar,parkedVan;
 
-        void Park(float x,float z,float yaw,Color paint,bool van=false,float scale=1)
+        void Park(float x,float z,float yaw,Color paint,bool van=false,float scale=1,bool abandoned=false)
         {
             if(van) parkedVan??=WreckModel("van_far");
             else parkedCar??=WreckModel("car_far");
@@ -17,7 +17,7 @@ public sealed partial class WatchView
             body.gameObject.AddComponent<MeshFilter>().sharedMesh=model;
             var finish=new Material(Resources.Load<Shader>("OplooWreck"));
             finish.SetColor("_Colour",paint);
-            finish.SetFloat("_Rust",.035f);
+            finish.SetFloat("_Rust",abandoned?.86f:.035f);
             finish.SetFloat("_Seed",x+z);
             finish.SetTexture("_Clouds",LookClouds());
             body.gameObject.AddComponent<MeshRenderer>().sharedMaterial=finish;
@@ -121,11 +121,16 @@ public sealed partial class WatchView
             foreach(float x in new[]{30f,46f,69f,81f,117f})
             {
                 float z=x==69?29:25;
-                Fence(x,z,10);
-                Shed(x-2,z-2.37f);
+                if(x==69)
+                {
+                    Fence(x-3.25f,z,3.5f);
+                    Fence(x+3.25f,z,3.5f);
+                }
+                else Fence(x,z,10);
+                Shed(x==69?65.6f:x-2,z-2.37f);
                 Tree(x+3.5f,z-2);
             }
-            foreach(float x in new[]{25f,41f,87f,122f,149f})
+            foreach(float x in new[]{25f,41f,122f,149f})
             {
                 Block(hedge,new(x,.58f,7.17f),new(4.4f,1.14f,.72f));
                 Flowers(x,.2f,6.48f,3.24f);

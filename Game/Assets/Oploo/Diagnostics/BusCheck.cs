@@ -214,6 +214,7 @@ public partial class VillageWalk
         Place(bus.Now.World(new Vector3(0,Shuttle.Floor+.01f,0)));
         for(int i=0;i<1800 && bus.State!=Shuttle.Stage.Rest;i++) Frame();
         bool passenger=bus.Shown.Holds(transform.position);
+        Outside("Evacuation",WatchView.SchoolRoute.Along(83,-2)+Vector3.up*2,WatchView.SchoolRoute.Along(90,9)+Vector3.up*1.35f);
         Outside("SchoolBus",bus.Now.World(new Vector3(-7,2.1f,8)),bus.Now.World(new Vector3(2,1.3f,0)));
         for(int i=0;i<120 && bus.Now.Local(transform.position).x<2;i++) Frame(bus.Now.Turn(Vector3.right));
         bool disembarked=!bus.Shown.Holds(transform.position) && LocalAction()==NightWatch.BusAction;
@@ -260,6 +261,15 @@ public sealed partial class NightWatch
         foreach(var corner in new Vector3[]{new(-204,.08f,-211),new(-204,.08f,-232.3f),
             new(-222,.08f,-232.3f),new(-222,.08f,-249.6f),WatchView.SchoolRoute.Along(118,-6)+Vector3.up*.08f})
             routes &= paths.Connected(corner);
+        bool interiors=true;
+        foreach(var (along,start,end) in new[]{(69,9,25),(101,15,28)})
+            for(int i=start;i<=end;i++)
+            {
+                var point=WatchView.SchoolRoute.Along(along,i)+Vector3.up*.08f;
+                interiors &= HousePaths.WalkerClear(point) && paths.Connected(point);
+            }
+        Debug.Log($"Cafe and garage pursuit routes={interiors}");
+        routes &= interiors;
         bool post=Shuttle.StopAt(exit)==2;
         var enemy=TestWalker(new(1,.08f,-25));
         TransferStragglers(school,1);

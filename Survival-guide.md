@@ -233,6 +233,8 @@ It costs **3,250** to open both major routes from the House. The optional shortc
 
 Route 23 runs from **Sint Matthias to De Korenbloem to Vloetweg**, then returns to Sint Matthias. To reach the shops and school in Survival, board at De Korenbloem. The bus skips the residential stretch. Walk past the steel cycling sculpture and follow Deken Schmerlingstraat to the school. It runs once both street gates are open. The stops are marked **B** on the map.
 
+At Vloetweg, cut through **De Neije Waard** beside the friettent or **Autobedrijf Joosten** behind the AVIA pumps. Both have a rear exit marked **UITGANG**. Zombies can follow you inside. Watch for abandoned vehicles and barricades near the bus stop and forecourt in Survival.
+
 - **Pay at a stop:** press **F** at the post. A fare costs **500** for the whole team and the return from Vloetweg is free. If the bus is elsewhere, it drives to you first.
 - **Get in:** the doors normally stay open for 12 seconds. When every standing player is aboard, the countdown drops to three seconds if it was longer. The horn sounds at three seconds. A teammate at the door in the final second gets one two-second extension. A trip takes about 9 to 20 seconds.
 - **Wait for the next one:** the bus rests for 35 seconds at Vloetweg and two and a half minutes at the other stops. The post shows the time left.

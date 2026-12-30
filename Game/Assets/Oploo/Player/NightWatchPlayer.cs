@@ -990,6 +990,27 @@ public partial class VillageWalk
         transform.rotation=Quaternion.LookRotation(Vector3.left);
         for(int i=0;i<495;i++) Walk(Vector3.forward,true,1f/60);
         extension &= Vector3.Distance(transform.position,new(-222,0,-203.4f))<.6f;
+        var schoolGate=transform.position;
+        // Run through the two interiors in both directions. Use the same
+        // controller as Explore to catch blocked thresholds and low lintels.
+        foreach(var (along,side,steps) in new[]{(69,7,154),(101,14,120)})
+        {
+            var entry=WatchView.SchoolRoute.Along(along,side);
+            var direction=(WatchView.SchoolRoute.Along(along,side+1)-entry).normalized;
+            body.enabled=false;
+            transform.SetPositionAndRotation(entry+Vector3.up*.1f,Quaternion.LookRotation(direction));
+            body.enabled=true;
+            for(int i=0;i<steps;i++) Walk(Vector3.forward,true,1f/60);
+            bool through=Vector3.Distance(transform.position,entry+direction*(steps*7f/60))<.42f;
+            transform.rotation=Quaternion.LookRotation(-direction);
+            for(int i=0;i<steps;i++) Walk(Vector3.forward,true,1f/60);
+            through &= Vector3.Distance(transform.position,entry)<.42f;
+            Debug.Log($"Vloetweg interior {along} round trip={through}");
+            extension &= through;
+        }
+        body.enabled=false;
+        transform.position=schoolGate;
+        body.enabled=true;
         Debug.Log($"School route and flight passed={extension} at {transform.position}");
         ok &= extension;
         if(SystemInfo.graphicsDeviceType!=UnityEngine.Rendering.GraphicsDeviceType.Null)
@@ -1024,8 +1045,16 @@ public partial class VillageWalk
             StreetShot("Chapel",new(-252,1.9f,-272),new(-261,1.64f,-271));
             StreetShot("Playground",new(-250,2,-232),new(-231,2,-234));
             StreetShot("Cafe",WatchView.SchoolRoute.Along(73,-4)+Vector3.up*2,WatchView.SchoolRoute.Along(73,12)+Vector3.up*3);
+            StreetShot("SchoolCourt",new(-247,3.8f,-245),new(-239,1.25f,-241));
+            StreetShot("Blauwstraat",new(-248,2,-226),new(-260,2,-238));
+            StreetShot("VloetwegStop",WatchView.SchoolRoute.Along(53,-2)+Vector3.up*1.8f,WatchView.SchoolRoute.Along(56,6)+Vector3.up*1.52f);
             StreetShot("GP",WatchView.SchoolRoute.Along(131,-1)+Vector3.up*2,WatchView.SchoolRoute.Along(135,15)+Vector3.up*2);
             StreetShot("Bikes",WatchView.SchoolRoute.Along(7,4)+Vector3.up*2,WatchView.SchoolRoute.Along(3,-5)+Vector3.up*2);
+            SetLight(true);
+            StreetShot("TerraceNight",WatchView.SchoolRoute.Along(72,-3)+Vector3.up*2,WatchView.SchoolRoute.Along(73,11)+Vector3.up*2.25f);
+            StreetShot("StationNight",WatchView.SchoolRoute.Along(100,-3)+Vector3.up*2,WatchView.SchoolRoute.Along(105,10)+Vector3.up*2);
+            StreetShot("CafeInside",WatchView.SchoolRoute.Along(69,11.7f)+Vector3.up*1.75f,WatchView.SchoolRoute.Along(69,19)+Vector3.up*1.37f);
+            StreetShot("GarageInside",WatchView.SchoolRoute.Along(101,16)+Vector3.up*1.75f,WatchView.SchoolRoute.Along(101,24)+Vector3.up*1.37f);
         }
         Debug.Log($"Survival passed={ok}");
         Application.Quit(ok?0:1);

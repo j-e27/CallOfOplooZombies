@@ -42,12 +42,10 @@ public sealed partial class WatchView
 
         void Bar()
         {
-            Batch(brick).Box(new(0,1.52f,0),new(2.7f,3.04f,.16f));
-            Batch(cream).Box(new(0,.37f,0),new(10,.5f,.14f));
-            Batch(cream).Box(new(0,2.8f,0),new(10,.46f,.14f));
             for(int s=-1;s<=1;s+=2)
             {
-                Batch(brick).Box(new(s*4.6f,1.5f,0),new(.8f,3,.14f));
+                Solid(new(s*2.8f,1.2f,1.55f),new(3.43f,2.4f,2.76f));
+                Batch(rust).Box(new(s*2.8f,1.4f,2.94f),new(3.54f,2.8f,.1f));
                 float x=s*2.8f;
                 Batch(rust).Box(new(x,.64f,1.22f),new(3.4f,1,.62f));
                 Batch(tan).Box(new(x,1.16f,1.22f),new(3.5f,.09f,.76f));
@@ -101,9 +99,10 @@ public sealed partial class WatchView
         {
             foreach(int s in new[]{-1,1})
             {
-                Batch(brick).Box(new(s*4.33f,1.5f,0),new(1.34f,3,.17f));
+                Solid(new(s*2.6f,1,1.72f),new(1.8f,2,1.16f));
                 Batch(blue).Box(new(s*1.33f,1.56f,1.42f),new(.23f,2.84f,.31f));
-                Batch(gold).Box(new(s*.94f,.87f,1.42f),new(.92f,.14f,.22f));
+                Solid(new(s*1.33f,1.56f,1.42f),new(.23f,2.84f,.31f));
+                Batch(gold).Box(new(s*1.59f,.87f,1.42f),new(.48f,.14f,.22f));
             }
             Batch(red).Box(new(-2.39f,1,1.78f),new(1.32f,1.6f,.63f));
             for(int i=0;i<6;i++) Batch(cream).Box(new(-2.39f,.64f+i*.21f,1.45f),new(1.16f,.04f,.07f));
