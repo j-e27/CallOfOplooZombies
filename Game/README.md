@@ -34,6 +34,8 @@ Keep each Unity asset with its matching `.meta` file. Folder moves preserve scen
 
 ## Build the Windows player
 
+Run `python tools/installer/release.py --check` from the repository root for the build and all basic checks in one command. See [release automation](../tools/installer/README.md#automated-windows-release) for prerequisites. The individual commands follow.
+
 Close the editor for this project. Run the following in PowerShell from the repository root. Adjust the editor location if necessary. Leave `OPLOO_BUILD_DIR` unset so every build updates the single player in `Build/Windows`.
 
 ```powershell

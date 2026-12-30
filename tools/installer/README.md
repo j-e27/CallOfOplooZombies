@@ -8,7 +8,28 @@ The launcher defaults to the latest GitHub release. To switch feeds, open **Upda
 
 Close the game before updating. **Update** downloads the verified installer to `%TEMP%\OplooUpdate`, updates the existing installation and opens the game. The launcher removes leftover installers on its next start. Uninstall first to move the game. Close the game before updating. You can play offline or run a newer installer directly. Windows Settings > Apps removes the game and launcher. The game save in `%APPDATA%\CallOfOplooZombies` and update source preference are retained.
 
-## Build a new release
+## Automated Windows release
+
+From the repository root use Windows PowerShell, Python 3.11+ with `requests`, Git Credential Manager or a `GH_TOKEN` with repository contents write access, and the original signing account. Keep the previous stable installer and manifest under `Build/Installer/<version>`. See the compiler setup below for a clean machine. The script reads the editor version from Unity. Set `OPLOO_UNITY` to override the editor executable path.
+
+| Command | Action |
+| --- | --- |
+| `python tools/installer/release.py` | Preview the current versions and suggested patch without changing anything. |
+| `python tools/installer/release.py --check` | Refresh the Windows player, run smoke and Survival tests and both audits. |
+| `python tools/installer/release.py --verify` | Download the public latest installer and manifest and compare them to the local release. |
+| `python -B tools/installer/test_release.py` | Run offline tests with simulated uploads. |
+
+After approval, start from clean main with the editor closed. Write player-facing Markdown notes to `Build/notes.md`, then run the following with the approved version.
+
+```powershell
+python tools/installer/release.py --publish 0.2.0 --notes Build/notes.md
+```
+
+This sets the Unity version, runs the checks, commits the version, packages and signs the update, refreshes the local LAN feed and tests the upgrade. It pushes main, creates a draft at the tested commit, checks both uploaded sizes and SHA-256 digests, publishes as latest and verifies both public downloads. Use the manual procedure below for custom feeds or Authenticode.
+
+If interrupted after packaging, rerun the same command with unchanged notes. The local `candidate.json` records the commit, asset hashes and successful upgrade test. Matching draft uploads are reused. Inspect conflicting drafts or partial staging folders before retrying. If already published, rerunning only verifies the release.
+
+## Manual build
 
 Run the following from the repository root on Windows with .NET Framework 4.8 and Windows PowerShell. Use the same Windows account as the original release. The installer packages the Windows player and the guides and font licences listed in [package_windows.py](../../package_windows.py). [Rebuild the Unity player](../../Game/README.md) first if the game changed.
 
