@@ -30,16 +30,19 @@ def git(*args):
     return subprocess.check_output(["git", *args], cwd=ROOT, text=True, encoding="utf-8").strip()
 
 
-def run(*args):
+def run(*args, env=None):
     print(">", *args, flush=True)
     startup = subprocess.STARTUPINFO()
     startup.dwFlags |= subprocess.STARTF_USESHOWWINDOW
     startup.wShowWindow = subprocess.SW_HIDE
-    subprocess.run(args, cwd=ROOT, check=True, startupinfo=startup)
+    subprocess.run(args, cwd=ROOT, check=True, startupinfo=startup, env=env)
 
 
 def powershell(script, *args):
-    run("powershell.exe", "-NoProfile", "-ExecutionPolicy", "RemoteSigned", "-File", script, *args)
+    # Python can inherit PowerShell 7 modules that mask Windows PowerShell's Get-FileHash.
+    env = os.environ.copy()
+    env.pop("PSMODULEPATH", None)
+    run("powershell.exe", "-NoProfile", "-ExecutionPolicy", "RemoteSigned", "-File", script, *args, env=env)
 
 
 def unity_path():
