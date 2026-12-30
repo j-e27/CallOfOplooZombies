@@ -272,10 +272,10 @@ public partial class VillageWalk
     {
         float help=Mathf.Max(270,pw*.3f),width=pw-help-24;
         trackLeft=x+width-24-OptionWidth;
-        overlay.Board(x,y,width,24+pages[tab].Length*56,Theme.Panel);
+        overlay.Board(x,y,width,24+pages[tab].Length*56,Theme.Coal);
         int shown=OptionRows(pages[tab],x,y+12,width,56,OptionWidth,pages[tab][0]);
         float hx=x+width+24;
-        overlay.Board(hx,y,help,tab==4?438:250,Theme.Panel);
+        overlay.Board(hx,y,help,tab==4?438:250,Theme.Coal);
         OptionHelp(shown,hx,y,help);
         if(tab==4) HudPreview(hx+20,y+220,help-40);
     }
@@ -287,9 +287,9 @@ public partial class VillageWalk
         float width=(pw-gap)*.5f,right=x+width+gap;
         trackLeft=x+width-24-DisplayControl;
         graphicsLeft=right+width-24-DisplayControl;
-        overlay.Board(x,y,width,284,Theme.Panel);
+        overlay.Board(x,y,width,284,Theme.Coal);
         int shown=OptionRows(pages[DisplayTab],x,y+12,width,52,DisplayControl,(int)Pref.Quality);
-        overlay.Board(right,y,width,height,Theme.Panel);
+        overlay.Board(right,y,width,height,Theme.Coal);
         int quality=Value(Pref.Quality);
         bool custom=quality==CustomQuality;
         Caption(right+22,y+6,width-164,42,custom?"Custom graphics":presets[quality]+" preset",23,Theme.Chalk);
@@ -312,7 +312,7 @@ public partial class VillageWalk
             Fill(right+20,y+340,width-40,1,Theme.Line);
             Choice(Item.Customize,right+20,y+359,width-40,48,"Custom",true);
         }
-        overlay.Board(x,y+298,width,height-298,Theme.Panel);
+        overlay.Board(x,y+298,width,height-298,Theme.Coal);
         OptionHelp(shown,x,y+298,width,true);
     }
 
@@ -349,7 +349,7 @@ public partial class VillageWalk
         {
             bool over=i==LookRow?Hot(Item.Slider,x+8,top,width-16,row-4):i==WindowRow?Hot(Item.Fullscreen,x+8,top,width-16,row-4):
                 i==FpsRow?Hot(Item.ShowFps,x+8,top,width-16,row-4):Hot(Item.Option,x+8,top,width-16,row-4,i);
-            if(over){overlay.Board(x+8,top,width-16,row-4,Theme.Fade(Theme.Sign,.85f));shown=i;}
+            if(over){overlay.Board(x+8,top,width-16,row-4,Theme.Fade(Theme.Red,.85f));shown=i;}
             Caption(x+24,top-1,width-control-54,row-4,OptionTitle(i),row<40?18:20,Theme.Chalk);
             float cy=top+row*.5f-2;
             if(i==LookRow) Slide(cy,OnTrack(sensitivity,LookMin,PlayerPrefsDefault,LookMax),sensitivity.ToString());
@@ -377,7 +377,7 @@ public partial class VillageWalk
         return shown;
         void Slide(float cy,float t,string value)
         {
-            Fill(left,cy-3,TrackWidth,6,Theme.Track);
+            Fill(left,cy-3,TrackWidth,6,Theme.Slate);
             Fill(left,cy-3,Mathf.Max(6,TrackWidth*t),6,Gold);
             Knob(left+TrackWidth*t,cy);
             overlay.Right(right,cy-22,42,value,21,Gold);
@@ -402,7 +402,7 @@ public partial class VillageWalk
         overlay.PerkIcon(NightOverlay.GrenadeIcon,x+w-23,y+175,21*scale,Theme.Good);
         overlay.PerkIcon(NightOverlay.LureIcon,x+w-53,y+175,21*scale,Theme.Haze);
         overlay.Tally(x+12,y+139,3,scale*.33f);
-        Fill(x+12,y+178,72*scale,5,Theme.Track);
+        Fill(x+12,y+178,72*scale,5,Theme.Slate);
         Fill(x+12,y+178,48*scale,5,Theme.Chalk);
     }
 }

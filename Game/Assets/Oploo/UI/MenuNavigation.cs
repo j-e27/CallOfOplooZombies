@@ -116,7 +116,7 @@ public partial class VillageWalk
     {
         MenuShade(w,h);
         float x=MenuLeft(w),y=h*.5f-262;
-        overlay.Village(x,y,66);
+        overlay.GameName(x,y-12,.43f);
         Caption(x-2,y+82,700,100,!watch.Finished?"Match menu":watch.Versus?"Match over":"Game over",80,Theme.Chalk);
         Caption(x,y+194,640,34,watch.Finished?watch.Versus?Verdict():$"Your squad fell in round {watch.Round}.":"The game keeps running. Your survivor is still out there.",20,watch.Finished?Theme.Haze:Gold);
         float row=y+262;

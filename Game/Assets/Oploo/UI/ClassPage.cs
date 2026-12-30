@@ -119,9 +119,9 @@ public partial class VillageWalk
     {
         over=Hot(item,x,y,w,h,index);
         if(over) Selected(x,y,w,h);
-        else overlay.Board(x,y,w,h,on?Theme.Sign:Theme.Track);
+        else overlay.Board(x,y,w,h,on?Theme.Red:Theme.Slate);
         if(on && mark) Fill(x+w*.5f-12,y+h-6,24,3,Gold);
-        return over?Theme.SignInk:on?Theme.Chalk:Theme.Haze;
+        return over?Theme.Coal:on?Theme.Chalk:Theme.Haze;
     }
 
     // One line, in smaller lettering when there is no room for it. A caption would wrap.
@@ -137,22 +137,22 @@ public partial class VillageWalk
         // A squarer screen has less room next to the list.
         float Left=pw<1000?196:248;
         float rx=x+Left+20,rw=pw-Left-20;
-        overlay.Board(x,y,Left,Tall,Theme.Panel);
+        overlay.Board(x,y,Left,Tall,Theme.Coal);
         for(int i=0;i<classes.Length;i++)
         {
             float row=y+14+i*66;
             // The chosen one is a road sign, like in the row of classes during a match.
             bool over=Hot(Item.ClassPick,x+14,row,Left-28,60,i),on=i==kit;
             if(over) Selected(x+14,row,Left-28,60);
-            else if(on) overlay.Plaque(x+14,row,Left-28,60,Theme.Sign,Theme.Chalk);
-            else overlay.Board(x+14,row,Left-28,60,Theme.Track);
-            var ink=over?Theme.SignInk:on?Theme.Chalk:Theme.Haze;
+            else if(on) overlay.Plaque(x+14,row,Left-28,60,Theme.Red,Theme.Chalk);
+            else overlay.Board(x+14,row,Left-28,60,Theme.Slate);
+            var ink=over?Theme.Coal:on?Theme.Chalk:Theme.Haze;
             Fitted(x+28,row+3,Left-52,30,classes[i].Name,21,over?ink:Theme.Chalk);
             Fitted(x+28,row+29,Left-52,24,ShortName(classes[i].Main),16,ink);
         }
         Field(Item.ClassName,x+14,y+354,Left-28,"Name",classes[kit].Name,NightWatch.Kits[kit].Name);
         Choice(Item.ClassReset,x+14,y+460,Left-28,44,"Reset this class");
-        overlay.Board(rx,y,rw,Tall,Theme.Panel);
+        overlay.Board(rx,y,rw,Tall,Theme.Coal);
         stage.Hurry=menuPreview;
         if(picking>0) GunPicker(rx+20,y,rw-40);
         else ClassEditor(rx+20,y,rw-40);
@@ -172,8 +172,8 @@ public partial class VillageWalk
         {
             bool over=Hot(Item.ClassGun,left,y+10,half,112,slot);
             if(over) Selected(left,y+10,half,112);
-            else overlay.Board(left,y+10,half,112,Theme.Track);
-            var ink=over?Theme.SignInk:Theme.Chalk;
+            else overlay.Board(left,y+10,half,112,Theme.Slate);
+            var ink=over?Theme.Coal:Theme.Chalk;
             float label=overlay.Measure(title,15);
             Fitted(left+12,y+9,half-label-56,30,ShortName(gun),20,ink);
             overlay.Right(left+half-32,y+9,30,title,15,over?ink:Theme.Haze);

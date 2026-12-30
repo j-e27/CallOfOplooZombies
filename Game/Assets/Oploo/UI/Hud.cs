@@ -64,6 +64,7 @@ public partial class VillageWalk
 
     void WatchHud()
     {
+        menuIdle=focus<0 && At(pointer).item==Item.None;
         targets.Clear();
         if(overlay==null)
         {
@@ -139,7 +140,8 @@ public partial class VillageWalk
     // Night falls over the scene behind every full page.
     void Backdrop(float w,float h)
     {
-        overlay.Panel(0,0,w,h,Theme.Fade(Theme.Night,mode==Mode.Menu?.68f:.82f));
+        if(mode==Mode.Menu) overlay.MenuMill(w,h);
+        overlay.Panel(0,0,w,h,Theme.Fade(Theme.Coal,.86f));
     }
 
     void WaypointHud(float w,float h)
@@ -180,9 +182,8 @@ public partial class VillageWalk
     }
 
     const float MenuWidth=400;
-    internal const float MenuEdge=.074f;
-    internal static float HomeLeft(float w)=>Mathf.Max(MenuEdge*w,(w-1570)*.5f);
-    internal static float TitleScale(float w)=>Mathf.Lerp(.9f,1.08f,Mathf.InverseLerp(1080,1800,w));
+    internal static float HomeLeft(float w)=>Mathf.Min(80,w*.03f);
+    internal static float TitleScale(float w)=>Mathf.Clamp(w*.29f/400,.93f,1.18f);
     float MenuLeft(float w)
     {
         float x=HomeLeft(w);
@@ -191,51 +192,65 @@ public partial class VillageWalk
     }
     void MenuShade(float w,float h)
     {
-        if(mode!=Mode.Menu) overlay.Panel(0,0,w,h,Theme.Fade(Theme.Night,.62f));
-        overlay.Wash(0,0,w*.72f,h,Theme.Fade(Theme.Night,.98f),w*.28f,w*.44f);
+        bool home=mode==Mode.Menu;
+        if(home) overlay.MenuMill(w,h);
+        else overlay.Panel(0,0,w,h,Theme.Fade(Theme.Coal,.62f));
+        float bottom=HomeLeft(w)+(home?365*TitleScale(w):540);
+        overlay.Slant(-114,0,bottom+114,h,112,Theme.Coal);
+        overlay.Slant(bottom,0,8,h,112,Theme.Red);
     }
 
     void StartMenu(float w,float h)
     {
         MenuShade(w,h);
-        float x=MenuLeft(w),y=h*.5f-318;
-        float size=TitleScale(w);
+        float x=MenuLeft(w),y=h*.5f-320,size=TitleScale(w);
         overlay.GameName(x,y,size);
-        float row=y+334*size;
-        MenuButton(Item.Solo,x,row,"Singleplayer",true);row+=66;
-        MenuButton(Item.Party,x,row,"Multiplayer",false);row+=66;
-        MenuButton(Item.Secondary,x,row,"Explore Oploo",false);row+=66;
-        if(party.CanRetry){MenuButton(Item.Rejoin,x,row,"Rejoin last match",false,Gold);row+=66;}
-        row+=12;
-        HomeIcon(Item.Settings,x,row,"Settings");
-        HomeIcon(Item.Stats,x+60,row,"Stats");
-        SmallButton(Item.Quit,x+268,row,"Quit game");
-        if(padMenu) Caption(x,row+76,420,32,"D-pad   Move     A   Select     B   Back",18,Theme.Haze);
+        float row=y+272,width=346*size;
+        bool retry=party.CanRetry;
+        float extras=row+(retry?288:274);
+        bool Play(Item item,int i)=>Hot(item,x+18-i*8,row+i*62,width,58);
+        bool solo=Play(Item.Solo,0),multi=Play(Item.Party,1),walk=Play(Item.Secondary,2);
+        bool rejoin=retry && Play(Item.Rejoin,3);
+        bool settings=HomeIcon(Item.Settings,x,extras),stats=HomeIcon(Item.Stats,x+60,extras);
+        bool quit=Hot(Item.Quit,x+120,extras,112,44);
+        solo |= !(multi || walk || rejoin || settings || stats || quit);
+        ActionBar(x+18,row,width,"SINGLEPLAYER",solo,Theme.Bone);
+        ActionBar(x+10,row+62,width,"MULTIPLAYER",multi,Theme.Bone);
+        ActionBar(x+2,row+124,width,"EXPLORE OPLOO",walk,Theme.Bone);
+        if(retry) ActionBar(x-6,row+186,width,"REJOIN LAST MATCH",rejoin,Gold);
+        if(quit) overlay.Slant(x+117,extras,112,44,6,Theme.Red);
+        Caption(x+120,extras,112,44,"Quit game",20,Theme.Bone,true);
+        string hint=multi?"Form a squad or join a match":walk?"Explore the village at your own pace":
+            rejoin?"Return to your last match":settings?"Settings":stats?"Stats":quit?"Exit to desktop":"Survive the night on your own";
+        if(padMenu) Caption(x,h-100,346,28,"D-pad   Move     A   Select     B   Back",17,Theme.Haze);
+        Caption(x,h-74,340,32,hint,18,new Color(.97f,.76f,.58f));
+        overlay.Panel(w-332,48,262,36,Theme.Coal);
+        overlay.Panel(w-332,48,6,36,Theme.Red);
+        Caption(w-326,48,256,36,"DE  KORENBLOEM    /    OPLOO",18,Theme.Bone,true);
         overlay.Right(w-28,h-74,26,party.Population,18,Theme.Chalk);
         overlay.Right(w-28,h-46,24,"Version "+Application.version,16,Theme.Haze);
     }
-    void HomeIcon(Item item,float x,float y,string hint)
+    bool HomeIcon(Item item,float x,float y)
     {
         bool over=Hot(item,x,y,50,44);
-        overlay.Panel(x,y,50,44,over?Theme.Lamp:Theme.Track);
-        var ink=over?Theme.Night:Theme.Chalk;
+        if(over) overlay.Slant(x-3,y,50,44,6,Theme.Red);
         for(int i=0;i<3;i++)
         {
             if(item==Item.Settings)
             {
-                overlay.Panel(x+13,y+13+8*i,24,2,ink);
-                overlay.Panel(x+17+9*(i%2),y+11+8*i,5,6,ink);
+                overlay.Panel(x+13,y+13+8*i,24,2,Theme.Bone);
+                overlay.Panel(x+17+9*(i%2),y+11+8*i,5,6,Theme.Bone);
             }
-            else overlay.Panel(x+14+8*i,y+22-6*i,5,10+6*i,ink);
+            else overlay.Frame(x+14+8*i,y+22-6*i,5,10+6*i,1.5f,Theme.Bone);
         }
-        if(over) Caption(x-22,y+45,94,28,hint,17,Theme.Chalk,true);
+        return over;
     }
     void PauseMenu(float w,float h)
     {
         MenuShade(w,h);
         float x=MenuLeft(w),y=h*.5f-262;
         bool walk=mode==Mode.Walk;
-        overlay.Village(x,y,66);
+        overlay.GameName(x,y-12,.43f);
         Caption(x-2,y+82,600,112,"Paused",92,Theme.Chalk);
         if(walk) Caption(x,y+194,590,34,WalkPlace(),20,Theme.Haze);
         else RunLine(x,y+200,("Round",(watch.Round+(watch.State==NightWatch.Phase.Break?1:0)).ToString()),("Kills",watch.Cleared.ToString("N0")),("Points",Money(watch.Points)),
@@ -251,8 +266,7 @@ public partial class VillageWalk
     {
         MenuShade(w,h);
         float x=MenuLeft(w),y=h*.5f-290;
-        float sign=NightOverlay.VillageWidth(66);
-        overlay.Village(x,y,66,true);
+        overlay.GameName(x,y-12,.43f);
         Caption(x-2,y+80,700,112,"Game over",92,Theme.Danger);
         int lasted=Mathf.Max(0,watch.Round-1);
         Caption(x,y+180,640,38,lasted==0?"You fell in the first round":$"You survived {lasted} round{(lasted==1?"":"s")}",27,Theme.Chalk);
@@ -262,8 +276,8 @@ public partial class VillageWalk
         {
             float age=Mathf.Clamp01((Time.unscaledTime-bestAt)/.45f);
             float lift=16*(1-age)*(1-age);
-            overlay.Plaque(x+sign+18,y+13+lift,244,42,Gold,Theme.Chalk);
-            Caption(x+sign+18,y+12+lift,244,42,$"New best   /   Round {watch.Round}",19,Theme.SignInk,true);
+            overlay.Plaque(x+190,y+13+lift,244,42,Gold,Theme.Chalk);
+            Caption(x+190,y+12+lift,244,42,$"New best   /   Round {watch.Round}",19,Theme.Coal,true);
         }
         if(watch.Current!=null)
             Caption(x,y+302,660,28,"Last weapon   "+(watch.Packed?watch.Current.Packed:watch.Current.Name),18,Theme.Haze);
@@ -311,8 +325,8 @@ public partial class VillageWalk
         void Record(int number,string title,string value)
         {
             float at=x+number*(cell+16);
-            overlay.Board(at,y,cell,114,Theme.Panel);
-            Fill(at+20,y+18,4,76,Theme.Sign);
+            overlay.Board(at,y,cell,114,Theme.Coal);
+            Fill(at+20,y+18,4,76,Theme.Red);
             Caption(at+36,y+10,cell-48,60,value,value.Length>10?34:48,Gold);
             Caption(at+36,y+68,cell-48,32,title,19,Theme.Haze);
         }
@@ -321,7 +335,7 @@ public partial class VillageWalk
         Record(2,"Best solo score",data.bestScore.ToString("N0"));
         void Column(float at,float width,string name)
         {
-            overlay.Board(at,y+132,width,226,Theme.Panel);
+            overlay.Board(at,y+132,width,226,Theme.Coal);
             Caption(at+24,y+142,width-48,40,name,25,Theme.Chalk);
             Fill(at+24,y+190,width-48,1,Theme.Line);
         }
@@ -349,7 +363,7 @@ public partial class VillageWalk
         int best=-1;
         for(int i=0;i<data.weaponKills.Length;i++)
             if(data.weaponKills[i]>0 && (best<0 || data.weaponKills[i]>data.weaponKills[best])) best=i;
-        overlay.Wash(x,y+376,pw,112,Theme.Panel,pw*.58f,pw*.42f);
+        overlay.Wash(x,y+376,pw,112,Theme.Coal,pw*.58f,pw*.42f);
         Caption(x+24,y+386,pw-48,32,"Favourite solo weapon",18,Theme.Haze);
         Caption(x+24,y+419,pw*.54f,52,best<0?"No weapon kills yet":data.weaponNames[best],28,Theme.Chalk);
         if(best>=0)

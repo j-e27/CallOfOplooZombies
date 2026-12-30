@@ -75,6 +75,7 @@ public partial class VillageWalk
         Classes, ClassPick, ClassName, ClassReset, ClassGun, ClassTake, ClassMain, ClassSide, ClassFirst, ClassSecond, ClassPerk, ClassRack }
     readonly List<(Rect bounds,Item item,int index)> targets=new();
     Vector2 pointer;
+    bool menuIdle;
     (Item item,int index) heardTarget;
     // Registers a clickable area and says whether it is the one under the mouse or in focus.
     bool Hot(Item item,float x,float y,float width,float height,int index=-1)
@@ -88,40 +89,41 @@ public partial class VillageWalk
         heardTarget=(item,index);
         return true;
     }
-    // Selected things turn into a white direction sign with blue lettering, everywhere.
     void Selected(float x,float y,float w,float h)
-        =>overlay.Board(x,y,w,h,Theme.Chalk);
+        =>overlay.Slant(x+3,y,w-6,h,5,Theme.Bone);
 
-    void MenuButton(Item item,float x,float y,string title,bool primary)=>MenuButton(item,x,y,title,primary,Theme.Chalk);
+    void ActionBar(float x,float y,float width,string title,bool active,Color tint)
+    {
+        overlay.Slant(x-4,y,width,58,8,active?Theme.Red:Theme.Slate);
+        overlay.MenuLabel(x+18,y-1,width-70,58,title,32,active?Color.white:tint);
+        if(active) overlay.MenuLabel(x+width-39,y-2,34,58,"»",32,Color.white);
+    }
+    void MenuButton(Item item,float x,float y,string title,bool primary)=>MenuButton(item,x,y,title,primary,Theme.Bone);
     void MenuButton(Item item,float x,float y,string title,bool primary,Color tint)
     {
         bool over=Hot(item,x,y,MenuWidth,58);
-        overlay.Panel(x,y,MenuWidth,58,over?Theme.Chalk:primary?Theme.Sign:Theme.Track);
-        overlay.Panel(x,y,5,58,primary || over?Theme.Lamp:Theme.Line);
-        var ink=over?Theme.Night:tint;
-        if(over) overlay.Arrow(x+MenuWidth-30,y+29,20,ink);
-        Caption(x+22,y-1,MenuWidth-80,58,title,28,ink);
+        ActionBar(x,y,MenuWidth,title.ToUpperInvariant(),over || primary && menuIdle,tint);
     }
     void SmallButton(Item item,float x,float y,string title)
     {
         bool over=Hot(item,x,y,124,42);
         if(over) Selected(x,y,124,42);
-        else if(item!=Item.Quit) overlay.Board(x,y,124,42,Theme.Fade(Theme.Track,.64f));
-        Caption(x,y-1,124,42,title,19,over?Theme.SignInk:item==Item.Quit?Theme.Haze:Theme.Chalk,true);
+        else if(item!=Item.Quit) overlay.Board(x,y,124,42,Theme.Fade(Theme.Slate,.64f));
+        Caption(x,y-1,124,42,title,19,over?Theme.Coal:item==Item.Quit?Theme.Haze:Theme.Chalk,true);
     }
     // Buttons inside a page. Danger is for the ones that destroy something.
     void Choice(Item item,float x,float y,float w,float h,string title,bool primary=false,bool danger=false,int index=-1)
     {
         bool over=Hot(item,x,y,w,h,index);
         if(over) Selected(x,y,w,h);
-        else if(primary) overlay.Plaque(x,y,w,h,Theme.Sign,Theme.Chalk);
-        else overlay.Board(x,y,w,h,danger?new Color(.5f,.07f,.05f):Theme.Track);
-        Caption(x+8,y-1,w-16,h,title,20,over?Theme.SignInk:Theme.Chalk,true);
+        else if(primary) overlay.Plaque(x,y,w,h,Theme.Red,Theme.Chalk);
+        else overlay.Board(x,y,w,h,danger?new Color(.5f,.07f,.05f):Theme.Slate);
+        Caption(x+8,y-1,w-16,h,title,20,over?Theme.Coal:Theme.Chalk,true);
     }
     // Shown while an action has to wait, so the button does not vanish or do nothing.
     void Unavailable(float x,float y,float w,float h,string title)
     {
-        overlay.Board(x,y,w,h,Theme.Fade(Theme.Track,.5f));
+        overlay.Board(x,y,w,h,Theme.Fade(Theme.Slate,.5f));
         Caption(x+8,y-1,w-16,h,title,20,Theme.Fade(Theme.Haze,.4f),true);
     }
     void Switcher(float right,float cy,bool on)
@@ -351,7 +353,8 @@ public partial class VillageWalk
         footer=h*.5f+286;
         if(page==Page.Confirm){DrawConfirm(w,h);return;}
         string title=page switch{Page.Solo=>"Singleplayer",Page.Custom=>"Custom match",Page.Stats=>"Stats",Page.Settings=>"Settings",Page.Classes=>"Classes",_=>party.live || creatingRoom?"Your room":"Multiplayer"};
-        overlay.Sign(x,y,overlay.SignWidth(title,66),66,title);
+        overlay.Slant(x+5,y,overlay.Measure(title.ToUpperInvariant(),46)+52,66,9,Theme.Red);
+        overlay.MenuLabel(x+26,y-2,560,66,title.ToUpperInvariant(),46,Theme.Bone);
         y+=92;
         switch(page)
         {
@@ -385,7 +388,7 @@ public partial class VillageWalk
         bool customMode=soloPreview==Item.Custom;
         if(!housePhoto) housePhoto=Resources.Load<Texture2D>("HouseAtNight");
         if(!duskPhoto) duskPhoto=Resources.Load<Texture2D>("MenuDusk");
-        overlay.Board(rx,y,rw,392,Theme.Panel);
+        overlay.Board(rx,y,rw,392,Theme.Coal);
         overlay.Photo(customMode?duskPhoto:housePhoto,rx+10,y+10,rw-20,250);
         Caption(rx+24,y+273,rw-48,36,customMode?"Custom survival":"Survival",26,Theme.Chalk);
         overlay.Paragraph(rx+24,y+317,rw-48,64,customMode?"Choose your starting round and change the rules. Changed rules or later starts disable stats.":
@@ -404,8 +407,8 @@ public partial class VillageWalk
             float cx=x+i*(cell+8);
             bool over=Hot(item,cx,y,cell,44,i),on=chosen==i;
             if(over) Selected(cx,y,cell,44);
-            else overlay.Board(cx,y,cell,44,on?Theme.Sign:Theme.Track);
-            Caption(cx+6,y-1,cell-12,44,names[i],19,over?Theme.SignInk:on?Theme.Chalk:Theme.Haze,true);
+            else overlay.Board(cx,y,cell,44,on?Theme.Red:Theme.Slate);
+            Caption(cx+6,y-1,cell-12,44,names[i],19,over?Theme.Coal:on?Theme.Chalk:Theme.Haze,true);
             if(on) Fill(cx+cell*.5f-12,y+48,24,4,Gold);
         }
     }
@@ -416,7 +419,7 @@ public partial class VillageWalk
     {
         float left=pw*.5f-12,rx=x+left+24,rw=pw-left-24;
         const float Tall=512;
-        overlay.Board(x,y,left,Tall,Theme.Panel);
+        overlay.Board(x,y,left,Tall,Theme.Coal);
         // The round: a slider for the big steps, buttons and arrow keys for the small ones.
         Caption(x+24,y+16,left-250,44,"Starting round",21,Theme.Chalk);
         for(int side=-1;side<=1;side+=2)
@@ -424,14 +427,14 @@ public partial class VillageWalk
             float bx=side<0?x+left-196:x+left-68;
             bool over=Hot(side<0?Item.Previous:Item.Next,bx,y+16,44,44);
             if(over) Selected(bx,y+16,44,44);
-            else overlay.Board(bx,y+16,44,44,Theme.Track);
-            overlay.Arrow(bx+22,y+38,17,over?Theme.SignInk:Theme.Chalk,side<0);
+            else overlay.Board(bx,y+16,44,44,Theme.Slate);
+            overlay.Arrow(bx+22,y+38,17,over?Theme.Coal:Theme.Chalk,side<0);
         }
         Caption(x+left-152,y+14,84,46,customRound.ToString(),36,Gold,true);
         roundLeft=x+36;roundWidth=left-72;
-        if(Hot(Item.RoundTrack,x+12,y+68,left-24,36)) overlay.Board(x+12,y+68,left-24,36,Theme.Fade(Theme.Sign,.8f));
+        if(Hot(Item.RoundTrack,x+12,y+68,left-24,36)) overlay.Board(x+12,y+68,left-24,36,Theme.Fade(Theme.Red,.8f));
         float reach=roundWidth*Mathf.InverseLerp(1,NightWatch.LastStart,customRound);
-        Fill(roundLeft,y+83,roundWidth,6,Theme.Track);
+        Fill(roundLeft,y+83,roundWidth,6,Theme.Slate);
         Fill(roundLeft,y+83,Mathf.Max(6,reach),6,Gold);
         Knob(roundLeft+reach,y+86);
         string shopping=$"{NightWatch.StartingBuyTime(customRound):0} seconds";
@@ -448,7 +451,7 @@ public partial class VillageWalk
         float row=y+282;
         void Rule(int index,string title,string detail,bool on)
         {
-            if(Hot(Item.Rule,x+12,row,left-24,55,index)) overlay.Board(x+12,row,left-24,58,Theme.Fade(Theme.Sign,.8f));
+            if(Hot(Item.Rule,x+12,row,left-24,55,index)) overlay.Board(x+12,row,left-24,58,Theme.Fade(Theme.Red,.8f));
             Caption(x+24,row+3,left-154,30,title,21,Theme.Chalk);
             Caption(x+24,row+30,left-154,24,detail,16,Theme.Haze);
             Switcher(x+left-24,row+29,on);
@@ -459,7 +462,7 @@ public partial class VillageWalk
         Rule(2,"No reloads","Fire until your ammo runs out.",custom.NoReloads);
         Rule(3,"Unlimited ammo","Your spare ammo never runs out.",custom.Ammo);
 
-        overlay.Board(rx,y,rw,Tall,Theme.Panel);
+        overlay.Board(rx,y,rw,Tall,Theme.Coal);
         if(!housePhoto) housePhoto=Resources.Load<Texture2D>("HouseAtNight");
         overlay.Photo(housePhoto,rx+12,y+12,rw-24,236);
         Caption(rx+24,y+254,rw-48,28,"Start in the house on the Grotestraat.",17,Theme.Haze);
@@ -477,8 +480,8 @@ public partial class VillageWalk
             float a=x+i*(tw+gap);
             bool over=Hot((Item)((int)Item.Tab0+i),a,y,tw,46),on=tab==i;
             if(over) Selected(a,y,tw,46);
-            else overlay.Board(a,y,tw,46,on?Theme.Sign:Theme.Track);
-            Caption(a+4,y-1,tw-8,46,Tabs[i],19,over?Theme.SignInk:on?Theme.Chalk:Theme.Haze,true);
+            else overlay.Board(a,y,tw,46,on?Theme.Red:Theme.Slate);
+            Caption(a+4,y-1,tw-8,46,Tabs[i],19,over?Theme.Coal:on?Theme.Chalk:Theme.Haze,true);
         }
         y+=62;
         if(tab==KeysTab) KeysPage(x,y,pw);
@@ -508,7 +511,7 @@ public partial class VillageWalk
         {
             if(walk && c==1) continue;
             float cx=x+(walk && c==2?1:c)*(cw+16),top=y+42;
-            overlay.Board(cx,y,cw,450,Theme.Panel);
+            overlay.Board(cx,y,cw,450,Theme.Coal);
             Caption(cx+16,y+6,cw-32,34,titles[c],21,Theme.Chalk);
             for(int i=First[c+1];i<Last[c+1];i++)
             {
@@ -525,7 +528,7 @@ public partial class VillageWalk
                         right-=width;
                         bool hover=Hot(Item.Binding,right,top,width,Row-2,slot);
                         if(SharedBinding(slot)) overlay.Board(right,top,width,Row-2,new Color(.55f,.09f,.07f));
-                        else if(hover || waiting) overlay.Board(right,top,width,Row-2,waiting?Theme.Sign:Theme.Track);
+                        else if(hover || waiting) overlay.Board(right,top,width,Row-2,waiting?Theme.Red:Theme.Slate);
                         overlay.Key(right+6,top+5,26,label,waiting);
                     }
                     Caption(cx+16,top-1,right-cx-18,Row-2,Names[i],18,Theme.Chalk);
@@ -535,7 +538,7 @@ public partial class VillageWalk
                 bool active=listening==i,over=Hot(Item.Binding,cx+6,top,cw-12,Row-2,i);
                 bool shared=SharedBinding(i);
                 if(over || active || shared)
-                    overlay.Board(cx+6,top,cw-12,Row-2,shared?new Color(over?.72f:.49f,.09f,.07f):active?Theme.Sign:Theme.Track);
+                    overlay.Board(cx+6,top,cw-12,Row-2,shared?new Color(over?.72f:.49f,.09f,.07f):active?Theme.Red:Theme.Slate);
                 string key=active?"Listening...":KeyName((Bind)i);
                 float cap=overlay.KeyWidth(key,28);
                 Caption(cx+16,top-1,cw-cap-38,Row-2,Names[i],18,Theme.Chalk);

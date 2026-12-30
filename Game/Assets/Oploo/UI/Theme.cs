@@ -1,10 +1,12 @@
 using UnityEngine;
 
-// One colour language for every screen, borrowed from the signs around Oploo:
-// weathered teal is a place or the thing you have selected, lamp amber is a value you can
-// change or spend, and red is only ever danger.
+// Red Zone menus use warm charcoal and bone. The village signs and team markers keep teal.
 internal static class Theme
 {
+    public static readonly Color Red=new(.79f,.145f,.11f);
+    public static readonly Color Coal=new(.091f,.074f,.064f);
+    public static readonly Color Slate=new(.205f,.17f,.155f);
+    public static readonly Color Bone=new(1,.92f,.82f);
     public static readonly Color Night=new(.026f,.042f,.052f);
     public static readonly Color Panel=new(.047f,.077f,.09f,.95f);
     public static readonly Color Chalk=new(.97f,.945f,.865f);

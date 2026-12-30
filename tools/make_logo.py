@@ -1,13 +1,13 @@
 """Typeset the menu title and Windows marks with the game's bundled face."""
 from pathlib import Path
-from random import Random
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / "Game/Assets/Oploo"
 FONT = ASSETS / "Resources/BarlowCondensed-Bold.ttf"
-BONE = "#f3ecd9"
-RUST = "#e55438"
+BONE = "#fff0d9"
+RED = "#c22322"
+INK = "#201718"
 
 
 def line(canvas, word, bounds, colour, tracking):
@@ -24,30 +24,34 @@ def line(canvas, word, bounds, colour, tracking):
 
 
 def title():
-    art = Image.new("RGBA", (1280, 1040))
+    # Design 14 uses a 400 by 205 grid. Typeset at 5x for the tilted edges.
+    art = Image.new("RGBA", (2000, 1025))
     pen = ImageDraw.Draw(art)
-    line(art, "CALL OF", (344, 90, 592, 96), BONE, 115)
-    for x in (40, 1000):
-        pen.rectangle((x, 134, x+240, 142), RUST)
-    line(art, "OPLOO", (40, 237, 1200, 420), BONE, 4)
-    line(art, "ZOMBIES", (40, 704, 1200, 216), RUST, 75)
-    # A few broken ink strokes, with the type edges left crisp at menu size.
-    rng = Random(23)
-    for _ in range(4200):
-        x, y = rng.randrange(1280), rng.randrange(210, 930)
-        pen.line((x, y, x+rng.randrange(1, 10), y-2), fill=0, width=rng.choice([1, 1, 2, 4]))
+
+    def cut(colour, *points):
+        pen.polygon([(5*x, 5*y) for x, y in points], colour)
+
+    cut(RED, (12, 32), (392, 32), (380, 146), (5, 146))
+    cut(INK, (22, 29), (139, 29), (139, 60), (22, 60))
+    line(art, "CALL OF", (160, 174, 490, 90), BONE, 96)
+    line(art, "OPLOO", (135, 305, 1730, 380), BONE, 0)
+    line(art, "ZOMBIES", (135, 765, 1730, 150), "#ffe9cc", 240)
+    cut(INK, (4, 87), (216, 80), (4, 94))
+    cut(INK, (385, 121), (158, 128), (385, 115))
+    for x in range(256, 370, 9):
+        pen.rectangle((x*5, 208, x*5+19, 252), "#f9d5a5")
+    art = art.rotate(4, Image.Resampling.BICUBIC, center=(985, 520))
     art.save(ASSETS / "Resources/Title.png")
 
 
 def icon():
     art = Image.new("RGBA", (1024, 1024))
     pen = ImageDraw.Draw(art)
-    pen.rounded_rectangle((14, 14, 1010, 1010), 180, "#10262b", BONE, 26)
-    line(art, "O", (208, 112, 608, 800), BONE, 0)
-    # Three cuts running through the O.
-    for i in range(3):
-        x = 70 + 97*i
-        pen.polygon([(x, 942), (x+557, 92), (x+646, 58), (x+93, 902)], RUST)
+    pen.rounded_rectangle((38, 38, 986, 986), 135, RED, INK, 30)
+    line(art, "O", (208, 142, 608, 740), BONE, 0)
+    pen.polygon([(28, 401), (746, 348), (28, 473)], INK)
+    pen.polygon([(996, 708), (306, 731), (996, 638)], INK)
+    art = art.rotate(4, Image.Resampling.BICUBIC)
     art.save(ASSETS / "Editor/OplooIcon.png")
     art.save(ROOT / "tools/installer/art/Game.ico", sizes=[(i, i) for i in (16, 24, 32, 48, 64, 128, 256)])
 

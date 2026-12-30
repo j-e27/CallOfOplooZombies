@@ -10,7 +10,7 @@ public partial class VillageWalk
     {
         var d=OplooSave.Current;
         d.Rotate(System.DateTime.UtcNow);
-        overlay.Board(x,y,width,103,Theme.Panel);
+        overlay.Board(x,y,width,103,Theme.Coal);
         var accent=SaveData.Colours[Mathf.Min(3,(int)(d.Rank/5))];
         Fill(x+16,y+12,7,78,accent);
         overlay.Village(x+36,y+25,48,false);
@@ -31,7 +31,7 @@ public partial class VillageWalk
                 long k=d.WeaponKills(n);
                 int tier=SaveData.Tier(k);
                 float top=y+114+i*45;
-                overlay.Board(x,top,width,42,Theme.Panel);
+                overlay.Board(x,top,width,42,Theme.Coal);
                 Caption(x+18,top,width*.42f,42,gun.Name,19,Theme.Chalk);
                 Caption(x+width*.43f,top,160,42,$"Level {1+k/25}",19,Theme.Haze);
                 Caption(x+width*.60f,top,150,42,$"{k:N0} kills",19,Gold);
@@ -48,11 +48,11 @@ public partial class VillageWalk
         {
             float left=x+n%2*(cell+12),top=y+113+n/2*75;
             bool met=value>=goal;
-            overlay.Board(left,top,cell,69,Theme.Panel);
+            overlay.Board(left,top,cell,69,Theme.Coal);
             Caption(left+16,top+3,cell-140,31,label,20,met?Gold:Theme.Chalk);
             overlay.Right(left+cell-15,top+3,31,met?"Earned":$"{value}/{goal}",17,met?Theme.Good:Theme.Haze);
             Caption(left+16,top+32,cell-28,28,detail,16,Theme.Haze);
-            Fill(left,top+66,cell*Mathf.Clamp01((float)value/goal),3,met?Gold:Theme.Sign);
+            Fill(left,top+66,cell*Mathf.Clamp01((float)value/goal),3,met?Gold:Theme.Red);
         }
         if(careerTab==1)
         {
@@ -71,7 +71,7 @@ public partial class VillageWalk
         for(int i=0;i<4;i++)
         {
             float left=x+i%2*(cell+12),top=y+115+i/2*185;
-            overlay.Board(left,top,cell,175,Theme.Panel);
+            overlay.Board(left,top,cell,175,Theme.Coal);
             Caption(left+18,top+8,cell-36,35,i==0?"Zombies   /   best round":NightWatch.ContestNames[i]+"   /   most kills",22,Gold);
             for(int j=0;j<4;j++)
             {

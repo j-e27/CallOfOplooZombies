@@ -11,14 +11,14 @@ internal sealed class Plate : RawImage
 {
     // The sheet covers 256 units, with its chipped rim in the outer twelve.
     internal const float Sheet=256,Rim=12;
-    float radius,tip,wear;
+    float radius,tip,wear,skew;
     bool worn;
     // A negative tip points left. The wear picks where on the sheet the plate is cut from.
-    public void Shape(float radius,bool worn=false,float tip=0,float wear=0)
+    public void Shape(float radius,bool worn=false,float tip=0,float wear=0,float skew=0)
     {
-        if(this.radius==radius && this.worn==worn && this.tip==tip && this.wear==wear && corners==null) return;
+        if(this.radius==radius && this.worn==worn && this.tip==tip && this.wear==wear && this.skew==skew && corners==null) return;
         corners=null;
-        this.radius=radius;this.worn=worn;this.tip=tip;this.wear=wear;
+        this.radius=radius;this.worn=worn;this.tip=tip;this.wear=wear;this.skew=skew;
         SetVerticesDirty();
     }
     // Shows a turned piece of the texture: what belongs in each corner, clockwise from the bottom left.
@@ -31,14 +31,14 @@ internal sealed class Plate : RawImage
     }
     protected override void OnPopulateMesh(VertexHelper vh)
     {
-        if(corners!=null)
+        if(corners!=null || skew!=0)
         {
             vh.Clear();
             var area=GetPixelAdjustedRect();
-            vh.AddVert(new Vector3(area.xMin,area.yMin),color,corners[0]);
-            vh.AddVert(new Vector3(area.xMin,area.yMax),color,corners[1]);
-            vh.AddVert(new Vector3(area.xMax,area.yMax),color,corners[2]);
-            vh.AddVert(new Vector3(area.xMax,area.yMin),color,corners[3]);
+            vh.AddVert(new Vector3(area.xMin,area.yMin),color,corners?[0]??Vector2.zero);
+            vh.AddVert(new Vector3(area.xMin+skew,area.yMax),color,corners?[1]??Vector2.zero);
+            vh.AddVert(new Vector3(area.xMax+skew,area.yMax),color,corners?[2]??Vector2.zero);
+            vh.AddVert(new Vector3(area.xMax,area.yMin),color,corners?[3]??Vector2.zero);
             vh.AddTriangle(0,1,2);
             vh.AddTriangle(2,3,0);
             return;
@@ -725,7 +725,7 @@ internal sealed partial class NightOverlay
             return lettering;
         }
     }
-    static T Take<T>(List<T> pool,RectTransform layer,int index,float x,float y,float w,float h,Vector2? pivot=null,bool customShape=false) where T:Graphic
+    static T Take<T>(List<T> pool,RectTransform layer,int index,float x,float y,float w,float h,Vector2? pivot=null,bool customShape=false,Material material=null) where T:Graphic
     {
         if(pool.Count==index)
         {
@@ -733,11 +733,11 @@ internal sealed partial class NightOverlay
             obj.transform.SetParent(layer,false);
             var graphic=obj.AddComponent<T>();
             graphic.raycastTarget=false;
-            graphic.material=Foreground;
             graphic.rectTransform.anchorMin=graphic.rectTransform.anchorMax=new Vector2(0,1);
             pool.Add(graphic);
         }
         var item=pool[index];
+        item.material=material?material:Foreground;
         if(!item.enabled) item.enabled=true;
         // Round, Board and the minimap set their own shape. Resetting first dirties a stable mesh.
         if(!customShape && item is Plate plate) plate.Shape(0);
@@ -766,6 +766,14 @@ internal sealed partial class NightOverlay
         image.uvRect=new Rect(0,0,1,1);
         image.texture=edge?shade:rough?grit:Texture2D.whiteTexture;
         image.color=c;
+    }
+
+    public void Slant(float x,float y,float w,float h,float skew,Color tint)
+    {
+        var image=Take(images,art,cards++,x,y,w,h,customShape:true);
+        image.texture=Texture2D.whiteTexture;
+        image.color=tint;
+        image.Shape(0,skew:skew);
     }
 
     // Solid card followed by a smooth fade to the right: left-hand menu panels.
@@ -1280,12 +1288,31 @@ internal sealed partial class NightOverlay
         Stamp(left?leaving:village,x-3*cm,y-3*cm,100*cm,40*cm,0,Color.white);
     }
 
-    // tools/make_logo.py leaves a 40 pixel gutter on either side.
+    static Material quarantine;
+    readonly Texture2D mill=Resources.Load<Texture2D>("MenuMill");
+    public void MenuMill(float w,float h)
+    {
+        if(!quarantine) quarantine=new Material(Resources.Load<Shader>("Quarantine")){renderQueue=3900};
+        var image=Take(images,art,cards++,0,0,w,h,material:quarantine);
+        image.texture=mill;
+        image.color=Color.white;
+        // Keep the mill clear of the diagonal even at 4:3.
+        float aspect=w/h*mill.height/mill.width;
+        float width=Mathf.Min(1.18f,aspect*.84f),height=width/aspect;
+        float centre=Mathf.Lerp(.66f,.59f,Mathf.InverseLerp(1080,1422,w));
+        image.uvRect=new Rect(.5f-width*centre,.5f-height*.5f,width,height);
+    }
+
+    public void MenuLabel(float x,float y,float w,float h,string title,int size,Color ink)
+    {
+        var text=Glyph(x,y,w,h,title,size,ink,TextAnchor.MiddleLeft,new Vector2(0,1),false);
+        text.fontStyle=FontStyle.Italic;
+    }
+
     readonly Texture2D title=Resources.Load<Texture2D>("Title");
     public void GameName(float x,float y,float scale=1)
     {
-        float Unit=.31f*scale;
-        Stamp(title,x-40*Unit,y-8,1280*Unit,1040*Unit,0,Color.white);
+        Stamp(title,x,y,400*scale,205*scale,0,Color.white);
     }
 
     // A ring of dots that chase each other round, for while something loads.

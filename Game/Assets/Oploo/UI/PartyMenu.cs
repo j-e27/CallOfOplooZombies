@@ -126,7 +126,7 @@ public partial class VillageWalk
     void ChatBox(float x,float y,float w)
     {
         chatBox=new Rect(x,y,w,42);
-        overlay.Board(x,y,w,42,Theme.Panel);
+        overlay.Board(x,y,w,42,Theme.Coal);
         EditLine(x+14,y-1,w-232,42,18);
         overlay.Right(x+w-14,y-1,42,"Enter sends, Esc cancels",16,Theme.Haze);
     }
@@ -272,7 +272,7 @@ public partial class VillageWalk
     {
         bool active=typing==item && CanType,over=Hot(item,x,y+26,w,50);
         Caption(x,y-4,w,28,label,18,Theme.Haze);
-        overlay.Board(x,y+26,w,50,active?Theme.Chalk:over?Theme.Haze:Theme.Track);
+        overlay.Board(x,y+26,w,50,active?Theme.Chalk:over?Theme.Haze:Theme.Slate);
         overlay.Board(x+2,y+28,w-4,46,new Color(.035f,.05f,.08f));
         bool blank=value.Length==0;
         if(active) EditLine(x+16,y+25,w-32,50,22);
@@ -289,13 +289,13 @@ public partial class VillageWalk
         {
             bool on=online==(i==0),over=Hot(i==0?Item.NetworkOnline:Item.NetworkLan,tabs+i*152,top,148,46);
             if(over) Selected(tabs+i*152,top,148,46);
-            else overlay.Board(tabs+i*152,top,148,46,on?Theme.Sign:Theme.Track);
+            else overlay.Board(tabs+i*152,top,148,46,on?Theme.Red:Theme.Slate);
             if(on) Fill(tabs+i*152+58,top+49,32,3,Theme.Chalk);
-            Caption(tabs+i*152,top-1,148,46,i==0?"Online":"Same network",19,over?Theme.SignInk:on?Theme.Chalk:Theme.Haze,true);
+            Caption(tabs+i*152,top-1,148,46,i==0?"Online":"Same network",19,over?Theme.Coal:on?Theme.Chalk:Theme.Haze,true);
         }
         if(party.CanRetry)
         {
-            overlay.Board(x,y,pw,70,Theme.SignInk);
+            overlay.Board(x,y,pw,70,Theme.Coal);
             Fill(x+10,y+12,6,46,Gold);
             Caption(x+24,y+7,pw-300,32,"You dropped out of a match",21,Theme.Chalk);
             Caption(x+24,y+35,pw-300,26,"Your place is kept for a short while.",17,Theme.Haze);
@@ -303,7 +303,7 @@ public partial class VillageWalk
             y+=82;
         }
         float tall=footer-24-y;
-        overlay.Board(x,y,left,Mathf.Min(tall,online?368:418),Theme.Panel);
+        overlay.Board(x,y,left,Mathf.Min(tall,online?368:418),Theme.Coal);
         Field(Item.Nick,x+24,y+20,left-48,"Your name",party.nickname,"Survivor");
         if(party.busy) Unavailable(x+24,y+114,left-48,52,"Host a room");
         else Choice(Item.HostRoom,x+24,y+114,left-48,52,"Host a room",true);
@@ -312,7 +312,7 @@ public partial class VillageWalk
         overlay.Paragraph(x+24,y+244,left-48,62,"Zombies, Team Deathmatch, Free for All and Gun Game",18,Theme.Haze);
         overlay.Paragraph(x+24,y+312,left-48,100,online?"Pick a room to join, or host and choose a mode.":"Use the same Wi-Fi or wired network and game version ("+Application.version+").",18,Theme.Haze);
 
-        overlay.Board(rx,y,rw,tall,Theme.Panel);
+        overlay.Board(rx,y,rw,tall,Theme.Coal);
         RoomList(rx,y,rw,tall);
         Caption(x+140,footer,pw-140,46,party.status,18,Gold);
     }
@@ -328,9 +328,9 @@ public partial class VillageWalk
         bool canRefresh=party.CanRefresh && (!online || party.OnlineAvailable);
         bool refreshOver=Hot(Item.RefreshRooms,x+w-138,y+12,120,40);
         if(refreshOver) Selected(x+w-138,y+12,120,40);
-        else overlay.Board(x+w-138,y+12,120,40,Theme.Track);
+        else overlay.Board(x+w-138,y+12,120,40,Theme.Slate);
         if(party.Refreshing) overlay.Spinner(x+w-76,y+32,12,Time.unscaledTime);
-        else Caption(x+w-138,y+12,120,40,"Refresh",18,refreshOver?Theme.SignInk:canRefresh?Theme.Chalk:Theme.Haze,true);
+        else Caption(x+w-138,y+12,120,40,"Refresh",18,refreshOver?Theme.Coal:canRefresh?Theme.Chalk:Theme.Haze,true);
         Fill(x+22,y+62,w-44,1,Theme.Line);
         if(count==0)
         {
@@ -349,8 +349,8 @@ public partial class VillageWalk
             float row=y+72+(i-first)*56;
             bool over=Hot(Item.Room,x+12,row,w-24,52,i);
             if(over) Selected(x+12,row,w-24,52);
-            else overlay.Board(x+12,row,w-24,52,Theme.Fade(Theme.Track,.6f));
-            var ink=over?Theme.SignInk:Theme.Chalk;
+            else overlay.Board(x+12,row,w-24,52,Theme.Fade(Theme.Slate,.6f));
+            var ink=over?Theme.Coal:Theme.Chalk;
             int inside=8-info.open;
             string round=info.round!="" && info.round!="1"?"Starts at round "+info.round:"";
             if(info.level!="") round=round==""?info.level:info.level+", round "+info.round;
@@ -386,7 +386,7 @@ public partial class VillageWalk
             {
                 if(creatingRoom)
                 {
-                    overlay.Board(cx,cy,cw,ch,Theme.Panel);
+                    overlay.Board(cx,cy,cw,ch,Theme.Coal);
                     Caption(cx+24,cy+18,cw-48,48,i==0?party.nickname+" (you)":"Open place",19,i==0?Gold:Theme.Haze);
                 }
                 else OpenSeat(cx,cy,cw,ch,i);
@@ -394,14 +394,14 @@ public partial class VillageWalk
             }
             var p=party.people[i];
             var c=Tint(p);
-            overlay.Board(cx,cy,cw,ch,p==party.Local?Theme.Fade(Theme.Sign,.7f):Theme.Panel);
+            overlay.Board(cx,cy,cw,ch,p==party.Local?Theme.Fade(Theme.Red,.7f):Theme.Coal);
             bool teams=party.mode==NightWatch.Contest.Teams;
             float name=cx+(teams?72:36);
             if(teams)
             {
                 bool over=BotSign(p,i,cx+12,cy+17,48,50);
                 overlay.Board(cx+12,cy+17,48,50,over?Theme.Chalk:SignOf(p.team));
-                overlay.TeamIcon(over?1-p.team:p.team,cx+36,cy+42,40,over?Theme.SignInk:InkOf(p.team));
+                overlay.TeamIcon(over?1-p.team:p.team,cx+36,cy+42,40,over?Theme.Coal:InkOf(p.team));
             }
             else Fill(cx+14,cy+16,8,ch-32,c);
             float room=cx+cw-16-name-BotSeat(p,i,cx,cy,cw,ch);
@@ -419,7 +419,7 @@ public partial class VillageWalk
             // Without room for both, the sign in front already tells the team.
             Caption(name,cy+44,room,26,overlay.Measure(full,18)>room-4?state:full,18,p.id==0 || p.Bot?Theme.Haze:p.ready?Theme.Good:Gold);
         }
-        overlay.Board(rx,y,side,504,Theme.Panel);
+        overlay.Board(rx,y,side,504,Theme.Coal);
         string hosted=(party.people.Find(p=>p.id==0)?.name??party.nickname)+"'s room";
         Caption(rx+24,y+24,side-48,46,hosted,28,Theme.Chalk);
         if(creatingRoom)
@@ -443,8 +443,8 @@ public partial class VillageWalk
                     float bx=rx+side-24-(way==0?136:44);
                     bool over=Hot(way==0?Item.Previous:Item.Next,bx,y+242,44,44);
                     if(over) Selected(bx,y+242,44,44);
-                    else overlay.Board(bx,y+242,44,44,Theme.Track);
-                    overlay.Arrow(bx+22,y+264,16,over?Theme.SignInk:Theme.Chalk,way==0);
+                    else overlay.Board(bx,y+242,44,44,Theme.Slate);
+                    overlay.Arrow(bx+22,y+264,16,over?Theme.Coal:Theme.Chalk,way==0);
                 }
                 Caption(rx+side-24-92,y+240,48,46,party.round.ToString(),24,Gold,true);
             }
@@ -473,7 +473,7 @@ public partial class VillageWalk
         else
         {
             bool over=Hot(Item.Chat,x,footer-54,left,42);
-            overlay.Board(x,footer-54,left,42,over?Theme.Haze:Theme.Track);
+            overlay.Board(x,footer-54,left,42,over?Theme.Haze:Theme.Slate);
             overlay.Board(x+2,footer-52,left-4,38,new Color(.035f,.05f,.08f));
             float cap=overlay.Key(x+12,footer-45,24,"Enter");
             Caption(x+cap+24,footer-55,left-cap-40,42,chatText.Length>0?chatText:"Chat with the room",17,chatText.Length>0?Theme.Chalk:Theme.Haze);
@@ -499,7 +499,7 @@ public partial class VillageWalk
     // One choice of the room. The host gets an arrow on either side, guests only read it.
     void Stepper(Item item,float x,float y,float w,string title,int size)
     {
-        overlay.Board(x,y,w,44,Theme.Fade(Theme.Track,.5f));
+        overlay.Board(x,y,w,44,Theme.Fade(Theme.Slate,.5f));
         Caption(x+46,y-1,w-92,44,title,size,Gold,true);
         if(!party.host) return;
         for(int way=0;way<2;way++)
@@ -507,8 +507,8 @@ public partial class VillageWalk
             float bx=way==0?x:x+w-44;
             bool over=Hot(item,bx,y,44,44,way*2-1);
             if(over) Selected(bx,y,44,44);
-            else overlay.Board(bx,y,44,44,Theme.Track);
-            overlay.Arrow(bx+22,y+22,16,over?Theme.SignInk:Theme.Chalk,way==0);
+            else overlay.Board(bx,y,44,44,Theme.Slate);
+            overlay.Arrow(bx+22,y+22,16,over?Theme.Coal:Theme.Chalk,way==0);
         }
     }
     string LobbyHint(bool ready)
