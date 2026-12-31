@@ -58,6 +58,7 @@ public sealed partial class WatchView
         {
             Frame("Vloetweg evacuation",LocalStart,143.13f);
             evacuation=frame;
+            Faults();
             Park(55.8f,11.3f,68,new(.31f,.37f,.41f),true,abandoned:true);
             Park(91.4f,8.35f,-55,new(.54f,.56f,.59f),abandoned:true);
             foreach(float x in new[]{60.3f,86.9f})

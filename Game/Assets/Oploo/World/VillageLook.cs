@@ -275,7 +275,7 @@ public sealed partial class WatchView
             body.localRotation=Quaternion.Euler(0,wreck.yaw,0);
             var finish=new Material(shader){name="Oploo wreck"};
             finish.SetColor("_Colour",paint);
-            finish.SetFloat("_Rust",i>=FirstParked?.42f:.70f+.07f*(i%4));
+            finish.SetFloat("_Rust",i>=FirstParked?.61f:.81f+.06f*(i%4));
             finish.SetFloat("_Burnt",System.Array.IndexOf(BurningCars,i)>=0?1:0);
             finish.SetFloat("_Seed",i*3.17f+(float)rng.NextDouble()*4f);
             if(noise!=null) finish.SetTexture("_Clouds",noise);

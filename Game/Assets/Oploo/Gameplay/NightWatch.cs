@@ -967,7 +967,6 @@ public sealed partial class NightWatch
                 // BO2 pacing: one spawn every two seconds on Round 1, tightening by 5%
                 // a round until it reaches the floor.
                 spawnTime=SpawnSpacing(Round,Players)*SpawnPace;
-                if(district && Level==Difficulty.Normal) spawnTime*=.85f;
                 placed=true;
                 break;
             }

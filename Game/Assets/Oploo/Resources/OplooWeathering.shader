@@ -33,6 +33,16 @@ Shader "Oploo/Street weathering"
                 return o;
             }
             half Cloud(float2 uv) { return SAMPLE_TEXTURE2D(_Noise,sampler_Noise,uv).r; }
+            // Broken seams in surface metres. Fade subpixel cracks into the fog.
+            half Fracture(float2 uv)
+            {
+                float2 cell=uv*.29;
+                float shift=(Cloud(uv*.12)-.5)*.24+(Cloud(uv*.65)-.5)*.066;
+                float seam=abs(frac(cell.x+.37*cell.y+shift)-.5);
+                float aa=max(.001,fwidth(seam));
+                return (1-smoothstep(.002,.006+aa,seam))*saturate(.009/aa)
+                    *smoothstep(.38,.63,Cloud(uv*.057));
+            }
             half4 Frag(V i):SV_Target
             {
                 float3 p=i.world;
@@ -44,6 +54,8 @@ Shader "Oploo/Street weathering"
                     half splash=1-smoothstep(.04,.32+.43*patch+.22*rain,p.y);
                     half damp=saturate(1.65*rain+.7*patch-.62)*splash;
                     half3 tint=lerp(half3(1,1,1),half3(.52,.61,.48),damp);
+                    tint*=1-.76*Fracture(wall);
+                    tint=lerp(tint,half3(.33,.51,.26),smoothstep(.57,.81,rain*.5+patch*.65)*saturate(1.3-p.y*.21));
                     return half4(tint*(1+.18*(patch-.45)-.12*rain*saturate(1-p.y*.26)),1);
                 }
                 half shade=SAMPLE_TEXTURE2D(_Contact,sampler_Contact,p.xz*_Area.xy+_Area.zw).r;
@@ -58,6 +70,7 @@ Shader "Oploo/Street weathering"
                     half dirt=smoothstep(.38,.88,wear*.65+grit*.48);
                     tint=lerp(half3(.94,.99,1.04),half3(.60,.65,.64),dirt);
                     tint*=.95+.1*grit;
+                    tint*=1-.84*max(Fracture(p.xz),Fracture(-p.zx*.72));
                 }
                 return half4(tint*(1-shade*.81*saturate(1.5-p.y*3)),1);
             }

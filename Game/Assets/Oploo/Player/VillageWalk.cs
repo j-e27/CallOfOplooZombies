@@ -530,8 +530,6 @@ public partial class VillageWalk : MonoBehaviour
         schoolRoute?.LightAt(dusk);
         aftermath.Dusk=dusk;
         grade?.Apply(dusk);
-        RenderSettings.fogStartDistance=Mathf.Lerp(74,9,dusk);
-        RenderSettings.fogEndDistance=Mathf.Lerp(236,108,dusk);
         foreach(var lamp in lamps) lamp.intensity=2.9f*dusk;
         sun.transform.rotation=Quaternion.Euler(Mathf.Lerp(52,8,dusk),-40,0);
         baseSunColor=Color.Lerp(new(1,.93f,.82f),new(1,.72f,.53f),dusk);
@@ -539,12 +537,12 @@ public partial class VillageWalk : MonoBehaviour
         // The sky reflection is the daytime one, so metal and wet ground take less of it at night.
         RenderSettings.reflectionIntensity=Mathf.Lerp(1,.8f,dusk);
         Shader.SetGlobalFloat("_OplooDusk",dusk);
-        baseFog=Color.Lerp(new(.78f,.86f,.94f),new(.26f,.33f,.44f),dusk);
+        baseFog=Color.Lerp(new(.69f,.78f,.69f),new(.21f,.34f,.31f),dusk);
         baseAmbientSky=Color.Lerp(new(.65f,.71f,.81f),new(.53f,.62f,.76f),dusk);
         baseAmbientEquator=Color.Lerp(new(.65f,.63f,.60f),new(.51f,.55f,.63f),dusk);
         baseAmbientGround=Color.Lerp(new(.51f,.46f,.39f),new(.34f,.32f,.31f),dusk);
-        baseFogStart=Mathf.Lerp(74,9,dusk);
-        baseFogEnd=Mathf.Lerp(236,108,dusk);
+        baseFogStart=Mathf.Lerp(43,9,dusk);
+        baseFogEnd=Mathf.Lerp(205,108,dusk);
         RenderSettings.fogStartDistance=baseFogStart;
         RenderSettings.fogEndDistance=baseFogEnd;
         sun.color=baseSunColor;

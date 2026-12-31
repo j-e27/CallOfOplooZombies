@@ -95,7 +95,12 @@ public sealed partial class WatchView
                 var a=new Vector3(8.74f,6.75f,3.34f+s*1.04f);
                 var b=new Vector3(8.74f,7.36f,3.34f);
                 Batch(darkTiles).Slope(a,a+Vector3.left*2,b+Vector3.left*2,b);
-                Batch(burgundy).Face(a,b,b-Vector3.up*.63f,b-Vector3.up*.63f,Vector3.right);
+                // Set the gable on the dormer wall and box in the projecting tile edges.
+                var inset=Vector3.left*.16f;
+                var sill=b-Vector3.up*.63f;
+                Batch(burgundy).Face(a+inset,b+inset,sill+inset,sill+inset,Vector3.right);
+                Batch(iron).Box((a+b)*.5f+inset*.5f,Vector3.right*.22f,Vector3.up*.09f,b-a);
+                Batch(iron).Box(a+Vector3.left, new(2,.1f,.26f));
             }
             // The side wall faces the garden. Two roller shutters sit under the upstairs windows.
             foreach(float z in new[]{1.25f,3.45f})
@@ -117,6 +122,8 @@ public sealed partial class WatchView
             Block(clearGlass,new(9.6f,1.61f,-1.14f),new(2.12f,3.22f,.05f));
             Batch(iron).Box(new(9.61f,3.23f,-.04f),new(2.86f,.18f,2.43f));
             Batch(iron).Box(new(9.6f,1.56f,-1.18f),new(.056f,3.12f,.05f));
+            Block(burgundy,new(9.6f,1.58f,1.01f),new(2.2f,3.16f,.18f));
+            Batch(iron).Box(new(9.6f,.1f,-.06f),new(2.2f,.17f,2.1f));
             Bicycle(9.55f,-.59f);
             Block(rust,new(10.03f,.83f,-1.89f),new(1.86f,.085f,.54f));
             foreach(int s in new[]{-1,1})

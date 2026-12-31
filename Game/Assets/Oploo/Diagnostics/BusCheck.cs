@@ -214,6 +214,7 @@ public partial class VillageWalk
         Place(bus.Now.World(new Vector3(0,Shuttle.Floor+.01f,0)));
         for(int i=0;i<1800 && bus.State!=Shuttle.Stage.Rest;i++) Frame();
         bool passenger=bus.Shown.Holds(transform.position);
+        Outside("Faults",WatchView.SchoolRoute.Along(39,-1)+Vector3.up*1.7f,WatchView.SchoolRoute.Along(49,2)+Vector3.up*1.2f);
         Outside("Evacuation",WatchView.SchoolRoute.Along(83,-2)+Vector3.up*2,WatchView.SchoolRoute.Along(90,9)+Vector3.up*1.35f);
         Outside("SurvivalWielertroon",WatchView.SchoolRoute.Along(29,3)+Vector3.up*1.7f,WatchView.SchoolRoute.Monument+Vector3.up*3.4f);
         Outside("SchoolBus",bus.Now.World(new Vector3(-7,2.1f,8)),bus.Now.World(new Vector3(2,1.3f,0)));
@@ -291,6 +292,12 @@ public sealed partial class NightWatch
         }
         Debug.Log($"Vloetweg mixed arrivals={pairs}/5");
         routes &= pairs==5;
+        foreach(var (distance,side) in WatchView.SchoolRoute.FaultSites)
+        {
+            var lane=WatchView.SchoolRoute.Along(distance)+Vector3.up*.08f;
+            var edge=WatchView.SchoolRoute.Along(distance,side*3)+Vector3.up*.08f;
+            routes &= paths.Connected(lane) && HousePaths.WalkerClear(lane) && !HousePaths.WalkerClear(edge);
+        }
         routes &= interiors;
         bool post=Shuttle.StopAt(exit)==2;
         var enemy=TestWalker(new(1,.08f,-25));
