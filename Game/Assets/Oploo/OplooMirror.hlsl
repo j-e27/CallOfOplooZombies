@@ -15,8 +15,8 @@ half3 Sky(float3 ray) {
     sky+=dusk*half3(.39,.097,.012)*smoothstep(0,.042,height)*(1-smoothstep(.042,.185,height))*saturate(.51+.49*ray.x);
     float2 uv=ray.xz*float2(.086,.155)/(height+.032)+float2(_Time.y*.00075,0);
     half clouds=SAMPLE_TEXTURE2D(_Clouds,sampler_Clouds,uv).r;
-    half cover=smoothstep(.27-.24*dusk,.74-.24*dusk,clouds)*smoothstep(.02,.23,height);
-    sky=lerp(sky,lerp(OplooDayCloud(ray),half3(.152,.163,.208),dusk),.72*cover);
+    half cover=smoothstep(.16-.13*dusk,.66-.16*dusk,clouds)*smoothstep(.02,.23,height);
+    sky=lerp(sky,lerp(OplooDayCloud(ray),half3(.152,.163,.208),dusk),(.8-.08*dusk)*cover);
     half3 rim=unity_FogColor.rgb*lerp(half3(.30,.33,.27),half3(.20,.21,.20),dusk);
     return lerp(rim,sky,smoothstep(.05,.24,height));
 }

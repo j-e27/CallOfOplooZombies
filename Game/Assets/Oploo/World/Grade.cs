@@ -94,14 +94,14 @@ internal sealed class Grade
     void Push()
     {
         float d=dusk,h=Mathf.SmoothStep(0f,1f,sparrow);
-        // Day: a red sunset with golden highlights and violet shadows. Night: teal shadows, amber highlights.
+        // Day: a red sunset with golden highlights and neutral shadows. Night: teal shadows, amber highlights.
         var filter=Color.Lerp(new Color(1f,.985f,.955f),new Color(.94f,.98f,1.04f),d);
-        var shadows=Vector4.Lerp(new Vector4(1f,.95f,1.09f,0),new Vector4(.94f,.99f,1.07f,0),d);
+        var shadows=Vector4.Lerp(new Vector4(1f,.98f,1.02f,0),new Vector4(.94f,.99f,1.07f,0),d);
         var midtones=Vector4.Lerp(new Vector4(1f,1f,1f,0),new Vector4(1f,.995f,.99f,0),d);
         var highlights=Vector4.Lerp(new Vector4(1.06f,1.01f,.94f,0),new Vector4(1.07f,1.01f,.92f,0),d);
         adjust.postExposure.Override(Mathf.Lerp(.42f,.86f,d)+.10f*h);
         adjust.contrast.Override(Mathf.Lerp(7f,9f,d)+2f*h);
-        adjust.saturation.Override(Mathf.Lerp(2f,-17f,d)+4f*h);
+        adjust.saturation.Override(Mathf.Lerp(-4f,-17f,d)+4f*h);
         adjust.colorFilter.Override(Color.Lerp(filter,new Color(1.08f,.87f,.79f),h));
         split.shadows.Override(Vector4.Lerp(shadows,new Vector4(1.08f,.84f,.78f,0),h));
         split.midtones.Override(Vector4.Lerp(midtones,new Vector4(1.06f,.92f,.88f,0),h));

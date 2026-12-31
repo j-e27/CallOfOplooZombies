@@ -543,10 +543,10 @@ public partial class VillageWalk : MonoBehaviour
         // The sky reflection is the daytime one, so metal and wet ground take less of it at night.
         RenderSettings.reflectionIntensity=Mathf.Lerp(1,.8f,dusk);
         Shader.SetGlobalFloat("_OplooDusk",dusk);
-        baseFog=Color.Lerp(new(.76f,.42f,.42f),new(.21f,.34f,.31f),dusk);
-        baseAmbientSky=Color.Lerp(new(.86f,.72f,.90f),new(.53f,.62f,.76f),dusk);
-        baseAmbientEquator=Color.Lerp(new(.84f,.71f,.73f),new(.51f,.55f,.63f),dusk);
-        baseAmbientGround=Color.Lerp(new(.62f,.51f,.49f),new(.34f,.32f,.31f),dusk);
+        baseFog=Color.Lerp(new(.59f,.32f,.25f),new(.21f,.34f,.31f),dusk);
+        baseAmbientSky=Color.Lerp(new(.78f,.70f,.72f),new(.53f,.62f,.76f),dusk);
+        baseAmbientEquator=Color.Lerp(new(.82f,.71f,.66f),new(.51f,.55f,.63f),dusk);
+        baseAmbientGround=Color.Lerp(new(.60f,.51f,.46f),new(.34f,.32f,.31f),dusk);
         baseFogStart=Mathf.Lerp(43,9,dusk);
         baseFogEnd=Mathf.Lerp(205,108,dusk);
         RenderSettings.fogStartDistance=baseFogStart;
