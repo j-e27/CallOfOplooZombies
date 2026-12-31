@@ -85,6 +85,7 @@ public sealed partial class WatchView
         foreach(var item in fairOrder) w.WriteValueSafe(item.gameObject.activeSelf);
         foreach(var t in targets) w.WriteValueSafe(t.localRotation!=Quaternion.identity);
         foreach(Transform plank in tentExit) w.WriteValueSafe(plank.gameObject.activeSelf);
+        Glazing.Write(w);
     }
     internal void ReadFair(FastBufferReader r)
     {
@@ -98,6 +99,7 @@ public sealed partial class WatchView
             if(on) boardsLeft++;
         }
         exitBlock.enabled=boardsLeft>0;
+        Glazing.Read(r);
     }
     internal void HideHands()
     {

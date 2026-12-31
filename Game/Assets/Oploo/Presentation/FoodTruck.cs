@@ -384,6 +384,7 @@ public sealed partial class WatchView
             var part=Group(truck,"Truck detail",Vector3.zero);
             var mesh=new Mesh{name="Kom Thai",indexFormat=UnityEngine.Rendering.IndexFormat.UInt32};
             mesh.CombineMeshes(pair.Value.ToArray());
+            if(pair.Key==glass) Glazing.Add(part,mesh.vertices,mesh.triangles);
             part.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;
             part.gameObject.AddComponent<MeshRenderer>().sharedMaterial=pair.Key;
         }

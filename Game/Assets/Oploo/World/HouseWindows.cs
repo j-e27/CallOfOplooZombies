@@ -194,7 +194,7 @@ public sealed partial class WatchView
             var close=System.Array.FindAll(parts,r=>r.name!="Painted jambs");
             // At distance keep one reflective quad per opening behind the baked bars.
             var far=Group(root,"Distant panes",Vector3.zero);
-            BuildWindowBatch(far,batch.windows,unit,enamel,glass,true,StreetRoom);
+            BuildWindowBatch(far,batch.windows,unit,enamel,glass,true,StreetRoom,false);
             var group=root.gameObject.AddComponent<LODGroup>();
             // The cross street spans both sides of House. Keep its relief close
             // to the pavement and use the reflective panes across the district.
@@ -219,7 +219,7 @@ public sealed partial class WatchView
     }
 
     static void BuildWindowBatch(Transform root,IEnumerable<Opening> layout,Mesh unit,Material enamel,Material glass,
-        bool distant=false,System.Func<Opening,Vector4> room=null)
+        bool distant=false,System.Func<Opening,Vector4> room=null,bool breaks=true)
     {
         var vertices=new List<Vector3>();
         var uv=new List<Vector4>();
@@ -291,5 +291,6 @@ public sealed partial class WatchView
         windows.SetTriangles(indices,0);
         windows.RecalculateNormals();
         Attach(windows,glass);
+        if(breaks) Glazing.Add(root,vertices,indices,i=>rooms[i]);
     }
 }

@@ -143,6 +143,7 @@ public sealed partial class WatchView
         district.gameObject.SetActive(active);
         if(active) StainVillage();
         ResetFairDamage();
+        Glazing.Reset();
         floodGate.SetActive(true);
         foreach(var c in spent) if(c!=null) c.part.gameObject.SetActive(false);
         foreach(var plank in planks)

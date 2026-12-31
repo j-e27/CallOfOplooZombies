@@ -37,6 +37,7 @@ public sealed partial class NightWatch
         Traces.Clear();
         bool blocked=ShotCast(eye,aim,out var wall,kill);
         if(blocked) SceneryHit?.Invoke(this,wall);
+        Glazing.Shot(eye,aim,blocked?wall.distance:kill,blocked,out _);
         int paid=0,cap=Double>0?GustPay*2:GustPay;
         for(int i=active.Count-1;i>=0;i--)
         {

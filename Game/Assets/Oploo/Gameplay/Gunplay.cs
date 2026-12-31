@@ -459,6 +459,8 @@ public sealed partial class NightWatch
             }
             var end=eye+dir*stop;
             if(blocked) SceneryHit?.Invoke(this,wall);
+            // A bullet that ends behind a window leaves no mark on the wall there.
+            if(Glazing.Shot(eye,dir,stop,blocked,out float glass) && !shot.Explosive){blocked=false;end=eye+dir*glass;}
             Traces.Add(new Trace(end,blocked?wall:default,shot.Explosive && (blocked || bronze || contacts.Count>0)));
         }
         foreach(var pair in damageByWalker)

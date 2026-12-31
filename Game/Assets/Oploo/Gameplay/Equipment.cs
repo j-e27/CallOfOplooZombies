@@ -171,6 +171,7 @@ public sealed partial class NightWatch
     void Detonate(Vector3 point,float radius,int damage,bool gun)
     {
         Explosion?.Invoke(point,Burn.Fire);
+        Glazing.Blast(point,radius);
         for(int i=active.Count-1;i>=0;i--)
         {
             var e=active[i];
