@@ -456,7 +456,7 @@ public sealed partial class WatchView
                 Vector3 a=district.TransformPoint(eave),b=district.TransformPoint(ridge);
                 if((Focus(a)-a).magnitude<40) ruins.OpenRoof((a,b,right,half),caved,i*17+5);
             }
-            ruins.Giant(Decline.Later(2,root,"Late root Vloetweg",true),.8f,.35f,53.9f,On(84,26,Dive),On(86,18,Rest),On(88,12,Rest),On(91,3,11.5f),On(95,-4,10),On(98,-10,Rest),On(100,-16,Dive));
+            ruins.Giant(Decline.Later(2,root,"Late root Vloetweg",true),.8f,.35f,53.9f,On(78.4f,18.6f,3),On(79,17,Rest),On(80,13.4f,Rest),On(85,5,10.6f),On(92,-1.4f,11.2f),On(98.6f,-6.4f,10.6f),On(103.6f,-11.4f,Rest),On(104.4f,-14,Rest));
             ruins.Finish("Vloetweg");
             Decline.Ignite(ruins.hearths,null);
             Decline.Settle();
