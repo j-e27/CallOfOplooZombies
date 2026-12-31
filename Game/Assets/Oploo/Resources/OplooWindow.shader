@@ -124,9 +124,9 @@ Shader "Oploo/Street glazing"
                     float hole=min(size.x,size.y)*(.24+.5*bite)-r;
                     float soft=max(.002,fwidth(r));
                     float3 gone=lerp(inside,room,.22)*(frac(i.room.x*29)<.17?.25:.8);
-                    float line=smoothstep(soft*1.5+.004,0,min(abs(turn-part),1-abs(turn-part))*6.2831853/13*r)
+                    float seam=smoothstep(soft*1.5+.004,0,min(abs(turn-part),1-abs(turn-part))*6.2831853/13*r)
                         *step(hole,0)*smoothstep(-.55,0,hole);
-                    colour+=(.16*line+.3*smoothstep(soft+.008,0,abs(hole)))*day;
+                    colour+=(.16*seam+.3*smoothstep(soft+.008,0,abs(hole)))*day;
                     colour=lerp(colour,gone,smoothstep(-soft,soft,hole));
                 }
                 float streak=SAMPLE_TEXTURE2D(_Clouds,sampler_Clouds,offset*float2(1.3,.09)+seed).r;
