@@ -115,6 +115,31 @@ public sealed partial class WatchView
         chapel.SetPositionAndRotation(NightWatch.ChurchPoint(4.4f,0,3.7f),Quaternion.LookRotation(NightWatch.Aisle));
         PlayerBlock(chapel,new(0,8.3f,0),new(2.4f,3.2f,3));
     }
+    // Without any power the children's carousel starts by itself now and then, with its organ.
+    AudioSource organ;
+    Light carouselLamp;
+    void HauntCarousel(bool dead)
+    {
+        const float Pause=95,Ride=18;
+        float t=Mathf.Repeat(Time.time-60,Pause);
+        float turn=dead && t<Ride?Mathf.SmoothStep(0,1,t/4)*Mathf.SmoothStep(0,1,(Ride-t)/6):0;
+        if(turn>0)
+        {
+            carousel.Rotate(0,-Time.deltaTime*15*turn,0);
+            if(!carouselLamp) carouselLamp=fairLamps.Find(l=>l.light.name=="Carousel lamp").light;
+            carouselLamp.intensity=.9f*turn*(Mathf.PerlinNoise(Time.time*9,3)<.38f?.15f:1);
+        }
+        if(bank==null) return;
+        if(!organ && turn>0)
+        {
+            organ=Loop(carousel.parent,"fair_organ",34);
+            organ.transform.localPosition=V(0,1.6f,0);
+        }
+        if(!organ) return;
+        // It runs on the same belt, so the tune sags with the speed.
+        organ.pitch=Mathf.Lerp(.42f,.83f,turn);
+        Run(organ,turn*.5f*effectsGain);
+    }
     void DrawFair(NightWatch state)
     {
         if(resetTargets>0 && Time.time>=resetTargets)
@@ -136,6 +161,7 @@ public sealed partial class WatchView
             whirl.Rotate(0,Time.deltaTime*55,0);
             carousel.Rotate(0,-Time.deltaTime*22,0);
         }
+        HauntCarousel(!state.Powered && !Contest);
         graveMarker.gameObject.SetActive(state.RecoveryTime>0);
         if(state.RecoveryTime>0)
         {

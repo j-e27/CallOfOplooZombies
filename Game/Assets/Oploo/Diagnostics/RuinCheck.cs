@@ -76,11 +76,65 @@ public partial class VillageWalk
             Look("VloetwegAbove",On(20,38,52),On(82,0,0));
             Look("NorthAbove",new Vector3(-14,40,150)+shift,new Vector3(28,3,134)+shift);
         }
+        // The village as it is in later rounds.
+        bool apocalypse=true;
+        Vector3 Church(float u,float y,float w)=>NightWatch.ChurchPoint(u,y,w);
+        SetLight(true);
+        AskStage(0);
+        watchView.Draw(watch);
+        yield return Reflect();
+        Look("ChurchHole",Church(9.5f,2,0),Church(16.2f,5.4f,-2.4f));
+        Look("ChurchPews",Church(16.4f,2,-.2f),Church(11.6f,1,2.8f));
+        Look("ChurchUp",Church(13,1.8f,-.4f),Church(16.2f,9.5f,-2.6f));
+        Look("ChurchBack",Church(26,2.2f,1),Church(12,4.5f,-1.5f));
+        Look("Moon",new(-1.5f,2,-31),new Vector3(-1.5f,2,-31)-sun.transform.forward*10+Vector3.up*3);
+        Look("CrackStreet",new(1.2f,1.7f,-29.4f),new(3,0,-33));
+        Look("CrackMeadow",new(-10,1.7f,-99),new(-9,0,-96));
+        Look("CrackVloetweg",On(24.5f,0,1.75f),On(28,-2,0));
+        Look("FairSweets",new(-45.3f,1.8f,-55.1f),new(-48.8f,1.6f,-51.15f));
+        Look("FairCars",new(-46,1.8f,-64),new(-50,2.2f,-69.6f));
+        Look("FairCycloon",new(-33.4f,2,-56.4f),new(-33.7f,1.3f,-51.6f));
+        Look("FairTent",WatchView.TentCentre+new Vector3(0,1.8f,0),WatchView.TentCentre+new Vector3(3,.2f,.5f));
+        for(int s=1;s<=3;s++)
+        {
+            AskStage(s);
+            for(int i=0;i<4;i++) yield return null;
+            Look("Fall"+s+"Street",new(-1.5f,2,-41),new(1,4.4f,-8));
+            Look("Fall"+s+"Vloetweg",On(72,-1,2),On(100,2,5));
+            Look("Fall"+s+"Church",new(3,2,22),new(19,16,33));
+            Look("Fall"+s+"Above",new(12,46,-78),new(4,0,-28));
+            Look("Fall"+s+"Row",On(20,38,52),On(82,0,0));
+            Look("Fall"+s+"North",new Vector3(-6,2,118)+shift,new Vector3(12,9,136)+shift);
+        }
+        // The late roots have no legs that stop anyone, so none may come down where walkers can stand.
+        Physics.SyncTransforms();
+        foreach(var node in FindObjectsByType<MeshCollider>())
+        {
+            if(node.gameObject.layer!=NightWatch.CoverLayer || !node.transform.parent || !node.transform.parent.parent || !node.transform.parent.parent.parent ||
+                !node.transform.parent.parent.parent.name.StartsWith("Late root")) continue;
+            var reach=node.bounds;
+            int touched=0;
+            for(float x=reach.min.x;x<=reach.max.x;x+=.5f)
+            for(float z=reach.min.z;z<=reach.max.z;z+=.5f)
+            {
+                var p=new Vector3(x,.08f,z);
+                if(!HousePaths.InBounds(p) || !HousePaths.WalkerClear(p) || Physics.Raycast(p+Vector3.up*.2f,Vector3.up,2.6f,1)) continue;
+                foreach(var hit in Physics.OverlapCapsule(p+Vector3.up*.4f,p+Vector3.up*1.7f,.3f,1<<NightWatch.CoverLayer))
+                    if(hit==node){if(touched++<3) Debug.Log($"Late root in the way at {p}");break;}
+            }
+            Debug.Log($"{node.transform.parent.parent.parent.name} touched={touched}");
+            apocalypse &= touched==0;
+        }
+        foreach(var (u,w) in new[]{(9f,0f),(14,0),(16.5f,0),(20,0),(16.5f,-4.2f),(12,4.3f),(9,-1.79f)})
+            if(!HousePaths.WalkerClear(Church(u,.08f,w))){apocalypse=false;Debug.Log($"Church path blocked at {u} {w}");}
+        AskStage(0);
+        askedStage=null;
         Switch(Mode.Walk);
         SetLight(false);
         for(int i=0;i<5;i++) yield return null;
         Look("ExploreMiddle",new(1.6f,2,18),new(4,6,42));
         Look("ExploreNorth",new(8,2,62),new(9,5,80));
+        ok &= apocalypse;
         Debug.Log($"Ruins arrivals blocked={blocked} lane={near} passed={ok}");
         Application.Quit(ok?0:1);
     }

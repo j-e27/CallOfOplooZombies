@@ -128,7 +128,29 @@ public sealed partial class WatchView
             fair.Rod(Hue.Gold,V(.16f,2.7f,.55f),V(.16f,2.765f,.46f),.02f,-1,5);
         }
         fair.Place();
+        BumperRoot();
         FairLamp("Autoscooter lamp",V(0,2.6f,-.5f),new Color(.72f,.5f,1),6.5f,3.4f);
+    }
+
+    // It came up through the steel floor, between the cars, and out through the canopy.
+    void BumperRoot()
+    {
+        var wood=new RootMesh();
+        void Grow(float thick,float thin,float seed,params Vector3[] nodes)=>
+            wood.Sweep(Ruins.Curve(new System.Collections.Generic.List<Vector3>(nodes),.16f),t=>Mathf.Lerp(thick,thin,t),seed,11);
+        Grow(.25f,.07f,2.2f,V(.5f,-.4f,.3f),V(.52f,.3f,.14f),V(.66f,1.05f,-.1f),V(.95f,1.9f,.1f),V(1.15f,2.7f,.5f),V(1.35f,3.5f,.55f),V(1.75f,4.35f,.2f),
+            V(2.35f,4.42f,-.75f),V(2.8f,4.05f,-1.75f),V(3.05f,3.4f,-2.45f),V(3.02f,2.75f,-2.5f));
+        Grow(.12f,.02f,4.8f,V(.7f,1.2f,-.08f),V(.1f,1.75f,.2f),V(-.7f,2.2f,.15f),V(-1.4f,2.62f,-.3f),V(-1.9f,2.78f,-1.1f),V(-2.3f,2.55f,-1.75f));
+        Grow(.10f,.015f,7.4f,V(1.5f,4,.4f),V(.6f,4.15f,.8f),V(-.5f,3.98f,.5f),V(-1.5f,4.05f,-.2f),V(-2.4f,3.95f,-.1f));
+        wood.Attach(fair.Root,"Bumper car root",new Material(VillageSurface("Bark")){name="Fair root",color=new(.62f,.54f,.46f)});
+        // Plates of the floor and the roof that it pushed aside.
+        for(int i=0;i<7;i++)
+        {
+            float a=i*Mathf.PI*2/7+.3f;
+            var way=V(Mathf.Cos(a),0,Mathf.Sin(a));
+            fair.Box(Hue.Night,V(.52f,.33f,.22f)+way*.33f,V(.24f,.02f,.3f),Quaternion.LookRotation(way)*Quaternion.Euler(-38-6*(i%3),0,i%2*8));
+            fair.Box(i%2==0?Hue.Grey:Hue.Dark,V(1.5f,3.9f,.45f)+way*.3f,V(.2f,.02f,.34f),Quaternion.LookRotation(way)*Quaternion.Euler(-52+7*(i%3),0,-6));
+        }
     }
 
     // A moulded car with a rubber ring, on its own spot. The nose looks to the front.
@@ -258,6 +280,8 @@ public sealed partial class WatchView
             float a=i*36;
             // Clockwise from above, the nose points to a lower angle.
             fair.Place(Round(a,1.6f,.5f),90-a);
+            // One seat has broken off its arm and hangs by a corner.
+            if(i==3) fair.Place(Round(a,1.72f,.64f),Quaternion.Euler(7,82-a,27));
             var paint=coats[i%5];
             fair.Hull(Hue.Black,16,Coat.Painted,(.02f,.24f,.36f,0),(.1f,.26f,.39f,0));
             fair.Hull(paint,18,Coat.Worn,(.09f,.29f,.42f,0),(.2f,.35f,.47f,0),(.34f,.36f,.47f,.01f),(.42f,.33f,.43f,.02f));

@@ -30,7 +30,7 @@ public sealed partial class WatchView
         Attraction("GRIJPKRANEN",-42.35f,-66.8f,210);
         ClawMachines();
         Attraction("SNOEP",-48.8f,-51.15f,-42);
-        Stall(Hue.Pink,Hue.Rose,FairKit.Snoep,FairKit.Counter);
+        Stall(Hue.Pink,Hue.Rose,FairKit.Snoep,FairKit.Counter,true);
         SweetStall();
         Attraction("VISKRAAM",-14.8f,-43.6f,-95);
         Stall(Hue.Sky,Hue.White,FairKit.Vis,FairKit.FishMenu);
@@ -38,7 +38,7 @@ public sealed partial class WatchView
     }
 
     // A trailer with a painted front: counter, posts, lit soffit and a tilted name board.
-    void Stall(Hue body,Hue stripe,Rect name,Rect counter)
+    void Stall(Hue body,Hue stripe,Rect name,Rect counter,bool fallen=false)
     {
         FairBlock(0,1.25f,0,3,2.5f,1.6f);
         KeepOff(0,2.5f,0,3.2f,1.9f);
@@ -50,12 +50,27 @@ public sealed partial class WatchView
         {
             fair.Box(body,V(s*1.48f,1.62f,.3f),V(.05f,1.4f,1));
             fair.Box(Hue.Cream,V(s*1.45f,1.62f,.3f),V(.02f,1.38f,.98f),Coat.Backlit);
-            fair.Box(Hue.Gold,V(s*1.43f,1.62f,-.7f),V(.075f,1.32f,.075f));
+            if(!fallen) fair.Box(Hue.Gold,V(s*1.43f,1.62f,-.7f),V(.075f,1.32f,.075f));
+            else
+            {
+                // The front posts snapped. What is left of them leans outwards.
+                fair.Box(Hue.Gold,V(s*1.45f,1.16f,-.72f),V(.075f,.42f,.075f),Quaternion.Euler(-9,0,-s*8));
+                fair.Box(Hue.Gold,V(s*.72f,.075f,-1.62f-s*.17f),V(.88f,.07f,.07f),Quaternion.Euler(0,s*34,0));
+            }
             fair.Box(Hue.Gold,V(s*1.51f,2.24f,0),V(.02f,.04f,1.6f));
             // A row of planks on the outside keeps the ends from looking like a crate.
             for(int j=0;j<5;j++) fair.Box(j%2==0?stripe:body,V(s*1.51f,.3f+j*.15f,0),V(.015f,.13f,1.5f));
         }
+        if(fallen) Tip();
         StallRoof(body,2.26f,.6f,name,Hue.Amber,Hue.WhiteLamp);
+        fair.Place();
+    }
+    // The roof of a stall that gave way. It still hangs on its back wall.
+    void Tip()
+    {
+        var turn=Quaternion.Euler(-16,2,6);
+        var hinge=V(0,2.3f,.8f);
+        fair.Place(hinge-turn*hinge,turn);
     }
     void StallBase(Hue body,Rect counter)
     {
@@ -324,7 +339,9 @@ public sealed partial class WatchView
 
     void SweetStall()
     {
+        Tip();
         Awning(Hue.Pink);
+        fair.Place();
         var sweets=new[]{Hue.Red,Hue.Yellow,Hue.Teal,Hue.Pink,Hue.Green,Hue.Orange,Hue.Purple};
         // Jars in two steps on the counter.
         for(int j=0;j<11;j++) for(int k=0;k<2;k++)

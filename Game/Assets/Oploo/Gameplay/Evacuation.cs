@@ -128,11 +128,11 @@ public sealed partial class WatchView
         for(int i=0;i<16;i++)
         {
             float x=R(-4,4);
-            Box(i%3==0?yellow:paper,new(x,.09f,R(-2,1.1f)),new(.135f,.008f,.061f),0,R(-80,80));
+            Box(i%3==0?yellow:paper,new(x,.136f,R(-2,1.1f)),new(.135f,.008f,.061f),0,R(-80,80));
         }
         for(int i=0;i<6;i++)
         {
-            var beer=new Vector3(R(1.9f,3.9f),.13f,R(-1.4f,0));
+            var beer=new Vector3(R(1.9f,3.9f),.176f,R(-1.4f,0));
             Box(i%2==0?yellow:paper,beer,new(.08f,.082f,.16f),0,R(-85,85));
         }
         // Sagging bunting strung between the tent supports.
