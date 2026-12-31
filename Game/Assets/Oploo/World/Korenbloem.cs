@@ -21,6 +21,8 @@ public sealed partial class WatchView
     }
 
     // Compacts the index buffer like HouseVerge.PruneTrees and returns what is left of it.
+    // Where the old fence around the mill stood in the way of the fair.
+    static bool FairSide(Vector3 p)=>p.x< -44;
     internal static int PruneMill(string batch,Vector3[] points,int[] indices,int count)
     {
         // The planks of the floor are oak too. Only the lid of the barrel goes.
@@ -31,7 +33,9 @@ public sealed partial class WatchView
         for(int i=0;i<count;i+=3)
         {
             var centre=(points[indices[i]]+points[indices[i+1]]+points[indices[i+2]])/3-KorenbloemCentre;
-            if(centre.x*centre.x+centre.z*centre.z<182)
+            float away=centre.x*centre.x+centre.z*centre.z;
+            if(batch=="Timber" && centre.y<1 && away>7.4f*7.4f && away<8.4f*8.4f && FairSide(centre+KorenbloemCentre)) continue;
+            if(away<182)
             {
                 var p=inverse*centre;
                 // The ceiling lies at 2.52 m. The stair behind the mill reaches the ground.

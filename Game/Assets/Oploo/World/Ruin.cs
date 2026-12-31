@@ -259,7 +259,7 @@ public sealed partial class WatchView
         bool Climb(Collider wall,Transform parent,RaycastHit foot)
         {
             Vector3 n=foot.normal,right=Vector3.Cross(up,n),start=new(foot.point.x,0,foot.point.z);
-            float girth=Range(.2f,.4f),phase=Range(0,6),top=wall.bounds.max.y;
+            float girth=Range(.07f,.15f),phase=Range(0,6),top=wall.bounds.max.y;
             Vector3 Lane(float y)=>start+right*(.42f*Mathf.Sin(y*.85f+phase)-.42f*Mathf.Sin(phase)+.13f*Mathf.Sin(y*2.3f))+up*y;
             var path=new List<Vector3>{start+n*(girth*2.1f)-up*.45f,start+n*(girth*1.1f)+up*.12f};
             float y=.55f;
@@ -286,7 +286,8 @@ public sealed partial class WatchView
                 for(int i=0;i<3;i++)
                 {
                     var way=(n+right*Range(-1,1)+up*Range(-.2f,.6f)).normalized;
-                    plot.ivy.Clip(ring.centre+way*(ring.radius+Range(.02f,.16f))+right*Range(-.25f,.25f),n,Range(.16f,.34f),random);
+                    var leaf=ring.centre+way*(ring.radius+Range(.02f,.1f))+right*Range(-.22f,.22f);
+                    if(Free(leaf,n,new(.1f,.1f),0)) plot.ivy.Clip(leaf,n,Range(.13f,.26f),random);
                 }
             for(int j=0;j<7;j++)
             {
@@ -299,14 +300,14 @@ public sealed partial class WatchView
                 {
                     float t=i/8f;
                     var q=p+right*(reach*t)+up*(rise*Mathf.Sin(t*2.7f)+.12f*Mathf.Sin(t*9+j));
-                    if(!wall.Raycast(new Ray(q+n*.7f,-n),out var hit,1.2f) || hit.distance<.4f) break;
+                    if(!wall.Raycast(new Ray(q+n*.7f,-n),out var hit,1.2f) || hit.distance<.4f || !Free(hit.point,n,new(.1f,.1f),0)) break;
                     twig.Add(hit.point+n*.05f);
                 }
                 if(twig.Count<4) continue;
-                float thick=girth*.42f;
+                float thick=girth*.5f;
                 foreach(var ring in plot.wood.Sweep(Smooth(twig,.22f),t=>Mathf.Lerp(thick,.012f,t),phase+j,6))
                     for(int i=0;i<4;i++)
-                        plot.ivy.Clip(ring.centre+n*Range(.05f,.14f)+right*Range(-.2f,.2f)+up*Range(-.38f,.2f),n,Range(.14f,.3f),random);
+                        plot.ivy.Clip(ring.centre+n*Range(.03f,.1f)+right*Range(-.18f,.18f)+up*Range(-.26f,.16f),n,Range(.12f,.24f),random);
             }
             return true;
         }
@@ -396,13 +397,14 @@ public sealed partial class WatchView
                 var across=Vector3.Cross(up,along);
                 var plot=At(parent,path[i]);
                 // Slabs that tip up at the edge of the crack. Low enough to walk over.
+                // The street across the Grotestraat is paved with bricks up to x 18, asphalt from there.
                 for(int s=-1;s<=1;s+=2)
                 {
                     if(half<.1f || random.Next(5)<2) continue;
                     float wide=Range(.35f,.8f),lift=Range(.03f,.1f),deep=Range(.3f,.55f);
                     var centre=path[i]+across*(s*(half+.52f+deep*.5f))+up*(lift*.5f-.045f)+along*Range(-.3f,.3f);
                     var turn=Quaternion.AngleAxis(Range(-14,14),up);
-                    (tar?plot.tarmac:plot.slabs).Box(centre,turn*along*wide,up*.1f,turn*across*deep-up*(s*lift));
+                    (tar && centre.x>18.5f?plot.tarmac:plot.slabs).Box(centre,turn*along*wide,up*.1f,turn*across*deep-up*(s*lift));
                 }
                 // Side branches, thinner and quickly closing.
                 if(i%4!=0) continue;

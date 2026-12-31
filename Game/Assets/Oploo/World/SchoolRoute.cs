@@ -794,7 +794,8 @@ public sealed partial class WatchView
             hip.triangles=new[]{0,4,1,1,4,2,2,4,3,3,4,0};
             frame.gameObject.AddComponent<MeshCollider>().sharedMesh=hip;
             for(int i=0;i<4;i++) Batch(panes).Box(new(2+i*2.42f,6,.55f),new(.55f,.52f,.15f));
-            Batch(pave).Box(new(0,.046f,-7),new(33,.048f,14));
+            // Up to the kerb, not over the road.
+            Batch(pave).Box(new(0,.046f,-5.65f),new(33,.048f,11.3f));
             MatthiasEntrance();
             for(int i=0;i<5;i++)
             {
