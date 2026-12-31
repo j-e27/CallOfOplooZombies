@@ -63,16 +63,16 @@ public sealed partial class WatchView
                     Block(forest,new(x,.43f,-4.98f),new(3.82f,.77f,.1f));
                     Block(clearGlass,new(x,1.17f,-4.98f),new(3.82f,.78f,.045f));
                     foreach(float dx in new[]{-1.91f,0,1.91f})
-                        Globe(x+dx,-4.98f);
+                        Lantern(x+dx,-4.98f);
                 }
             }
             foreach(float x in new[]{-5.01f,5.01f,13.07f})
             {
                 Block(forest,new(x,.43f,-3.52f),new(.1f,.77f,2.95f));
                 Block(clearGlass,new(x,1.17f,-3.52f),new(.045f,.78f,2.95f));
-                Globe(x,-2.05f);
+                Lantern(x,-2.05f);
             }
-            Globe(13.07f,-4.98f);
+            Lantern(13.07f,-4.98f);
             OpenFlag(-5.86f);
             OpenFlag(14.55f);
             Block(iron,new(4.66f,.91f,-5.43f),new(1.06f,1.52f,.14f));
@@ -87,15 +87,29 @@ public sealed partial class WatchView
             Hedge(new(15.85f,1.09f,-2.7f),new(1.05f,2.15f,4.39f));
         }
 
-        void Globe(float x,float z)
+        // Terrace lantern: a frosted glass between four bars, under a metal hood.
+        void Lantern(float x,float z)
         {
-            Batch(forest).Tube(new(x,.09f,z),new(x,1.65f,z),.052f,.047f);
-            for(int i=0;i<8;i++)
+            Vector3 At(float y)=>new(x,y,z);
+            void Turn(Material m,float low,float high,float wide,float end,int sides=12)=>Batch(m).Tube(At(low),At(high),wide,end,sides);
+            Turn(iron,.09f,.14f,.095f,.07f);
+            Turn(forest,.14f,1.6f,.036f,.03f);
+            Turn(iron,1.6f,1.66f,.045f,.1f);
+            Turn(iron,1.66f,1.685f,.128f,.128f,16);
+            Turn(warm,1.685f,1.95f,.078f,.09f,16);
+            for(int i=0;i<4;i++)
             {
-                float a=i*Mathf.PI/8,b=(i+1)*Mathf.PI/8;
-                Batch(white).Tube(new(x,1.85f-.21f*Mathf.Cos(a),z),new(x,1.85f-.21f*Mathf.Cos(b),z),
-                    .21f*Mathf.Sin(a),.21f*Mathf.Sin(b),12);
+                var way=Quaternion.Euler(0,45+i*90,0)*Vector3.forward;
+                Batch(iron).Tube(At(1.68f)+way*.112f,At(1.97f)+way*.126f,.0085f,.0085f,6);
             }
+            for(int i=0;i<16;i++)
+            {
+                Vector3 Rim(int step)=>At(1.82f)+Quaternion.Euler(0,step*22.5f,0)*Vector3.forward*.119f;
+                Batch(iron).Tube(Rim(i),Rim(i+1),.006f,.006f,5);
+            }
+            Turn(iron,1.965f,1.99f,.152f,.152f,16);
+            Turn(iron,1.99f,2.07f,.148f,.045f,16);
+            Turn(iron,2.07f,2.125f,.022f,.012f,8);
         }
 
         void Parasol(Vector3 p)

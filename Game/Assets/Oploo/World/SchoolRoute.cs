@@ -404,7 +404,8 @@ public sealed partial class WatchView
                 }
             }
         }
-        void Building(float w,float d,float h,Material wall,bool display=false,bool pitched=false)
+        // `party` is the side, -1 or 1, that stands against the neighbour. A window there would come out in its room.
+        void Building(float w,float d,float h,Material wall,bool display=false,bool pitched=false,int party=0)
         {
             if(display) DisplayShell(w,d,h,wall);
             else Block(wall,new(0,h/2,d/2),new(w,h,d));
@@ -420,6 +421,7 @@ public sealed partial class WatchView
                 Batch(iron).Tube(new(s*(w/2-.14f),0,-.08f),new(s*(w/2-.14f),h,-.08f),.065f,.065f);
                 for(float z=1.6f;z<d-1;z+=3)
                 {
+                    if(s==party) continue;
                     Glazing(new(s*w/2,1.85f,z),Vector3.right*s,1.64f,1.75f);
                     if(h>5 && z>2) Glazing(new(s*w/2,4.22f,z),Vector3.right*s,1.19f,1.38f);
                 }
@@ -571,7 +573,7 @@ public sealed partial class WatchView
             Gable(10,12,5.55f,5.65f,true);
             Frame("Cafetaria",LocalAlong(79,11),143.13f);
             Lamp(new(0,2.55f,-1.85f),7);
-            Building(10,9,3.7f,brick,true);
+            Building(10,9,3.7f,brick,true,party:-1);
             SnackCounter();
             Takeaway();
             Front(10,"SNACK & BAR",forest);

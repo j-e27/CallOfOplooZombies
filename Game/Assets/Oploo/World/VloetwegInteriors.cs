@@ -29,7 +29,8 @@ public sealed partial class WatchView
                 Batch(iron).Box(new(door*.5f*s,lintel/2,0),new(.13f,lintel,.35f));
                 for(float z=1.6f;z<depth-1;z+=3)
                 {
-                    Glazing(new(5*s,1.77f,z),Vector3.right*s,1.52f,1.5f);
+                    // The snack bar stands against the front nine metres of the café.
+                    if(garage || s<0 || z>9) Glazing(new(5*s,1.77f,z),Vector3.right*s,1.52f,1.5f);
                     if(!garage) Glazing(new(5*s,4.22f,z),Vector3.right*s,1.24f,1.48f);
                 }
                 if(garage)
