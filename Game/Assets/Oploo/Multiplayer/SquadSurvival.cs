@@ -111,7 +111,7 @@ public sealed partial class NightWatch
             if(m.survivor.Down) continue;
             var point=Stand(m.position,out m.survivor.Perch);
             float d=(walker.position-point).sqrMagnitude;
-            if(d>=best || HousePaths.AtSchool(walker.position)!=HousePaths.AtSchool(point) ||
+            if(d>=best ||
                 HousePaths.AtSchool(lead)==HousePaths.AtSchool(point) && (m.position-lead).sqrMagnitude>.04f && (d>196 || !(m.survivor.Perch>0?paths.CanReach(walker.position,point):paths.CanPass(walker.position,point)))) continue;
             best=d;target=point;chosen=m.survivor;
         }

@@ -36,7 +36,7 @@ public sealed class VillageMap : MonoBehaviour
     public Camera view;
     GameObject overlay;
     RectTransform pointer,waypoint,rowPin,school;
-    static Vector2 South(float x,float z)=>new(12+2.25f*(x+280),132-2.25f*(z+140));
+    static Vector2 South(float x,float z)=>new(12+2.05f*(x+280),132-2.05f*(z+120));
     RectTransform[] zoneRows;
     Vector2[] badges;
     int destination=-1;
@@ -172,7 +172,7 @@ public sealed class VillageMap : MonoBehaviour
     {
         var pos=transform.position;
         var px=compact?LocalPin(pos.x,pos.z):Pixel(pos.x,pos.z);
-        bool south=pos.x< -120 || pos.z< -200;
+        bool south=pos.x< -120 || pos.z< -200 || pos.z< -140 && pos.x< -50;
         school.gameObject.SetActive(south);
         if(south) px=South(pos.x,pos.z);
         waypoint.gameObject.SetActive(destination>=0 && !south);
@@ -259,7 +259,7 @@ public sealed class VillageMap : MonoBehaviour
             }
             crossings.Sort();
             for(int i=1;i<crossings.Count;i+=2)
-            for(int x=Mathf.RoundToInt(crossings[i-1]);x<Mathf.RoundToInt(crossings[i]);x++)
+            for(int x=Mathf.Max(0,Mathf.RoundToInt(crossings[i-1]));x<Mathf.Min(480,Mathf.RoundToInt(crossings[i]));x++)
                 pixels[(799-row)*480+x]=colour;
         }
     }
@@ -376,6 +376,7 @@ public sealed class VillageMap : MonoBehaviour
             Fill(pixels,Array.ConvertAll(outline,p=>LocalPin(p.x,p.y)),colour);
         }
         Sector(VillageBoundary.Bank,2);
+        Sector(VillageBoundary.Grotestraat,2);
         Sector(VillageBoundary.Street,1);
         Sector(VillageBoundary.Meadow,2);
         ColorUtility.TryParseHtmlString(zones[0].colour,out var house);
@@ -438,6 +439,8 @@ public sealed class VillageMap : MonoBehaviour
         var fork=WatchView.SchoolRoute.Along(23,-17);
         var bend=WatchView.SchoolRoute.Along(46.67f,-17);
         Line(school,South(corner.x,corner.z),South(fork.x,fork.z),14,Theme.Track);
+        Line(school,South(-60,-140),South(-82,-164),14,Theme.Track);
+        Line(school,South(-82,-164),South(-120,-189),14,Theme.Track);
         Line(school,South(-120,-189),South(-250,-286),14,Theme.Track);
         Line(school,South(fork.x,fork.z),South(bend.x,bend.z),14,Theme.Track);
         Line(school,South(bend.x,bend.z),South(-250,bend.z),14,Theme.Track);

@@ -249,10 +249,10 @@ public sealed partial class NightWatch
     void TransferStragglers(Vector3 lead,float dt)
     {
         transferWait-=dt;
-        if(transferWait>0 || bus.State==Shuttle.Stage.Riding) return;
+        if(transferWait>0 || bus.State==Shuttle.Stage.Riding || VillageBoundary.OnRoad(lead)) return;
         foreach(var w in active)
         {
-            if(w.aboard || w.Airborne || w.departing>0 || HousePaths.AtSchool(w.position)==HousePaths.AtSchool(lead)) continue;
+            if(w.aboard || w.Airborne || w.departing>0 || VillageBoundary.OnRoad(w.position) || !Lonely(w.position,60) || HousePaths.AtSchool(w.position)==HousePaths.AtSchool(lead)) continue;
             var entries=EntriesFor(lead);
             for(int i=0;i<entries.Length;i++)
             {

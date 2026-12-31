@@ -11,8 +11,7 @@ public sealed class Shuttle
     // The part of the cabin where people stand, between the two benches.
     public const float RoomX=.68f,RoomZ=1.76f,DoorHalf=.792f;
     public const int Fare=500;
-    // The school district has no pedestrian exit in Survival. The fare at
-    // De Korenbloem covers the onward trip back to the church as well.
+    // The fare at De Korenbloem covers the onward trip back to the church as well.
     public static int Price(int stop)=>stop==2?0:Fare;
     public const float TopSpeed=8.5f,Pull=2.5f,Slow=2.2f,Brake=7;
     // Seconds: with the doors open, the last call once everyone is in, and between two rides.

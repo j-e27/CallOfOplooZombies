@@ -12,7 +12,7 @@ internal static class VillageBoundary
         new(-54.5f,-50.5f),new(-55.8f,-56),new(-55,-62),new(-54.7f,-68),
         new(-53,-72),new(-49,-73.8f),new(-44,-72.6f),new(-39,-70),
         new(-35,-71),new(-30,-73),new(-26,-72.5f),new(-21,-74),
-        new(-17,-75),new(-14,Weir),new(-10,Weir),new(-6,-73.5f),new(1,-72),
+        new(-18,-75),new(-14,Weir),new(-10,Weir),new(-6,-73.5f),new(1,-72),
         new(4.5f,-69),new(5,-62),new(3.2f,-57),new(2.4f,-52),
         new(4.5f,-44),new(4,-37.4f)
     };
@@ -29,6 +29,30 @@ internal static class VillageBoundary
         new(1.2f,-101.5f),new(1,-97.5f),new(-.8f,-92),new(-3.5f,-84.5f),
         new(-7,-78.5f),new(-10,Weir)
     };
+    // Dry Grotestraat between the mill gate and Vloetweg. The two edges meet
+    // the outer dike at x=-79 and continue to the gap in the school hedge.
+    internal static readonly Vector2[] West={
+        new(-18,-75),new(-24,-80),new(-29,-88),new(-34,-98),new(-40,-108),
+        new(-47,-119),new(-54,-128),new(-63,-138),new(-73,-148),
+        new(-79,-154),new(-94,-166),new(-107,-175),new(-122,-184.5f)
+    };
+    internal static readonly Vector2[] East={
+        new(-14,Weir),new(-15,-80),new(-19,-88),new(-24,-98),new(-30,-108),
+        new(-36,-119),new(-43,-128),new(-50,-138),new(-59,-148),
+        new(-68,-158),new(-79,-168),new(-93,-179),new(-106,-186),new(-122,-196.5f)
+    };
+    static Vector2[] RoadOutline()
+    {
+        var path=new List<Vector2>(West);
+        for(int i=East.Length-1;i>=0;i--) path.Add(East[i]);
+        path.Add(new(-14,-72));
+        path.Add(new(-18,-72));
+        return path.ToArray();
+    }
+    internal static readonly Vector2[] Grotestraat=RoadOutline();
+    internal static bool OnRoad(Vector3 p)=>p.z<=-72 && p.z>=-198 && p.x<=-14 && p.x>=-124 &&
+        (p.x<=-121 && p.z< -186 && p.z> -195 || Inside(Grotestraat,p.x,p.z,.52f));
+
     // Bank and Meadow as one outline, for the flood water around both.
     internal static List<Vector2> Shore()
     {

@@ -9,6 +9,9 @@ Shader "Oploo/Defence" {
         _Cabin ("Cabin lamp", Float) = 0
         // A printed sheet laid out in the mesh UVs, such as a banner.
         _Print ("Print",2D) = "white" {}
+        _Approach ("Road approach", Float) = 0
+        [HideInInspector] _SrcBlend ("Source blend", Float) = 1
+        [HideInInspector] _DstBlend ("Destination blend", Float) = 0
         _Printed ("Printed", Float) = 0
         _TruckCoat ("Food truck finish", Float) = 0
     }
@@ -24,11 +27,13 @@ Shader "Oploo/Defence" {
         float4 _Ride;
         half _Cabin;
         half _Printed;
+        half _Approach;
         half _TruckCoat;
         CBUFFER_END
         ENDHLSL
         Pass {
             Tags { "LightMode"="UniversalForward" }
+            Blend [_SrcBlend] [_DstBlend]
             HLSLPROGRAM
             #pragma vertex Vert
             #pragma fragment Frag
@@ -109,7 +114,14 @@ Shader "Oploo/Defence" {
                     rgb+=sheen*(env+sun.color*glint)*(.5+.5*sun.distanceAttenuation);
                     rgb=lerp(rgb,rgb*half3(.61,.55,.44),soil);
                 }
-                return half4(BlendDistanceFog(rgb,i.clip),1);
+                // Blend over the actual lit survey paving before its asphalt begins.
+                half opacity=1;
+                if(_Approach>.5)
+                {
+                    float metres=i.uv.x*2;
+                    opacity=smoothstep(-45.0,-34.0,metres+2*(broad-grain.r));
+                }
+                return half4(BlendDistanceFog(rgb,i.clip),opacity);
             }
             ENDHLSL
         }

@@ -295,9 +295,11 @@ public sealed partial class NightWatch
         ok &= Health==PlayerHealth-35 && target.hp==320;
         Hurt=0;
         preview(new(-25,34,-98),0,"KermisOverview");
-        preview(new(-2,.08f,-58),194,"KermisTent");
-        preview(new(-3,.08f,-67),200,"KermisBar");
-        preview(new(-4.2f,.08f,-68.8f),90,"KermisExit");
+        var tent=WatchView.TentCentre+Vector3.up*.08f;
+        var truck=WatchView.TruckFoot+Vector3.up*.08f;
+        preview(tent+new Vector3(1,0,10),186,"KermisTent");
+        preview(tent+new Vector3(1.2f,0,1.8f),200,"KermisBar");
+        preview(tent,90,"KermisExit");
         preview(new(-18,.08f,-44.2f),-163,"Evacuation");
         preview(new(-5,.08f,-45),-85,"Viskraam");
         preview(new(-46,.08f,-65),-139,"KermisCars");
@@ -308,9 +310,9 @@ public sealed partial class NightWatch
         preview(new(-38,.08f,-54),61,"KermisWhirl");
         preview(new(71,.08f,51),64,"Tombstone");
         preview(new(-15,.08f,-56),-106,"LiveWater");
-        preview(new(-12.4f,.08f,-65.6f),-88,"DeepWater");
+        preview(new(-16.35f,.08f,-65.6f),-88,"DeepWater");
         preview(new(-18,.08f,-60),-18,"Pump");
-        preview(new(-7.9f,.08f,-54.9f),180,"KomThai");
+        preview(truck+new Vector3(-.4f,0,6.6f),180,"KomThai");
         var deep=new Vector3(-20,.08f,-66);
         ok &= !HousePaths.WalkerClear(deep);
         ok &= !Physics.Linecast(new(-16,1.4f,-66),deep+Vector3.up*1.32f,1,QueryTriggerInteraction.Ignore);
@@ -327,7 +329,7 @@ public sealed partial class NightWatch
         var mealApproach=Meal+new Vector3(0,-1.5f,.85f);
         paths.Track(new(-1,.08f,-57));
         ok &= HousePaths.WalkerClear(mealApproach) && paths.Connected(mealApproach);
-        preview(new(-8.1f,.08f,-59.6f),180,"MealOffer");
+        preview(truck+new Vector3(-.6f,0,1.9f),180,"MealOffer");
         ok &= ActivateDefence(3) && MealPerk && Points==0;
         Points=MealPrice;
         ok &= !ActivateDefence(3) && Points==MealPrice;
@@ -335,15 +337,18 @@ public sealed partial class NightWatch
         Debug.Log($"Kom Thai meal={ok}");
         // Nobody fits inside the truck or on top of it, and walkers can go all the way round.
         bool shut=true,round=true;
-        for(float x=-11.3f;x<=-5.5f;x+=.4f)
-        for(float z=-63.5f;z<=-61.7f;z+=.4f)
+        for(float x=truck.x-3.8f;x<=truck.x+2;x+=.4f)
+        for(float z=truck.z-2;z<=truck.z-.2f;z+=.4f)
         {
             shut &= !HousePaths.WalkerClear(new(x,.08f,z));
             for(float y=.08f;y<4;y+=.4f)
                 shut &= Physics.CheckCapsule(new(x,y+.35f,z),new(x,y+1.45f,z),.3f,1|1<<4,QueryTriggerInteraction.Ignore);
         }
-        foreach(var p in new[]{new Vector3(-12.5f,.08f,-62),new(-10.5f,.08f,-65),new(-7.5f,.08f,-65),new(-5.5f,.08f,-65),new(-4.3f,.08f,-62.5f)})
+        foreach(var offset in new Vector3[]{new(-5,0,-1),new(-3,0,-3.5f),new(0,0,-5),new(2,0,-3.5f),new(3.1f,0,-1)})
+        {
+            var p=truck+offset;
             round &= HousePaths.WalkerClear(p) && paths.Connected(p);
+        }
         Debug.Log($"Kom Thai shut={shut} round={round}");
         ok &= shut && round;
         Points=0;

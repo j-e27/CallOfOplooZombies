@@ -1073,6 +1073,8 @@ public partial class VillageWalk
                 WatchHud();
                 ok &= Capture(file+".png",1600,900);
             }
+            StreetShot("GrotestraatDay",WatchView.SchoolRoute.Along(-49,2.4f)+Vector3.up*3,
+                WatchView.SchoolRoute.Along(-19,2));
             StreetShot("Vloetweg",WatchView.SchoolRoute.Along(42)+Vector3.up*2,WatchView.SchoolRoute.Along(73)+Vector3.up*2);
             StreetShot("Wielertroon",WatchView.SchoolRoute.Along(34,4)+Vector3.up*1.8f,WatchView.SchoolRoute.Monument+Vector3.up*3.55f);
             StreetShot("School",new(-224,2,-202),new(-222,2,-219));

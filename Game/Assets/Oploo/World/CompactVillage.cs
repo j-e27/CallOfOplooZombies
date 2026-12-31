@@ -72,6 +72,9 @@ internal sealed class CompactVillage
             int count=HouseVerge.PruneTrees(f.name,vertices,triangles);
             bool fitted=f.name is "Frame" or "Glass" or "Sill";
             if(fitted) count=roofs.Apply(vertices,triangles,count);
+            // Fit the survey kerb under the approach in both village layouts.
+            bool graded=f.name is "Footway" or "Kerb";
+            if(graded) WatchView.SchoolRoute.GradeApproach(vertices);
             int pruned=count;
             count=WatchView.PruneMill(f.name,vertices,triangles,count);
             count=WatchView.StripHouse(f.name,vertices,triangles,count);
@@ -90,10 +93,10 @@ internal sealed class CompactVillage
             // VillageLook still reads the Sill batch and those that only lost cars or parts of a rebuilt landmark.
             // The windows read Plinth and Door, which lost parts of the church.
             bool closed=fitted || pruned!=triangles.Length;
-            if(fitted || replaced || stays.Count*3!=triangles.Length)
+            if(graded || fitted || replaced || stays.Count*3!=triangles.Length)
             {
                 original=f.mesh;
-                if(fitted) original.vertices=vertices;
+                if(graded || fitted) original.vertices=vertices;
                 var full=new int[stays.Count*3];
                 for(int i=0;i<full.Length;i++) full[i]=triangles[stays[i/3]+i%3];
                 original.SetTriangles(full,0,false);

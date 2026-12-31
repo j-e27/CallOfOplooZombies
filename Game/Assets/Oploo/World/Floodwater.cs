@@ -183,7 +183,7 @@ public sealed partial class WatchView
         // From the mill gate past the viskraam and all the way round to the other side of the gate.
         var edge=new Vector2[]{new(4.6f,-38.5f),new(6,-40),new(8,-53),new(51,-57),new(51,-175),new(-79,-175),new(-79,-38),new(-12,-38),new(-6.2f,-37.75f)};
         System.Array.Reverse(edge);
-        float Taper(Vector2 p)=>Mathf.SmoothStep(.05f,1,Mathf.Min((p-edge[0]).magnitude,(p-edge[^1]).magnitude)/4.5f);
+        float Taper(Vector2 p)=>p.x<=-78 && p.y< -145 ? Mathf.SmoothStep(0,1,(Mathf.Abs(p.y+161)-9)/4) : Mathf.SmoothStep(.05f,1,Mathf.Min((p-edge[0]).magnitude,(p-edge[^1]).magnitude)/4.5f);
         // Keep the shoreline above the .29 m water and ease the dry side into
         // the village over five metres. Both strips use the same boundary row.
         Ridge(mud,edge,false,new[]{(-1.65f,-.03f),(-1.2f,.04f),(-.8f,.14f),(-.4f,.255f),

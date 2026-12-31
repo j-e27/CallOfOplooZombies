@@ -68,11 +68,45 @@ public partial class VillageWalk
         watch.Grant(20000);
         Physics.SyncTransforms();
         Place(new Vector3(-12,.14f,-72));
-        bool office=Route(new Vector3(-12,0,-65),new Vector3(-3,0,-65));
-        Debug.Log($"Mill approach past marquee={office}");
-        Place(new Vector3(-1,.12f,-54));
+        var gap=WatchView.TentCentre+new Vector3(-6,0,0);
+        bool passage=Route(new Vector3(gap.x,0,-70),gap,new Vector3(gap.x,0,-61));
+        Debug.Log($"Mill approach past marquee={passage}");
+        Place(new Vector3(-5,.12f,-53));
         Look(new Vector3(-6,1.4f,-65));
         Shot("MarqueeApproach");
+        // Walk from the fairground to the shops and back before paying for the meadow.
+        var street=new List<Vector3>{new(gap.x,0,-61),gap,new(gap.x,0,-70),new(-12,0,-72),new(-16,0,-74),new(-19.6f,0,-78),
+            new(-26.7f,0,-93),new(-35,0,-108),new(-44.7f,0,-123),new(-56.75f,0,-138),
+            new(-70.55f,0,-153),new(-86.55f,0,-168),WatchView.SchoolRoute.Along(-18,2),
+            WatchView.SchoolRoute.Start,WatchView.SchoolRoute.Along(9)};
+        Place(street[0]+Vector3.up*.14f);
+        bool Crossing()
+        {
+            foreach(var p in street)
+            {
+                for(int i=0;i<600;i++)
+                {
+                    var d=Vector3.ProjectOnPlane(p-transform.position,Vector3.up);
+                    if(d.magnitude<.2f) break;
+                    Walk(transform.InverseTransformDirection(d.normalized),true,TickTime);
+                }
+                if(Vector3.ProjectOnPlane(p-transform.position,Vector3.up).magnitude<.4f) continue;
+                Debug.Log($"Grotestraat blocked at {transform.position} heading for {p}");
+                return false;
+            }
+            return true;
+        }
+        bool outward=Crossing();
+        street.Reverse();
+        bool back=outward && Crossing();
+        Debug.Log($"Grotestraat outbound={outward} return={back}");
+        passage &= back;
+        Place(WatchView.SchoolRoute.Along(-34,3.5f)+Vector3.up*.12f);
+        Look(WatchView.SchoolRoute.Start);
+        Shot("GrotestraatApproach");
+        Place(new(-13,.12f,-70));
+        Look(new(-23,1,-89));
+        Shot("GrotestraatGate");
         // The gate: shut, paid once, open.
         Place(new Vector3(VillageBoundary.WeirX,.15f,-73),180);
         Shot("MeadowGate");
@@ -83,7 +117,7 @@ public partial class VillageWalk
             watch.Points==purse-Giant.GateCost && giant.Open;
         watchView.Draw(watch);
         Physics.SyncTransforms();
-        bool walked=office && Route(new Vector3(-12,0,-80),new Vector3(-6,0,-90),new Vector3(-4,0,-103),new Vector3(4,0,-118),new Vector3(12,0,-130),new Vector3(19.2f,0,-134.3f));
+        bool walked=passage && Route(new Vector3(-12,0,-80),new Vector3(-6,0,-90),new Vector3(-4,0,-103),new Vector3(4,0,-118),new Vector3(12,0,-130),new Vector3(19.2f,0,-134.3f));
         Look(Watermill.BenchEnd+Vector3.up*1.1f);
         Shot("DwarfBench");
         // The horde finds the way too.

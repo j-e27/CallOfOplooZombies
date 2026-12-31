@@ -6,7 +6,8 @@ using System.Collections.Generic;
 // side, +x is the customer's left and the cab points west.
 public sealed partial class WatchView
 {
-    internal static readonly Vector3 TruckFoot=new(-7.5f,0,-61.5f);
+    // Align the serving hatch with the north entrance, with a two-metre passage to the weir.
+    internal static Vector3 TruckFoot=>TentCentre+new Vector3(-9.1f,0,2.5f);
     const float TruckHalf=2.15f,TruckDepth=2.3f,TruckTop=3.3f,TruckSill=1.98f,HatchHalf=1.25f,HatchTop=3.16f;
 
     // The printed sheet: banner, menu, chalkboard and the wrap of the bin (pixels from the top left).

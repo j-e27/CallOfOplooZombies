@@ -5,7 +5,7 @@ using Coat=FairKit.Coat;
 // The white party tent on the street side of the kermis, with its bar.
 public sealed partial class WatchView
 {
-    internal static readonly Vector3 TentCentre=new(-4.2f,0,-68.8f);
+    internal static readonly Vector3 TentCentre=new(-2.35f,0,-67.3f);
     internal const float TentYaw=180;
     void BuildTent(Material wood,Material rail)
     {

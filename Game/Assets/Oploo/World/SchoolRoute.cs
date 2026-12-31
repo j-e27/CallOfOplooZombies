@@ -86,6 +86,7 @@ public sealed partial class WatchView
                 Solid(new(x,45,z),new(w,100,d));
 
             Frame("Vloetweg carriageway",Start,143.13f);
+            Approach();
             Road(158);
             Frame("Vloetweg junction",Along(23),-126.87f);
             Road(18);
@@ -162,7 +163,16 @@ public sealed partial class WatchView
             Evacuation();
             Frame("Survival perimeter",Vector3.zero);
             cordon=frame;
-            foreach(float x in new[]{-258f,-122f}) Block(hedge,new(x,1.35f,-237),new(.8f,2.7f,109));
+            // Mark the turning beside the paid gate from the fairground side.
+            Batch(iron).Box(new(-18.45f,1.1f,-75),new(.08f,2.2f,.08f));
+            Batch(cream).Box(new(-18.45f,2.15f,-75),new(1.95f,.48f,.075f));
+            Batch(blue).Box(new(-18.45f,2.15f,-74.96f),new(1.89f,.42f,.02f));
+            var direction=Sign(frame,new(-18.45f,2.15f,-74.94f),"VLOETWEG",.045f,Color.white);
+            direction.transform.localRotation=Quaternion.Euler(0,180,0);
+            Block(hedge,new(-258,1.35f,-237),new(.8f,2.7f,109));
+            void Verge(float a,float b)=>Block(hedge,new(-122,1.35f,(a+b)/2),new(.8f,2.7f,b-a));
+            Verge(-291.5f,VillageBoundary.East[^1].y);
+            Verge(VillageBoundary.West[^1].y,-182.5f);
             foreach(float z in new[]{-291f,-183f}) Block(hedge,new(-190,1.35f,z),new(136,2.7f,.8f));
             Flush();
             var shader=Resources.Load<Shader>("OplooWindow");
@@ -235,6 +245,54 @@ public sealed partial class WatchView
             string route=$"23   {Shuttle.Names[2]}\n{Shuttle.Names[next]}\n{Shuttle.Names[Shuttle.Next(next)]}\nInstappen  {Shuttle.BoardTime}s";
             Sign(frame,new(-1.6f,1.43f,.94f),route,.015f,Color.black);
             Batch(white).Box(new(0,2.607f,0),new(3.45f,.06f,.15f));
+        }
+
+        internal static void GradeApproach(Vector3[] vertices)
+        {
+            var local=Quaternion.Inverse(Street);
+            for(int i=0;i<vertices.Length;i++)
+            {
+                var p=local*(vertices[i]-Start);
+                if(p.x< -40 || p.x>12 || p.z< -6 || p.z>2) continue;
+                float grade=Mathf.SmoothStep(0,1,(p.x+40)/6);
+                vertices[i].y=Mathf.Min(p.y,Mathf.Lerp(.114f,.036f,grade));
+            }
+        }
+
+        // In the Vloetweg frame, the last full brick cross-section is 35 m
+        // back and 3.5 m off centre. Match its tangent and ease into the new road.
+        void Approach()
+        {
+            Vector3 Point(float x,float side,float height)
+            {
+                float t=1+x/35;
+                float shift=(1-t)*(1-t)*(3.5f+9.1f*t);
+                if(x< -35) shift=3.5f+.08f*(x+35);
+                return new(x,height,shift+side);
+            }
+            void Strip(Material finish,float x,float end,float left,float right,float height)
+            {
+                Batch(finish).Face(Point(x,left,height),Point(end,left,height),
+                    Point(end,right,height),Point(x,right,height),Vector3.up);
+            }
+            var transition=new Material(road){renderQueue=3000};
+            transition.SetFloat("_Approach",1);
+            transition.SetFloat("_SrcBlend",(float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            transition.SetFloat("_DstBlend",(float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            for(int i=-46;i< -35;i++) Strip(transition,i,i+1,-3.3f,3.3f,.063f);
+            for(int i=-35;i<0;i++)
+            {
+                Strip(i< -32?transition:road,i,i+1,-3.3f,3.3f,.063f);
+                foreach(int s in new[]{-1,1})
+                {
+                    float Shoulder(float x)=>s*Mathf.SmoothStep(3.3f,5.5f,(x+35)/12);
+                    Batch(pave).Face(Point(i,s*3.3f,.05f),Point(i+1,s*3.3f,.05f),
+                        Point(i+1,Shoulder(i+1),.05f),Point(i,Shoulder(i),.05f),Vector3.up);
+                    if(i>=-30) Strip(cream,i,i+1,s*3.31f,s*3.45f,.064f);
+                    if(i>=-27 && i%3==0)
+                        Strip(cream,i+.525f,i+1.475f,s*2.65f,s*2.75f,.071f);
+                }
+            }
         }
 
         void Road(float length)

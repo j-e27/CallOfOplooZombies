@@ -248,7 +248,7 @@ public partial class VillageWalk
         watchView.Draw(watch);
         if(!Route(new Vector3(1,0,-43),new Vector3(-5,0,-48),new Vector3(-26,0,-59),Local(-10))) return false;
         // Cross the street before drainage, enter the marquee and return to the mill.
-        Vector3 curb=new(-4.2f,0,-65), approach=new(-4.2f,0,-56), crossing=new(-26,0,-59);
+        Vector3 curb=WatchView.TentCentre+Vector3.forward*4, approach=new(curb.x,0,-56), crossing=new(-26,0,-59);
         bool tent=Route(crossing,approach,curb,WatchView.TentCentre) &&
             Route(curb,approach,crossing,Local(-10));
         Debug.Log($"Kermis tent round trip={tent}");

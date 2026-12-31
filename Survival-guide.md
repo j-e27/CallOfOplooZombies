@@ -231,7 +231,7 @@ It costs **3,250** to open both major routes from the House. The optional shortc
 
 ## Bus
 
-Route 23 runs from **Sint Matthias to De Korenbloem to Vloetweg**, then returns to Sint Matthias. To reach the shops and school in Survival, board at De Korenbloem. The bus skips the residential stretch. Walk past the steel cycling sculpture and follow Deken Schmerlingstraat to the school. It runs once both street gates are open. The stops are marked **B** on the map.
+Route 23 runs from **Sint Matthias to De Korenbloem to Vloetweg**, then returns to Sint Matthias. To walk to the shops and school in Survival, pass between the tent and Kom Thai at De Korenbloem. Take the opening to the right of the Watermolen gate and follow Grotestraat to Vloetweg. The bus skips this stretch. Walk past the steel cycling sculpture and follow Deken Schmerlingstraat to the school. It runs once both street gates are open. The stops are marked **B** on the map.
 
 At Vloetweg, cut through **De Neije Waard** beside the friettent or **Autobedrijf Joosten** behind the AVIA pumps. Both have a rear exit marked **UITGANG**. Zombies can follow you inside. Watch for abandoned vehicles and barricades near the bus stop and forecourt in Survival.
 

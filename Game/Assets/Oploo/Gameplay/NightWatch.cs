@@ -247,7 +247,12 @@ public sealed partial class NightWatch
     }
     const float MeadowReach=38;
     static bool GraveSide(Vector3 p)=>p.x>54 || p.x>40 && p.z<36;
+    static readonly Vector3[] LinkEntries={
+        new(-22,.08f,-83),new(-32,.08f,-103),new(-45,.08f,-123),
+        new(-61,.08f,-143),new(-81,.08f,-163),new(-109,.08f,-183)
+    };
     Vector3[] EntriesFor(Vector3 player)=>
+        VillageBoundary.OnRoad(player)?LinkEntries:
         HousePaths.AtSchool(player)?SchoolEntries:
         ChurchOpen && player.z> -12.6f?player.z<=26?RoadEntries:GraveSide(player)?GraveEntries:LawnEntries:
         giant.Open && HousePaths.South(player)?MeadowEntries:
@@ -865,7 +870,7 @@ public sealed partial class NightWatch
                 var spawn=entries[(index+i)%entrances];
                 if(entries==RoadEntries && Mathf.Abs(spawn.z-player.z)>44) continue;
                 // The meadow is long. From its far end a walker would trail behind for most of the round.
-                if(entries==SchoolEntries && (spawn-player).sqrMagnitude>55*55) continue;
+                if((entries==SchoolEntries || entries==LinkEntries) && (spawn-player).sqrMagnitude>55*55) continue;
                 if(entries==MeadowEntries && (spawn-player).sqrMagnitude>MeadowReach*MeadowReach) continue;
                 if((spawn-player).sqrMagnitude<(entries==Entries?25:81) || Physics.CheckCapsule(spawn+Vector3.up*.39f,spawn+Vector3.up*1.39f,.31f,1) || !paths.Connected(spawn)) continue;
                 if(pass==0 && InViewClose(spawn,eye,aim)) continue;

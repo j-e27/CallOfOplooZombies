@@ -3,17 +3,13 @@ using UnityEngine;
 // A breadth-first field shared by every walker. Only rebuild when the target changes cells.
 public sealed partial class HousePaths
 {
-    // Pack the bus district above the main grid. Closed border rows prevent a flood
-    // from crossing between streets whose residential connection was cut.
-    const int Width=370, MainRows=566, Height=MainRows+310, Count=Width*Height;
-    const int SchoolStart=MainRows*Width;
-    static readonly Vector3 SchoolOrigin=new(-265,.08f,-300-MainRows*Step);
+    // A continuous grid lets a pursuit cross Grotestraat in either direction.
+    const int Width=870,Height=926,Count=Width*Height;
+    static readonly Vector3 Origin=new(-265,.08f,-301);
     internal static bool AtSchool(Vector3 p)=>p.x< -120 && p.z< -175;
-    static Vector3 GridOrigin(Vector3 p)=>AtSchool(p)?SchoolOrigin:Origin;
-    static bool[] schoolOpen;
+    static System.Collections.Generic.List<int> schoolOpen;
     internal static void ResetSchool()=>schoolOpen=null;
     const float Step=.4f;
-    static readonly Vector3 Origin=new(-65,.08f,-157);
     readonly bool[] open;
     readonly int[] next=new int[Count], queue=new int[Count], distance=new int[Count];
     readonly int[] offsets={1,-1,Width,-Width};
@@ -105,20 +101,13 @@ public sealed partial class HousePaths
         return true;
     }
     // How many spots of the grid the last flood reached, and the square metres of one.
-    internal int Reached
-    {
-        get
-        {
-            int n=0;
-            if(target>=0) foreach(int k in next) if(k>=0) n++;
-            return n;
-        }
-    }
+    int visited;
+    internal int Reached=>target<0?0:visited;
     internal const float CellArea=Step*Step;
     static bool Beyond(Vector3 p)=>p.z< -37.4f;
     const float Weir=VillageBoundary.Weir,WeirX=VillageBoundary.WeirX;
     // The meadow at the Watermolen. Bank dips a little below the line of the gate west of it.
-    internal static bool South(Vector3 p)=>!AtSchool(p) && p.z<Weir && (p.x>-14.3f || p.z< -75.6f);
+    internal static bool South(Vector3 p)=>p.x> -18 && !VillageBoundary.OnRoad(p) && p.z<Weir && (p.x>-14.3f || p.z< -75.6f);
     // The bus stands on ground that is open again once it drives off.
     readonly System.Collections.Generic.List<int> parked=new();
     readonly bool[] covered;
@@ -130,7 +119,7 @@ public sealed partial class HousePaths
         parked.Clear();
         Change();
         if(pose==null) return;
-        var centre=pose.Value.Position-GridOrigin(pose.Value.Position);
+        var centre=pose.Value.Position-Origin;
         const int reach=9;
         int cx=Mathf.RoundToInt(centre.x/Step),cz=Mathf.RoundToInt(centre.z/Step);
         for(int z=cz-reach;z<=cz+reach;z++)
@@ -145,6 +134,7 @@ public sealed partial class HousePaths
     bool Available(int i)=>open[i] && !covered[i] && (barred==null || !barred[i]) && (within==null || within[i]) && (region[i] switch {1=>mill,2=>north,3=>shortcut,4=>south,_=>true});
     public static bool InBounds(Vector3 p)
     {
+        if(VillageBoundary.OnRoad(p)) return true;
         if(AtSchool(p)) return p.x> -258 && p.x< -122 && p.z> -291 && p.z< -183;
         if(Mathf.Abs(p.z+12.6f)<.5f && p.x<=7.5f || Mathf.Abs(p.z+37.4f)<.5f && p.x<=4.5f)
             return p.x>-.5f && p.x<2.5f;
@@ -220,7 +210,7 @@ public sealed partial class HousePaths
     // Whether the last route could have started here. Some corners are cut off from the rest.
     internal bool Joined(Vector3 p)
     {
-        int x=Mathf.FloorToInt((p.x-GridOrigin(p).x)/Step),z=Mathf.FloorToInt((p.z-GridOrigin(p).z)/Step);
+        int x=Mathf.FloorToInt((p.x-Origin.x)/Step),z=Mathf.FloorToInt((p.z-Origin.z)/Step);
         if(x<0 || z<0 || x>Width-2 || z>Height-2) return false;
         int i=z*Width+x;
         return next[i]>=0 || next[i+1]>=0 || next[i+Width]>=0 || next[i+Width+1]>=0;
@@ -251,11 +241,13 @@ public sealed partial class HousePaths
         bool bus=Vehicle && Vehicle.activeSelf;
         if(bus) Vehicle.SetActive(false);
         Physics.SyncTransforms();
-        for(int i=Width;i<SchoolStart-Width;i++)
+        // Only resurvey the original village when a gate changes.
+        for(int z=Mathf.RoundToInt((-157-Origin.z)/Step)+1;z<Height-1;z++)
+        for(int x=Mathf.RoundToInt((-65-Origin.x)/Step)+1;x<Width-1;x++)
         {
-            if(i%Width==0 || i%Width==Width-1) continue;
+            int i=z*Width+x;
             var p=Centre(i);
-            if(!InBounds(p)) continue;
+            if(VillageBoundary.OnRoad(p) || !InBounds(p)) continue;
             // The view is hidden when this grid is baked, so reserve the station footprints.
             bool chest=false;
             for(int j=(int)NightWatch.Site.GardenBox;j<(int)NightWatch.Site.Pack;j++)
@@ -278,24 +270,32 @@ public sealed partial class HousePaths
         // players and simulations, with the shuttle occupancy handled by Park.
         if(schoolOpen==null && WatchView.SchoolRoute.Ready)
         {
-            schoolOpen=new bool[Count-SchoolStart];
-            for(int i=SchoolStart+Width;i<Count-Width;i++)
+            schoolOpen=new();
+            int lastX=Mathf.CeilToInt((-14-Origin.x)/Step);
+            int lastZ=Mathf.CeilToInt((-72-Origin.z)/Step);
+            for(int z=1;z<=lastZ;z++)
+            for(int x=1;x<=lastX;x++)
             {
+                int i=z*Width+x;
                 var point=Centre(i);
-                if(!InBounds(point) || (point-Shuttle.Posts[2]).sqrMagnitude<.25f) continue;
-                schoolOpen[i-SchoolStart]=WalkerClear(point,.31f);
+                if(!(AtSchool(point) || VillageBoundary.OnRoad(point)) || !InBounds(point) || (point-Shuttle.Posts[2]).sqrMagnitude<.25f) continue;
+                if(WalkerClear(point,.31f)) schoolOpen.Add(i);
             }
         }
-        if(schoolOpen!=null) schoolOpen.CopyTo(open,SchoolStart);
+        if(schoolOpen!=null) foreach(int i in schoolOpen)
+        {
+            region[i]=1;
+            open[i]=true;
+        }
         RefreshUpstairs();
         if(bus) Vehicle.SetActive(true);
     }
 
-    static Vector3 Centre(int cell)=>(cell>=SchoolStart?SchoolOrigin:Origin)+new Vector3(cell%Width*Step,0,cell/Width*Step);
+    static Vector3 Centre(int cell)=>Origin+new Vector3(cell%Width*Step,0,cell/Width*Step);
     int Closest(Vector3 p)
     {
-        int x=Mathf.Clamp(Mathf.RoundToInt((p.x-GridOrigin(p).x)/Step),1,Width-2);
-        int z=Mathf.Clamp(Mathf.RoundToInt((p.z-GridOrigin(p).z)/Step),1,Height-2);
+        int x=Mathf.Clamp(Mathf.RoundToInt((p.x-Origin.x)/Step),1,Width-2);
+        int z=Mathf.Clamp(Mathf.RoundToInt((p.z-Origin.z)/Step),1,Height-2);
         int index=x+Width*z;
         if(Available(index)) return index;
         float best=float.MaxValue;
@@ -327,7 +327,11 @@ public sealed partial class HousePaths
         if(goal<0 || target>=0 && goal==asked && second==secondGoal) return;
         secondGoal=second;
         asked=goal;
-        System.Array.Fill(next,-1);
+        // The connected grid includes large empty rectangles. Only clear cells
+        // visited by the previous flood, including any isolated pockets.
+        if(visited==0) System.Array.Fill(next,-1);
+        else for(int i=0;i<visited;i++) next[queue[i]]=-1;
+        visited=0;
         // Some corners behind a fence or a stall are cut off from the rest of the grid.
         // Someone standing there still draws the horde to the nearest ground outside.
         for(int tries=0;tries<4 && Flood(goal)<PocketCells;tries++)
@@ -337,8 +341,6 @@ public sealed partial class HousePaths
             goal=outside;
         }
         target=goal;
-        // A split squad can keep a local pursuit on each side of the bus transfer.
-        if(second>=0 && next[second]<0) Flood(second);
     }
 
     const int PocketCells=250,PocketReach=8;
@@ -346,7 +348,7 @@ public sealed partial class HousePaths
     // Nearest open cell that no flood has reached yet.
     int Outside(Vector3 p,bool any=false)
     {
-        int x=Mathf.RoundToInt((p.x-GridOrigin(p).x)/Step),z=Mathf.RoundToInt((p.z-GridOrigin(p).z)/Step);
+        int x=Mathf.RoundToInt((p.x-Origin.x)/Step),z=Mathf.RoundToInt((p.z-Origin.z)/Step);
         float best=float.MaxValue;
         int choice=-1;
         for(int j=Mathf.Max(1,z-PocketReach);j<=Mathf.Min(Height-2,z+PocketReach);j++)
@@ -362,18 +364,24 @@ public sealed partial class HousePaths
     {
         next[goal]=goal;
         distance[goal]=0;
-        queue[0]=goal;
-        int end=1;
-        for(int head=0;head<end;head++)
+        int start=visited;
+        queue[visited++]=goal;
+        if(secondGoal>=0 && secondGoal!=goal && next[secondGoal]<0)
+        {
+            next[secondGoal]=secondGoal;
+            distance[secondGoal]=0;
+            queue[visited++]=secondGoal;
+        }
+        for(int head=start;head<visited;head++)
         foreach(int delta in offsets)
         {
             int cell=queue[head]+delta;
             if(!Available(cell) || next[cell]>=0) continue;
             next[cell]=queue[head];
             distance[cell]=distance[queue[head]]+1;
-            queue[end++]=cell;
+            queue[visited++]=cell;
         }
-        return end;
+        return visited-start;
     }
 
     // Horde members leave a stair at one exact point. Two of them on either side of it used
@@ -397,7 +405,7 @@ public sealed partial class HousePaths
         free=WalkerClear(from);
         int k=Closest(from);
         if(free && k>=0 && next[k]>=0 && (k==target || CanPass(from,Centre(next[k])))) return false;
-        int x=Mathf.RoundToInt((from.x-GridOrigin(from).x)/Step),z=Mathf.RoundToInt((from.z-GridOrigin(from).z)/Step);
+        int x=Mathf.RoundToInt((from.x-Origin.x)/Step),z=Mathf.RoundToInt((from.z-Origin.z)/Step);
         float best=float.MaxValue;
         for(int j=Mathf.Max(1,z-4);j<=Mathf.Min(Height-2,z+4);j++)
         for(int i=Mathf.Max(1,x-4);i<=Mathf.Min(Width-2,x+4);i++)
@@ -416,7 +424,7 @@ public sealed partial class HousePaths
     internal bool Nearest(Vector3 from,out Vector3 waypoint,int reach=4)
     {
         waypoint=from;
-        int x=Mathf.RoundToInt((from.x-GridOrigin(from).x)/Step),z=Mathf.RoundToInt((from.z-GridOrigin(from).z)/Step);
+        int x=Mathf.RoundToInt((from.x-Origin.x)/Step),z=Mathf.RoundToInt((from.z-Origin.z)/Step);
         float best=float.MaxValue;
         for(int j=Mathf.Max(1,z-reach);j<=Mathf.Min(Height-2,z+reach);j++)
         for(int i=Mathf.Max(1,x-reach);i<=Mathf.Min(Width-2,x+reach);i++)
@@ -519,7 +527,7 @@ public sealed partial class HousePaths
     public bool CanPass(Vector3 a,Vector3 b)
     {
         var d=b-a;
-        if(!InBounds(b) || AtSchool(a)!=AtSchool(b)) return false;
+        if(!InBounds(b)) return false;
         if(!shortcut && (a.x<54)!=(b.x<54) && Mathf.Abs(a.z+d.z*(54-a.x)/d.x-48.5f)<1.65f) return false;
         if((a.z< -12.6f)!=(b.z< -12.6f))
         {

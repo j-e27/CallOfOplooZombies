@@ -262,6 +262,9 @@ public sealed partial class NightWatch
         foreach(var corner in new Vector3[]{new(-204,.08f,-211),new(-204,.08f,-232.3f),
             new(-222,.08f,-232.3f),new(-222,.08f,-249.6f),WatchView.SchoolRoute.Along(118,-6)+Vector3.up*.08f})
             routes &= paths.Connected(corner);
+        bool link=paths.Connected(new(-12,.08f,-72)) && paths.Connected(new(-45,.08f,-123));
+        Debug.Log($"Grotestraat pursuit={link}");
+        routes &= link;
         bool interiors=true;
         foreach(var (along,start,end) in new[]{(69,9,25),(101,15,28)})
             for(int i=start;i<=end;i++)
