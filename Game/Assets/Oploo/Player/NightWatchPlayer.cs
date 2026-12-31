@@ -1105,6 +1105,10 @@ public partial class VillageWalk
             StreetShot("VloetwegStop",WatchView.SchoolRoute.Along(Shuttle.Vloetweg-3,-2)+Vector3.up*1.8f,WatchView.SchoolRoute.Along(Shuttle.Vloetweg,6)+Vector3.up*1.52f);
             StreetShot("GP",WatchView.SchoolRoute.Along(131,-1)+Vector3.up*2,WatchView.SchoolRoute.Along(135,15)+Vector3.up*2);
             StreetShot("ErmensGarden",WatchView.SchoolRoute.Along(32,-12.1f)+Vector3.up*2.35f,WatchView.SchoolRoute.Along(40,-9)+Vector3.up*2.65f);
+            DistrictShot("HedgeClose",new(-257.2f,1.62f,-266),new(-261,.95f,-268));
+            DistrictShot("ShedClose",new(-133,1.7f,-241.2f),new(-130.2f,1.2f,-237));
+            DistrictShot("KitchenGarden",new(-139,1.9f,-277),new(-134,.3f,-271.5f));
+            Detail("BorderClose",37,1.6f,1.62f,34,4.18f,.3f);
             StreetShot("Bikes",WatchView.SchoolRoute.Along(48,4)+Vector3.up*2,WatchView.SchoolRoute.Along(44,-6)+Vector3.up*2);
             SetLight(true);
             Detail("PinNight",107.59f,7.22f,1.53f,107.59f,8.35f,1.55f);
@@ -1113,6 +1117,8 @@ public partial class VillageWalk
             StreetShot("TerraceNight",WatchView.SchoolRoute.Along(72,-3)+Vector3.up*2,WatchView.SchoolRoute.Along(73,11)+Vector3.up*2.25f);
             StreetShot("StationNight",WatchView.SchoolRoute.Along(100,-3)+Vector3.up*2,WatchView.SchoolRoute.Along(105,10)+Vector3.up*2);
             StreetShot("CafeInside",WatchView.SchoolRoute.Along(69,11.7f)+Vector3.up*1.75f,WatchView.SchoolRoute.Along(69,19)+Vector3.up*1.37f);
+            Detail("CafeBar",69,10.7f,1.62f,71.8f,12.7f,1.45f);
+            Detail("CafeBooth",69.4f,13.3f,1.62f,72.2f,16.3f,.75f);
             StreetShot("GarageInside",WatchView.SchoolRoute.Along(101,16)+Vector3.up*1.75f,WatchView.SchoolRoute.Along(101,24)+Vector3.up*1.37f);
         }
         Debug.Log($"Survival passed={ok}");
