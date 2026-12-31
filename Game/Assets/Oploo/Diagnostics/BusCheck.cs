@@ -274,6 +274,23 @@ public sealed partial class NightWatch
                 interiors &= HousePaths.WalkerClear(point) && paths.Connected(point);
             }
         Debug.Log($"Cafe and garage pursuit routes={interiors}");
+        // Exercise both arrival pools in the live collision and navigation layout,
+        // including the practice while the bus is parked.
+        int pairs=0;
+        foreach(float d in new[]{31f,55f,69f,101f,125f})
+        {
+            var player=WatchView.SchoolRoute.Along(d)+Vector3.up*.08f;
+            var aim=(WatchView.SchoolRoute.Along(d+1)-player).normalized;
+            int road=DistrictEntry(SchoolEntries,player,aim,0);
+            int side=DistrictEntry(SchoolFlanks,player,aim,1);
+            if(road<0 || side<0) continue;
+            float a=Vector3.Distance(player,SchoolEntries[road]);
+            float b=Vector3.Distance(player,SchoolFlanks[side]);
+            if(a>=9 && a<=35 && b>=9 && b<=35) pairs++;
+            Debug.Log($"Vloetweg {d} road={a:F1}m flank={b:F1}m");
+        }
+        Debug.Log($"Vloetweg mixed arrivals={pairs}/5");
+        routes &= pairs==5;
         routes &= interiors;
         bool post=Shuttle.StopAt(exit)==2;
         var enemy=TestWalker(new(1,.08f,-25));

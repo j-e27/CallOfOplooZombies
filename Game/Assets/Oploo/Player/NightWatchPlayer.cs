@@ -1104,7 +1104,7 @@ public partial class VillageWalk
             DistrictShot("Blauwstraat",new(-248,2,-226),new(-260,2,-238));
             StreetShot("VloetwegStop",WatchView.SchoolRoute.Along(Shuttle.Vloetweg-3,-2)+Vector3.up*1.8f,WatchView.SchoolRoute.Along(Shuttle.Vloetweg,6)+Vector3.up*1.52f);
             StreetShot("GP",WatchView.SchoolRoute.Along(131,-1)+Vector3.up*2,WatchView.SchoolRoute.Along(135,15)+Vector3.up*2);
-            StreetShot("ErmensGarden",WatchView.SchoolRoute.Along(32,-9)+Vector3.up*2.35f,WatchView.SchoolRoute.Along(40,-9)+Vector3.up*2.65f);
+            StreetShot("ErmensGarden",WatchView.SchoolRoute.Along(32,-12.1f)+Vector3.up*2.35f,WatchView.SchoolRoute.Along(40,-9)+Vector3.up*2.65f);
             StreetShot("Bikes",WatchView.SchoolRoute.Along(48,4)+Vector3.up*2,WatchView.SchoolRoute.Along(44,-6)+Vector3.up*2);
             SetLight(true);
             Detail("PinNight",107.59f,7.22f,1.53f,107.59f,8.35f,1.55f);

@@ -240,11 +240,63 @@ public sealed partial class NightWatch
     {
         var list=new System.Collections.Generic.List<Vector3>();
         for(int i=14;i<156;i+=14)
-            list.Add(WatchView.SchoolRoute.Along(i,i%4==0?2:-2)+Vector3.up*.08f);
+            list.Add(WatchView.SchoolRoute.Along(i,i%3==0?0:i%4==0?2:-2)+Vector3.up*.08f);
         for(int i=171;i<251;i+=14) list.Add(new Vector3(-i,.08f,-203)+WatchView.SchoolRoute.Offset);
         for(int i=216;i<290;i+=14) list.Add(new Vector3(-250,.08f,-i)+WatchView.SchoolRoute.Offset);
         return list.ToArray();
     }
+    // The bus lane, both pavements and the passages through the shops all
+    // belong to one connected district. Keep the two pools distinct so the
+    // original street points remain available for transfers and as a fallback.
+    static readonly Vector3[] SchoolFlanks=FlankPoints();
+    static Vector3[] FlankPoints()
+    {
+        var list=new System.Collections.Generic.List<Vector3>();
+        var lift=Vector3.up*.08f;
+        void Add(float along,float side)=>list.Add(WatchView.SchoolRoute.Along(along,side)+lift);
+        // Mill approach, monument garden, shop driveways and the two open businesses.
+        foreach(var (along,side) in new (float,float)[]{
+            (12,6),(20,-7),(23,-13),(30,6),(38,-9),(43,7),(54,-6),(56,8),
+            (61,-6),(65,8),(69,14),(69,22),(75,-7),(80,7),(88,-7),(94,7),
+            (101,20),(101,25),(105,-8),(109,9),(118,-6),(124,7),(130,-7),
+            (136,10),(143,-7),(150,6)})
+            Add(along,side);
+        // Alternate sides of Deken Schmerlingstraat and Blauwstraat.
+        for(int i=173;i<249;i+=12)
+            list.Add(new Vector3(-i,.08f,i%24<12?-197:-210)+WatchView.SchoolRoute.Offset);
+        for(int i=216;i<286;i+=12)
+            list.Add(new Vector3(i%24<12?-243:-256,.08f,-i)+WatchView.SchoolRoute.Offset);
+        return list.ToArray();
+    }
+
+    int DistrictEntry(Vector3[] pool,Vector3 player,Vector3 aim,int turn)
+    {
+        int best=-1;
+        float score=float.MaxValue;
+        // Vary the approach even if the player holds one spot for a whole wave.
+        float reach=14+(turn*7)%11;
+        for(int i=0;i<pool.Length;i++)
+        {
+            int k=(turn+i)%pool.Length;
+            var p=pool[k];
+            float distance=Vector3.Distance(p,player);
+            if(distance<9 || distance>35 || InViewClose(p,player+Vector3.up*EyeHeight,aim)) continue;
+            float cost=Mathf.Abs(distance-reach);
+            if(cost>=score || !paths.Connected(p) || !HousePaths.WalkerClear(p,.31f)) continue;
+            if(squad!=null && !Lonely(p,9)) continue;
+            foreach(var w in active)
+            {
+                float gap=(w.position-p).sqrMagnitude;
+                if(gap<2.25f){cost=float.MaxValue;break;}
+                if(gap<36) cost+=8;
+            }
+            if(cost>=score) continue;
+            best=k;
+            score=cost;
+        }
+        return best;
+    }
+
     const float MeadowReach=38;
     static bool GraveSide(Vector3 p)=>p.x>54 || p.x>40 && p.z<36;
     static readonly Vector3[] LinkEntries={
@@ -858,6 +910,25 @@ public sealed partial class NightWatch
             };
             if(entries!=Entries || retry>=2) entrances=entries.Length;
             int index=serial%entrances;
+            bool district=entries==SchoolEntries;
+            if(district && !SparrowRound)
+            {
+                // Rotate by squad cycle so one player doesn't always get the street.
+                int turn=spawned/Mathf.Max(1,Players);
+                var preferred=turn%2==0?SchoolEntries:SchoolFlanks;
+                int pick=DistrictEntry(preferred,player,aim,turn);
+                if(pick<0)
+                {
+                    preferred=preferred==SchoolEntries?SchoolFlanks:SchoolEntries;
+                    pick=DistrictEntry(preferred,player,aim,turn);
+                }
+                if(pick>=0)
+                {
+                    entries=preferred;
+                    index=pick;
+                    entrances=entries.Length;
+                }
+            }
             Vector3 eye=player+Vector3.up*EyeHeight;
             // Birds need no way in: they come out of the sky.
             bool placed=SparrowRound;
@@ -870,7 +941,7 @@ public sealed partial class NightWatch
                 var spawn=entries[(index+i)%entrances];
                 if(entries==RoadEntries && Mathf.Abs(spawn.z-player.z)>44) continue;
                 // The meadow is long. From its far end a walker would trail behind for most of the round.
-                if((entries==SchoolEntries || entries==LinkEntries) && (spawn-player).sqrMagnitude>55*55) continue;
+                if((district || entries==LinkEntries) && (spawn-player).sqrMagnitude>55*55) continue;
                 if(entries==MeadowEntries && (spawn-player).sqrMagnitude>MeadowReach*MeadowReach) continue;
                 if((spawn-player).sqrMagnitude<(entries==Entries?25:81) || Physics.CheckCapsule(spawn+Vector3.up*.39f,spawn+Vector3.up*1.39f,.31f,1) || !paths.Connected(spawn)) continue;
                 if(pass==0 && InViewClose(spawn,eye,aim)) continue;
@@ -896,6 +967,7 @@ public sealed partial class NightWatch
                 // BO2 pacing: one spawn every two seconds on Round 1, tightening by 5%
                 // a round until it reaches the floor.
                 spawnTime=SpawnSpacing(Round,Players)*SpawnPace;
+                if(district && Level==Difficulty.Normal) spawnTime*=.85f;
                 placed=true;
                 break;
             }
