@@ -108,6 +108,7 @@ public sealed partial class WatchView
         BuildRoofs(village);
         BuildRuins(village,detail.transform);
         BuildChurchBreach();
+        BuildCracks();
         BuildHorizon(lookRoot);
         LeaveBelongings();
         GlazeVillage(village,detail.transform);

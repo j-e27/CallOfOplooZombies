@@ -187,8 +187,21 @@ public sealed partial class WatchView
     // ------------------------------------------------------------------ ambient tracking
 
     // T7.5: walker/runner footstep dust. Hollow.Stepped was refreshed by last frame's Pose.
+    int lastDug=-1;
     void FxFootsteps(NightWatch state)
     {
+        foreach(var e in state.Enemies)
+        {
+            if(e.gateLift>-.1f || e.position.y>.6f || e.sparrow || (e.position-actor.position).sqrMagnitude>784) continue;
+            // Those who climb through a window stand low as well.
+            bool window=false;
+            foreach(var opening in NightWatch.Windows) window|=(opening.point-e.position).sqrMagnitude<1.4f;
+            if(window) continue;
+            if(Random.value<Time.deltaTime*11) fx.Dig(e.position);
+            if(e.slot==lastDug || bank==null) continue;
+            lastDug=e.slot;
+            Near("impact_stone",e.position,.8f,Random.Range(.5f,.62f));
+        }
         // The bodies are handed out in the order of the list, birds and pigs from pools of their own.
         int used=0;
         for(int i=0;i<state.Enemies.Count && used<cast.Count;i++)

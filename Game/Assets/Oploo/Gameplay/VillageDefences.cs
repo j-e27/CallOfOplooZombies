@@ -216,6 +216,23 @@ public sealed partial class NightWatch
             return;
         }
     }
+    // The places in the streets, the meadow and the lawn where the ground has burst open.
+    // WatchView draws a hole at each of them.
+    internal static System.Collections.Generic.List<Vector3> Cracks=>cracks??=FindCracks();
+    static System.Collections.Generic.List<Vector3> cracks;
+    static System.Collections.Generic.List<Vector3> FindCracks()
+    {
+        var list=new System.Collections.Generic.List<Vector3>();
+        foreach(var entries in new[]{StreetEntries,MillEntries,LawnEntries,LinkEntries,SchoolEntries,RoadEntries,MeadowEntries})
+            foreach(var p in entries) if(!Wading.Wet(p) && !Shallows(p)) list.Add(p);
+        return list;
+    }
+    void FromBelow(Walker w)
+    {
+        if(w.rise>0 || w.entry>=0 || !Cracks.Contains(w.position)) return;
+        w.rise=RiseTime*.8f;
+        w.gateLift=-1.65f*Mathf.SmoothStep(0,1,w.rise/RiseTime);
+    }
     bool EntryStep(Walker w,float dt,Vector3 player)
     {
         if(w.rise>0)

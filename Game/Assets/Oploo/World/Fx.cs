@@ -919,6 +919,23 @@ public sealed class Fx
         }
     }
 
+    // Somebody digs itself out: dust, and clods and pebbles that jump away.
+    public void Dig(Vector3 at)
+    {
+        if(live>MaxLiveParticles*3/4) return;
+        var side=Random.insideUnitCircle;
+        var way=new Vector3(side.x,0,side.y);
+        EmitPuff(at+way*.3f+Vector3.up*.1f,way*(.4f+Random.value*.5f)+Vector3.up*(.3f+Random.value*.4f),.22f+Random.value*.22f,
+            .7f+Random.value*.5f,new Color(.40f,.35f,.28f,.34f));
+        for(int i=0;i<3;i++)
+        {
+            side=Random.insideUnitCircle;
+            float dark=.10f+Random.value*.14f;
+            EmitDrop(at+new Vector3(side.x*.3f,.06f,side.y*.3f),new Vector3(side.x*1.5f,1.2f+Random.value*1.9f,side.y*1.5f),
+                .03f+Random.value*.05f,.45f+Random.value*.35f,new Color(dark,dark*.86f,dark*.70f,1));
+        }
+    }
+
     // A foot in the water throws up drops.
     public void Splash(Vector3 at,bool hard)
     {

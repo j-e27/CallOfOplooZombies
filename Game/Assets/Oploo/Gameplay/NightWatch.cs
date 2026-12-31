@@ -951,7 +951,11 @@ public sealed partial class NightWatch
                 if(breach) spawn=new Vector3(35.6f,.08f,-21);
                 var arrival=new Walker{position=spawn,runner=PaceOf(Round,serial,Level)==Pace.Sprint,breaching=breach,level=Level,
                     hp=Toughness(ZombieHealth(Round)),slot=serial++,heading=Vector3.ProjectOnPlane(player-spawn,Vector3.up).normalized};
-                if(!breach && retry<2) RouteArrival(arrival,player,ordinal);
+                if(!breach && retry<2)
+                {
+                    RouteArrival(arrival,player,ordinal);
+                    if(ordinal%2==0 && arrival.position==spawn) FromBelow(arrival);
+                }
                 if(squad!=null)
                 {
                     bool exposed=false;

@@ -157,7 +157,7 @@ public sealed partial class NightWatch
     // Walkers on the road: run over in front, pushed aside along the flanks.
     void Shove(Walker w,int index)
     {
-        if(w.position.y>.5f || w.rise>0) return;
+        if(w.position.y>.5f || w.gateLift<-.9f) return;
         var l=bus.Now.Local(w.position);
         if(!Shuttle.Overlaps(l,.3f)) return;
         // A walker displaced by the bumper cannot immediately grab the passing window.
