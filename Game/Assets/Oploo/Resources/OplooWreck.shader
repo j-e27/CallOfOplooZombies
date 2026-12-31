@@ -116,6 +116,28 @@ Shader "Oploo/Wreck finish" {
                 albedo=lerp(albedo,lerp(half3(.055,.026,.015),half3(.30,.12,.045),g1),rust);
                 gloss=lerp(gloss,.08,rust);
 
+                // Narrow light guides in dark housings. These are unpowered.
+                if(part==5 || part==6)
+                {
+                    half band=abs(i.local.y-(part==5?.64:.81)-.09*abs(i.local.x));
+                    albedo*=.23+.82*(1-smoothstep(.011,.024,band));
+                }
+                if(part==1)
+                {
+                    float2 d=float2(i.local.x-.27*sin(s),i.local.y-1.16);
+                    float radius=length(d);
+                    float angle=atan2(d.y,d.x);
+                    float crack=abs(sin(5*angle+.45*sin(radius*43+s)));
+                    float fracture=1-smoothstep(.01,.012+fwidth(crack),crack);
+                    albedo+=fracture*.23*(1-smoothstep(.04,.26,radius))*step(.35,i.local.z);
+                }
+                if(part==0)
+                {
+                    float scrape=abs(i.local.y-.69+.11*i.local.z+.006*sin(41*i.local.z+s));
+                    float bare=(1-smoothstep(.002,.012,scrape))*smoothstep(.72,.83,abs(i.local.x));
+                    albedo=lerp(albedo,half3(.34,.32,.28),bare*saturate(.9-abs(i.local.z))*.88);
+                }
+
                 // The engine fire blisters and blackens the bonnet and the front wings.
                 half scorch=_Burnt*smoothstep(.75,1.5,i.local.z+g2*.9-.45+(i.local.y-.8)*.35)*smoothstep(.45,.85,i.local.y+g3*.3);
                 albedo=lerp(albedo,lerp(half3(.012,.011,.011),half3(.17,.155,.14),smoothstep(.45,.62,g3)),scorch*.94);

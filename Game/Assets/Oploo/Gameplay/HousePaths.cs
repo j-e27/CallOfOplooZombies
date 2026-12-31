@@ -6,7 +6,7 @@ public sealed partial class HousePaths
     // A continuous grid lets a pursuit cross Grotestraat in either direction.
     const int Width=870,Height=926,Count=Width*Height;
     static readonly Vector3 Origin=new(-265,.08f,-301);
-    internal static bool AtSchool(Vector3 p)=>p.x< -60 && p.z< -111;
+    internal static bool AtSchool(Vector3 p)=>p.x< -45 && p.z< -76;
     static System.Collections.Generic.List<int> schoolOpen;
     internal static void ResetSchool()=>schoolOpen=null;
     const float Step=.4f;
@@ -276,7 +276,7 @@ public sealed partial class HousePaths
         {
             schoolOpen=new();
             int lastX=Mathf.CeilToInt((-14-Origin.x)/Step);
-            int lastZ=Mathf.CeilToInt((-72-Origin.z)/Step);
+            int lastZ=Mathf.CeilToInt((-68-Origin.z)/Step);
             for(int z=1;z<=lastZ;z++)
             for(int x=1;x<=lastX;x++)
             {

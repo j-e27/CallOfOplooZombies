@@ -5,12 +5,13 @@ using Coat=FairKit.Coat;
 // The white party tent on the street side of the kermis, with its bar.
 public sealed partial class WatchView
 {
-    internal static readonly Vector3 TentCentre=new(-2.35f,0,-67.3f);
-    internal const float TentYaw=180;
+    internal static readonly Vector3 TentCentre=new(-.13f,0,-58.02f);
+    internal const float TentYaw=77.099f;
+    internal static readonly Quaternion TentTurn=Quaternion.Euler(0,TentYaw,0);
+    Transform tentRoot;
     void BuildTent(Material wood,Material rail)
     {
-        // Both counters face north, leaving the weir approach clear on the west.
-        var root=Attraction("Feesttent",TentCentre.x,TentCentre.z,TentYaw);
+        var root=tentRoot=Attraction("Feesttent",TentCentre.x,TentCentre.z,TentYaw);
         FairBlock(0,1.35f,2.45f,10,2.7f,.1f);
         KeepOff(0,2.7f,0,10.1f,5.1f);
         FairBlock(4.95f,1.35f,0,.1f,2.7f,5);

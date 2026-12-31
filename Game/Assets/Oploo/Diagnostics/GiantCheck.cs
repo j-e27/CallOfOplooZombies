@@ -68,15 +68,15 @@ public partial class VillageWalk
         watch.Grant(20000);
         Physics.SyncTransforms();
         Place(new Vector3(-12,.14f,-72));
-        var gap=WatchView.TentCentre+new Vector3(-6,0,0);
+        var gap=new Vector3(-10,0,-65);
         bool passage=Route(new Vector3(gap.x,0,-70),gap,new Vector3(gap.x,0,-61));
         Debug.Log($"Mill approach past marquee={passage}");
-        Place(new Vector3(-5,.12f,-53));
-        Look(new Vector3(-6,1.4f,-65));
+        Place(new Vector3(-16,.12f,-59));
+        Look(new Vector3(-2,1.6f,-62));
         Shot("MarqueeApproach");
         // Walk from the fairground to the shops and back before paying for the meadow.
-        var street=new List<Vector3>{new(gap.x,0,-61),gap,new(gap.x,0,-70),new(-12,0,-72),new(-16,0,-74),new(-19.6f,0,-78),
-            new(-26.7f,0,-93),new(-32,0,-103),WatchView.SchoolRoute.Along(-18),
+        var street=new List<Vector3>{new(gap.x,0,-61),gap,new(gap.x,0,-70),new(-12,0,-72),new(-16,0,-74),new(-20,0,-79),
+            new(-35,0,-79),
             WatchView.SchoolRoute.Start,WatchView.SchoolRoute.Along(31)};
         float length=0;
         for(int i=5;i<street.Count;i++) length+=Vector3.Distance(street[i-1],street[i]);
@@ -101,12 +101,16 @@ public partial class VillageWalk
         street.Reverse();
         bool back=outward && Crossing();
         Debug.Log($"Grotestraat outbound={outward} return={back} to monument={length:F1}m");
-        passage &= back;
-        Place(WatchView.SchoolRoute.Along(-34,-1)+Vector3.up*.12f);
+        Place(new(-36,.12f,-67));
+        street=new(){new(-36,0,-72),new(-36,0,-79),WatchView.SchoolRoute.Start,WatchView.SchoolRoute.Along(31)};
+        bool millPath=Crossing();
+        Debug.Log($"Direct mill path={millPath}");
+        passage &= back && millPath;
+        Place(new Vector3(-28,0,-79)+Vector3.up*.12f);
         Look(WatchView.SchoolRoute.Start);
         Shot("GrotestraatApproach");
         Place(new(-13,.12f,-70));
-        Look(new(-23,1,-89));
+        Look(new(-23,1,-80));
         Shot("GrotestraatGate");
         // The gate: shut, paid once, open.
         Place(new Vector3(VillageBoundary.WeirX,.15f,-73),180);

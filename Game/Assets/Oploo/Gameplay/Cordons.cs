@@ -174,7 +174,7 @@ public sealed partial class WatchView
             {
                 var a=outline[i-1];var b=outline[i];
                 // Leave both the Watermolen gate and the through road open.
-                if(a.y==VillageBoundary.Weir && b.y==a.y || a==VillageBoundary.West[0] && b==VillageBoundary.East[0]) continue;
+                if(a.y==VillageBoundary.Weir && b.y==a.y || outline==VillageBoundary.Bank && (a==VillageBoundary.West[0] || a==new Vector2(-35,-71) || b==VillageBoundary.East[0])) continue;
                 Fence(a.x,a.y,b.x,b.y,true);
             }
         }
@@ -184,7 +184,7 @@ public sealed partial class WatchView
         for(int i=1;i<side.Length;i++)
         {
             var a=side[i-1];var b=side[i];
-            Fence(a.x,a.y,b.x,b.y,a.y>VillageBoundary.DikeZ);
+            Fence(a.x,a.y,b.x,b.y,side==VillageBoundary.West || i<=2);
         }
         var ivy=EdgeFinishes().hedge[0];
         for(int i=0;i<StreetEdges.Length;i++)
@@ -225,18 +225,14 @@ public sealed partial class WatchView
         Bake();
         FloodLook(water);
         var outside=VillageBoundary.Shore();
-        int split=outside.IndexOf(VillageBoundary.East[0]);
-        var west=outside.GetRange(0,split);
-        outside.RemoveRange(0,split);
-        var edgeWest=VillageBoundary.West;
-        for(int i=1;i<edgeWest.Length && edgeWest[i].y>=VillageBoundary.DikeZ;i++) west.Add(edgeWest[i]);
-        west.AddRange(new Vector2[]{new(-79,VillageBoundary.DikeZ),new(-79,-38),new(-12,-38)});
-        FloodSurface(anchor,"West floodplain",west.ToArray(),.29f,water);
-        outside.AddRange(new Vector2[]{new(6,-40),new(8,-53),new(51,-57),new(51,-175),new(-26,-175)});
-        var east=VillageBoundary.East;
-        for(int i=east.Length-1;i>0;i--) if(east[i].y>=VillageBoundary.DikeZ) outside.Add(east[i]);
+        var west=outside.GetRange(0,outside.IndexOf(VillageBoundary.West[0])+1);
+        outside.RemoveRange(0,outside.IndexOf(VillageBoundary.East[0]));
+        west.AddRange(new Vector2[]{VillageBoundary.West[1],new(-79,-78.5f),new(-79,-38),new(-12,-38)});
+        FloodSurface(anchor,"West floodplain",west.ToArray(),.105f,water);
+        outside.AddRange(new Vector2[]{new(6,-40),new(8,-53),new(51,-57),new(51,-175),new(-26,-175),
+            VillageBoundary.East[2],VillageBoundary.East[1]});
         foreach(var outline in Wading.SquarePools) FloodSurface(anchor,"Square water",outline,.19f,water);
-        FloodSurface(anchor,"Floodplain",outside.ToArray(),.29f,water);
+        FloodSurface(anchor,"Floodplain",outside.ToArray(),.105f,water);
         Dike(anchor);
         foreach(var bag in bags) Object.Destroy(bag);
         // The same barriers close off the areas for matches between players.

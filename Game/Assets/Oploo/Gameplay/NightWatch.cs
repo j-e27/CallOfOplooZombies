@@ -248,8 +248,8 @@ public sealed partial class NightWatch
     const float MeadowReach=38;
     static bool GraveSide(Vector3 p)=>p.x>54 || p.x>40 && p.z<36;
     static readonly Vector3[] LinkEntries={
-        new(-22,.08f,-83),new(-32,.08f,-103),new(-45,.08f,-114),
-        new(-60,.08f,-125),new(-72,.08f,-134)
+        new(-18,.08f,-77),new(-34,.08f,-78),new(-45,.08f,-83),
+        new(-57,.08f,-92),new(-71,.08f,-103)
     };
     Vector3[] EntriesFor(Vector3 player)=>
         VillageBoundary.OnRoad(player)?LinkEntries:

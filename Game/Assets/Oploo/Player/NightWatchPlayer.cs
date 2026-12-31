@@ -1075,8 +1075,8 @@ public partial class VillageWalk
             }
             void DistrictShot(string file,Vector3 from,Vector3 to)
                 =>StreetShot(file,from+WatchView.SchoolRoute.Offset,to+WatchView.SchoolRoute.Offset);
-            StreetShot("GrotestraatDay",WatchView.SchoolRoute.Along(-49,-6)+Vector3.up*3,
-                WatchView.SchoolRoute.Along(-19));
+            StreetShot("GrotestraatDay",new Vector3(-21,0,-79)+Vector3.up*3,
+                WatchView.SchoolRoute.Start);
             StreetShot("Vloetweg",WatchView.SchoolRoute.Along(42)+Vector3.up*2,WatchView.SchoolRoute.Along(73)+Vector3.up*2);
             StreetShot("Wielertroon",WatchView.SchoolRoute.Along(34,4)+Vector3.up*1.8f,WatchView.SchoolRoute.Monument+Vector3.up*3.55f);
             DistrictShot("School",new(-224,2,-202),new(-222,2,-219));

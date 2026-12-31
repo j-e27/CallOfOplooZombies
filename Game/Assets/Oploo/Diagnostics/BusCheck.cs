@@ -52,7 +52,7 @@ public partial class VillageWalk
             menuPreview=true;
         }
         var stop=new Vector3[2];
-        for(int i=0;i<2;i++) stop[i]=Shuttle.Posts[i]+new Shuttle.Pose(i==0?-50:41).Turn(new Vector3(.75f,0,-1.1f))+Vector3.up*.15f;
+        for(int i=0;i<2;i++) stop[i]=Shuttle.Posts[i]+Shuttle.AtStop(i).Turn(new Vector3(.75f,0,-1.1f))+Vector3.up*.15f;
 
         // No service while a gate is shut.
         watch.TestCalm();
@@ -263,7 +263,7 @@ public sealed partial class NightWatch
             new(-222,.08f,-232.3f),new(-222,.08f,-249.6f)})
             routes &= paths.Connected(corner+WatchView.SchoolRoute.Offset);
         routes &= paths.Connected(WatchView.SchoolRoute.Along(118,-6)+Vector3.up*.08f);
-        bool link=paths.Connected(new(-12,.08f,-72)) && paths.Connected(new(-32,.08f,-103));
+        bool link=paths.Connected(new(-12,.08f,-72)) && paths.Connected(new(-34,.08f,-78));
         Debug.Log($"Grotestraat pursuit={link}");
         routes &= link;
         bool interiors=true;

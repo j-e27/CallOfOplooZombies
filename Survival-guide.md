@@ -231,7 +231,7 @@ It costs **3,250** to open both major routes from the House. The optional shortc
 
 ## Bus
 
-Route 23 runs from **Sint Matthias to De Korenbloem to Vloetweg**, then returns to Sint Matthias. To walk to the shops and school in Survival, pass between the tent and Kom Thai at De Korenbloem. Take the opening to the right of the Watermolen gate and follow Grotestraat to Vloetweg. The bus skips this stretch. Walk past the steel cycling sculpture and follow Deken Schmerlingstraat to the school. It runs once both street gates are open. The stops are marked **B** on the map.
+Route 23 runs from **Sint Matthias to De Korenbloem to Vloetweg**, then returns to Sint Matthias. To walk to the shops and school in Survival, follow the road past the front of the tent and Kom Thai at De Korenbloem. Take the opening to the right of the Watermolen gate and follow Grotestraat to Vloetweg. You can also take the shorter path past the west side of the flooded crossing, behind the mill. The bus skips this stretch. Walk past the steel cycling sculpture and follow Deken Schmerlingstraat to the school. It runs once both street gates are open. The stops are marked **B** on the map.
 
 At Vloetweg, cut through **De Neije Waard** beside the friettent or **Autobedrijf Joosten** behind the AVIA pumps. Both have a rear exit marked **UITGANG**. Zombies can follow you inside. Watch for abandoned vehicles and barricades near the bus stop and forecourt in Survival.
 
@@ -298,7 +298,7 @@ The bumper cars sit southwest of the mill, beyond the children's carousel and cl
 | RPD Light Machine | Random weapon box only | 950 per roll | No wall refill |
 | M9 Service Pistol | Random weapon box only | 950 per roll | No wall refill |
 | .44 Magnum | Random weapon box only | 950 per roll | No wall refill |
-| MP40 Classic | Garage beside the garden exit | 1,250 | 625 |
+| MP40 Classic | Bicycle shop side wall facing the Wielertroon | 1,250 | 625 |
 | AN-94 Rifle | Back wall of De Oude Heerlijkheid | 2,000 | 1,000 |
 | M16A1 Rifle | Random weapon box only | 950 per roll | No wall refill |
 | AA-12 Auto Shotgun | Random weapon box only | 950 per roll | No wall refill |

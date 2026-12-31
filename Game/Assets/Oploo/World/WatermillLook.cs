@@ -126,7 +126,7 @@ public sealed partial class WatchView
 
 internal sealed partial class HouseVerge
 {
-    // Two generated trees hide the wheel gable and stand on the footpath. The bank and the lawn have room.
+    // Keep the wheel gable, mill path and Grotestraat footway clear.
     // Call after the baked crowns were surveyed, so those still disappear.
     internal static void MoveTrees()
     {
@@ -134,7 +134,9 @@ internal sealed partial class HouseVerge
         {
             if(trunk.name!="Trunk") continue;
             var p=trunk.transform.position;
-            if(Near(p,34.39f,-125.7f)) trunk.transform.position=new(22.4f,p.y,-131f);
+            if(p.x< -24 && p.x> -39 && p.z< -73 && p.z> -77)
+                trunk.transform.position=new(-28,p.y,-69);
+            else if(Near(p,34.39f,-125.7f)) trunk.transform.position=new(22.4f,p.y,-131f);
             else if(Near(p,11.46f,-94.18f)) trunk.transform.position=new(8.5f,p.y,-88.2f);
         }
     }

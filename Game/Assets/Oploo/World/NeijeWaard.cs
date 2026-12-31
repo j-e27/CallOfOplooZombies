@@ -81,9 +81,9 @@ public sealed partial class WatchView
             Sign(frame,new(4.66f,.89f,-5.56f),"WIJ ZIJN OPEN",.017f,new Color(1,.8f,.3f));
             Name("KOFFIE / THEE\n€ 1,50",4.66f,.55f,-5.56f,.021f);
             Batch(iron).Box(new(4.66f,.13f,-5.43f),new(1.19f,.16f,.53f));
-            Bicycle(10.43f,-4.79f,iron);
-            Bicycle(12.32f,-4.53f,blue);
-            Bicycle(14.26f,-4.13f,iron);
+            Bicycle(10.43f,-4.79f);
+            Bicycle(12.32f,-4.53f);
+            Bicycle(14.26f,-4.13f);
             Block(hedge,new(15.85f,1.09f,-2.7f),new(1.05f,2.15f,4.39f));
         }
 

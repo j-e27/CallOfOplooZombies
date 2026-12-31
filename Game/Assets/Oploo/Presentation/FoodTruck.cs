@@ -1,13 +1,14 @@
 using UnityEngine;
 using System.Collections.Generic;
 
-// Kom Thai, built from a photo of the real truck. It faces north and is closed to the
-// player: food is sold from the shelf under the window. Origin is the foot of the serving
-// side, +x is the customer's left and the cab points west.
+// The serving hatch is the local origin. The cab points along negative X.
 public sealed partial class WatchView
 {
-    // Align the serving hatch with the north entrance, with a two-metre passage to the weir.
-    internal static Vector3 TruckFoot=>TentCentre+new Vector3(-9.1f,0,2.5f);
+    internal static readonly Vector3 TruckFoot=new(-3.15f,0,-65.87f);
+    internal const float TruckYaw=-52.054f;
+    internal static readonly Quaternion TruckTurn=Quaternion.Euler(0,TruckYaw,0);
+    internal static readonly Vector3 TrayOffset=new(-.75f,1.58f,.28f);
+    Transform truckRoot;
     const float TruckHalf=2.15f,TruckDepth=2.3f,TruckTop=3.3f,TruckSill=1.98f,HatchHalf=1.25f,HatchTop=3.16f;
 
     // The printed sheet: banner, menu, chalkboard and the wrap of the bin (pixels from the top left).
@@ -16,7 +17,8 @@ public sealed partial class WatchView
 
     void BuildFoodTruck(Material steel,Material lamp)
     {
-        var truck=Group(district,"Kom Thai / street food",TruckFoot);
+        var truck=truckRoot=Group(district,"Kom Thai / street food",TruckFoot);
+        truck.localRotation=TruckTurn;
         // Use the cloud texture for fine paint mottling and vertical rain trails.
         Material Panel(Color colour,float glow,int coat=1)
         {
@@ -387,7 +389,7 @@ public sealed partial class WatchView
         }
 
         // The perk on the shelf.
-        mealTray=Group(district,NightWatch.MealName,NightWatch.Meal);
+        mealTray=Group(truck,NightWatch.MealName,TrayOffset);
         Shape(mealTray,"Bowl",Vector3.zero,new(.36f,.23f,.34f),silver,PrimitiveType.Sphere);
         Shape(mealTray,"Rim",Vector3.up*.067f,new(.37f,.022f,.35f),silver,PrimitiveType.Cylinder);
         Shape(mealTray,"Broth",Vector3.up*.093f,new(.32f,.01f,.3f),gold,PrimitiveType.Cylinder);
@@ -413,7 +415,7 @@ public sealed partial class WatchView
     void SealFoodTruck()
     {
         void Seal(float x,float y,float z,float w,float d)
-            =>PlayerBlock(district,TruckFoot+new Vector3(x,(y+5)*.5f,z),new(w,5-y,d));
+            =>PlayerBlock(truckRoot,new Vector3(x,(y+5)*.5f,z),new(w,5-y,d));
         Seal(0,1.9f,-TruckDepth*.5f,2*TruckHalf+.12f,TruckDepth+.12f);
         Seal(0,1.4f,.24f,2.56f,.46f);
         Seal(-3.1f,1.25f,-1.1f,1.95f,2.1f);

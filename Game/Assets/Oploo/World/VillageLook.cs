@@ -182,7 +182,29 @@ public sealed partial class WatchView
         :Mathf.Lerp(.915f,.57f,(y-.93f)/.48f);
 
     // The whole car is one mesh. Every corner knows which material it belongs to.
-    static Mesh WreckModel(string name)
+    // Keep wheels and contact patches fixed. Shape both LODs from the same
+    // local coordinates so the creased panels stay put as the viewer moves.
+    static Vector3 CarPanel(Vector3 p,bool van,int seed)
+    {
+        if(!van)
+        {
+            float roof=Mathf.SmoothStep(0,1,(p.y-.89f)/.56f);
+            p.z-=.18f*roof;
+            p.y-=.068f*roof;
+            p.x*=1+.044f*Mathf.SmoothStep(0,1,(p.y-.55f)/.38f);
+        }
+        float side=seed%2==0?1:-1;
+        float z=p.z+.48f-.23f*(seed%5);
+        float y=p.y-.73f+.12f*z;
+        float dent=Mathf.Max(0,1-z*z*1.7f-y*y*8);
+        p.x-=side*Mathf.SmoothStep(0,1,(side*p.x-.52f)/.26f)*dent*dent*(.07f+.065f*Mathf.Exp(-90*y*y));
+        float corner=Mathf.Clamp01((p.z-1.42f)*1.7f)*Mathf.Clamp01(-side*p.x*1.45f);
+        p.z-=.16f*corner*corner;
+        p.y+=corner*.046f*Mathf.Sin(21*p.z);
+        return p;
+    }
+
+    static Mesh WreckModel(string name,int damageSeed=-1)
     {
         using var file=new System.IO.BinaryReader(new System.IO.MemoryStream(Resources.Load<TextAsset>("Vehicles/"+name).bytes));
         if(file.ReadInt32()!=1) throw new System.IO.InvalidDataException(name);
@@ -194,6 +216,11 @@ public sealed partial class WatchView
         for(int i=0;i<points.Length;i++) points[i]=new Vector3(file.ReadInt16(),file.ReadInt16(),file.ReadInt16())/8000f;
         for(int i=0;i<points.Length;i++) normals[i]=new Vector3(file.ReadSByte(),file.ReadSByte(),file.ReadSByte())/127f;
         for(int i=0;i<index.Length;i++) index[i]=file.ReadUInt16();
+        if(damageSeed>=0)
+        {
+            bool van=name.StartsWith("van");
+            for(int i=0;i<points.Length;i++) points[i]=CarPanel(points[i],van,damageSeed);
+        }
         // Corners on the border between two materials are split.
         var at=new List<Vector3>();
         var facing=new List<Vector3>();
@@ -220,6 +247,7 @@ public sealed partial class WatchView
         mesh.SetNormals(facing);
         mesh.SetUVs(0,part);
         mesh.SetTriangles(index,0);
+        if(damageSeed>=0) mesh.RecalculateNormals();
         return mesh;
     }
 
@@ -227,12 +255,15 @@ public sealed partial class WatchView
     {
         var shader=Resources.Load<Shader>("OplooWreck");
         var noise=LookClouds();
-        Mesh car=WreckModel("car"),van=WreckModel("van"),carFar=WreckModel("car_far"),vanFar=WreckModel("van_far");
+        Mesh car=WreckModel("car",1),van=WreckModel("van",2),carFar=WreckModel("car_far",1),vanFar=WreckModel("van_far",2);
         var rng=new System.Random(7411);
         for(int i=0;i<Wrecks.Length;i++)
         {
             var wreck=Wrecks[i];
-            var paint=detail.Find(wreck.paint)?.GetComponent<MeshRenderer>();
+            Color paint=(i%5) switch {
+                0=>new(.78f,.79f,.77f),1=>new(.23f,.25f,.27f),2=>new(.55f,.58f,.61f),
+                3=>new(.14f,.18f,.24f),_=>new(.12f,.13f,.14f)
+            };
             var shell=Group(lookRoot,"Wreck • "+wreck.paint,GardenOffset(i));
             foreach(var collider in Physics.OverlapSphere(wreck.p+Vector3.up*.82f,.15f,1))
                 if(collider.name=="Abandoned vehicle")
@@ -243,8 +274,8 @@ public sealed partial class WatchView
             var body=Group(shell,Van(i)?"Van":"Hatchback",wreck.p);
             body.localRotation=Quaternion.Euler(0,wreck.yaw,0);
             var finish=new Material(shader){name="Oploo wreck"};
-            finish.SetColor("_Colour",paint!=null?paint.sharedMaterial.color:new Color(.3f,.32f,.35f));
-            finish.SetFloat("_Rust",i>=FirstParked?.08f:.70f+.07f*(i%4));
+            finish.SetColor("_Colour",paint);
+            finish.SetFloat("_Rust",i>=FirstParked?.42f:.70f+.07f*(i%4));
             finish.SetFloat("_Burnt",System.Array.IndexOf(BurningCars,i)>=0?1:0);
             finish.SetFloat("_Seed",i*3.17f+(float)rng.NextDouble()*4f);
             if(noise!=null) finish.SetTexture("_Clouds",noise);

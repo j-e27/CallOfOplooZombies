@@ -35,7 +35,7 @@ public sealed partial class WatchView
             for(int i=-12;i<=12;i++)
                 Batch(tan).Box(new(.23f*i,.075f,-1.56f),new(.074f,.02f,.35f));
             Bin(3.12f,1.06f);
-            Bicycle(-4.83f,1.43f,blue);
+            Bicycle(-4.83f,1.43f);
         }
 
         void MonumentSquare()
@@ -78,27 +78,6 @@ public sealed partial class WatchView
             Batch(slate).Box(new(x,y,z),new(.71f,.009f,.41f));
             for(int j=-4;j<=4;j++)
                 Batch(iron).Box(new(x+j*.072f,y+.006f,z),new(.039f,.007f,.34f));
-        }
-
-        void RoadWear(float length)
-        {
-            for(int s=-1;s<=1;s+=2)
-            {
-                for(int i=8;i<length-1;i+=19)
-                    Drain(i,s*3.02f,.065f);
-                for(int j=5;j<length-4;j+=13)
-                {
-                    float d=j+2*Mathf.Sin(j*3.1f+s);
-                    var p=new Vector3(d,.066f,s*1.72f);
-                    Batch(worn).Box(p,new(1.6f+.72f*Mathf.Cos(j),.005f,.08f));
-                    for(int i=0;i<4;i++)
-                    {
-                        var next=p+new Vector3(.3f,.0f,.29f*Mathf.Sin(i+j));
-                        Batch(worn).Box((next+p)*.5f,next-p,Vector3.up*.004f,Vector3.forward*.03f);
-                        p=next;
-                    }
-                }
-            }
         }
 
         void Forecourt()

@@ -30,7 +30,7 @@ internal sealed class CompactVillage
         =>moved.ContainsKey(owner)?north:omitted.Contains(owner.gameObject)?middle:south;
 
     // Retire the southwest survey blocks occupied by the shortened district.
-    internal static bool Replaced(Vector3 p)=>p.x< -22 && p.z< -98 || p.x< -55 && p.z< -88;
+    internal static bool Replaced(Vector3 p)=>p.x< -22 && p.z< -76 || p.x< -55 && p.z< -74;
 
     bool compact;
     public CompactVillage()
@@ -98,7 +98,7 @@ internal sealed class CompactVillage
                 Vector3 a=vertices[triangles[i]],b=vertices[triangles[i+1]],c=vertices[triangles[i+2]];
                 var centre=(a+b+c)/3;
                 if(Replaced(centre) && f.name!="Grass" &&
-                    !(centre.z> -108 && f.name is "Pavers" or "Footway" or "Kerb" or "Asphalt")) continue;
+                    !(centre.z> -81 && f.name is "Pavers" or "Footway" or "Kerb" or "Asphalt")) continue;
                 if(!WatchView.BoxCar(f.name,(a+b+c)/3) && !WatchView.OldBarrier(f.name,(a+b+c)/3)) stays.Add(i);
             }
             // VillageLook still reads the Sill batch and those that only lost cars or parts of a rebuilt landmark.

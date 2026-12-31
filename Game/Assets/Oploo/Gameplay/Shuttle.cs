@@ -26,7 +26,7 @@ public sealed class Shuttle
     };
     // Route distance skips the residential stretch after the windmill.
     // The local street and the Vloetweg have different bearings.
-    static readonly float[] Ends={-50,41,-96};
+    static readonly float[] Ends={-48.5f,41,-96};
     public static int Next(int stop)=>stop==0?2:stop==2?1:0;
     public static Pose AtStop(int stop)=>new(Ends[stop]);
     public static readonly string[] Names={"De Korenbloem","Sint Matthias","Vloetweg"};
@@ -52,7 +52,7 @@ public sealed class Shuttle
         public Pose(float z)
         {
             Route=z;
-            if(z< -52)
+            if(z< -48.6f)
             {
                 var point=WatchView.SchoolRoute.Along(-z-40);
                 X=point.x;
@@ -69,7 +69,7 @@ public sealed class Shuttle
             sin=Mathf.Sin(Yaw);
             cos=Mathf.Cos(Yaw);
         }
-        public float Slant=>Route< -52?1:cos;
+        public float Slant=>Route< -48.6f?1:cos;
         public float Degrees=>Yaw*Mathf.Rad2Deg;
         public Vector3 Position=>new(X,0,Z);
         public Vector3 Turn(Vector3 v)=>new(cos*v.x+sin*v.z,v.y,cos*v.z-sin*v.x);

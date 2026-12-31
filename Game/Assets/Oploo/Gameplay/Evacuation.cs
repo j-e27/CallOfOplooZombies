@@ -55,12 +55,12 @@ public sealed partial class WatchView
             var bike=Group(scenery,"City bike",pos);
             bike.localRotation=Quaternion.Euler(0,yaw,0);
             HouseMesh paint=new(),tyres=new(),metal=new(),light=new(),saddle=new();
-            CityBike(Vector3.zero,paint,tyres,metal,light,saddle,style);
-            paint.Attach(bike,"Enamel",navy);
+            CityBike(Vector3.zero,paint,tyres,metal,light,saddle,style,17+style*7);
+            paint.Attach(bike,"Enamel",style==1?navy:dark);
             tyres.Attach(bike,"Tyres",dark);
             metal.Attach(bike,"Alloy",rim);
             light.Attach(bike,"Reflector",red);
-            saddle.Attach(bike,"Leather",timber);
+            saddle.Attach(bike,"Leather",dark);
         }
         // Leave handlebar clearance from the projecting front window.
         Bicycle(new(8.35f,.08f,-24.95f),90,2);
@@ -115,7 +115,8 @@ public sealed partial class WatchView
         Notice(new(6.7f,0,14.4f),70,false);
 
         // A discarded meal on the eastern standing table at Kom Thai.
-        Frame(TruckFoot+new Vector3(1,1.076f,2.13f),19);
+        AttachDetails(scenery);
+        Frame(new Vector3(1,1.076f,2.13f),19);
         Box(paper,new(0,.026f,0),new(.33f,.052f,.22f));
         for(int i=-1;i<=1;i++)
         {
@@ -124,7 +125,8 @@ public sealed partial class WatchView
         }
         Box(paper,new(.19f,.01f,.21f),new(.17f,.01f,.15f),0,17);
         // Abandoned tables and tickets inside and outside the marquee.
-        Frame(TentCentre,TentYaw);
+        AttachDetails(truckRoot);
+        Frame(Vector3.zero,0);
         Box(timber,new(3.35f,.53f,.36f),new(1.62f,.9f,.09f),0,0,10);
         for(int s=-1;s<=1;s+=2)
         {
@@ -149,6 +151,7 @@ public sealed partial class WatchView
             Box(dark,new(x,y,-2.8f),new(.28f,.012f,.02f));
             if(Mathf.Abs(x)>1.65f) Box(i%3==0?red:i%3==1?navy:paper,new(x,y-.105f,-2.8f),new(.15f,.15f,.018f),45);
         }
+        AttachDetails(tentRoot);
         // Logs and snapped limbs outside the sandbags carry the silhouettes
         // over the boundary without adding invisible obstacles to the street.
         foreach(var p in new[]{new Vector3(-38,0,-72.6f),new(-55.5f,0,-58)})
@@ -287,13 +290,19 @@ public sealed partial class WatchView
             Tuft(x,z,x<0?R(.34f,.64f):R(.12f,.36f));
         }
         FlushGrass(straw);
-        foreach(var pair in batches)
+        AttachDetails(scenery);
+
+        void AttachDetails(Transform parent)
         {
-            var part=Group(scenery,"Street detail",Vector3.zero);
-            var mesh=new Mesh{name="Evacuation debris",indexFormat=UnityEngine.Rendering.IndexFormat.UInt32};
-            mesh.CombineMeshes(pair.Value.ToArray());
-            part.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;
-            part.gameObject.AddComponent<MeshRenderer>().sharedMaterial=pair.Key;
+            foreach(var pair in batches)
+            {
+                var part=Group(parent,"Street detail",Vector3.zero);
+                var mesh=new Mesh{name="Evacuation debris",indexFormat=UnityEngine.Rendering.IndexFormat.UInt32};
+                mesh.CombineMeshes(pair.Value.ToArray());
+                part.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;
+                part.gameObject.AddComponent<MeshRenderer>().sharedMaterial=pair.Key;
+            }
+            batches.Clear();
         }
     }
 }

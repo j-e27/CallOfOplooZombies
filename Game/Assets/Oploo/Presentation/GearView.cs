@@ -112,6 +112,7 @@ public sealed partial class WatchView
                 NightWatch.Site.HouseWall=>Vector3.right,
                 NightWatch.Site.MillWall=>NightWatch.MillRotation*Vector3.right,
                 NightWatch.Site.ChoirWall=>NightWatch.Aisle,
+                NightWatch.Site.BikeShopWall=>new Vector3(-.8f,0,-.6f),
                 NightWatch.Site.HallWall=>-NightWatch.HallFront,
                 _=>Vector3.forward
             };

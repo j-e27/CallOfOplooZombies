@@ -36,7 +36,7 @@ public sealed class VillageMap : MonoBehaviour
     public Camera view;
     GameObject overlay;
     RectTransform pointer,waypoint,rowPin,school;
-    static Vector2 South(float x,float z)=>new(12+2.05f*(x+220),132-2.05f*(z+85));
+    static Vector2 South(float x,float z)=>new(12+2.05f*(x+205),132-2.05f*(z+56));
     RectTransform[] zoneRows;
     Vector2[] badges;
     int destination=-1;
@@ -172,7 +172,7 @@ public sealed class VillageMap : MonoBehaviour
     {
         var pos=transform.position;
         var px=compact?LocalPin(pos.x,pos.z):Pixel(pos.x,pos.z);
-        bool south=HousePaths.AtSchool(pos) || pos.z< -200 || pos.z< -99 && pos.x< -25;
+        bool south=HousePaths.AtSchool(pos) || pos.z< -200 || pos.z< -74 && pos.x< -17;
         school.gameObject.SetActive(south);
         if(south) px=South(pos.x,pos.z);
         waypoint.gameObject.SetActive(destination>=0 && !south);
@@ -439,12 +439,13 @@ public sealed class VillageMap : MonoBehaviour
         var fork=WatchView.SchoolRoute.Along(23,-17);
         var bend=WatchView.SchoolRoute.Along(46.67f,-17);
         Line(school,South(corner.x,corner.z),South(fork.x,fork.z),14,Theme.Track);
-        Line(school,South(-30,-99),South(-42,-111),14,Theme.Track);
-        Line(school,South(-42,-111),South(-60,-125),14,Theme.Track);
-        Line(school,South(-60,-125),South(-190,-222),14,Theme.Track);
+        Line(school,South(-16,-74),South(-23,-79),14,Theme.Track);
+        Line(school,South(-23,-79),South(-39,-79),14,Theme.Track);
+        Line(school,South(-36,-67),South(-37,-79),8,Theme.Track);
+        Line(school,South(-39,-79),South(-175,-180),14,Theme.Track);
         Line(school,South(fork.x,fork.z),South(bend.x,bend.z),14,Theme.Track);
-        Line(school,South(bend.x,bend.z),South(-190,bend.z),14,Theme.Track);
-        Line(school,South(-190,-222),South(-190,bend.z),14,Theme.Track);
+        Line(school,South(bend.x,bend.z),South(-175,bend.z),14,Theme.Track);
+        Line(school,South(-175,-180),South(-175,bend.z),14,Theme.Track);
         void Key(int index,string place,Vector3 point)
         {
             var p=South(point.x,point.z);

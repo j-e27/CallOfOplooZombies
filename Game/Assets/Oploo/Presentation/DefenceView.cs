@@ -125,7 +125,7 @@ public sealed partial class WatchView
         // Narrow the cemetery aisles without closing the central cross path.
         var stone=Finish(new Color(.56f,.53f,.47f),"Limestone");
         var coping=Finish(new Color(.66f,.63f,.56f),"Limestone");
-        foreach(var p in new[]{new Vector3(57,.48f,42),new Vector3(68,.48f,39),new Vector3(66,.48f,54)})
+        foreach(var p in new[]{new Vector3(55.85f,.48f,42),new Vector3(70.55f,.48f,39),new Vector3(66,.48f,58.6f)})
         {
             Solid("Stone kerb",p,new(.52f,.96f,3.1f),stone);
             Shape(district,"Coping",p+Vector3.up*.5f,new(.59f,.09f,3.16f),coping);

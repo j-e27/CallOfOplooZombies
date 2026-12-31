@@ -554,9 +554,9 @@ public sealed partial class NightWatch
         Debug.Log($"Garden box={ok}");
         var mill=MillPoint(1.5f,.08f,0);
         var nave=ChurchPoint(9,.08f,2.77f);
-        var garage=new Vector3(41.1f,.08f,-30);
+        var bikeShop=WatchView.SchoolRoute.Along(33.8f,-10.1f)+Vector3.up*.08f;
         var hall=HallPoint(4.3f,.08f,-3.6f);
-        ok &= !UseAt(Site.GarageWall,garage) && !UseAt(Site.HallWall,hall);
+        ok &= !UseAt(Site.BikeShopWall,bikeShop) && !UseAt(Site.HallWall,hall);
         ok &= !UseAt(Site.MillWall,mill) && !UseAt(Site.ChoirWall,nave) && !UseAt(Site.GraveBox,yard);
         StairsOpen=StreetOpen=ChurchOpen=MillOpen=true;
         Equip(Catalogue[4]);
@@ -571,9 +571,10 @@ public sealed partial class NightWatch
         MessageLeft=0;
         shot(upper,0,"UpperBuy");
         Points=10000;
-        bool south=UseAt(Site.GarageWall,garage) && Current.Key=="duin";
+        bool south=UseAt(Site.BikeShopWall,bikeShop) && Current.Key=="duin";
+        shot(bikeShop,-126.87f,"BikeShopBuy");
         bool north=UseAt(Site.HallWall,hall) && Current.Key=="brak";
-        Debug.Log($"Garage wall={south} hall wall={north}");
+        Debug.Log($"Bike shop wall={south} hall wall={north}");
         ok &= south && north;
         ActiveBox=Site.GraveBox;
         var before=Current;

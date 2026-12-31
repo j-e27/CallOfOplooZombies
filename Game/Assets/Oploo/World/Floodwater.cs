@@ -174,17 +174,21 @@ public sealed partial class WatchView
     Material wetMud;
     Material WetMud()=>wetMud??=Tint(VillageSurface("Soil"),new Color(.50f,.51f,.54f));
 
-    // The flood around the sandbags stands .29 m high. Where it stops, it stops against a dike.
+    // The flood around the sandbags stands .105 m high. Where it stops, it stops against a dike.
     void Dike(Transform parent)
     {
         var detail=GameObject.Find("Village street detail").transform;
         Material Surface(string name)=>detail.Find(name).GetComponent<MeshRenderer>().sharedMaterial;
         HouseMesh mud=new(),turf=new();
         // From the mill gate past the viskraam and all the way round to the other side of the gate.
-        var edge=new Vector2[]{new(4.6f,-38.5f),new(6,-40),new(8,-53),new(51,-57),new(51,-175),new(-26,-175),new(-26,VillageBoundary.DikeZ),new(-79,VillageBoundary.DikeZ),new(-79,-38),new(-12,-38),new(-6.2f,-37.75f)};
+        var edge=new Vector2[]{new(4.6f,-38.5f),new(6,-40),new(8,-53),new(51,-57),new(51,-175),new(-26,-175),VillageBoundary.East[2],VillageBoundary.West[1],new(-79,-78.5f),new(-79,-38),new(-12,-38),new(-6.2f,-37.75f)};
         System.Array.Reverse(edge);
-        float Taper(Vector2 p)=>p.y==VillageBoundary.DikeZ ? Mathf.SmoothStep(0,1,(Mathf.Abs(p.x+32)-7)/4) : Mathf.SmoothStep(.05f,1,Mathf.Min((p-edge[0]).magnitude,(p-edge[^1]).magnitude)/4.5f);
-        // Keep the shoreline above the .29 m water and ease the dry side into
+        float Taper(Vector2 p)
+        {
+            if(p.x>=-47 && p.x<=-26 && p.y>=-85 && p.y<=-78.5f) return 0;
+            return .375f*Mathf.SmoothStep(.05f,1,Mathf.Min((p-edge[0]).magnitude,(p-edge[^1]).magnitude)/4.5f);
+        }
+        // Keep the shoreline above the .105 m water and ease the dry side into
         // the village over five metres. Both strips use the same boundary row.
         Ridge(mud,edge,false,new[]{(-1.65f,-.03f),(-1.2f,.04f),(-.8f,.14f),(-.4f,.255f),
             (0f,.345f),(.28f,.373f)},.85f,.18f,Taper,true);

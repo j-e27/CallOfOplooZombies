@@ -31,7 +31,7 @@ public sealed partial class NightWatch
     };
     }
     public static readonly Vector3 Pump=new(-19,1,-57);
-    public static Vector3 Meal=>WatchView.TruckFoot+new Vector3(-.75f,1.58f,.28f);
+    public static Vector3 Meal=>WatchView.TruckFoot+WatchView.TruckTurn*WatchView.TrayOffset;
 
     public readonly int[] fitted=new int[Windows.Length];
     public const string MealName="Kip Saté Speciaal";
@@ -297,9 +297,11 @@ public sealed partial class NightWatch
         preview(new(-25,34,-98),0,"KermisOverview");
         var tent=WatchView.TentCentre+Vector3.up*.08f;
         var truck=WatchView.TruckFoot+Vector3.up*.08f;
-        preview(tent+new Vector3(1,0,10),186,"KermisTent");
-        preview(tent+new Vector3(1.2f,0,1.8f),200,"KermisBar");
-        preview(tent,90,"KermisExit");
+        var face=WatchView.TentTurn;
+        var turn=WatchView.TruckTurn;
+        preview(tent+face*new Vector3(-1,0,-10),WatchView.TentYaw+6,"KermisTent");
+        preview(tent+face*new Vector3(-1.2f,0,-1.8f),WatchView.TentYaw+20,"KermisBar");
+        preview(tent,WatchView.TentYaw-90,"KermisExit");
         preview(new(-18,.08f,-44.2f),-163,"Evacuation");
         preview(new(-5,.08f,-45),-85,"Viskraam");
         preview(new(-46,.08f,-65),-139,"KermisCars");
@@ -312,7 +314,7 @@ public sealed partial class NightWatch
         preview(new(-15,.08f,-56),-106,"LiveWater");
         preview(new(-16.35f,.08f,-65.6f),-88,"DeepWater");
         preview(new(-18,.08f,-60),-18,"Pump");
-        preview(truck+new Vector3(-.4f,0,6.6f),180,"KomThai");
+        preview(truck+turn*new Vector3(-.4f,0,6.6f),180+WatchView.TruckYaw,"KomThai");
         var deep=new Vector3(-20,.08f,-66);
         ok &= !HousePaths.WalkerClear(deep);
         ok &= !Physics.Linecast(new(-16,1.4f,-66),deep+Vector3.up*1.32f,1,QueryTriggerInteraction.Ignore);
@@ -326,10 +328,10 @@ public sealed partial class NightWatch
         Points=MealPrice-1;
         ok &= !ActivateDefence(3) && Points==MealPrice-1 && !MealPerk;
         Points=MealPrice;
-        var mealApproach=Meal+new Vector3(0,-1.5f,.85f);
-        paths.Track(new(-1,.08f,-57));
+        var mealApproach=Meal+turn*new Vector3(0,-1.5f,.85f);
+        paths.Track(new(-8,.08f,-57));
         ok &= HousePaths.WalkerClear(mealApproach) && paths.Connected(mealApproach);
-        preview(truck+new Vector3(-.6f,0,1.9f),180,"MealOffer");
+        preview(truck+turn*new Vector3(-.6f,0,1.9f),180+WatchView.TruckYaw,"MealOffer");
         ok &= ActivateDefence(3) && MealPerk && Points==0;
         Points=MealPrice;
         ok &= !ActivateDefence(3) && Points==MealPrice;
@@ -337,24 +339,25 @@ public sealed partial class NightWatch
         Debug.Log($"Kom Thai meal={ok}");
         // Nobody fits inside the truck or on top of it, and walkers can go all the way round.
         bool shut=true,round=true;
-        for(float x=truck.x-3.8f;x<=truck.x+2;x+=.4f)
-        for(float z=truck.z-2;z<=truck.z-.2f;z+=.4f)
+        for(float x=-3.8f;x<=2;x+=.4f)
+        for(float z=-2;z<=-.2f;z+=.4f)
         {
-            shut &= !HousePaths.WalkerClear(new(x,.08f,z));
+            var foot=truck+turn*new Vector3(x,0,z);
+            shut &= !HousePaths.WalkerClear(foot);
             for(float y=.08f;y<4;y+=.4f)
-                shut &= Physics.CheckCapsule(new(x,y+.35f,z),new(x,y+1.45f,z),.3f,1|1<<4,QueryTriggerInteraction.Ignore);
+                shut &= Physics.CheckCapsule(new(foot.x,y+.35f,foot.z),new(foot.x,y+1.45f,foot.z),.3f,1|1<<4,QueryTriggerInteraction.Ignore);
         }
         foreach(var offset in new Vector3[]{new(-5,0,-1),new(-3,0,-3.5f),new(0,0,-5),new(2,0,-3.5f),new(3.1f,0,-1)})
         {
-            var p=truck+offset;
+            var p=truck+turn*offset;
             round &= HousePaths.WalkerClear(p) && paths.Connected(p);
         }
         Debug.Log($"Kom Thai shut={shut} round={round}");
         ok &= shut && round;
         Points=0;
         active.Clear();
-        preview(new(-2.6f,.08f,-57.2f),146,"KomThaiCounter");
-        preview(new(4,.08f,-65.5f),-50,"KomThaiBack");
+        preview(truck+turn*new Vector3(1,0,3),195+WatchView.TruckYaw,"KomThaiCounter");
+        preview(truck+turn*new Vector3(0,0,-4),WatchView.TruckYaw,"KomThaiBack");
         preview(new(33,.08f,-24),146,"HedgeBreach");
         var opening=Windows[0];
         var attacker=new Walker{position=opening.point+opening.normal*.39f,entry=0,age=2,hp=150,heading=opening.normal};

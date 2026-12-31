@@ -4,20 +4,17 @@ public sealed partial class WatchView
 {
     internal sealed partial class SchoolRoute
     {
-        Mesh parkedCar,parkedVan;
-
         void Park(float x,float z,float yaw,Color paint,bool van=false,float scale=1,bool abandoned=false)
         {
-            if(van) parkedVan??=WreckModel("van_far");
-            else parkedCar??=WreckModel("car_far");
+            int seed=Mathf.Abs(Mathf.RoundToInt(x*11+z*17));
             var body=Group(frame,van?"Delivery van":"Parked car",new(x,.077f,z));
             body.localRotation=Quaternion.Euler(0,yaw,0);
             body.localScale=Vector3.one*scale;
-            var model=van?parkedVan:parkedCar;
+            var model=WreckModel(van?"van":"car",seed);
             body.gameObject.AddComponent<MeshFilter>().sharedMesh=model;
             var finish=new Material(Resources.Load<Shader>("OplooWreck"));
             finish.SetColor("_Colour",paint);
-            finish.SetFloat("_Rust",abandoned?.86f:.035f);
+            finish.SetFloat("_Rust",abandoned?.9f:.35f+.07f*(seed%4));
             finish.SetFloat("_Seed",x+z);
             finish.SetTexture("_Clouds",LookClouds());
             body.gameObject.AddComponent<MeshRenderer>().sharedMaterial=finish;
@@ -109,14 +106,14 @@ public sealed partial class WatchView
             }
             Batch(pave).Box(new(0,.04f,-2.36f),new(1.66f,.04f,4.72f));
             Batch(pave).Box(new(7.5f,.052f,.68f),new(3.4f,.05f,10.6f));
-            Park(7.52f,.7f,180,new(.45f,.13f,.08f));
+            Park(7.52f,.7f,180,new(.13f,.14f,.15f));
             for(int s=-1;s<=1;s+=2)
             {
                 Block(hedge,new(s*3.46f,.51f,-3.3f),new(4.36f,.98f,.7f));
                 Tree(s*10.6f,-2);
             }
             Frame("Garage forecourt",LocalAlong(101,17),143.13f);
-            Park(-2.87f,-4,180,new(.81f,.78f,.67f),true);
+            Park(-2.87f,-4,180,new(.83f,.83f,.8f),true);
             Frame("Vloetweg back gardens",LocalStart,143.13f);
             foreach(float x in new[]{30f,46f,69f,81f,117f})
             {

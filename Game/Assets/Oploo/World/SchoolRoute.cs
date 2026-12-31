@@ -13,14 +13,14 @@ public sealed partial class WatchView
         readonly Dictionary<Material,HouseMesh> batches=new();
         readonly Material brick=Finish(new(.76f,.58f,.47f),"MillBase"), cream=Finish(new(.94f,.9f,.79f),"Render"),
             slate=Finish(new(.28f,.31f,.34f),"Slate"), iron=Finish(new(.14f,.17f,.18f),"Graphite"),
-            panes=Finish(new(.24f,.38f,.46f),"Graphite",.12f), road=Finish(new(.36f,.33f,.32f),"Asphalt"),
+            panes=Finish(new(.24f,.38f,.46f),"Graphite",.12f),
             pave=Finish(new(.65f,.61f,.54f),"Pavers"), lawn=Finish(new(.4f,.55f,.29f),"Grass"),
             hedge=Finish(new(.19f,.32f,.14f),"Grass"), red=Finish(new(.94f,.09f,.055f),"Graphite",.22f),
             green=Finish(new(.04f,.46f,.23f),"Graphite",.15f), gold=Finish(new(1,.64f,.11f),"Graphite",.35f),
             rust=Finish(new(.54f,.29f,.16f),"Graphite"), blue=Finish(new(.08f,.36f,.6f),"Graphite",.22f);
         // The entire district is authored in one frame. Move the frame once,
         // keeping all distances between the shops and the school unchanged.
-        internal static readonly Vector3 Offset=new(60,0,64);
+        internal static readonly Vector3 Offset=new(75,0,106);
         internal static Vector3 Start=>LocalStart+Offset;
         internal static Vector3 Along(float distance,float side=0)=>LocalAlong(distance,side)+Offset;
         static readonly Vector3 LocalStart=new(-120,0,-189);
@@ -82,28 +82,26 @@ public sealed partial class WatchView
             foreach(var edge in Object.FindObjectsByType<BoxCollider>())
                 if(edge.name=="Edge") oldEdges.Add(edge);
             Frame("Survey extension",Vector3.zero);
-            Block(lawn,new(-200,-.488f,-225),new(160,1,170));
-            Block(lawn,new(-100,-.488f,-255),new(40,1,110));
-            // Keep the original village limits in world space. Only the exposed
-            // sides of the extension move with the district.
+            // The district now overlaps the south-west of the original survey.
+            Block(lawn,new(-237.5f,-.488f,-225),new(85,1,170));
+            Block(lawn,new(-137.5f,-.488f,-308),new(115,1,4));
             foreach(var (x,z,w,d) in new (float,float,float,float)[]{
-                (120,0,1,402),(0,200,242,1),(-120,62,1,276),(50,-200,140,1)})
+                (120,0,1,402),(0,200,242,1),(-120,83,1,234),(57.5f,-200,125,1),
+                (-162.5f,-34,85,1),(-205,-119,1,170),(-105,-204,200,1),(-5,-202,1,4)})
                 Solid(new Vector3(x,45,z)-Offset,new(w,100,d));
-            foreach(var (x,z,w,d) in new (float,float,float,float)[]{
-                (-230,-140,100,1),(-280,-225,1,170),(-180,-310,200,1),(-80,-287,1,46)})
-                Solid(new(x,45,z),new(w,100,d));
 
+            Frame("Village paving", -Offset);
+            Roads();
             Frame("Vloetweg carriageway",LocalStart,143.13f);
-            Approach();
-            Road(158);
+            StreetLamps(158);
             Frame("Vloetweg junction",LocalAlong(23),-126.87f);
-            Road(18);
+            StreetLamps(18);
             Frame("Deken bend",LocalAlong(20,-17),143.13f);
-            Road(28);
+            StreetLamps(28);
             Frame("Deken Schmerlingstraat",LocalAlong(46.67f,-17),180);
-            Road(83);
+            StreetLamps(83);
             Frame("Blauwstraat",new(-250,0,-287),-90);
-            Road(90);
+            StreetLamps(90);
             Frame("Halte Vloetweg",LocalAlong(56,5.2f),143.13f);
             Shelter();
             Shops();
@@ -119,14 +117,14 @@ public sealed partial class WatchView
             for(int i=0;i<8;i++)
             {
                 float x=-162-11*i;
-                Block(hedge,new(x,1,-175),new(10.9f,2,2));
-                Tree(x,-170+(i%3)*3);
+                if(x< -192) Block(hedge,new(x,1,-175),new(10.9f,2,2));
+                if(x< -192) Tree(x,-170+(i%3)*3);
                 Tree(x,-300);
             }
             for(int i=0;i<6;i++) Tree(-110-i*17,-248-i*8);
             for(int i=0;i<10;i++) Tree(-272+i*5,-298+i%3*3);
             // Continue the line of trees along the new bend, beyond the fences.
-            foreach(var (distance,side) in new[]{(-31,11),(-21,10),(-13,12),(-20,-10),(-7,-12),(6,-10)})
+            foreach(var (distance,side) in new[]{(-12,14),(-6,13),(6,12)})
             {
                 var verge=LocalAlong(distance,side);
                 Tree(verge.x,verge.z);
@@ -272,61 +270,91 @@ public sealed partial class WatchView
             for(int i=0;i<vertices.Length;i++)
             {
                 var p=local*(vertices[i]-Start);
-                if(p.x< -48 || p.x>12 || Mathf.Abs(p.z)>10) continue;
-                float grade=Mathf.SmoothStep(0,1,(p.x+48)/6);
+                if(p.x< -36 || p.x>12 || Mathf.Abs(p.z)>23 || vertices[i].z> -70) continue;
+                float grade=Mathf.SmoothStep(0,1,(p.x+36)/6);
                 vertices[i].y=Mathf.Min(p.y,Mathf.Lerp(.114f,.036f,grade));
             }
         }
 
-        // Join the surveyed bricks just beyond the mill. Ease both the lateral
-        // offset and the tangent to zero before the first Vloetweg markings.
-        void Approach()
+        // Build all carriageways and pavements in world coordinates so their
+        // brick courses line up across bends and junctions.
+        void Roads()
         {
-            Vector3 Point(float x,float side,float height)
+            var bricks=Batch(VillageSurface("Pavers"));
+            var foot=Batch(VillageSurface("Footway"));
+            var kerb=Batch(VillageSurface("Kerb"));
+            Vector3 Local(float x,float z)=>new Vector3(x,0,z)+Offset;
+            void Ribbon(Vector3[] nodes,float[] trims,float height,float half=3.25f)
             {
-                float t=1+x/46;
-                float shift=(1-t)*(1-t)*(-4.4f+13.2f*t);
-                return new(x,height,shift+side);
-            }
-            void Strip(Material finish,float x,float end,float left,float right,float height)
-            {
-                Batch(finish).Face(Point(x,left,height),Point(end,left,height),
-                    Point(end,right,height),Point(x,right,height),Vector3.up);
-            }
-            var transition=new Material(road){renderQueue=3000};
-            transition.SetFloat("_Approach",1);
-            transition.SetFloat("_SrcBlend",(float)UnityEngine.Rendering.BlendMode.SrcAlpha);
-            transition.SetFloat("_DstBlend",(float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
-            for(int i=-46;i<0;i++)
-            {
-                Strip(i< -32?transition:road,i,i+1,-3.3f,3.3f,.063f);
-                foreach(int s in new[]{-1,1})
+                var path=new List<Vector3>{nodes[0]};
+                for(int i=1;i<nodes.Length-1;i++)
                 {
-                    Strip(pave,i,i+1,s*3.3f,s*5.5f,.05f);
-                    if(i>=-30) Strip(cream,i,i+1,s*3.31f,s*3.45f,.064f);
-                    if(i>=-27 && i%3==0)
-                        Strip(cream,i+.525f,i+1.475f,s*2.65f,s*2.75f,.071f);
+                    var p=nodes[i];
+                    var a=p+(nodes[i-1]-p).normalized*trims[i-1];
+                    var b=p+(nodes[i+1]-p).normalized*trims[i-1];
+                    for(int j=0;j<=16;j++)
+                    {
+                        float t=j/16f;
+                        path.Add(Vector3.Lerp(Vector3.Lerp(a,p,t),Vector3.Lerp(p,b,t),t));
+                    }
+                }
+                path.Add(nodes[^1]);
+                Vector3 Side(int i)
+                {
+                    var a=(path[i]-path[Mathf.Max(0,i-1)]).normalized;
+                    var b=(path[Mathf.Min(path.Count-1,i+1)]-path[i]).normalized;
+                    return Vector3.Cross((a+b).normalized,Vector3.up);
+                }
+                for(int i=1;i<path.Count;i++)
+                {
+                    var a=path[i-1];var b=path[i];
+                    var u=Side(i-1);var v=Side(i);
+                    void Strip(HouseMesh m,float left,float right,float y)
+                    {
+                        var h=Vector3.up*y;
+                        m.Face(a+u*left+h,b+v*left+h,b+v*right+h,a+u*right+h,Vector3.up);
+                    }
+                    Strip(bricks,-half,half,height);
+                    for(int side=-1;side<=1;side+=2)
+                    {
+                        Strip(foot,side*half,side*(half+1.75f),height-.015f);
+                        Strip(kerb,side*half,side*(half+.13f),height-.01f);
+                    }
+                }
+            }
+            // Round the southern turn onto Blauwstraat and the northern
+            // turn onto Deken Schmerlingstraat as one continuous loop.
+            var junction=Along(23);
+            var elbow=Along(23,-17);
+            var bend=Along(46.67f,-17);
+            Ribbon(new[]{new Vector3(-15.8f,0,-72),new Vector3(-19,0,-79.4f),
+                new Vector3(-39,0,-79.4f),Local(-250,-286.5f),Local(-250,-203.4f),
+                bend,elbow,junction},new[]{5f,7f,17f,9f,8f,7f},.062f);
+            Ribbon(new[]{new Vector3(-36,0,-67),new Vector3(-36,0,-74),new Vector3(-38,0,-80)},
+                new[]{2f},.058f,1.8f);
+            // Flare the two inside corners of the junction by the monument.
+            for(int s=-1;s<=1;s+=2)
+            {
+                Vector3 Corner(float x,float z)=>Along(23+s*x,-z)+Vector3.up*.067f;
+                var pivot=Corner(3.24f,3.24f);
+                Vector3 Arc(float t,float inset=0)
+                    =>Corner(3.24f+inset+(3-inset)*t*t,3.24f+inset+(3-inset)*(1-t)*(1-t));
+                for(int j=0;j<12;j++)
+                {
+                    float a=j/12f,b=(j+1)/12f;
+                    bricks.Face(pivot,Arc(a),Arc(b),Arc(b),Vector3.up);
+                    kerb.Face(Arc(a),Arc(a,.14f),Arc(b,.14f),Arc(b),Vector3.up);
                 }
             }
         }
 
-        void Road(float length)
+        void StreetLamps(float length)
         {
-            float lift=frame.name switch {
-                "Blauwstraat"=>.018f,"Deken bend"=>.009f,"Deken Schmerlingstraat"=>.012f,"Vloetweg junction"=>.006f,_=>0
-            };
-            frame.position+=Vector3.up*lift;
-            Batch(pave).Box(new(length/2,.032f,0),new(length,.036f,11));
-            Batch(road).Box(new(length/2,.048f,0),new(length,.03f,6.6f));
-            RoadWear(length);
             foreach(int s in new[]{-1,1})
             {
-                Batch(cream).Box(new(length/2,.056f,s*3.38f),new(length,.016f,.14f));
-                for(float x=1;x<length;x+=3)
-                    Batch(cream).Box(new(x,.067f,s*2.7f),new(.95f,.008f,.1f));
                 for(float x=frame.name=="Vloetweg carriageway"?17:11;x<length;x+=24)
                 {
-                    if(length<30 || (frame.name=="Vloetweg carriageway" && s<0 && x<50)) continue;
+                    if(x>length-13 || (frame.name=="Blauwstraat" && x<18) || length<30 || (frame.name=="Vloetweg carriageway" && s<0 && x<50)) continue;
                     if(frame.name=="Deken Schmerlingstraat" && x==59 && s>0) continue;
                     // Keep the forecourt and house doorway free of lamp posts.
                     float distance=frame.name=="Vloetweg carriageway" && x==113?122:x;
@@ -436,7 +464,7 @@ public sealed partial class WatchView
             Batch(slate).Box(new(0,3.23f,-.4f),new(5.4f,.78f,.59f));
             Name("BIKE TOTAAL   |   MARC ERMENS",.28f,3.23f,-.72f,.043f);
             Batch(gold).Ring(new(-2.27f,3.23f,-.71f),Vector3.back,.228f,.18f,0,360,.03f);
-            foreach(int i in new[]{-1,1,2,3}) Bicycle(i*2.18f,-1.19f,i==1?blue:iron);
+            foreach(int i in new[]{-1,1,2,3}) Bicycle(i*2.18f,-1.19f);
             Frame("Super+",LocalAlong(68,-9),-36.87f);
             Lamp(new(0,2.9f,-1.7f),8);
             // Nested trolley frames with swivel wheels and a stainless return rail.
@@ -456,8 +484,8 @@ public sealed partial class WatchView
             Block(iron,new(-6.62f,.34f,-2),new(4.16f,.068f,.068f));
             foreach(float x in new[]{-8.6f,-4.65f}) Batch(iron).Box(new(x,.2f,-2),new(.068f,.4f,.068f));
             Building(21,9,3.7f,brick);
-            Park(-3.3f,-3.35f,180,new(.16f,.32f,.48f),scale:.84f);
-            Park(5.5f,-3.35f,0,new(.72f,.68f,.57f),scale:.84f);
+            Park(-3.3f,-3.35f,180,new(.14f,.18f,.24f),scale:.84f);
+            Park(5.5f,-3.35f,0,new(.73f,.74f,.75f),scale:.84f);
             Batch(pave).Box(new(0,.05f,-2.78f),new(21,.045f,5.6f));
             for(int i=-4;i<=4;i++)
             {
@@ -626,8 +654,8 @@ public sealed partial class WatchView
             }
             Building(17,10,3.25f,tan,true);
             WaitingRoom();
-            Park(-1.9f,-6.6f,0,new(.22f,.39f,.31f));
-            Park(4.7f,-6.6f,180,new(.55f,.13f,.08f));
+            Park(-1.9f,-6.6f,0,new(.46f,.48f,.5f));
+            Park(4.7f,-6.6f,180,new(.22f,.23f,.25f));
             Batch(pave).Box(new(0,.045f,-5),new(20,.055f,10));
             Block(cream,new(1.5f,5,4.8f),new(14,3.7f,10.65f));
             for(int i=0;i<8;i++)
@@ -669,7 +697,7 @@ public sealed partial class WatchView
                 for(int j=0;j<4;j++)
                     Batch(iron).Tube(new(x,0,-1.5f-j*2),new(x,1,-1.5f-j*2),.029f,.029f);
                 Solid(new(x,.52f,-4.5f),new(.06f,1,6));
-                Bicycle(-8,-3-i*1.13f,iron);
+                Bicycle(-8,-3-i*1.13f);
             }
         }
 
@@ -797,7 +825,7 @@ public sealed partial class WatchView
                     Batch(iron).Box(p+new Vector3(j*.31f,.68f,0),new(.04f,1.32f,.04f));
                 Batch(iron).Box(p+Vector3.up*1.29f,new(12,.05f,.06f));
             }
-            for(int i=0;i<4;i++) Bicycle(6+i*2.3f,-8,i%2==0?red:gold);
+            for(int i=0;i<4;i++) Bicycle(6+i*2.3f,-8);
             for(int i=-2;i<=2;i++)
                 Batch(cream).Box(new(i*.86f,.084f,-14.5f),new(.48f,.02f,6));
             for(int i=-1;i<=1;i+=2)
