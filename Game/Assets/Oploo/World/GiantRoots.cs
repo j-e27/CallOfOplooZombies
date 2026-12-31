@@ -82,27 +82,30 @@ public sealed partial class WatchView
             Grow(parent,path,radius,tip,seed);
         }
 
-        // Around a tower: from the ground at `foot`, then against the wall and up.
-        public void Coil(Transform parent,Vector3 foot,Vector3 axis,float from,float to,float low,float high,float radius,float tip,float seed)
+        // Around the church tower: from the ground at `foot`, past the front and then over the nave.
+        // The tower that shows has no colliders above the doors, so its measurements are given here.
+        public void Coil(Transform parent,Vector3 foot,Vector3 axis,Vector3 along,Vector3 aside,float turn,float high,float radius,float tip,float seed)
         {
+            const float Half=3.72f,OverNave=270,Ridge=14.5f;
             random=new System.Random((int)(seed*97));
             var path=new List<Vector3>{foot-up*(radius+.5f),foot+up*radius*.6f};
-            int steps=Mathf.CeilToInt(Mathf.Abs(to-from)/9);
+            float from=Quaternion.LookRotation(-aside).eulerAngles.y;
+            int steps=Mathf.CeilToInt(turn/9);
             for(int i=0;i<=steps;i++)
             {
-                float t=i/(float)steps;
-                var way=Quaternion.Euler(0,Mathf.Lerp(from,to,t),0)*Vector3.forward;
-                var p=axis+up*Mathf.Lerp(low,high,t);
-                // Clear of the corners, which come before or after this direction.
-                float wall=0;
-                for(int turn=-20;turn<=20;turn+=5)
-                {
-                    var near=Quaternion.Euler(0,turn,0)*way;
-                    if(Physics.Raycast(p+near*8.5f,-near,out var hit,8,1)) wall=Mathf.Max(wall,Vector3.Dot(hit.point-p,way));
-                }
-                if(wall>0) path.Add(p+way*(wall+Mathf.Lerp(radius,tip,t)*.55f));
+                float angle=turn*i/steps,girth=Mathf.Lerp(radius,tip,i/(float)steps);
+                float height=angle<OverNave?Mathf.Lerp(3,Ridge,angle/OverNave):Mathf.Lerp(Ridge,high,(angle-OverNave)/(turn-OverNave));
+                var way=Quaternion.Euler(0,from+angle,0)*Vector3.forward;
+                float u=Vector3.Dot(way,along),w=Vector3.Dot(way,aside);
+                // A square with rounded corners.
+                float wall=Half/Mathf.Pow(Mathf.Pow(Mathf.Abs(u),6)+Mathf.Pow(Mathf.Abs(w),6),1/6f);
+                // The stair turret leans against the south side.
+                float middle=1.08f*u-4*w,off=1.7f*1.7f-(1.08f*1.08f+16-middle*middle);
+                if(height<16 && middle>0 && off>0) wall=Mathf.Max(wall,middle+Mathf.Sqrt(off));
+                // Porch and buttresses.
+                if(height<9 && Physics.Raycast(axis+up*height+way*8.5f,-way,out var hit,5,1)) wall=Mathf.Max(wall,8.5f-hit.distance);
+                path.Add(axis+up*height+way*(wall+girth*.6f+.1f));
             }
-            if(path.Count<8) return;
             path=Smooth(path,.5f);
             for(int pass=0;pass<4;pass++)
                 for(int i=1;i<path.Count-1;i++) path[i]=(path[i-1]+path[i]*2+path[i+1])*.25f;
@@ -292,8 +295,7 @@ public sealed partial class WatchView
 
         // Around the church. It starts beside the lawn and climbs the tower against the clock.
         Vector3 Church(float along,float height,float side)=>NightWatch.SurveyChurch+NightWatch.Nave*along+NightWatch.Aisle*side+Vector3.up*height;
-        float away=Quaternion.LookRotation(-NightWatch.Aisle).eulerAngles.y;
-        ruins.Coil(north,Church(1,0,-10.5f),Church(0,0,0),away,away+800,3,29,.95f,.3f,11.9f);
+        ruins.Coil(north,Church(1,0,-10.5f),Church(0,0,0),NightWatch.Nave,NightWatch.Aisle,790,28,.95f,.3f,11.9f);
         var nave=new List<Vector3>();
         foreach(var (along,height,side) in new[]{(14f,Dive,-16f),(15,Rest,-9),(17,Rest,-3),(20,Rest,3),(24,Rest,5),(28,Rest,2)})
         {
