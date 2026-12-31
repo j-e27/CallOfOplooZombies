@@ -21,7 +21,7 @@ public sealed partial class WatchView
                 {
                     Window(3.35f*s,1.46f,2.38f,1.77f);
                     Window(3.35f*s,4.27f,1.39f,1.58f);
-                    Block(hedge,new(3.45f*s,.48f,-3.24f),new(4.44f,.9f,.68f));
+                    Hedge(new(3.45f*s,.48f,-3.24f),new(4.44f,.9f,.68f));
                     Flowers(3.45f*s,.21f,-3.96f,2.7f);
                 }
                 Window(0,4.27f,1.42f,1.58f);
@@ -34,14 +34,13 @@ public sealed partial class WatchView
                 for(int j=-2;j<=2;j++)
                 {
                     float h=.46f+.11f*(j+2);
-                    var p=new Vector3(-257.15f,.03f,z+j*.56f);
-                    Batch(hedge).Tube(p,p+Vector3.up*h,.55f,.29f,7);
+                    Bush(new(-257.15f,.03f,z+j*.56f),new(.46f,h,.42f),.12f);
                 }
             }
             // Stagger the hedgerows to keep side routes around the school open.
             for(int i=0;i<4;i++)
             {
-                Block(hedge,new(-244,.46f,-204-i*6),new(.72f,.88f,3.8f));
+                Hedge(new(-244,.46f,-204-i*6),new(.72f,.88f,3.8f));
                 Flowers(-242.53f,.25f,-205-i*6,1.64f);
             }
             Shed(-263,-285);

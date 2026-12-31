@@ -32,7 +32,7 @@ public sealed partial class WatchView
             var noise=LookClouds();
             if(noise) skin.SetTexture("_Noise",noise);
             bark=new Material(VillageSurface("Bark")){name="Giant roots",color=new Color(.66f,.60f,.52f)};
-            leaves=HouseVerge.LeafMaterial(VillageSurface("OplooFoliageHedge"),0,new(.78f,.9f,.55f));
+            leaves=HouseVerge.LeafMaterial(VillageSurface("OplooFoliageHedge"),0,new(.60f,.68f,.46f));
             leaves.SetFloat("_Vary",0);
             beams=VillageSurface("Timber");
             paving=VillageSurface("Pavers");

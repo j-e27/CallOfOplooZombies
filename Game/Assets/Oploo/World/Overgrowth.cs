@@ -116,7 +116,7 @@ public sealed partial class WatchView
             foreach(var (x,side) in new[]{(30,1),(46,1),(84,-1),(127,-1)})
                 growth.Climb(new(x+4.4f,0,side*10),Vector3.back*side,5.48f);
             growth.Attach(frame,VillageSurface("Bark"),HouseVerge.LeafMaterial(
-                VillageSurface("OplooFoliageHedge"),0,new(.83f,.96f,.63f)));
+                VillageSurface("OplooFoliageHedge"),0,new(.63f,.71f,.49f)));
         }
     }
 }

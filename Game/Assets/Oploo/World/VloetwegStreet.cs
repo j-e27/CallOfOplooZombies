@@ -16,7 +16,6 @@ public sealed partial class WatchView
             Batch(cream).Box(new(x,.62f,z-.25f),new(.19f,.17f,.042f));
         }
 
-        readonly Material leafTip=Finish(new(.39f,.48f,.18f),"Grass");
         readonly Material lampGreen=Finish(new(.105f,.23f,.19f),"Graphite");
 
         void Beech(Vector3 centre,float width,float height,float depth)
@@ -39,21 +38,6 @@ public sealed partial class WatchView
             }
             var foliage=VillageSurface("OplooFoliageHedge");
             leaves.Attach(frame,"Beech",HouseVerge.LeafMaterial(foliage,3,new(1.23f,.84f,.55f)));
-        }
-
-        void Planting(Vector3 centre,float width,float depth,int seed)
-        {
-            var rng=new System.Random(seed);
-            float Sample()=>(float)rng.NextDouble();
-            Batch(worn).Box(centre,new(width,.035f,depth));
-            for(int j=0;j<(int)(width*depth*16);j++)
-            {
-                var p=centre+new Vector3((Sample()-.5f)*width,.01f,(Sample()-.5f)*depth);
-                float size=.12f+.21f*Sample();
-                var leaf=Batch(j%5==0?leafTip:hedge);
-                leaf.Tube(p,p+Vector3.up*size*.72f,.08f,size*.51f,5);
-                leaf.Tube(p+Vector3.up*size*.72f,p+Vector3.up*size,size*.51f,.024f,5);
-            }
         }
 
         void VloetwegVerge()

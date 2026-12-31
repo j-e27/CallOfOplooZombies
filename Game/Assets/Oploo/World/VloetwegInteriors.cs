@@ -17,7 +17,8 @@ public sealed partial class WatchView
             float lintel=garage?3.14f:2.54f;
             Block(brick,new(0,(height+ceiling)/2,depth/2),new(10,height-ceiling,depth));
             Batch(cream).Box(new(0,ceiling,depth/2),new(9.8f,.06f,depth-.2f));
-            Batch(garage?workshopFloor:rust).Box(new(0,.032f,depth/2),new(10,.064f,depth));
+            Batch(garage?workshopFloor:oakDark).Box(new(0,.026f,depth/2),new(10,.052f,depth));
+            if(!garage) CafeWoodwork(depth);
             Block(brick,new(0,(ceiling+lintel)/2,.1f),new(10,ceiling-lintel,.2f));
             Block(brick,new(0,(ceiling+2.52f)/2,depth-.1f),new(10,ceiling-2.52f,.2f));
             foreach(int s in new[]{-1,1})
@@ -40,8 +41,7 @@ public sealed partial class WatchView
                     if(s==1)
                         for(int i=0;i<4;i++)
                             Batch(cream).Box(new(0,3.2f+i*.12f,-.12f),new(3.8f,.095f,.19f));
-                    Block(slate,new(3.65f*s,.54f,5.5f),new(1.8f,1.04f,3.8f));
-                    Batch(stone).Box(new(3.65f*s,1.1f,5.5f),new(1.9f,.09f,3.94f));
+                    Workbench(s);
                     for(int j=0;j<5;j++)
                     {
                         var p=new Vector3(3.7f*s,1.15f,4.2f+j*.52f);
@@ -53,13 +53,7 @@ public sealed partial class WatchView
                         Batch(safetyYellow).Box(label+new Vector3(-s*.006f,-.048f,0),new(.005f,.046f,.138f));
                     }
                     // Shadow board and graduated spanners above the workbench.
-                    Batch(graphite).Box(new(4.69f*s,2.1f,5.5f),new(.09f,1.54f,3.8f));
-                    for(int i=0;i<8;i++)
-                    {
-                        var hook=new Vector3(4.6f*s,2.61f,4.05f+i*.41f);
-                        Batch(alloy).Tube(hook,hook-Vector3.up*(.42f+i*.084f),.035f,.055f);
-                        Batch(alloy).Ring(hook,Vector3.left*s,.116f,.065f,0,360,.045f);
-                    }
+                    ToolBoard(s);
                     Batch(safetyYellow).Box(new(s*1.12f,.07f,5),new(.07f,.008f,6.6f));
                     Batch(white).Box(new(2*s,ceiling-.08f,5),new(.28f,.09f,4.5f));
                 }
@@ -72,13 +66,7 @@ public sealed partial class WatchView
                     for(int j=0;j<2;j++)
                     {
                         float z=5.1f+3.45f*j;
-                        Block(rust,new(s*3,.86f,z),new(2,.13f,1.12f));
-                        Batch(iron).Box(new(3*s,.46f,z),new(.32f,.86f,.32f));
-                        foreach(float end in new[]{-1f,1f})
-                        {
-                            Block(teal,new(3*s,.32f,z+end),new(2,.56f,.54f));
-                            Batch(teal).Box(new(3*s,.88f,z+end*1.21f),new(2,.66f,.13f));
-                        }
+                        Booth(3*s,z);
                         Batch(iron).Tube(new(3*s,2.35f,z),new(3*s,3,z),.018f,.018f);
                         Batch(warm).Tube(new(3*s,2.18f,z),new(3*s,2.42f,z),.32f,.1f,12);
                         Drinks(new(3*s,.925f,z));
