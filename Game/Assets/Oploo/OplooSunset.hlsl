@@ -5,7 +5,7 @@
 // Towards the daytime sun. VillageWalk.ApplyLight turns the light the same way.
 static const float3 OplooDaySun=float3(.611,.309,-.729);
 half OplooSunSide(float3 ray) {
-    return .5+.5*dot(ray.xz,OplooDaySun.xz)/max(.05,length(ray.xz)*length(OplooDaySun.xz));
+    return saturate(.5+.5*dot(ray.xz,OplooDaySun.xz)/max(.05,length(ray.xz)*length(OplooDaySun.xz)));
 }
 half3 OplooDaySky(float3 ray,half3 horizon) {
     float h=saturate(ray.y);
@@ -15,11 +15,11 @@ half3 OplooDaySky(float3 ray,half3 horizon) {
     half3 sky=lerp(horizon,low,smoothstep(0,.17,h));
     sky=lerp(sky,middle,smoothstep(.10,.45,h));
     sky=lerp(sky,half3(.040,.014,.125),smoothstep(.36,.92,h));
-    return sky+half3(.52,.20,.025)*pow(side,5)*smoothstep(0,.05,h)*(1-smoothstep(.05,.30,h));
+    return sky+half3(.52,.20,.025)*pow(max(side,1e-4),5)*smoothstep(0,.05,h)*(1-smoothstep(.05,.30,h));
 }
 // Clouds catch the light on the side of the sun and are dark violet elsewhere.
 half3 OplooDayCloud(float3 ray) {
-    half warm=pow(OplooSunSide(ray),2.5)*(1-.8*smoothstep(.05,.75,ray.y));
+    half warm=pow(max(OplooSunSide(ray),1e-4),2.5)*(1-.8*smoothstep(.05,.75,ray.y));
     return lerp(half3(.145,.045,.155),half3(1.05,.25,.17),warm);
 }
 #endif

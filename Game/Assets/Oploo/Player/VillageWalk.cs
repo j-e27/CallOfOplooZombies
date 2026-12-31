@@ -544,9 +544,9 @@ public partial class VillageWalk : MonoBehaviour
         RenderSettings.reflectionIntensity=Mathf.Lerp(1,.8f,dusk);
         Shader.SetGlobalFloat("_OplooDusk",dusk);
         baseFog=Color.Lerp(new(.76f,.42f,.42f),new(.21f,.34f,.31f),dusk);
-        baseAmbientSky=Color.Lerp(new(.74f,.62f,.80f),new(.53f,.62f,.76f),dusk);
-        baseAmbientEquator=Color.Lerp(new(.70f,.59f,.62f),new(.51f,.55f,.63f),dusk);
-        baseAmbientGround=Color.Lerp(new(.52f,.42f,.41f),new(.34f,.32f,.31f),dusk);
+        baseAmbientSky=Color.Lerp(new(.86f,.72f,.90f),new(.53f,.62f,.76f),dusk);
+        baseAmbientEquator=Color.Lerp(new(.84f,.71f,.73f),new(.51f,.55f,.63f),dusk);
+        baseAmbientGround=Color.Lerp(new(.62f,.51f,.49f),new(.34f,.32f,.31f),dusk);
         baseFogStart=Mathf.Lerp(43,9,dusk);
         baseFogEnd=Mathf.Lerp(205,108,dusk);
         RenderSettings.fogStartDistance=baseFogStart;
