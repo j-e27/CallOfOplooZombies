@@ -21,6 +21,7 @@ Shader "Oploo/Street glazing"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DistanceFog.hlsl"
             #include "Assets/Oploo/OplooRoom.hlsl"
+            #include "Assets/Oploo/OplooSunset.hlsl"
             TEXTURE2D(_Clouds); SAMPLER(sampler_Clouds);
             float _OplooDusk,_OplooPlain;
             struct Varyings
@@ -112,7 +113,8 @@ Shader "Oploo/Street glazing"
                 float cloud=SAMPLE_TEXTURE2D(_Clouds,sampler_Clouds,skyUV).r;
                 float3 sky=lerp(float3(.35,.52,.69),float3(.083,.254,.55),h);
                 sky=lerp(sky,float3(.86,.91,.98),.72*smoothstep(.16,.66,cloud));
-                sky*=lerp(1,.095,_OplooDusk);
+                float3 sunset=lerp(OplooDaySky(ray,float3(.54,.147,.147)),OplooDayCloud(ray),.72*smoothstep(.27,.74,cloud));
+                sky=lerp(sunset,sky*.095,_OplooDusk);
                 float3 env=lerp(float3(.035,.044,.038)*(1-.9*_OplooDusk),sky,smoothstep(.015,.23,h));
                 float3 colour=lerp(room,env,.19+.76*pow(1-facing,5));
                 // Two windows in five are smashed. WatchView.Ruins.Windows blackens the wall above some of them.

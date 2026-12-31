@@ -2,6 +2,7 @@
 // Needs _Clouds and _OplooDusk, and a queue after the opaque copy.
 #ifndef OPLOO_MIRROR
 #define OPLOO_MIRROR
+#include "Assets/Oploo/OplooSunset.hlsl"
 #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Random.hlsl"
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareOpaqueTexture.hlsl"
@@ -9,13 +10,13 @@
 half3 Sky(float3 ray) {
     half dusk=saturate(_OplooDusk);
     float height=saturate(ray.y);
-    half3 zenith=lerp(half3(.083,.254,.55),half3(.023,.036,.105),dusk);
-    half3 sky=lerp(unity_FogColor.rgb,zenith,smoothstep(0,.82,pow(height,.65)));
+    half3 zenith=half3(.023,.036,.105);
+    half3 sky=lerp(OplooDaySky(ray,unity_FogColor.rgb),lerp(unity_FogColor.rgb,zenith,smoothstep(0,.82,pow(height,.65))),dusk);
     sky+=dusk*half3(.39,.097,.012)*smoothstep(0,.042,height)*(1-smoothstep(.042,.185,height))*saturate(.51+.49*ray.x);
     float2 uv=ray.xz*float2(.086,.155)/(height+.032)+float2(_Time.y*.00075,0);
     half clouds=SAMPLE_TEXTURE2D(_Clouds,sampler_Clouds,uv).r;
-    half cover=smoothstep(.16-.13*dusk,.66-.16*dusk,clouds)*smoothstep(.02,.23,height);
-    sky=lerp(sky,lerp(half3(.86,.91,.98),half3(.152,.163,.208),dusk),.72*cover);
+    half cover=smoothstep(.27-.24*dusk,.74-.24*dusk,clouds)*smoothstep(.02,.23,height);
+    sky=lerp(sky,lerp(OplooDayCloud(ray),half3(.152,.163,.208),dusk),.72*cover);
     half3 rim=unity_FogColor.rgb*lerp(half3(.30,.33,.27),half3(.20,.21,.20),dusk);
     return lerp(rim,sky,smoothstep(.05,.24,height));
 }

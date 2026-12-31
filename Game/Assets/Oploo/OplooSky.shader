@@ -15,6 +15,7 @@ Shader "Oploo/Village sky"
             #pragma vertex Vert
             #pragma fragment Frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Assets/Oploo/OplooSunset.hlsl"
 
             TEXTURE2D(_Clouds);
             SAMPLER(sampler_Clouds);
@@ -46,14 +47,14 @@ Shader "Oploo/Village sky"
                 float3 ray = normalize(input.ray);
                 float height = saturate(ray.y);
                 half3 horizon = unity_FogColor.rgb;
-                half3 zenith = lerp(half3(.083,.254,.55),half3(.023,.036,.105),_OplooDusk);
-                half3 sky = lerp(horizon,zenith,smoothstep(0,.82,pow(height,.65)));
+                half3 zenith = half3(.023,.036,.105);
+                half3 sky = lerp(OplooDaySky(ray,horizon),lerp(horizon,zenith,smoothstep(0,.82,pow(height,.65))),_OplooDusk);
                 // Dusk afterglow: a tighter band hugging the horizon.
                 sky += _OplooDusk*half3(.39,.097,.012)*smoothstep(.0,.042,height)*(1-smoothstep(.042,.185,height))*saturate(.51+.49*ray.x);
                 float2 uv = ray.xz * float2(.086,.155) / (height + .032);
                 half clouds = SAMPLE_TEXTURE2D(_Clouds,sampler_Clouds,uv+float2(_Time.y*.00075,0)).r;
-                half cover = smoothstep(.16-.13*_OplooDusk,.66-.16*_OplooDusk,clouds) * smoothstep(.02,.23,height);
-                half3 cloudColour = lerp(half3(.86,.91,.98),half3(.152,.163,.208),_OplooDusk);
+                half cover = smoothstep(.27-.24*_OplooDusk,.74-.24*_OplooDusk,clouds) * smoothstep(.02,.23,height);
+                half3 cloudColour = lerp(OplooDayCloud(ray),half3(.152,.163,.208),_OplooDusk);
                 sky = lerp(sky,cloudColour,.72*cover);
 
                 // Stars: one hashed pin-point per direction cell, fading in at dusk, twinkling,
@@ -83,10 +84,10 @@ Shader "Oploo/Village sky"
                     sky += moonVis*(disc*half3(.86,.9,1.0)*1.35 + halo*half3(.47,.58,.84));
                 }
 
-                float3 sun = normalize(lerp(float3(.396,.788,-.472),float3(.626,.225,-.747),_OplooDusk));
+                float3 sun = normalize(lerp(OplooDaySun,float3(.626,.225,-.747),_OplooDusk));
                 half facing = saturate(dot(ray,sun));
                 half glow = .18*pow(facing,10)+.55*pow(facing,200)+smoothstep(.99988,.99995,facing);
-                sky += glow * lerp(half3(1,.95,.8),half3(1,.43,.12),_OplooDusk) * (1-.7*cover);
+                sky += glow * lerp(half3(1,.62,.26),half3(1,.43,.12),_OplooDusk) * (1-.7*cover);
                 return half4(sky,1);
             }
             ENDHLSL

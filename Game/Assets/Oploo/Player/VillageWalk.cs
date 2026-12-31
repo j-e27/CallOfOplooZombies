@@ -536,16 +536,17 @@ public partial class VillageWalk : MonoBehaviour
         aftermath.Dusk=dusk;
         grade?.Apply(dusk);
         foreach(var lamp in lamps) lamp.intensity=2.9f*dusk;
-        sun.transform.rotation=Quaternion.Euler(Mathf.Lerp(52,8,dusk),-40,0);
-        baseSunColor=Color.Lerp(new(1,.93f,.82f),new(1,.72f,.53f),dusk);
-        baseSunIntensity=Mathf.Lerp(2.02f,1.12f,dusk);
+        // The day is one long sunset. OplooSunset.hlsl holds its sky and the same direction of the sun.
+        sun.transform.rotation=Quaternion.Euler(Mathf.Lerp(18,8,dusk),-40,0);
+        baseSunColor=Color.Lerp(new(1,.74f,.54f),new(1,.72f,.53f),dusk);
+        baseSunIntensity=Mathf.Lerp(2.7f,1.12f,dusk);
         // The sky reflection is the daytime one, so metal and wet ground take less of it at night.
         RenderSettings.reflectionIntensity=Mathf.Lerp(1,.8f,dusk);
         Shader.SetGlobalFloat("_OplooDusk",dusk);
-        baseFog=Color.Lerp(new(.69f,.78f,.69f),new(.21f,.34f,.31f),dusk);
-        baseAmbientSky=Color.Lerp(new(.65f,.71f,.81f),new(.53f,.62f,.76f),dusk);
-        baseAmbientEquator=Color.Lerp(new(.65f,.63f,.60f),new(.51f,.55f,.63f),dusk);
-        baseAmbientGround=Color.Lerp(new(.51f,.46f,.39f),new(.34f,.32f,.31f),dusk);
+        baseFog=Color.Lerp(new(.76f,.42f,.42f),new(.21f,.34f,.31f),dusk);
+        baseAmbientSky=Color.Lerp(new(.74f,.62f,.80f),new(.53f,.62f,.76f),dusk);
+        baseAmbientEquator=Color.Lerp(new(.70f,.59f,.62f),new(.51f,.55f,.63f),dusk);
+        baseAmbientGround=Color.Lerp(new(.52f,.42f,.41f),new(.34f,.32f,.31f),dusk);
         baseFogStart=Mathf.Lerp(43,9,dusk);
         baseFogEnd=Mathf.Lerp(205,108,dusk);
         RenderSettings.fogStartDistance=baseFogStart;

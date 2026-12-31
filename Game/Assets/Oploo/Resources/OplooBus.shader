@@ -30,6 +30,7 @@ Shader "Oploo/Bus" {
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include_with_pragmas "Assets/Oploo/OplooShade.hlsl"
+            #include "Assets/Oploo/OplooSunset.hlsl"
 
             TEXTURE2D(_Clouds); SAMPLER(sampler_Clouds);
             float _OplooDusk;
@@ -89,8 +90,8 @@ Shader "Oploo/Bus" {
             half3 Sky(half3 ray,half gloss) {
                 half h=saturate(ray.y);
                 half dusk=saturate(_OplooDusk);
-                half3 zenith=lerp(half3(.083,.254,.55),half3(.023,.036,.105),dusk);
-                half3 sky=lerp(unity_FogColor.rgb,zenith,smoothstep(0,.82,pow(h,.65)));
+                half3 zenith=half3(.023,.036,.105);
+                half3 sky=lerp(OplooDaySky(ray,unity_FogColor.rgb),lerp(unity_FogColor.rgb,zenith,smoothstep(0,.82,pow(h,.65))),dusk);
                 sky+=dusk*half3(.39,.097,.012)*smoothstep(0,.055,h)*(1-smoothstep(.055,.245,h))*saturate(.51+.49*ray.x);
                 half3 rim=unity_FogColor.rgb*lerp(half3(.26,.28,.24),half3(.17,.18,.17),dusk);
                 half3 road=SampleSH(half3(0,1,0))*.13;

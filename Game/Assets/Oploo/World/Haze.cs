@@ -180,7 +180,7 @@ internal sealed class Haze
         if(dustFilter.sharedMesh!=dots) dustFilter.sharedMesh=dots;
         sunVolume.SetActive(level.Beams && level.Shadows>0);
         sunVolume.transform.position=eye;
-        sun.SetColor("_Glow",Color.white*Mathf.Lerp(.0016f,.0075f,dusk));
+        sun.SetColor("_Glow",Color.white*Mathf.Lerp(.0055f,.0075f,dusk));
 
         // Metres in the church, straight up from the floor.
         var inside=church.InverseTransformPoint(eye);
