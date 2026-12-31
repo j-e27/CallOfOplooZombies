@@ -14,8 +14,8 @@ public sealed partial class WatchView
         readonly Material brick=Finish(new(.76f,.58f,.47f),"MillBase"), cream=Finish(new(.94f,.9f,.79f),"Render"),
             slate=Finish(new(.28f,.31f,.34f),"Slate"), iron=Finish(new(.14f,.17f,.18f),"Graphite"),
             panes=Finish(new(.24f,.38f,.46f),"Graphite",.12f),
-            pave=Finish(new(.65f,.61f,.54f),"Pavers"), lawn=Finish(new(.4f,.55f,.29f),"Grass"),
-            hedge=Finish(new(.19f,.32f,.14f),"Grass"), red=Finish(new(.94f,.09f,.055f),"Graphite",.22f),
+            pave=Finish(new(.65f,.61f,.54f),"Pavers"), lawn=Finish(new(.72f,.65f,.46f),"Grass"),
+            hedge=Finish(new(.30f,.235f,.15f),"Grass"), red=Finish(new(.94f,.09f,.055f),"Graphite",.22f),
             green=Finish(new(.04f,.46f,.23f),"Graphite",.15f), gold=Finish(new(1,.64f,.11f),"Graphite",.35f),
             rust=Finish(new(.54f,.29f,.16f),"Graphite"), blue=Finish(new(.08f,.36f,.6f),"Graphite",.22f);
         // The entire district is authored in one frame. Move the frame once,
@@ -172,6 +172,7 @@ public sealed partial class WatchView
             Neighbourhood();
             Blauwstraat();
             Evacuation();
+            LastDays();
             Frame("Survival perimeter",Vector3.zero);
             cordon=frame;
             Frame("Vloetweg direction", -Offset);

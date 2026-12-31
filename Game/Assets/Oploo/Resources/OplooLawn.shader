@@ -50,7 +50,7 @@ SubShader {
             float thin=saturate((away-_Reach.y)/(_Reach.x-_Reach.y));
             float grow=saturate((keep-i.blade.w)*9+step(i.blade.w,_Reach.z))*(1-thin*thin);
             grow*=step(.5,SAMPLE_TEXTURE2D_LOD(_Mask,sampler_Mask,root.xz/_Reach.w,0).r);
-            // Dry areas are thinner and shorter, with uneven islands of green.
+            // Dry areas are thinner and shorter, with uneven islands that still stand.
             half moisture=SAMPLE_TEXTURE2D_LOD(_Noise,sampler_Noise,root.xz*.063,2).r;
             half clump=SAMPLE_TEXTURE2D_LOD(_Noise,sampler_Noise,root.zx*.21,2).r;
             half straw=smoothstep(.32,.85,moisture*.62+clump*.38+.085);
@@ -72,9 +72,9 @@ SubShader {
             // The colour of the lawn texture around the root, darker down in the grass.
             half3 lawn=SAMPLE_TEXTURE2D_LOD(_BaseMap,sampler_BaseMap,root.xz*.5*_BaseMap_ST.xy,5).rgb*_BaseColor.rgb;
             float dry=frac(i.blade.w*61.7);
-            lawn*=lerp(half3(.82,.95,.72),half3(1.16,1.10,.94),dry);
-            lawn*=lerp(half3(.78,.93,.84),half3(1.34,1.05,.82),straw);
-            lawn=lerp(lawn,half3(.24,.21,.10),step(.986-.13*straw,dry)*.65);
+            lawn*=lerp(half3(.92,.90,.72),half3(1.18,1.10,.92),dry);
+            lawn*=lerp(half3(.86,.88,.74),half3(1.30,1.10,.82),straw);
+            lawn=lerp(lawn,half3(.30,.24,.12),step(.986-.13*straw,dry)*.65);
             o.colour=lawn*lerp(.42,1.5,along);
             return o;
         }

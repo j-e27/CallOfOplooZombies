@@ -60,6 +60,18 @@ public partial class VillageWalk
             Look("SchoolRow",new Vector3(-196,2,-205)+WatchView.SchoolRoute.Offset,new Vector3(-222,5,-198)+WatchView.SchoolRoute.Offset);
             Look("Blauwstraat",new Vector3(-250,2,-226)+WatchView.SchoolRoute.Offset,new Vector3(-256,4.6f,-240)+WatchView.SchoolRoute.Offset);
             Look("Practice",On(116,-2,2),On(134,8,5));
+            Look("LootedShop",On(62,-3.2f,1.9f),On(70,-8.2f,.6f));
+            Look("LootedBikes",On(44,-1.5f,1.9f),On(51,-7,.9f));
+            Look("CafeInside",On(69,12.6f,1.75f),On(69,21.8f,1.1f));
+            Look("Triage",On(128,8.6f,1.9f),On(133,16.5f,.4f));
+            Look("BusStop",On(Shuttle.Vloetweg-3.6f,.6f,1.8f),On(Shuttle.Vloetweg+.2f,4.9f,.5f));
+            Look("Missing",On(Shuttle.Vloetweg+4,-2.2f,1.8f),On(Shuttle.Vloetweg+5.6f,-5.1f,1.4f));
+            Look("Sheets",On(38,3,1.9f),On(33,10,3));
+            Look("Pumps",On(101,1.5f,1.8f),On(104.5f,6.4f,.6f));
+            Look("Shelter",new Vector3(-216,1.9f,-210.5f)+WatchView.SchoolRoute.Offset,new Vector3(-211,.5f,-217.5f)+WatchView.SchoolRoute.Offset);
+            Look("Vigil",On(33,-3,1.9f),On(31,-7.2f,.7f));
+            Look("Belongings",new(1.2f,1.8f,-31.5f),new(4.5f,.2f,-26));
+            Look("Horizon",new(0,30,-20),new(60,42,60));
             Look("Above",new(12,46,-78),new(4,0,-28));
             Look("VloetwegAbove",On(20,38,52),On(82,0,0));
             Look("NorthAbove",new Vector3(-14,40,150)+shift,new Vector3(28,3,134)+shift);

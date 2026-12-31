@@ -19,6 +19,8 @@ Shader "Oploo/Village foliage"
         _Translucency ("Back-lit translucency", Range(0,1)) = 0.5
         _Specular ("Sun glint", Range(0,1)) = 0.06
         _Ambient ("Ambient boost", Float) = 1.0
+        // Everything in the village has died. Only what grows on the giant roots is still green.
+        _Fresh ("Still alive", Range(0,1)) = 0
     }
     SubShader
     {
@@ -50,6 +52,7 @@ Shader "Oploo/Village foliage"
             half _Ambient;
             half _Relief;
             half _Vary;
+            half _Fresh;
         CBUFFER_END
 
         struct FoliageAttributes
@@ -156,6 +159,11 @@ Shader "Oploo/Village foliage"
 
                 half open = input.leaf.x;
                 half3 albedo = tex.rgb * _BaseColor.rgb * input.tint * lerp(half3(1.28, 1.16, 0.84), half3(1, 1, 1), input.leaf.y);
+                // Dead leaves keep the light and dark of the green ones, in patches of straw and rust.
+                float patch = sin(input.positionWS.x * 1.7 + input.positionWS.y * 1.1) * sin(input.positionWS.z * 1.9 - input.positionWS.y * 0.7);
+                half value = dot(albedo, half3(0.34, 0.52, 0.14));
+                half3 dead = value * lerp(half3(1.95, 1.02, 0.42), half3(2.10, 1.62, 0.82), saturate(0.5 + 0.6 * patch));
+                albedo = lerp(lerp(albedo, dead, 0.9), albedo, _Fresh);
                 float3 normalWS = normalize(input.normalWS);
                 float3 viewDirWS = GetWorldSpaceNormalizeViewDir(input.positionWS);
                 // Cards are two-sided; face the authored crown normal toward the viewer.
@@ -187,7 +195,7 @@ Shader "Oploo/Village foliage"
                 half back = saturate(dot(-normalWS, mainLight.direction));
                 // Some of it gets past the leaves that lie in between.
                 half through = max(atten, 0.28 * open * open);
-                half3 transmitted = mainLight.color * (through * back * _Translucency) * half3(0.9, 1.0, 0.55);
+                half3 transmitted = mainLight.color * (through * back * _Translucency) * lerp(half3(1.0, 0.8, 0.5), half3(0.9, 1.0, 0.55), _Fresh);
                 half3 halfVec = normalize(mainLight.direction + viewDirWS);
                 half glint = pow(saturate(dot(normalWS, halfVec)), 24.0) * atten * _Specular;
 

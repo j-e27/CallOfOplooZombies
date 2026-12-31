@@ -75,7 +75,7 @@ internal sealed class NightFinish
     public NightFinish()
     {
         var colours=new Dictionary<string,string>{
-            {"Oak","c4b8af"},{"Grass","a7ba89"},
+            {"Oak","c4b8af"},{"Grass","d2c096"},
             {"Frame","e6e2d6"},{"Footway","b3c1d0"},{"Pavers","d3b5aa"},{"Rug","713225"},
             {"Asphalt","50575f"},{"Glass","232735"},{"Render","FFFFFF"}};
         var street=GameObject.Find("Village street detail/Pavers").GetComponent<Renderer>();

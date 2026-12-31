@@ -114,21 +114,33 @@ public sealed partial class WatchView
 
         void Grow(Transform parent,List<Vector3> path,float radius,float tip,float seed)
         {
+            var kind=(Kind)(giants%4);
+            var bark=barks[giants%4];
             giants++;
             int last=path.Count-1;
             bool ends=path[last].y>0;
             float Girth(float t)
             {
                 float left=(1-t)*last*.5f;
-                return Mathf.Lerp(radius,tip,Mathf.Pow(t,1.15f))*(1+.55f*Mathf.Exp(-t*last*.28f))*(ends?Mathf.Sqrt(Mathf.Clamp01(left/3+.004f)):1);
+                // Knots in the old ones, and a slimmer heart where strands wind around it.
+                float shape=kind==Kind.Knotted?.90f+.13f*Mathf.Sin(t*last*.31f+seed)*Mathf.Sin(t*last*.12f+seed*2):kind==Kind.Braided?.76f:1;
+                return shape*Mathf.Lerp(radius,tip,Mathf.Pow(t,1.15f))*(1+.55f*Mathf.Exp(-t*last*.28f))*(ends?Mathf.Sqrt(Mathf.Clamp01(left/3+.004f)):1);
             }
             var wood=new RootMesh();
             var ivy=new HouseVerge.Batch();
             var rings=wood.Sweep(path,Girth,seed,14);
             var node=Group(parent,"Giant root",Vector3.zero);
+            if(kind==Kind.Braided)
+                for(int k=0;k<3;k++)
+                {
+                    var strand=new List<Vector3>();
+                    foreach(var ring in rings) strand.Add(ring.centre+ring.Out(k*2.094f+strand.Count*.17f)*(ring.radius*.72f));
+                    wood.Sweep(strand,t=>Girth(t)*.62f,seed+k*3,9);
+                }
             // Only the thick one stops bullets.
             wood.Attach(node,"Root",bark,true);
             var small=new RootMesh();
+            if(kind==Kind.Thorned) Thorns(small,rings,seed);
             // Younger roots wind around the old one.
             for(int k=0;k<3;k++)
             {
@@ -161,7 +173,7 @@ public sealed partial class WatchView
                     foreach(var q in hang)
                         if(random.Next(3)>0) ivy.Clip(q,new Vector3(Mathf.Sin(sway+q.y*5),.2f,Mathf.Cos(sway+q.y*5)).normalized,Range(.1f,.2f),random);
                 }
-                if(ring.centre.y+ring.radius<.1f) continue;
+                if(ring.centre.y+ring.radius<.1f || kind==Kind.Thorned && i%4>0) continue;
                 for(int k=0;k<5;k++)
                 {
                     float angle=Range(0,Mathf.PI*2);
@@ -192,6 +204,25 @@ public sealed partial class WatchView
             for(int i=1;i<=last;i++)
                 if(path[i-1].y<0!=path[i].y<0)
                     Burst(parent,(path[i-1]+path[i])*.5f,rings[i].radius);
+        }
+        enum Kind { Smooth, Braided, Knotted, Thorned }
+        // Hooked thorns as long as an arm, above everybody's head.
+        void Thorns(RootMesh small,RootMesh.Ring[] rings,float seed)
+        {
+            for(int i=3;i<rings.Length-4;i++)
+            {
+                var ring=rings[i];
+                if(ring.centre.y-ring.radius<2.7f) continue;
+                for(int k=random.Next(3);k>0;k--)
+                {
+                    var way=ring.Out(Range(0,Mathf.PI*2));
+                    var along=(rings[i+1].centre-ring.centre).normalized;
+                    float length=Range(.3f,.75f),thick=length*.15f;
+                    var root=ring.centre+way*(ring.radius*.82f);
+                    small.Sweep(new List<Vector3>{root,root+way*(length*.42f),root+way*(length*.74f)+along*(length*.16f),root+way*(length*.94f)+along*(length*.44f)},
+                        t=>Mathf.Lerp(thick,.006f,Mathf.Pow(t,.8f)),seed+i,6);
+                }
+            }
         }
         void Burst(Transform parent,Vector3 p,float radius)
         {

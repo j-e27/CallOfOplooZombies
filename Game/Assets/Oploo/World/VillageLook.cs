@@ -107,6 +107,8 @@ public sealed partial class WatchView
         BuildSandbagLook();
         BuildRoofs(village);
         BuildRuins(village,detail.transform);
+        BuildHorizon(lookRoot);
+        LeaveBelongings();
         lawn=new Lawn(lookRoot,detail.transform);
         haze=new Haze(lookRoot,northWindows);
         DrawVillageLook(Time.time);

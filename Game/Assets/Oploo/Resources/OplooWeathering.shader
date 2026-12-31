@@ -64,7 +64,7 @@ Shader "Oploo/Street weathering"
                 half wear=smoothstep(.32,.85,patch*.62+Cloud(p.zx*.21)*.38+grit*.17);
                 half3 tint;
                 if(_Kind>.5)
-                    tint=lerp(half3(.72,.86,.75),half3(1.32,1.04,.83),wear);
+                    tint=lerp(half3(.80,.80,.74),half3(1.26,1.08,.86),wear);
                 else
                 {
                     half dirt=smoothstep(.38,.88,wear*.65+grit*.48);

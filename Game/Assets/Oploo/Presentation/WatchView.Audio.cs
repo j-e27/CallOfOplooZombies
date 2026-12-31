@@ -159,6 +159,8 @@ public sealed partial class WatchView
         audioAt=actor.position;
         if(ambience!=null) ambience.Stop();
         if(sound!=null) sound.Stop();
+        if(siren!=null) siren.Stop();
+        sirenTimer=Random.Range(25f,50f);
         if(nearby!=null) foreach(var voice in nearby) if(voice!=null) voice.Stop();
         if(flat!=null) for(int i=0;i<flat.Length;i++) if(flat[i]!=null) flat[i].Stop();
         indoors=false;
@@ -460,6 +462,7 @@ public sealed partial class WatchView
                 PlayFlat(PickSpread(bank.DogSets,bank.Dog,ref dogLast,ref dogPrev),
                     Random.Range(.035f,.065f)*(inside?.55f:1f),Random.Range(.90f,1.05f),inside?1500f:4500f);
         }
+        FarSirens(dt,inside);
 
     }
 

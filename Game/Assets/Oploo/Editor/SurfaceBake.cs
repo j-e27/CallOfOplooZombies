@@ -450,9 +450,9 @@ public static partial class OplooBuild
         // Leaf/Hedge are the solid hedge/tree cores: same green as the OplooFoliage* cards
         // (tints solved against grass_ground's mean so core and card albedo match) and a matte
         // sheen so they don't glint like wet leaves next to the cards' low specular.
-        Apply("grass_ground",.8f,.72f,.42f,"Grass/b2d994");
-        Apply("grass_ground",.8f,.72f,.14f,"Leaf/5f773b");
-        Apply("grass_ground",1.3f,.23f,.10f,"Hedge/5f7540");
+        Apply("grass_ground",.8f,.72f,.42f,"Grass/ffe8aa");
+        Apply("grass_ground",.8f,.72f,.14f,"Leaf/705736");
+        Apply("grass_ground",1.3f,.23f,.10f,"Hedge/665135");
         // Both wear the leaves of tools/make_leaves.py (their albedo is Foliage.png).
         var leaves=AssetDatabase.LoadAssetAtPath<Texture2D>(Folder+"Foliage_nor.png");
         foreach(var (name,relief) in new[]{("Leaf",1f),("Hedge",.9f)})

@@ -16,7 +16,8 @@ public sealed partial class WatchView
             public readonly HouseMesh brick=new(),timber=new(),slabs=new(),tarmac=new();
         }
         readonly Dictionary<(Transform parent,int x,int z),Plot> plots=new();
-        readonly Material skin,bark,leaves,masonry,beams,paving,asphalt;
+        readonly Material skin,bark,leaves,withered,masonry,beams,paving,asphalt;
+        readonly Material[] barks;
         // Windows and doors, and the damage that is already there.
         readonly List<Opening> taken;
         System.Random random;
@@ -32,8 +33,15 @@ public sealed partial class WatchView
             var noise=LookClouds();
             if(noise) skin.SetTexture("_Noise",noise);
             bark=new Material(VillageSurface("Bark")){name="Giant roots",color=new Color(.66f,.60f,.52f)};
+            // The giants differ in age: brown, red, ashen and nearly black.
+            barks=System.Array.ConvertAll(new Color[]{new(.66f,.60f,.52f),new(.74f,.47f,.36f),new(.98f,.93f,.84f),new(.43f,.37f,.37f)},
+                tint=>new Material(bark){color=tint});
             leaves=HouseVerge.LeafMaterial(VillageSurface("OplooFoliageHedge"),0,new(.60f,.68f,.46f));
             leaves.SetFloat("_Vary",0);
+            withered=new Material(leaves);
+            // The giant roots drink what everything else lost.
+            leaves.SetColor("_BaseColor",new(.78f,.98f,.50f));
+            leaves.SetFloat("_Fresh",1);
             beams=VillageSurface("Timber");
             paving=VillageSurface("Pavers");
             asphalt=VillageSurface("Asphalt");
@@ -55,7 +63,7 @@ public sealed partial class WatchView
                 plot.holes.Attach(key.parent,skin);
                 var small=Group(key.parent,"Rubble and creepers",Vector3.zero);
                 plot.wood.Attach(small,"Creeping roots",bark);
-                if(plot.ivy.Count>0) plot.ivy.Attach(small,"Creeper leaves",leaves);
+                if(plot.ivy.Count>0) plot.ivy.Attach(small,"Creeper leaves",withered);
                 plot.brick.Attach(small,"Fallen brick",masonry);
                 plot.timber.Attach(small,"Broken beams",beams);
                 plot.slabs.Attach(small,"Lifted paving",paving);
