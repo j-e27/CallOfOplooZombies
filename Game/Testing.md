@@ -147,7 +147,7 @@ Start-Process ".\Build\Windows\Call of Oploo Zombies.exe" -Wait -WindowStyle Hid
 Select-String 'OPLOO' Build/benchmark.log
 ```
 
-Each of three 90-second runs follows a five-second warmup. The test verifies render counts, scale, changed pixels and route accuracy. The 1% low is the reciprocal of the mean duration of the slowest 1% of frames. Add `-oplooQuick` for one ten-second accelerated route check. Use the full test when comparing performance.
+Each of three 90-second runs follows a five-second warmup. The test verifies render counts, scale, changed pixels and route accuracy. The 1% low is the reciprocal of the mean duration of the slowest 1% of frames. Add `-oplooQuick` for one ten-second accelerated route check. Use the full test when comparing performance. The normal route never enters the Vloetweg. Add `-oplooVloetweg` to walk that street and back instead, past the garage and the café. Add `-oplooCounts` for the average draws and triangles of each run.
 
 Add `-oplooQuality 1` to `-oplooQuality 5` to any test to run it at that graphics level, from Very low to Ultra. Scripted tests default to Ultra. New players get a hardware estimate on first launch. [GraphicsLevel.cs](Assets/Oploo/World/GraphicsLevel.cs) sets what each level draws. Add `-oplooWithout light,mirrors` to leave effects out and find the one that causes a problem. The names are `light`, `mirrors`, `probes`, `fill`, `smooth` and `samples`. Tests in `-batchmode` do not show pictures in a window and missed a crash on High and Ultra, so also run `-oplooTest -screen-fullscreen 0 -screen-width 1280 -screen-height 720` before a release.
 
