@@ -40,8 +40,8 @@ Shader "Oploo/Street weathering"
                 float shift=(Cloud(uv*.12)-.5)*.24+(Cloud(uv*.65)-.5)*.066;
                 float seam=abs(frac(cell.x+.37*cell.y+shift)-.5);
                 float aa=max(.001,fwidth(seam));
-                return (1-smoothstep(.002,.006+aa,seam))*saturate(.009/aa)
-                    *smoothstep(.38,.63,Cloud(uv*.057));
+                return (1-smoothstep(.003,.009+aa,seam))*saturate(.012/aa)
+                    *smoothstep(.27,.5,Cloud(uv*.057));
             }
             half4 Frag(V i):SV_Target
             {

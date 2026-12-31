@@ -211,6 +211,7 @@ public sealed partial class WatchView
                 }
             }
             district.position=Offset;
+            Overgrow();
         }
         internal void Show(bool on,bool survival)
         {
@@ -430,6 +431,8 @@ public sealed partial class WatchView
                 var eave=new Vector3(0,h,d/2+s*(d/2+.38f));
                 var span=Vector3.right*(w/2+.36f);
                 Batch(m).Slope(eave-span,eave+span,top+span,top-span);
+                // The frames are still at the origin of the district, before it moves to its place.
+                roofs.Add((frame.TransformPoint(eave),frame.TransformPoint(top),frame.right,w/2));
                 // The tile faces are one-sided. Close the soffit and both verge
                 // overhangs so the sky cannot show through from street level.
                 Batch(cream).Box(eave-Vector3.forward*(s*.19f),new(w+.76f,.15f,.46f));
