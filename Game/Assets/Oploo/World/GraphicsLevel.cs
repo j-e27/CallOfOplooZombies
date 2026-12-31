@@ -40,6 +40,8 @@ internal sealed class GraphicsLevel
     // Of those, how many remain at the side of the street until the next round. With them, blood and
     // bullet holes stay as well.
     internal int Remains=6;
+    // House fires with real flames, nearest first. Others only glow. Every ray through a flame costs a lot.
+    internal int Fires=10;
     internal bool Bloom=true,Mirrors=true;
     // Paints solid things with OplooPlain instead of URP's Lit, and leaves out the mist and the
     // copy of the screen that water looks through. By far the largest saving without a graphics card.
@@ -55,12 +57,12 @@ internal sealed class GraphicsLevel
     internal static readonly GraphicsLevel[] All=
     {
         // For laptops without a graphics card of their own.
-        new(){Name="Very low",Scale=.75f,Lines=720,Detail=.7f,Sight=.7f,Crowd=4,Samples=1,Renderer=2,Shadows=0,Cascades=2,ShadowMap=1024,Lamps=0,Grass=0,Particles=.35f,Bodies=4,Rest=4,Remains=0,
+        new(){Name="Very low",Scale=.75f,Lines=720,Detail=.7f,Sight=.7f,Crowd=4,Samples=1,Renderer=2,Shadows=0,Cascades=2,ShadowMap=1024,Lamps=0,Grass=0,Particles=.35f,Bodies=4,Rest=4,Remains=0,Fires=0,
             Bloom=false,Mirrors=false,Plain=true,Beams=false,Dust=false,Relief=false,SmallTextures=true,Slant=AnisotropicFiltering.Disable},
-        new(){Name="Low",Scale=.8f,Detail=1.15f,Crowd=8,Relief=false,Samples=1,Renderer=2,Shadows=24,Cascades=1,ShadowMap=1024,Lamps=0,Grass=0,Particles=.6f,Bodies=6,Rest=8,Remains=0,
+        new(){Name="Low",Scale=.8f,Detail=1.15f,Crowd=8,Relief=false,Samples=1,Renderer=2,Shadows=24,Cascades=1,ShadowMap=1024,Lamps=0,Grass=0,Particles=.6f,Bodies=6,Rest=8,Remains=0,Fires=2,
             Bloom=false,Mirrors=false,Beams=false,Dust=false,Slant=AnisotropicFiltering.Enable},
-        new(){Name="Medium",Scale=.9f,Detail=1.5f,Renderer=1,Crowd=10,SunSteps=8,Shadows=38,Cascades=2,Lamps=1,Grass=10,Bodies=10,Rest=14,Remains=2,Slant=AnisotropicFiltering.Enable},
-        new(){Name="High",Detail=1.75f,Renderer=1,SunSteps=11,Smoothing=AntialiasingQuality.Medium,Shadows=50,Cascades=3,Grass=16,Smooth=true,Reflections=true,ScreenReflections=false,Bodies=14,Remains=4},
+        new(){Name="Medium",Scale=.9f,Detail=1.5f,Renderer=1,Crowd=10,SunSteps=8,Shadows=38,Cascades=2,Lamps=1,Grass=10,Bodies=10,Rest=14,Remains=2,Fires=4,Slant=AnisotropicFiltering.Enable},
+        new(){Name="High",Detail=1.75f,Renderer=1,SunSteps=11,Smoothing=AntialiasingQuality.Medium,Shadows=50,Cascades=3,Grass=16,Smooth=true,Reflections=true,ScreenReflections=false,Bodies=14,Remains=4,Fires=7},
         // Everything on. Most values are those in PC_RPAsset and QualitySettings.
         new(){Name="Ultra",Samples=4,Smooth=true,Reflections=true}
     };

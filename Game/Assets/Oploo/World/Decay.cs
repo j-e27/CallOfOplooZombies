@@ -102,6 +102,9 @@ public sealed partial class WatchView
         {
             public Transform node;
             public Light lamp;
+            public GameObject flames;
+            public Transform glow;
+            public float far;
             public int stage;
             public float power,number,away;
         }
@@ -159,16 +162,56 @@ public sealed partial class WatchView
             node.localScale=Vector3.one*size;
             var look=flameLook;
             if(reach!=86){look=new Material(flameLook);look.SetFloat("_Reach",reach);}
-            var renderer=Shape(node,"Flame and smoke",new(0,1.85f,0),new(3.2f,4,3.2f),look).GetComponent<MeshRenderer>();
-            renderer.shadowCastingMode=ShadowCastingMode.Off;
-            renderer.receiveShadows=false;
+            var volume=Shape(node,"Flame and smoke",new(0,1.85f,0),new(3.2f,4,3.2f),look).gameObject;
+            var card=Glow(node);
+            foreach(var renderer in node.GetComponentsInChildren<MeshRenderer>())
+            {
+                renderer.shadowCastingMode=ShadowCastingMode.Off;
+                renderer.receiveShadows=false;
+            }
             var lamp=Group(node,reach>86?"Tower light":"Firelight",new(0,.6f,.3f)).gameObject.AddComponent<Light>();
             lamp.type=LightType.Point;
             lamp.shadows=LightShadows.None;
             lamp.color=new Color(1,.43f,.16f);
             lamp.range=reach>86?34:5+3*size;
+            card.gameObject.SetActive(false);
             node.gameObject.SetActive(false);
-            fires.Add(new Fire{node=node,lamp=lamp,stage=from,power=power,number=fires.Count*3.7f,away=reach-6});
+            fires.Add(new Fire{node=node,flames=volume,glow=card,lamp=lamp,stage=from,power=power,number=fires.Count*3.7f,away=reach-6});
+        }
+
+        // What is left of a flame on a slow computer: one soft card that turns to the eye.
+        static Mesh cardMesh;
+        static Material cardLook;
+        static Transform Glow(Transform node)
+        {
+            if(!cardMesh)
+            {
+                cardMesh=new Mesh{name="Fire glow",vertices=new Vector3[]{new(-.5f,-.5f,0),new(.5f,-.5f,0),new(-.5f,.5f,0),new(.5f,.5f,0)},
+                    uv=new Vector2[]{new(0,0),new(1,0),new(0,1),new(1,1)},colors=new[]{Color.white,Color.white,Color.white,Color.white},
+                    triangles=new[]{0,2,1,1,2,3}};
+                const int size=32;
+                var soft=new Texture2D(size,size,TextureFormat.RGBA32,false){name="Fire glow",wrapMode=TextureWrapMode.Clamp};
+                for(int y=0;y<size;y++)
+                for(int x=0;x<size;x++)
+                {
+                    float u=(x+.5f)/size*2-1,v=(y+.5f)/size*2-1;
+                    // Wide at the foot, narrow at the top.
+                    float r=Mathf.Clamp01(1-new Vector2(u*(1.25f+.7f*v),v).magnitude);
+                    soft.SetPixel(x,y,new Color(1,1,1,r*r));
+                }
+                soft.Apply(false,true);
+                cardLook=new Material(Resources.Load<Shader>("OplooSpark")){name="Fire glow"};
+                cardLook.SetTexture("_MainTex",soft);
+                cardLook.SetColor("_Tint",new Color(1,.36f,.08f,1));
+                cardLook.SetFloat("_Boost",1.5f);
+                cardLook.SetFloat("_Frames",1);
+                cardLook.SetFloat("_Frame",0);
+            }
+            var card=Group(node,"Glow",new(0,.75f,.1f));
+            card.localScale=new Vector3(1.6f,2.2f,1);
+            card.gameObject.AddComponent<MeshFilter>().sharedMesh=cardMesh;
+            card.gameObject.AddComponent<MeshRenderer>().sharedMaterial=cardLook;
+            return card;
         }
 
         internal void Set(int now,bool live)
@@ -200,12 +243,18 @@ public sealed partial class WatchView
             if(stage==0 && fires.TrueForAll(f=>!f.node.gameObject.activeSelf)) return;
             float power=Mathf.Lerp(.5f,1.25f,Shader.GetGlobalFloat("_OplooDusk")),best=float.MaxValue;
             float sight=GraphicsLevel.Current.Plain?.55f:1;
+            foreach(var fire in fires) fire.far=(fire.node.position-eye).magnitude;
             foreach(var fire in fires)
             {
-                float far=(fire.node.position-eye).magnitude;
+                float far=fire.far;
                 bool on=fire.stage<=stage && far<fire.away*sight;
                 if(fire.node.gameObject.activeSelf!=on) fire.node.gameObject.SetActive(on);
                 if(!on) continue;
+                int closer=0;
+                foreach(var other in fires) if(other.stage<=stage && other.far<far) closer++;
+                bool full=closer<GraphicsLevel.Current.Fires;
+                if(fire.flames.activeSelf!=full){fire.flames.SetActive(full);fire.glow.gameObject.SetActive(!full);}
+                if(!full) fire.glow.rotation=Quaternion.LookRotation(new Vector3(fire.glow.position.x-eye.x,0,fire.glow.position.z-eye.z));
                 fire.lamp.intensity=power*fire.power*(.68f+.63f*Mathf.PerlinNoise(fire.number,time*5.2f));
                 if(far<best){best=far;nearest=fire;}
             }
