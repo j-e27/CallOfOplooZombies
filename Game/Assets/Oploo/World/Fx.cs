@@ -6,8 +6,8 @@ using UnityEngine.Rendering;
 // pickups. All textures and materials are generated once in the constructor; Tick and the
 // Emit/Impact/Blood methods allocate nothing per frame.
 //
-// Budget: 4 ParticleSystems (<= 8), 4 point lights, 6 flash quads, 8 tracers, 8 bolts, 24 chip/scorch
-// decals, 28 blood-pool decals. Live particles are capped at MaxLiveParticles; non-critical
+// Budget: 4 ParticleSystems (<= 8), 4 point lights, 6 flash quads, 8 tracers, 8 bolts, 56 chip/scorch
+// decals, 80 blood-pool decals (24 and 28 below High). Live particles are capped at MaxLiveParticles; non-critical
 // effects (dust, footsteps, pickup sparks) are skipped when the cap is approached.
 public sealed class Fx
 {
@@ -60,8 +60,11 @@ public sealed class Fx
     float particles=1;
     readonly FlashQuad[] flashes=new FlashQuad[6];
     readonly TracerQuad[] tracers=new TracerQuad[8];
-    readonly Decal[] decalChip=new Decal[24];
-    readonly Decal[] decalPool=new Decal[28];
+    readonly Decal[] decalChip=new Decal[56];
+    readonly Decal[] decalPool=new Decal[80];
+    // Marks of a fight stay until FadeMarks, as far as the pools reach. Lower levels use a part of the pools.
+    public bool Lasting;
+    const float Stay=1200;
     readonly Bolt[] bolts=new Bolt[8];
     int nextTracer,nextChip,nextPool,nextBolt;
     // One lamp travels with the newest bolt.
@@ -477,11 +480,20 @@ public sealed class Fx
         PlaceBillboard(q.tr,pos,s0,q.roll);
     }
 
-    void SpawnDecal(Decal[] pool,ref int cursor,Vector3 point,Vector3 normal,Texture tex,Color tint,
-        float s0,float s1,float grow,float life,float fade)
+    // At the end of a round the rain washes everything away.
+    public void FadeMarks()
     {
-        var d=pool[cursor];
-        cursor=(cursor+1)%pool.Length;
+        foreach(var pool in new[]{decalChip,decalPool})
+            foreach(var d in pool)
+                if(d.on && d.life-d.age>5) {d.fade=4;d.life=d.age+4+Random.value;}
+    }
+
+    void SpawnDecal(Decal[] pool,ref int cursor,Vector3 point,Vector3 normal,Texture tex,Color tint,
+        float s0,float s1,float grow,float life,float fade,bool passing=false)
+    {
+        if(Lasting && !passing) life=Stay;
+        cursor%=Lasting?pool.Length:pool==decalChip?24:28;
+        var d=pool[cursor++];
         Vector3 n=normal.sqrMagnitude>.001f?normal.normalized:Vector3.up;
         float roll=Random.value*360f;
         d.on=true;d.age=0f;d.life=life;d.grow=grow;d.startScale=s0;d.endScale=s1;d.fade=fade;d.lastAlpha=1f;
@@ -760,7 +772,9 @@ public sealed class Fx
         if(surface!=Foliage)
         {
             float s=.045f*scale;
-            SpawnDecal(decalChip,ref nextChip,point,n,texChip,new Color(.06f,.055f,.05f,.85f),s,s,0f,20f,3f);
+            // Boards break off and the bus drives on, so those marks may not stay.
+            bool passing=surface==Wood || Physics.Raycast(point+n*.06f,-n,out var hit,.16f,1,QueryTriggerInteraction.Ignore) && hit.collider.name=="Bus";
+            SpawnDecal(decalChip,ref nextChip,point,n,texChip,new Color(.06f,.055f,.05f,.85f),s,s,0f,20f,3f,passing);
         }
     }
 

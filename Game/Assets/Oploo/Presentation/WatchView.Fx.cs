@@ -36,6 +36,7 @@ public sealed partial class WatchView
             fxPoweredOn=false;fxBoxReady=false;
             LastHitHead=false;LastHitKill=false;
         }
+        MarkRound(state);
         fx.Tick(Time.deltaTime,actor.position);
         FxFootsteps(state);
         FxSparrows(state);
@@ -72,6 +73,19 @@ public sealed partial class WatchView
         // Your own blood would only cover the view.
         if(fx==null || Contest && (p-lens.transform.position).sqrMagnitude<1.2f) return;
         fx.BloodHit(p,(p-actor.position).normalized,head,killed,melee);
+    }
+
+    int markedRound=-1,markedGates;
+    // Players who hunt each other must not read the walls, so there everything fades as before.
+    void MarkRound(NightWatch state)
+    {
+        fx.Lasting=!Contest && GraphicsLevel.Current.Remains>2;
+        int gates=(state.StreetOpen?1:0)+(state.MillOpen?2:0)+(state.ChurchOpen?4:0)+(state.ShortcutOpen?8:0);
+        // A gate that opens would leave its marks hanging in the air.
+        if(state.Round==markedRound && gates==markedGates) return;
+        if(markedRound>=0) fx.FadeMarks();
+        if(state.Round!=markedRound) foreach(var body in bodies) if(body.Remains) body.Sink();
+        markedRound=state.Round;markedGates=gates;
     }
 
     void FxShotEvent(Vector3 muzzleWorld,bool lastShot)

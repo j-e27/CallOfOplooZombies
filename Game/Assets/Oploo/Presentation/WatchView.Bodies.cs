@@ -98,7 +98,9 @@ public sealed partial class WatchView
         Forget(kills);Forget(traces);Forget(blasts);
         var level=GraphicsLevel.Current;
         int extra=-level.Bodies;
-        foreach(var body in bodies) if(!body.Sinking) extra++;
+        int remains=0;
+        foreach(var body in bodies)
+            if(!body.Sinking){if(body.Remains) remains++;else extra++;}
         for(int i=0;i<bodies.Count;i++)
         {
             var body=bodies[i];
@@ -108,7 +110,11 @@ public sealed partial class WatchView
             if(!known && body.Age<1.6f && !body.Aboard){DropBody(i--);continue;}
             if(!body.Judged) Judge(body);
             // The oldest make room, but nobody vanishes while falling.
-            if(!body.Sinking && !body.Aboard && !known && (extra-->0 || body.Age>level.Rest)) body.Sink();
+            if(!body.Sinking && !body.Aboard && !known && !body.Remains && (extra-->0 || body.Age>level.Rest))
+            {
+                if(remains<level.Remains && !Contest && body.Age>4 && AtEdge(body.Middle)){body.Remains=true;remains++;}
+                else body.Sink();
+            }
             body.Move(known,state.Round,Vector3.Distance(actor.position,body.Middle),dt);
             if(body.Done){DropBody(i--);continue;}
             if(body.Aboard) continue;
@@ -126,6 +132,14 @@ public sealed partial class WatchView
             if(!bit.Free && bit.Limb && bit.Landed && (bit.Position-actor.position).sqrMagnitude<120)
                 Near("impact_soft",bit.Position,.4f,Random.Range(.8f,.95f));
         }
+    }
+
+    // Against a wall, a hedge or a wreck, where nobody has to walk over it.
+    static bool AtEdge(Vector3 p)
+    {
+        for(int i=0;i<8;i++)
+            if(Physics.Raycast(p+Vector3.up*.35f,Quaternion.Euler(0,i*45,0)*Vector3.forward,1.6f,1,QueryTriggerInteraction.Ignore)) return true;
+        return false;
     }
 
     // ---- Finding out what killed it ----
