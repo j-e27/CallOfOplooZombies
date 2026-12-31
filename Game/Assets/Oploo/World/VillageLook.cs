@@ -382,12 +382,9 @@ public sealed partial class WatchView
         }
         var timber=Tint(boots,new Color(.49f,.41f,.275f));
         var hedge=detail.Find("OplooFoliageHedge").GetComponent<MeshRenderer>().sharedMaterial;
-        var grass=detail.Find("OplooFoliageGrass").GetComponent<MeshRenderer>().sharedMaterial;
         var trailing=HouseVerge.LeafMaterial(hedge,0,new Color(.74f,.8f,.56f));
         trailing.SetFloat("_Vary",0);
         var ivy=new HouseVerge.Batch();
-        var enamel=Tint(boots,new Color(.225f,.335f,.31f));
-        var binTrim=Tint(boots,new Color(.105f,.145f,.14f));
         foreach(var fence in Object.FindObjectsByType<BoxCollider>())
         {
             if(fence.name=="Picket fence")
@@ -413,7 +410,7 @@ public sealed partial class WatchView
             }
             survivalCover.Add(fence.gameObject);
             NightWatch.WalkingCover.Add(fence);
-            BuildRoadblock(Group(fence.transform,"Barrier",Vector3.down*.58f),RoadblockKind(fence.transform.eulerAngles.y));
+            BuildRoadblock(Group(fence.transform,"Barrier",Vector3.down*.58f),fence.transform.eulerAngles.y);
         }
         var rng=new System.Random(179);
         for(int i=0;i<Mathf.Min(FirstParked,wreckRoots.Count);i++)
@@ -449,40 +446,6 @@ public sealed partial class WatchView
                 ivy.Attach(frame,"Trailing ivy",trailing);
                 ivy=new HouseVerge.Batch();
             }
-        }
-        // Pavement furniture against the existing checkpoints.
-        foreach(int i in new[]{0,1,4})
-        {
-            var pile=StreetSacks[i];
-            var kerb=Group(lookRoot,"Street furniture",pile.p);
-            kerb.localRotation=Quaternion.Euler(0,pile.yaw,0);
-            var shell=new HouseMesh();
-            var trim=new HouseMesh();
-            Vector3 centre=new(0,0,-.46f);
-            BarrierShell(shell,centre,Quaternion.identity,.042f,
-                (.065f,.176f,.14f),(.11f,.195f,.15f),(.81f,.24f,.18f),(.84f,.245f,.19f));
-            BarrierShell(trim,centre,Quaternion.identity,.045f,
-                (.83f,.258f,.202f),(.875f,.258f,.202f),(.90f,.231f,.177f));
-            foreach(int side in new[]{-1,1})
-            {
-                var wheel=centre+new Vector3(side*.19f,.102f,-.12f);
-                trim.Tube(wheel, wheel+Vector3.right*(side*.048f),.09f,.09f,12);
-                trim.Tube(wheel+Vector3.right*(side*.048f),wheel+Vector3.right*(side*.052f),.09f,.002f,12);
-                shell.Tube(centre+new Vector3(side*.14f,.16f,.151f),
-                    centre+new Vector3(side*.17f,.8f,.18f),.009f,.018f);
-            }
-            trim.Tube(centre+new Vector3(-.26f,.84f,-.2f),centre+new Vector3(.26f,.84f,-.2f),.022f,.022f);
-            trim.Box(centre+new Vector3(0,.79f,.192f),new(.21f,.028f,.05f));
-            shell.Attach(kerb,"Tapered refuse bin",enamel);
-            trim.Attach(kerb,"Bin lid and wheels",binTrim);
-            var weeds=new HouseVerge.Batch();
-            for(int j=0;j<14;j++)
-            {
-                float size=.10f+.05f*Mathf.Sin(j*5);
-                var across=new Vector3(Mathf.Cos(j*2.4f),0,Mathf.Sin(j*2.4f))*size;
-                weeds.Card(new(.56f*Mathf.Sin(j*7),size*.94f,-.39f+.19f*Mathf.Cos(j)),across,Vector3.up*size,Vector3.up);
-            }
-            weeds.Attach(kerb,"Kerb weeds",grass);
         }
     }
 

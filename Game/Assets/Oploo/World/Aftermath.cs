@@ -175,11 +175,13 @@ internal sealed class Aftermath
                 FinishMesh(plank.gameObject);
             }
         }
+        float Gutter(float z,int side)=>WatchView.GrotestraatX(z)+side*(2.95f-.5f*Mathf.Pow(R(0,1),2));
         for(int i=0;i<490;i++)
         {
             bool indoor=i<120;
-            float x=indoor?R(9.6f,18.9f):R(-4,7);
             float z=indoor?R(-20.6f,-15.4f):R(-42,30);
+            // Outside the wind has swept most of it into the gutters.
+            float x=indoor?R(9.6f,18.9f):i%5==0?R(-4,7):Gutter(z,i%2==0?-1:1);
             float a=R(.02f,.135f);
             Block(new(x,indoor?.078f:.047f,z),new(a,R(.008f,.041f),a*.68f),
                 Quaternion.Euler(R(-18,18),R(0,360),R(-18,18)),random.Next(8));
@@ -211,7 +213,7 @@ internal sealed class Aftermath
         for(int i=0;i<48;i++)
         {
             float z=R(-37,18);
-            var c=new Vector3(R(-1,4),.051f,z);
+            var c=new Vector3(i%4==0?R(-1,4):Gutter(z,i%2==0?-1:1),.051f,z);
             var rot=Quaternion.Euler(0,R(0,360),0);
             Block(c,new(.29f,.003f,.38f),rot,8);
             Block(c+rot*new Vector3(0,.003f,.12f),new(.25f,.002f,.044f),rot,4);

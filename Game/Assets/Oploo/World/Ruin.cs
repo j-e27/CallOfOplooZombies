@@ -455,7 +455,7 @@ public sealed partial class WatchView
         new(-82,-21),new(-74,-17.8f),new(-66,-14.4f),new(-58,-11.7f),new(-50,-9.4f),new(-42,-7),new(-34,-4.4f),new(-26,-2.4f),
         new(-18,-1.4f),new(-10,-.6f),new(-2,.4f),new(6,1.2f),new(14,2),new(22,2.8f),new(30,3.6f),new(38,4.4f),new(86,9.4f),
         new(102,11.6f),new(110,12.4f),new(126,14),new(142,16.4f),new(150,17.8f),new(158,19.2f),new(166,20.6f),new(174,22.2f),new(182,24.2f)};
-    static float GrotestraatX(float z)
+    internal static float GrotestraatX(float z)
     {
         int i=1;
         while(i<grotestraat.Length-1 && grotestraat[i].x<z) i++;

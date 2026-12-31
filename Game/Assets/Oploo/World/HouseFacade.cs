@@ -303,7 +303,8 @@ public sealed partial class WatchView
         Old("Graphite",41.6f,0,-27.5f,44.6f,2.55f,-27.33f),
         Old("SlateTrim",41.6f,0,-27.55f,44.6f,2.6f,-27.45f),
         Old("Sill",45.5f,0,-27.6f,45.75f,3.05f,-27.4f),
-        Old("Graphite",38.2f,0,-27.6f,38.45f,2.05f,-25.6f)
+        Old("Graphite",38.2f,0,-27.6f,38.45f,2.05f,-25.6f),
+        Old("Amber",31.4f,.86f,-22.3f,31.6f,.98f,-19.7f)       // yellow caps on the hurdle at the patio
     };
     static (string,Bounds) Old(string batch,float x0,float y0,float z0,float x1,float y1,float z1)
     {

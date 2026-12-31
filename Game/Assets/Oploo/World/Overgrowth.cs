@@ -93,7 +93,9 @@ public sealed partial class WatchView
                         Batch(i%3==0?slate:worn).Box(centre-Vector3.up*.14f,edge*.96f,Vector3.up*.32f,run);
                         paving.Box(centre+Vector3.up*.04f,edge*.96f,Vector3.up*.08f,run);
                         var chip=At(-4+8*t,3.15f+s*(1.4f+Sample()),.08f);
-                        Batch(slate).Tube(chip,chip+Vector3.up*(.05f+.16f*Sample()),.08f+.16f*Sample(),.06f,5);
+                        // Loose bricks from the paving, flat on the road.
+                        var lie=Quaternion.Euler(12*Sample()-6,360*Sample(),12*Sample()-6);
+                        paving.Box(chip+Vector3.up*.035f,lie*Vector3.right*.21f,lie*Vector3.up*.08f,lie*Vector3.forward*.105f);
                     }
                     if(i>=2 && i<=7)
                         Solid(At(-3.6f+i*.8f,3.12f,.46f*lift),new(.81f,.92f*lift,2.7f));

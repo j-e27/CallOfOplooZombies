@@ -11,13 +11,14 @@ public sealed partial class WatchView
         readonly Transform district=Group(null,"Vloetweg",Vector3.zero);
         readonly List<BoxCollider> oldEdges=new();
         readonly Dictionary<Material,HouseMesh> batches=new();
-        readonly Material brick=Finish(new(.76f,.58f,.47f),"MillBase"), cream=Finish(new(.94f,.9f,.79f),"Render"),
+        readonly Material brick=Finish(new(.72f,.53f,.41f),"MillBase"), cream=Finish(new(.83f,.79f,.69f),"Render"),
             slate=Finish(new(.28f,.31f,.34f),"Slate"), iron=Finish(new(.14f,.17f,.18f),"Graphite"),
+            // The paint has faded like that on the Grotestraat. A little light of its own keeps signs readable at night.
             panes=Finish(new(.24f,.38f,.46f),"Graphite",.12f),
             pave=Finish(new(.65f,.61f,.54f),"Pavers"), lawn=Finish(new(.72f,.65f,.46f),"Grass"),
-            hedge=Finish(new(.30f,.235f,.15f),"Grass"), red=Finish(new(.94f,.09f,.055f),"Graphite",.22f),
-            green=Finish(new(.04f,.46f,.23f),"Graphite",.15f), gold=Finish(new(1,.64f,.11f),"Graphite",.35f),
-            rust=Finish(new(.54f,.29f,.16f),"Graphite"), blue=Finish(new(.08f,.36f,.6f),"Graphite",.22f);
+            hedge=Finish(new(.30f,.235f,.15f),"Grass"), red=Finish(new(.66f,.125f,.09f),"Graphite",.06f),
+            green=Finish(new(.10f,.33f,.20f),"Graphite",.05f), gold=Finish(new(.72f,.50f,.18f),"Graphite",.08f),
+            rust=Finish(new(.54f,.29f,.16f),"Graphite"), blue=Finish(new(.12f,.28f,.42f),"Graphite",.06f);
         // The entire district is authored in one frame. Move the frame once,
         // keeping all distances between the shops and the school unchanged.
         internal static readonly Vector3 Offset=new(75,0,106);
@@ -34,8 +35,8 @@ public sealed partial class WatchView
             mainTextureScale=Vector2.one, color=new(.46f,.46f,.48f)};
         readonly Material stone=Finish(new(.78f,.77f,.76f),"Render");
         readonly Material concrete=Finish(new(.74f,.72f,.7f),"Render");
-        readonly Material teal=Finish(new(.09f,.56f,.54f),"Graphite",.13f);
-        readonly Material tan=Finish(new(.98f,.87f,.62f),"MillBase");
+        readonly Material teal=Finish(new(.15f,.40f,.38f),"Graphite",.04f);
+        readonly Material tan=Finish(new(.82f,.70f,.50f),"MillBase");
         readonly Material clay=new(VillageSurface("Slate")){
             mainTexture=Resources.Load<Texture2D>("HouseTiles"),
             mainTextureScale=Vector2.one, color=new(.84f,.47f,.31f)};
@@ -520,6 +521,9 @@ public sealed partial class WatchView
                 Batch(iron).Tube(new(i,3.3f,-.8f),new(i,4.52f,-2),.033f,.033f);
                 Batch(cream).Box(new(i,4.11f,-2.33f),new(.05f,.74f,.8f));
                 Batch(red).Box(new(i,3.87f,-2.33f),new(.06f,.22f,.81f));
+                // The name of the shop, to be read from both ends of the street.
+                foreach(int s in new[]{-1,1})
+                    Sign(frame,new(i+s*.031f,4.24f,-2.33f),"Super+",.03f,new Color(.62f,.08f,.06f)).transform.localRotation=Quaternion.Euler(0,-90*s,0);
             }
         }
 
