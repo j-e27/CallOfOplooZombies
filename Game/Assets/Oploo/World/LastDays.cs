@@ -379,6 +379,12 @@ public sealed partial class WatchView
             scene=At("Looted bicycle shop",LocalAlong(48,-7.3f),Right,13);
             scene.Shards(-2.4f,G,-.35f,3.6f,1.2f,80).Carton(-6.4f,G,-1,-14,.5f).Carton(-5.7f,G,-1.3f,33,.4f)
                 .Message("NIETS MEER\nTE HALEN",1.45f,G,-.62f,.95f,.66f,.0165f,-6).Finish();
+            // The looters came in through the windows above those shards.
+            void Smashed(float along,float side,Vector3 pane,float radius)=>
+                global::Glazing.Preset(district.TransformPoint(LocalAlong(along,side)+Quaternion.Euler(0,Right,0)*pane),radius);
+            Smashed(68,-9,new(2.79f,2.4f,0),.75f);
+            Smashed(68,-9,new(5.83f,2.4f,0),.5f);
+            Smashed(48,-7.3f,new(-2.4f,1.5f,.03f),1.05f);
 
             // They hid in the pub. The counters and booths keep the lane between both doors open.
             scene=At("Hiding place",LocalAlong(69,11),Left,14);
