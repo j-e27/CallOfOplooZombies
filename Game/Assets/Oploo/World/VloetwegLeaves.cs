@@ -24,11 +24,13 @@ public sealed partial class WatchView
         readonly Material privet=HouseVerge.LeafMaterial(VillageSurface("OplooFoliageHedge"),3,new(.88f,.9f,.8f)),
             shrub=HouseVerge.LeafMaterial(VillageSurface("OplooFoliageHedge"),3,new(1.3f,1.2f,.86f)),
             cabbage=HouseVerge.LeafMaterial(VillageSurface("OplooFoliageHedge"),0,new(.72f,.86f,.72f)),
-            soil=Finish(new(.33f,.25f,.19f),"Soil"),
+            border=HouseVerge.LeafMaterial(VillageSurface("OplooFoliageHedge"),3,new(1.02f,1.02f,.8f)),
+            soil=Finish(new(.21f,.19f,.165f),"Soil"),
             plank=Finish(new(.47f,.40f,.33f),"Timber"),plankDark=Finish(new(.33f,.28f,.235f),"Timber"),
-            tarred=Finish(new(.17f,.165f,.16f),"Timber"),russet=Finish(new(.40f,.20f,.135f),"Timber"),
-            doorGreen=Finish(new(.16f,.29f,.22f),"Timber"),
-            oak=Finish(new(.50f,.32f,.19f),"Timber"),oakDark=Finish(new(.27f,.165f,.105f),"Timber");
+            tarred=Finish(new(.17f,.165f,.16f),"Oak"),russet=Finish(new(.40f,.215f,.15f),"Oak"),
+            doorGreen=Finish(new(.16f,.29f,.22f),"Oak"),
+            oak=Finish(new(.48f,.345f,.225f),"Oak"),oakMid=Finish(new(.41f,.29f,.19f),"Oak"),
+            oakDark=Finish(new(.255f,.175f,.12f),"Oak");
 
         GameObject Plant(string name,Growth growth,Material leaves,bool shadow,float vanish=.035f)
         {
@@ -50,7 +52,7 @@ public sealed partial class WatchView
         {
             Solid(centre,size);
             // The core only closes the gaps between the leaves and casts the shadow.
-            Batch(hedge).Box(centre-Vector3.up*.04f,size-new Vector3(.1f,.08f,.1f));
+            Batch(hedge).Box(centre-Vector3.up*.05f,size-new Vector3(.17f,.1f,.17f));
             bool east=size.x>=size.z;
             float length=east?size.x:size.z,depth=east?size.z:size.x;
             int parts=Mathf.Max(1,Mathf.RoundToInt(length/4.5f));
@@ -75,9 +77,12 @@ public sealed partial class WatchView
             float leaf=height<1.2f?.13f:.17f;
             void Face(Vector3 n,float width,float rise,System.Func<float,float,Vector3> at)
             {
-                for(int i=(int)(width*rise/(leaf*leaf*1.15f));i>0;i--)
+                // One spray in each cell, so that no bare patch is left by chance.
+                float cell=leaf*1.02f;
+                int columns=Mathf.CeilToInt(width/cell),rows=Mathf.CeilToInt(rise/cell);
+                for(int i=0;i<columns*rows;i++)
                 {
-                    float u=Between(rng,-.5f,.5f),v=Between(rng,0,1);
+                    float u=(i%columns+Between(rng,0,1))/columns-.5f,v=(i/columns+Between(rng,0,1))/rows;
                     float swell=.05f*Mathf.Sin(u*width*2.1f+v*4+seed)+Between(rng,-.05f,.06f);
                     growth.Leaf(at(u*width,v*rise)+n*swell,n,leaf,rng);
                 }
@@ -111,7 +116,7 @@ public sealed partial class WatchView
             {
                 float y=Mathf.Lerp(bottom,1,(i+.5f)/count),around=Mathf.Sqrt(Mathf.Max(0,1-y*y)),turn=i*2.39996f+phase;
                 var way=new Vector3(around*Mathf.Cos(turn),y,around*Mathf.Sin(turn));
-                float swell=1+.13f*Mathf.Sin(turn*3+y*4)*around+Between(rng,-.12f,.1f);
+                float swell=1+(.12f*Mathf.Sin(way.x*4+phase)+.12f*Mathf.Sin(way.z*5+y*4+phase*2))+Between(rng,-.15f,.13f);
                 var n=new Vector3(way.x/radius.x,way.y/radius.y,way.z/radius.z).normalized;
                 growth.Leaf(centre+Vector3.Scale(way,radius)*swell,n,leaf,rng);
                 // A darker layer inside closes the gaps.
@@ -207,6 +212,7 @@ public sealed partial class WatchView
             Batch(iron).Box(At(0,High+.485f,0),new(Wide+.5f,.03f,.26f));
             // A ledged door with strap hinges.
             Batch(cream).Box(At(-.46f,1.07f,-1.67f),new(1.34f,2.14f,.04f));
+            Batch(oakDark).Box(At(-.46f,1.05f,-1.68f),new(1.2f,2,.036f));
             for(int j=0;j<6;j++) Batch(doorGreen).Box(At(-.96f+j*.2f,1.05f,-1.69f),new(.188f,2,.03f+.006f*(j%2)));
             foreach(float y in new[]{.36f,1.72f})
             {
@@ -243,7 +249,7 @@ public sealed partial class WatchView
                     petal.Tube(p,p+way*.022f,.012f,Between(rng,.026f,.04f),6);
                 }
             }
-            Plant("Flower box",growth,shrub,false);
+            Plant("Flower box",growth,border,false);
         }
 
         void Planting(Vector3 centre,float width,float depth,int seed)
@@ -256,14 +262,14 @@ public sealed partial class WatchView
                 for(int j=0;j<across;j++)
                 {
                     if(rng.Next(7)==0) continue;
-                    float r=Between(rng,.17f,.3f),h=Between(rng,.14f,.4f);
+                    float r=Between(rng,.2f,.36f),h=Between(rng,.14f,.4f);
                     var p=new Vector3(((i+.5f)/along-.5f)*(width-.1f)+Between(rng,-.08f,.08f),.01f,
                         ((j+.5f)/across-.5f)*(depth-.1f)+Between(rng,-.06f,.06f));
                     p.x=Mathf.Clamp(p.x,r*.8f-width/2,width/2-r*.8f);
                     p.z=Mathf.Clamp(p.z,r*.8f-depth/2,depth/2-r*.8f);
                     Mound(growth,rng,centre+p,new(r,h,r),.075f);
                 }
-            Plant("Border",growth,shrub,true);
+            Plant("Border",growth,border,true);
         }
 
         void KitchenBed(float x,float z,int kind)

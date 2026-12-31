@@ -44,9 +44,9 @@ public sealed partial class WatchView
             for(int i=0;i<50;i++)
             {
                 float x=-4.9f+i*.2f,joint=1.4f+(i*7%11)*.55f;
-                var board=Batch(i%5==2?oakDark:oak);
+                var board=Batch(i%5==2?oakMid:oak);
                 board.Box(new(x,.058f,joint/2),new(.192f,.012f,joint-.008f));
-                Batch(i%4==1?oakDark:oak).Box(new(x,.058f,(joint+depth)/2),new(.192f,.012f,depth-joint-.008f));
+                Batch(i%4==1?oakMid:oak).Box(new(x,.058f,(joint+depth)/2),new(.192f,.012f,depth-joint-.008f));
             }
             foreach(int s in new[]{-1,1})
             {

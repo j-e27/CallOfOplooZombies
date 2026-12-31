@@ -1117,8 +1117,8 @@ public partial class VillageWalk
             StreetShot("TerraceNight",WatchView.SchoolRoute.Along(72,-3)+Vector3.up*2,WatchView.SchoolRoute.Along(73,11)+Vector3.up*2.25f);
             StreetShot("StationNight",WatchView.SchoolRoute.Along(100,-3)+Vector3.up*2,WatchView.SchoolRoute.Along(105,10)+Vector3.up*2);
             StreetShot("CafeInside",WatchView.SchoolRoute.Along(69,11.7f)+Vector3.up*1.75f,WatchView.SchoolRoute.Along(69,19)+Vector3.up*1.37f);
-            Detail("CafeBar",69,10.7f,1.62f,71.8f,12.7f,1.45f);
-            Detail("CafeBooth",69.4f,13.3f,1.62f,72.2f,16.3f,.75f);
+            Detail("CafeBar",69,11.9f,1.62f,71.6f,13.3f,1.4f);
+            Detail("CafeBooth",69,15,1.62f,72.2f,17,.75f);
             StreetShot("GarageInside",WatchView.SchoolRoute.Along(101,16)+Vector3.up*1.75f,WatchView.SchoolRoute.Along(101,24)+Vector3.up*1.37f);
         }
         Debug.Log($"Survival passed={ok}");
