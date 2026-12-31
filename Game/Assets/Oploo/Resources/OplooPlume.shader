@@ -57,6 +57,8 @@ Shader "Oploo/Plume"
                 // Whatever burns below lights the foot of the column.
                 half flicker=.8+.2*sin(t*2.3+seed*40)*sin(t*3.7+seed*17);
                 colour+=half3(.62,.15,.02)*(exp(-y*17)*flicker*(.35+.65*_OplooDusk));
+                // From high up the ground ends below the foot of the column. Let it rise out of the haze there.
+                alpha*=lerp(1,smoothstep(0,.34,y),saturate((_WorldSpaceCameraPos.y-6)/12));
                 alpha*=.86;
                 return half4(colour*alpha,alpha);
             }

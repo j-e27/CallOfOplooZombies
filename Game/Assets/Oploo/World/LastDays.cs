@@ -253,12 +253,12 @@ public sealed partial class WatchView
             Box(Leftover.paper,.11f,.20f,-.93f,.07f,.11f,.006f,Quaternion.Euler(0,20,14));
             return this;
         }
-        public Scene Candles(float x,float y,float z,float reach,int count)
+        public Scene Candles(float x,float y,float z,float reach,int count,float deep=.6f)
         {
             for(int i=0;i<count;i++)
             {
                 float tall=Range(.05f,.17f);
-                Set(new(x+Range(-1,1)*reach,y,z+Range(-1,1)*reach*.6f),0);
+                Set(new(x+Range(-1,1)*reach,y,z+Range(-1,1)*reach*deep),0);
                 Rod(Leftover.wax,Vector3.zero,up*tall,.030f,.027f,9);
                 if(i%3==2) continue;
                 Rod(Leftover.flame,up*(tall+.008f),up*(tall+.028f),.004f,.010f,6);
@@ -289,7 +289,7 @@ public sealed partial class WatchView
             }
             for(int i=0;i<Folds;i++)
                 On(Leftover.sheet).Face(Hem(i,0),Hem(i+1,0),Hem(i+1,height),Hem(i,height),turn*Vector3.back);
-            foreach(int s in new[]{-1,1}) Rod(Leftover.sheet,new(s*width*.5f,0,-.045f),new(s*width*.47f,.42f,0),.02f,.012f,6);
+            foreach(int s in new[]{-1,1}) Rod(Leftover.sheet,new(s*width*.5f,0,-.045f),new(s*width*.47f,.42f,.36f),.02f,.012f,6);
             Text(text,0,-height*.53f,-.078f,size,new Color(.50f,.055f,.035f),Quaternion.identity);
             return this;
         }
@@ -302,7 +302,8 @@ public sealed partial class WatchView
                 Set(new(x+(i%columns-(columns-1)*.5f)*.27f+Range(-.02f,.02f),y-i/columns*.37f+Range(-.02f,.02f),z),Quaternion.Euler(0,0,Range(-6,6)));
                 Box(Leftover.paper,0,0,0,.21f,.297f,.004f);
                 Box(Leftover.cloth[random.Next(Leftover.cloth.Length)],0,-.01f,-.002f,.15f,.15f,.004f);
-                Rod(Leftover.muzzle,new(0,-.01f,-.0045f),new(0,.045f,-.0045f),.03f,.028f,8);
+                Rod(Leftover.muzzle,new(0,.022f,-.003f),new(0,.022f,-.0065f),.031f,.031f,12);
+                Box(Leftover.muzzle,0,-.052f,-.0035f,.095f,.055f,.004f);
                 Box(Leftover.dark,0,-.115f,-.002f,.14f,.012f,.003f);
                 Text("VERMIST",0,.115f,-.006f,.0052f,new Color(.70f,.08f,.05f),Quaternion.identity);
             }
@@ -385,7 +386,7 @@ public sealed partial class WatchView
             scene.SleepingBag(3.3f,Floor,10.75f,90,1).SleepingBag(-3.3f,Floor,10.75f,-90,2).Backpack(-4.4f,Floor,11.3f,30,0)
                 .Bear(4.3f,Floor,11.2f,-20).Tins(2.1f,Floor,11.2f,.35f,8).Candles(-2.2f,1.2f,1.25f,.35f,5)
                 .Candles(2.9f,.925f,8.55f,.28f,4).Clothes(-2,Floor,10.8f,.3f,3)
-                .Message("DAG 11\nNIEMAND KOMT",3,1.35f,11.6f,1.3f,.62f,.0165f,0,0).Finish(.05f);
+                .Message("DAG 11\nNIEMAND KOMT",3,1.35f,11.6f,1.3f,.62f,.024f,0,0).Finish(.05f);
 
             // The practice ran out of beds.
             scene=At("Triage",LocalAlong(135,15),Left,15);
@@ -406,25 +407,26 @@ public sealed partial class WatchView
                 .Message("GEEN BENZINE",-.55f,G,1.34f,1.15f,.5f,.0165f).Finish();
 
             // The school was a shelter for a while.
-            scene=At("Shelter",new(-222,0,-218),180,19);
+            scene=At("Shelter",new(-222,0,-216.4f),180,19);
             for(int i=0;i<9;i++) scene.Backpack(-12.6f+i*.62f,G,-.42f,((i*47)%23)-11,i*3+1);
             scene.Suitcase(-6.4f,G,-.5f,10,2).Suitcase(-5.85f,G,-.45f,-8,0,.5f).Bear(-9.2f,G,-1.0f,12).Shoes(-7.6f,G,-1.0f,8,.62f)
-                .Message("OPVANG VOL",-10,G,-11.32f,1.5f,.62f,.021f).Clothes(-11,G,-1.5f,.5f,5).Finish();
+                .Message("OPVANG VOL",-10,G,-9.72f,1.5f,.62f,.021f).Clothes(-11,G,-1.5f,.5f,5).Finish();
 
             // Calls for help from the houses. The sheets hang between both rows of windows.
             foreach(var (distance,side,text) in new[]{(30,1,"HELP"),(46,1,"HELP\n2 KINDEREN"),(84,-1,"WIJ ZIJN NAAR\nDE KERK"),(127,-1,"LEVEN NOG 3")})
             {
                 scene=At("Sheet with a message",LocalAlong(distance,side*10),side>0?Left:Right,distance);
                 bool lines=text.Contains('\n');
-                scene.Sheet(text,-3.35f,3.38f,-.12f,2.5f,lines?.92f:.8f,lines?.0225f:.036f);
+                scene.Sheet(text,-3.35f,3.38f,-.42f,2.5f,lines?.92f:.8f,lines?.042f:Mathf.Min(.07f,.57f/text.Length));
                 if(distance!=84) scene.Spilled(1.9f,G,-2.4f,-40,distance);
                 scene.Finish();
             }
             foreach(var (i,text) in new[]{(1,"HELP"),(3,"ZIEKEN\nBINNEN")})
-                At("Sheet with a message",new(-169-i*15,0,-194),i%2*4,i+70).Sheet(text,3.4f,3.32f,-.12f,2.4f,.86f,i==1?.036f:.0225f).Suitcase(1.5f,G,-1.1f,24,i).Finish();
+                At("Sheet with a message",new(-169-i*15,0,-194),i%2*4,i+70).Sheet(text,3.4f,3.32f,-.42f,2.4f,.86f,i==1?.07f:.045f).Suitcase(1.5f,G,-1.1f,24,i).Finish();
             // Flowers have died, the candles at the bicycle throne still burn.
             scene=At("Vigil",Monument-Offset,Right,20);
-            scene.Candles(0,.395f,-1.35f,1.25f,16).Bear(1.35f,.395f,-1.3f,-18).Missing(0,.62f,-1.73f,7,1).Finish();
+            scene.Candles(0,.205f,-.86f,1.2f,9,.1f).Candles(0,G,-1.5f,1.25f,12,.16f).Bear(1.2f,G,-1.4f,-18)
+                .Missing(-.94f,.36f,-1.08f,3,1).Missing(.94f,.36f,-1.08f,3,1).Finish();
         }
     }
 
