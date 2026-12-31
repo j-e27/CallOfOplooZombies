@@ -170,6 +170,7 @@ public sealed partial class WatchView
                         Mathf.Abs(end.distance-.435f)<.05f;
                 if(!wall) continue;
                 burnt++;
+                hearths.Add(new(parent,centre-up*(height*.34f),n,false));
                 plot.holes.Patch(top,n,right,up,new Vector2(width*.62f,tall),Range(0,40),RuinMesh.Kind.Soot);
                 return;
             }
@@ -258,7 +259,7 @@ public sealed partial class WatchView
         bool Climb(Collider wall,Transform parent,RaycastHit foot)
         {
             Vector3 n=foot.normal,right=Vector3.Cross(up,n),start=new(foot.point.x,0,foot.point.z);
-            float girth=Range(.2f,.4f),phase=Range(0,6),top=wall.bounds.max.y;
+            float girth=Range(.07f,.15f),phase=Range(0,6),top=wall.bounds.max.y;
             Vector3 Lane(float y)=>start+right*(.42f*Mathf.Sin(y*.85f+phase)-.42f*Mathf.Sin(phase)+.13f*Mathf.Sin(y*2.3f))+up*y;
             var path=new List<Vector3>{start+n*(girth*2.1f)-up*.45f,start+n*(girth*1.1f)+up*.12f};
             float y=.55f;
@@ -285,7 +286,8 @@ public sealed partial class WatchView
                 for(int i=0;i<3;i++)
                 {
                     var way=(n+right*Range(-1,1)+up*Range(-.2f,.6f)).normalized;
-                    plot.ivy.Clip(ring.centre+way*(ring.radius+Range(.02f,.16f))+right*Range(-.25f,.25f),n,Range(.16f,.34f),random);
+                    var leaf=ring.centre+way*(ring.radius+Range(.02f,.1f))+right*Range(-.22f,.22f);
+                    if(Free(leaf,n,new(.1f,.1f),0)) plot.ivy.Clip(leaf,n,Range(.13f,.26f),random);
                 }
             for(int j=0;j<7;j++)
             {
@@ -298,20 +300,20 @@ public sealed partial class WatchView
                 {
                     float t=i/8f;
                     var q=p+right*(reach*t)+up*(rise*Mathf.Sin(t*2.7f)+.12f*Mathf.Sin(t*9+j));
-                    if(!wall.Raycast(new Ray(q+n*.7f,-n),out var hit,1.2f) || hit.distance<.4f) break;
+                    if(!wall.Raycast(new Ray(q+n*.7f,-n),out var hit,1.2f) || hit.distance<.4f || !Free(hit.point,n,new(.1f,.1f),0)) break;
                     twig.Add(hit.point+n*.05f);
                 }
                 if(twig.Count<4) continue;
-                float thick=girth*.42f;
+                float thick=girth*.5f;
                 foreach(var ring in plot.wood.Sweep(Smooth(twig,.22f),t=>Mathf.Lerp(thick,.012f,t),phase+j,6))
                     for(int i=0;i<4;i++)
-                        plot.ivy.Clip(ring.centre+n*Range(.05f,.14f)+right*Range(-.2f,.2f)+up*Range(-.38f,.2f),n,Range(.14f,.3f),random);
+                        plot.ivy.Clip(ring.centre+n*Range(.03f,.1f)+right*Range(-.18f,.18f)+up*Range(-.26f,.16f),n,Range(.12f,.24f),random);
             }
             return true;
         }
 
         // ---- Roofs
-        public void OpenRoof(MeshCollider house,Transform parent,int seed)
+        public void OpenRoof(MeshCollider house,Transform parent,int seed,float grand=1)
         {
             random=new System.Random(seed);
             var b=house.bounds;
@@ -319,10 +321,10 @@ public sealed partial class WatchView
             {
                 var above=new Vector3(Range(b.min.x,b.max.x),b.max.y+3,Range(b.min.z,b.max.z));
                 if(!Physics.Raycast(above,Vector3.down,out var hit,60,1) || hit.collider!=house || hit.normal.y<.4f || hit.normal.y>.94f) continue;
-                var half=new Vector2(Range(1.5f,2.6f),Range(1.1f,1.7f))*(k<20?1:k<40?.7f:.5f);
+                var half=new Vector2(Range(1.5f,2.6f),Range(1.1f,1.7f))*(k<20?grand:k<40?.7f*grand:.5f*grand);
                 Vector3 n=hit.normal,right=Vector3.Cross(up,n).normalized,rise=Vector3.Cross(n,right);
                 if(rise.y<0) rise=-rise;
-                if(!Flat(house,hit.point,n,right,rise,half*1.12f)) continue;
+                if(!Whole(hit.point,half) || !Flat(house,hit.point,n,right,rise,half*1.12f)) continue;
                 Rafters(parent,hit.point,n,right,rise,half);
                 return;
             }
@@ -342,6 +344,8 @@ public sealed partial class WatchView
         void Rafters(Transform parent,Vector3 p,Vector3 n,Vector3 right,Vector3 rise,Vector2 half)
         {
             openRoofs++;
+            opened.Add((p,half.magnitude));
+            if(!late) hearths.Add(new(parent,p,n,true));
             var plot=At(parent,p);
             plot.holes.Patch(p+n*.05f,n,right,rise,half,Range(0,40),RuinMesh.Kind.Roof);
             for(int i=0;i<4;i++)
@@ -393,13 +397,14 @@ public sealed partial class WatchView
                 var across=Vector3.Cross(up,along);
                 var plot=At(parent,path[i]);
                 // Slabs that tip up at the edge of the crack. Low enough to walk over.
+                // The street across the Grotestraat is paved with bricks up to x 18, asphalt from there.
                 for(int s=-1;s<=1;s+=2)
                 {
                     if(half<.1f || random.Next(5)<2) continue;
                     float wide=Range(.35f,.8f),lift=Range(.03f,.1f),deep=Range(.3f,.55f);
                     var centre=path[i]+across*(s*(half+.52f+deep*.5f))+up*(lift*.5f-.045f)+along*Range(-.3f,.3f);
                     var turn=Quaternion.AngleAxis(Range(-14,14),up);
-                    (tar?plot.tarmac:plot.slabs).Box(centre,turn*along*wide,up*.1f,turn*across*deep-up*(s*lift));
+                    (tar && centre.x>18.5f?plot.tarmac:plot.slabs).Box(centre,turn*along*wide,up*.1f,turn*across*deep-up*(s*lift));
                 }
                 // Side branches, thinner and quickly closing.
                 if(i%4!=0) continue;
@@ -422,6 +427,7 @@ public sealed partial class WatchView
         openings.AddRange(StreetWindows.Panels(detail.Find("Door").GetComponent<MeshFilter>().sharedMesh.vertices,StreetWindows.DoorWidth,StreetWindows.DoorHeight));
         var ruins=new Ruins(openings,VillageSurface("Rose"));
         Physics.SyncTransforms();
+        var whole=new List<(MeshCollider,Transform,int)>();
         var street=new List<Vector3>();
         for(float z=-82;z<=182;z+=4) street.Add(new(GrotestraatX(z),0,z));
         for(float x=8;x<=80;x+=6) street.Add(new(x,0,-39.6f+x*.105f));
@@ -441,6 +447,7 @@ public sealed partial class WatchView
             if(b.max.y<4.5f) continue;
             if(seed%5!=0) ruins.OpenRoof(house,parent,seed+1);
             if(b.size.x*b.size.z>190) ruins.OpenRoof(house,parent,seed+2);
+            if(b.size.x*b.size.z>90 && seed%3==0 && parent!=middleWindows) whole.Add((house,parent,seed));
         }
         foreach(var window in village.SurveyWindows)
         {
@@ -448,14 +455,19 @@ public sealed partial class WatchView
             ruins.Windows(village.OnCutBuilding(p)?middleWindows:p.z<-3?lookRoot:p.z<107?middleWindows:northWindows,window,StreetRoom(window).x);
         }
         GrotestraatRoots(ruins);
+        decline=new Decline();
+        LateRuins(ruins,whole);
         ruins.Finish("village");
+        decline.Ignite(ruins.hearths,middleWindows);
+        BurnTower();
+        decline.Settle();
     }
     // The middle of the Grotestraat.
     static readonly Vector2[] grotestraat={
         new(-82,-21),new(-74,-17.8f),new(-66,-14.4f),new(-58,-11.7f),new(-50,-9.4f),new(-42,-7),new(-34,-4.4f),new(-26,-2.4f),
         new(-18,-1.4f),new(-10,-.6f),new(-2,.4f),new(6,1.2f),new(14,2),new(22,2.8f),new(30,3.6f),new(38,4.4f),new(86,9.4f),
         new(102,11.6f),new(110,12.4f),new(126,14),new(142,16.4f),new(150,17.8f),new(158,19.2f),new(166,20.6f),new(174,22.2f),new(182,24.2f)};
-    static float GrotestraatX(float z)
+    internal static float GrotestraatX(float z)
     {
         int i=1;
         while(i<grotestraat.Length-1 && grotestraat[i].x<z) i++;

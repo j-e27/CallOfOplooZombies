@@ -239,7 +239,7 @@ public sealed partial class WatchView
                 var foot=new Vector3(x+((i+.5f)/plants-.5f)*(width-.2f),y+.1f,z+Between(rng,-.04f,.04f));
                 float r=Between(rng,.15f,.21f),h=Between(rng,.13f,.25f);
                 Mound(growth,rng,foot,new(r,h,r),.055f,-.2f);
-                var petal=Batch(i%3==0?cream:x<0?red:gold);
+                var petal=Batch(i%3==0?tan:rust);
                 for(int j=0;j<6;j++)
                 {
                     float turn=Between(rng,0,6.28f),low=Between(rng,.25f,1);

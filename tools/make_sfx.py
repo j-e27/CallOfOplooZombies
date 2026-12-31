@@ -11,6 +11,7 @@ Recorded sources are only read, never changed; CREDITS.md lists which ones each 
     python tools/make_sfx.py birds only the hell mussen and the mussenvoer
     python tools/make_sfx.py pigs  only the zombie farmer and his pigs
     python tools/make_sfx.py throwables   only the flashbangs and smoke of PvP
+    python tools/make_sfx.py glass only the windows
     python tools/make_sfx.py more  only the guns of MORE, MORE_TOO and MORE_POOR
 """
 import json
@@ -593,6 +594,16 @@ def throwables():
     save("smoke_pop", hiss(1), hiss(.9), level=-15)
 
 
+def glass():
+    """A pane that is shot out, and the pieces that land a moment later."""
+    global RNG
+    RNG = np.random.default_rng(2026)
+
+    def pane(broken, fall, k):
+        return mix((rec(f"glass_break_{broken}", k), .3, 0), (burst(.05, .004, 2500), .35, 0), (rec(f"glass_fall_{fall}", k * 1.05), .1, .28))
+    save("glass_break", pane(1, 2, 1), pane(3, 4, .95), pane(4, 2, 1.06), pane(6, 4, 1), level=-14)
+
+
 def write_manifest():
     path = OUT / "manifest.json"
     manifest = json.loads(path.read_text())
@@ -624,6 +635,9 @@ if __name__ == "__main__":
         write_manifest()
     elif "throwables" in sys.argv:
         throwables()
+        write_manifest()
+    elif "glass" in sys.argv:
+        glass()
         write_manifest()
     elif "more" in sys.argv:
         more()

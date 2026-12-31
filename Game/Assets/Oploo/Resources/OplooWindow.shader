@@ -67,7 +67,7 @@ Shader "Oploo/Street glazing"
                 float3 linen=lerp(float3(.13,.105,.079),float3(.078,.095,.102),seed);
                 float day=lerp(1,.065,_OplooDusk);
                 // One lamp in nine still burns at night.
-                float3 lamp=habit.y<.11?float3(1.15,.62,.25)*_OplooDusk:0;
+                float3 lamp=habit.y<.11*(1-.26*_OplooFall)?float3(1.15,.62,.25)*_OplooDusk:0;
                 // Without a graphics card: curtains or a dark room, and the colour of the sky on the glass.
                 UNITY_BRANCH
                 if(_OplooPlain>1.5) {
@@ -121,10 +121,10 @@ Shader "Oploo/Street glazing"
                 float h=saturate(ray.y);
                 float2 skyUV=ray.xz*float2(.086,.155)/(h+.032)+float2(_Time.y*.00075,0);
                 float cloud=SAMPLE_TEXTURE2D(_Clouds,sampler_Clouds,skyUV).r;
-                float3 sky=lerp(float3(.35,.52,.69),float3(.083,.254,.55),h);
-                sky=lerp(sky,float3(.86,.91,.98),.72*smoothstep(.16,.66,cloud));
-                float3 sunset=lerp(OplooDaySky(ray,float3(.31,.080,.050)),OplooDayCloud(ray),.8*smoothstep(.16,.66,cloud));
-                sky=lerp(sunset,sky*.095,_OplooDusk);
+                float smoke=smoothstep(.16,.66,cloud);
+                float3 night=lerp(OplooNightSky(ray,float3(.050,.054,.048)),OplooNightCloud(ray,cloud),.85*smoke);
+                float3 sunset=lerp(OplooDaySky(ray,float3(.31,.080,.050)),OplooDayCloud(ray),.8*smoke);
+                float3 sky=lerp(sunset,night*.62,_OplooDusk);
                 float3 env=lerp(float3(.035,.044,.038)*(1-.9*_OplooDusk),sky,smoothstep(.015,.23,h));
                 float3 colour=lerp(room,env,.19+.76*pow(1-facing,5));
                 // Two windows in five are smashed. WatchView.Ruins.Windows blackens the wall above some of them.

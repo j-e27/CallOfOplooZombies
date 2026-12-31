@@ -50,12 +50,12 @@ public sealed class SoundBank
         "gun_kort","gun_zwerm","gun_dubbel","gun_oud","gun_schar","gun_haan","gun_zaag","gun_sperwer",
         "gun_haak","gun_zak","gun_pijp","gun_prik","gun_licht","gun_boer","gun_cinder","knife_swing"};
     static readonly string[] EventRoles={"gun_packed","explosion","nuke","nade_pin","throw","nade_bounce","knife_swing","knife_hit",
-        "body_fall","land","gun_raise","dry_fire","reload_shell","board_break","board_fit","gate_open","impact_wood","impact_dirt",
+        "body_fall","land","gun_raise","dry_fire","reload_shell","board_break","board_fit","gate_open","impact_wood","impact_dirt","glass_break",
         "power_on","electric","generator_loop","rain_loop","fire_loop","prize_loop","step_water","buy","deny","drink","box_open",
         "pack","down","revive","giant_growl","sparrow_strike","sparrow_hurt","sparrow_call","sparrow_spawn",
         "sparrow_chirp","sparrow_dive","sparrow_wing","feed_spill","feed_peck","feed_chew","zombie_death","zombie_sprint",
         "pig_grunt","pig_scrape","pig_charge","pig_hurt","pig_death","pig_hoof","pig_ram","pig_call","clog_step","fork_thrust",
-        "flash_bang","flash_ring","smoke_pop","ray_blast","ray_charge","wind_charge"};
+        "flash_bang","flash_ring","smoke_pop","ray_blast","ray_charge","wind_charge","fair_organ"};
     static readonly string[] MusicStings={"mus_over","mus_round_start","mus_round_end","mus_sparrow_start","mus_perk","mus_box_roll",
         "mus_box_move","mus_prize_1","mus_prize_2","mus_prize_3","mus_prize_4","mus_prize_5"};
 

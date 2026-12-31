@@ -26,6 +26,8 @@ internal sealed class CompactVillage
     }
 
     internal readonly List<(Vector3 centre,Vector3 normal,float width,float height,int panes)> SurveyWindows=new();
+    // What the baked scene still has of glass, for WatchView.GlazeVillage.
+    internal readonly List<(Vector3[] points,int[] triangles)> Glass=new();
     internal Transform RoofParent(Transform owner,Transform south,Transform middle,Transform north)
         =>moved.ContainsKey(owner)?north:omitted.Contains(owner.gameObject)?middle:south;
 
@@ -100,6 +102,19 @@ internal sealed class CompactVillage
                 if(Replaced(centre) && f.name!="Grass" &&
                     !(centre.z> -81 && f.name is "Pavers" or "Footway" or "Kerb" or "Asphalt")) continue;
                 if(!WatchView.BoxCar(f.name,(a+b+c)/3) && !WatchView.OldBarrier(f.name,(a+b+c)/3)) stays.Add(i);
+            }
+            if(f.name is "Glass" or "Pane")
+            {
+                var panes=new List<int>();
+                foreach(int i in stays)
+                {
+                    // New panes stand in front of the ones along the streets.
+                    float span=(vertices[triangles[i]]-vertices[triangles[i+1]]).magnitude,other=(vertices[triangles[i+1]]-vertices[triangles[i+2]]).magnitude;
+                    const float street=StreetWindows.Width-StreetWindows.WidthTrim;
+                    if(f.name=="Glass" && (Mathf.Abs(span-street)<.001f || Mathf.Abs(other-street)<.001f)) continue;
+                    for(int j=0;j<3;j++) panes.Add(triangles[i+j]);
+                }
+                Glass.Add(((Vector3[])vertices.Clone(),panes.ToArray()));
             }
             // VillageLook still reads the Sill batch and those that only lost cars or parts of a rebuilt landmark.
             // The windows read Plinth and Door, which lost parts of the church.

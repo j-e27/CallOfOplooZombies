@@ -28,6 +28,7 @@ public sealed partial class WatchView
         noise.Apply(false,true);
         var material=new Material(Resources.Load<Shader>("OplooFlame"));
         material.SetTexture("_Noise",noise);
+        flameLook=material;
         for(int i=0;i<fires.Length;i++)
         {
             int car=BurningCars[i];

@@ -84,6 +84,13 @@ internal sealed class Rainfall
                 if(!Aftermath.Indoor(drop+Vector3.up) && !WatchView.Indoors(drop+Vector3.up))
                     Quad(drop,.005f,.08f+Rand()*.07f,1,Rand());
             }
+        // Through the hole in the church roof, and what stays on the floor below.
+        for(int i=0;i<150;i++)
+        {
+            float a=Rand()*Mathf.PI*2,r=Mathf.Sqrt(Rand());
+            Quad(NightWatch.ChurchPoint(15.5f+Mathf.Cos(a)*r*1.9f,0,-2.1f+Mathf.Sin(a)*r*1.7f),.004f+Rand()*.004f,.07f+Rand()*.07f,1,Rand());
+        }
+        Quad(NightWatch.ChurchPoint(14.3f,.078f,-.4f),1.15f,.62f,0,.37f);
         var obj=new GameObject("Dusk • pooled water and air");
         obj.transform.SetParent(parent,false);
         var mesh=obj.AddComponent<MeshFilter>().mesh;

@@ -6,17 +6,15 @@
 #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Random.hlsl"
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareOpaqueTexture.hlsl"
-// The same sky as OplooSky, without its stars, over a dark rim of trees and roofs.
+// The same sky as OplooSky, without its moon, over a dark rim of trees and roofs.
 half3 Sky(float3 ray) {
     half dusk=saturate(_OplooDusk);
     float height=saturate(ray.y);
-    half3 zenith=half3(.023,.036,.105);
-    half3 sky=lerp(OplooDaySky(ray,unity_FogColor.rgb),lerp(unity_FogColor.rgb,zenith,smoothstep(0,.82,pow(height,.65))),dusk);
-    sky+=dusk*half3(.39,.097,.012)*smoothstep(0,.042,height)*(1-smoothstep(.042,.185,height))*saturate(.51+.49*ray.x);
+    half3 sky=lerp(OplooDaySky(ray,unity_FogColor.rgb),OplooNightSky(ray,unity_FogColor.rgb),dusk);
     float2 uv=ray.xz*float2(.086,.155)/(height+.032)+float2(_Time.y*.00075,0);
     half clouds=SAMPLE_TEXTURE2D(_Clouds,sampler_Clouds,uv).r;
     half cover=smoothstep(.16-.13*dusk,.66-.16*dusk,clouds)*smoothstep(.02,.23,height);
-    sky=lerp(sky,lerp(OplooDayCloud(ray),half3(.152,.163,.208),dusk),(.8-.08*dusk)*cover);
+    sky=lerp(sky,lerp(OplooDayCloud(ray),OplooNightCloud(ray,clouds),dusk),lerp(.8,.9,dusk)*cover);
     half3 rim=unity_FogColor.rgb*lerp(half3(.30,.33,.27),half3(.20,.21,.20),dusk);
     return lerp(rim,sky,smoothstep(.05,.24,height));
 }

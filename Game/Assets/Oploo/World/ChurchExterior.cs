@@ -72,6 +72,10 @@ internal static class ChurchExterior
         var mesh=Object.Instantiate(filter.sharedMesh);
         mesh.name=Nave+" trimmed";
         var points=mesh.vertices;
+        List<Vector3> spots=new(points),facing=new(mesh.normals);
+        var grain=new List<Vector2>(mesh.uv);
+        var tangents=new List<Vector4>(mesh.tangents);
+        var parts=new List<int>[mesh.subMeshCount];
         for(int part=0;part<mesh.subMeshCount;part++)
         {
             var kept=new List<int>();
@@ -82,8 +86,13 @@ internal static class ChurchExterior
                 if(q.x<2.95f && (part==1 || Mathf.Abs(q.z)>2.5f)) continue;
                 for(int j=0;j<3;j++) kept.Add(all[i+j]);
             }
-            mesh.SetTriangles(kept,part);
+            parts[part]=ChurchHole.Cut(kept,spots,facing,grain,tangents,Local,8.9f);
         }
+        mesh.SetVertices(spots);
+        if(facing.Count>0) mesh.SetNormals(facing);
+        if(grain.Count>0) mesh.SetUVs(0,grain);
+        if(tangents.Count>0) mesh.SetTangents(tangents);
+        for(int part=0;part<parts.Length;part++) mesh.SetTriangles(parts[part],part);
         mesh.UploadMeshData(true);
         filter.sharedMesh=mesh;
     }
@@ -134,6 +143,14 @@ internal static class ChurchExterior
             for(int i=0;i<points;i++) normals[i]=Three();
             for(int i=0;i<points;i++) uv[i]=new(data.ReadSingle(),data.ReadSingle());
             for(int i=0;i<corners;i++) triangles[i]=data.ReadInt32();
+            // The ceiling of the nave.
+            if(file=="church" && name=="Timber")
+            {
+                List<Vector3> spots=new(at),facing=new(normals);
+                var grain=new List<Vector2>(uv);
+                triangles=ChurchHole.Cut(new(triangles),spots,facing,grain,new(),p=>Local(p+NightWatch.SurveyChurch),8.9f).ToArray();
+                at=spots.ToArray();normals=facing.ToArray();uv=grain.ToArray();points=at.Length;
+            }
             var mesh=new Mesh{name=file+" "+name,indexFormat=points>65535?IndexFormat.UInt32:IndexFormat.UInt16};
             mesh.SetVertices(at);
             mesh.SetNormals(normals);
@@ -144,6 +161,7 @@ internal static class ChurchExterior
             var node=new GameObject(mesh.name);
             node.transform.SetParent(parent,false);
             node.AddComponent<MeshFilter>().sharedMesh=mesh;
+            if(name=="LeadGlass") Glazing.Add(node.transform,at,triangles);
             var renderer=node.AddComponent<MeshRenderer>();
             if(!finishes.TryGetValue(name,out var finish) || !finish) finishes[name]=finish=Finish(detail,name);
             renderer.sharedMaterial=finish;
@@ -183,6 +201,8 @@ internal static class ChurchExterior
     // Call before CompactVillage reads the scene. It shifts everything with a collider.
     internal static void Build()
     {
+        // The first glass of the village is that of the church.
+        Glazing.Begin();
         var detail=GameObject.Find("Village street detail").transform;
         TrimNave();
         // This collider sits inside the tower wall. It makes the compact layout move the whole group.

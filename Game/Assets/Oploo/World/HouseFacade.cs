@@ -154,6 +154,7 @@ public sealed partial class WatchView
         dark.Tube(new(14.6f,8,-25.6f),new(14.6f,8.62f,-25.6f),.075f,.075f,12);
         dark.Tube(new(14.6f,8.6f,-25.6f),new(14.6f,8.78f,-25.6f),.115f,.1f,12);
         glaze.Attach(lookRoot,"Rooflight panes",Surface("Pane"),false);
+        glaze.Glaze(lookRoot);
 
         // ---------- Brickwork ----------
         // Upright courses at sill and lintel height on both storeys and under the eaves.
@@ -271,7 +272,7 @@ public sealed partial class WatchView
         drive.Face(new(37.5f,.072f,-27.3f),new(42.84f,.072f,-30.88f),new(45.7f,.072f,-31.27f),new(45.7f,.072f,-27.3f),up);
         drive.Face(new(45.7f,.072f,-31.27f),new(48.58f,.072f,-31.66f),new(49.75f,.072f,-30.4f),new(49.75f,.072f,-19.8f),up);
         drive.Face(new(45.7f,.072f,-31.27f),new(49.75f,.072f,-19.8f),new(47.7f,.072f,-19.8f),new(45.7f,.072f,-19.8f),up);
-        drive.Attach(lookRoot,"Dark drive pavers",Tint(Surface("Pavers"),new Color(.72f,.79f,1)),false);
+        drive.Attach(lookRoot,"Dark drive pavers",Tint(Surface("Pavers"),new Color(.62f,.62f,.64f)),false);
     }
 
     // Parts of the baked house that BuildFacade replaces. A rebuilt scene no longer has them.
@@ -303,7 +304,8 @@ public sealed partial class WatchView
         Old("Graphite",41.6f,0,-27.5f,44.6f,2.55f,-27.33f),
         Old("SlateTrim",41.6f,0,-27.55f,44.6f,2.6f,-27.45f),
         Old("Sill",45.5f,0,-27.6f,45.75f,3.05f,-27.4f),
-        Old("Graphite",38.2f,0,-27.6f,38.45f,2.05f,-25.6f)
+        Old("Graphite",38.2f,0,-27.6f,38.45f,2.05f,-25.6f),
+        Old("Amber",31.4f,.86f,-22.3f,31.6f,.98f,-19.7f)       // yellow caps on the hurdle at the patio
     };
     static (string,Bounds) Old(string batch,float x0,float y0,float z0,float x1,float y1,float z1)
     {

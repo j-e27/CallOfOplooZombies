@@ -79,12 +79,10 @@ Shader "Oploo/Wreck finish" {
                 half dusk=saturate(_OplooDusk);
                 UNITY_BRANCH
                 if(_OplooPlain>1.5) return unity_FogColor.rgb*smoothstep(-.1,.5,ray.y);
-                half3 zenith=half3(.023,.036,.105);
-                half3 sky=lerp(OplooDaySky(ray,unity_FogColor.rgb),lerp(unity_FogColor.rgb,zenith,smoothstep(0,.82,pow(h,.65))),dusk);
-                sky+=dusk*half3(.39,.097,.012)*smoothstep(0,.055,h)*(1-smoothstep(.055,.245,h))*saturate(.51+.49*ray.x);
+                half3 sky=lerp(OplooDaySky(ray,unity_FogColor.rgb),OplooNightSky(ray,unity_FogColor.rgb),dusk);
                 float2 uv=ray.xz*float2(.086,.155)/(h+.032)+float2(_Time.y*.00075,0);
                 half cover=smoothstep(.16-.13*dusk,.66-.16*dusk,Noise(uv))*smoothstep(.02,.23,h);
-                sky=lerp(sky,lerp(OplooDayCloud(ray),half3(.152,.163,.208),dusk),(.8-.08*dusk)*cover);
+                sky=lerp(sky,lerp(OplooDayCloud(ray),OplooNightCloud(ray,.5),dusk),lerp(.8,.9,dusk)*cover);
                 half3 rim=unity_FogColor.rgb*lerp(half3(.26,.28,.24),half3(.17,.18,.17),dusk);
                 half3 road=SampleSH(half3(0,1,0))*.13;
                 half blur=lerp(.35,.05,gloss);

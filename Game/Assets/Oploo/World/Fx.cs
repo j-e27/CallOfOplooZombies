@@ -6,8 +6,8 @@ using UnityEngine.Rendering;
 // pickups. All textures and materials are generated once in the constructor; Tick and the
 // Emit/Impact/Blood methods allocate nothing per frame.
 //
-// Budget: 4 ParticleSystems (<= 8), 4 point lights, 6 flash quads, 8 tracers, 8 bolts, 24 chip/scorch
-// decals, 28 blood-pool decals. Live particles are capped at MaxLiveParticles; non-critical
+// Budget: 4 ParticleSystems (<= 8), 4 point lights, 6 flash quads, 8 tracers, 8 bolts, 56 chip/scorch
+// decals, 80 blood-pool decals (24 and 28 below High). Live particles are capped at MaxLiveParticles; non-critical
 // effects (dust, footsteps, pickup sparks) are skipped when the cap is approached.
 public sealed class Fx
 {
@@ -60,8 +60,11 @@ public sealed class Fx
     float particles=1;
     readonly FlashQuad[] flashes=new FlashQuad[6];
     readonly TracerQuad[] tracers=new TracerQuad[8];
-    readonly Decal[] decalChip=new Decal[24];
-    readonly Decal[] decalPool=new Decal[28];
+    readonly Decal[] decalChip=new Decal[56];
+    readonly Decal[] decalPool=new Decal[80];
+    // Marks of a fight stay until FadeMarks, as far as the pools reach. Lower levels use a part of the pools.
+    public bool Lasting;
+    const float Stay=1200;
     readonly Bolt[] bolts=new Bolt[8];
     int nextTracer,nextChip,nextPool,nextBolt;
     // One lamp travels with the newest bolt.
@@ -477,11 +480,20 @@ public sealed class Fx
         PlaceBillboard(q.tr,pos,s0,q.roll);
     }
 
-    void SpawnDecal(Decal[] pool,ref int cursor,Vector3 point,Vector3 normal,Texture tex,Color tint,
-        float s0,float s1,float grow,float life,float fade)
+    // At the end of a round the rain washes everything away.
+    public void FadeMarks()
     {
-        var d=pool[cursor];
-        cursor=(cursor+1)%pool.Length;
+        foreach(var pool in new[]{decalChip,decalPool})
+            foreach(var d in pool)
+                if(d.on && d.life-d.age>5) {d.fade=4;d.life=d.age+4+Random.value;}
+    }
+
+    void SpawnDecal(Decal[] pool,ref int cursor,Vector3 point,Vector3 normal,Texture tex,Color tint,
+        float s0,float s1,float grow,float life,float fade,bool passing=false)
+    {
+        if(Lasting && !passing) life=Stay;
+        cursor%=Lasting?pool.Length:pool==decalChip?24:28;
+        var d=pool[cursor++];
         Vector3 n=normal.sqrMagnitude>.001f?normal.normalized:Vector3.up;
         float roll=Random.value*360f;
         d.on=true;d.age=0f;d.life=life;d.grow=grow;d.startScale=s0;d.endScale=s1;d.fade=fade;d.lastAlpha=1f;
@@ -760,8 +772,29 @@ public sealed class Fx
         if(surface!=Foliage)
         {
             float s=.045f*scale;
-            SpawnDecal(decalChip,ref nextChip,point,n,texChip,new Color(.06f,.055f,.05f,.85f),s,s,0f,20f,3f);
+            // Boards break off and the bus drives on, so those marks may not stay.
+            bool passing=surface==Wood || Physics.Raycast(point+n*.06f,-n,out var hit,.16f,1,QueryTriggerInteraction.Ignore) && hit.collider.name=="Bus";
+            SpawnDecal(decalChip,ref nextChip,point,n,texChip,new Color(.06f,.055f,.05f,.85f),s,s,0f,20f,3f,passing);
         }
+    }
+
+    // Glass that jumps out of a window that is hit, and the dust of it.
+    public void Shards(Vector3 point,Vector3 normal,float radius)
+    {
+        float light=Mathf.Lerp(1,.22f,Shader.GetGlobalFloat("_OplooDusk"));
+        int count=Mathf.RoundToInt(Mathf.Lerp(8,22,radius));
+        var along=Vector3.Cross(Vector3.up,normal);
+        for(int i=0;i<count && live<MaxLiveParticles;i++)
+        {
+            Vector2 spot=Random.insideUnitCircle*Mathf.Min(radius,.8f);
+            Vector3 d=normal*(.5f+Random.value*2.2f)+Random.insideUnitSphere*.9f+Vector3.up*(Random.value*1.1f);
+            float shine=(.32f+.45f*Random.value)*light;
+            EmitDrop(point+along*spot.x+Vector3.up*spot.y+normal*.04f,d,.018f+Random.value*.04f,.5f+Random.value*.4f,
+                new Color(shine*.86f,shine*.97f,shine,.9f));
+        }
+        for(int i=0;i<2 && live<MaxLiveParticles;i++)
+            EmitPuff(point+normal*.06f,normal*(.5f+Random.value*.6f)+Random.insideUnitSphere*.3f,.12f+Random.value*.12f,
+                .3f+Random.value*.25f,new Color(.5f*light,.54f*light,.56f*light,.2f));
     }
 
     // T7.4: restrained near-black red mist + droplets; headshots and kills burst larger.
@@ -883,6 +916,23 @@ public sealed class Fx
             Vector3 d=new Vector3(Random.value-.5f,.25f+Random.value*.3f,Random.value-.5f);
             EmitPuff(pos+Random.insideUnitSphere*.06f,d*(.35f+Random.value*.45f),.13f+Random.value*.10f,
                 .55f+Random.value*.30f,new Color(.42f,.38f,.31f,.20f));
+        }
+    }
+
+    // Somebody digs itself out: dust, and clods and pebbles that jump away.
+    public void Dig(Vector3 at)
+    {
+        if(live>MaxLiveParticles*3/4) return;
+        var side=Random.insideUnitCircle;
+        var way=new Vector3(side.x,0,side.y);
+        EmitPuff(at+way*.3f+Vector3.up*.1f,way*(.4f+Random.value*.5f)+Vector3.up*(.3f+Random.value*.4f),.22f+Random.value*.22f,
+            .7f+Random.value*.5f,new Color(.40f,.35f,.28f,.34f));
+        for(int i=0;i<3;i++)
+        {
+            side=Random.insideUnitCircle;
+            float dark=.10f+Random.value*.14f;
+            EmitDrop(at+new Vector3(side.x*.3f,.06f,side.y*.3f),new Vector3(side.x*1.5f,1.2f+Random.value*1.9f,side.y*1.5f),
+                .03f+Random.value*.05f,.45f+Random.value*.35f,new Color(dark,dark*.86f,dark*.70f,1));
         }
     }
 

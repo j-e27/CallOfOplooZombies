@@ -5,8 +5,8 @@ public sealed partial class WatchView
     internal sealed partial class SchoolRoute
     {
         readonly Material worn=Finish(new(.275f,.26f,.25f),"Asphalt"),
-            rubber=Finish(new(.25f,.51f,.54f),"Render"),
-            ochre=Finish(new(.84f,.42f,.14f),"Render");
+            rubber=Finish(new(.24f,.40f,.41f),"Render"),
+            ochre=Finish(new(.60f,.36f,.20f),"Render");
 
         void Bin(float x,float z)
         {
@@ -51,8 +51,8 @@ public sealed partial class WatchView
                 {
                     float a=j*Mathf.PI*2/3;
                     var p=new Vector3(x+.31f*Mathf.Cos(a),0,4.18f+.31f*Mathf.Sin(a));
-                    Batch(tan).Tube(p,p+Vector3.up*1.73f,.045f,.043f);
-                    Batch(iron).Tube(p+Vector3.up*1.55f,new(x,1.55f,4.18f),.027f,.027f);
+                    Batch(plank).Tube(p,p+Vector3.up*1.42f,.032f,.03f);
+                    Batch(iron).Tube(p+Vector3.up*1.3f,new(x,1.3f,4.18f),.014f,.014f);
                 }
             }
             Frame("Deken Schmerlingstraat lantern",LocalAlong(28.3f,-4.76f),-36.87f);
@@ -72,7 +72,7 @@ public sealed partial class WatchView
                 pole.Tube(Vector3.up*3.4f+v*.206f,Vector3.up*4.04f+v*.35f,.018f,.018f);
             }
             Lamp(new(0,3.62f,0),8);
-            var enamel=Finish(new(.045f,.23f,.66f),"Render");
+            var enamel=Finish(new(.07f,.21f,.44f),"Render");
             void Board(string title,float y,float width,float height,float yaw)
             {
                 Frame(title,LocalAlong(28.3f,-4.76f),yaw);

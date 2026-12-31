@@ -90,6 +90,11 @@ public partial class VillageWalk : MonoBehaviour
             enabled=false;
             StartCoroutine(RuinViews());
         }
+        else if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-oplooGlass") >= 0)
+        {
+            enabled=false;
+            StartCoroutine(GlassViews());
+        }
         else if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-oplooFuzz") >= 0)
         {
             enabled=false;
@@ -538,13 +543,13 @@ public partial class VillageWalk : MonoBehaviour
         foreach(var lamp in lamps) lamp.intensity=2.9f*dusk;
         // The day is one long sunset. OplooSunset.hlsl holds its sky and the same direction of the sun.
         sun.transform.rotation=Quaternion.Euler(Mathf.Lerp(18,8,dusk),-40,0);
-        baseSunColor=Color.Lerp(new(1,.74f,.54f),new(1,.72f,.53f),dusk);
+        baseSunColor=Color.Lerp(new(1,.74f,.54f),new(1,.66f,.48f),dusk);
         baseSunIntensity=Mathf.Lerp(2.7f,1.12f,dusk);
         // The sky reflection is the daytime one, so metal and wet ground take less of it at night.
         RenderSettings.reflectionIntensity=Mathf.Lerp(1,.8f,dusk);
         Shader.SetGlobalFloat("_OplooDusk",dusk);
-        baseFog=Color.Lerp(new(.59f,.32f,.25f),new(.21f,.34f,.31f),dusk);
-        baseAmbientSky=Color.Lerp(new(.78f,.70f,.72f),new(.53f,.62f,.76f),dusk);
+        baseFog=Color.Lerp(new(.59f,.32f,.25f),new(.255f,.265f,.235f),dusk);
+        baseAmbientSky=Color.Lerp(new(.78f,.70f,.72f),new(.58f,.60f,.64f),dusk);
         baseAmbientEquator=Color.Lerp(new(.82f,.71f,.66f),new(.51f,.55f,.63f),dusk);
         baseAmbientGround=Color.Lerp(new(.60f,.51f,.46f),new(.34f,.32f,.31f),dusk);
         baseFogStart=Mathf.Lerp(43,9,dusk);
@@ -562,8 +567,12 @@ public partial class VillageWalk : MonoBehaviour
     void ApplySparrowAtmosphere()
     {
         float h=Mathf.SmoothStep(0f,1f,sparrowBlend);
-        RenderSettings.fogColor=view.backgroundColor=Color.Lerp(baseFog,new Color(.32f,.16f,.125f),h);
-        float sight=GraphicsLevel.Current.Sight*Mathf.Lerp(1,.8f,h)*Mathf.Lerp(1,.56f,fogBank);
+        // The more of Oploo burns, the browner and thicker the smoke in the streets at night.
+        float smoke=Mathf.SmoothStep(0,1,fall/3)*aftermath.Dusk;
+        var haze=Color.Lerp(baseFog,new Color(.30f,.215f,.15f),smoke*.55f);
+        RenderSettings.fogColor=view.backgroundColor=Color.Lerp(haze,new Color(.32f,.16f,.125f),h);
+        float thick=Mathf.Lerp(1,.8f,Mathf.Clamp01(fall-1)*aftermath.Dusk);
+        float sight=GraphicsLevel.Current.Sight*Mathf.Min(Mathf.Lerp(1,.8f,h),thick)*Mathf.Lerp(1,.56f,fogBank);
         RenderSettings.fogStartDistance=baseFogStart*sight;
         RenderSettings.fogEndDistance=baseFogEnd*sight;
         // With the fog this close, nothing behind it needs drawing.
@@ -822,6 +831,7 @@ public partial class VillageWalk : MonoBehaviour
         DriveMusic();
         GraphicsLevel.Fit(view);
         UpdateWeather();
+        UpdateFall();
         watchView.DrawVillageLook(Time.time);
         float sparrowTarget=mode==Mode.Survive && watch!=null && watch.SparrowRound && watch.State!=NightWatch.Phase.Break?1f:0f;
         float sparrowNext=Mathf.MoveTowards(sparrowBlend,sparrowTarget,Time.deltaTime/1.1f);

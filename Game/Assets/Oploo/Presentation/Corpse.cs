@@ -42,6 +42,7 @@ internal sealed class Corpse
         walker=e;actor=body;
         walkerKnown=true;Judged=Bled=false;
         // The captured fall begins on two feet, which a crawler does not have.
+        Remains=false;
         lastFall=Age=0;limp=e.crawler?1:0;sinking=-1;
         flung=Vector3.zero;
         Aboard=e.aboard;
@@ -341,6 +342,8 @@ internal sealed class Corpse
         bool lies=rag.Lies(Belly,out point,out normal) || rag.Lies(HipL,out point,out normal) || rag.Lies(ShoulderL,out point,out normal) || rag.Lies(ShoulderR,out point,out normal);
         return lies;
     }
+    // Stays at the side of the street until the next round.
+    internal bool Remains;
     internal void Sink(){if(sinking<0) sinking=0;}
 
     void Write()

@@ -107,8 +107,12 @@ public sealed partial class WatchView
         BuildSandbagLook();
         BuildRoofs(village);
         BuildRuins(village,detail.transform);
+        BuildChurchBreach();
+        BuildCracks();
         BuildHorizon(lookRoot);
         LeaveBelongings();
+        GlazeVillage(village,detail.transform);
+        Glazing.Broke=GlassBroke;
         lawn=new Lawn(lookRoot,detail.transform);
         haze=new Haze(lookRoot,northWindows);
         DrawVillageLook(Time.time);
@@ -119,6 +123,7 @@ public sealed partial class WatchView
     public void DrawVillageLook(float time,bool allGrass=false)
     {
         if(lookRoot==null) return;
+        Glazing.Draw();
         bool compact=lookProbe!=null&&lookProbeMesh!=null&&lookProbe.sharedMesh!=lookProbeMesh;
         if(compact!=lookCompact)
         {
@@ -293,6 +298,7 @@ public sealed partial class WatchView
             }
             // The simple model also casts the shadow of the full one.
             ShotSurface(body.gameObject,Van(i)?van:car);
+            GlazeCar(body,Van(i)?van:car);
             var full=Model("Near",Van(i)?van:car,ShadowCastingMode.Off);
             var simple=Model("Far",Van(i)?vanFar:carFar,ShadowCastingMode.Off);
             Model("Shadow",Van(i)?vanFar:carFar,ShadowCastingMode.ShadowsOnly);
@@ -336,7 +342,7 @@ public sealed partial class WatchView
             Across(Van(i)?2.23f:1.54f,-.6f,false);
         }
         Debug.Log($"OPLOO cover vehicles={checkedCars} walking obstacles={NightWatch.WalkingCover.Count} passed={passed}");
-        return passed && checkedCars==(lookCompact?10:12) && NightWatch.WalkingCover.Count==16;
+        return passed && checkedCars==(lookCompact?10:12) && NightWatch.WalkingCover.Count==16+Glazing.Covers;
     }
 
     // The 'Water' batch is the stream and millrace only, so its renderer gets an instance of
@@ -382,16 +388,15 @@ public sealed partial class WatchView
         }
         var timber=Tint(boots,new Color(.49f,.41f,.275f));
         var hedge=detail.Find("OplooFoliageHedge").GetComponent<MeshRenderer>().sharedMaterial;
-        var grass=detail.Find("OplooFoliageGrass").GetComponent<MeshRenderer>().sharedMaterial;
         var trailing=HouseVerge.LeafMaterial(hedge,0,new Color(.74f,.8f,.56f));
         trailing.SetFloat("_Vary",0);
         var ivy=new HouseVerge.Batch();
-        var enamel=Tint(boots,new Color(.225f,.335f,.31f));
-        var binTrim=Tint(boots,new Color(.105f,.145f,.14f));
         foreach(var fence in Object.FindObjectsByType<BoxCollider>())
         {
             if(fence.name=="Picket fence")
             {
+                // The carousel and the stalls of the fair stand here now. PruneMill takes the posts away.
+                if(FairSide(fence.transform.position)) {fence.enabled=false;continue;}
                 // Infill the original posts, leaving occasional broken slats.
                 int seed=Mathf.RoundToInt(fence.transform.position.x*17+fence.transform.position.z*31);
                 for(int j=-1;j<=1;j++)
@@ -413,18 +418,20 @@ public sealed partial class WatchView
             }
             survivalCover.Add(fence.gameObject);
             NightWatch.WalkingCover.Add(fence);
-            BuildRoadblock(Group(fence.transform,"Barrier",Vector3.down*.58f),RoadblockKind(fence.transform.eulerAngles.y));
+            BuildRoadblock(Group(fence.transform,"Barrier",Vector3.down*.58f),fence.transform.eulerAngles.y);
         }
         var rng=new System.Random(179);
         for(int i=0;i<Mathf.Min(FirstParked,wreckRoots.Count);i++)
         {
+            // Nothing grows on a car that still burns.
+            if(System.Array.IndexOf(BurningCars,i)>=0) continue;
             var car=Wrecks[i];
             var frame=Group(wreckRoots[i],"Reclaimed by ivy",car.p);
             frame.localRotation=Quaternion.Euler(0,car.yaw,0);
             bool van=Van(i);
             for(int side=-1;side<=1;side+=2)
             {
-                for(int vine=0;vine<7;vine++)
+                for(int vine=0;vine<4;vine++)
                 {
                     float z=-1.72f+(float)rng.NextDouble()*2.38f;
                     float roof=WreckRoof(van,z);
@@ -449,40 +456,6 @@ public sealed partial class WatchView
                 ivy.Attach(frame,"Trailing ivy",trailing);
                 ivy=new HouseVerge.Batch();
             }
-        }
-        // Pavement furniture against the existing checkpoints.
-        foreach(int i in new[]{0,1,4})
-        {
-            var pile=StreetSacks[i];
-            var kerb=Group(lookRoot,"Street furniture",pile.p);
-            kerb.localRotation=Quaternion.Euler(0,pile.yaw,0);
-            var shell=new HouseMesh();
-            var trim=new HouseMesh();
-            Vector3 centre=new(0,0,-.46f);
-            BarrierShell(shell,centre,Quaternion.identity,.042f,
-                (.065f,.176f,.14f),(.11f,.195f,.15f),(.81f,.24f,.18f),(.84f,.245f,.19f));
-            BarrierShell(trim,centre,Quaternion.identity,.045f,
-                (.83f,.258f,.202f),(.875f,.258f,.202f),(.90f,.231f,.177f));
-            foreach(int side in new[]{-1,1})
-            {
-                var wheel=centre+new Vector3(side*.19f,.102f,-.12f);
-                trim.Tube(wheel, wheel+Vector3.right*(side*.048f),.09f,.09f,12);
-                trim.Tube(wheel+Vector3.right*(side*.048f),wheel+Vector3.right*(side*.052f),.09f,.002f,12);
-                shell.Tube(centre+new Vector3(side*.14f,.16f,.151f),
-                    centre+new Vector3(side*.17f,.8f,.18f),.009f,.018f);
-            }
-            trim.Tube(centre+new Vector3(-.26f,.84f,-.2f),centre+new Vector3(.26f,.84f,-.2f),.022f,.022f);
-            trim.Box(centre+new Vector3(0,.79f,.192f),new(.21f,.028f,.05f));
-            shell.Attach(kerb,"Tapered refuse bin",enamel);
-            trim.Attach(kerb,"Bin lid and wheels",binTrim);
-            var weeds=new HouseVerge.Batch();
-            for(int j=0;j<14;j++)
-            {
-                float size=.10f+.05f*Mathf.Sin(j*5);
-                var across=new Vector3(Mathf.Cos(j*2.4f),0,Mathf.Sin(j*2.4f))*size;
-                weeds.Card(new(.56f*Mathf.Sin(j*7),size*.94f,-.39f+.19f*Mathf.Cos(j)),across,Vector3.up*size,Vector3.up);
-            }
-            weeds.Attach(kerb,"Kerb weeds",grass);
         }
     }
 

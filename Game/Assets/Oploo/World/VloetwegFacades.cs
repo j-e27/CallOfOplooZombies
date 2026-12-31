@@ -4,11 +4,11 @@ public sealed partial class WatchView
 {
     internal sealed partial class SchoolRoute
     {
-        readonly Material buff=Finish(new(.87f,.82f,.66f),"MillBase",.09f),
-            chestnut=Finish(new(.71f,.54f,.45f),"MillBase",.07f),
-            forest=Finish(new(.17f,.4f,.31f),"Graphite",.38f),
-            ivory=Finish(new(.95f,.93f,.86f),"Graphite",.36f),
-            salmon=Finish(new(.92f,.38f,.33f),"Render",.28f);
+        readonly Material buff=Finish(new(.80f,.72f,.55f),"MillBase"),
+            chestnut=Finish(new(.68f,.50f,.39f),"MillBase"),
+            forest=Finish(new(.15f,.31f,.24f),"Graphite",.10f),
+            ivory=Finish(new(.80f,.77f,.69f),"Graphite",.10f),
+            salmon=Finish(new(.66f,.31f,.26f),"Render",.08f);
 
         void MatthiasEntrance()
         {

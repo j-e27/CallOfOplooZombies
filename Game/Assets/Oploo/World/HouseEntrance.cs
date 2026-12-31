@@ -75,9 +75,9 @@ public sealed partial class WatchView
             }
         }
 
-        public void Attach(Transform parent,string name,Material finish,bool shadow=true,bool cover=false)
+        public MeshFilter Attach(Transform parent,string name,Material finish,bool shadow=true,bool cover=false)
         {
-            if(vertices.Count==0) return;
+            if(vertices.Count==0) return null;
             var mesh=new Mesh{name=name};
             if(vertices.Count>65535) mesh.indexFormat=UnityEngine.Rendering.IndexFormat.UInt32;
             mesh.SetVertices(vertices);
@@ -88,10 +88,12 @@ public sealed partial class WatchView
             var node=Group(parent,name,Vector3.zero);
             if(cover) ShotSurface(node.gameObject,mesh);
             mesh.UploadMeshData(true);
-            node.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;
+            var filter=node.gameObject.AddComponent<MeshFilter>();
+            filter.sharedMesh=mesh;
             var renderer=node.gameObject.AddComponent<MeshRenderer>();
             renderer.sharedMaterial=finish;
             if(!shadow) renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+            return filter;
         }
     }
 
@@ -123,6 +125,7 @@ public sealed partial class WatchView
         high.Attach(upper,"Upper leaf",paint);
         latch.Attach(upper,"Latch",steel);
         light.Attach(upper,"Door light",glass);
+        light.Glaze(upper);
         porch.whole=whole;porch.lower=lower.gameObject;porch.upper=upper.gameObject;
         lower.gameObject.SetActive(false);
         upper.gameObject.SetActive(false);
@@ -161,6 +164,7 @@ public sealed partial class WatchView
         var whole=Group(porch.transform,"Whole door",Vector3.zero);
         leaf.Attach(whole,"Painted door leaf",grey);
         pane.Attach(whole,"Door light",Surface("Pane"));
+        pane.Glaze(whole);
         fittings.Attach(whole,"Steel lever and letter flap",steel);
         BuildHalfDoor(whole.gameObject,grey,steel,Surface("Pane"));
 

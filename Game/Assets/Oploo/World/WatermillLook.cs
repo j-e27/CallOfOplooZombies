@@ -74,6 +74,7 @@ public sealed partial class WatchView
             mesh.RecalculateTangents();
             mesh.UploadMeshData(true);
             Attach(mesh,Finish(name));
+            if(name=="Glass") Glazing.Add(root,part.vertices,part.triangles);
             // His bench, which he tears loose when he wakes.
             if(name.StartsWith("Bench")) statue.Add(root.GetChild(root.childCount-1).gameObject);
             triangles+=part.triangles.Count/3;

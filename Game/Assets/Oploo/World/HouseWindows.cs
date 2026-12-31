@@ -145,9 +145,6 @@ public sealed partial class WatchView
         paint.SetFloat("_Smoothness",.48f);
         var blue=Tint(detail.Find("Oak").GetComponent<MeshRenderer>().sharedMaterial,new Color(.31f,.55f,.81f));
         blue.SetFloat("_Smoothness",.46f);
-        var bark=detail.Find("Bark").GetComponent<Renderer>().sharedMaterial;
-        var leaves=HouseVerge.LeafMaterial(detail.Find("OplooFoliageHedge").GetComponent<Renderer>().sharedMaterial,
-            0,new(.83f,.96f,.63f));
         int lintels=0,windowCount=0,doorCount=0,bases=0;
         foreach(var pair in blocks)
         {
@@ -159,18 +156,6 @@ public sealed partial class WatchView
             bases+=batch.plinths.Count;
             bool outer=index>1000;
             lintels+=batch.Build(root,detail,(outer || parent==cross) && index%3!=0?blue:paint,outer);
-            Creepers growth=null;
-            foreach(var (centre,n,w,_,_) in batch.plinths)
-            {
-                if(w<5 || Mathf.Sin(centre.x*7+centre.z*3)<.18f) continue;
-                var foot=centre+Vector3.Cross(Vector3.up,n)*(w*.5f-1.15f);
-                foot.y=0;
-                // Only grow up solid masonry, away from doorways and low garden walls.
-                if(!Physics.Raycast(foot+Vector3.up*3+n*.5f,-n,.85f)) continue;
-                growth??=new Creepers();
-                growth.Climb(foot,n,3.2f+.8f*Mathf.Abs(Mathf.Sin(centre.z)));
-            }
-            growth?.Attach(root,bark,leaves);
             if(outer || batch.windows.Count==0)
             {
                 if(batch.windows.Count>0) BuildWindowBatch(root,batch.windows,unit,enamel,glass,true,StreetRoom);
@@ -194,7 +179,7 @@ public sealed partial class WatchView
             var close=System.Array.FindAll(parts,r=>r.name!="Painted jambs");
             // At distance keep one reflective quad per opening behind the baked bars.
             var far=Group(root,"Distant panes",Vector3.zero);
-            BuildWindowBatch(far,batch.windows,unit,enamel,glass,true,StreetRoom);
+            BuildWindowBatch(far,batch.windows,unit,enamel,glass,true,StreetRoom,false);
             var group=root.gameObject.AddComponent<LODGroup>();
             // The cross street spans both sides of House. Keep its relief close
             // to the pavement and use the reflective panes across the district.
@@ -219,7 +204,7 @@ public sealed partial class WatchView
     }
 
     static void BuildWindowBatch(Transform root,IEnumerable<Opening> layout,Mesh unit,Material enamel,Material glass,
-        bool distant=false,System.Func<Opening,Vector4> room=null)
+        bool distant=false,System.Func<Opening,Vector4> room=null,bool breaks=true)
     {
         var vertices=new List<Vector3>();
         var uv=new List<Vector4>();
@@ -291,5 +276,6 @@ public sealed partial class WatchView
         windows.SetTriangles(indices,0);
         windows.RecalculateNormals();
         Attach(windows,glass);
+        if(breaks) Glazing.Add(root,vertices,indices,i=>rooms[i]);
     }
 }

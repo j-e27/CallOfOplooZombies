@@ -239,6 +239,14 @@ Windows player on a Ryzen 7 3700X and RX 6900 XT. The village columns compare on
 
 Very low moved from 480 to 720 internal lines on this route. Its 1% low fell about 8%. Recheck frame pacing on integrated graphics before assuming the extra pixels are affordable on laptops. Low moved from 75% to 80% scale. High retains reflection probes and leaves screen-space reflections for Ultra or Custom.
 
+### What each part of the picture costs
+
+```powershell
+& ".\Build\Windows\Call of Oploo Zombies.exe" -screen-fullscreen 0 -screen-width 1920 -screen-height 1080 -oplooBenchmark -oplooCosts -oplooQuality 5 -logFile "$PWD\Build\Costs.log"
+```
+
+From seven fixed viewpoints, by day and at night, this leaves out one shader, effect or group of objects at a time. Each `Costs` line gives the graphics card and main thread time that it saves, and `Parts` lists what the largest groups are made of. Run it in a window: with `-batchmode` the graphics card times are zero. Add `-force-d3d11 -force-driver-type-warp` to draw with Windows' own software renderer, as a stand-in for a computer slower than any laptop graphics. It only reports frame times.
+
 ### Presented horde profile
 
 The [Windows build](README.md#build-the-windows-player) enables Unity frame timing statistics for dynamic resolution and restores the original editor setting after building. Run this test in a visible window, with other players closed.

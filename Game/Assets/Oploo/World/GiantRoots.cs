@@ -446,7 +446,20 @@ public sealed partial class WatchView
                 if(i%5==3 || (Focus(a)-a).magnitude>40) continue;
                 ruins.OpenRoof((a,b,right,half),root,i*17+5);
             }
+            // From round ten: a hole in the roofs that were still whole, and a root across the street.
+            Decline=new Decline();
+            ruins.late=true;
+            var caved=Decline.Later(2,root,"Caved roofs",false);
+            for(int i=3;i<roofs.Count;i+=5)
+            {
+                var (eave,ridge,right,half)=roofs[i];
+                Vector3 a=district.TransformPoint(eave),b=district.TransformPoint(ridge);
+                if((Focus(a)-a).magnitude<40) ruins.OpenRoof((a,b,right,half),caved,i*17+5);
+            }
+            ruins.Giant(Decline.Later(2,root,"Late root Vloetweg",true),.8f,.35f,53.9f,On(78.4f,18.6f,3),On(79,17,Rest),On(80,13.4f,Rest),On(85,5,10.6f),On(92,-1.4f,11.2f),On(98.6f,-6.4f,10.6f),On(103.6f,-11.4f,Rest),On(104.4f,-14,Rest));
             ruins.Finish("Vloetweg");
+            Decline.Ignite(ruins.hearths,null);
+            Decline.Settle();
         }
         // Eave, ridge, the direction along the eave and half its length, in the frame of the district.
         readonly List<(Vector3 eave,Vector3 ridge,Vector3 right,float half)> roofs=new();

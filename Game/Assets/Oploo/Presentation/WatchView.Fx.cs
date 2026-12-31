@@ -36,6 +36,7 @@ public sealed partial class WatchView
             fxPoweredOn=false;fxBoxReady=false;
             LastHitHead=false;LastHitKill=false;
         }
+        MarkRound(state);
         fx.Tick(Time.deltaTime,actor.position);
         FxFootsteps(state);
         FxSparrows(state);
@@ -72,6 +73,19 @@ public sealed partial class WatchView
         // Your own blood would only cover the view.
         if(fx==null || Contest && (p-lens.transform.position).sqrMagnitude<1.2f) return;
         fx.BloodHit(p,(p-actor.position).normalized,head,killed,melee);
+    }
+
+    int markedRound=-1,markedGates;
+    // Players who hunt each other must not read the walls, so there everything fades as before.
+    void MarkRound(NightWatch state)
+    {
+        fx.Lasting=!Contest && GraphicsLevel.Current.Remains>2;
+        int gates=(state.StreetOpen?1:0)+(state.MillOpen?2:0)+(state.ChurchOpen?4:0)+(state.ShortcutOpen?8:0);
+        // A gate that opens would leave its marks hanging in the air.
+        if(state.Round==markedRound && gates==markedGates) return;
+        if(markedRound>=0) fx.FadeMarks();
+        if(state.Round!=markedRound) foreach(var body in bodies) if(body.Remains) body.Sink();
+        markedRound=state.Round;markedGates=gates;
     }
 
     void FxShotEvent(Vector3 muzzleWorld,bool lastShot)
@@ -173,8 +187,21 @@ public sealed partial class WatchView
     // ------------------------------------------------------------------ ambient tracking
 
     // T7.5: walker/runner footstep dust. Hollow.Stepped was refreshed by last frame's Pose.
+    int lastDug=-1;
     void FxFootsteps(NightWatch state)
     {
+        foreach(var e in state.Enemies)
+        {
+            if(e.gateLift>-.1f || e.position.y>.6f || e.sparrow || (e.position-actor.position).sqrMagnitude>784) continue;
+            // Those who climb through a window stand low as well.
+            bool window=false;
+            foreach(var opening in NightWatch.Windows) window|=(opening.point-e.position).sqrMagnitude<1.4f;
+            if(window) continue;
+            if(Random.value<Time.deltaTime*11) fx.Dig(e.position);
+            if(e.slot==lastDug || bank==null) continue;
+            lastDug=e.slot;
+            Near("impact_stone",e.position,.8f,Random.Range(.5f,.62f));
+        }
         // The bodies are handed out in the order of the list, birds and pigs from pools of their own.
         int used=0;
         for(int i=0;i<state.Enemies.Count && used<cast.Count;i++)

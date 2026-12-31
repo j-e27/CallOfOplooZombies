@@ -18,9 +18,9 @@ public sealed partial class WatchView
         foreach(int s in new[]{-1,1}) FairBlock(3*s,1.35f,-2.46f,4,2.7f,.1f);
         EmergencyExit(root,wood,rail);
 
-        // Laid boards on a low frame.
-        fair.Box(Hue.Brown,V(0,.03f,0),V(10,.06f,5));
-        for(int i=0;i<20;i++) fair.Box(i%3==0?Hue.Wood:Hue.Plank,V(-4.75f+i*.5f,.066f,0),V(.48f,.028f,4.96f));
+        // Laid boards on a low frame, just above the kerb of the street.
+        fair.Box(Hue.Brown,V(0,.055f,0),V(10,.11f,5));
+        for(int i=0;i<20;i++) fair.Box(i%3==0?Hue.Wood:Hue.Plank,V(-4.75f+i*.5f,.112f,0),V(.48f,.028f,4.96f));
 
         // Walls of white canvas between aluminium posts.
         void Wall(float x,float z,float w,float d)=>fair.Box(Hue.White,V(x,1.35f,z),V(w,2.7f,d),Coat.Cloth);
