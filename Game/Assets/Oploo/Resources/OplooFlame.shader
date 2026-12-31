@@ -1,6 +1,6 @@
 Shader "Oploo/Flame"
 {
-    Properties { _Noise ("Turbulence", 3D) = "white" {} }
+    Properties { _Noise ("Turbulence", 3D) = "white" {} _Reach ("Visible from", Float) = 86 }
     SubShader
     {
         Tags { "Queue"="Transparent+16" "RenderType"="Transparent" "RenderPipeline"="UniversalPipeline" }
@@ -17,7 +17,7 @@ Shader "Oploo/Flame"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
             TEXTURE3D(_Noise);
             SAMPLER(sampler_Noise);
-            float _OplooDusk;
+            float _OplooDusk,_Reach;
             struct V { float4 position:SV_POSITION; float3 world:TEXCOORD0; float seed:TEXCOORD1; };
             V Vert(float3 p:POSITION)
             {
@@ -35,7 +35,7 @@ Shader "Oploo/Flame"
             {
                 float3 ray=i.world-_WorldSpaceCameraPos;
                 float farT=length(ray);
-                if(farT>86) discard;
+                if(farT>_Reach) discard;
                 ray/=max(farT,.0001);
                 float3 origin=TransformWorldToObject(_WorldSpaceCameraPos);
                 float3 dir=TransformWorldToObjectDir(ray,false);
@@ -99,7 +99,7 @@ Shader "Oploo/Flame"
                     trans*=1-opacity;
                     if(trans<.015) break;
                 }
-                return half4(rgb,1-trans)*saturate((86-farT)/35);
+                return half4(rgb,1-trans)*saturate((_Reach-farT)/35);
             }
             ENDHLSL
         }

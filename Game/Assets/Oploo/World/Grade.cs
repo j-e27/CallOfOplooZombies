@@ -95,8 +95,8 @@ internal sealed class Grade
     {
         float d=dusk,h=Mathf.SmoothStep(0f,1f,sparrow);
         // Day: a red sunset with golden highlights and neutral shadows. Night: teal shadows, amber highlights.
-        var filter=Color.Lerp(new Color(1f,.985f,.955f),new Color(.94f,.98f,1.04f),d);
-        var shadows=Vector4.Lerp(new Vector4(1f,.98f,1.02f,0),new Vector4(.94f,.99f,1.07f,0),d);
+        var filter=Color.Lerp(new Color(1f,.985f,.955f),new Color(1f,.98f,.95f),d);
+        var shadows=Vector4.Lerp(new Vector4(1f,.98f,1.02f,0),new Vector4(.97f,.99f,1.02f,0),d);
         var midtones=Vector4.Lerp(new Vector4(1f,1f,1f,0),new Vector4(1f,.995f,.99f,0),d);
         var highlights=Vector4.Lerp(new Vector4(1.06f,1.01f,.94f,0),new Vector4(1.07f,1.01f,.92f,0),d);
         adjust.postExposure.Override(Mathf.Lerp(.42f,.86f,d)+.10f*h);

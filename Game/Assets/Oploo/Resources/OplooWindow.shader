@@ -67,7 +67,7 @@ Shader "Oploo/Street glazing"
                 float3 linen=lerp(float3(.13,.105,.079),float3(.078,.095,.102),seed);
                 float day=lerp(1,.065,_OplooDusk);
                 // One lamp in nine still burns at night.
-                float3 lamp=habit.y<.11?float3(1.15,.62,.25)*_OplooDusk:0;
+                float3 lamp=habit.y<.11*(1-.26*_OplooFall)?float3(1.15,.62,.25)*_OplooDusk:0;
                 float3 inside=float3(.009,.015,.018)*day;
                 // Curtains hide the room behind them.
                 if(furnished && curtain<1) {
