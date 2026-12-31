@@ -15,6 +15,10 @@ public sealed partial class NightWatch
         }
     }
     public static Breach[] Windows=>Layout.All;
+    // Behind the kitchen windows is open garden, so there they come from outside. Elsewhere the wall is closed.
+    static bool Outside(int i)=>Windows[i].area=="Kitchen";
+    const float GardenSide=-.82f,ClimbEnd=1.24f;
+    static Vector3 EntryAt(int i)=>Windows[i].point+Windows[i].normal*(Outside(i)?GardenSide:.39f);
     static class Layout
     {
     internal static readonly Breach[] All={
@@ -205,13 +209,13 @@ public sealed partial class NightWatch
             int i=first+(serial+j)%count;
             var b=Windows[i];
             float distance=(b.point-p).magnitude;
-            if(distance<(first==8?2.5f:4f) || distance>23 || !HousePaths.WalkerClear(b.point+b.normal*.39f) || !paths.Connected(b.point+b.normal*.54f)) continue;
+            if(distance<(first==8?2.5f:4f) || distance>23 || !HousePaths.WalkerClear(EntryAt(i)) || !paths.Connected(b.point+b.normal*.54f)) continue;
             bool busy=false;
             foreach(var other in active) if(other.entry==i){busy=true;break;}
             if(busy) continue;
             w.entry=i;
             w.gateLift=-1.24f;
-            w.position=b.point+b.normal*.39f;
+            w.position=EntryAt(i);
             w.heading=b.normal;
             return;
         }
@@ -260,12 +264,13 @@ public sealed partial class NightWatch
             w.swing=Mathf.Max(0,before-dt);
             if(before>.4f && w.swing<=.4f)
             {
-                if(fitted[i]<3 && Hurt<=0 && Vector3.Distance(w.position,player)<1.45f &&
+                if(fitted[i]<3 && Hurt<=0 && Vector3.Distance(w.position,player)<(Outside(i)?1.8f:1.45f) &&
                     Vector3.Dot(player-b.point,b.normal)>0) StrikePlayer(Strength(ZombieSwipe));
                 fitted[i]--;
             }
             return true;
         }
+        if(Outside(i)) return ClimbStep(w,b,dt,player);
         w.swing=0;
         w.entryTime=Mathf.Min(1,w.entryTime+dt*1.35f);
         w.vault=Mathf.Sin(w.entryTime*Mathf.PI);
@@ -273,6 +278,33 @@ public sealed partial class NightWatch
         var step=b.point+b.normal*(.39f+.85f*w.entryTime);
         if(paths.CanPass(w.position,step) && !CrowdTouchPlayer(step,player)) w.position=step;
         if(w.entryTime>=1){w.entry=-1;w.vault=w.gateLift=0;}
+        return true;
+    }
+    // Over the sill, on a fixed line like CrossGarden. Whoever stands in the way gets hit instead.
+    bool ClimbStep(Walker w,Breach b,float dt,Vector3 player)
+    {
+        if(w.stagger>0) return true;
+        if(w.entryTime>0 && !LureActive)
+        {
+            var victim=Victim(w,player,ref player);
+            if(w.swing>0){ResolveAttack(w,player,dt,victim);return true;}
+            if(!victim.Down && !bus.Now.Holds(player) && (player-w.position).sqrMagnitude<1.1f*1.1f)
+            {
+                BeginAttack(w,player,Vector3.Distance(w.position,player),victim.Perch);
+                return true;
+            }
+        }
+        w.swing=0;
+        w.entryTime=Mathf.Min(1,w.entryTime+dt*(w.runner?1.1f:.8f));
+        float along=Mathf.Lerp(GardenSide,ClimbEnd,w.entryTime);
+        // The middle of the wall lies .18 m outside the anchor.
+        float lift=Mathf.Clamp01(1-Mathf.Abs(along+.18f)/.85f);
+        w.vault=lift*(2-lift);
+        w.gateLift=w.vault*.8f;
+        w.gait=1;
+        w.travel+=dt*1.6f;
+        w.position=b.point+b.normal*along;
+        if(w.entryTime>=1){w.entry=-1;w.entryTime=0;w.vault=w.gateLift=0;}
         return true;
     }
     public static bool Shallows(Vector3 p)=>p.y<.55f && p.x>=-31 && p.x<=-9 && p.z>=-63 && p.z<=-53 && VillageBoundary.Inside(VillageBoundary.Shallows,p.x,p.z);
@@ -388,6 +420,16 @@ public sealed partial class NightWatch
         Hurt=0;
         preview(new(11.45f,.08f,-24),180,"DefendedHouse");
         active.Clear();
+        for(int i=2;i<4;i++)
+        {
+            var guest=new Walker{position=EntryAt(i),entry=i,age=2,hp=150,slot=i,heading=Windows[i].normal};
+            if(i==3){fitted[i]=0;for(int j=0;j<30;j++) EntryStep(guest,1f/60,new(23,.08f,-18));}
+            active.Add(guest);
+        }
+        preview(new(23.1f,.08f,-18.6f),180,"KitchenBreach");
+        preview(new(24.4f,.08f,-26.4f),-12,"KitchenOutside");
+        active.Clear();
+        fitted[3]=3;
         fitted[0]=3;
         var rising=new Walker{position=new(61,.08f,38)};
         RouteArrival(rising,new(60,.08f,50),0);
@@ -416,9 +458,9 @@ public sealed partial class NightWatch
         for(int i=0;i<Windows.Length;i++)
         {
             var b=Windows[i];
-            var w=new Walker{position=b.point+b.normal*.39f,entry=i,heading=b.normal};
+            var w=new Walker{position=EntryAt(i),entry=i,heading=b.normal};
             bool clear=HousePaths.WalkerClear(w.position) && paths.Connected(b.point+b.normal*.54f);
-            for(int j=0;j<320 && w.entry>=0;j++) EntryStep(w,1f/60,Vector3.zero);
+            for(int j=0;j<420 && w.entry>=0;j++) EntryStep(w,1f/60,Vector3.zero);
             float travel=Vector3.Dot(w.position-b.point,b.normal);
             Debug.Log($"Breach {i} {b.area} clear={clear} travel={travel:F2} boards={fitted[i]}");
             ok &= clear && w.entry<0 && fitted[i]==0 && travel>.7f;

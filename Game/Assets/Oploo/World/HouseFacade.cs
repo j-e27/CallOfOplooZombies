@@ -305,6 +305,18 @@ public sealed partial class WatchView
         Old("SlateTrim",41.6f,0,-27.55f,44.6f,2.6f,-27.45f),
         Old("Sill",45.5f,0,-27.6f,45.75f,3.05f,-27.4f),
         Old("Graphite",38.2f,0,-27.6f,38.45f,2.05f,-25.6f),
+        Old("House",19,0,-22.4f,27.5f,3.2f,-22.3f),            // kitchen wall and its two windows, see KitchenBreach
+        Old("Render",19,0,-22.4f,27.5f,3.2f,-22.05f),
+        Old("Frame",20.35f,.68f,-22.46f,22.85f,2.64f,-21.9f),
+        Old("Frame",23.45f,.68f,-22.46f,25.95f,2.64f,-21.9f),
+        Old("Glass",20.35f,.68f,-22.46f,22.85f,2.64f,-21.9f),
+        Old("Glass",23.45f,.68f,-22.46f,25.95f,2.64f,-21.9f),
+        Old("Linen",20.35f,.68f,-22.46f,22.85f,2.64f,-21.9f),
+        Old("Linen",23.45f,.68f,-22.46f,25.95f,2.64f,-21.9f),
+        Old("Brass",20.35f,.68f,-22.46f,22.85f,2.64f,-21.9f),
+        Old("Brass",23.45f,.68f,-22.46f,25.95f,2.64f,-21.9f),
+        Old("Fabric",20.35f,.68f,-22.46f,22.85f,2.64f,-21.9f),
+        Old("Fabric",23.45f,.68f,-22.46f,25.95f,2.64f,-21.9f),
         Old("Amber",31.4f,.86f,-22.3f,31.6f,.98f,-19.7f)       // yellow caps on the hurdle at the patio
     };
     static (string,Bounds) Old(string batch,float x0,float y0,float z0,float x1,float y1,float z1)
