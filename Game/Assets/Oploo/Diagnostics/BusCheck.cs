@@ -70,7 +70,7 @@ public partial class VillageWalk
         HousePaths.Vehicle.SetActive(false);
         Physics.SyncTransforms();
         string last="";
-        for(float z=-96;z<=41;z+=.25f)
+        for(float z=Shuttle.AtStop(2).Route;z<=41;z+=.25f)
         {
             var pose=new Shuttle.Pose(z);
             var turn=Quaternion.Euler(0,pose.Degrees,0);

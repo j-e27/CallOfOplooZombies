@@ -554,7 +554,7 @@ public sealed partial class NightWatch
         Debug.Log($"Garden box={ok}");
         var mill=MillPoint(1.5f,.08f,0);
         var nave=ChurchPoint(9,.08f,2.77f);
-        var bikeShop=WatchView.SchoolRoute.Along(33.8f,-10.1f)+Vector3.up*.08f;
+        var bikeShop=WatchView.SchoolRoute.Along(35.32f,-7.35f)+Vector3.up*.08f;
         var hall=HallPoint(4.3f,.08f,-3.6f);
         ok &= !UseAt(Site.BikeShopWall,bikeShop) && !UseAt(Site.HallWall,hall);
         ok &= !UseAt(Site.MillWall,mill) && !UseAt(Site.ChoirWall,nave) && !UseAt(Site.GraveBox,yard);

@@ -28,7 +28,6 @@ public sealed partial class WatchView
         static readonly Quaternion Street=Quaternion.Euler(0,143.13f,0);
         static Vector3 LocalAlong(float distance,float side=0)=>LocalStart+Street*new Vector3(distance,0,side);
         readonly List<(Vector3,Vector3,float,float,int)> windows=new();
-        readonly HashSet<Vector3> shopGlass=new();
         readonly List<GameObject> trees=new();
         readonly Material tiles=new(VillageSurface("Slate")){
             mainTexture=Resources.Load<Texture2D>("HouseTiles"),
@@ -102,8 +101,8 @@ public sealed partial class WatchView
             StreetLamps(83);
             Frame("Blauwstraat",new(-250,0,-287),-90);
             StreetLamps(90);
-            Frame("Halte Vloetweg",LocalAlong(56,5.2f),143.13f);
-            Shelter();
+            VillageStops();
+            VloetwegVerge();
             Shops();
             Frame("Wielertroon",Monument-Offset,-36.87f);
             Throne();
@@ -208,7 +207,7 @@ public sealed partial class WatchView
                 {
                     var panes=windows.GetRange(i,Mathf.Min(perBatch,windows.Count-i));
                     BuildWindowBatch(district,panes,unit,enamel,glass,false,
-                        pane=>shopGlass.Contains(pane.Item1)?new Vector4(-1,0,0,0):StreetRoom(pane));
+                        pane=>StreetRoom(pane));
                 }
             }
             district.position=Offset;
@@ -217,6 +216,7 @@ public sealed partial class WatchView
         {
             foreach(var edge in oldEdges) edge.enabled=!on;
             district.gameObject.SetActive(on);
+            churchStop.localPosition=compactStop-(survival?Vector3.zero:CompactVillage.Shift);
             cordon.gameObject.SetActive(survival);
             evacuation.gameObject.SetActive(survival);
             Ready=survival;
@@ -240,29 +240,63 @@ public sealed partial class WatchView
             white.SetFloat("_Glow",.65f+1.33f*dusk);
             beacon.SetFloat("_Glow",.12f+1.25f*dusk);
         }
-        void Shelter()
+        Transform churchStop;
+        Vector3 compactStop;
+        void VillageStops()
         {
-            Lamp(new(0,2.4f,-.5f),7);
-            Batch(pave).Box(new(0,.044f,.2f),new(7,.04f,3.8f));
-            Block(slate,new(0,2.74f,.2f),new(5.3f,.21f,2.55f));
-            Batch(red).Box(new(0,2.74f,-1.09f),new(5.32f,.16f,.06f));
-            Block(clearGlass,new(0,1.28f,1.25f),new(4.9f,2.48f,.06f));
-            StopDetails();
-            for(int i=-1;i<=1;i++) Block(iron,new(2.42f*i,1.36f,1.16f),new(.1f,2.72f,.16f));
-            foreach(int s in new[]{-1,1})
+            // The church shelter opens towards Grotestraat.
+            var pose=Shuttle.AtStop(1);
+            Frame("Sint Matthias shelter",pose.World(new Vector3(4.35f,0,2.4f))-Offset,pose.Degrees+90);
+            churchStop=frame;
+            compactStop=frame.localPosition;
+            Batch(footPaving).Box(new(0,.045f,0),new(6,.05f,2.42f));
+            Block(iron,new(0,2.53f,0),new(3.84f,.105f,1.64f));
+            Block(clearGlass,new(0,1.27f,.71f),new(3.65f,2.46f,.036f));
+            for(int s=-1;s<=1;s+=2)
             {
-                Block(iron,new(2.42f*s,1.36f,-.79f),new(.1f,2.72f,.1f));
-                Block(iron,new(1.11f*s,.29f,.59f),new(.14f,.58f,.39f));
+                Block(clearGlass,new(1.81f*s,1.27f,.04f),new(.038f,2.46f,1.36f));
+                foreach(float z in new[]{-.65f,.7f})
+                    Block(cream,new(1.81f*s,1.29f,z),new(.074f,2.5f,.074f));
+                Batch(iron).Box(new(s*.8f,.3f,.29f),new(.07f,.54f,.41f));
             }
-            Block(brick,new(0,.55f,.59f),new(3.2f,.12f,.52f));
-            Batch(blue).Box(new(0,2.21f,1.01f),new(4.4f,.55f,.11f));
-            Name("23   VLOETWEG",0,2.21f,.94f,.066f);
-            Batch(cream).Box(new(-1.6f,1.42f,1),new(.94f,.9f,.09f));
-            int next=Shuttle.Next(2);
-            string route=$"23   {Shuttle.Names[2]}\n{Shuttle.Names[next]}\n{Shuttle.Names[Shuttle.Next(next)]}\nInstappen  {Shuttle.BoardTime}s";
-            Sign(frame,new(-1.6f,1.43f,.94f),route,.015f,Color.black);
-            Batch(white).Box(new(0,2.607f,0),new(3.45f,.06f,.15f));
+            Block(iron,new(-2.41f,1.44f,-.41f),new(.074f,2.77f,.074f));
+            Batch(cream).Box(new(-2.41f,2.46f,-.41f),new(.65f,.85f,.08f));
+            Batch(blue).Box(new(-2.41f,2.54f,-.46f),new(.59f,.53f,.05f));
+            Name("23   BUS",-2.41f,2.54f,-.49f,.018f);
+            Block(rust,new(-2.07f,.6f,-.42f),new(.47f,.92f,.33f));
+            Block(teal,new(0,.54f,.28f),new(2.38f,.085f,.45f));
+            Batch(white).Box(new(0,2.45f,.12f),new(2.1f,.028f,.078f));
+            Lamp(new(0,2.3f,0),5);
+            for(int s=-1;s<=1;s+=2)
+            {
+                Frame("Halte Vloetweg",LocalAlong(Shuttle.Vloetweg,s*4.75f),s>0?143.13f:-36.87f);
+                Batch(footPaving).Box(new(0,.049f,0),new(9,.06f,2.84f));
+                Block(iron,new(-2.39f,1.46f,.02f),new(.076f,2.84f,.076f));
+                Batch(cream).Box(new(-2.39f,2.61f,0),new(.65f,.84f,.08f));
+                Batch(blue).Box(new(-2.39f,2.63f,-.05f),new(.58f,.52f,.06f));
+                Name("23   BUS\nVloetweg",-2.39f,2.64f,-.09f,.016f);
+                Batch(cream).Box(new(-2.39f,1.6f,0),new(.39f,.64f,.08f));
+                for(int j=0;j<7;j++) Batch(slate).Box(new(-2.39f,1.72f-j*.047f,-.05f),new(.32f,.013f,.02f));
+                Block(rust,new(-1.96f,.63f,.02f),new(.44f,.98f,.39f));
+                Beech(new(0,.45f,1.07f),7.85f,.8f,.49f);
+                if(s<0)
+                {
+                    Block(rust,new(0,.49f,.31f),new(2,.12f,.46f));
+                    Batch(rust).Box(new(0,.81f,.51f),new(2,.57f,.09f));
+                    foreach(float x in new[]{-.81f,.81f}) Batch(iron).Box(new(x,.29f,.31f),new(.077f,.49f,.41f));
+                    continue;
+                }
+                Bicycle(2.13f,.29f);
+                foreach(float x in new[]{-3.74f,3.74f})
+                {
+                    Block(iron,new(x,.13f,0),new(.51f,.11f,.68f));
+                    Block(cream,new(x,.8f,0),new(.36f,1.28f,.085f));
+                    for(int i=0;i<3;i++)
+                        Batch(red).Box(new(x,.44f+i*.361f,-.05f),new(.35f,-.24f,0),Vector3.up*.187f,Vector3.forward*.024f);
+                }
+            }
         }
+        readonly Material footPaving=VillageSurface("Footway");
 
         internal static void GradeApproach(Vector3[] vertices)
         {
@@ -443,28 +477,7 @@ public sealed partial class WatchView
         }
         void Shops()
         {
-            Frame("Bike Totaal Marc Ermens",LocalAlong(46,-6),-36.87f);
-            Lamp(new(0,3,-1),9);
-            Building(21,5.25f,3.76f,brick);
-            for(int i=-4;i<=4;i++)
-            {
-                float x=i*2.27f;
-                Batch(i==0?panes:stone).Box(new(x,1.52f,-.2f),new(2.07f,2.77f,.18f));
-                DisplayFrame(x,1.54f,1.95f,2.58f,-.47f);
-                if(i!=0) BikeDisplay(x,i);
-                if(i==0)
-                {
-                    Batch(iron).Box(new(0,1.52f,-.46f),new(.043f,2.52f,.06f));
-                    Batch(cream).Box(new(.12f,1.19f,-.52f),new(.038f,.47f,.055f));
-                    continue;
-                }
-                Batch(slate).Tube(new(x,.05f,-2.14f),new(x,.83f,-2.14f),.14f,.092f);
-                Solid(new(x,.42f,-2.14f),new(.22f,.84f,.22f));
-            }
-            Batch(slate).Box(new(0,3.23f,-.4f),new(5.4f,.78f,.59f));
-            Name("BIKE TOTAAL   |   MARC ERMENS",.28f,3.23f,-.72f,.043f);
-            Batch(gold).Ring(new(-2.27f,3.23f,-.71f),Vector3.back,.228f,.18f,0,360,.03f);
-            foreach(int i in new[]{-1,1,2,3}) Bicycle(i*2.18f,-1.19f);
+            Ermens();
             Frame("Super+",LocalAlong(68,-9),-36.87f);
             Lamp(new(0,2.9f,-1.7f),8);
             // Nested trolley frames with swivel wheels and a stainless return rail.
@@ -483,46 +496,10 @@ public sealed partial class WatchView
             }
             Block(iron,new(-6.62f,.34f,-2),new(4.16f,.068f,.068f));
             foreach(float x in new[]{-8.6f,-4.65f}) Batch(iron).Box(new(x,.2f,-2),new(.068f,.4f,.068f));
-            Building(21,9,3.7f,brick);
+            SuperWindows();
             Park(-3.3f,-3.35f,180,new(.14f,.18f,.24f),scale:.84f);
             Park(5.5f,-3.35f,0,new(.73f,.74f,.75f),scale:.84f);
             Batch(pave).Box(new(0,.05f,-2.78f),new(21,.045f,5.6f));
-            for(int i=-4;i<=4;i++)
-            {
-                float x=i*2.2f;
-                if(i!=0)
-                {
-                    Window(x,1.52f,2.09f,2.76f);
-                    shopGlass.Add(windows[^1].Item1);
-                }
-                else
-                {
-                    Batch(panes).Box(new(0,1.52f,-.1f),new(2.09f,2.76f,.14f));
-                    DisplayFrame(0,1.52f,2.09f,2.76f,-.19f);
-                    Batch(iron).Box(new(0,2.92f,-.41f),new(2.42f,.18f,.61f));
-                    Batch(green).Box(new(0,1.16f,-.34f),new(2.07f,.29f,.07f));
-                    Name("INGANG",0,1.16f,-.39f,.04f);
-                    Batch(cream).Box(new(0,1.54f,-.27f),new(.052f,2.72f,.08f));
-                    Batch(cream).Box(new(0,1.16f,-.27f),new(2.07f,.053f,.08f));
-                }
-                Batch(iron).Box(new(x,.083f,-3.56f),new(.052f,.015f,3.84f));
-                if(i<=0) continue;
-                for(int row=0;row<3;row++)
-                {
-                    float y=.52f+row*.36f;
-                    Batch(green).Box(new(x,y,-.33f),new(1.94f,.26f,.26f));
-                    Batch(tan).Box(new(x,y-.07f,-.47f),new(1.88f,.062f,.03f));
-                    for(int j=-4;j<=4;j++)
-                    {
-                        var c=new Vector3(x+j*.2f,y+.128f,-.44f);
-                        Batch((i+row)%3==0?red:gold).Tube(c,c+Vector3.back*.074f,.1f,.073f);
-                    }
-                }
-            }
-            Batch(beacon).Box(new(0,3.33f,-.58f),new(21.3f,.62f,1.28f));
-            Batch(cream).Box(new(0,3.33f,-1.26f),new(3.2f,.74f,.12f));
-            Sign(frame,new(0,3.33f,-1.34f),"Super",.111f,Color.red).fontStyle=FontStyle.BoldAndItalic;
-            Sign(frame,new(1.11f,3.33f,-1.34f),"+",.12f,new Color(.05f,.25f,.31f));
             for(int i=0;i<6;i++)
             {
                 float x=-8+i*.56f;
@@ -619,8 +596,7 @@ public sealed partial class WatchView
                     Batch(s==1?green:gold).Box(new(x+s*.57f,1.12f,1.87f),new(.16f,.39f,.19f));
                 }
             }
-            Block(stone,new(2,1.08f,2.51f),new(1.74f,2.04f,2));
-            Batch(clearGlass).Box(new(2,2.54f,2.51f),new(1.74f,.91f,2));
+            PaymentIsland();
             // Keep the roadside pylon clear of the abandoned car in Survival.
             const float pylon=-9.85f;
             Block(red,new(pylon,2.35f,0),new(2,4.7f,.34f));
@@ -630,6 +606,10 @@ public sealed partial class WatchView
                 Batch(blue).Box(new(pylon,y,-.19f),new(1.75f,.6f,.08f));
                 Name(y>2?"E10   1.819":"B7   1.619",pylon,y,-.25f,.041f);
             }
+            Frame("AVIA payment controls",LocalAlong(106.49f,7.63f),143.13f);
+            frame.localScale=Vector3.one*.55f;
+            frame.localPosition+=Vector3.up*.83f;
+            PaymentTerminal();
             Frame("Autobedrijf Joosten",LocalAlong(101,17),143.13f);
             OpenShop(9,4.7f,true);
             Lamp(new(0,2.7f,1),5,true,1.8f);
@@ -675,17 +655,6 @@ public sealed partial class WatchView
                 Batch(cream).Box(new(-3+i*2.2f,.079f,-6.8f),new(.064f,.01f,5.7f));
             }
             Block(hedge,new(-10,.51f,-5.7f),new(1.55f,1,7.3f));
-            Block(iron,new(-8.55f,1.55f,-9.6f),new(.085f,3.1f,.085f));
-            Batch(cream).Box(new(-8.55f,2.58f,-9.66f),new(.68f,1.12f,.09f));
-            Batch(blue).Box(new(-8.55f,2.71f,-9.72f),new(.61f,.41f,.045f));
-            Name("23", -8.55f,2.72f,-9.76f,.044f);
-            foreach(float x in new[]{-10.6f,-7.3f,-3.9f,-3.34f})
-            {
-                Block(iron,new(x,.13f,-9.7f),new(.36f,.15f,.58f));
-                Block(cream,new(x,.81f,-9.7f),new(.3f,1.25f,.1f));
-                for(int i=0;i<3;i++) Batch(red).Box(new(x,.41f+i*.38f,-9.76f),
-                    new(.27f,-.19f,0),new(0,.2f,0),new(0,0,.04f));
-            }
             Window(-5.45f,1.49f,1.42f,2.74f);
             Block(slate,new(-5.28f,3.35f,-1.25f),new(8.15f,.86f,2.7f));
             Name("HUISARTS",-4.1f,3.34f,-2.63f,.088f);
@@ -838,7 +807,7 @@ public sealed partial class WatchView
             Batch(gold).Box(new(8,2.74f,-6),new(4.25f,.2f,.2f));
         }
 
-        void Tree(float x,float z)
+        void Tree(float x,float z,float scale=1)
         {
             var p=new Vector3(x,0,z);
             if(trees.Count==0) return;
@@ -846,7 +815,7 @@ public sealed partial class WatchView
             var tree=Object.Instantiate(trees[index%trees.Count],frame).transform;
             tree.localPosition=p;
             tree.localRotation=Quaternion.Euler(0,index%360,0);
-            tree.localScale=Vector3.one*(1.12f+(index%8)*.081f);
+            tree.localScale=scale<1 ? new Vector3(.66f,1.46f,.66f)*scale : Vector3.one*(1.12f+(index%8)*.081f);
             Solid(p+Vector3.up*2,new(.49f,4,.49f));
         }
         void Wheel(Vector3 c,float radius,Material tyre)

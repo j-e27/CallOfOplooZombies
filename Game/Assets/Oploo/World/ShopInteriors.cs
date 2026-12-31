@@ -29,15 +29,8 @@ public sealed partial class WatchView
 
         void BikeDisplay(float x,int i)
         {
-            var paint=Enamel(Mathf.Abs(i));
-            Batch(slate).Box(new(x,.44f,-.41f),new(1.9f,.56f,.44f));
-            Bicycle(x,-.43f,.68f);
-            for(int j=-1;j<=1;j++)
-            {
-                var hub=new Vector3(x+j*.57f,2.19f,-.37f);
-                Batch(cream).Ring(hub,Vector3.back,.249f,.219f,0,360,.034f);
-                Batch(paint).Tube(hub,hub+Vector3.up*.63f,.012f,.012f);
-            }
+            Bicycle(x,.79f,.16f);
+            if(i%2==0) Bicycle(x,1.83f,.16f);
         }
 
         void Bar()

@@ -32,9 +32,32 @@ public sealed partial class WatchView
             Lamp(new(2*side,3.43f,5.6f),5,true,3.8f);
         }
 
+        void PaymentIsland()
+        {
+            Block(graphite,new(1.64f,.824f,2.47f),new(1.46f,1.49f,1.85f));
+            Batch(toolRed).Box(new(1.64f,1.58f,2.47f),new(1.51f,.086f,1.91f));
+            for(int i=0;i<22;i++)
+                Batch(alloyTrim).Box(new(1.64f,.22f+i*.059f,1.53f),new(1.31f,.047f,.057f));
+            foreach(float x in new[]{.94f,2.34f})
+                foreach(float z in new[]{1.55f,3.35f})
+                    Block(graphite,new(x,1.62f,z),new(.069f,3.06f,.069f));
+            Batch(clearGlass).Box(new(1.64f,2.35f,1.56f),new(1.38f,1.41f,.026f));
+            Batch(cream).Box(new(1.63f,1.78f,2.66f),new(1.04f,.32f,.77f));
+            Block(cream,new(2.74f,.71f,1.92f),new(.63f,1.23f,.69f));
+            Block(iron,new(2.74f,1.57f,1.94f),new(.62f,.72f,.62f));
+            Batch(cream).Box(new(2.74f,1.94f,1.56f),new(.68f,.13f,.29f));
+            Sign(frame,new(2.74f,1.94f,1.41f),"Betaalautomaat",.012f,Color.black);
+            for(int i=0;i<3;i++)
+            {
+                Batch(toolRed).Box(new(2.74f,1.1f-i*.24f,1.564f),new(.31f,.045f,.017f));
+                for(int j=0;j<3;j++)
+                    Batch(slate).Box(new(2.74f,1.04f-i*.24f-j*.036f,1.564f),new(.252f,.011f,.017f));
+            }
+        }
+
         void PaymentTerminal()
         {
-            // Front of the island kiosk, behind the pump bollards.
+            // Faceplate coordinates are scaled together on the narrow pedestal.
             void Part(Material surface,float x,float y,float z,float width,float height,float depth)
                 =>Batch(surface).Box(new(2+x,y,z),new(width,height,depth));
             Part(graphite,0,1.32f,1.465f,1.08f,1.38f,.12f);

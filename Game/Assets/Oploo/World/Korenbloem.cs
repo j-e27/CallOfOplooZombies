@@ -532,8 +532,8 @@ public sealed partial class WatchView
         Debug.LogError("The back wall of De Korenbloem was not found");
     }
 
-    // Beech hedges, daffodils and the steel sculpture. The hedges stand outside the flood
-    // wall, so they cannot change where the players and the walkers go.
+    // Clip the green into short beds. Keep the two mill doors, flood crossing
+    // and the walk to Vloetweg clear between the returns.
     void BuildMillGreen(Transform detail)
     {
         Material Surface(string name)=>detail.Find(name).GetComponent<MeshRenderer>().sharedMaterial;
@@ -544,9 +544,13 @@ public sealed partial class WatchView
         Vector3 Around(float angle)=>new(Mathf.Cos(angle),0,Mathf.Sin(angle));
         var beech=HouseVerge.LeafMaterial(Surface("OplooFoliageHedge"),3,new Color(1.2f,.92f,.66f));
         foreach(var (a,b) in new[]{(new Vector3(-27.6f,0,-46.3f),new Vector3(-17.4f,0,-46.7f)),
-            (new Vector3(-49,0,-43.1f),new Vector3(-39,0,-42.7f)),(new Vector3(-50.6f,0,-75.6f),new Vector3(-41,0,-74.6f))})
+            (new Vector3(-49,0,-43.1f),new Vector3(-39,0,-42.7f)),(new Vector3(-50.6f,0,-75.6f),new Vector3(-41,0,-74.6f)),
+            (new Vector3(-27.6f,0,-54.4f),new Vector3(-21.8f,0,-51.8f)),
+            (new Vector3(-28.5f,0,-64.1f),new Vector3(-23.3f,0,-66.1f)),
+            (new Vector3(-32.8f,0,-50),new Vector3(-32.3f,0,-55.2f)),
+            (new Vector3(-32.5f,0,-64.8f),new Vector3(-32.1f,0,-68.3f))})
         {
-            const float height=.95f,depth=.85f;
+            const float height=.83f,depth=.72f;
             var along=(b-a).normalized;
             var side=Vector3.Cross(up,along);
             float length=(b-a).magnitude;

@@ -195,7 +195,7 @@ public sealed partial class WatchView
                 face.localRotation=Quaternion.Euler(0,side*180,0);
                 Sign(face,new(0,2.41f,-.055f),"23",.036f,new Color(.05f,.05f,.06f));
                 Sign(face,new(0,2.18f,-.055f),Shuttle.Names[i],.0125f,new Color(.05f,.05f,.06f));
-                Sign(face,new(0,1.5f,-.055f),i==2?"School":"Grotestraat",.0085f,new Color(.05f,.05f,.06f));
+                Sign(face,new(0,1.5f,-.055f),i==2?"Huisarts":"Grotestraat",.0085f,new Color(.05f,.05f,.06f));
                 Sign(face,new(0,1.36f,-.055f),i==2?"Free return":"Fare  "+Shuttle.Fare,.0085f,new Color(.05f,.05f,.06f));
             }
             // One live line, on the side people walk up to from the village.

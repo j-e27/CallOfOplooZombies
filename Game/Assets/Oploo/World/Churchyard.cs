@@ -132,6 +132,42 @@ public sealed partial class WatchView
     void BuildChurchyard(Transform detail,Transform yard)
     {
         Material Surface(string name)=>detail.Find(name).GetComponent<MeshRenderer>().sharedMaterial;
+        // The small garden between the baptistery, the statue and the bus platform.
+        // Coordinates are in the survey frame. The parent follows the north village.
+        var borders=new HouseVerge.Batch();
+        var yew=new HouseVerge.Batch();
+        var rails=new HouseMesh();
+        var gardenRandom=new System.Random(812);
+        float Pick()=>(float)gardenRandom.NextDouble();
+        void Shrub(float x,float z,float r,float height)
+        {
+            var batch=height>2?yew:borders;
+            for(int i=0;i<180*height;i++)
+            {
+                float a=Pick()*Mathf.PI*2,t=Pick();
+                var n=new Vector3(Mathf.Cos(a),0,Mathf.Sin(a));
+                var p=new Vector3(x,height*(.14f+.84f*t),z)+n*r*(.84f+.21f*Pick())*(1-t*t*.86f);
+                batch.Clip(p,(n+Vector3.up*t).normalized,.19f+.08f*Pick(),gardenRandom);
+            }
+        }
+        for(int i=0;i<12;i++)
+            Shrub(23.13f+.27f*Mathf.Sin(i*2),151.25f+i*.86f,.63f,.73f+Pick()*.62f);
+        for(int i=0;i<6;i++) Shrub(24.2f+i*.7f,161.4f,.55f,.81f);
+        Shrub(32.4f,157.12f,1.14f,4.92f);
+        Shrub(33.81f,158.32f,.92f,4.17f);
+        Shrub(25.28f,145.78f,.8f,.86f);
+        for(int i=0;i<=42;i++)
+        {
+            var p=new Vector3(22.24f,.1f,151+i*.24f);
+            float h=i%7==0?1.12f:.91f;
+            rails.Tube(p,p+Vector3.up*h,.019f,.019f,5);
+            rails.Tube(p+Vector3.up*h,p+Vector3.up*(h+.105f),.041f,.005f,5);
+        }
+        foreach(float y in new[]{.21f,.89f}) rails.Box(new(22.24f,y,156.04f),new(.042f,.047f,10.12f));
+        rails.Attach(yard,"Church garden railings",Surface("Graphite"));
+        var foliage=Surface("OplooFoliageHedge");
+        borders.Attach(yard,"Church shrubs",HouseVerge.LeafMaterial(foliage,3,new(.78f,1,.65f)));
+        yew.Attach(yard,"Church yews",HouseVerge.LeafMaterial(foliage,3,new(1.09f,1.2f,.64f)));
         var random=new System.Random(1702);
         float Range(float a,float b)=>Mathf.Lerp(a,b,(float)random.NextDouble());
         var stones=new HouseMesh[graveStone.Length];

@@ -35,7 +35,7 @@ public sealed partial class NightWatch
         new(9.08f,1.26f,-13.75f),new(1,1.25f,-37.15f),MillPoint(0,1.35f,3.2f),
         new(1,1.3f,-12.85f),new(54,1.25f,48.5f),new(73.9f,1.25f,56.4f),
         new(18.86f,1.55f,-22.9f),MillPoint(3.43f,1.56f,0),ChurchPoint(9,1.38f,4.78f),new(10.7f,4.68f,-22.85f),
-        WatchView.SchoolRoute.Along(35.38f,-10.1f)+Vector3.up*1.55f,HallPoint(4.3f,1.55f,-5.34f),
+        WatchView.SchoolRoute.Along(36.85f,-7.35f)+Vector3.up*1.55f,HallPoint(4.3f,1.55f,-5.34f),
         new(35.6f,1.18f,-16),new(74.3f,1.18f,43),new(6.6f,1.18f,-13.6f),new(-24,1.18f,-49),
         new(18.32f,4.39f,-19.6f),MillPoint(2.12f,1.26f,2.12f),
         new(-3.05f,1.26f,-30),new(5.5f,1.26f,8),HallPoint(-1.1f,1.35f,-4.75f),

@@ -392,6 +392,7 @@ public partial class VillageWalk : MonoBehaviour
             foreach(var group in foliage) group.ForceLOD(-1);
             Shot("HouseHedgeInside",new(9.2f,1.66f,-28.02f),new(12,1.5f,-28.54f));
             Shot("Garage",new(50,2,-36),new(41,2,-25));
+            Shot("ChapelGarden",new(16,1.8f,148),new(31,4,151));
             Shot("ChurchSide",new(21,2.2f,159),new(35,10,148));
             Shot("ChurchSouth",new(17,2.4f,128),new(36,10,143));
             Shot("Kitchen",new(20,1.9f,-20),new(25,1.5f,-16));

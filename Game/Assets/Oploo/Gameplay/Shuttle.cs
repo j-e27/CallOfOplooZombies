@@ -26,7 +26,8 @@ public sealed class Shuttle
     };
     // Route distance skips the residential stretch after the windmill.
     // The local street and the Vloetweg have different bearings.
-    static readonly float[] Ends={-48.5f,41,-96};
+    public const float Vloetweg=128;
+    static readonly float[] Ends={-48.5f,41,-40-Vloetweg};
     public static int Next(int stop)=>stop==0?2:stop==2?1:0;
     public static Pose AtStop(int stop)=>new(Ends[stop]);
     public static readonly string[] Names={"De Korenbloem","Sint Matthias","Vloetweg"};

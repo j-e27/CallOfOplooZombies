@@ -16,61 +16,118 @@ public sealed partial class WatchView
             Batch(cream).Box(new(x,.62f,z-.25f),new(.19f,.17f,.042f));
         }
 
-        void StopDetails()
+        readonly Material leafTip=Finish(new(.39f,.48f,.18f),"Grass");
+        readonly Material lampGreen=Finish(new(.105f,.23f,.19f),"Graphite");
+
+        void Beech(Vector3 centre,float width,float height,float depth)
         {
-            for(int s=-1;s<=1;s+=2)
+            var rng=new System.Random(135);
+            var leaves=new HouseVerge.Batch();
+            Block(hedge,centre,new(width,height,depth));
+            for(int i=0;i<Mathf.Max(width,depth)*125;i++)
             {
-                Block(clearGlass,new(2.42f*s,1.32f,.18f),new(.045f,2.52f,1.92f));
-                for(int j=0;j<7;j++)
-                    Batch(cream).Box(new(2.42f*s,1.24f,j*.25f-.58f),new(.057f,.056f,.13f));
+                float t=(float)rng.NextDouble()-.5f;
+                float u=(float)rng.NextDouble()-.5f;
+                var n=i%3==0?Vector3.up:i%3==1?Vector3.forward:Vector3.back;
+                var p=n==Vector3.up?new Vector3(t*width,height/2,u*depth):new Vector3(t*width,u*height,n.z*depth/2);
+                if(depth>width && n!=Vector3.up)
+                {
+                    p=new Vector3(n.z*width/2,u*height,t*depth);
+                    n=Vector3.right*n.z;
+                }
+                leaves.Clip(centre+p,n,.19f,rng);
             }
-            Block(iron,new(-3.16f,1.67f,.42f),new(.089f,3.33f,.089f));
-            Batch(gold).Box(new(-3.16f,2.86f,.36f),new(.89f,.99f,.098f));
-            Batch(blue).Box(new(-3.16f,2.94f,.29f),new(.76f,.64f,.05f));
-            Name("BUS\n23",-3.16f,2.96f,.25f,.042f);
-            Batch(blue).Box(new(1.54f,1.34f,1.03f),new(1.09f,1.28f,.095f));
-            Batch(white).Box(new(1.54f,1.34f,.97f),new(1.02f,1.21f,.03f));
-            Batch(teal).Box(new(1.54f,1.34f,.94f),new(.96f,1.15f,.03f));
-            Name("OPLOO\nFIETST\n\nROUTE 23",1.54f,1.41f,.916f,.028f);
-            for(int i=-12;i<=12;i++)
-                Batch(tan).Box(new(.23f*i,.075f,-1.56f),new(.074f,.02f,.35f));
-            Bin(3.12f,1.06f);
-            Bicycle(-4.83f,1.43f);
+            var foliage=VillageSurface("OplooFoliageHedge");
+            leaves.Attach(frame,"Beech",HouseVerge.LeafMaterial(foliage,3,new(1.23f,.84f,.55f)));
+        }
+
+        void Planting(Vector3 centre,float width,float depth,int seed)
+        {
+            var rng=new System.Random(seed);
+            float Sample()=>(float)rng.NextDouble();
+            Batch(worn).Box(centre,new(width,.035f,depth));
+            for(int j=0;j<(int)(width*depth*16);j++)
+            {
+                var p=centre+new Vector3((Sample()-.5f)*width,.01f,(Sample()-.5f)*depth);
+                float size=.12f+.21f*Sample();
+                var leaf=Batch(j%5==0?leafTip:hedge);
+                leaf.Tube(p,p+Vector3.up*size*.72f,.08f,size*.51f,5);
+                leaf.Tube(p+Vector3.up*size*.72f,p+Vector3.up*size,size*.51f,.024f,5);
+            }
+        }
+
+        void VloetwegVerge()
+        {
+            Frame("Vloetweg verge",LocalStart,143.13f);
+            foreach(int x in new[]{26,34,39,50,57,62,74,84,93,112,119,145})
+            {
+                Planting(new(x,.069f,4.18f),3.08f,.91f,x);
+                Tree(x,4.18f,.76f);
+                for(int j=0;j<3;j++)
+                {
+                    float a=j*Mathf.PI*2/3;
+                    var p=new Vector3(x+.31f*Mathf.Cos(a),0,4.18f+.31f*Mathf.Sin(a));
+                    Batch(tan).Tube(p,p+Vector3.up*1.73f,.045f,.043f);
+                    Batch(iron).Tube(p+Vector3.up*1.55f,new(x,1.55f,4.18f),.027f,.027f);
+                }
+            }
+            Frame("Deken Schmerlingstraat lantern",LocalAlong(28.3f,-4.76f),-36.87f);
+            var pole=Batch(lampGreen);
+            void Stem(float lo,float hi,float r,float end)=>pole.Tube(Vector3.up*lo,Vector3.up*hi,r,end,12);
+            Stem(0,.64f,.125f,.093f);
+            Stem(.64f,3.37f,.074f,.052f);
+            Solid(new(0,1.7f,0),new(.16f,3.4f,.16f));
+            Stem(3.21f,3.4f,.09f,.23f);
+            Batch(warm).Tube(Vector3.up*3.4f,Vector3.up*4.04f,.206f,.35f,6);
+            Stem(4.04f,4.1f,.42f,.42f);
+            Stem(4.1f,4.31f,.42f,.07f);
+            Stem(4.31f,4.43f,.064f,.021f);
+            for(int i=0;i<6;i++)
+            {
+                var v=Quaternion.Euler(0,60*i,0)*Vector3.right;
+                pole.Tube(Vector3.up*3.4f+v*.206f,Vector3.up*4.04f+v*.35f,.018f,.018f);
+            }
+            Lamp(new(0,3.62f,0),8);
+            var enamel=Finish(new(.045f,.23f,.66f),"Render");
+            void Board(string title,float y,float width,float height,float yaw)
+            {
+                Frame(title,LocalAlong(28.3f,-4.76f),yaw);
+                float x=width*.5f+.045f;
+                Batch(cream).Box(new(x,y,0),new(width,height,.062f));
+                foreach(int s in new[]{-1,1})
+                {
+                    Batch(enamel).Box(new(x,y,s*.035f),new(width-.047f,height-.047f,.018f));
+                    var label=Sign(frame,new(x,y,s*.05f),title,.028f,Color.white);
+                    if(s>0) label.transform.localRotation=Quaternion.Euler(0,180,0);
+                }
+            }
+            Board("Deken\nSchmerlingstraat",2.84f,1.69f,.48f,-36.87f);
+            Board("Vloetweg",2.42f,1.01f,.31f,53.13f);
         }
 
         void MonumentSquare()
         {
-            Batch(pave).Box(new(0,.047f,0),new(7.7f,.07f,7.86f));
-            for(int i=0;i<32;i++)
+            Batch(pave).Box(new(0,.049f,0),new(7.6f,.054f,7.77f));
+            // Follow the curved walk with a pair of planted borders.
+            for(int i=0;i<8;i++)
             {
-                float a=i*Mathf.PI/16;
-                var dir=new Vector3(Mathf.Cos(a),0,Mathf.Sin(a));
-                var edge=Vector3.Cross(Vector3.up,dir);
-                Batch(i%4==0?tan:brick).Box(dir*2.88f+Vector3.up*.085f,
-                    edge*.54f,Vector3.up*.014f,dir*.31f);
-            }
-            for(int s=-1;s<=1;s+=2)
-            {
-                float x=s*3.22f;
-                Block(stone,new(x,.26f,.36f),new(.83f,.4f,3.2f));
-                Batch(hedge).Box(new(x,.54f,.36f),new(.76f,.26f,3.11f));
-                for(int i=0;i<13;i++)
+                float z=-3.48f+i*.91f;
+                float bend=.38f*Mathf.Sin(i*.86f);
+                float inner=i<2||i>6?1.06f:1.75f;
+                for(int s=-1;s<=1;s+=2)
                 {
-                    var p=new Vector3(x+.14f*(i%2),.67f,-1.03f+.23f*i);
-                    Batch(i%2==0?gold:red).Tube(p,p+Vector3.up*.14f,.07f,.13f,6);
+                    float edge=inner+s*bend;
+                    Planting(new(s*(3.52f+edge)*.5f,.088f,z),3.52f-edge,.916f,123+2*i+s);
                 }
-                var spot=new Vector3(1.7f*s,.1f,-2.16f);
-                Batch(iron).Tube(spot,spot+Vector3.up*.08f,.21f,.19f,12);
-                Batch(warm).Tube(spot+Vector3.up*.08f,spot+Vector3.up*.095f,.155f,.155f,12);
-                Lamp(spot+Vector3.up*.35f,4);
             }
-            Block(stone,new(0,.15f,0),new(4.56f,.2f,3.77f));
-            Block(slate,new(0,.43f,-1.8f),new(1.75f,.5f,.14f));
-            Name("DE WIELERTROON",0,.44f,-1.88f,.032f);
-            Block(rust,new(0,.56f,3.31f),new(2.5f,.12f,.58f));
-            Batch(rust).Box(new(0,.93f,3.54f),new(2.5f,.38f,.085f));
-            foreach(float x in new[]{-.87f,.87f})
-                Batch(iron).Box(new(x,.59f,3.49f),new(.1f,1.03f,.12f));
+            Tree(-3.04f,1.82f,.92f);
+            Tree(2.96f,2.49f,.92f);
+            Lamp(new(.65f,.4f,-1.31f),4);
+            Frame("Wielertroon steelwork",Monument-Offset,-36.87f);
+            frame.localScale=Vector3.one*.64f;
+            Block(stone,new(0,.21f,0),new(4.35f,.22f,3.59f));
+            Block(slate,new(0,.46f,-1.8f),new(1.75f,.5f,.14f));
+            Name("DE WIELERTROON",0,.47f,-1.88f,.032f);
         }
 
         void Drain(float x,float z,float y)
@@ -99,7 +156,6 @@ public sealed partial class WatchView
                         Batch(j%2==0?red:cream).Tube(p+Vector3.up*(j*.23f),p+Vector3.up*((j+1)*.23f),.098f,.098f,10);
                 }
             }
-            PaymentTerminal();
             for(int i=-1;i<=1;i++)
                 for(int s=-1;s<=1;s+=2)
                 {

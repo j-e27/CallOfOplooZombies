@@ -38,12 +38,50 @@ internal sealed class NightFinish
         tex.Apply(true,true);
         return tex;
     }
+    // Two-by-one clay bricks. Each four-cell diagonal alternates the
+    // direction of the pair, including across the repeat boundary.
+    static Texture2D Klinkers()
+    {
+        const int n=512, count=20;
+        var pixels=new Color32[n*n];
+        var random=new System.Random(134);
+        var tones=new Color[count,count];
+        for(int i=0;i<count;i++)
+        for(int j=0;j<count;j++)
+        {
+            float t=(float)random.NextDouble();
+            tones[i,j]=Color.Lerp(new(.414f,.39f,.383f),new(.537f,.488f,.455f),t);
+        }
+        for(int y=0;y<n;y++)
+        for(int x=0;x<n;x++)
+        {
+            float u=(x+.5f)*count/n,v=(y+.5f)*count/n;
+            int a=(int)u,b=(int)v,k=(a+b)%4;
+            if(k==1) a--;
+            if(k==3) b--;
+            float edge=Mathf.Min(Mathf.Min(u-a,a+(k<2?2:1)-u),Mathf.Min(v-b,b+(k<2?1:2)-v));
+            float grit=(float)random.NextDouble();
+            var c=tones[(a+count)%count,(b+count)%count];
+            c*=edge<.022f+grit*.01f?.59f:edge<.065f?1.12f:1;
+            c*=.9f+.2f*grit;
+            c.a=1;
+            pixels[y*n+x]=c;
+        }
+        var texture=new Texture2D(n,n,TextureFormat.RGBA32,true){name="Oploo keperverband",anisoLevel=8};
+        texture.SetPixels32(pixels);
+        texture.Apply(true,true);
+        return texture;
+    }
     public NightFinish()
     {
         var colours=new Dictionary<string,string>{
             {"Oak","c4b8af"},{"Grass","a7ba89"},
             {"Frame","e6e2d6"},{"Footway","b3c1d0"},{"Pavers","d3b5aa"},{"Rug","713225"},
             {"Asphalt","50575f"},{"Glass","232735"},{"Render","FFFFFF"}};
+        var street=GameObject.Find("Village street detail/Pavers").GetComponent<Renderer>();
+        var road=new Material(street.sharedMaterial){mainTexture=Klinkers(),color=Color.white};
+        road.DisableKeyword("_NORMALMAP");
+        street.sharedMaterial=road;
         foreach(var renderer in Object.FindObjectsByType<MeshRenderer>())
         {
             if(!colours.TryGetValue(renderer.name,out string hex) || !renderer.sharedMaterial) continue;

@@ -333,7 +333,7 @@ public sealed partial class WatchView
             Across(Van(i)?2.23f:1.54f,-.6f,false);
         }
         Debug.Log($"OPLOO cover vehicles={checkedCars} walking obstacles={NightWatch.WalkingCover.Count} passed={passed}");
-        return passed && checkedCars==(lookCompact?10:12) && NightWatch.WalkingCover.Count==18;
+        return passed && checkedCars==(lookCompact?10:12) && NightWatch.WalkingCover.Count==16;
     }
 
     // The 'Water' batch is the stream and millrace only, so its renderer gets an instance of
@@ -400,6 +400,12 @@ public sealed partial class WatchView
             }
             if(fence.name=="Iron fence") BuildGraveFence(Group(fence.transform,"Fence",Vector3.down*.7f),fence.size.x,Mathf.RoundToInt(fence.size.x*10));
             if(fence.name!="Roadblock") continue;
+            // The two dry mill-side barriers are now rows of beech in both modes.
+            if(fence.transform.position.x< -20 && fence.transform.position.z< -50)
+            {
+                fence.enabled=false;
+                continue;
+            }
             survivalCover.Add(fence.gameObject);
             NightWatch.WalkingCover.Add(fence);
             BuildRoadblock(Group(fence.transform,"Barrier",Vector3.down*.58f),RoadblockKind(fence.transform.eulerAngles.y));

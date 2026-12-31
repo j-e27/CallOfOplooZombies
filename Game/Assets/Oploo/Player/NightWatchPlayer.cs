@@ -1078,6 +1078,8 @@ public partial class VillageWalk
             StreetShot("GrotestraatDay",new Vector3(-21,0,-79)+Vector3.up*3,
                 WatchView.SchoolRoute.Start);
             StreetShot("Vloetweg",WatchView.SchoolRoute.Along(42)+Vector3.up*2,WatchView.SchoolRoute.Along(73)+Vector3.up*2);
+            StreetShot("StreetNames",WatchView.SchoolRoute.Along(25,-1)+Vector3.up*1.75f,WatchView.SchoolRoute.Along(28.3f,-4.76f)+Vector3.up*2.7f);
+            StreetShot("ChurchShelter",Shuttle.AtStop(1).Position-CompactVillage.Shift+new Vector3(-3,1.7f,0),Shuttle.AtStop(1).Position-CompactVillage.Shift+new Vector3(5,1.6f,2));
             StreetShot("Wielertroon",WatchView.SchoolRoute.Along(34,4)+Vector3.up*1.8f,WatchView.SchoolRoute.Monument+Vector3.up*3.55f);
             DistrictShot("School",new(-224,2,-202),new(-222,2,-219));
             StreetShot("VloetwegGardens",WatchView.SchoolRoute.Along(105,4)+Vector3.up*2,WatchView.SchoolRoute.Along(104,-10)+Vector3.up*3);
@@ -1091,8 +1093,8 @@ public partial class VillageWalk
             void Detail(string file,float x,float z,float height,float targetX,float targetZ,float targetHeight)
                 =>StreetShot(file,WatchView.SchoolRoute.Along(x,z)+Vector3.up*height,
                     WatchView.SchoolRoute.Along(targetX,targetZ)+Vector3.up*targetHeight);
-            Detail("PinDay",106.85f,6.98f,1.5f,106.85f,8.35f,1.29f);
-            Detail("BikeDetail",44.9f,-2.79f,1.21f,43.82f,-4.89f,.77f);
+            Detail("PinDay",107.59f,7.22f,1.53f,107.59f,8.35f,1.55f);
+            Detail("BikeDetail",40.55f,-3.36f,1.31f,42.71f,-6.12f,.75f);
             Detail("WorkshopDay",101,19.7f,1.68f,103.3f,23,1.36f);
             DistrictShot("MatthiasEntrance",new(-209.3f,1.62f,-208.78f),new(-214.6f,2.81f,-217));
             StreetShot("NeijeWaard",WatchView.SchoolRoute.Along(86,-3)+Vector3.up*2,WatchView.SchoolRoute.Along(74,11)+Vector3.up*3.82f);
@@ -1100,11 +1102,12 @@ public partial class VillageWalk
             StreetShot("Joosten",WatchView.SchoolRoute.Along(111,-6)+Vector3.up*2.33f,WatchView.SchoolRoute.Along(111,11)+Vector3.up*3.75f);
             DistrictShot("SchoolCourt",new(-247,3.8f,-245),new(-239,1.25f,-241));
             DistrictShot("Blauwstraat",new(-248,2,-226),new(-260,2,-238));
-            StreetShot("VloetwegStop",WatchView.SchoolRoute.Along(53,-2)+Vector3.up*1.8f,WatchView.SchoolRoute.Along(56,6)+Vector3.up*1.52f);
+            StreetShot("VloetwegStop",WatchView.SchoolRoute.Along(Shuttle.Vloetweg-3,-2)+Vector3.up*1.8f,WatchView.SchoolRoute.Along(Shuttle.Vloetweg,6)+Vector3.up*1.52f);
             StreetShot("GP",WatchView.SchoolRoute.Along(131,-1)+Vector3.up*2,WatchView.SchoolRoute.Along(135,15)+Vector3.up*2);
+            StreetShot("ErmensGarden",WatchView.SchoolRoute.Along(32,-9)+Vector3.up*2.35f,WatchView.SchoolRoute.Along(40,-9)+Vector3.up*2.65f);
             StreetShot("Bikes",WatchView.SchoolRoute.Along(48,4)+Vector3.up*2,WatchView.SchoolRoute.Along(44,-6)+Vector3.up*2);
             SetLight(true);
-            Detail("PinNight",106.85f,6.98f,1.5f,106.85f,8.35f,1.29f);
+            Detail("PinNight",107.59f,7.22f,1.53f,107.59f,8.35f,1.55f);
             Detail("WorkshopNight",101,19.7f,1.68f,103.3f,23,1.36f);
             Detail("BikeShopNight",48,4,2,44,-6,2);
             StreetShot("TerraceNight",WatchView.SchoolRoute.Along(72,-3)+Vector3.up*2,WatchView.SchoolRoute.Along(73,11)+Vector3.up*2.25f);

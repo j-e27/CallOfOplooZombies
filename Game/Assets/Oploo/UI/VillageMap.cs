@@ -453,7 +453,7 @@ public sealed class VillageMap : MonoBehaviour
             Label(school,index.ToString(),p.x-11,p.y-11,22,22,16,ink,TextAnchor.MiddleCenter,true);
             Label(school,index+"    "+place,26+(index-1)/4*224,570+(index-1)%4*45,218,40,17,Theme.Chalk);
         }
-        Key(1,"Marc Ermens",WatchView.SchoolRoute.Along(46,-6));
+        Key(1,"Marc Ermens",WatchView.SchoolRoute.Along(48,-7.3f));
         Key(2,"Wielertroon",WatchView.SchoolRoute.Monument);
         Key(3,"Super+",WatchView.SchoolRoute.Along(68,-9));
         Key(4,"De Neije Waard",WatchView.SchoolRoute.Along(69,10));
