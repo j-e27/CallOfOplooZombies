@@ -241,15 +241,15 @@ public sealed partial class NightWatch
         var list=new System.Collections.Generic.List<Vector3>();
         for(int i=14;i<156;i+=14)
             list.Add(WatchView.SchoolRoute.Along(i,i%4==0?2:-2)+Vector3.up*.08f);
-        for(int i=171;i<251;i+=14) list.Add(new(-i,.08f,-203));
-        for(int i=216;i<290;i+=14) list.Add(new(-250,.08f,-i));
+        for(int i=171;i<251;i+=14) list.Add(new Vector3(-i,.08f,-203)+WatchView.SchoolRoute.Offset);
+        for(int i=216;i<290;i+=14) list.Add(new Vector3(-250,.08f,-i)+WatchView.SchoolRoute.Offset);
         return list.ToArray();
     }
     const float MeadowReach=38;
     static bool GraveSide(Vector3 p)=>p.x>54 || p.x>40 && p.z<36;
     static readonly Vector3[] LinkEntries={
-        new(-22,.08f,-83),new(-32,.08f,-103),new(-45,.08f,-123),
-        new(-61,.08f,-143),new(-81,.08f,-163),new(-109,.08f,-183)
+        new(-22,.08f,-83),new(-32,.08f,-103),new(-45,.08f,-114),
+        new(-60,.08f,-125),new(-72,.08f,-134)
     };
     Vector3[] EntriesFor(Vector3 player)=>
         VillageBoundary.OnRoad(player)?LinkEntries:

@@ -74,7 +74,7 @@ internal sealed partial class HouseVerge
         for(int i=0;i<indices.Length;i+=3)
         {
             Vector3 a=points[indices[i]],b=points[indices[i+1]],c=points[indices[i+2]];
-            if(Tree((a+b+c)/3) || InBusLane((a+b+c)/3)) continue;
+            if(CompactVillage.Replaced((a+b+c)/3) || Tree((a+b+c)/3) || InBusLane((a+b+c)/3)) continue;
             // The short map leaves out the middle of the street and moves what lies north of it.
             bool planted=a.z< -3 && b.z< -3 && c.z< -3 || North(a) && North(b) && North(c);
             if(solid && planted && !Boxed(a,b,c))

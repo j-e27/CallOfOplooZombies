@@ -18,10 +18,15 @@ public sealed partial class WatchView
             hedge=Finish(new(.19f,.32f,.14f),"Grass"), red=Finish(new(.94f,.09f,.055f),"Graphite",.22f),
             green=Finish(new(.04f,.46f,.23f),"Graphite",.15f), gold=Finish(new(1,.64f,.11f),"Graphite",.35f),
             rust=Finish(new(.54f,.29f,.16f),"Graphite"), blue=Finish(new(.08f,.36f,.6f),"Graphite",.22f);
-        internal static readonly Vector3 Start=new(-120,0,-189);
+        // The entire district is authored in one frame. Move the frame once,
+        // keeping all distances between the shops and the school unchanged.
+        internal static readonly Vector3 Offset=new(60,0,64);
+        internal static Vector3 Start=>LocalStart+Offset;
+        internal static Vector3 Along(float distance,float side=0)=>LocalAlong(distance,side)+Offset;
+        static readonly Vector3 LocalStart=new(-120,0,-189);
         internal static Vector3 Monument=>Along(31,-7.8f);
         static readonly Quaternion Street=Quaternion.Euler(0,143.13f,0);
-        internal static Vector3 Along(float distance,float side=0)=>Start+Street*new Vector3(distance,0,side);
+        static Vector3 LocalAlong(float distance,float side=0)=>LocalStart+Street*new Vector3(distance,0,side);
         readonly List<(Vector3,Vector3,float,float,int)> windows=new();
         readonly HashSet<Vector3> shopGlass=new();
         readonly List<GameObject> trees=new();
@@ -79,27 +84,30 @@ public sealed partial class WatchView
             Frame("Survey extension",Vector3.zero);
             Block(lawn,new(-200,-.488f,-225),new(160,1,170));
             Block(lawn,new(-100,-.488f,-255),new(40,1,110));
-            // Tall boundaries keep flight over the two connected ground rectangles.
+            // Keep the original village limits in world space. Only the exposed
+            // sides of the extension move with the district.
             foreach(var (x,z,w,d) in new (float,float,float,float)[]{
-                (120,0,1,402),(0,200,242,1),(-120,30,1,340),(20,-200,200,1),
-                (-200,-140,160,1),(-280,-225,1,170),(-180,-310,200,1),(-80,-255,1,110)})
+                (120,0,1,402),(0,200,242,1),(-120,62,1,276),(50,-200,140,1)})
+                Solid(new Vector3(x,45,z)-Offset,new(w,100,d));
+            foreach(var (x,z,w,d) in new (float,float,float,float)[]{
+                (-230,-140,100,1),(-280,-225,1,170),(-180,-310,200,1),(-80,-287,1,46)})
                 Solid(new(x,45,z),new(w,100,d));
 
-            Frame("Vloetweg carriageway",Start,143.13f);
+            Frame("Vloetweg carriageway",LocalStart,143.13f);
             Approach();
             Road(158);
-            Frame("Vloetweg junction",Along(23),-126.87f);
+            Frame("Vloetweg junction",LocalAlong(23),-126.87f);
             Road(18);
-            Frame("Deken bend",Along(20,-17),143.13f);
+            Frame("Deken bend",LocalAlong(20,-17),143.13f);
             Road(28);
-            Frame("Deken Schmerlingstraat",Along(46.67f,-17),180);
+            Frame("Deken Schmerlingstraat",LocalAlong(46.67f,-17),180);
             Road(83);
             Frame("Blauwstraat",new(-250,0,-287),-90);
             Road(90);
-            Frame("Halte Vloetweg",Along(56,5.2f),143.13f);
+            Frame("Halte Vloetweg",LocalAlong(56,5.2f),143.13f);
             Shelter();
             Shops();
-            Frame("Wielertroon",Monument,-36.87f);
+            Frame("Wielertroon",Monument-Offset,-36.87f);
             Throne();
             Cafe();
             Station();
@@ -117,6 +125,12 @@ public sealed partial class WatchView
             }
             for(int i=0;i<6;i++) Tree(-110-i*17,-248-i*8);
             for(int i=0;i<10;i++) Tree(-272+i*5,-298+i%3*3);
+            // Continue the line of trees along the new bend, beyond the fences.
+            foreach(var (distance,side) in new[]{(-31,11),(-21,10),(-13,12),(-20,-10),(-7,-12),(6,-10)})
+            {
+                var verge=LocalAlong(distance,side);
+                Tree(verge.x,verge.z);
+            }
             Tree(-159,-188);
             Tree(-151,-186);
             Tree(-199,-216);
@@ -124,7 +138,7 @@ public sealed partial class WatchView
             Tree(-241,-208);
             for(int i=0;i<9;i++)
             {
-                var verge=Along(18+i*11,30);
+                var verge=LocalAlong(18+i*11,30);
                 Tree(verge.x,verge.z);
             }
             for(int i=0;i<5;i++)
@@ -146,7 +160,7 @@ public sealed partial class WatchView
             // Close gaps between the commercial buildings with residential frontages.
             foreach(var (distance,side) in new[]{(30,1),(46,1),(84,-1),(127,-1)})
             {
-                Frame("Vloetweg house",Along(distance,side*10),side>0?143.13f:-36.87f);
+                Frame("Vloetweg house",LocalAlong(distance,side*10),side>0?143.13f:-36.87f);
                 Building(11,9,5.6f,distance==84?tan:brick);
                 Home(distance/2,9);
                 Roof(11,9,5.6f,distance%2==0?clay:slate);
@@ -163,16 +177,20 @@ public sealed partial class WatchView
             Evacuation();
             Frame("Survival perimeter",Vector3.zero);
             cordon=frame;
+            Frame("Vloetweg direction", -Offset);
+            frame.SetParent(cordon,true);
             // Mark the turning beside the paid gate from the fairground side.
             Batch(iron).Box(new(-18.45f,1.1f,-75),new(.08f,2.2f,.08f));
             Batch(cream).Box(new(-18.45f,2.15f,-75),new(1.95f,.48f,.075f));
             Batch(blue).Box(new(-18.45f,2.15f,-74.96f),new(1.89f,.42f,.02f));
             var direction=Sign(frame,new(-18.45f,2.15f,-74.94f),"VLOETWEG",.045f,Color.white);
             direction.transform.localRotation=Quaternion.Euler(0,180,0);
+            Flush();
+            frame=cordon;
             Block(hedge,new(-258,1.35f,-237),new(.8f,2.7f,109));
             void Verge(float a,float b)=>Block(hedge,new(-122,1.35f,(a+b)/2),new(.8f,2.7f,b-a));
-            Verge(-291.5f,VillageBoundary.East[^1].y);
-            Verge(VillageBoundary.West[^1].y,-182.5f);
+            Verge(-291.5f,VillageBoundary.East[^1].y-Offset.z);
+            Verge(VillageBoundary.West[^1].y-Offset.z,-182.5f);
             foreach(float z in new[]{-291f,-183f}) Block(hedge,new(-190,1.35f,z),new(136,2.7f,.8f));
             Flush();
             var shader=Resources.Load<Shader>("OplooWindow");
@@ -195,6 +213,7 @@ public sealed partial class WatchView
                         pane=>shopGlass.Contains(pane.Item1)?new Vector4(-1,0,0,0):StreetRoom(pane));
                 }
             }
+            district.position=Offset;
         }
         internal void Show(bool on,bool survival)
         {
@@ -253,21 +272,20 @@ public sealed partial class WatchView
             for(int i=0;i<vertices.Length;i++)
             {
                 var p=local*(vertices[i]-Start);
-                if(p.x< -40 || p.x>12 || p.z< -6 || p.z>2) continue;
-                float grade=Mathf.SmoothStep(0,1,(p.x+40)/6);
+                if(p.x< -48 || p.x>12 || Mathf.Abs(p.z)>10) continue;
+                float grade=Mathf.SmoothStep(0,1,(p.x+48)/6);
                 vertices[i].y=Mathf.Min(p.y,Mathf.Lerp(.114f,.036f,grade));
             }
         }
 
-        // In the Vloetweg frame, the last full brick cross-section is 35 m
-        // back and 3.5 m off centre. Match its tangent and ease into the new road.
+        // Join the surveyed bricks just beyond the mill. Ease both the lateral
+        // offset and the tangent to zero before the first Vloetweg markings.
         void Approach()
         {
             Vector3 Point(float x,float side,float height)
             {
-                float t=1+x/35;
-                float shift=(1-t)*(1-t)*(3.5f+9.1f*t);
-                if(x< -35) shift=3.5f+.08f*(x+35);
+                float t=1+x/46;
+                float shift=(1-t)*(1-t)*(-4.4f+13.2f*t);
                 return new(x,height,shift+side);
             }
             void Strip(Material finish,float x,float end,float left,float right,float height)
@@ -279,15 +297,12 @@ public sealed partial class WatchView
             transition.SetFloat("_Approach",1);
             transition.SetFloat("_SrcBlend",(float)UnityEngine.Rendering.BlendMode.SrcAlpha);
             transition.SetFloat("_DstBlend",(float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
-            for(int i=-46;i< -35;i++) Strip(transition,i,i+1,-3.3f,3.3f,.063f);
-            for(int i=-35;i<0;i++)
+            for(int i=-46;i<0;i++)
             {
                 Strip(i< -32?transition:road,i,i+1,-3.3f,3.3f,.063f);
                 foreach(int s in new[]{-1,1})
                 {
-                    float Shoulder(float x)=>s*Mathf.SmoothStep(3.3f,5.5f,(x+35)/12);
-                    Batch(pave).Face(Point(i,s*3.3f,.05f),Point(i+1,s*3.3f,.05f),
-                        Point(i+1,Shoulder(i+1),.05f),Point(i,Shoulder(i),.05f),Vector3.up);
+                    Strip(pave,i,i+1,s*3.3f,s*5.5f,.05f);
                     if(i>=-30) Strip(cream,i,i+1,s*3.31f,s*3.45f,.064f);
                     if(i>=-27 && i%3==0)
                         Strip(cream,i+.525f,i+1.475f,s*2.65f,s*2.75f,.071f);
@@ -400,7 +415,7 @@ public sealed partial class WatchView
         }
         void Shops()
         {
-            Frame("Bike Totaal Marc Ermens",Along(46,-6),-36.87f);
+            Frame("Bike Totaal Marc Ermens",LocalAlong(46,-6),-36.87f);
             Lamp(new(0,3,-1),9);
             Building(21,5.25f,3.76f,brick);
             for(int i=-4;i<=4;i++)
@@ -422,7 +437,7 @@ public sealed partial class WatchView
             Name("BIKE TOTAAL   |   MARC ERMENS",.28f,3.23f,-.72f,.043f);
             Batch(gold).Ring(new(-2.27f,3.23f,-.71f),Vector3.back,.228f,.18f,0,360,.03f);
             foreach(int i in new[]{-1,1,2,3}) Bicycle(i*2.18f,-1.19f,i==1?blue:iron);
-            Frame("Super+",Along(68,-9),-36.87f);
+            Frame("Super+",LocalAlong(68,-9),-36.87f);
             Lamp(new(0,2.9f,-1.7f),8);
             // Nested trolley frames with swivel wheels and a stainless return rail.
             for(int j=0;j<6;j++)
@@ -532,7 +547,7 @@ public sealed partial class WatchView
 
         void Cafe()
         {
-            Frame("De Neije Waard",Along(69,11),143.13f);
+            Frame("De Neije Waard",LocalAlong(69,11),143.13f);
             OpenShop(12,5.55f,false);
             Lamp(new(0,2.38f,1.26f),6);
             Bar();
@@ -544,7 +559,7 @@ public sealed partial class WatchView
                 Shutter(s*1.52f,4.36f,1.36f,1.68f);
             }
             Gable(10,12,5.55f,5.65f,true);
-            Frame("Cafetaria",Along(79,11),143.13f);
+            Frame("Cafetaria",LocalAlong(79,11),143.13f);
             Lamp(new(0,2.55f,-1.85f),7);
             Building(10,9,3.7f,brick,true);
             SnackCounter();
@@ -555,7 +570,7 @@ public sealed partial class WatchView
 
         void Station()
         {
-            Frame("AVIA XPress",Along(104.85f,7),143.13f);
+            Frame("AVIA XPress",LocalAlong(104.85f,7),143.13f);
             Lamp(new(2,2.84f,1),9,true,1.65f);
             Forecourt();
             Batch(pave).Box(new(0,.048f,5),new(30,.06f,16));
@@ -587,20 +602,20 @@ public sealed partial class WatchView
                 Batch(blue).Box(new(pylon,y,-.19f),new(1.75f,.6f,.08f));
                 Name(y>2?"E10   1.819":"B7   1.619",pylon,y,-.25f,.041f);
             }
-            Frame("Autobedrijf Joosten",Along(101,17),143.13f);
+            Frame("Autobedrijf Joosten",LocalAlong(101,17),143.13f);
             OpenShop(9,4.7f,true);
             Lamp(new(0,2.7f,1),5,true,1.8f);
             Workshop();
             Batch(blue).Box(new(0,5.28f,-.17f),new(6.82f,.72f,.32f));
             Name("AUTOBEDRIJF JOOSTEN",0,5.28f,-.35f,.073f);
             Gable(10,9,4.7f,3.6f);
-            Frame("Joosten house",Along(116.4f,9.3f),143.13f);
+            Frame("Joosten house",LocalAlong(116.4f,9.3f),143.13f);
             JoostenHouse();
         }
 
         void Practice()
         {
-            Frame("Huisartsenpraktijk Oploo",Along(135,15),143.13f);
+            Frame("Huisartsenpraktijk Oploo",LocalAlong(135,15),143.13f);
             Lamp(new(-5.65f,2.6f,-2),7);
             Block(tan,new(-10.2f,1.57f,3.5f),new(3.4f,3.14f,7));
             Batch(iron).Box(new(-10.2f,3.18f,3.5f),new(3.67f,.18f,7.23f));

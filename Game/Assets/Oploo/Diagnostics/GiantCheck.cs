@@ -76,9 +76,10 @@ public partial class VillageWalk
         Shot("MarqueeApproach");
         // Walk from the fairground to the shops and back before paying for the meadow.
         var street=new List<Vector3>{new(gap.x,0,-61),gap,new(gap.x,0,-70),new(-12,0,-72),new(-16,0,-74),new(-19.6f,0,-78),
-            new(-26.7f,0,-93),new(-35,0,-108),new(-44.7f,0,-123),new(-56.75f,0,-138),
-            new(-70.55f,0,-153),new(-86.55f,0,-168),WatchView.SchoolRoute.Along(-18,2),
-            WatchView.SchoolRoute.Start,WatchView.SchoolRoute.Along(9)};
+            new(-26.7f,0,-93),new(-32,0,-103),WatchView.SchoolRoute.Along(-18),
+            WatchView.SchoolRoute.Start,WatchView.SchoolRoute.Along(31)};
+        float length=0;
+        for(int i=5;i<street.Count;i++) length+=Vector3.Distance(street[i-1],street[i]);
         Place(street[0]+Vector3.up*.14f);
         bool Crossing()
         {
@@ -99,9 +100,9 @@ public partial class VillageWalk
         bool outward=Crossing();
         street.Reverse();
         bool back=outward && Crossing();
-        Debug.Log($"Grotestraat outbound={outward} return={back}");
+        Debug.Log($"Grotestraat outbound={outward} return={back} to monument={length:F1}m");
         passage &= back;
-        Place(WatchView.SchoolRoute.Along(-34,3.5f)+Vector3.up*.12f);
+        Place(WatchView.SchoolRoute.Along(-34,-1)+Vector3.up*.12f);
         Look(WatchView.SchoolRoute.Start);
         Shot("GrotestraatApproach");
         Place(new(-13,.12f,-70));

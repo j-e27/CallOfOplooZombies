@@ -184,7 +184,7 @@ public sealed partial class WatchView
         for(int i=1;i<side.Length;i++)
         {
             var a=side[i-1];var b=side[i];
-            Fence(a.x,a.y,b.x,b.y,a.x>-79);
+            Fence(a.x,a.y,b.x,b.y,a.y>VillageBoundary.DikeZ);
         }
         var ivy=EdgeFinishes().hedge[0];
         for(int i=0;i<StreetEdges.Length;i++)
@@ -229,12 +229,12 @@ public sealed partial class WatchView
         var west=outside.GetRange(0,split);
         outside.RemoveRange(0,split);
         var edgeWest=VillageBoundary.West;
-        for(int i=1;i<edgeWest.Length && edgeWest[i].x>=-79;i++) west.Add(edgeWest[i]);
-        west.AddRange(new Vector2[]{new(-79,-38),new(-12,-38)});
+        for(int i=1;i<edgeWest.Length && edgeWest[i].y>=VillageBoundary.DikeZ;i++) west.Add(edgeWest[i]);
+        west.AddRange(new Vector2[]{new(-79,VillageBoundary.DikeZ),new(-79,-38),new(-12,-38)});
         FloodSurface(anchor,"West floodplain",west.ToArray(),.29f,water);
-        outside.AddRange(new Vector2[]{new(6,-40),new(8,-53),new(51,-57),new(51,-175),new(-79,-175)});
+        outside.AddRange(new Vector2[]{new(6,-40),new(8,-53),new(51,-57),new(51,-175),new(-26,-175)});
         var east=VillageBoundary.East;
-        for(int i=east.Length-1;i>0;i--) if(east[i].x>=-79) outside.Add(east[i]);
+        for(int i=east.Length-1;i>0;i--) if(east[i].y>=VillageBoundary.DikeZ) outside.Add(east[i]);
         foreach(var outline in Wading.SquarePools) FloodSurface(anchor,"Square water",outline,.19f,water);
         FloodSurface(anchor,"Floodplain",outside.ToArray(),.29f,water);
         Dike(anchor);

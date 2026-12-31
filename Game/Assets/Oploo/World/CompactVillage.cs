@@ -29,6 +29,9 @@ internal sealed class CompactVillage
     internal Transform RoofParent(Transform owner,Transform south,Transform middle,Transform north)
         =>moved.ContainsKey(owner)?north:omitted.Contains(owner.gameObject)?middle:south;
 
+    // Retire the southwest survey blocks occupied by the shortened district.
+    internal static bool Replaced(Vector3 p)=>p.x< -22 && p.z< -98 || p.x< -55 && p.z< -88;
+
     bool compact;
     public CompactVillage()
     {
@@ -36,6 +39,11 @@ internal sealed class CompactVillage
         foreach(var collider in Object.FindObjectsByType<Collider>())
         {
             if(collider is CharacterController || !collider.enabled || collider.bounds.size.z>200) continue;
+            if(Replaced(collider.bounds.center) && (collider.name.StartsWith("BAG ") || collider.name=="Trunk"))
+            {
+                collider.gameObject.SetActive(false);
+                continue;
+            }
             float z=collider.bounds.center.z;
             if(z>=107) moved[collider.transform]=collider.transform.position;
             else if(z> -3)
@@ -55,7 +63,7 @@ internal sealed class CompactVillage
         var glass=detail.transform.Find("Glass").GetComponent<MeshFilter>().sharedMesh;
         foreach(var (centre,n,w,h,panes) in StreetWindows.Panels(glass.vertices,StreetWindows.Width,StreetWindows.Height))
         {
-            if(Watermill.Replaces(centre)) continue;
+            if(Replaced(centre) || Watermill.Replaces(centre)) continue;
             float height=roofs.Fit(centre,n,w,h);
             if(height>0) SurveyWindows.Add((centre-Vector3.up*((h-height)/2),n,w,height,panes));
         }
@@ -88,6 +96,9 @@ internal sealed class CompactVillage
             for(int i=0;i<count;i+=3)
             {
                 Vector3 a=vertices[triangles[i]],b=vertices[triangles[i+1]],c=vertices[triangles[i+2]];
+                var centre=(a+b+c)/3;
+                if(Replaced(centre) && f.name!="Grass" &&
+                    !(centre.z> -108 && f.name is "Pavers" or "Footway" or "Kerb" or "Asphalt")) continue;
                 if(!WatchView.BoxCar(f.name,(a+b+c)/3) && !WatchView.OldBarrier(f.name,(a+b+c)/3)) stays.Add(i);
             }
             // VillageLook still reads the Sill batch and those that only lost cars or parts of a rebuilt landmark.

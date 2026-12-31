@@ -6,7 +6,7 @@ public sealed partial class HousePaths
     // A continuous grid lets a pursuit cross Grotestraat in either direction.
     const int Width=870,Height=926,Count=Width*Height;
     static readonly Vector3 Origin=new(-265,.08f,-301);
-    internal static bool AtSchool(Vector3 p)=>p.x< -120 && p.z< -175;
+    internal static bool AtSchool(Vector3 p)=>p.x< -60 && p.z< -111;
     static System.Collections.Generic.List<int> schoolOpen;
     internal static void ResetSchool()=>schoolOpen=null;
     const float Step=.4f;
@@ -135,7 +135,11 @@ public sealed partial class HousePaths
     public static bool InBounds(Vector3 p)
     {
         if(VillageBoundary.OnRoad(p)) return true;
-        if(AtSchool(p)) return p.x> -258 && p.x< -122 && p.z> -291 && p.z< -183;
+        if(AtSchool(p))
+        {
+            var local=p-WatchView.SchoolRoute.Offset;
+            return local.x> -258 && local.x< -122 && local.z> -291 && local.z< -183;
+        }
         if(Mathf.Abs(p.z+12.6f)<.5f && p.x<=7.5f || Mathf.Abs(p.z+37.4f)<.5f && p.x<=4.5f)
             return p.x>-.5f && p.x<2.5f;
         if(Mathf.Abs(p.z-Weir)<.6f && Mathf.Abs(p.x-WeirX)<2.6f) return Mathf.Abs(p.x-WeirX)<1.5f;
@@ -247,7 +251,7 @@ public sealed partial class HousePaths
         {
             int i=z*Width+x;
             var p=Centre(i);
-            if(VillageBoundary.OnRoad(p) || !InBounds(p)) continue;
+            if(AtSchool(p) || VillageBoundary.OnRoad(p) || !InBounds(p)) continue;
             // The view is hidden when this grid is baked, so reserve the station footprints.
             bool chest=false;
             for(int j=(int)NightWatch.Site.GardenBox;j<(int)NightWatch.Site.Pack;j++)

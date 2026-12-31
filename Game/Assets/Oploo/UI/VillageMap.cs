@@ -36,7 +36,7 @@ public sealed class VillageMap : MonoBehaviour
     public Camera view;
     GameObject overlay;
     RectTransform pointer,waypoint,rowPin,school;
-    static Vector2 South(float x,float z)=>new(12+2.05f*(x+280),132-2.05f*(z+120));
+    static Vector2 South(float x,float z)=>new(12+2.05f*(x+220),132-2.05f*(z+85));
     RectTransform[] zoneRows;
     Vector2[] badges;
     int destination=-1;
@@ -172,7 +172,7 @@ public sealed class VillageMap : MonoBehaviour
     {
         var pos=transform.position;
         var px=compact?LocalPin(pos.x,pos.z):Pixel(pos.x,pos.z);
-        bool south=pos.x< -120 || pos.z< -200 || pos.z< -140 && pos.x< -50;
+        bool south=HousePaths.AtSchool(pos) || pos.z< -200 || pos.z< -99 && pos.x< -25;
         school.gameObject.SetActive(south);
         if(south) px=South(pos.x,pos.z);
         waypoint.gameObject.SetActive(destination>=0 && !south);
@@ -439,12 +439,12 @@ public sealed class VillageMap : MonoBehaviour
         var fork=WatchView.SchoolRoute.Along(23,-17);
         var bend=WatchView.SchoolRoute.Along(46.67f,-17);
         Line(school,South(corner.x,corner.z),South(fork.x,fork.z),14,Theme.Track);
-        Line(school,South(-60,-140),South(-82,-164),14,Theme.Track);
-        Line(school,South(-82,-164),South(-120,-189),14,Theme.Track);
-        Line(school,South(-120,-189),South(-250,-286),14,Theme.Track);
+        Line(school,South(-30,-99),South(-42,-111),14,Theme.Track);
+        Line(school,South(-42,-111),South(-60,-125),14,Theme.Track);
+        Line(school,South(-60,-125),South(-190,-222),14,Theme.Track);
         Line(school,South(fork.x,fork.z),South(bend.x,bend.z),14,Theme.Track);
-        Line(school,South(bend.x,bend.z),South(-250,bend.z),14,Theme.Track);
-        Line(school,South(-250,-286),South(-250,bend.z),14,Theme.Track);
+        Line(school,South(bend.x,bend.z),South(-190,bend.z),14,Theme.Track);
+        Line(school,South(-190,-222),South(-190,bend.z),14,Theme.Track);
         void Key(int index,string place,Vector3 point)
         {
             var p=South(point.x,point.z);
@@ -459,7 +459,7 @@ public sealed class VillageMap : MonoBehaviour
         Key(5,"Cafetaria",WatchView.SchoolRoute.Along(82,10));
         Key(6,"AVIA",WatchView.SchoolRoute.Along(107,8));
         Key(7,"Huisartsenpraktijk",WatchView.SchoolRoute.Along(135,15));
-        Key(8,"Basisschool Matthias",new(-222,0,-218));
+        Key(8,"Basisschool Matthias",new Vector3(-222,0,-218)+WatchView.SchoolRoute.Offset);
         var busPost=Shuttle.Posts[2];
         var busPin=South(busPost.x,busPost.z);
         Card(school,busPin.x-11,busPin.y-11,22,22,Theme.Chalk);

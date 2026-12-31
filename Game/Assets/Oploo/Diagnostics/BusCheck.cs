@@ -253,16 +253,17 @@ public sealed partial class NightWatch
     {
         TestCalm();
         TestOpenRoads();
-        var school=new Vector3(-222,.08f,-203);
+        var school=new Vector3(-222,.08f,-203)+WatchView.SchoolRoute.Offset;
         var exit=bus.Now.World(new Vector3(1.95f,.08f,0));
         paths.Track(school);
         bool ride=bus.Target==2 && bus.State==Shuttle.Stage.Rest;
         bool routes=paths.Connected(exit) && paths.Connected(WatchView.SchoolRoute.Along(132)+Vector3.up*.08f);
         // Follow the school path around the new gardens and out onto Vloetweg.
         foreach(var corner in new Vector3[]{new(-204,.08f,-211),new(-204,.08f,-232.3f),
-            new(-222,.08f,-232.3f),new(-222,.08f,-249.6f),WatchView.SchoolRoute.Along(118,-6)+Vector3.up*.08f})
-            routes &= paths.Connected(corner);
-        bool link=paths.Connected(new(-12,.08f,-72)) && paths.Connected(new(-45,.08f,-123));
+            new(-222,.08f,-232.3f),new(-222,.08f,-249.6f)})
+            routes &= paths.Connected(corner+WatchView.SchoolRoute.Offset);
+        routes &= paths.Connected(WatchView.SchoolRoute.Along(118,-6)+Vector3.up*.08f);
+        bool link=paths.Connected(new(-12,.08f,-72)) && paths.Connected(new(-32,.08f,-103));
         Debug.Log($"Grotestraat pursuit={link}");
         routes &= link;
         bool interiors=true;

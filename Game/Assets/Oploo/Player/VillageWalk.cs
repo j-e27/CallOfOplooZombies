@@ -124,11 +124,16 @@ public partial class VillageWalk : MonoBehaviour
     System.Collections.IEnumerator SmokeTest()
     {
         yield return null;
-        // Count the surveyed buildings separately from the runtime mill roofs.
-        var meshes=FindObjectsByType<MeshCollider>();
-        bool passed=System.Array.FindAll(meshes,c=>c.name.StartsWith("BAG ") || c.name=="House").Length==191;
+        // All surveyed buildings stay in the scene. The new district replaces
+        // southwest houses in both Explore and Survival.
+        var meshes=FindObjectsByType<MeshCollider>(FindObjectsInactive.Include);
+        var survey=System.Array.FindAll(meshes,c=>c.name.StartsWith("BAG ") || c.name=="House");
+        var replaced=System.Array.FindAll(survey,c=>CompactVillage.Replaced(c.sharedMesh.bounds.center));
+        bool passed=survey.Length==191 && replaced.Length>0 &&
+            System.Array.TrueForAll(replaced,c=>!c.gameObject.activeInHierarchy);
+        Debug.Log($"Survey buildings={survey.Length} replaced={replaced.Length} passed={passed}");
         foreach(string name in new[]{"Mill skirt roof","Mill hood"})
-            passed &= System.Array.Exists(meshes,c=>c.name==name && c.convex && c.enabled && c.sharedMesh!=null);
+            passed &= System.Array.Exists(meshes,c=>c.name==name && c.gameObject.activeInHierarchy && c.convex && c.enabled && c.sharedMesh!=null);
         passed &= watchView.CheckCover();
         passed &= map.zones.Length==6 && map.zones[4].name=="De Oude Heerlijkheid";
         passed &= map.zones[0].Distance(start)<.1f && map.zones[4].Distance(new Vector3(1,0,163))<.1f;
@@ -863,8 +868,9 @@ public partial class VillageWalk : MonoBehaviour
     string WalkPlace()
     {
         var p=transform.position;
-        if(p.x< -120 || p.z< -200)
+        if(HousePaths.AtSchool(p) || p.z< -200)
         {
+            p-=WatchView.SchoolRoute.Offset;
             if(p.x< -201 && p.x> -242 && p.z> -235 && p.z< -201) return "Basisschool Matthias";
             if(p.z> -210 && p.x< -141) return "Deken Schmerlingstraat";
             if(p.x< -242) return "Blauwstraat";

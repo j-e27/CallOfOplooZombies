@@ -98,7 +98,7 @@ public sealed partial class WatchView
 
         void Neighbourhood()
         {
-            Frame("Vloetweg garden house",Along(104,-10),-36.87f);
+            Frame("Vloetweg garden house",LocalAlong(104,-10),-36.87f);
             Building(11,8,5.6f,cream);
             Roof(11,8,5.6f,slate);
             Home(28,8);
@@ -115,9 +115,9 @@ public sealed partial class WatchView
                 Block(hedge,new(s*3.46f,.51f,-3.3f),new(4.36f,.98f,.7f));
                 Tree(s*10.6f,-2);
             }
-            Frame("Garage forecourt",Along(101,17),143.13f);
+            Frame("Garage forecourt",LocalAlong(101,17),143.13f);
             Park(-2.87f,-4,180,new(.81f,.78f,.67f),true);
-            Frame("Vloetweg back gardens",Start,143.13f);
+            Frame("Vloetweg back gardens",LocalStart,143.13f);
             foreach(float x in new[]{30f,46f,69f,81f,117f})
             {
                 float z=x==69?29:25;
