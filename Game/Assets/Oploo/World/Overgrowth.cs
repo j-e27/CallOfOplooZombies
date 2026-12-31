@@ -17,11 +17,11 @@ public sealed partial class WatchView
             float phase=Sample()*6.28f;
             Vector3 Stem(float t)=>foot+Vector3.up*(t*height)
                 +across*(.41f*Mathf.Sin(6*t+phase)+.12f*Mathf.Sin(14*t))
-                +normal*(.12f+.25f*(1-t)*(1-t));
+                +normal*(.07f+.1f*(1-t)*(1-t));
             for(int i=0;i<10;i++)
             {
                 float t=i*.1f;
-                wood.Tube(Stem(t),Stem(t+.1f),.39f-.32f*t,.37f-.32f*t);
+                wood.Tube(Stem(t),Stem(t+.1f),.14f-.09f*t,.13f-.09f*t);
             }
             for(int j=0;j<7;j++)
             {
@@ -33,13 +33,13 @@ public sealed partial class WatchView
                 {
                     float f=k/7f;
                     var q=origin+across*(reach*f)+Vector3.up*(Mathf.Sin(f*2.8f)*.49f+.18f*Sample())
-                        -normal*(.08f*f);
-                    wood.Tube(p,q,.145f-.12f*f,.12f-.11f*f,5);
+                        -normal*(.03f*f);
+                    wood.Tube(p,q,.045f-.033f*f,.04f-.033f*f,5);
                     for(int l=0;l<6;l++)
                     {
-                        var leaf=Vector3.Lerp(p,q,Sample())+normal*(.06f+Sample()*.12f)
-                            +Vector3.up*(.2f-Sample()*(k==7?.96f:.42f));
-                        ivy.Clip(leaf,normal,.22f+.24f*Sample(),random);
+                        var leaf=Vector3.Lerp(p,q,Sample())+normal*(.03f+Sample()*.07f)
+                            +Vector3.up*(.14f-Sample()*(k==7?.6f:.3f));
+                        ivy.Clip(leaf,normal,.12f+.14f*Sample(),random);
                     }
                     p=q;
                 }
