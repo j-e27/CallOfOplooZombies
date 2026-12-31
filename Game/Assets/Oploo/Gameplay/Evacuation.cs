@@ -67,23 +67,14 @@ public sealed partial class WatchView
         Bicycle(new(-28,.09f,-50),-15,1);
         Bicycle(new(56,0,53),90,0);
 
-        // Unmarked tradesman's van. Keep the baked shell and its cover collider.
+        // Ladder rack of the tradesman's van, resting on the roof of its model.
         Frame(new(-1.6f,.04f,-22.3f),-12);
         for(int s=-1;s<=1;s+=2)
         {
-            Box(dark,new(.966f*s,1.56f,-.27f),new(.028f,1.09f,.022f));
-            Box(dark,new(.968f*s,1.15f,-1.19f),new(.022f,.033f,1.9f));
-            Box(rim,new(.979f*s,1.31f,-.46f),new(.05f,.06f,.19f));
-            Box(dark,new(.72f*s,2.27f,-.47f),new(.046f,.06f,2.63f));
-            for(int j=0;j<3;j++)
-            {
-                Box(dark,new(.72f*s,2.23f,-1.62f+j*1.14f),new(.12f,.09f,.12f));
-                Box(rim,new(.94f*s,1.31f+j*.14f,-2.2f),new(.08f,.055f,.13f));
-            }
+            Box(dark,new(.6f*s,2.2f,-.75f),new(.035f,.04f,2.1f));
+            for(int j=0;j<3;j++) Box(dark,new(.6f*s,2.13f,-1.6f+j*.85f),new(.05f,.13f,.07f));
         }
-        for(int j=0;j<3;j++) Box(rim,new(0,2.32f,-1.62f+j*1.14f),new(1.69f,.045f,.055f));
-        Box(dark,new(0,1.54f,-2.224f),new(.022f,1.20f,.02f));
-        Box(rim,new(.14f,1.21f,-2.236f),new(.18f,.057f,.044f));
+        for(int j=0;j<3;j++) Box(rim,new(j==1?.09f:0,2.235f,-1.6f+j*.85f),new(1.36f,.03f,.045f),0,j==1?7:0);
 
         void Notice(Vector3 p,float angle,bool missing)
         {

@@ -116,7 +116,7 @@ public sealed partial class WatchView
             for(int i=0;i<8;i++)
             {
                 float x=-162-11*i;
-                if(x< -192) Block(hedge,new(x,1,-175),new(10.9f,2,2));
+                if(x< -192) Hedge(new(x,1,-175),new(10.9f,2,2));
                 if(x< -192) Tree(x,-170+(i%3)*3);
                 Tree(x,-300);
             }
@@ -147,7 +147,7 @@ public sealed partial class WatchView
                 Batch(cream).Box(new(0,5.55f,-.21f),new(11.6f,.24f,.43f));
                 Batch(brick).Box(new(3.3f,7.3f,4),new(.84f,3.8f,.84f));
                 Batch(pave).Box(new(0,.044f,-2.1f),new(1.7f,.05f,4.2f));
-                for(int s=-1;s<=1;s+=2) Block(hedge,new(s*3.6f,.46f,-3.3f),new(4.6f,.92f,.65f));
+                for(int s=-1;s<=1;s+=2) Hedge(new(s*3.6f,.46f,-3.3f),new(4.6f,.92f,.65f));
                 for(int j=-1;j<=1;j++)
                 {
                     Window(3.4f*j,4.15f,1.62f,1.53f);
@@ -166,7 +166,7 @@ public sealed partial class WatchView
                     Window(3.35f*j,4.25f,1.66f,1.5f);
                     Window(3.35f*j,1.44f,j==0?1.12f:2.52f,j==0?2.45f:1.75f);
                 }
-                Block(hedge,new(-3.2f,.52f,-3),new(4.35f,1,.65f));
+                Hedge(new(-3.2f,.52f,-3),new(4.35f,1,.65f));
                 Batch(pave).Box(new(0,.044f,-2.4f),new(1.75f,.05f,4.8f));
             }
             Neighbourhood();
@@ -184,11 +184,11 @@ public sealed partial class WatchView
             direction.transform.localRotation=Quaternion.Euler(0,180,0);
             Flush();
             frame=cordon;
-            Block(hedge,new(-258,1.35f,-237),new(.8f,2.7f,109));
-            void Verge(float a,float b)=>Block(hedge,new(-122,1.35f,(a+b)/2),new(.8f,2.7f,b-a));
+            Hedge(new(-258,1.35f,-237),new(.8f,2.7f,109));
+            void Verge(float a,float b)=>Hedge(new(-122,1.35f,(a+b)/2),new(.8f,2.7f,b-a));
             Verge(-291.5f,VillageBoundary.East[^1].y-Offset.z);
             Verge(VillageBoundary.West[^1].y-Offset.z,-182.5f);
-            foreach(float z in new[]{-291f,-183f}) Block(hedge,new(-190,1.35f,z),new(136,2.7f,.8f));
+            foreach(float z in new[]{-291f,-183f}) Hedge(new(-190,1.35f,z),new(136,2.7f,.8f));
             Flush();
             var shader=Resources.Load<Shader>("OplooWindow");
             if(shader && shader.isSupported)
@@ -282,8 +282,9 @@ public sealed partial class WatchView
                 Beech(new(0,.45f,1.07f),7.85f,.8f,.49f);
                 if(s<0)
                 {
-                    Block(rust,new(0,.49f,.31f),new(2,.12f,.46f));
-                    Batch(rust).Box(new(0,.81f,.51f),new(2,.57f,.09f));
+                    Solid(new(0,.49f,.31f),new(2,.12f,.46f));
+                    Slats(oak,new(0,.525f,.31f),new(2,.05f,.46f),4);
+                    Slats(oak,new(0,.83f,.51f),new(2,.5f,.045f),4);
                     foreach(float x in new[]{-.81f,.81f}) Batch(iron).Box(new(x,.29f,.31f),new(.077f,.49f,.41f));
                     continue;
                 }
@@ -657,7 +658,7 @@ public sealed partial class WatchView
                 Batch(cream).Box(new(-2.5f+i*1.79f,1.57f,-.39f),new(.17f,3.14f,.46f));
                 Batch(cream).Box(new(-3+i*2.2f,.079f,-6.8f),new(.064f,.01f,5.7f));
             }
-            Block(hedge,new(-10,.51f,-5.7f),new(1.55f,1,7.3f));
+            Hedge(new(-10,.51f,-5.7f),new(1.55f,1,7.3f));
             Window(-5.45f,1.49f,1.42f,2.74f);
             Block(slate,new(-5.28f,3.35f,-1.25f),new(8.15f,.86f,2.7f));
             Name("HUISARTS",-4.1f,3.34f,-2.63f,.088f);
@@ -695,8 +696,9 @@ public sealed partial class WatchView
             }
             foreach(int s in new[]{-1,1})
             {
-                Block(hedge,new(s*3.5f,.86f,0),new(5,1.72f,.87f));
-                Block(rust,new(s*4,.58f,-3.3f),new(.56f,.13f,2.55f));
+                Hedge(new(s*3.5f,.86f,0),new(5,1.72f,.87f));
+                Solid(new(s*4,.58f,-3.3f),new(.56f,.13f,2.55f));
+                Slats(oak,new(s*4,.59f,-3.3f),new(.56f,.1f,2.55f),4);
                 foreach(float z in new[]{-4.1f,-2.5f}) Batch(cream).Box(new(s*4,.27f,z),new(.62f,.54f,.18f));
             }
         }
@@ -754,8 +756,9 @@ public sealed partial class WatchView
             for(int j=0;j<2;j++)
             {
                 var p=new Vector3(-12+4*j,.5f,-10.18f);
-                Block(rust,p,new(3,.12f,.58f));
-                Batch(rust).Box(p+new Vector3(0,.46f,-.28f),new(3,.35f,.08f));
+                Solid(p,new(3,.12f,.58f));
+                Slats(oak,p+Vector3.up*.03f,new(3,.055f,.58f),5);
+                Slats(oak,p+new Vector3(0,.46f,-.28f),new(3,.35f,.045f),3);
                 foreach(float end in new[]{-1.18f,1.18f})
                 {
                     Batch(iron).Box(p+new Vector3(end,-.24f,0),new(.1f,.48f,.45f));

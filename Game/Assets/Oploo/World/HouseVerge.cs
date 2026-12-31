@@ -53,6 +53,13 @@ internal sealed partial class HouseVerge
         return false;
     }
 
+    // The survey planted a few shrubs where the party tent now stands on its floor.
+    static bool InTent(Vector3 p)
+    {
+        var at=Quaternion.Inverse(WatchView.TentTurn)*(p-WatchView.TentCentre);
+        return Mathf.Abs(at.x)<5.4f && Mathf.Abs(at.z)<3 && p.y<3;
+    }
+
     // The baked trees are a pole with round crowns. Remove them, because every trunk grows
     // limbs and leaves here. Shrubs go too and hedges stay as a core. Shrubs() covers both in leaves.
     public static int PruneTrees(string batch,Vector3[] points,int[] indices)
@@ -74,7 +81,7 @@ internal sealed partial class HouseVerge
         for(int i=0;i<indices.Length;i+=3)
         {
             Vector3 a=points[indices[i]],b=points[indices[i+1]],c=points[indices[i+2]];
-            if(CompactVillage.Replaced((a+b+c)/3) || Tree((a+b+c)/3) || InBusLane((a+b+c)/3)) continue;
+            if(CompactVillage.Replaced((a+b+c)/3) || Tree((a+b+c)/3) || InBusLane((a+b+c)/3) || InTent((a+b+c)/3)) continue;
             // The short map leaves out the middle of the street and moves what lies north of it.
             bool planted=a.z< -3 && b.z< -3 && c.z< -3 || North(a) && North(b) && North(c);
             if(solid && planted && !Boxed(a,b,c))

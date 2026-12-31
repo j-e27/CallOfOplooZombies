@@ -92,8 +92,10 @@ public sealed partial class WatchView
             foreach(float x in new[]{-.65f,3.51f})
             {
                 Batch(rust).Tube(new(x,.57f,-.47f),new(x,1.58f,-.47f),.048f,.036f);
-                Batch(hedge).Tube(new(x,1.24f,-.47f),new(x,1.76f,-.47f),.29f,.49f,10);
-                Batch(hedge).Tube(new(x,1.76f,-.47f),new(x,2.17f,-.47f),.49f,.19f,10);
+                // Clipped into a ball, with a core that closes the gaps.
+                Batch(hedge).Tube(new(x,1.38f,-.47f),new(x,1.72f,-.47f),.18f,.33f,10);
+                Batch(hedge).Tube(new(x,1.72f,-.47f),new(x,2.03f,-.47f),.33f,.14f,10);
+                Bush(new(x,1.71f,-.47f),Vector3.one*.42f,.075f,-1);
             }
             // Low tiled link behind the pumps between house and workshop.
             Block(brick,new(-7.45f,1.68f,6.98f),new(5.9f,3.36f,5.56f));

@@ -381,6 +381,8 @@ public sealed partial class WatchView
         var timber=Tint(boots,new Color(.49f,.41f,.275f));
         var hedge=detail.Find("OplooFoliageHedge").GetComponent<MeshRenderer>().sharedMaterial;
         var grass=detail.Find("OplooFoliageGrass").GetComponent<MeshRenderer>().sharedMaterial;
+        var trailing=HouseVerge.LeafMaterial(hedge,0,new Color(.74f,.8f,.56f));
+        trailing.SetFloat("_Vary",0);
         var ivy=new HouseVerge.Batch();
         var enamel=Tint(boots,new Color(.225f,.335f,.31f));
         var binTrim=Tint(boots,new Color(.105f,.145f,.14f));
@@ -434,7 +436,7 @@ public sealed partial class WatchView
                         // Leaves hang from the stem and turn to the light.
                         var face=new Vector3(side,.35f+spread*4,.5f*Mathf.Sin(23*d+vine)).normalized;
                         var across=Quaternion.AngleAxis(140*Mathf.Sin(31*d+vine*2),face)*Vector3.Cross(Vector3.up,face).normalized;
-                        float size=.105f+.05f*Mathf.Sin(17*d+vine);
+                        float size=.15f+.06f*Mathf.Sin(17*d+vine);
                         ivy.Card(new(x+side*.045f,roof-d,z+offset+spread),across*size,Vector3.Cross(face,across)*size,face);
                     }
                     for(int j=0;j<7;j++)
@@ -442,7 +444,7 @@ public sealed partial class WatchView
                             Quaternion.Euler(9*side,j*67+vine*31,8)*Vector3.right*.15f,Quaternion.Euler(9*side,j*67+vine*31,8)*Vector3.forward*.15f,Vector3.up);
                 }
                 Batch(frame,"Ivy stems",timber);
-                ivy.Attach(frame,"Trailing ivy",hedge);
+                ivy.Attach(frame,"Trailing ivy",trailing);
                 ivy=new HouseVerge.Batch();
             }
         }

@@ -32,17 +32,6 @@ public sealed partial class WatchView
                 across*(width+.24f),Vector3.up*.12f,normal*.32f);
         }
 
-        void Flowers(float x,float y,float z,float width)
-        {
-            Batch(rust).Box(new(x,y,z),new(width,.24f,.39f));
-            Batch(hedge).Box(new(x,y+.16f,z),new(width+.06f,.18f,.45f));
-            for(int j=0;j<9;j++)
-            {
-                var p=new Vector3(x+(j-4)*width/9,y+.29f+.04f*(j%3),z-.1f*(j%2));
-                Batch(j%3==0?cream:x<0?red:gold).Tube(p,p+Vector3.up*.09f,.055f,.095f,6);
-            }
-        }
-
         void Home(int number,float depth)
         {
             int side=number%2==0?1:-1;
@@ -76,23 +65,6 @@ public sealed partial class WatchView
             }
         }
 
-        void Fence(float x,float z,float width)
-        {
-            Solid(new(x,.66f,z),new(width,1.32f,.16f));
-            for(int j=0;j<=4;j++)
-                Batch(slate).Box(new(x+width*(j*.25f-.5f),.73f,z),new(.14f,1.46f,.19f));
-            for(int j=0;j<7;j++)
-                Batch(rust).Box(new(x,.16f+j*.18f,z),new(width,.16f,.1f));
-        }
-
-        void Shed(float x,float z)
-        {
-            Block(rust,new(x,1.18f,z),new(4.2f,2.36f,3.3f));
-            Batch(iron).Box(new(x,2.41f,z),new(4.55f,.19f,3.68f));
-            for(int j=0;j<5;j++) Batch(hedge).Box(new(x-.96f+j*.25f,1.08f,z-1.68f),new(.233f,2.12f,.06f));
-            Glazing(new(x+.96f,1.42f,z-1.65f),Vector3.back,1.08f,.82f);
-        }
-
         void Neighbourhood()
         {
             Frame("Vloetweg garden house",LocalAlong(104,-10),-36.87f);
@@ -109,7 +81,7 @@ public sealed partial class WatchView
             Park(7.52f,.7f,180,new(.13f,.14f,.15f));
             for(int s=-1;s<=1;s+=2)
             {
-                Block(hedge,new(s*3.46f,.51f,-3.3f),new(4.36f,.98f,.7f));
+                Hedge(new(s*3.46f,.51f,-3.3f),new(4.36f,.98f,.7f));
                 Tree(s*10.6f,-2);
             }
             Frame("Garage forecourt",LocalAlong(101,17),143.13f);
@@ -129,7 +101,7 @@ public sealed partial class WatchView
             }
             foreach(float x in new[]{25f,41f,122f,149f})
             {
-                Block(hedge,new(x,.58f,7.17f),new(4.4f,1.14f,.72f));
+                Hedge(new(x,.58f,7.17f),new(4.4f,1.14f,.72f));
                 Flowers(x,.2f,6.48f,3.24f);
             }
             // The lane turns at the back gate, then follows the gap between houses.
@@ -162,8 +134,8 @@ public sealed partial class WatchView
             foreach(var (x,z,side) in new[]{(-131f,-231f,1),(-140f,-246f,-1),(-152f,-258f,1)})
             {
                 Fence(x,z,10);
-                Block(hedge,new(x,.93f,z-.72f),new(9.8f,1.86f,1.12f));
-                Block(hedge,new(x+side*4.4f,.78f,z-4.9f),new(1.02f,1.56f,7.3f));
+                Hedge(new(x,.93f,z-.72f),new(9.8f,1.86f,1.12f));
+                Hedge(new(x+side*4.4f,.78f,z-4.9f),new(1.02f,1.56f,7.3f));
                 Tree(x-side*3.8f,z-3.1f);
                 Tree(x+side*4.3f,z-10.1f);
                 Shed(x+side*.85f,z-4.35f);
@@ -174,7 +146,7 @@ public sealed partial class WatchView
             {
                 Tree(x,-180);
                 Fence(x,-177.5f,6);
-                Block(hedge,new(x,.92f,-176.6f),new(6.6f,1.84f,1.22f));
+                Hedge(new(x,.92f,-176.6f),new(6.6f,1.84f,1.22f));
             }
             // Kitchen gardens and a small orchard on the field side of the shops.
             // Leave a walkable strip on both sides of each row.
@@ -187,10 +159,7 @@ public sealed partial class WatchView
                 for(int j=0;j<3;j++)
                 {
                     float bed=x-3+j*3;
-                    Batch(rust).Box(new(bed,.09f,z-6),new(1.75f,.16f,6));
-                    for(int k=0;k<6;k++)
-                        Batch((j+k)%3==0?green:hedge).Tube(new(bed,.16f,z-8.5f+k),
-                            new(bed,.48f,z-8.5f+k),.62f,.34f,7);
+                    KitchenBed(bed,z-6,i*3+j);
                     if(j!=1) Tree(bed,z-13);
                 }
             }

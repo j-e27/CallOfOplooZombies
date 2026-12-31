@@ -84,7 +84,7 @@ public sealed partial class WatchView
             Bicycle(10.43f,-4.79f);
             Bicycle(12.32f,-4.53f);
             Bicycle(14.26f,-4.13f);
-            Block(hedge,new(15.85f,1.09f,-2.7f),new(1.05f,2.15f,4.39f));
+            Hedge(new(15.85f,1.09f,-2.7f),new(1.05f,2.15f,4.39f));
         }
 
         void Globe(float x,float z)
