@@ -441,7 +441,7 @@ internal static class Glazing
     internal static bool Verify()
     {
         Reset();
-        int tried=0,missed=0;
+        int tried=0,missed=0,behind=0;
         var clock=new System.Diagnostics.Stopwatch();
         int calls=0;
         foreach(var pane in panes)
@@ -449,7 +449,8 @@ internal static class Glazing
             var parent=pane.cell.parent;
             if(!parent.gameObject.activeInHierarchy) continue;
             tried++;
-            bool hit=pane.radius>0;
+            bool hit=pane.radius>0,second=false;
+            string cover="nothing";
             for(int k=0;k<9 && !hit;k++)
             {
                 var spot=pane.At(new Vector2((k%3-1)*.3f*pane.size.x,(k/3-1)*.3f*pane.size.y));
@@ -457,14 +458,18 @@ internal static class Glazing
                 var from=to-way*.45f;
                 bool wall=NightWatch.ShotCast(from,way,out var end,40);
                 clock.Start();
-                Shot(from,way,wall?end.distance:40,wall,out _);
+                Shot(from,way,wall?end.distance:40,wall,out float glass);
                 clock.Stop();
                 calls++;
                 hit=pane.radius>0;
+                // The village has older panes right behind newer ones. Then the one in front breaks, and that is what you see.
+                second|=!hit && glass!=(wall?end.distance:40) && glass<.46f;
+                if(wall && end.distance<.45f) cover=$"{end.collider.name} ({end.collider.GetType().Name}) {end.distance:F2}";
             }
             if(hit) continue;
+            if(second){behind++;continue;}
             missed++;
-            if(missed<=40) Debug.Log($"Glass covered {parent.name} at {parent.TransformPoint(pane.centre)} size={pane.size}");
+            if(missed<=40) Debug.Log($"Glass covered {parent.name} at {parent.TransformPoint(pane.centre)} size={pane.size} by {cover}");
         }
         // A guest who joins now gets the same holes.
         var state=new Dictionary<int,(Vector2,float)>();
@@ -482,7 +487,7 @@ internal static class Glazing
         foreach(var packet in packets){Read(packet);packet.Dispose();}
         bool shared=broken.Count==state.Count;
         foreach(var pane in broken) shared&=state.TryGetValue(pane.index,out var s) && (s.Item1-pane.hit).sqrMagnitude<1e-6f && Mathf.Abs(s.Item2-pane.radius)<1e-4f;
-        Debug.Log($"Glass panes={panes.Count} cells={order.Count} tried={tried} covered={missed} covers={Covers} whole={whole} shared={shared} "+
+        Debug.Log($"Glass panes={panes.Count} cells={order.Count} tried={tried} covered={missed} behind={behind} covers={Covers} whole={whole} shared={shared} "+
             $"shot={clock.Elapsed.TotalMilliseconds*1000/Mathf.Max(1,calls):F1}us");
         Reset();
         return tried>300 && missed*20<tried && whole && shared;
