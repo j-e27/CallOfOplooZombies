@@ -93,7 +93,14 @@ public sealed partial class WatchView
                 float t=i/(float)steps;
                 var way=Quaternion.Euler(0,Mathf.Lerp(from,to,t),0)*Vector3.forward;
                 var p=axis+up*Mathf.Lerp(low,high,t);
-                if(Physics.Raycast(p+way*8.5f,-way,out var hit,8,1)) path.Add(hit.point+way*(Mathf.Lerp(radius,tip,t)*.6f));
+                // Clear of the corners, which come before or after this direction.
+                float wall=0;
+                for(int turn=-20;turn<=20;turn+=5)
+                {
+                    var near=Quaternion.Euler(0,turn,0)*way;
+                    if(Physics.Raycast(p+near*8.5f,-near,out var hit,8,1)) wall=Mathf.Max(wall,Vector3.Dot(hit.point-p,way));
+                }
+                if(wall>0) path.Add(p+way*(wall+Mathf.Lerp(radius,tip,t)*.55f));
             }
             if(path.Count<8) return;
             path=Smooth(path,.5f);
@@ -286,7 +293,7 @@ public sealed partial class WatchView
         // Around the church. It starts beside the lawn and climbs the tower against the clock.
         Vector3 Church(float along,float height,float side)=>NightWatch.SurveyChurch+NightWatch.Nave*along+NightWatch.Aisle*side+Vector3.up*height;
         float away=Quaternion.LookRotation(-NightWatch.Aisle).eulerAngles.y;
-        ruins.Coil(north,Church(1,0,-10.5f),Church(0,0,0),away,away+610,3,25,.82f,.22f,11.9f);
+        ruins.Coil(north,Church(1,0,-10.5f),Church(0,0,0),away,away+800,3,29,.95f,.3f,11.9f);
         var nave=new List<Vector3>();
         foreach(var (along,height,side) in new[]{(14f,Dive,-16f),(15,Rest,-9),(17,Rest,-3),(20,Rest,3),(24,Rest,5),(28,Rest,2)})
         {
@@ -394,6 +401,8 @@ public sealed partial class WatchView
                 ruins.Damage(wall,root,focus,(p,n,down)=>Vector3.Dot(n,front)<.9f || home && p.y-down*1.1f>3.05f,
                     Mathf.RoundToInt(middle.x*7+middle.z*131));
             }
+            foreach(var pane in windows)
+                ruins.Windows(root,(district.TransformPoint(pane.Item1),pane.Item2,pane.Item3,pane.Item4,pane.Item5),StreetRoom(pane).x);
             for(int i=0;i<roofs.Count;i++)
             {
                 var (eave,ridge,right,half)=roofs[i];

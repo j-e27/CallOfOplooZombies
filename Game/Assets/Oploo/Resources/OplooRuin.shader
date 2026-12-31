@@ -28,7 +28,7 @@ Shader "Oploo/Ruin" {
             float _OplooDusk;
 
             // uv: metres along and across the patch. shape: half width, half height or depth, seed, kind.
-            // The kinds are 0 a fissure, 1 one that still glows, 2 a wall, 3 a roof and 4 a crack in a wall.
+            // The kinds are 0 a fissure, 1 one that still glows, 2 a wall, 3 a roof, 4 a crack in a wall and 5 soot.
             struct V {
                 float4 clip:SV_POSITION; float3 world:TEXCOORD0; half3 normal:TEXCOORD1; half3 right:TEXCOORD2;
                 half3 up:TEXCOORD3; float2 uv:TEXCOORD4; float2 size:TEXCOORD5; nointerpolation float2 kind:TEXCOORD6;
@@ -127,10 +127,10 @@ Shader "Oploo/Ruin" {
                     float t=saturate(down/depth);
                     float2 at=float2(s+slide.x*down,down);
                     half grain=Cloud(at*float2(.9,2.3)+seed);
-                    half3 crust=wall?half3(.33,.15,.10):half3(.20,.18,.165);
-                    half3 soil=wall?half3(.10,.055,.04):lerp(half3(.16,.105,.065),half3(.07,.05,.04),t);
-                    colour=lerp(crust,soil,smoothstep(.03,.09,down+.05*grain))*(.55+.9*grain);
-                    colour*=light*exp(-down*(wall?16:4.6));
+                    half3 crust=wall?half3(.33,.15,.10):half3(.13,.115,.10);
+                    half3 soil=wall?half3(.10,.055,.04):lerp(half3(.085,.055,.035),half3(.03,.022,.018),t);
+                    colour=lerp(crust,soil,smoothstep(.02,.07,down+.05*grain))*(.55+.9*grain);
+                    colour*=light*exp(-down*(wall?16:6.5));
                     if(kind==1)
                     {
                         half heat=smoothstep(.55,1,t+.35*grain)*smoothstep(.42,.62,Cloud(float2(s*.047+seed,.37)));
@@ -145,6 +145,18 @@ Shader "Oploo/Ruin" {
                     half outside=max(rim*(wall?.5:.62),hair*.7)*smoothstep(0,.012,i.size.x);
                     colour=lerp(half3(.055,.045,.038)*light,colour,inside);
                     alpha=max(inside,outside);
+                }
+                else if(kind==5)
+                {
+                    // Widest and blackest just above the lintel, with ragged tongues.
+                    float2 r=i.uv/i.size;
+                    half grain=Cloud(i.uv*float2(.7,.16)+seed),fine=Cloud(i.uv*.9+seed*.3);
+                    float rise=saturate(r.y/1.7);
+                    float side=abs(r.x)/(1.05-.3*rise+.3*grain);
+                    alpha=.95*smoothstep(1.05,.3,side)*smoothstep(1,.1,rise+.55*(grain-.35))*smoothstep(-.9,.05,r.y)*(.6+.5*fine);
+                    float2 border=abs(r)/float2(1.5,1.75);
+                    alpha=saturate(alpha)*smoothstep(1,.8,max(border.x,border.y));
+                    colour=half3(.018,.016,.015)*light;
                 }
                 else
                 {

@@ -115,6 +115,20 @@ Shader "Oploo/Street glazing"
                 sky*=lerp(1,.095,_OplooDusk);
                 float3 env=lerp(float3(.035,.044,.038)*(1-.9*_OplooDusk),sky,smoothstep(.015,.23,h));
                 float3 colour=lerp(room,env,.19+.76*pow(1-facing,5));
+                // Two windows in five are smashed. WatchView.Ruins.Windows blackens the wall above some of them.
+                if(furnished && frac(i.room.x*29)<.42) {
+                    float2 q=offset-(float2(frac(seed*17),frac(seed*23))-.5)*.3*size;
+                    float r=length(q),turn=(atan2(q.y,q.x)/6.2831853+.5)*13,part=floor(turn);
+                    float4 here=RoomHash(seed+part*1.37+.5),next=RoomHash(seed+fmod(part+1,13)*1.37+.5);
+                    float bite=lerp(here.x,next.x,turn-part)*.5+abs(turn-part-.5)*(.3+.9*here.y);
+                    float hole=min(size.x,size.y)*(.24+.5*bite)-r;
+                    float soft=max(.002,fwidth(r));
+                    float3 gone=lerp(inside,room,.22)*(frac(i.room.x*29)<.17?.25:.8);
+                    float line=smoothstep(soft*1.5+.004,0,min(abs(turn-part),1-abs(turn-part))*6.2831853/13*r)
+                        *step(hole,0)*smoothstep(-.55,0,hole);
+                    colour+=(.16*line+.3*smoothstep(soft+.008,0,abs(hole)))*day;
+                    colour=lerp(colour,gone,smoothstep(-soft,soft,hole));
+                }
                 float streak=SAMPLE_TEXTURE2D(_Clouds,sampler_Clouds,offset*float2(1.3,.09)+seed).r;
                 float dust=(.018+.12*(1-smoothstep(.08,.26,edge.y)))*streak;
                 colour=lerp(colour,float3(.21,.19,.15)*(1-.93*_OplooDusk),dust);

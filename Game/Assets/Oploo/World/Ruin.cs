@@ -20,7 +20,7 @@ public sealed partial class WatchView
         // Windows and doors, and the damage that is already there.
         readonly List<Opening> taken;
         System.Random random;
-        int breaches,openRoofs,cracks,climbers,giants;
+        int breaches,openRoofs,cracks,climbers,giants,burnt,boarded;
         float Range(float a,float b)=>Mathf.Lerp(a,b,(float)random.NextDouble());
         static readonly Vector3 up=Vector3.up;
 
@@ -58,7 +58,7 @@ public sealed partial class WatchView
                 if(small.childCount>0) FadeOut(small,.012f);
             }
             plots.Clear();
-            Debug.Log($"Ruins {place} holes={breaches} roofs={openRoofs} cracks={cracks} creepers={climbers} giant roots={giants} legs={legs}");
+            Debug.Log($"Ruins {place} holes={breaches} roofs={openRoofs} cracks={cracks} creepers={climbers} burnt={burnt} boarded={boarded} giant roots={giants} legs={legs}");
         }
 
         // A spot on a wall of this building that somebody at `focus` could see.
@@ -85,7 +85,7 @@ public sealed partial class WatchView
             }
             return true;
         }
-        bool Free(Vector3 p,Vector3 n,Vector2 half,float margin=.12f,bool doors=false)
+        bool Free(Vector3 p,Vector3 n,Vector2 half,float margin=.06f,bool doors=false)
         {
             var right=Vector3.Cross(up,n);
             foreach(var (centre,normal,width,height,_) in taken)
@@ -99,14 +99,14 @@ public sealed partial class WatchView
         }
 
         internal delegate bool Allowed(Vector3 p,Vector3 n,float down);
-        static readonly Vector2[] sizes={new(1.75f,1.35f),new(1.35f,1.15f),new(1,1.05f),new(.78f,.85f)};
+        static readonly Vector2[] sizes={new(2.5f,1.55f),new(1.75f,1.35f),new(1.35f,1.15f),new(1,1.05f),new(.78f,.85f)};
 
         public void Damage(Collider wall,Transform parent,Vector3 focus,Allowed allowed,int seed)
         {
             random=new System.Random(seed);
             float high=wall.bounds.max.y;
             bool shed=high<3.4f;
-            int holes=shed?0:random.Next(5)<3?2:1;
+            int holes=shed?0:random.Next(5)<3?3:2;
             for(int i=0;i<holes;i++) Breach(wall,parent,focus,allowed,high);
             for(int i=shed?1:2;i>0;i--)
                 for(int k=0;k<14;k++)
@@ -119,6 +119,45 @@ public sealed partial class WatchView
             for(int i=shed || random.Next(4)>0?1:2;i>0;i--)
                 for(int k=0;k<14;k++)
                     if(Spot(wall,focus,.4f,1.2f,out var hit) && Free(hit.point,hit.normal,new(.55f,.3f),.2f,true) && Climb(wall,parent,hit)) break;
+        }
+
+        // What happened to a window follows from the number of its room. OplooWindow breaks the same panes.
+        public void Windows(Transform parent,Opening window,float number)
+        {
+            float fate=Mathf.Repeat(number*29,1);
+            bool fire=fate<.17f,boards=fate>.82f;
+            if(!fire && !boards) return;
+            var (centre,n,width,height,_)=window;
+            random=new System.Random((int)(number*1e6f));
+            var right=Vector3.Cross(up,n);
+            if(!Physics.Raycast(centre+n*.5f,-n,out var hit,.9f,1) || Vector3.Dot(hit.normal,n)<.99f) return;
+            var plot=At(parent,centre);
+            if(boards)
+            {
+                boarded++;
+                int count=random.Next(3,6);
+                for(int i=0;i<count;i++)
+                {
+                    float tilt=Range(-11,11)*Mathf.Deg2Rad,y=((i+.5f)/count-.5f)*height*.94f+Range(-.05f,.05f);
+                    var along=right*Mathf.Cos(tilt)+up*Mathf.Sin(tilt);
+                    plot.timber.Box(centre+up*y+right*Range(-.07f,.07f)+n*(.175f+.024f*(i%2)),
+                        along*(width+Range(.1f,.42f)),Vector3.Cross(n,along)*Range(.13f,.21f),n*.026f);
+                }
+                return;
+            }
+            // Soot above the window, as far as the wall goes.
+            var top=hit.point+up*(height*.5f)+n*.035f;
+            foreach(float tall in new[]{1.5f,1.1f,.75f,.45f})
+            {
+                bool wall=true;
+                foreach(float side in new[]{-.7f,0,.7f})
+                    wall&=Physics.Raycast(top+right*(side*width)+up*(tall*1.7f)+n*.4f,-n,out var end,.6f,1) &&
+                        Mathf.Abs(end.distance-.435f)<.05f;
+                if(!wall) continue;
+                burnt++;
+                plot.holes.Patch(top,n,right,up,new Vector2(width*.62f,tall),Range(0,40),RuinMesh.Kind.Soot);
+                return;
+            }
         }
 
         void Breach(Collider wall,Transform parent,Vector3 focus,Allowed allowed,float high)
@@ -261,11 +300,11 @@ public sealed partial class WatchView
         {
             random=new System.Random(seed);
             var b=house.bounds;
-            for(int k=0;k<40;k++)
+            for(int k=0;k<60;k++)
             {
                 var above=new Vector3(Range(b.min.x,b.max.x),b.max.y+3,Range(b.min.z,b.max.z));
                 if(!Physics.Raycast(above,Vector3.down,out var hit,60,1) || hit.collider!=house || hit.normal.y<.4f || hit.normal.y>.94f) continue;
-                var half=new Vector2(Range(.9f,1.7f),Range(.85f,1.3f))*(k<20?1:.7f);
+                var half=new Vector2(Range(1.5f,2.6f),Range(1.1f,1.7f))*(k<20?1:k<40?.7f:.5f);
                 Vector3 n=hit.normal,right=Vector3.Cross(up,n).normalized,rise=Vector3.Cross(n,right);
                 if(rise.y<0) rise=-rise;
                 if(!Flat(house,hit.point,n,right,rise,half*1.12f)) continue;
@@ -278,7 +317,7 @@ public sealed partial class WatchView
         {
             random=new System.Random(seed);
             var slope=plane.ridge-plane.eave;
-            var half=new Vector2(Range(1,1.8f),Mathf.Min(Range(.9f,1.35f),slope.magnitude*.3f));
+            var half=new Vector2(Range(1.3f,2.3f),Mathf.Min(Range(1.1f,1.6f),slope.magnitude*.32f));
             var n=Vector3.Cross(plane.right,slope).normalized;
             if(n.y<0) n=-n;
             float room=plane.half-half.x*1.2f-.6f;
@@ -384,7 +423,14 @@ public sealed partial class WatchView
             var parent=village.RoofParent(house.transform,lookRoot,middleWindows,northWindows);
             int seed=Mathf.RoundToInt(b.center.x*7+b.center.z*131);
             ruins.Damage(house,parent,focus,null,seed);
-            if(b.max.y>4.5f && seed%4!=0) ruins.OpenRoof(house,parent,seed+1);
+            if(b.max.y<4.5f) continue;
+            if(seed%5!=0) ruins.OpenRoof(house,parent,seed+1);
+            if(b.size.x*b.size.z>190) ruins.OpenRoof(house,parent,seed+2);
+        }
+        foreach(var window in village.SurveyWindows)
+        {
+            var p=window.centre;
+            ruins.Windows(village.OnCutBuilding(p)?middleWindows:p.z<-3?lookRoot:p.z<107?middleWindows:northWindows,window,StreetRoom(window).x);
         }
         GrotestraatRoots(ruins);
         ruins.Finish("village");

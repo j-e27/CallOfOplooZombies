@@ -84,7 +84,7 @@ public sealed partial class WatchView
     // Flat patches for Oploo/Ruin, which shows the depth behind them.
     sealed class RuinMesh
     {
-        internal enum Kind { Fissure, Ember, Wall, Roof, Crack }
+        internal enum Kind { Fissure, Ember, Wall, Roof, Crack, Soot }
         readonly List<Vector3> vertices=new(),normals=new();
         readonly List<Vector4> tangents=new(),shape=new();
         readonly List<Vector2> uv=new();
