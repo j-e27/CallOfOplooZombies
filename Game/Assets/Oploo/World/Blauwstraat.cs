@@ -60,18 +60,8 @@ public sealed partial class WatchView
             Faults();
             Park(55.8f,11.3f,68,new(.31f,.37f,.41f),true,abandoned:true);
             Park(91.4f,8.35f,-55,new(.54f,.56f,.59f),abandoned:true);
-            foreach(float x in new[]{60.3f,86.9f})
-            {
-                for(int s=-1;s<=1;s+=2)
-                {
-                    Block(iron,new(x+s*.96f,.66f,8.7f),new(.085f,1.27f,.096f));
-                    Batch(iron).Box(new(x+s*.96f,.14f,8.7f),new(.15f,.11f,.86f));
-                }
-                Block(cream,new(x,.93f,8.7f),new(2.44f,.43f,.12f));
-                for(int j=-3;j<=3;j++)
-                    Batch(red).Box(new(x+j*.33f,.93f,8.627f),new(.17f,0,0),new(.21f,.42f,0),new(0,0,.03f));
-                Batch(warm).Tube(new(x+.96f,1.28f,8.7f),new(x+.96f,1.54f,8.7f),.1f,.09f);
-            }
+            // Both came off the road and stopped against the hedge of a front garden.
+            foreach(float x in new[]{60.3f,86.9f}) Hedge(new(x,.62f,8.7f),new(2.44f,1.24f,.6f));
             // A dropped medical kit and scattered dressings outside the practice.
             Block(red,new(130,.27f,7.88f),new(.65f,.4f,.42f));
             Batch(cream).Box(new(130,.27f,7.65f),new(.23f,.065f,.02f));

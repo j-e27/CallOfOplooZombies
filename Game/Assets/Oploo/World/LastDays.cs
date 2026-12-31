@@ -430,15 +430,15 @@ public sealed partial class WatchView
         }
     }
 
-    // Things people dropped along the Grotestraat. Survey metres, like the roots.
+    // Things people dropped on their way to the church, the last safe place. Boxes stand where they packed,
+    // luggage lies where it became too heavy, and the dead lie near the church. Survey metres, like the roots.
     void LeaveBelongings()
     {
         Physics.SyncTransforms();
-        int placed=0,skipped=0;
-        int kind=0;
-        foreach(float z in new[]{-66f,-49,-27,-13,1,14,27,41,57,73,92,113,126,141,157,170})
+        int placed=0,skipped=0,seed=300;
+        foreach(var (z,side,what) in new[]{(-49f,1,"packing"),(-27f,-1,"luggage"),(-13f,1,"packing"),(14f,1,"luggage"),(41f,-1,"family"),
+            (57f,1,"fuel"),(92f,-1,"fuel"),(113f,1,"luggage"),(126f,1,"family"),(141f,1,"dead"),(146f,1,"dead")})
         {
-            int side=kind%2==0?1:-1;
             bool found=false;
             // The first free piece of pavement.
             for(int k=0;k<18 && !found;k++)
@@ -450,20 +450,19 @@ public sealed partial class WatchView
                 if(!Physics.Raycast(p+Vector3.up*1.5f,Vector3.down,out var ground,2,1) || ground.point.y>.2f) continue;
                 found=true;
                 p.y=Mathf.Max(ground.point.y,.03f)+.004f;
-                var scene=new Scene(z<-3?lookRoot:z<107?middleWindows:northWindows,"Left behind",p,side>0?90:-90,kind+300);
-                switch(kind%6)
+                var scene=new Scene(z<-3?lookRoot:z<107?middleWindows:northWindows,"Left behind",p,side>0?90:-90,seed);
+                switch(what)
                 {
-                    case 0: scene.Suitcase(-.5f,0,.2f,12,kind).Spilled(.35f,0,-.1f,-28,kind+1).Bear(-.15f,0,-.35f,16); break;
-                    case 1: scene.Pram(0,0,0,38).Shoes(.6f,0,-.45f,70,.62f).Clothes(-.6f,0,-.3f,.25f,3); break;
-                    case 2: scene.Trolley(0,0,0,24,true).Tins(.2f,0,-.5f,.65f,11).Carton(-.75f,0,.35f,20); break;
-                    case 3: scene.Body(0,0,0,82,true).Candles(.75f,0,-.55f,.25f,4).Shoes(-.7f,0,-.55f,14); break;
-                    case 4: scene.Carton(-.5f,0,.2f,14,.5f,false).Carton(.15f,0,.3f,-20).Backpack(.62f,0,.1f,-12,kind).Clothes(0,0,-.4f,.4f,5); break;
-                    default: scene.Suitcase(-.35f,0,.1f,-14,kind+2,.68f).Suitcase(.2f,0,.25f,20,kind+3,.5f).JerryCan(.65f,0,-.1f,-30,true); break;
+                    case "packing": scene.Carton(-.5f,0,.2f,14,.5f,false).Carton(.15f,0,.3f,-20).Backpack(.62f,0,.1f,-12,seed).Clothes(0,0,-.4f,.4f,5); break;
+                    case "luggage": scene.Suitcase(-.5f,0,.2f,12,seed).Spilled(.35f,0,-.1f,-28,seed+1).Bear(-.15f,0,-.35f,16); break;
+                    case "family": scene.Pram(0,0,0,38).Shoes(.6f,0,-.45f,70,.62f).Clothes(-.6f,0,-.3f,.25f,3); break;
+                    case "fuel": scene.Suitcase(-.35f,0,.1f,-14,seed+2,.68f).JerryCan(.25f,0,.1f,8,false).JerryCan(.65f,0,-.1f,-30,true); break;
+                    default: scene.Body(0,0,0,82,true).Candles(.75f,0,-.55f,.25f,4).Shoes(-.7f,0,-.55f,14); break;
                 }
                 scene.Finish();
             }
             if(found) placed++; else skipped++;
-            kind++;
+            seed++;
         }
         Debug.Log($"Belongings placed={placed} skipped={skipped}");
     }

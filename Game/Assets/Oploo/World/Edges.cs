@@ -32,7 +32,7 @@ public sealed partial class WatchView
     // The finishes of all edges. They wear the surfaces of the village.
     sealed class EdgeFinish
     {
-        public Material[] garden,paint,fence,sheet,hedge,plastic,drum,tin,rock;
+        public Material[] garden,paint,fence,sheet,hedge,plastic,tin;
         public Material old,yard,verdigris,stone,iron,zinc,timber,straw,twine,kerb,core,rubber,red,lamp;
     }
     EdgeFinish edgeFinish;
@@ -55,8 +55,6 @@ public sealed partial class WatchView
         return edgeFinish=new EdgeFinish{
             red=Tint(boots,new Color(.56f,.12f,.09f)),lamp=Tint(boots,new Color(1,.4f,.125f),1.6f),
             plastic=new[]{Tint(boots,new Color(.68f,.19f,.105f)),Tint(boots,new Color(.76f,.735f,.66f))},
-            drum=new[]{Tint(boots,new Color(.11f,.21f,.34f)),Tint(boots,new Color(.36f,.17f,.09f)),Tint(boots,new Color(.17f,.25f,.16f))},
-            rock=new[]{Wear("Kerb",.46f,.46f,.44f),Wear("Kerb",.58f,.54f,.48f),Wear("Kerb",.39f,.375f,.35f),Wear("Kerb",.55f,.49f,.44f)},
             tin=new[]{Wear("Copper",.62f,.45f,.36f),Tint(boots,new Color(.44f,.47f,.48f)),Tint(boots,new Color(.20f,.29f,.25f)),Tint(boots,new Color(.36f,.38f,.38f))},
             yard=Wear("MillBase",.64f,.56f,.47f),verdigris=Tint(boots,new Color(.07f,.105f,.09f)),
             // Clay and Brick are the same bricks in another colour, but the scene has no surface with their name.

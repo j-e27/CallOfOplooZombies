@@ -29,7 +29,8 @@ internal sealed partial class HouseVerge
     {
         stands.Clear();
         shrubs.Clear();
-        foreach(var trunk in Object.FindObjectsByType<CapsuleCollider>())
+        // Trunks that made way for the Vloetweg count too, or half of their crown stays in the air.
+        foreach(var trunk in Object.FindObjectsByType<CapsuleCollider>(FindObjectsInactive.Include))
         {
             if(trunk.name!="Trunk") continue;
             float h=trunk.height/.6f,r=.44f*h;
