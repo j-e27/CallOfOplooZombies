@@ -124,6 +124,9 @@ Shader "Oploo/Plain" {
                 // Outside, a little extra from the sky makes up for the reflections.
                 half3 light=room>0?i.light.rgb*lerp(lerp(room,.75,saturate(_OplooDusk)),1.1,ruin.y)+_MainLightColor.rgb*(i.light.w*ruin.x):i.light.rgb*1.1+_MainLightColor.rgb*i.light.w;
                 #if defined(_ADDITIONAL_LIGHTS)
+                // By day a lamp makes no difference outdoors.
+                UNITY_BRANCH
+                if(room>0 || _OplooDusk>.02) {
                 InputData inputData=(InputData)0;
                 inputData.positionWS=i.world;
                 inputData.normalizedScreenSpaceUV=GetNormalizedScreenSpaceUV(i.clip);
@@ -132,6 +135,7 @@ Shader "Oploo/Plain" {
                     Light lamp=GetAdditionalPerObjectLight(lightIndex,i.world);
                     light+=lamp.color*(lamp.distanceAttenuation*saturate(dot(n,lamp.direction)));
                 LIGHT_LOOP_END
+                }
                 #endif
                 half3 rgb=SAMPLE_TEXTURE2D(_BaseMap,sampler_BaseMap,i.uv).rgb*_BaseColor.rgb*light;
                 #if defined(_EMISSION)

@@ -752,7 +752,7 @@ public partial class VillageWalk : MonoBehaviour
 
     // Metres per second. Ground adhesion is separate from free fall.
     const float Gravity=15f, TerminalSpeed=45f;
-    float fallSpeed;
+    internal float fallSpeed;
 
     void Move(Vector3 step,float motion,float dt)
     {

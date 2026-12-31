@@ -38,7 +38,11 @@ public partial class VillageWalk
         yield return null;
         Application.targetFrameRate=-1;
         Application.runInBackground=true;
-        var target=RenderTexture.GetTemporary(1920,1080,24,RenderTextureFormat.ARGB32);
+        // The camera smooths edges only as far as its target does.
+        int samples=GraphicsLevel.Current.Samples;
+        var target=RenderTexture.GetTemporary(1920,1080,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,samples);
+        var rough=RenderTexture.GetTemporary(1920,1080,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,1);
+        var middling=RenderTexture.GetTemporary(1920,1080,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,2);
         view.enabled=false;
         view.targetTexture=target;
         var data=view.GetUniversalAdditionalCameraData();
@@ -107,9 +111,9 @@ public partial class VillageWalk
             var trials=new List<(string name,System.Action off,System.Action on)>();
             void Leave(string name,Renderer[] these)=>trials.Add((name,()=>{foreach(var r in these) if(r) r.forceRenderingOff=true;},()=>{foreach(var r in these) if(r) r.forceRenderingOff=false;}));
             float scale=pipeline.renderScale,far=view.farClipPlane;
-            int edges=pipeline.msaaSampleCount;
             trials.Add(("a third fewer lines",()=>pipeline.renderScale=scale*.667f,()=>pipeline.renderScale=scale));
-            trials.Add(("smooth edges",()=>pipeline.msaaSampleCount=1,()=>pipeline.msaaSampleCount=edges));
+            if(samples>1) trials.Add(("smooth edges",()=>{pipeline.msaaSampleCount=1;view.targetTexture=rough;},()=>{pipeline.msaaSampleCount=samples;view.targetTexture=target;}));
+            if(samples>2) trials.Add(("half of the smooth edges",()=>{pipeline.msaaSampleCount=2;view.targetTexture=middling;},()=>{pipeline.msaaSampleCount=samples;view.targetTexture=target;}));
             bool shadows=data.renderShadows,post=data.renderPostProcessing;
             trials.Add(("all shadows",()=>data.renderShadows=false,()=>data.renderShadows=shadows));
             trials.Add(("all afterwork",()=>data.renderPostProcessing=false,()=>data.renderPostProcessing=post));
@@ -138,6 +142,8 @@ public partial class VillageWalk
         }
         view.targetTexture=null;
         RenderTexture.ReleaseTemporary(target);
+        RenderTexture.ReleaseTemporary(rough);
+        RenderTexture.ReleaseTemporary(middling);
         Debug.Log("Costs completed");
         Application.Quit(0);
     }

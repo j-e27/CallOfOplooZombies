@@ -19,6 +19,7 @@ internal sealed class Grade
     readonly SurfaceCacheGIVolumeOverride bounce;
     readonly ScreenSpaceReflectionVolumeSettings mirror;
     GraphicsLevel level;
+    float glow=1;
     float dusk;
     // 0 = normal grade, 1 = sparrow round: a red ember filter, hotter bloom, a blood-red
     // vignette and heavier grain. Driven by VillageWalk.LateUpdate from watch.SparrowRound.
@@ -72,7 +73,9 @@ internal sealed class Grade
     void Level()
     {
         level=GraphicsLevel.Current;
-        bloom.active=level.Bloom;
+        // An effect that is not active falls back on the profile of the project, which has bloom. So it stays, at zero.
+        glow=level.Bloom?1:0;
+        bloom.intensity.Override(0);
         grain.active=level.Bloom;
         bounce.enabled.Override(GraphicsLevel.Bounces);
         bounce.lightTransportRenderingLayerMask.Override(GraphicsLevel.Bouncer);
@@ -106,7 +109,7 @@ internal sealed class Grade
         split.shadows.Override(Vector4.Lerp(shadows,new Vector4(1.08f,.84f,.78f,0),h));
         split.midtones.Override(Vector4.Lerp(midtones,new Vector4(1.06f,.92f,.88f,0),h));
         split.highlights.Override(Vector4.Lerp(highlights,new Vector4(1.16f,.97f,.80f,0),h));
-        bloom.intensity.Override(Mathf.Lerp(.06f,.27f,d)+.05f*h);
+        bloom.intensity.Override((Mathf.Lerp(.06f,.27f,d)+.05f*h)*glow);
         bloom.threshold.Override(Mathf.Lerp(1.22f,.96f,d)-.04f*h);
         bloom.scatter.Override(Mathf.Lerp(.58f,.66f,d));
         vignette.intensity.Override(Mathf.Lerp(Mathf.Lerp(.10f,.19f,d),.30f,h));
@@ -119,7 +122,7 @@ internal sealed class Grade
     // Every frame: hurt + sparrow-round grade, and the rotating lamp shadow pool.
     public void Tick(Transform view,float hurt,float dt,float sparrowRound=0f)
     {
-        if(level!=GraphicsLevel.Current) Level();
+        if(level!=GraphicsLevel.Current){Level();Push();}
         sparrow=Mathf.Clamp01(sparrowRound);
         if(Mathf.Abs(sparrow-lastSparrow)>.0005f) Push();
         if(hurt>lastHurt) hurtPulse=1;
@@ -154,7 +157,8 @@ internal sealed class Grade
             if(l==null || !l.isActiveAndEnabled || l.intensity<.15f) continue;
             float distanceSq=(l.transform.position-from).sqrMagnitude;
             float radiusSq=l.range*l.range;
-            if(distanceSq>radiusSq*4) continue;
+            // Shadows from further away are too faint to see and cost a picture of the scene for each side of the lamp.
+            if(distanceSq>radiusSq*2.25f) continue;
             // Relative distance favours lamps that cover the view. Keep the
             // incumbent through small changes near the middle of a doorway.
             float sq=distanceSq/Mathf.Max(1,radiusSq);

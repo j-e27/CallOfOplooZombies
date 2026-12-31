@@ -111,7 +111,7 @@ Shader "Oploo/Village foliage"
 
             TEXTURE2D(_LeafNormals);
             SAMPLER(sampler_LeafNormals);
-            float _OplooCoverage;
+            float _OplooCoverage, _OplooPlain, _OplooDusk;
 
             struct Varyings
             {
@@ -170,7 +170,9 @@ Shader "Oploo/Village foliage"
                 if (dot(normalWS, viewDirWS) < 0.0)
                     normalWS = -normalWS;
                 float3 crown = normalWS;
-                if (_Relief > 0.0)
+                bool plain = _OplooPlain > 1.5;
+                UNITY_BRANCH
+                if (_Relief > 0.0 && !plain)
                 {
                     half2 lean = SAMPLE_TEXTURE2D(_LeafNormals, sampler_LeafNormals, input.uv).xy * 2.0 - 1.0;
                     float3 across = input.tangentWS.xyz;
@@ -197,10 +199,13 @@ Shader "Oploo/Village foliage"
                 half through = max(atten, 0.28 * open * open);
                 half3 transmitted = mainLight.color * (through * back * _Translucency) * lerp(half3(1.0, 0.8, 0.5), half3(0.9, 1.0, 0.55), _Fresh);
                 half3 halfVec = normalize(mainLight.direction + viewDirWS);
-                half glint = pow(saturate(dot(normalWS, halfVec)), 24.0) * atten * _Specular;
+                half glint = plain ? 0 : pow(saturate(dot(normalWS, halfVec)), 24.0) * atten * _Specular;
 
                 // Street lamps and fires reach the leaves around them.
                 #if defined(_ADDITIONAL_LIGHTS)
+                UNITY_BRANCH
+                if (!plain || _OplooDusk > 0.02)
+                {
                 InputData inputData = (InputData)0;
                 inputData.positionWS = input.positionWS;
                 inputData.normalizedScreenSpaceUV = screen;
@@ -209,6 +214,7 @@ Shader "Oploo/Village foliage"
                     Light lamp = GetAdditionalPerObjectLight(lightIndex, input.positionWS);
                     direct += lamp.color * (lamp.distanceAttenuation * open * saturate(dot(normalWS, lamp.direction) * 0.7 + 0.3));
                 LIGHT_LOOP_END
+                }
                 #endif
 
                 half3 colour = albedo * (ambient + direct + transmitted)

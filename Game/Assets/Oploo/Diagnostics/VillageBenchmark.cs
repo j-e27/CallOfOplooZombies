@@ -145,6 +145,9 @@ public static class VillageBenchmark
             body.enabled=false;
             walk.transform.position=new Vector3(target.x,.15f,target.z);
             body.enabled=true;
+            walk.fallSpeed=0;
+            walk.FollowRoute(target,Mathf.LerpAngle(a.yaw,b.yaw,u),Mathf.Lerp(a.pitch,b.pitch,u),dt);
+            return 0;
         }
         return walk.FollowRoute(target,Mathf.LerpAngle(a.yaw,b.yaw,u),Mathf.Lerp(a.pitch,b.pitch,u),dt);
     }

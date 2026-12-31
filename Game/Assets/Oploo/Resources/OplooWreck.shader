@@ -36,7 +36,7 @@ Shader "Oploo/Wreck finish" {
             #include "Assets/Oploo/OplooSunset.hlsl"
 
             TEXTURE2D(_Clouds); SAMPLER(sampler_Clouds);
-            float _OplooDusk;
+            float _OplooDusk,_OplooPlain;
 
             // The materials of a car in the order of the slots in VillageLook.cs: linear colour and sheen,
             // then metal, glass, dirt and rust.
@@ -77,6 +77,8 @@ Shader "Oploo/Wreck finish" {
             half3 Sky(half3 ray,half gloss) {
                 half h=saturate(ray.y);
                 half dusk=saturate(_OplooDusk);
+                UNITY_BRANCH
+                if(_OplooPlain>1.5) return unity_FogColor.rgb*smoothstep(-.1,.5,ray.y);
                 half3 zenith=half3(.023,.036,.105);
                 half3 sky=lerp(OplooDaySky(ray,unity_FogColor.rgb),lerp(unity_FogColor.rgb,zenith,smoothstep(0,.82,pow(h,.65))),dusk);
                 sky+=dusk*half3(.39,.097,.012)*smoothstep(0,.055,h)*(1-smoothstep(.055,.245,h))*saturate(.51+.49*ray.x);

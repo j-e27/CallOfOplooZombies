@@ -24,12 +24,12 @@ internal sealed class GraphicsLevel
     internal int Bounce;
     // Wet ground, water and glass mirror what stands around them, not only the sky.
     internal bool Reflections,ScreenReflections=true,FSR;
-    internal int TargetFPS,MinimumLines=540,SunSteps=14;
+    internal int TargetFPS,MinimumLines=540,SunSteps=7;
     internal AntialiasingQuality Smoothing=AntialiasingQuality.High;
     internal GraphicsLevel Copy()=> (GraphicsLevel)MemberwiseClone();
     // Sun shadows: metres, cascades and map size. Lamps: how many near the player throw shadows.
-    internal float Shadows=64;
-    internal int Cascades=4,ShadowMap=2048,Lamps=2;
+    internal float Shadows=56;
+    internal int Cascades=3,ShadowMap=2048,Lamps=2;
     // Metres of grass blades around the player, more than Lawn.Close, or none at all.
     internal float Grass=22;
     // Share of the smoke, sparks and drops that can be in the air at once.
@@ -52,12 +52,12 @@ internal sealed class GraphicsLevel
     internal static readonly GraphicsLevel[] All=
     {
         // For laptops without a graphics card of their own.
-        new(){Name="Very low",Scale=.75f,Lines=720,Detail=.7f,Sight=.7f,Crowd=4,Samples=1,Renderer=2,Shadows=0,Cascades=2,ShadowMap=1024,Lamps=0,Grass=0,Particles=.35f,Bodies=4,Rest=4,
+        new(){Name="Very low",Scale=.75f,Lines=720,TargetFPS=60,Detail=.7f,Sight=.6f,Crowd=4,Samples=1,Renderer=2,Shadows=0,Cascades=2,ShadowMap=1024,Lamps=0,Grass=0,Particles=.35f,Bodies=4,Rest=4,
             Bloom=false,Mirrors=false,Plain=true,Beams=false,Dust=false,Relief=false,SmallTextures=true,Slant=AnisotropicFiltering.Disable},
-        new(){Name="Low",Scale=.8f,Detail=1.15f,Crowd=8,Relief=false,Samples=1,Renderer=2,Shadows=24,Cascades=1,ShadowMap=1024,Lamps=0,Grass=0,Particles=.6f,Bodies=6,Rest=8,
+        new(){Name="Low",Scale=.8f,TargetFPS=60,Detail=1.15f,Crowd=8,Relief=false,Samples=1,Renderer=2,Shadows=24,Cascades=1,ShadowMap=1024,Lamps=0,Grass=0,Particles=.6f,Bodies=6,Rest=8,
             Bloom=false,Mirrors=false,Beams=false,Dust=false,Slant=AnisotropicFiltering.Enable},
-        new(){Name="Medium",Scale=.9f,Detail=1.5f,Renderer=1,Crowd=10,SunSteps=8,Shadows=38,Cascades=2,Lamps=1,Grass=10,Bodies=10,Rest=14,Slant=AnisotropicFiltering.Enable},
-        new(){Name="High",Detail=1.75f,Renderer=1,SunSteps=11,Smoothing=AntialiasingQuality.Medium,Shadows=50,Cascades=3,Grass=16,Smooth=true,Reflections=true,ScreenReflections=false,Bodies=14},
+        new(){Name="Medium",Scale=.9f,Detail=1.5f,Renderer=1,Crowd=10,SunSteps=4,Shadows=34,Cascades=2,Lamps=1,Grass=10,Bodies=10,Rest=14,Slant=AnisotropicFiltering.Enable},
+        new(){Name="High",Detail=1.75f,Renderer=1,SunSteps=6,Smoothing=AntialiasingQuality.Medium,Shadows=42,Cascades=2,Lamps=1,Grass=16,Smooth=true,Reflections=true,ScreenReflections=false,Bodies=14},
         // Everything on. Most values are those in PC_RPAsset and QualitySettings.
         new(){Name="Ultra",Samples=4,Smooth=true,Reflections=true}
     };
