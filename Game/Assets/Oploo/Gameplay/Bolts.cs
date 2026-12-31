@@ -66,6 +66,7 @@ public sealed partial class NightWatch
         foreach(var e in active)
             if(e.age>=.5f && Intersect(Seen(e),from,bolt.direction,ref reach,out _)) struck=e;
         if(struck!=null) bronze=false;
+        Glazing.Shot(bolt.at,bolt.direction,Mathf.Max(0,reach-back),blocked && struck==null && !bronze,out _);
         if(struck!=null || blocked || bronze)
         {
             if(struck==null && !bronze) SceneryHit?.Invoke(this,wall);
@@ -97,6 +98,7 @@ public sealed partial class NightWatch
     {
         var shot=gun.Fire(packed);
         Explosion?.Invoke(point,gun.Class==WeaponClass.Launcher?Burn.Fire:packed?Burn.Blue:Burn.Green);
+        Glazing.Blast(point,shot.Splash);
         for(int i=active.Count-1;i>=0;i--)
         {
             var e=active[i];

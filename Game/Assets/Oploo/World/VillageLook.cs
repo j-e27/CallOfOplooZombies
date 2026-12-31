@@ -109,6 +109,8 @@ public sealed partial class WatchView
         BuildRuins(village,detail.transform);
         BuildHorizon(lookRoot);
         LeaveBelongings();
+        GlazeVillage(village,detail.transform);
+        Glazing.Broke=GlassBroke;
         lawn=new Lawn(lookRoot,detail.transform);
         haze=new Haze(lookRoot,northWindows);
         DrawVillageLook(Time.time);
@@ -119,6 +121,7 @@ public sealed partial class WatchView
     public void DrawVillageLook(float time,bool allGrass=false)
     {
         if(lookRoot==null) return;
+        Glazing.Draw();
         bool compact=lookProbe!=null&&lookProbeMesh!=null&&lookProbe.sharedMesh!=lookProbeMesh;
         if(compact!=lookCompact)
         {
@@ -293,6 +296,7 @@ public sealed partial class WatchView
             }
             // The simple model also casts the shadow of the full one.
             ShotSurface(body.gameObject,Van(i)?van:car);
+            GlazeCar(body,Van(i)?van:car);
             var full=Model("Near",Van(i)?van:car,ShadowCastingMode.Off);
             var simple=Model("Far",Van(i)?vanFar:carFar,ShadowCastingMode.Off);
             Model("Shadow",Van(i)?vanFar:carFar,ShadowCastingMode.ShadowsOnly);
@@ -336,7 +340,7 @@ public sealed partial class WatchView
             Across(Van(i)?2.23f:1.54f,-.6f,false);
         }
         Debug.Log($"OPLOO cover vehicles={checkedCars} walking obstacles={NightWatch.WalkingCover.Count} passed={passed}");
-        return passed && checkedCars==(lookCompact?10:12) && NightWatch.WalkingCover.Count==16;
+        return passed && checkedCars==(lookCompact?10:12) && NightWatch.WalkingCover.Count==16+Glazing.Covers;
     }
 
     // The 'Water' batch is the stream and millrace only, so its renderer gets an instance of

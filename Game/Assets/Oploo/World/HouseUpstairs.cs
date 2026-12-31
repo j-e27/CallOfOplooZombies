@@ -281,6 +281,7 @@ public sealed partial class WatchView
         beams.Attach(lookRoot,"Rafters, laths and railing",Tint(Surface("Timber"),new Color(.62f,.56f,.50f)));
         white.Attach(lookRoot,"Second floor woodwork",Tint(Surface("Ivory"),new Color(.80f,.79f,.74f)));
         glass.Attach(lookRoot,"Second floor panes",Surface("Pane"),false);
+        glass.Glaze(lookRoot);
         paper.Attach(lookRoot,"Torn wallpaper",Tint(Surface("Render"),new Color(.55f,.68f,.62f)));
         slate.Attach(lookRoot,"Fallen tiles",Tint(Surface("Ivory"),new Color(.13f,.13f,.14f)));
         cloth.Attach(lookRoot,"Mattress and pillow",Surface("Linen"));

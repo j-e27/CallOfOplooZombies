@@ -154,6 +154,7 @@ public sealed partial class WatchView
         dark.Tube(new(14.6f,8,-25.6f),new(14.6f,8.62f,-25.6f),.075f,.075f,12);
         dark.Tube(new(14.6f,8.6f,-25.6f),new(14.6f,8.78f,-25.6f),.115f,.1f,12);
         glaze.Attach(lookRoot,"Rooflight panes",Surface("Pane"),false);
+        glaze.Glaze(lookRoot);
 
         // ---------- Brickwork ----------
         // Upright courses at sill and lintel height on both storeys and under the eaves.

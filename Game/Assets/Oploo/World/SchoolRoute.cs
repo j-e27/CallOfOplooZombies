@@ -54,7 +54,12 @@ public sealed partial class WatchView
         }
         void Flush()
         {
-            foreach(var pair in batches) pair.Value.Attach(frame,frame.name,pair.Key,pair.Key!=clearGlass);
+            foreach(var pair in batches)
+            {
+                var made=pair.Value.Attach(frame,frame.name,pair.Key,pair.Key!=clearGlass);
+                if(pair.Key==clearGlass) pair.Value.Glaze(frame,made);
+                else if(pair.Key==panes) pair.Value.Glaze(frame);
+            }
             batches.Clear();
         }
         void Solid(Vector3 centre,Vector3 size)

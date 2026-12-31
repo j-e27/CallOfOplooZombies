@@ -144,6 +144,7 @@ internal static class ChurchExterior
             var node=new GameObject(mesh.name);
             node.transform.SetParent(parent,false);
             node.AddComponent<MeshFilter>().sharedMesh=mesh;
+            if(name=="LeadGlass") Glazing.Add(node.transform,at,triangles);
             var renderer=node.AddComponent<MeshRenderer>();
             if(!finishes.TryGetValue(name,out var finish) || !finish) finishes[name]=finish=Finish(detail,name);
             renderer.sharedMaterial=finish;
@@ -183,6 +184,8 @@ internal static class ChurchExterior
     // Call before CompactVillage reads the scene. It shifts everything with a collider.
     internal static void Build()
     {
+        // The first glass of the village is that of the church.
+        Glazing.Begin();
         var detail=GameObject.Find("Village street detail").transform;
         TrimNave();
         // This collider sits inside the tower wall. It makes the compact layout move the whole group.
