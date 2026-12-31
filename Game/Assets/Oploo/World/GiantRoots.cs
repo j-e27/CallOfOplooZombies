@@ -171,8 +171,11 @@ public sealed partial class WatchView
                     ivy.Clip(ring.centre+way*(ring.radius*1.08f+.03f),way,Range(.15f,.36f),random);
                 }
             }
-            small.Attach(node,"Young roots",bark);
-            if(ivy.Count>0) FadeOut(ivy.Attach(node,"Root leaves",leaves).transform,.02f);
+            var young=Group(node,"Growth",Vector3.zero);
+            small.Attach(young,"Young roots",bark);
+            if(ivy.Count>0) ivy.Attach(young,"Root leaves",leaves);
+            Shadowless(young);
+            if(young.childCount>0) FadeOut(young,.3f);
             for(int i=0;i+3<=last;i+=3)
             {
                 Vector3 a=path[i],b=path[i+3];

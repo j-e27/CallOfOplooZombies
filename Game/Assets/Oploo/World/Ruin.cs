@@ -43,6 +43,11 @@ public sealed partial class WatchView
             var key=(parent,Mathf.FloorToInt(p.x/28),Mathf.FloorToInt(p.z/28));
             return plots.TryGetValue(key,out var plot)?plot:plots[key]=new Plot();
         }
+        // Thin things against a wall or on the road. Their shadows cost more than they show.
+        static void Shadowless(Transform group)
+        {
+            foreach(var part in group.GetComponentsInChildren<MeshRenderer>()) part.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+        }
         public void Finish(string place)
         {
             foreach(var (key,plot) in plots)
@@ -55,7 +60,9 @@ public sealed partial class WatchView
                 plot.timber.Attach(small,"Broken beams",beams);
                 plot.slabs.Attach(small,"Lifted paving",paving);
                 plot.tarmac.Attach(small,"Lifted asphalt",asphalt);
-                if(small.childCount>0) FadeOut(small,.012f);
+                if(small.childCount==0) continue;
+                Shadowless(small);
+                FadeOut(small,.25f);
             }
             plots.Clear();
             Debug.Log($"Ruins {place} holes={breaches} roofs={openRoofs} cracks={cracks} creepers={climbers} burnt={burnt} boarded={boarded} giant roots={giants} legs={legs}");
