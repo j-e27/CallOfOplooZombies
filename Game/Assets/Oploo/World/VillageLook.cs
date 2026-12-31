@@ -389,6 +389,8 @@ public sealed partial class WatchView
         {
             if(fence.name=="Picket fence")
             {
+                // The carousel and the stalls of the fair stand here now. PruneMill takes the posts away.
+                if(FairSide(fence.transform.position)) {fence.enabled=false;continue;}
                 // Infill the original posts, leaving occasional broken slats.
                 int seed=Mathf.RoundToInt(fence.transform.position.x*17+fence.transform.position.z*31);
                 for(int j=-1;j<=1;j++)
@@ -415,13 +417,15 @@ public sealed partial class WatchView
         var rng=new System.Random(179);
         for(int i=0;i<Mathf.Min(FirstParked,wreckRoots.Count);i++)
         {
+            // Nothing grows on a car that still burns.
+            if(System.Array.IndexOf(BurningCars,i)>=0) continue;
             var car=Wrecks[i];
             var frame=Group(wreckRoots[i],"Reclaimed by ivy",car.p);
             frame.localRotation=Quaternion.Euler(0,car.yaw,0);
             bool van=Van(i);
             for(int side=-1;side<=1;side+=2)
             {
-                for(int vine=0;vine<7;vine++)
+                for(int vine=0;vine<4;vine++)
                 {
                     float z=-1.72f+(float)rng.NextDouble()*2.38f;
                     float roof=WreckRoof(van,z);

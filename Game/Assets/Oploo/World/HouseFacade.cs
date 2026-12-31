@@ -271,7 +271,7 @@ public sealed partial class WatchView
         drive.Face(new(37.5f,.072f,-27.3f),new(42.84f,.072f,-30.88f),new(45.7f,.072f,-31.27f),new(45.7f,.072f,-27.3f),up);
         drive.Face(new(45.7f,.072f,-31.27f),new(48.58f,.072f,-31.66f),new(49.75f,.072f,-30.4f),new(49.75f,.072f,-19.8f),up);
         drive.Face(new(45.7f,.072f,-31.27f),new(49.75f,.072f,-19.8f),new(47.7f,.072f,-19.8f),new(45.7f,.072f,-19.8f),up);
-        drive.Attach(lookRoot,"Dark drive pavers",Tint(Surface("Pavers"),new Color(.72f,.79f,1)),false);
+        drive.Attach(lookRoot,"Dark drive pavers",Tint(Surface("Pavers"),new Color(.62f,.62f,.64f)),false);
     }
 
     // Parts of the baked house that BuildFacade replaces. A rebuilt scene no longer has them.
