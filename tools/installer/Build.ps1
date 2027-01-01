@@ -33,7 +33,7 @@ $key="$keyDir\private.dpapi"
 if ($Source -and ($Source -notmatch '^https://[^"?#\s]+$' -or $Source.Contains('\'))) {throw 'Use an HTTPS folder URL without query parameters.'}
 if (Test-Path "$out\latest.oploo") {throw 'Use a new version for each release.'}
 if ($Repackage) {
-    python "$root\package_windows.py"
+    python "$PSScriptRoot\package_windows.py"
     if ($LASTEXITCODE) {throw 'Packaging failed'}
 }
 if (!(Test-Path $compiler)) {throw 'Extract Tools.InnoSetup 6.7.3 to Build\SetupTools\compiler first. See README.'}

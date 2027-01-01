@@ -66,11 +66,11 @@ for n,(name,price,role,color,points,x,y) in enumerate(zones,1):
     layers.append(f'<polygon class="z{n}" points="{points}" stroke="{color}" fill="{color}"/>')
     width=222 if n==5 else 175
     labels.append(f'<g class="z{n}" transform="translate({x} {y})"><rect width="{width}" height="29" rx="6" fill="#09161d" stroke="{color}"/><text x="9" y="20" fill="{color}">{n} · {name}</text></g>')
-template=Path('survey-template.html').read_text(encoding='utf8')
+template=Path('Survey/survey-template.html').read_text(encoding='utf8')
 for key,value in dict(controls=controls,zones=layers,labels=labels,buildings=paths,
                       interiors=[paths[i] for i in interiors.values()],house=[paths[house[0]]]).items():
     template=template.replace('@@'+key,'\n'.join(value))
-Path('Oploo-map.html').write_text(template,encoding='utf8')
+Path('Survey/Oploo-map.html').write_text(template,encoding='utf8')
 
 # Share this exact crop and the zone polygons with the in-game chart. Marker
 # centres are on the named features. Distances are horizontal metres.
