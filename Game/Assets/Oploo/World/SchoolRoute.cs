@@ -95,6 +95,9 @@ public sealed partial class WatchView
             clay.SetTexture("_BumpMap",Resources.Load<Texture2D>("HouseTiles_nor"));
             foreach(var group in Object.FindObjectsByType<LODGroup>())
                 if(group.name.StartsWith("Village tree ")) trees.Add(group.gameObject);
+            // Unity hands them over in any order, which gave the street other trees after every start.
+            static (string,float,float) Place(GameObject tree)=>(tree.name,tree.transform.position.x,tree.transform.position.z);
+            trees.Sort((left,right)=>Place(left).CompareTo(Place(right)));
             foreach(var edge in Object.FindObjectsByType<BoxCollider>())
                 if(edge.name=="Edge") oldEdges.Add(edge);
             Frame("Survey extension",Vector3.zero);
