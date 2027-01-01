@@ -255,8 +255,13 @@ public static partial class OplooBuild
     {
         string output=System.Environment.GetEnvironmentVariable("OPLOO_BUILD_DIR") ?? "../Build/Windows";
         bool timing=PlayerSettings.enableFrameTimingStats;
+        var desktop=UnityEditor.Build.NamedBuildTarget.Standalone;
+        var backend=PlayerSettings.GetScriptingBackend(desktop);
         try
         {
+            // C# turned into C++ first. Needs the IL2CPP module of Unity and the C++ build tools.
+            if(System.Environment.GetEnvironmentVariable("OPLOO_IL2CPP")=="1")
+                PlayerSettings.SetScriptingBackend(desktop,ScriptingImplementation.IL2CPP);
             // Custom resolution uses GPU timings during matches.
             PlayerSettings.enableFrameTimingStats=true;
             var report=BuildPipeline.BuildPlayer(new[]{StartupPath,ScenePath},Path.Combine(output,"Call of Oploo Zombies.exe"),BuildTarget.StandaloneWindows64,
@@ -264,6 +269,10 @@ public static partial class OplooBuild
                 System.Environment.GetEnvironmentVariable("OPLOO_DEVELOPMENT")=="1"?BuildOptions.Development:BuildOptions.None);
             if(report.summary.result!=BuildResult.Succeeded) throw new Exception("Build failed");
         }
-        finally { PlayerSettings.enableFrameTimingStats=timing; }
+        finally
+        {
+            PlayerSettings.enableFrameTimingStats=timing;
+            if(PlayerSettings.GetScriptingBackend(desktop)!=backend) PlayerSettings.SetScriptingBackend(desktop,backend);
+        }
     }
 }
