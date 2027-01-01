@@ -87,6 +87,11 @@ public partial class VillageWalk : MonoBehaviour
             enabled=false;
             StartCoroutine(SurveyGround());
         }
+        else if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-oplooMap") >= 0)
+        {
+            enabled=false;
+            StartCoroutine(MapViews());
+        }
         else if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-oplooRuins") >= 0)
         {
             enabled=false;

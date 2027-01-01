@@ -82,7 +82,7 @@ internal sealed class GraphicsLevel
             int at=System.Array.IndexOf(args,"-oplooQuality");
             if(at>=0 && at+1<args.Length && int.TryParse(args[at+1],out int level)) return Mathf.Clamp(level-1,0,Highest);
             // Pictures have to be comparable, whatever the player chose on this computer.
-            return System.Array.IndexOf(args,"-oplooRuins")>=0 || System.Array.IndexOf(args,"-oplooGlass")>=0?Highest:-1;
+            return System.Array.IndexOf(args,"-oplooRuins")>=0 || System.Array.IndexOf(args,"-oplooGlass")>=0 || System.Array.IndexOf(args,"-oplooMap")>=0?Highest:-1;
         }
     }
 
