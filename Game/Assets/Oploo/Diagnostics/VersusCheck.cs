@@ -130,6 +130,9 @@ public sealed partial class NightWatch
         // Every gun with everything that fits on it.
         bool guns=true;
         int primaries=0,secondaries=0;
+        // One match for all of them: laying out an area is by far the slowest part.
+        var rack=Fresh(Kits[0],Kits[1]);
+        var s=rack[0].survivor;
         foreach(var gun in Catalogue)
         {
             if(gun.Wonder || gun.LadderOnly){guns &= !Primary(gun) && !Secondary(gun);continue;}
@@ -140,7 +143,7 @@ public sealed partial class NightWatch
                 var wanted=Kits[0].Copy();
                 if(Primary(gun)){wanted.Main=gun;wanted.MainMod=mod;}
                 else {wanted.Side=gun;wanted.SideMod=mod;}
-                var s=Fresh(wanted,Kits[1])[0].survivor;
+                rack.host.ChooseKit(rack[0],wanted);
                 var expected=Fits(gun,mod)?mod:Mod.None;
                 if(!Primary(gun)) guns &= s.Swap();
                 guns &= s.Current==gun && s.Fitted==expected && s.Ammo==s.Capacity && s.Capacity==MagSize(gun,false,expected) && s.Reserve>0;

@@ -635,6 +635,8 @@ public partial class VillageWalk
                         if(once)
                         {
                             showcase.PreviewAwards();
+                            // The title of the round would cover the board when the test is quick.
+                            bannerAt=-99;
                             watchView.Draw(showcase);
                             custom &= Capture("PointsStack.png",1600,900);
                         }

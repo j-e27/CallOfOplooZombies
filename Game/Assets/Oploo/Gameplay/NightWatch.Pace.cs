@@ -46,6 +46,7 @@ public sealed partial class NightWatch
     // while walking back, stepping aside and sprinting still dodge.
     internal static bool VerifySwings()
     {
+        var m=new NightWatch(new HousePaths());
         // Share of the swings that land. Each swing starts at the edge of its range.
         float Hits(float back,float aside,float tap)
         {
@@ -53,7 +54,6 @@ public sealed partial class NightWatch
             int hits=0,swings=0;
             for(int slot=0;slot<22;slot++)
             {
-                var m=new NightWatch(new HousePaths());
                 m.Reset(25);
                 m.StreetOpen=true;
                 m.pending=0;
