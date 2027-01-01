@@ -95,6 +95,8 @@ public partial class VillageWalk
         Look("Moon",new(-1.5f,2,-31),new Vector3(-1.5f,2,-31)+new Vector3(-3.17f,4.16f,-8.52f));
         Look("CrackStreet",new(1.2f,1.7f,-29.4f),new(3,0,-33));
         Look("CrackMeadow",new(-10,1.7f,-99),new(-9,0,-96));
+        Look("BloodTriage",On(132,7.4f,1.8f),On(136,13.5f,.1f));
+        Look("BloodChurch",Church(-13,1.75f,0),Church(-5,.3f,0));
         Look("CrackVloetweg",On(24.5f,0,1.75f),On(28,-2,0));
         Look("FairSweets",new(-45.3f,1.8f,-55.1f),new(-48.8f,1.6f,-51.15f));
         Look("FairCars",new(-46,1.8f,-64),new(-50,2.2f,-69.6f));
@@ -102,7 +104,7 @@ public partial class VillageWalk
         Look("FairTent",WatchView.TentCentre+new Vector3(0,1.8f,0),WatchView.TentCentre+new Vector3(-3,1,-2));
         // Can a player still make out walkers, ten and twenty-five metres away?
         foreach(var (file,from,to) in new[]{("WalkersStreet",new Vector3(-1.5f,1.7f,-34),new Vector3(1,1.2f,-6)),
-            ("WalkersFair",new Vector3(-38,1.7f,-60),new Vector3(-50,1.2f,-66)),
+            ("WalkersFair",WatchView.TentCentre+new Vector3(-5,1.7f,0),new Vector3(-30,1.2f,-57)),
             ("WalkersChurch",Church(5,1.7f,0),Church(24,1.2f,0)),("WalkersVloetweg",On(58,-1,1.75f),On(84,0,1.2f))})
         {
             watch.Parade(from,to);
