@@ -16,7 +16,6 @@ internal sealed class Grade
     readonly FilmGrain grain;
     readonly ChromaticAberration chroma;
     readonly LensDistortion lens;
-    readonly SurfaceCacheGIVolumeOverride bounce;
     readonly ScreenSpaceReflectionVolumeSettings mirror;
     readonly ScreenSpaceAmbientOcclusionVolumeOverride corners;
     GraphicsLevel level;
@@ -67,7 +66,6 @@ internal sealed class Grade
         chroma=profile.Add<ChromaticAberration>(true);
         lens=profile.Add<LensDistortion>(true);
         lens.scale.Override(1f);
-        bounce=profile.Add<SurfaceCacheGIVolumeOverride>(true);
         // Shade in corners, at half the resolution. Every value counts here: the defaults are another, slower method.
         corners=profile.Add<ScreenSpaceAmbientOcclusionVolumeOverride>(true);
         corners.mode=ScreenSpaceAmbientOcclusionMode.SSAO;
@@ -90,7 +88,7 @@ internal sealed class Grade
         Apply(0);
     }
 
-    // Bounced light and reflections follow the quality level.
+    // Bloom, corners and reflections follow the quality level.
     void Level()
     {
         level=GraphicsLevel.Current;
@@ -107,11 +105,6 @@ internal sealed class Grade
         corners.blurQuality=late?ScreenSpaceAmbientOcclusionBlurQuality.Medium:ScreenSpaceAmbientOcclusionBlurQuality.High;
         corners.intensity=late?.3f:.4f;
         corners.falloffDistance=late?50:100;
-        bounce.enabled.Override(GraphicsLevel.Bounces);
-        bounce.lightTransportRenderingLayerMask.Override(GraphicsLevel.Bouncer);
-        if(GraphicsLevel.Rays>0) bounce.ApplyPreset((SurfaceCacheGIVolumeOverride.PresetQuality)(GraphicsLevel.Rays-1));
-        // Without this everything far away would lie in the dark.
-        bounce.volumeDistanceFallback.Override(true);
         mirror.mode.Override(GraphicsLevel.Traced?ScreenSpaceReflectionVolumeSettings.ReflectionMode.OpaquesOnly:ScreenSpaceReflectionVolumeSettings.ReflectionMode.Disabled);
     }
 

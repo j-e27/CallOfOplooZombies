@@ -20,11 +20,8 @@ internal sealed class GraphicsLevel
     internal int Renderer;
     // How many points of the shadow map decide how dark one point gets.
     internal SoftShadowQuality Edges=SoftShadowQuality.High;
-    // Light that bounces off walls and ground, followed with rays: 0 is none, 1 to 4 finer. Only on
-    // cards that trace rays themselves. Elsewhere the shade keeps the even light of the sky.
-    // Every level has it off, because it made the game lose the graphics card (docs/open-points.md).
-    // To work on it, start with -oplooBounce and this number.
-    internal int Bounce;
+    // Sunlight that bounces off streets and walls into the shade, worked out beforehand. See Bounce.
+    internal bool Bounce;
     // Wet ground, water and glass mirror what stands around them, not only the sky.
     internal bool Reflections,ScreenReflections=true,FSR;
     internal int TargetFPS,MinimumLines=540,SunSteps=7;
@@ -65,16 +62,14 @@ internal sealed class GraphicsLevel
         new(){Name="Low",Scale=.8f,TargetFPS=60,Detail=1.15f,Crowd=8,Relief=false,Samples=1,Renderer=2,Shadows=24,Edges=SoftShadowQuality.Low,Cascades=1,ShadowMap=1024,Lamps=0,Grass=0,Particles=.6f,Bodies=6,Rest=8,Remains=0,Fires=2,
             Bloom=false,Mirrors=false,Beams=false,Dust=false,Slant=AnisotropicFiltering.Enable},
         new(){Name="Medium",Scale=.8f,FSR=true,TargetFPS=60,MinimumLines=648,Detail=1.5f,Renderer=1,Crowd=10,SunSteps=4,Shadows=34,Edges=SoftShadowQuality.Medium,Cascades=2,Lamps=1,Grass=10,Bodies=10,Rest=14,Remains=2,Fires=4,Slant=AnisotropicFiltering.Enable},
-        new(){Name="High",Scale=.85f,FSR=true,TargetFPS=60,MinimumLines=720,Detail=1.75f,Renderer=1,SunSteps=6,Smoothing=AntialiasingQuality.Medium,Shadows=42,Edges=SoftShadowQuality.Medium,Cascades=2,Lamps=1,Grass=16,Smooth=true,Reflections=true,ScreenReflections=false,Bodies=14,Remains=4,Fires=7},
+        new(){Name="High",Scale=.85f,FSR=true,TargetFPS=60,MinimumLines=720,Detail=1.75f,Renderer=1,SunSteps=6,Smoothing=AntialiasingQuality.Medium,Shadows=42,Edges=SoftShadowQuality.Medium,Cascades=2,Lamps=1,Grass=16,Smooth=true,Reflections=true,Bounce=true,ScreenReflections=false,Bodies=14,Remains=4,Fires=7},
         // Everything on. Most values are those in PC_RPAsset and QualitySettings. A tenth fewer lines, made sharp again.
-        new(){Name="Ultra",Scale=.9f,FSR=true,Smooth=true,Reflections=true}
+        new(){Name="Ultra",Scale=.9f,FSR=true,Smooth=true,Reflections=true,Bounce=true}
     };
     internal static int Highest=>All.Length-1;
     internal static GraphicsLevel Current{get;private set;}=All[^1];
     static Camera seen;
-    // The renderer that follows bounced light.
-    const int Bouncing=3;
-    internal static bool Bounces=>Rays>0 && !Application.isEditor && SystemInfo.supportsInlineRayTracing && !Without("light");
+    internal static bool Bounces=>Current.Bounce && Current.Shadows>0 && !Without("light");
 
     // Tests skip the player's options and run at the highest level, unless -oplooQuality 1 to 5 is given.
     internal static int Asked
@@ -89,23 +84,8 @@ internal sealed class GraphicsLevel
         }
     }
 
-    static int asked=-1;
-    internal static int Rays
-    {
-        get
-        {
-            if(asked<0)
-            {
-                var args=System.Environment.GetCommandLineArgs();
-                int at=System.Array.IndexOf(args,"-oplooBounce");
-                asked=at>=0 && at+1<args.Length && int.TryParse(args[at+1],out int rays)?Mathf.Clamp(rays,0,4):0;
-            }
-            return asked>0?asked:Current.Bounce;
-        }
-    }
-
     // Finds which effect causes a problem: -oplooWithout light,mirrors leaves those out of any level.
-    // The names are light, mirrors, probes, fill, smooth and samples.
+    // The names are light, mirrors, probes, smooth and samples.
     static string[] without;
     internal static bool Without(string effect)
     {
@@ -146,7 +126,6 @@ internal sealed class GraphicsLevel
             if(light.type==LightType.Directional) light.GetUniversalAdditionalLightData().softShadowQuality=level.Edges;
         var data=camera.GetUniversalAdditionalCameraData();
         data.SetRenderer(Drawn);
-        Fill.Follow(camera);
         data.requiresColorOption=level.Plain?CameraOverrideOption.Off:CameraOverrideOption.UsePipelineSettings;
         data.antialiasing=level.Smooth && !Without("smooth")?AntialiasingMode.SubpixelMorphologicalAntiAliasing:AntialiasingMode.None;
         data.antialiasingQuality=level.Smoothing;
@@ -167,7 +146,7 @@ internal sealed class GraphicsLevel
     // the pictures of the surroundings do. So the camera then uses the renderer without them.
     static bool wet=true;
     internal static bool Traced=>Current.Renderer==0 && Current.Reflections && Current.ScreenReflections && wet && !Without("mirrors");
-    internal static int Drawn=>Bounces?Bouncing:Current.Renderer==0 && !Traced?1:Current.Renderer;
+    internal static int Drawn=>Current.Renderer==0 && !Traced?1:Current.Renderer;
     internal static bool Dampen(bool on)
     {
         if(wet==on) return false;
@@ -249,7 +228,6 @@ internal sealed class GraphicsLevel
     internal static void Paint()
     {
         if(Application.isEditor) return;
-        Trace();
         Smalls.Sort();
         var level=Current;
         if(!plain) plain=Resources.Load<Shader>("OplooPlain");
@@ -268,36 +246,6 @@ internal sealed class GraphicsLevel
             if(level.Relief) material.EnableKeyword("_PARALLAXMAP");
             else material.DisableKeyword("_PARALLAXMAP");
         }
-    }
-
-    // Bounced light only looks at what is marked with this layer: solid things and steady lamps that were
-    // there when the match began. Leaves, sparks, muzzle flashes and what the player holds stay out, as do
-    // meshes without a single triangle, which it cannot read. The first layer remains for ordinary light.
-    internal const uint Bouncer=4;
-    static void Trace()
-    {
-        if(!Bounces) return;
-        var materials=new System.Collections.Generic.List<Material>();
-        int loose=0,empty=0;
-        foreach(var renderer in Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Include))
-        {
-            bool solid=false;
-            renderer.GetSharedMaterials(materials);
-            foreach(var m in materials) solid|=m && m.FindPass("Meta")>=0;
-            solid&=!(seen && renderer.transform.IsChildOf(seen.transform));
-            if(solid && renderer.TryGetComponent(out MeshFilter filter) && filter.sharedMesh)
-            {
-                ulong indices=0;
-                for(int i=0;i<filter.sharedMesh.subMeshCount;i++) indices+=filter.sharedMesh.GetIndexCount(i);
-                if(indices==0){solid=false;empty++;}
-            }
-            if(!solid) loose++;
-            uint layer=solid?1|Bouncer:1;
-            if(renderer.renderingLayerMask!=layer) renderer.renderingLayerMask=layer;
-        }
-        foreach(var light in Object.FindObjectsByType<Light>(FindObjectsInactive.Include))
-            if(!Grade.Fleeting(light)) light.renderingLayerMask=(int)(1|Bouncer);
-        Debug.Log($"Bounced light leaves out {loose} meshes, {empty} of them empty");
     }
 
     // The keywords belong to Lit, so they are put back by name.

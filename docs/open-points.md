@@ -29,10 +29,8 @@ Use separate internet connections and the same build on every machine for the re
 Use the [performance checks](../Game/Testing.md#performance-checks) with other players and heavy applications closed.
 
 - [ ] **Recheck Very Low on integrated graphics.** The [December measurements](../Game/Testing.md#graphics-measurements-28-december-2026) show an 8% drop in 1% lows on the RX 6900 XT after increasing internal height from 480 to 720 pixels. Check frame pacing on a laptop.
-- [ ] **Bounced lighting remains disabled.** On an RX 6900 XT running 0.1.16, windowed High and Ultra runs with driver 32.0.21043.12001 previously caused a graphics device reset (887a0007) within 30 seconds. Batch mode missed the fault. The capture test no longer repeats roughly 40 renders in one frame. The cause remains unconfirmed.
-  - Only reproduce on an idle test machine where a display reset is safe. Run `-oplooTest -oplooBounce 3 -screen-fullscreen 0 -screen-width 1280 -screen-height 720`. Compare with `-oplooBounce 1` and a long fight using `-oplooHorde -oplooQuality 5 -oplooBounce 3`. Require repeated stable windowed runs and check the fallback on a GPU without ray tracing before enabling it.
 - [ ] **Measure tree and roof changes.** Compare two alternating runs per build on the same machine. Use the full village route for comparisons. The December quick route and capped combat samples used different resolutions. Check levels 3 and 5, then try `-oplooWithout mirrors` and `-oplooWithout smooth` separately on Ultra. Inspect Grotestraat roof edges and nearby leaf shadows.
-- [ ] **Inspect bodies on Low, Medium and High.** Look for ankle gaps, folded legs against walls and incorrect fall direction after bus impacts. Check that bullets pass through missing calves on crawlers and that grenade blood near the garden path lies flat.
+- [ ] **Inspect bodies on Low, Medium and High.** Look for ankle gaps and incorrect fall direction after bus impacts. Check that bullets pass through missing calves on crawlers and that grenade blood near the garden path lies flat.
 
 ### Rendering and build experiments
 
