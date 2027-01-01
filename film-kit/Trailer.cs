@@ -104,6 +104,7 @@ public partial class VillageWalk
         yield return null;
         var list=new (string name,Func<IEnumerator> make)[]{
             ("street",NewStreet),("junction",NewJunction),("shops",NewShops),("troon",NewTroon),("dusk2",NewDusk),
+            ("bike",NewBike),("super",NewSuper),("waard",NewWaard),("snack",NewSnack),("avia",NewAvia),("hall",NewHall),
             ("rise",NewRise),("graves",NewGraves),("fence",NewFence),("sill",NewSill),("vloet",NewVloet),("glass",NewGlass),("camo",NewCamo),
             ("busv",NewBus),("darkfair",NewFair),("wounded",NewWounded),("finale",NewFinale),
             ("fall5",NewFall5),("fall10",NewFall10),("fall10b",NewFall10B),("fall15",NewFall15),

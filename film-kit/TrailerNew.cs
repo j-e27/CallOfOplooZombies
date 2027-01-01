@@ -72,6 +72,18 @@ public partial class VillageWalk
         ApplyLight(Mathf.SmoothStep(0,1,(t-.5f)/2.8f));
     });
 
+    // ---- the shops and landmarks, for the video of the whole game
+    IEnumerator NewBike()=>Village("bike",4,1,1,false,On(20,0),On(41.5f,1.6f,1.5f),On(43.5f,1,1.8f),On(48,-7.3f,2.5f),On(48.5f,-7.3f,2.7f),58);
+    IEnumerator NewSuper()=>Village("super",4,1,1,false,On(20,0),On(57.5f,.6f,1.6f),On(60,.2f,2),On(65.5f,-9,2.6f),On(66.5f,-9,2.8f),58);
+    IEnumerator NewWaard()=>Village("waard",4,1,1,false,On(20,0),On(62,-.5f,1.5f),On(64,.2f,1.9f),On(69.5f,11,4.4f),On(69.5f,11,4.8f),60);
+    IEnumerator NewSnack()=>Village("snack",4,1,1,false,On(20,0),On(86,.5f,1.5f),On(84,1,1.8f),On(79,11,2.4f),On(78.5f,11,2.7f),58);
+    IEnumerator NewAvia()=>Village("avia",4,1,1,false,On(20,0),On(94,-2,1.5f),On(96.5f,-1.6f,1.9f),On(105,7,3),On(105,7,3.3f),60);
+    IEnumerator NewHall()
+    {
+        Vector3 hall=NightWatch.SurveyHall,front=NightWatch.HallFront.normalized,side=Vector3.Cross(Vector3.up,front),up=Vector3.up;
+        return Scenic("hall",4,hall+front*17+side*6+up*1.5f,hall+front*13.5f+side*4.5f+up*1.9f,hall+up*3.4f,hall+up*3.7f,58);
+    }
+
     // ---- it gets worse
     IEnumerator NewFall5()=>Village("fall5",8,4,5,true,On(20,0),On(20,34,40),On(27,27,31),On(74,0,2),On(76,0,4),54);
     IEnumerator NewFall10()=>Village("fall10",8,9,10,true,new(1.4f,.1f,20),new(-1.5f,1.7f,-41),new(-.9f,2.3f,-37.5f),new(1,4.6f,-8),new(1,5.2f,-8),62);
