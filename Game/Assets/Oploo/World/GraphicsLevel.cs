@@ -235,7 +235,11 @@ internal sealed class GraphicsLevel
             if((Current.FSR && urp.SetUpscaler("amd.fsr1")) || urp.SetUpscaler("unity.bilinear")) selected=urp;
         }
         var pipeline=UniversalRenderPipeline.asset;
-        if(pipeline && !Application.isEditor && !Mathf.Approximately(pipeline.renderScale,scale)) pipeline.renderScale=scale;
+        if(!pipeline || Application.isEditor) return scale;
+        if(!Mathf.Approximately(pipeline.renderScale,scale)) pipeline.renderScale=scale;
+        // The usual .92 makes twigs, grain and light beams break up into dots.
+        pipeline.fsrOverrideSharpness=true;
+        pipeline.fsrSharpness=.6f;
         return scale;
     }
 

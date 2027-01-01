@@ -116,10 +116,11 @@ internal sealed class Grade
     }
 
     // Called whenever the time-of-day blend changes (ApplyLight). dawn/dusk are the same curve.
-    public void Apply(float value)
+    public void Apply(float value,bool stays=true)
     {
         dusk=Mathf.Clamp01(value);
-        if(GraphicsLevel.Dampen(dusk>.04f)) Level();
+        // Changing the renderer costs a frame or two, so not for the short day between two rounds.
+        if(GraphicsLevel.Dampen(dusk>.04f || !stays)) Level();
         Push();
     }
 
