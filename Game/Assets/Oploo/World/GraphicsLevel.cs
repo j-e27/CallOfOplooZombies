@@ -14,7 +14,8 @@ internal sealed class GraphicsLevel
     internal int Lines=int.MaxValue;
     // How far one can see, as a share of the usual fog, and metres within which zombies have full detail.
     internal float Sight=1,Crowd=13;
-    // Place in the renderer list of PC_RPAsset: full ambient occlusion, half resolution, or none.
+    // Place in the renderer list of PC_RPAsset: 0 ambient occlusion and mirrors, 1 ambient occlusion, 2 none, and
+    // 4 ambient occlusion laid over the finished picture, which saves drawing the whole scene twice.
     // Switching the effect off in one renderer does not work: the build leaves out the shaders for that.
     internal int Renderer;
     // Light that bounces off walls and ground, followed with rays: 0 is none, 1 to 4 finer. Only on
@@ -61,10 +62,10 @@ internal sealed class GraphicsLevel
             Bloom=false,Mirrors=false,Plain=true,Beams=false,Dust=false,Relief=false,SmallTextures=true,Slant=AnisotropicFiltering.Disable},
         new(){Name="Low",Scale=.8f,TargetFPS=60,Detail=1.15f,Crowd=8,Relief=false,Samples=1,Renderer=2,Shadows=24,Cascades=1,ShadowMap=1024,Lamps=0,Grass=0,Particles=.6f,Bodies=6,Rest=8,Remains=0,Fires=2,
             Bloom=false,Mirrors=false,Beams=false,Dust=false,Slant=AnisotropicFiltering.Enable},
-        new(){Name="Medium",Scale=.9f,Detail=1.5f,Renderer=1,Crowd=10,SunSteps=4,Shadows=34,Cascades=2,Lamps=1,Grass=10,Bodies=10,Rest=14,Remains=2,Fires=4,Slant=AnisotropicFiltering.Enable},
+        new(){Name="Medium",Scale=.9f,Detail=1.5f,Renderer=4,Crowd=10,SunSteps=4,Shadows=34,Cascades=2,Lamps=1,Grass=10,Bodies=10,Rest=14,Remains=2,Fires=4,Slant=AnisotropicFiltering.Enable},
         new(){Name="High",Detail=1.75f,Renderer=1,SunSteps=6,Smoothing=AntialiasingQuality.Medium,Shadows=42,Cascades=2,Lamps=1,Grass=16,Smooth=true,Reflections=true,ScreenReflections=false,Bodies=14,Remains=4,Fires=7},
         // Everything on. Most values are those in PC_RPAsset and QualitySettings.
-        new(){Name="Ultra",Samples=4,Smooth=true,Reflections=true}
+        new(){Name="Ultra",Smooth=true,Reflections=true}
     };
     internal static int Highest=>All.Length-1;
     internal static GraphicsLevel Current{get;private set;}=All[^1];
