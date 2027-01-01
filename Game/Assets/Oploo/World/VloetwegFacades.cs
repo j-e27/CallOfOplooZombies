@@ -6,9 +6,9 @@ public sealed partial class WatchView
     {
         readonly Material buff=Finish(new(.80f,.72f,.55f),"MillBase"),
             chestnut=Finish(new(.68f,.50f,.39f),"MillBase"),
-            forest=Finish(new(.15f,.31f,.24f),"Graphite",.10f),
-            ivory=Finish(new(.80f,.77f,.69f),"Graphite",.10f),
-            salmon=Finish(new(.66f,.31f,.26f),"Render",.08f);
+            forest=Finish(new(.15f,.31f,.24f),"Graphite"),
+            ivory=Finish(new(.80f,.77f,.69f),"Graphite"),
+            salmon=Finish(new(.60f,.30f,.25f),"Render");
 
         void MatthiasEntrance()
         {
@@ -32,7 +32,7 @@ public sealed partial class WatchView
             Batch(red).Box(new(-4.84f,4.07f,-1.54f),new(.09f,.12f,.1f));
             foreach(float y in new[]{2.37f,2.67f})
                 Batch(stone).Box(new(-4.56f,y,-1.52f),new(.31f,.155f,.07f));
-            Window(-2.87f,1.52f,1.85f,2.69f);
+            EntranceDoor(-2.87f,1.85f,2.69f,teal);
             Batch(iron).Box(new(-3.85f,1.44f,-.27f),new(.16f,.38f,.11f));
             Batch(stone).Box(new(-1.16f,1.07f,-.23f),new(1.42f,.059f,.1f));
 
@@ -83,10 +83,13 @@ public sealed partial class WatchView
             for(int s=-1;s<=1;s+=2) Shutter(s*1.63f,5.06f,1.34f,1.71f);
             Window(1.63f,2.03f,2.71f,2.49f);
             Batch(cream).Box(new(-2.21f,1.75f,-.1f),new(1.44f,3.34f,.19f));
-            Batch(panes).Box(new(-2.21f,1.61f,-.22f),new(1.21f,2.83f,.075f));
-            Batch(panes).Box(new(-2.21f,3.19f,-.22f),new(1.21f,.31f,.075f));
-            Batch(iron).Box(new(-2.21f,.33f,-.28f),new(1.22f,.52f,.065f));
-            Batch(stone).Box(new(-1.74f,1.55f,-.31f),new(.065f,.36f,.09f));
+            // A panelled door with a light above it.
+            Batch(forest).Box(new(-2.21f,1.29f,-.22f),new(1.21f,2.18f,.075f));
+            foreach(float y in new[]{.72f,1.72f}) Batch(lampGreen).Box(new(-2.21f,y,-.262f),new(.86f,.76f,.02f));
+            Batch(panes).Box(new(-2.21f,2.9f,-.22f),new(1.21f,.88f,.075f));
+            windows.Add((frame.TransformPoint(-2.21f,2.9f,-.21f),-frame.forward,1.15f,.82f,0));
+            Batch(iron).Box(new(-2.21f,.3f,-.27f),new(1.18f,.2f,.03f));
+            Batch(stone).Box(new(-1.72f,1.22f,-.29f),new(.05f,.3f,.07f));
             Block(stone,new(-2.21f,.13f,-.36f),new(1.76f,.16f,.67f));
             Block(brick,new(1.42f,.33f,-.46f),new(5.42f,.58f,.78f));
             foreach(float x in new[]{-.65f,3.51f})

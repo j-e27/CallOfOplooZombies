@@ -13,10 +13,10 @@ public sealed partial class WatchView
             public readonly RuinMesh holes=new();
             public readonly RootMesh wood=new();
             public readonly HouseVerge.Batch ivy=new();
-            public readonly HouseMesh brick=new(),timber=new(),slabs=new(),tarmac=new();
+            public readonly HouseMesh brick=new(),tiles=new(),timber=new(),slabs=new(),tarmac=new();
         }
         readonly Dictionary<(Transform parent,int x,int z),Plot> plots=new();
-        readonly Material skin,bark,leaves,withered,masonry,beams,paving,asphalt;
+        readonly Material skin,bark,leaves,withered,masonry,tiling,beams,paving,asphalt;
         readonly Material[] barks;
         // Windows and doors, and the damage that is already there.
         readonly List<Opening> taken;
@@ -28,6 +28,8 @@ public sealed partial class WatchView
         public Ruins(IEnumerable<Opening> openings,Material masonry)
         {
             this.masonry=masonry;
+            // Broken roof tiles, as weathered as the roofs they come from.
+            tiling=new Material(VillageSurface("Rose")){name="Roof tiles",color=new(.40f,.32f,.29f)};
             taken=new(openings);
             skin=new Material(Resources.Load<Shader>("OplooRuin")){name="Ruin"};
             var noise=LookClouds();
@@ -65,6 +67,7 @@ public sealed partial class WatchView
                 plot.wood.Attach(small,"Creeping roots",bark);
                 if(plot.ivy.Count>0) plot.ivy.Attach(small,"Creeper leaves",withered);
                 plot.brick.Attach(small,"Fallen brick",masonry);
+                plot.tiles.Attach(small,"Loose roof tiles",tiling);
                 plot.timber.Attach(small,"Broken beams",beams);
                 plot.slabs.Attach(small,"Lifted paving",paving);
                 plot.tarmac.Attach(small,"Lifted asphalt",asphalt);
@@ -361,7 +364,7 @@ public sealed partial class WatchView
             {
                 float a=Range(0,Mathf.PI*2);
                 var turn=Quaternion.LookRotation(rise,n)*Quaternion.Euler(Range(-16,16),Range(-60,60),Range(-16,16));
-                plot.brick.Box(p+right*(Mathf.Cos(a)*half.x*1.05f)+rise*(Mathf.Sin(a)*half.y*1.05f)+n*.07f,
+                plot.tiles.Box(p+right*(Mathf.Cos(a)*half.x*1.05f)+rise*(Mathf.Sin(a)*half.y*1.05f)+n*.07f,
                     turn*Vector3.right*.23f,turn*Vector3.up*.022f,turn*Vector3.forward*.3f);
             }
         }

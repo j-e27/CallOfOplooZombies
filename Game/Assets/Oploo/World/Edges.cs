@@ -61,7 +61,7 @@ public sealed partial class WatchView
             garden=new[]{VillageSurface("Rose"),Wear("Rose",.890f,.757f,.659f),Wear("Rose",.937f,.855f,.8f)},
             paint=new[]{Wear("Timber",.17f,.30f,.21f),Wear("Timber",.20f,.29f,.38f),Wear("Timber",.42f,.15f,.11f)},
             fence=new[]{Wear("Timber",.52f,.40f,.29f),Wear("Timber",.47f,.47f,.44f),Wear("Timber",.24f,.21f,.19f)},
-            sheet=new[]{Wear("Linen",.20f,.40f,.29f),Wear("Linen",.72f,.72f,.68f),Wear("Linen",.20f,.33f,.52f)},
+            sheet=new[]{Wear("Linen",.27f,.34f,.27f),Wear("Linen",.66f,.64f,.58f),Wear("Linen",.27f,.32f,.39f)},
             hedge=new[]{Leaves(1.1f,1.1f,.8f),Leaves(1.3f,.86f,.62f)},
             old=VillageSurface("MillBase"),stone=VillageSurface("Limestone"),kerb=VillageSurface("Kerb"),
             iron=Tint(boots,new Color(.075f,.085f,.08f)),zinc=Tint(boots,new Color(.52f,.55f,.56f)),
