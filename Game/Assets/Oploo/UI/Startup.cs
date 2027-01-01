@@ -66,9 +66,11 @@ public sealed class Startup : MonoBehaviour
         float x=VillageWalk.HomeLeft(w),y=h*.5f-320;
         float size=VillageWalk.TitleScale(w);
         overlay.GameName(x,y,size);
-        y+=272;
-        overlay.Spinner(x+22,y+29,17,Time.realtimeSinceStartup*.9f);
-        overlay.Label(x+54,y+5,340,48,"Loading the village",22,Theme.Chalk,false);
+        const string label="Loading";
+        float left=x+200*size-(overlay.Measure(label,22)+52)*.5f;
+        y+=205*size+36;
+        overlay.Spinner(left+19,y+24,16,Time.realtimeSinceStartup*.9f);
+        overlay.Label(left+52,y,180,48,label,22,Theme.Chalk,false);
         overlay.End();
     }
 }

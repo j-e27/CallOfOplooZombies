@@ -2,6 +2,61 @@ using UnityEngine;
 
 public partial class VillageWalk
 {
+    OplooParty.Peer profilePeer;
+    readonly OplooParty.Peer[] profileRows=new OplooParty.Peer[6];
+    int profilePage;
+    void ProfileOverview(float x,float y,float width)
+    {
+        var d=OplooSave.Current;
+        var list=party.players;
+        if(profilePeer!=null && !list.Contains(profilePeer)) profilePeer=null;
+        float rail=width*.30f,left=x+rail+16,span=width-rail-16;
+        overlay.Board(x,y,rail,514,Theme.Coal);
+        Choice(Item.ProfilePlayer,x+12,y+12,rail-24,53,"My profile",profilePeer==null);
+        Caption(x+18,y+79,rail-36,34,$"Online players   /   {list.Count}",19,Theme.Haze);
+        int pages=Mathf.Max(1,(list.Count+5)/6);
+        profilePage=Mathf.Clamp(profilePage,0,pages-1);
+        for(int i=0;i<6;i++)
+        {
+            int at=profilePage*6+i;
+            if(at>=list.Count) break;
+            var peer=profileRows[i]=list[at];
+            float top=y+122+i*54;
+            var ink=Cell(Item.ProfilePlayer,x+12,top,rail-24,48,i,peer==profilePeer,out _,false);
+            Fitted(x+23,top,rail-46,48,peer.Tag,18,ink);
+        }
+        if(pages>1)
+        {
+            Choice(Item.ProfilePage,x+12,y+457,76,42,"Prev",index:-1);
+            Choice(Item.ProfilePage,x+rail-88,y+457,76,42,"Next",index:1);
+            Caption(x+88,y+457,rail-176,42,$"{profilePage+1}/{pages}",17,Theme.Chalk,true);
+        }
+        if(list.Count==0) Caption(x+18,y+122,rail-36,62,party.PopulationLoading?"Checking who is online...":"No other players online",17,Theme.Haze);
+        var p=profilePeer;
+        long level=p?.rank??d.Rank,kills=p?.versus??d.versusKills,k=p?.kdaKills??d.kdaKills;
+        long deaths=p?.deaths??d.versusDeaths,assists=p?.assists??d.versusAssists;
+        bool available=p==null || p.combatStats;
+        overlay.Board(left,y,span,136,Theme.Coal);
+        Fill(left,y,7,136,Theme.Red);
+        overlay.Village(left+26,y+42,48,false);
+        float start=NightOverlay.VillageWidth(48)+48;
+        Fitted(left+start,y+16,span-start-20,57,p?.name??party.nickname,36,Theme.Chalk);
+        Fitted(left+start,y+75,span-start-20,38,$"LEVEL {level}   /   {SaveData.RankName(level)}",23,Gold);
+        void Metric(int i,string title,string value,string detail)
+        {
+            float w=(span-12)/2,at=left+i%2*(w+12),top=y+148+i/2*189;
+            overlay.Board(at,top,w,177,Theme.Coal);
+            Fitted(at+20,top+14,w-40,34,title,21,Theme.Haze);
+            Fitted(at+20,top+46,w-40,76,value,48,Theme.Chalk);
+            Fitted(at+20,top+126,w-40,33,detail,17,Gold);
+        }
+        Metric(0,"Best Zombies round",(p?.round??d.BestRound).ToString("N0"),"Solo and co-op");
+        Metric(1,"Zombies kills",available?(p?.zombies??d.ZombieKills).ToString("N0"):"-","Solo and co-op");
+        Metric(2,"Versus kills",available?kills.ToString("N0"):"-","All versus modes");
+        Metric(3,"Versus KDA",available && (k>0 || assists>0 || deaths>0)?(((double)k+assists)/System.Math.Max(1,deaths)).ToString("N2"):"-",
+            !available?"Update needed":$"{k:N0} K   /   {deaths:N0} D   /   {assists:N0} A"+(k<kills?"   since update":""));
+    }
+
     int careerTab,weaponPage;
     const int RowsPerPage=6;
     readonly System.Collections.Generic.List<(int gun,int goal,float fraction)> arsenal=new();

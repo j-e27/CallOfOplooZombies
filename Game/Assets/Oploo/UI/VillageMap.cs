@@ -476,7 +476,7 @@ public sealed class VillageMap : MonoBehaviour
         Key(4,"De Neije Waard",WatchView.SchoolRoute.Along(69,10));
         Key(5,"Cafetaria",WatchView.SchoolRoute.Along(82,10));
         Key(6,"AVIA",WatchView.SchoolRoute.Along(107,8));
-        Key(7,"Huisartsenpraktijk",WatchView.SchoolRoute.Along(135,15));
+        Key(7,"Huisarts + Quick Revive",WatchView.SchoolRoute.Along(135,15));
         Key(8,"Basisschool Matthias",new Vector3(-222,0,-218)+WatchView.SchoolRoute.Offset);
         var busPost=Shuttle.Posts[2];
         var busPin=South(busPost.x,busPost.z);

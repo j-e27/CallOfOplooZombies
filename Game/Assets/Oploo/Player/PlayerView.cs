@@ -54,7 +54,8 @@ public sealed partial class WatchView
         knifeGlove.Pose(grip);
     }
 
-    const float DrinkDuration=1.48f;
+    const float DrinkDuration=NightWatch.DrinkSeconds;
+    internal bool Drinking=>drinkTime>0;
     Transform bottle;
     GloveRig bottleHand;
     Material label;
@@ -193,13 +194,13 @@ public sealed partial class WatchView
         at=Vector3.Lerp(at,new(-.03f,-.02f,.54f),fling);
         at=Vector3.Lerp(at,new(-.06f,-.56f,.36f),leave);
         var turn=Quaternion.Slerp(Quaternion.Euler(30,60,20),Quaternion.Euler(-10,84,-8),raise);
-        turn=Quaternion.Slerp(turn,Quaternion.Euler(24,66,-20),fling);
+        turn=Quaternion.Slerp(turn,Quaternion.Euler(6,83,-4),fling);
         nade.SetLocalPositionAndRotation(at*ViewScale,turn);
         for(int i=0;i<3;i++) nadeParts[i].gameObject.SetActive(nadeHeld && (i<2 || nadeUp<1));
         // The ring is pulled off to the side while the hand comes up.
         nadeParts[2].localPosition=Vector3.left*(.07f*Mathf.InverseLerp(.6f,1,nadeUp));
         nadePose.Set(HandPose.For("frag")[1]);
-        nadePose.Open(.8f*fling);
+        nadePose.Open(.58f*fling);
         nadeGlove.Pose(nadePose);
         nadeGlove.Reach(viewFrame.TransformPoint(new Vector3(-.30f,-.44f,.14f)*ViewScale));
         return raise*(1-leave);

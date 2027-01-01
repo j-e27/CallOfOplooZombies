@@ -683,7 +683,7 @@ public partial class VillageWalk : MonoBehaviour
             if(Zooming) watch.Zoom(1,true);
             else toggledSprint=!toggledSprint;
         }
-        bool wantAim=mode==Mode.Survive && (On(Pref.Aim)?toggledAim:Held(Bind.Aim)) && Application.isFocused;
+        bool wantAim=mode==Mode.Survive && !watch.Drinking && !watchView.Drinking && (On(Pref.Aim)?toggledAim:Held(Bind.Aim)) && Application.isFocused;
         bool reload=mode==Mode.Survive && Control(Bind.Reload).wasPressedThisFrame;
         if(!Held(Bind.Sprint)) waitSprintRelease=false;
         if(reload && watch.Ammo<watch.Capacity && watch.Reserve>0 && !watch.Cooking && watch.MeleeTime<=0)

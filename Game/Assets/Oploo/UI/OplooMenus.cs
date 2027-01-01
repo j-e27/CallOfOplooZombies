@@ -69,7 +69,7 @@ public partial class VillageWalk
         PlayerPrefs.Save();
     }
 
-    enum Item { None, CamoMode, WeaponType, WeaponGroup, Closest, RoomMode, Joinable, Reward, Primary, Secondary, Custom, Settings, Stats, Fullscreen, Quit, Back, Previous, Next, Start,
+    enum Item { None, ProfilePlayer, ProfilePage, CamoMode, WeaponType, WeaponGroup, Closest, RoomMode, Joinable, Reward, Primary, Secondary, Custom, Settings, Stats, Fullscreen, Quit, Back, Previous, Next, Start,
         Slider, Reset, Tab0, Tab1, Tab2, Tab3, Tab4, Customize, ResetGraphics, Binding, ResetRecords, Report, RewardPage, ShowFps, Party, RoomPage, RefreshRooms, HostRoom, Nick, Ready, Rejoin, UpdateGame, PassHost, Rematch, Career, CamoGun, CamoPage, Paint, WeaponPage, LowerQuality, Confirm, Cancel, Option, Solo, NetworkLan, NetworkOnline, Room, Rule, Sparrows, Level, RoundTrack, Chat, Contest, Team, Area, MatchHealth,
         Players, Profile, Invite, JoinInvite, Direct, SendDirect, Mute, Proceed, CancelInvite, Dismiss,
         AddBot, DropBot, BotSkill, BotTeam,
@@ -214,6 +214,12 @@ public partial class VillageWalk
             else Restore(Item.Career,5);
             return;
         }
+        if(item==Item.ProfilePlayer)
+        {
+            profilePeer=index<0?null:profileRows[index];
+            return;
+        }
+        if(item==Item.ProfilePage){profilePage+=index;return;}
         if(item==Item.Career)
         {
             if(careerTab==4 && index==2) Restore(Item.CamoGun,camoGun);
@@ -293,7 +299,7 @@ public partial class VillageWalk
             case Item.Secondary: Switch(mode==Mode.Menu?Mode.Walk:Mode.Menu);break;
             case Item.Custom: page=Page.Custom;break;
             case Item.Settings: page=Page.Settings;SelectTab(0);break;
-            case Item.Stats: weaponFilterOpen=false;careerTab=0;page=Page.Stats;break;
+            case Item.Stats: weaponFilterOpen=false;profilePeer=null;profilePage=0;careerTab=3;page=Page.Stats;break;
             case Item.Fullscreen: SetDisplay(!Screen.fullScreen);break;
             case Item.ShowFps: ToggleShowFps();break;
             case Item.Back: page=page==Page.Custom?Page.Solo:page==Page.Settings && party.live && !party.playing?Page.Party:Page.Home;notice="";break;

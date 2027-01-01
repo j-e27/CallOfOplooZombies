@@ -292,6 +292,9 @@ public sealed partial class NightWatch
         {
             s.TickRecovery(dt,pos);
             if(s.Sprinting) s.CarryWeapon(.095f+s.AimTime*.25f);
+            if(OplooSave.Scripted && (keys&1024)!=0)
+                Debug.Log($"Guest frag received count={s.Frags} busy={s.handsBusy} drink={s.Drinking} reload={s.Reload} melee={s.MeleeTime} type={s.FirstThrow}");
+            if(s.Drinking) keys=0;
             s.EquipmentInput((keys&1024)!=0,(keys&2048)!=0,(keys&4096)!=0,pos,s.Recoiled(dir));
         }
         else keys&=1|2|16|32;
@@ -319,6 +322,7 @@ public sealed partial class NightWatch
             if(window>=0) s.Mend(window);else s.Use(s.Nearby(pos,dir),pos,dir,true);
             CopyWorld(s);
         }
+        if(s.Drinking) keys=0;
         bool shot=(keys&1)!=0;
         if(!s.Out) s.ReloadTick(dt,(keys&2)!=0,shot);
         if((keys&512)!=0) s.Knife(dir,(keys&OplooParty.Lunge)!=0);

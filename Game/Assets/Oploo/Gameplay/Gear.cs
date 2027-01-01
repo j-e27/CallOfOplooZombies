@@ -333,6 +333,7 @@ public sealed partial class NightWatch
     }
     public bool Swap()
     {
+        if(Drinking) return false;
         if(Spare==null || Finished) return false;
         // Nothing to change to while the other gun is in the Pack-a-Punch.
         if(InPress!=null && Spare==InPress && third.gun==null) return false;

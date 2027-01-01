@@ -343,11 +343,15 @@ public partial class VillageWalk
     {
         if(!RecordNoticeActive)
         {
-            float span=(pw-132)/3;
+            float span=(pw-132)/4;
             int selected=careerTab switch{4=>2,5=>0,_=>careerTab};
-            for(int i=0;i<3;i++)
+            for(int i=0;i<4;i++)
+            {
+                int tab=(i+3)%4;
                 Choice(Item.Career,x+132+i*span,footer,span-7,46,
-                    i switch{0=>"Stats & Records",1=>"Challenges",_=>"Weapons & Camos"},i==selected,index:i);
+                    tab switch{3=>"Overview",0=>"Stats & Records",1=>"Challenges",_=>"Weapons & Camos"},tab==selected,index:tab);
+            }
+            if(careerTab==3){ProfileOverview(x,y,pw);return;}
         }
         if(careerTab!=0 && !RecordNoticeActive){CareerPanel(x,y,pw);return;}
         var data=OplooSave.Current;

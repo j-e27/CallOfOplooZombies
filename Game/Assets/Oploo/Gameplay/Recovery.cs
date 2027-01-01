@@ -95,7 +95,10 @@ public sealed partial class NightWatch
     bool CheckRecovery()
     {
         Points=6000;
-        bool ok=BuyPerk(Site.Mout) && ActivateDefence(5) && !ActivateDefence(5) && Points==0;
+        bool ok=BuyPerk(Site.Mout);
+        Timers(DrinkSeconds);
+        ok &= ActivateDefence(5) && !ActivateDefence(5) && Points==0;
+        Timers(DrinkSeconds);
         Equip(Catalogue[1]);
         Packed=true; Fitted=Mod.Drum; Ammo=7;
         Equip(Catalogue[2]);

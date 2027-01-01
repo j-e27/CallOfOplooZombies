@@ -256,18 +256,20 @@ public partial class VillageWalk
     bool fireRequested,reloadRequested,meleeRequested,lungeRequested;
     void Advance(bool fire,bool reload,bool aim)
     {
+        if(watch.Drinking || watchView.Drinking) fire=reload=aim=false;
         if(fire && watch.Ammo==0 && watch.Reserve==0 && watch.Reload<=0 && !watch.Out && !watch.HandsEmpty) watchView.DryFire();
         if(party.playing){SquadFrame(fire,reload,aim);return;}
-        if(SwapPressed() && watch.Swap())
+        if(!watchView.Drinking && SwapPressed() && watch.Swap())
             fireRequested=reloadRequested=meleeRequested=false;
-        Interact();
+        if(!watch.Drinking && !watchView.Drinking) Interact();
         fireRequested|=fire;
         bool held=watch.Automatic && Control(Bind.Fire).isPressed;
         var direction=Quaternion.Euler(pitch,yaw,0)*Vector3.forward;
-        watch.EquipmentInput(Control(Bind.Frag).wasPressedThisFrame,Control(Bind.Frag).isPressed,Control(Bind.Decoy).wasPressedThisFrame,
+        if(!watchView.Drinking) watch.EquipmentInput(Control(Bind.Frag).wasPressedThisFrame,Control(Bind.Frag).isPressed,Control(Bind.Decoy).wasPressedThisFrame,
             transform.position,watch.Recoiled(direction));
         reloadRequested|=reload;
         if(MeleePressed){meleeRequested=true;lungeRequested=forwardKnife;}
+        if(watch.Drinking || watchView.Drinking) fireRequested=reloadRequested=meleeRequested=held=lungeRequested=false;
         TakeSeat();
         watch.SettleRiders();
         int ticks=NightWatch.FrameTicks(ref accumulated,Time.deltaTime);
@@ -376,7 +378,9 @@ public partial class VillageWalk
             Activate(Item.Custom);
             Capture("Custom.png",1600,900);
             Capture("CustomCompact.png",1024,768);
-            page=Page.Stats;
+            Activate(Item.Stats);
+            Capture("ProfileOverview.png",1024,768);
+            Activate(Item.Career,0);
             Capture("Stats.png",1600,900);
             Capture("StatsCompact.png",1024,768);
             for(int i=1;i<=2;i++)

@@ -929,7 +929,7 @@ public sealed partial class NightWatch
             var s=Self;
             foreach(var site in thirst)
             {
-                bool open=site switch {Site.Cabinet or Site.DoubleTap=>game.StreetOpen,Site.Shrine or Site.Deadshot=>game.ChurchOpen,Site.Mout=>game.MillOpen,Site.Oranje=>game.StairsOpen,_=>true};
+                bool open=site switch {Site.Cabinet or Site.Shrine or Site.DoubleTap=>game.StreetOpen,Site.Deadshot=>game.ChurchOpen,Site.Mout=>game.MillOpen,Site.Oranje=>game.StairsOpen,_=>true};
                 bool owned=site switch {Site.Cabinet=>s.MaxHealth>PlayerHealth,Site.Shrine=>s.Ward,_=>s.Has(site-Site.Oranje)};
                 if(!open || owned || shut[(int)site]>0) continue;
                 int price=site switch {Site.Cabinet=>CabinetCost,Site.Shrine=>ShrineCost,_=>Prices[site-Site.Oranje]};
