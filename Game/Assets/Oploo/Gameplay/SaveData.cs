@@ -19,9 +19,11 @@ public sealed partial class SaveData
     public string coopMatch;
     public string lastVersusMatch;
     public int versusMatches,versusWins;
-    public long versusKills,versusHeadshots;
+    public long versusKills,versusHeadshots,versusDeaths,versusAssists,kdaKills;
+    public long ZombieKills=>totalKills+coopKills;
+    public int BestRound=>Mathf.Max(highestRound,coopRound);
 
-    public bool AddVersus(string match,bool won,int kills,int heads)
+    public bool AddVersus(string match,bool won,int kills,int heads,int deaths=0,int assists=0)
     {
         if(string.IsNullOrEmpty(match) || match==lastVersusMatch) return false;
         lastVersusMatch=match;
@@ -29,6 +31,10 @@ public sealed partial class SaveData
         versusMatches++;
         if(won) versusWins++;
         versusKills+=Mathf.Max(0,kills);
+        // Old saves only recorded kills. Start the ratio with the first complete K/D/A sample.
+        kdaKills+=Mathf.Max(0,kills);
+        versusDeaths+=Mathf.Max(0,deaths);
+        versusAssists+=Mathf.Max(0,assists);
         versusHeadshots+=Mathf.Max(0,heads);
         return true;
     }
@@ -340,11 +346,11 @@ public static class OplooSave
             Save();Load();
             ok &= current.WeaponKills(0)==110 && current.XP==41200;
             Reset();
-            ok &= current.AddVersus("v1",true,12,4);
+            ok &= current.AddVersus("v1",true,12,4,3,7);
             current.AddSquad("one",6,10,3,2);
             Save();Load();
             ok &= !current.AddVersus("v1",true,12,4) && current.AddVersus("v2",false,5,1);
-            ok &= current.versusMatches==2 && current.versusWins==1 && current.versusKills==17 && current.versusHeadshots==5;
+            ok &= current.versusMatches==2 && current.versusWins==1 && current.versusKills==17 && current.versusHeadshots==5 && current.kdaKills==17 && current.versusDeaths==3 && current.versusAssists==7;
             ok &= !current.AddSquad("one",6,10,3,2);
             current.AddSquad("one",7,11,4,2);
             current.AddSquad("two",2,3,1,1);

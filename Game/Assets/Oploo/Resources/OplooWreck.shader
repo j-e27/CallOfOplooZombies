@@ -186,6 +186,18 @@ Shader "Oploo/Wreck finish" {
                     col=diffuse+env*(coat*(1-metal)+metal*.62*(1-scorch))*tint+glints*tint*.6+sun.color*spec*(1-metal*.45);
                     col+=albedo*metal*.06*sun.color*lit;
                 }
+                // Smoked lamp housings, full-width light bars and swept outer signatures.
+                if(abs(i.local.z)>1.65 && abs(n.z)>.45 && part!=7)
+                {
+                    float edge=smoothstep(.52,.86,abs(i.local.x));
+                    bool nose=i.local.z>0;
+                    float barHeight=nose?.686+.062*edge:.835+.048*edge;
+                    float d=abs(i.local.y-barHeight);
+                    float aa=max(.002,fwidth(i.local.y));
+                    float strip=1-smoothstep(.013,.013+aa,d);
+                    if(part==5 || part==6 || d<.049) col*=half3(.19,.23,.29);
+                    col+=strip*(nose?half3(.64,.82,1):half3(.92,.032,.009))*(.44+.4*edge)*(1-scorch);
+                }
                 col=BlendDistanceFog(col,i.position);
                 return half4(col,1);
             }

@@ -16,6 +16,16 @@ public sealed partial class WatchView
             if(Mathf.Abs(box.center.z-KitchenWall)<.02f && Mathf.Abs(box.center.x-23.25f)<.02f && box.size.x>8) wall=box;
         if(!wall) return;
         var home=wall.gameObject;
+        // Match the movement-only layer of the kitchen window. Fire can pass over the counters.
+        void Counter(float x,float z,float width,float depth)
+        {
+            var guard=new GameObject("Kitchen worktop"){layer=3}.AddComponent<BoxCollider>();
+            guard.transform.SetParent(home.transform.parent,false);
+            guard.center=new(x,1.15f,z);
+            guard.size=new(width,2.3f,depth);
+        }
+        Counter(23.25f,-14.25f,6.72f,.97f);
+        Counter(23,-16.3f,3.8f,1.14f);
         Object.DestroyImmediate(wall);
         void Part(float x0,float x1,float y0,float y1,int layer=0)
         {

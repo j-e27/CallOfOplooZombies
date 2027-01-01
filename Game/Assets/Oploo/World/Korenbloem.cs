@@ -701,10 +701,9 @@ public sealed partial class WatchView
             // Along the outside of the round path.
             (new Vector3(-26.4f,0,-55.3f),new Vector3(-27.1f,0,-52.5f)),(new Vector3(-27.1f,0,-52.5f),new Vector3(-28.3f,0,-50)),
             (new Vector3(-26.6f,0,-62),new Vector3(-27.5f,0,-64.7f)),(new Vector3(-27.5f,0,-64.7f),new Vector3(-28.9f,0,-67.2f)),
-            (new Vector3(-32.8f,0,-50),new Vector3(-32.3f,0,-55.2f)),
             (new Vector3(-32.5f,0,-64.8f),new Vector3(-32.3f,0,-66.5f))})
         {
-            const float height=.83f,depth=.72f;
+            const float height=1.76f,depth=.72f;
             var along=(b-a).normalized;
             var side=Vector3.Cross(up,along);
             float length=(b-a).magnitude;

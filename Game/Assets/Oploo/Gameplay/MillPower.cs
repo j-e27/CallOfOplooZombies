@@ -492,9 +492,12 @@ public partial class VillageWalk
             watchView.Draw(watch);
             bool yard=Route(new(56f,0,48.5f),new(56f,0,51f),new(72.4f,0,51f),new(72.4f,0,56.4f));
             Shot("Cemetery",222);
-            Shot("QuickRevive",90,10);
+            var cemeteryPosition=transform.position;
+            Place(NightWatch.MachineApproach(NightWatch.Site.Shrine));
+            Shot("QuickRevive",143.13f,10);
             bool ward=UseHere(NightWatch.Site.Shrine) && watch.Ward && !UseHere(NightWatch.Site.Shrine)
                 && watch.Points==start-NightWatch.ChurchCost-NightWatch.ShortcutCost-NightWatch.ShrineCost;
+            Place(cemeteryPosition);
             Shot("ChurchMap",90,0,true);
             bool free=Route(new(72.4f,0,51f),new(62.55f,0,51f),new(62.55f,0,56f),new(64.35f,0,56f),new(64.35f,0,61f),
                 new(64.35f,0,56f),new(62.55f,0,56f),new(62.55f,0,51f),new(71f,0,51f),new(71f,0,34f),new(61.5f,0,34f),new(61.5f,0,28f));

@@ -157,6 +157,16 @@ public sealed partial class WatchView
             {
                 var path=new List<Vector3>();
                 foreach(var node in nodes) path.Add(at+rot*node);
+                if(thick>.2f)
+                    for(int i=1;i<path.Count;i++)
+                    {
+                        var axis=path[i]-path[i-1];
+                        var trunk=Group(scenery,"Fallen trunk",(path[i]+path[i-1])*.5f);
+                        trunk.localRotation=Quaternion.FromToRotation(Vector3.up,axis);
+                        var cover=trunk.gameObject.AddComponent<CapsuleCollider>();
+                        cover.radius=Mathf.Lerp(thick,thin,(i-.5f)/(path.Count-1));
+                        cover.height=axis.magnitude+2*cover.radius;
+                    }
                 fallen.Sweep(path,t=>Mathf.Lerp(thick,thin,t),seed,10);
             }
             Limb(.30f,.15f,p.x,new(-2.9f,.34f,0),new(-2.2f,.40f,.03f),new(-1.2f,.50f,-.03f),new(0,.58f,.04f),new(1.2f,.70f,0),new(2.3f,.86f,.07f),new(2.75f,.95f,.1f));

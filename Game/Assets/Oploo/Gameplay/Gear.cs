@@ -333,6 +333,7 @@ public sealed partial class NightWatch
     }
     public bool Swap()
     {
+        if(Drinking) return false;
         if(Spare==null || Finished) return false;
         // Nothing to change to while the other gun is in the Pack-a-Punch.
         if(InPress!=null && Spare==InPress && third.gun==null) return false;
@@ -370,7 +371,9 @@ public sealed partial class NightWatch
         int damage=item.Base.Close*item.Base.Pellets-old.Close*old.Pellets;
         int size=item.Size-Current.Magazine(Packed);
         int rpm=Mathf.RoundToInt(60/item.Interval-60/Current.Cadence(Packed));
-        return $"vs equipped     Close damage {damage:+0;-0;0}     Mag {size:+0;-0;0}     RPM {rpm:+0;-0;0}";
+        string changes=(damage==0?"":$"    Close damage {damage:+0;-0}")+
+            (size==0?"":$"    Mag {size:+0;-0}")+(rpm==0?"":$"    RPM {rpm:+0;-0}");
+        return changes==""?null:"vs equipped"+changes;
     }
     public string GearPrompt(Site site,string key)
     {

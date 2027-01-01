@@ -19,6 +19,7 @@ public sealed partial class WatchView
     readonly GameObject[] sold=new GameObject[NightWatch.Brands.Length];
     Material archGlow,liveGlow;
     Color archBase,liveBase;
+    Camera beaconCamera;
     Transform pillar;
     // TextMesh defaults to the GUI shader, which draws through walls. Dress every
     // world-space label with a depth-tested font shader so text is hidden by walls.
@@ -263,11 +264,16 @@ public sealed partial class WatchView
         Drive(liveGlow,pressHeat>0?Color.Lerp(archBase,PackTint,pressHeat):state.Packed?liveBase:archBase,glow*arc*heat);
         // The chest hangs .24 below its site and its lid tops out near -.11, so the
         // beam has to start at the lid instead of floating a metre above the box.
-        pillar.position=NightWatch.Sites[(int)state.ActiveBox]-Vector3.up*.10f;
+        // Project the entire beam inside the weather-dependent far plane without changing its angle.
+        var eye=beaconCamera.transform.position;
+        var delta=NightWatch.Sites[(int)state.ActiveBox]-Vector3.up*.10f-eye;
+        float scale=Mathf.Min(1,beaconCamera.farClipPlane*.94f/(delta.magnitude+110));
+        pillar.position=eye+delta*scale;
+        pillar.localScale=Vector3.one*scale;
         // Over an open box it starts above the weapon, which would drown in it.
         var sky=pillar.GetComponent<Renderer>().sharedMaterial;
         sky.SetFloat("_Clear",.8f*boxOpen);
-        sky.SetFloat("_Alpha",1-.45f*boxOpen);
+        sky.SetFloat("_Alpha",1-.18f*boxOpen);
         for(int i=0;i<tokens.Length;i++)
         {
             var token=tokens[i];

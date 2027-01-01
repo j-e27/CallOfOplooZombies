@@ -6,11 +6,20 @@ public sealed partial class WatchView
     int pendingCase=-1;
     float caseTimer;
 
-    void PoseParts(NightWatch state,int gun,float dt,bool fired)
+    void PoseParts(NightWatch state,int gun,float dt,bool fired,float ads)
     {
         var action=actions[gun];
         float reload=state.Reload>0?1-state.Reload/state.ReloadDuration:-1;
         action.Evaluate(reload,state.Ammo==0,fired,state.Shots,dt);
+        if(ads>0 && reload<0)
+        {
+            // Tuck the thumb below the sight line while keeping the trigger finger anchored.
+            var grip=action.right;
+            grip.turn*=Quaternion.Euler(3*ads,0,-4*ads);
+            grip.at+=new Vector3(.003f,-.006f,0)*ads;
+            for(int i=1;i<=2;i++)
+                grip.fingers[i]=Quaternion.Slerp(grip.fingers[i],grip.fingers[i]*grip.fingers[i],.14f*ads);
+        }
         var pieces=moving[gun];
         foreach(var move in action.parts)
         {

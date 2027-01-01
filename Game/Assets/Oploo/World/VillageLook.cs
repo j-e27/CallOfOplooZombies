@@ -207,8 +207,11 @@ public sealed partial class WatchView
         if(!van)
         {
             float roof=Mathf.SmoothStep(0,1,(p.y-.89f)/.56f);
-            p.z-=.18f*roof;
-            p.y-=.068f*roof;
+            p.z-=.24f*roof;
+            // Fastback roof, high shoulders and a more upright, flush nose.
+            p.y-=.084f*roof;
+            p.y+=.052f*Mathf.SmoothStep(0,1,(p.z-.68f)/1.1f)*Mathf.SmoothStep(0,1,(p.y-.45f)/.22f);
+            p.x*=1+.035f*Mathf.SmoothStep(0,1,(p.y-.29f)/.32f)*(1-roof);
             p.x*=1+.044f*Mathf.SmoothStep(0,1,(p.y-.55f)/.38f);
         }
         float side=seed%2==0?1:-1;

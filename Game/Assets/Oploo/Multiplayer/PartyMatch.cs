@@ -102,7 +102,7 @@ public partial class VillageWalk
         if(watch.Versus)
         {
             if(watch.Finished && data.lastVersusMatch!=party.matchId &&
-               data.AddVersus(party.matchId,watch.Outcome(p,party.people)>0,p.kills,watch.Headshots)) OplooSave.Save();
+               data.AddVersus(party.matchId,watch.Outcome(p,party.people)>0,p.kills,watch.Headshots,p.downs,party.host?watch.Assists:p.assists)) OplooSave.Save();
             if(watch.Finished) FinishReport();
             return;
         }
@@ -158,7 +158,7 @@ public partial class VillageWalk
                 (Control(Bind.Frag).wasPressedThisFrame?1024:0)|(Control(Bind.Frag).isPressed?2048:0)|
                 (Control(Bind.Decoy).wasPressedThisFrame?4096:0)|(squadSprint?16384:0);
         }
-        if(squadMenu) squadButtons=0;
+        if(squadMenu || watch.Drinking || watchView.Drinking) squadButtons=0;
         if(watch.Down) squadButtons&=1|2|16|32;
         PickKit();
         if(party.host)
@@ -174,13 +174,13 @@ public partial class VillageWalk
                 bool saving=false;
                 foreach(var mate in party.people)
                     if(mate.down && !mate.outOfPlay && (mate.position-local.position).sqrMagnitude<4) saving=true;
-                if(!saving)
+                if(!saving && !watch.Drinking && !watchView.Drinking)
                 {
                     int before=watch.PurchaseFlags;
                     Interact();
                     watch.ReportPurchase(local,before);
                 }
-                watch.EquipmentInput(Control(Bind.Frag).wasPressedThisFrame,Control(Bind.Frag).isPressed,
+                if(!watchView.Drinking) watch.EquipmentInput(Control(Bind.Frag).wasPressedThisFrame,Control(Bind.Frag).isPressed,
                     Control(Bind.Decoy).wasPressedThisFrame,transform.position,watch.Recoiled(direction));
             }
             int ticks=NightWatch.FrameTicks(ref accumulated,Time.deltaTime);

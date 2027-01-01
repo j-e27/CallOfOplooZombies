@@ -56,7 +56,7 @@ public sealed class Fx
 
     readonly ParticleSystem sparks,puffs,drops,fire;
     // The most of each kind in the air at once. Lower quality levels allow a share of it.
-    const int Sparks=112,Puffs=144,Drops=96,Fire=48;
+    const int Sparks=112,Puffs=144,Drops=96,Fire=112;
     float particles=1;
     readonly FlashQuad[] flashes=new FlashQuad[6];
     readonly TracerQuad[] tracers=new TracerQuad[8];
@@ -1046,30 +1046,36 @@ public sealed class Fx
         }
     }
 
-    // Keep the burst below eye level, even when the player stands on the pickup.
+    // The ground front stays visible even under a low ceiling.
     public void NukeFlash(Vector3 at)
     {
-        var origin=at;
-        LightFlash(at,new Color(1f,.68f,.36f),8f,10f,.32f);
-        for(int i=0;i<36 && live<MaxLiveParticles;i++)
+        for(int i=0;i<32 && live<MaxLiveParticles;i++)
         {
-            float angle=(i+Random.value*.45f)*Mathf.PI/18f;
+            float angle=i*Mathf.PI/16;
             Vector3 radial=new(Mathf.Cos(angle),0,Mathf.Sin(angle));
-            var p=origin+radial*.27f;
+            EmitFire(at+radial*.85f,radial*Random.Range(10f,18f)+Vector3.up*Random.Range(1.5f,4f),
+                Random.Range(2.4f,4.2f),1.05f,new Color(1,.63f,.19f,.89f));
+        }
+        var core=at+Vector3.up*2;
+        LightFlash(core,new Color(1,.68f,.32f),48,35,.68f);
+        RingQuad(core,new Color(1,.81f,.46f,.95f),1,48,.85f,3);
+        RingQuad(core,new Color(1,.51f,.18f,.7f),1,65,1.35f,2);
+        // A rising column rolls out into a cap above the roofs. Dust races ahead at street level.
+        for(int i=0;i<52 && live+4<=MaxLiveParticles;i++)
+        {
+            float angle=i*2.39996f;
+            Vector3 radial=new(Mathf.Cos(angle),0,Mathf.Sin(angle));
+            float speed=Random.Range(4f,9f);
+            EmitFire(core+radial*.6f,radial*speed+Vector3.up*Random.Range(9f,13f),
+                Random.Range(4f,8f),1.85f,new Color(1,.54f,.13f,.87f));
+            EmitPuff(core+radial*1.1f,radial*speed*.68f+Vector3.up*10,
+                Random.Range(5f,9f),3.2f,new Color(.28f,.22f,.19f,.75f));
             if(i%2==0)
-            {
-                EmitPuff(p,radial*Random.Range(2.4f,4.8f)+Vector3.up*.38f,
-                    .68f,Random.Range(.9f,1.6f),new Color(.38f,.34f,.3f,.48f));
-            }
-            else if(i%3==0)
-            {
-                EmitFire(p,radial*2f+Vector3.up*1.1f,.5f,.24f,new Color(1f,.55f,.19f,.8f));
-            }
+                EmitFire(core,radial*1.55f+Vector3.up*(2+i*.18f),4,2,new Color(1,.74f,.25f,.9f));
             else
-            {
-                EmitSpark(p,radial*Random.Range(5f,11f)+Vector3.up*Random.Range(2f,6f),
-                    .028f,.53f,new Color(1f,.72f,.38f,1f));
-            }
+                EmitPuff(at,radial*15+Vector3.up,3.8f,1.65f,new Color(.53f,.41f,.29f,.5f));
+            EmitSpark(core,radial*Random.Range(10f,22f)+Vector3.up*Random.Range(3f,16f),
+                .09f,1.4f,new Color(1,.71f,.28f,1));
         }
     }
 

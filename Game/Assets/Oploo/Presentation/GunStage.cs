@@ -6,7 +6,7 @@ using UnityEngine;
 internal sealed class GunStage
 {
     // Behind every picture, light enough for a black gun. The page shows it until the picture is there.
-    internal static readonly Color Backdrop=new(.247f,.278f,.331f);
+    internal static readonly Color Backdrop=new(.255f,.245f,.238f);
     static readonly Vector3 Studio=new(0,-400,0);
     // A little from above and from the front, with the muzzle to the right.
     static readonly Vector3 Side=new(1,.16f,.13f),Corner=new(1,.42f,.75f);
@@ -23,7 +23,7 @@ internal sealed class GunStage
     internal GunStage(Light sun)=>this.sun=sun;
 
     // The shape is the width of the frame divided by its height, so that a picture fills its frame.
-    internal Texture Gun(int index,NightWatch.Mod mod,float shape,int preview=-1)
+    internal Texture Gun(int index,NightWatch.Mod mod,float shape,int preview=-1,bool thumbnail=false)
     {
         int finish=preview<0?OplooSave.Current.FinishFor(index):preview;
         int subject=(index*64+finish)*16+(int)mod;
@@ -34,7 +34,7 @@ internal sealed class GunStage
             lastPreview=subject;
             lastWidth=Mathf.RoundToInt(shape*384);
         }
-        return Take(subject,shape,preview<0?256:384,Side,parent=>BuildGun(parent,index,mod,finish));
+        return Take(subject,shape,thumbnail?96:preview<0?256:384,Side,parent=>BuildGun(parent,index,mod,finish));
     }
     int lastPreview=-100,lastWidth;
     static void BuildGun(Transform parent,int index,NightWatch.Mod mod,int finish)
@@ -75,6 +75,7 @@ internal sealed class GunStage
         var picture=new RenderTexture(width,height,0,RenderTextureFormat.ARGB32,RenderTextureReadWrite.sRGB)
             {name="Gun picture",useMipMap=true,autoGenerateMips=true,filterMode=FilterMode.Trilinear,wrapMode=TextureWrapMode.Clamp};
         // The light of the village is borrowed for a moment, because every graphics level has a sun.
+        var previousTarget=RenderTexture.active;
         var (turned,tint,strength,shade)=(sun.transform.rotation,sun.color,sun.intensity,sun.shadows);
         root.gameObject.SetActive(true);
         try
@@ -90,6 +91,7 @@ internal sealed class GunStage
         }
         finally
         {
+            RenderTexture.active=previousTarget;
             lens.targetTexture=null;
             sun.transform.rotation=turned;
             sun.color=tint;sun.intensity=strength;sun.shadows=shade;

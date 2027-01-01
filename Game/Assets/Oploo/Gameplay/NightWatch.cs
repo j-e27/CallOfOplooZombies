@@ -814,6 +814,7 @@ public sealed partial class NightWatch
     public void Tick(float dt,Vector3 player,Vector3 aim,bool fire,bool reload=false,bool melee=false,bool aimed=false,bool held=false,bool lunge=false)
     {
         if(Finished) return;
+        if(Drinking) fire=reload=melee=aimed=held=lunge=false;
         StepBus(dt,ref player);
         if(dt>0f && hasLastPlayer)
         {

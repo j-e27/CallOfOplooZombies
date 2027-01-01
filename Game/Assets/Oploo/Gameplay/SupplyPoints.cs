@@ -33,7 +33,7 @@ public sealed partial class NightWatch
     public static readonly Vector3[] Sites={
         new(9.43f,1.35f,-18.77f),new(39.4f,1.35f,-27.48f),
         new(9.08f,1.26f,-13.75f),new(1,1.25f,-37.15f),MillPoint(0,1.35f,3.2f),
-        new(1,1.3f,-12.85f),new(54,1.25f,48.5f),new(73.9f,1.25f,56.4f),
+        new(1,1.3f,-12.85f),new(54,1.25f,48.5f),WatchView.SchoolRoute.Along(131.65f,14.03f)+Vector3.up*1.25f,
         new(18.86f,1.55f,-22.9f),MillPoint(3.43f,1.56f,0),ChurchPoint(9,1.38f,4.78f),new(10.7f,4.68f,-22.85f),
         WatchView.SchoolRoute.Along(36.85f,-7.35f)+Vector3.up*1.55f,HallPoint(4.3f,1.70f,-5.34f),
         new(35.6f,1.18f,-16),new(74.3f,1.18f,43),new(6.6f,1.18f,-13.6f),new(-24,1.18f,-49),
@@ -54,6 +54,7 @@ public sealed partial class NightWatch
         =>new Vector3(-42.35f,0,-58.1f)+Quaternion.Euler(0,-71,0)*new Vector3(x,y,z);
     // Direction from the service panel towards its supporting wall.
     public static Vector3 MachineBack(Site site)=>site switch {
+        Site.Shrine=>Quaternion.Euler(0,143.13f,0)*Vector3.forward,
         Site.Cabinet or Site.Oranje=>Vector3.right,
         Site.Pack=>-HallFront,
         Site.DoubleTap=>Vector3.left,
@@ -132,14 +133,14 @@ public sealed partial class NightWatch
             if(i==(int)Site.Power && !MillOpen) continue;
             if(i==(int)Site.Church && (!StreetOpen || ChurchOpen)) continue;
             if(i==(int)Site.Shortcut && (!ChurchOpen || ShortcutOpen)) continue;
-            if(i==(int)Site.Shrine && !ChurchOpen) continue;
+            if(i==(int)Site.Shrine && !StreetOpen) continue;
             if(i>=(int)Site.HouseWall && i<=(int)Site.HallWall && !WallOpen((Site)i)) continue;
             if(i==(int)Site.GraveBox && !ChurchOpen) continue;
             if(i>=(int)Site.GardenBox && i<=(int)LastBox && i!=(int)ActiveBox) continue;
             if(i==(int)Site.Mout && !MillOpen) continue;
             if(i==(int)Site.Deadshot && !ChurchOpen) continue;
             if((i==(int)Site.DoubleTap || i==(int)Site.Cabinet) && !StreetOpen) continue;
-            if((i==(int)Site.Cabinet || i>=(int)Site.Oranje && i<=(int)Site.Deadshot)
+            if((i==(int)Site.Cabinet || i==(int)Site.Shrine || i>=(int)Site.Oranje && i<=(int)Site.Deadshot)
                 && Vector3.Dot(Sites[i]-eye,MachineBack((Site)i))<.1f) continue;
             if(i==(int)Site.Pack && (!Powered || !ChurchOpen)) continue;
             var d=Sites[i]-eye;
