@@ -28,8 +28,11 @@ internal sealed class StreetShade
         for(int i=0;i+2<triangles.Count;i+=3)
         {
             Vector3 a=points[triangles[i]],b=points[triangles[i+1]],c=points[triangles[i+2]];
-            // Streets, lawns and kerbs lie too low to shade anything.
-            if(a.y<.2f && b.y<.2f && c.y<.2f || Vector3.Cross(b-a,c-a).sqrMagnitude<1e-12f) continue;
+            var across=Vector3.Cross(b-a,c-a);
+            if(across.sqrMagnitude<1e-12f) continue;
+            // Streets and lawns lie too low to shade anything. The sides of kerbs and loose stones do stay.
+            float top=Mathf.Max(a.y,b.y,c.y);
+            if(top<.03f || top<.11f && Mathf.Abs(across.normalized.y)>.9f) continue;
             var centre=(a+b+c)/3;
             var key=new Vector2Int(Mathf.FloorToInt(centre.x/Side),Mathf.FloorToInt(centre.z/Side));
             if(!blocks.TryGetValue(key,out var block)) blocks[key]=block=new Block();

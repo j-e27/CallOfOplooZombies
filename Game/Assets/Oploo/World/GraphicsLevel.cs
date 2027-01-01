@@ -14,10 +14,12 @@ internal sealed class GraphicsLevel
     internal int Lines=int.MaxValue;
     // How far one can see, as a share of the usual fog, and metres within which zombies have full detail.
     internal float Sight=1,Crowd=13;
-    // Place in the renderer list of PC_RPAsset: 0 ambient occlusion and mirrors, 1 ambient occlusion, 2 none, and
-    // 4 ambient occlusion laid over the finished picture, which saves drawing the whole scene twice.
+    // Place in the renderer list of PC_RPAsset: ambient occlusion and mirrors, ambient occlusion, or none.
+    // How the ambient occlusion is made is in Grade, because Unity ignores the values in those files.
     // Switching the effect off in one renderer does not work: the build leaves out the shaders for that.
     internal int Renderer;
+    // How many points of the shadow map decide how dark one point gets.
+    internal SoftShadowQuality Edges=SoftShadowQuality.High;
     // Light that bounces off walls and ground, followed with rays: 0 is none, 1 to 4 finer. Only on
     // cards that trace rays themselves. Elsewhere the shade keeps the even light of the sky.
     // Every level has it off, because it made the game lose the graphics card (docs/open-points.md).
@@ -60,10 +62,10 @@ internal sealed class GraphicsLevel
         // For laptops without a graphics card of their own.
         new(){Name="Very low",Scale=.75f,Lines=720,TargetFPS=60,Detail=.7f,Sight=.6f,Crowd=4,Samples=1,Renderer=2,Shadows=0,Cascades=2,ShadowMap=1024,Lamps=0,Grass=0,Particles=.35f,Bodies=4,Rest=4,Remains=0,Fires=0,
             Bloom=false,Mirrors=false,Plain=true,Beams=false,Dust=false,Relief=false,SmallTextures=true,Slant=AnisotropicFiltering.Disable},
-        new(){Name="Low",Scale=.8f,TargetFPS=60,Detail=1.15f,Crowd=8,Relief=false,Samples=1,Renderer=2,Shadows=24,Cascades=1,ShadowMap=1024,Lamps=0,Grass=0,Particles=.6f,Bodies=6,Rest=8,Remains=0,Fires=2,
+        new(){Name="Low",Scale=.8f,TargetFPS=60,Detail=1.15f,Crowd=8,Relief=false,Samples=1,Renderer=2,Shadows=24,Edges=SoftShadowQuality.Low,Cascades=1,ShadowMap=1024,Lamps=0,Grass=0,Particles=.6f,Bodies=6,Rest=8,Remains=0,Fires=2,
             Bloom=false,Mirrors=false,Beams=false,Dust=false,Slant=AnisotropicFiltering.Enable},
-        new(){Name="Medium",Scale=.9f,Detail=1.5f,Renderer=4,Crowd=10,SunSteps=4,Shadows=34,Cascades=2,Lamps=1,Grass=10,Bodies=10,Rest=14,Remains=2,Fires=4,Slant=AnisotropicFiltering.Enable},
-        new(){Name="High",Detail=1.75f,Renderer=1,SunSteps=6,Smoothing=AntialiasingQuality.Medium,Shadows=42,Cascades=2,Lamps=1,Grass=16,Smooth=true,Reflections=true,ScreenReflections=false,Bodies=14,Remains=4,Fires=7},
+        new(){Name="Medium",Scale=.9f,Detail=1.5f,Renderer=1,Crowd=10,SunSteps=4,Shadows=34,Edges=SoftShadowQuality.Medium,Cascades=2,Lamps=1,Grass=10,Bodies=10,Rest=14,Remains=2,Fires=4,Slant=AnisotropicFiltering.Enable},
+        new(){Name="High",Detail=1.75f,Renderer=1,SunSteps=6,Smoothing=AntialiasingQuality.Medium,Shadows=42,Edges=SoftShadowQuality.Medium,Cascades=2,Lamps=1,Grass=16,Smooth=true,Reflections=true,ScreenReflections=false,Bodies=14,Remains=4,Fires=7},
         // Everything on. Most values are those in PC_RPAsset and QualitySettings.
         new(){Name="Ultra",Smooth=true,Reflections=true}
     };
@@ -138,6 +140,8 @@ internal sealed class GraphicsLevel
         if(level.Plain) Aftermath.ShareRooms();
         Paint();
         Smalls.Fit(camera,level.Detail);
+        foreach(var light in Object.FindObjectsByType<Light>(FindObjectsInactive.Include))
+            if(light.type==LightType.Directional) light.GetUniversalAdditionalLightData().softShadowQuality=level.Edges;
         var data=camera.GetUniversalAdditionalCameraData();
         data.SetRenderer(Bounces?Bouncing:level.Renderer);
         Fill.Follow(camera);
