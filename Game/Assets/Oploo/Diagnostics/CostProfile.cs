@@ -36,6 +36,9 @@ public partial class VillageWalk
     IEnumerator Costs()
     {
         yield return null;
+        // The Vloetweg is only built when someone leaves the menu.
+        Stroll();
+        yield return null;
         Application.targetFrameRate=-1;
         Application.runInBackground=true;
         // The camera smooths edges only as far as its target does.
