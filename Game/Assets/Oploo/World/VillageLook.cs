@@ -107,11 +107,12 @@ public sealed partial class WatchView
         BuildSandbagLook();
         BuildRoofs(village);
         BuildRuins(village,detail.transform);
+        GlazeVillage(village,detail.transform);
+        // Needs the windows, because some of them start broken.
         BuildChurchBreach();
         BuildCracks();
         BuildHorizon(lookRoot);
         LeaveBelongings();
-        GlazeVillage(village,detail.transform);
         Glazing.Broke=GlassBroke;
         lawn=new Lawn(lookRoot,detail.transform);
         haze=new Haze(lookRoot,northWindows);

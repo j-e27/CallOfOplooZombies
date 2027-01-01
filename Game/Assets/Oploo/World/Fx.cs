@@ -491,7 +491,8 @@ public sealed class Fx
     void SpawnDecal(Decal[] pool,ref int cursor,Vector3 point,Vector3 normal,Texture tex,Color tint,
         float s0,float s1,float grow,float life,float fade,bool passing=false)
     {
-        if(Lasting && !passing) life=Stay;
+        // What lands on the bus leaves with it, so that must not stay in the air.
+        if(Lasting && !passing && !(Physics.Raycast(point+normal.normalized*.06f,-normal.normalized,out var under,.16f,1,QueryTriggerInteraction.Ignore) && under.collider.name=="Bus")) life=Stay;
         cursor%=Lasting?pool.Length:pool==decalChip?24:28;
         var d=pool[cursor++];
         Vector3 n=normal.sqrMagnitude>.001f?normal.normalized:Vector3.up;
@@ -773,7 +774,7 @@ public sealed class Fx
         {
             float s=.045f*scale;
             // Boards break off and the bus drives on, so those marks may not stay.
-            bool passing=surface==Wood || Physics.Raycast(point+n*.06f,-n,out var hit,.16f,1,QueryTriggerInteraction.Ignore) && hit.collider.name=="Bus";
+            bool passing=surface==Wood;
             SpawnDecal(decalChip,ref nextChip,point,n,texChip,new Color(.06f,.055f,.05f,.85f),s,s,0f,20f,3f,passing);
         }
     }

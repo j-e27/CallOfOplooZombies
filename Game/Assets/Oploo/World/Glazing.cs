@@ -355,7 +355,7 @@ internal static class Glazing
             float away=(pane.cell.parent.TransformPoint(pane.centre)-world).magnitude-pane.reach*.5f;
             if(away<nearest){nearest=away;best=pane;}
         }
-        if(best==null) return;
+        if(best==null){Debug.LogError($"No window to start broken at {world}");return;}
         var half=best.size*.4f;
         var flat=best.Flat(best.cell.parent.InverseTransformPoint(world));
         flat=new(Mathf.Clamp(flat.x,-half.x,half.x),Mathf.Clamp(flat.y,-half.y,half.y));

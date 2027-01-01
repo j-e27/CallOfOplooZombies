@@ -119,10 +119,10 @@ public sealed partial class WatchView
     // Without any power the children's carousel starts by itself now and then, with its organ.
     AudioSource organ;
     Light carouselLamp;
-    void HauntCarousel(bool dead)
+    void HauntCarousel(bool dead,double time)
     {
         const float Pause=95,Ride=18;
-        float t=Mathf.Repeat(Time.time-60,Pause);
+        float t=Mathf.Repeat((float)time-60,Pause);
         float turn=dead && t<Ride?Mathf.SmoothStep(0,1,t/4)*Mathf.SmoothStep(0,1,(Ride-t)/6):0;
         if(turn>0)
         {
@@ -162,7 +162,7 @@ public sealed partial class WatchView
             whirl.Rotate(0,Time.deltaTime*55,0);
             carousel.Rotate(0,-Time.deltaTime*22,0);
         }
-        HauntCarousel(!state.Powered && !Contest);
+        HauntCarousel(!state.Powered && !Contest,state.MatchTime);
         graveMarker.gameObject.SetActive(state.RecoveryTime>0);
         if(state.RecoveryTime>0)
         {
