@@ -747,7 +747,7 @@ public partial class VillageWalk : MonoBehaviour
     }
     void Fly(Vector3 input,bool fast,float dt)
     {
-        var step=transform.TransformDirection(Vector3.ClampMagnitude(input,1))*(dt*(fast?22:8));
+        var step=transform.TransformDirection(Vector3.ClampMagnitude(input,1))*(dt*(fast?44:10));
         step.y=Mathf.Min(step.y,80-transform.position.y);
         var flags=body.Move(step);
         if((flags & CollisionFlags.Below)!=0) ResetFlight();

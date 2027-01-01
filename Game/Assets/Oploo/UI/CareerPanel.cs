@@ -5,7 +5,34 @@ public partial class VillageWalk
     int careerTab,weaponPage;
     const int RowsPerPage=6;
     readonly System.Collections.Generic.List<(int gun,int goal,float fraction)> arsenal=new();
-    static readonly int WeaponTypeCount=System.Enum.GetValues(typeof(NightWatch.WeaponClass)).Length;
+    static readonly string[] WeaponTypes={"All weapons","Pistols","Submachine guns","Rifles","Machine guns","Shotguns","Snipers","Wonder Weapons","Launchers & Specials"};
+    bool weaponFilterOpen;
+    bool ChoosingWeaponType=>weaponFilterOpen && page==Page.Stats && careerTab==2;
+    static int WeaponGroup(NightWatch.Gear gun)=>gun.Wonder?7:gun.LadderOnly?8:1+(int)gun.Class;
+
+    void WeaponFilter(float x,float y,float width)
+    {
+        bool over=Hot(Item.WeaponType,x,y,width,39);
+        var ink=over?Theme.Coal:Theme.Chalk;
+        overlay.Board(x,y,width,39,over?Theme.Chalk:Theme.Slate);
+        Fitted(x+14,y,width-48,39,WeaponTypes[weaponType],18,ink);
+        for(int i=0;i<7;i++)
+            Fill(x+width-27+i,y+(weaponFilterOpen?22-i:16+i),15-2*i,2,ink);
+        if(!weaponFilterOpen) return;
+
+        float top=y+43;
+        overlay.Board(x,top,width,WeaponTypes.Length*34+4,Theme.Coal);
+        overlay.Frame(x,top,width,WeaponTypes.Length*34+4,2,Gold);
+        for(int i=0;i<WeaponTypes.Length;i++)
+        {
+            float row=top+2+i*34;
+            bool hot=Hot(Item.WeaponGroup,x+2,row,width-4,34,i);
+            if(hot) overlay.Board(x+2,row,width-4,34,Theme.Chalk);
+            var tint=hot?Theme.Coal:i==weaponType?Gold:Theme.Chalk;
+            Fitted(x+14,row,width-48,34,WeaponTypes[i],18,tint);
+            if(i==weaponType) CheckMark(x+width-30,row+10,tint);
+        }
+    }
     int weaponType;
     bool closestFirst;
     int WeaponPages=>Mathf.Max(1,(arsenal.Count+RowsPerPage-1)/RowsPerPage);
@@ -51,12 +78,12 @@ public partial class VillageWalk
     {
         arsenal.Clear();
         for(int i=0;i<NightWatch.Catalogue.Length;i++)
-            if(weaponType==0 || (int)NightWatch.Catalogue[i].Class==weaponType-1) arsenal.Add(NextPattern(i));
+            if(weaponType==0 || WeaponGroup(NightWatch.Catalogue[i])==weaponType) arsenal.Add(NextPattern(i));
         if(closestFirst) arsenal.Sort((a,b)=>a.fraction==b.fraction?a.gun.CompareTo(b.gun):b.fraction.CompareTo(a.fraction));
         weaponPage=Mathf.Min(weaponPage,WeaponPages-1);
-        string kind=weaponType==0?"All weapons":((NightWatch.WeaponClass)(weaponType-1)).ToString();
-        Choice(Item.WeaponType,x,y+114,210,39,kind+"   \u00bb");
-        Choice(Item.Closest,x+220,y+114,200,39,"Closest unlock",closestFirst);
+        const float filterWidth=244;
+        WeaponFilter(x,y+114,filterWidth);
+        Choice(Item.Closest,x+filterWidth+8,y+114,168,39,"Closest unlock",closestFirst);
         float goalX=x+width*.47f,finishX=x+width*.81f;
         Caption(goalX,y+114,width*.32f,39,"Next pattern",18,Theme.Haze);
         Caption(finishX,y+114,width*.18f,39,"Equipped",18,Theme.Haze);
@@ -70,11 +97,13 @@ public partial class VillageWalk
             long kills=d.WeaponKills(n);
             float top=y+161+i*51;
             bool over=!gun.Wonder && Hot(Item.CamoGun,x,top,width,46,n);
-            overlay.Board(x,top,width,46,over?Theme.Slate:Theme.Coal);
+            float inset=weaponFilterOpen?filterWidth+6:0;
+            overlay.Board(x+inset,top,width-inset,46,over?Theme.Slate:Theme.Coal);
             if(over) overlay.Frame(x,top,width,46,2,Theme.Chalk);
-            Portrait(stage.Gun(n,NightWatch.Mod.None,3,thumbnail:true),x+5,top+3,120,40);
-            Fitted(x+138,top,width*.30f,25,gun.Name,18,Theme.Chalk);
-            Caption(x+138,top+22,250,21,$"Lv {1+kills/25}    /    {kills:N0} kills",15,Theme.Haze);
+            if(!weaponFilterOpen) Portrait(stage.Gun(n,NightWatch.Mod.None,3,thumbnail:true),x+5,top+3,120,40);
+            float nameX=x+(weaponFilterOpen?filterWidth+14:138);
+            Fitted(nameX,top,goalX-nameX-8,25,gun.Name,18,Theme.Chalk);
+            Fitted(nameX,top+22,goalX-nameX-8,21,$"Lv {1+kills/25}    /    {kills:N0} kills",15,Theme.Haze);
             if(goal>=0)
             {
                 Caption(goalX,top,width*.32f,24,(goal>=24?"MP":"Zombies")+"   /   "+SaveData.Camos[goal].Name,16,Gold);
@@ -86,6 +115,11 @@ public partial class VillageWalk
             Swatch(d.FinishFor(n),finishX,top+10,34,26);
             Fitted(finishX+43,top,width*.19f-62,46,d.FinishName(n),16,Theme.Chalk);
             overlay.Arrow(x+width-13,top+23,12,Theme.Haze);
+        }
+        if(WeaponPages==1)
+        {
+            Caption(x,y+470,width,42,weaponType==7?"Wonder Weapons do not support camos.":"Select a weapon to preview its next pattern",17,Theme.Haze,true);
+            return;
         }
         Choice(Item.WeaponPage,x,y+470,92,42,"Prev",index:-1);
         Choice(Item.WeaponPage,x+width-92,y+470,92,42,"Next",index:1);
@@ -206,31 +240,44 @@ public partial class VillageWalk
             Caption(left+16,top+32,cell-28,28,detail,16,Theme.Haze);
             Fill(left,top+66,cell*Mathf.Clamp01((float)value/goal),3,met?Gold:Theme.Red);
         }
-        if(careerTab==1)
+        Goal(0,"Daily   +250 XP","50 kills today (UTC)",d.daily,50);
+        Goal(1,"Weekly   +750 XP","100 headshots since Monday (UTC)",d.weekly,100);
+        Goal(2,"The Mayor of Oploo","Survive 30 rounds solo",Mathf.Max(0,d.highestRound-1),30);
+        Goal(3,"Pigeon Problem","Take down 250 mussen",d.birds,250);
+        Goal(4,"Village Doctor","Revive 25 teammates",d.coopRevives,25);
+        Goal(5,"One Man Army","Finish round 20 solo",Mathf.Max(0,d.highestRound-1),20);
+        Goal(6,"Tontje's Nightmare","Beat Tontje without taking damage",d.perfectGiant,1);
+        Goal(7,"Sunday Service","Stay inside church for 5 full solo rounds",d.churchBest,5);
+        Goal(8,"Public Transport","50 bus kills",d.busKills,50);
+        Goal(9,"Old School","Reach solo round 15 with the starter pistol",d.pistolBest,15);
+    }
+
+    void PersonalRecords(float x,float y,float width,float cell,SaveData d)
+    {
+        float right=x+cell+16,span=width-cell-16;
+        overlay.Board(x,y,cell,154,Theme.Coal);
+        overlay.Board(right,y,span,154,Theme.Coal);
+        Caption(x+18,y+4,cell-36,34,"Best round",19,Gold);
+        Caption(right+18,y+4,span*.33f,34,"Most kills by map",18,Gold);
+        float column=span*.64f/3;
+        for(int mode=1;mode<=3;mode++)
         {
-            Goal(0,"Daily   +250 XP","50 kills today (UTC)",d.daily,50);
-            Goal(1,"Weekly   +750 XP","100 headshots since Monday (UTC)",d.weekly,100);
-            Goal(2,"The Mayor of Oploo","Survive 30 rounds solo",Mathf.Max(0,d.highestRound-1),30);
-            Goal(3,"Pigeon Problem","Take down 250 mussen",d.birds,250);
-            Goal(4,"Village Doctor","Revive 25 teammates",d.coopRevives,25);
-            Goal(5,"One Man Army","Finish round 20 solo",Mathf.Max(0,d.highestRound-1),20);
-            Goal(6,"Tontje's Nightmare","Beat Tontje without taking damage",d.perfectGiant,1);
-            Goal(7,"Sunday Service","Stay inside church for 5 full solo rounds",d.churchBest,5);
-            Goal(8,"Public Transport","50 bus kills",d.busKills,50);
-            Goal(9,"Old School","Reach solo round 15 with the starter pistol",d.pistolBest,15);
-            return;
+            float end=x+width-18-(3-mode)*column;
+            string label=NightWatch.ContestNames[mode];
+            int size=17;
+            while(size>12 && overlay.Measure(label,size)>column-6) size--;
+            overlay.Right(end,y+4,34,label,size,Gold);
         }
-        for(int i=0;i<4;i++)
+        for(int row=0;row<4;row++)
         {
-            float left=x+i%2*(cell+12),top=y+115+i/2*185;
-            overlay.Board(left,top,cell,175,Theme.Coal);
-            Caption(left+18,top+8,cell-36,35,i==0?"Zombies   /   best round":NightWatch.ContestNames[i]+"   /   most kills",22,Gold);
-            for(int j=0;j<4;j++)
-            {
-                string name=i==0?(j<2?"Solo":"Co-op")+(j%2==0?"   Normal":"   Easier"):NightWatch.ArenaOf((NightWatch.Battleground)(j+1)).Name;
-                Caption(left+18,top+44+j*30,cell-70,28,name,18,Theme.Chalk);
-                overlay.Right(left+cell-16,top+44+j*30,28,d.records[i*4+j].ToString("N0"),18,Gold);
-            }
+            float top=y+39+27*row;
+            string mode=(row<2?"Solo":"Co-op")+(row%2==0?"   Normal":"   Easier");
+            Caption(x+18,top,cell-80,27,mode,17,Theme.Haze);
+            overlay.Right(x+cell-18,top,27,d.records[row].ToString("N0"),17,Theme.Chalk);
+            string arena=NightWatch.ArenaOf((NightWatch.Battleground)(row+1)).Name;
+            Fitted(right+18,top,span*.36f-16,27,arena,17,Theme.Haze);
+            for(int i=1;i<=3;i++)
+                overlay.Right(x+width-18-(3-i)*column,top,27,d.records[i*4+row].ToString("N0"),17,Theme.Chalk);
         }
     }
 }

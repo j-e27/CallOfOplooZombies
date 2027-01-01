@@ -379,11 +379,27 @@ public partial class VillageWalk
             page=Page.Stats;
             Capture("Stats.png",1600,900);
             Capture("StatsCompact.png",1024,768);
-            for(int i=1;i<=4;i++)
+            for(int i=1;i<=2;i++)
             {
                 Activate(Item.Career,i);LateUpdate();Capture($"Career{i}.png",1280,720);
             }
-            Activate(Item.Career,2);
+            Activate(Item.WeaponType);
+            Capture("WeaponFilter.png",1024,768);
+            if(targets.FindAll(t=>t.item==Item.WeaponGroup).Count!=WeaponTypes.Length)
+                throw new System.InvalidOperationException("Weapon dropdown is missing categories");
+            foreach(int group in new[]{7,8})
+            {
+                Activate(Item.WeaponGroup,group);
+                Capture(group==7?"WonderWeapons.png":"LaunchersSpecials.png",1024,768);
+                if(arsenal.Count!=2 || arsenal.Exists(row=>group==7?!NightWatch.Catalogue[row.gun].Wonder:!NightWatch.Catalogue[row.gun].LadderOnly))
+                    throw new System.InvalidOperationException("Unexpected weapon group "+group);
+                Activate(Item.WeaponType);
+            }
+            Activate(Item.WeaponGroup,0);
+            WatchHud();
+            Activate(Item.CamoGun,0);
+            Capture("Career4.png",1280,720);
+            Activate(Item.Back);
             Activate(Item.WeaponPage,1);
             WatchHud();
             int chosenGun=targets.Find(t=>t.item==Item.CamoGun).index;

@@ -414,7 +414,7 @@ public partial class VillageWalk
         float cx=x+w*.5f,cy=y+94;
         Caption(x,y-38,w,30,"HUD preview",18,Theme.Haze);
         overlay.Board(x,y,w,194,new Color(.12f,.16f,.23f));
-        overlay.Wash(x,y+128,w,72,Theme.Fade(Theme.Night,On(Pref.Contrast)?.9f:.55f),w*.42f,w*.58f,true);
+        if(On(Pref.Contrast)) overlay.Wash(x,y+128,w,72,Theme.Fade(Theme.Night,.9f),w*.42f,w*.58f,true);
         overlay.Reticle(cx,cy,0,0,7*scale,1,0);
         if(On(Pref.Hits)) overlay.HurtArc(cx,cy,0,.92f,.44f*scale);
         if(On(Pref.Tips)) Caption(x+10,y+8,w-20,28,"Shoot to earn points",Px(14),Theme.Haze);

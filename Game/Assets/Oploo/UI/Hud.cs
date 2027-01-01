@@ -241,8 +241,8 @@ public partial class VillageWalk
         ActionBar(x+10,row+62,width,"MULTIPLAYER",multi,Theme.Bone);
         ActionBar(x+2,row+124,width,"EXPLORE OPLOO",walk,Theme.Bone);
         ActionBar(x-6,row+186,width,"PROFILE",stats,Theme.Bone);
-        overlay.Slant(x+width-148,row+198,88,34,5,Theme.Coal);
-        Caption(x+width-148,row+198,88,34,$"LV {OplooSave.Current.Rank}",17,Gold,true);
+        overlay.Slant(x+width-172,row+198,112,34,5,Theme.Coal);
+        Caption(x+width-172,row+198,112,34,$"LEVEL {OplooSave.Current.Rank}",17,Gold,true);
         if(retry) ActionBar(x-14,row+248,width,"REJOIN LAST MATCH",rejoin,Gold);
         if(quit) overlay.Slant(x+157,extras,112,44,6,Theme.Red);
         Caption(x+160,extras,112,44,"Quit game",18,quit?Theme.Bone:Theme.Haze,true);
@@ -343,10 +343,11 @@ public partial class VillageWalk
     {
         if(!RecordNoticeActive)
         {
-            float span=(pw-132)/5;
-            for(int i=0;i<5;i++)
+            float span=(pw-132)/3;
+            int selected=careerTab switch{4=>2,5=>0,_=>careerTab};
+            for(int i=0;i<3;i++)
                 Choice(Item.Career,x+132+i*span,footer,span-7,46,
-                    i switch{0=>"Stats",1=>"Challenges",2=>"Weapons",3=>"Records",_=>"Camos"},i==careerTab,index:i);
+                    i switch{0=>"Stats & Records",1=>"Challenges",_=>"Weapons & Camos"},i==selected,index:i);
         }
         if(careerTab!=0 && !RecordNoticeActive){CareerPanel(x,y,pw);return;}
         var data=OplooSave.Current;
@@ -355,15 +356,15 @@ public partial class VillageWalk
         CareerHeader(x,y,pw,data);
         void Column(float at,float width,string name)
         {
-            overlay.Board(at,y+115,width,204,Theme.Coal);
-            Caption(at+24,y+120,width-48,40,name,25,Theme.Chalk);
-            Fill(at+24,y+162,width-48,1,Theme.Line);
+            overlay.Board(at,y+115,width,179,Theme.Coal);
+            Caption(at+18,y+118,width-36,40,name,23,Theme.Chalk);
+            Fill(at+18,y+160,width-36,1,Theme.Line);
         }
         void Row(float at,float width,int row,string title,string value)
         {
-            float top=y+166+row*36;
-            Caption(at+18,top,width*.48f,36,title,18,Theme.Haze);
-            overlay.Right(at+width-18,top,36,value,value.Length>10?16:20,Theme.Chalk);
+            float top=y+165+row*31;
+            Caption(at+18,top,width*.48f,31,title,18,Theme.Haze);
+            overlay.Right(at+width-18,top,31,value,value.Length>10?16:19,Theme.Chalk);
         }
         Column(x,left,"Singleplayer");
         Row(x,left,0,"Best round",data.highestRound.ToString("N0"));
@@ -380,36 +381,12 @@ public partial class VillageWalk
         Row(vx,cell,1,"Wins",data.versusWins.ToString("N0"));
         Row(vx,cell,2,"Kills",data.versusKills.ToString("N0"));
         Row(vx,cell,3,"Headshots",data.versusHeadshots.ToString("N0"));
-        overlay.Board(x,y+330,pw,48,Theme.Coal);
+        overlay.Board(x,y+305,pw,44,Theme.Coal);
         string average=data.totalRuns>0?((double)data.totalKills/data.totalRuns).ToString("N1"):"-";
-        Fitted(x+18,y+330,cell-28,48,$"Solo runs    {data.totalRuns:N0}",18,Theme.Haze);
-        Fitted(rx+18,y+330,cell-28,48,"Solo playtime    "+FormatPlayTime(data.totalPlaySeconds),18,Theme.Haze);
-        Fitted(vx+18,y+330,cell-28,48,"Kills per run    "+average,18,Theme.Haze);
-        int best=-1;
-        for(int i=0;i<NightWatch.Catalogue.Length;i++)
-            if(!NightWatch.Catalogue[i].Wonder && data.WeaponKills(i)>0 && (best<0 || data.WeaponKills(i)>data.WeaponKills(best))) best=i;
-        overlay.Board(x,y+389,pw,121,Theme.Coal);
-        if(best<0)
-        {
-            Caption(x+24,y+403,pw-260,45,"Your first pattern",25,Gold);
-            Caption(x+24,y+449,pw-260,35,"Get 50 Zombie kills with one weapon to unlock Peat Moss.",18,Theme.Haze);
-            Choice(Item.Career,x+pw-211,y+425,192,48,"View weapons",index:2);
-        }
-        else
-        {
-            bool over=Hot(Item.CamoGun,x,y+389,pw,121,best);
-            if(over) overlay.Frame(x,y+389,pw,121,2,Theme.Chalk);
-            stage.Hurry=menuPreview;
-            Portrait(stage.Gun(best,NightWatch.Mod.None,2.4f),x+12,y+399,240,100);
-            Fitted(x+272,y+404,pw*.6f-282,30,$"Favourite   /   {data.WeaponKills(best):N0} kills",17,Theme.Haze);
-            Fitted(x+272,y+433,pw*.6f-282,34,NightWatch.Catalogue[best].Name,23,Theme.Chalk);
-            Fitted(x+272,y+468,pw*.6f-282,30,"Equipped   /   "+data.FinishName(best),17,Gold);
-            int next=NextPattern(best).goal;
-            Fitted(x+pw*.61f,y+404,pw*.39f-48,30,next<0?"Collection":next>=24?"Next   /   Multiplayer":"Next   /   Zombies",17,Theme.Haze);
-            Fitted(x+pw*.61f,y+433,pw*.39f-48,34,next<0?"All patterns earned":SaveData.Camos[next].Name,22,Gold);
-            Fitted(x+pw*.61f,y+468,pw*.39f-56,30,next<0?"View collection":GoalText(next,data.progress[best]),17,Theme.Haze);
-            overlay.Arrow(x+pw-24,y+449,16,Theme.Chalk);
-        }
+        Fitted(x+18,y+305,cell-28,44,$"Solo runs    {data.totalRuns:N0}",18,Theme.Haze);
+        Fitted(rx+18,y+305,cell-28,44,"Solo playtime    "+FormatPlayTime(data.totalPlaySeconds),18,Theme.Haze);
+        Fitted(vx+18,y+305,cell-28,44,"Kills per run    "+average,18,Theme.Haze);
+        PersonalRecords(x,y+360,pw,cell,data);
         if(RecordNoticeActive) Caption(x+160,footer,pw-380,46,recordNotice,19,Gold,true);
     }
 
@@ -578,10 +555,13 @@ public partial class VillageWalk
 
         // Bottom right: points, then the gun in your hands.
         float right=w-Edge;
-        var shade=Theme.Fade(Theme.Night,On(Pref.Contrast)?.9f:.55f);
-        float depth=watch.Versus?186:272;
-        overlay.Wash(w-355,h-depth,355,depth,shade,176,179,true);
-        if(!watch.Versus) overlay.Wash(0,h-168,248,168,shade,80,168);
+        if(On(Pref.Contrast))
+        {
+            var shade=Theme.Fade(Theme.Night,.9f);
+            float depth=watch.Versus?186:272;
+            overlay.Wash(w-355,h-depth,355,depth,shade,176,179,true);
+            if(!watch.Versus) overlay.Wash(0,h-168,248,168,shade,80,168);
+        }
         overlay.Splash(right-190,h-286,230,120,.6f);
         if(!watch.Versus)
         {
