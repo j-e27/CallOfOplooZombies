@@ -34,6 +34,8 @@ internal sealed class CompactVillage
     // Retire the southwest survey blocks occupied by the shortened district.
     internal static bool Replaced(Vector3 p)=>p.x< -22 && p.z< -76 || p.x< -55 && p.z< -74;
 
+    // What the streets are paved with, in the whole village and in the shortened one. Free them after use.
+    internal PavingMap FullPaving=new(),ShortPaving=new();
     bool compact;
     public CompactVillage()
     {
@@ -112,6 +114,8 @@ internal sealed class CompactVillage
                     !(centre.z> -81 && f.name is "Pavers" or "Footway" or "Kerb" or "Asphalt")) continue;
                 if(!WatchView.BoxCar(f.name,(a+b+c)/3) && !WatchView.OldBarrier(f.name,(a+b+c)/3)) stays.Add(i);
             }
+            bool paved=PavingMap.Covers(f.name);
+            if(paved) foreach(int i in stays) FullPaving.Add(f.name,vertices[triangles[i]],vertices[triangles[i+1]],vertices[triangles[i+2]]);
             if(f.name is "Glass" or "Pane")
             {
                 var panes=new List<int>();
@@ -154,6 +158,7 @@ internal sealed class CompactVillage
             var survey=facade?null:(Vector3[])vertices.Clone();
             for(int i=0;i<vertices.Length;i++)
                 vertices[i]+=Shift*Mathf.Clamp01((vertices[i].z+3)/110);
+            if(paved) for(int i=0;i<kept.Count;i+=3) ShortPaving.Add(f.name,vertices[kept[i]],vertices[kept[i+1]],vertices[kept[i+2]]);
             if(facade || !Repave(copy,survey,vertices,kept))
             {
                 copy.vertices=vertices;

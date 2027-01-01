@@ -58,6 +58,7 @@ public sealed partial class WatchView
     };
 
     Transform lookRoot;
+    internal readonly List<Renderer> LiftedStones=new();
     Material streamLook;
     Lawn lawn;
     Haze haze;
@@ -113,7 +114,8 @@ public sealed partial class WatchView
         GlazeVillage(village,detail.transform);
         // Needs the windows, because some of them start broken.
         BuildChurchBreach();
-        BuildCracks();
+        BuildCracks(village.ShortPaving);
+        village.FullPaving=village.ShortPaving=null;
         BuildHorizon(lookRoot);
         LeaveBelongings();
         Glazing.Broke=GlassBroke;
