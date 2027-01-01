@@ -107,9 +107,9 @@ internal sealed partial class NightOverlay
             }
         }
         var pixels=new Color32[wet.Length];
-        // Thin blood is bright, thick blood nearly black.
+        // Thin blood is brighter. Thick blood must still read as red in a dark room.
         for(int p=0;p<wet.Length;p++)
-            pixels[p]=new Color(Mathf.Lerp(.62f,.3f,wet[p]),.008f,.004f,wet[p]*.97f);
+            pixels[p]=new Color(Mathf.Lerp(.7f,.37f,wet[p]),.008f,.004f,wet[p]*.97f);
         return pixels;
     }
 }
