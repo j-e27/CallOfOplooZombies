@@ -21,7 +21,7 @@ Shader "Oploo/Shot glazing"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DistanceFog.hlsl"
             #include "Assets/Oploo/OplooGlass.hlsl"
             #include "Assets/Oploo/OplooSunset.hlsl"
-            float _OplooDusk,_OplooPlain,_OplooFall;
+            float _OplooDusk,_OplooPlain;
             struct Varyings
             {
                 float4 position:SV_POSITION;
