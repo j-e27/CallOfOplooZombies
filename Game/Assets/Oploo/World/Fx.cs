@@ -782,14 +782,14 @@ public sealed class Fx
     public void Shards(Vector3 point,Vector3 normal,float radius)
     {
         float light=Mathf.Lerp(1,.22f,Shader.GetGlobalFloat("_OplooDusk"));
-        int count=Mathf.RoundToInt(Mathf.Lerp(8,22,radius));
+        int count=Mathf.RoundToInt(Mathf.Lerp(7,20,radius));
         var along=Vector3.Cross(Vector3.up,normal);
         for(int i=0;i<count && live<MaxLiveParticles;i++)
         {
             Vector2 spot=Random.insideUnitCircle*Mathf.Min(radius,.8f);
             Vector3 d=normal*(.5f+Random.value*2.2f)+Random.insideUnitSphere*.9f+Vector3.up*(Random.value*1.1f);
             float shine=(.32f+.45f*Random.value)*light;
-            EmitDrop(point+along*spot.x+Vector3.up*spot.y+normal*.04f,d,.018f+Random.value*.04f,.5f+Random.value*.4f,
+            EmitDrop(point+along*spot.x+Vector3.up*spot.y+normal*.04f,d,.008f+Random.value*.018f,.35f+Random.value*.35f,
                 new Color(shine*.86f,shine*.97f,shine,.9f));
         }
         for(int i=0;i<2 && live<MaxLiveParticles;i++)

@@ -44,6 +44,30 @@ public partial class VillageWalk
         Debug.Log($"Glass gun={gun} blast={blast}");
         ok &= gun && blast;
 
+        // What stands in front of the windows that no shot reached.
+        var seen=new System.Collections.Generic.List<Vector3>();
+        SetLight(false);
+        yield return Reflect();
+        foreach(var (at,normal) in Glazing.Hidden)
+        {
+            if(seen.Count==4) break;
+            if(seen.Exists(p=>(p-at).sqrMagnitude<16)) continue;
+            seen.Add(at);
+            Look("Hidden"+seen.Count,at+normal*3.5f+Vector3.up*.3f,at);
+        }
+        // One, two, three and more shots at the parts of one window, and the pieces on the ground.
+        var close=new Vector3(6.9f,1.75f,-16.53f);
+        float[] parts={-15.9f,-16.53f,-17.15f};
+        for(int i=0;i<3;i++)
+            for(int k=0;k<=i;k++) Fire(close,new(8.95f,1.45f+(k==1?.16f:k==2?-.3f:0),parts[i]+(k==1?.1f:0)));
+        for(int k=0;k<8;k++) Fire(close,new(8.95f,2.5f+.04f*(k%3),-17+.13f*k));
+        Look("Stages",close,new(8.95f,1.75f,-16.53f));
+        for(int i=0;i<90;i++) Glazing.Draw(.03f);
+        Look("Ground",new(6.6f,1.6f,-16.2f),new(8.5f,.1f,-16.6f));
+        Fire(new(-5.2f,1.6f,-24.5f),new(-1.6f,1.3f,-22.3f));
+        Look("CarSide",new(-5.2f,1.6f,-24.5f),new(-1.6f,1.2f,-22.3f));
+        Glazing.Reset();
+
         var nave=NightWatch.ChurchOrigin;
         var spots=new (string name,Vector3 from,Vector3 to)[]{
             ("House",new(3.6f,1.8f,-19),new(9,2.6f,-19)),
@@ -72,6 +96,7 @@ public partial class VillageWalk
                     Fire(from,from+view.transform.TransformDirection(new Vector3((i%9-4)*.16f,(i/9-1)*.16f,1)));
                 int single=Glazing.Broken;
                 for(int k=0;k<10;k++) Fire(from,from+view.transform.TransformDirection(new Vector3(.05f+.02f*(k%5),.03f*(k/5),1)));
+                if(!night) for(int i=0;i<90;i++) Glazing.Draw(.03f);
                 Look(name+(night?"Night":"After"),from,to);
                 Debug.Log($"Glass picture {name} broken={single}");
             }
