@@ -703,6 +703,8 @@ public sealed partial class NightWatch
         return ok;
     }
 
+    internal void PreviewHealth(int health)=>Health=health;
+
     // The right-HUD feed keeps every hit/kill note still inside its lifetime, so a
     // shotgun spread or a burst of kills stacks rows instead of overwriting one.
     internal void PreviewAwards()

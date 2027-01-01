@@ -15,7 +15,7 @@ Choose **Singleplayer → Start Match** to begin at the House on round one. **Cu
 
 **Play Again** keeps your choices. They only apply to Singleplayer. Choose **Explore Oploo** below Multiplayer on the main menu to walk the original village layout without enemies.
 
-Spend the ten seconds between waves buying equipment or repairing windows. Your magazine and reserve carry over between rounds. You have 100 health. After 2.4 seconds without damage (5 seconds while at 50 or less) health refills in half a second; Quick Revive cuts the wait by a quarter. The health bar hides when full.
+Spend the ten seconds between waves buying equipment or repairing windows. Your magazine and reserve carry over between rounds. You have 100 health. After 2.4 seconds without damage (5 seconds while at 50 or less) health refills in half a second; Quick Revive cuts the wait by a quarter. The health bar hides when full. When one more blow can put you down, blood creeps in from the sides of the screen and the colours fade until you heal.
 
 Face the highlighted object from a couple of steps away and press **F** once. Check the on-screen prompt if you changed your bindings under **Settings → Keys**. Prices are in points. Purchases reset on a new run.
 

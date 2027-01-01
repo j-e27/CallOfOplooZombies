@@ -538,6 +538,7 @@ public partial class VillageWalk
             watchView.Draw(watch);
             LateUpdate();
             custom &= Capture("RoundStart.png",1600,900);
+            custom &= DangerViews();
             custom &= VerifyGuide();
             foreach(var tip in new[]{Guide.Tip.Shoot,Guide.Tip.Power,Guide.Tip.Juggernog})
             {

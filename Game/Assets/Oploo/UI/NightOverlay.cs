@@ -907,7 +907,9 @@ internal sealed partial class NightOverlay
         public int value;
         public float at,angle,reach,tilt;
     }
-    const float SparkLife=1.05f,SparkStep=.035f;
+    const float SparkStep=.035f;
+    // Ten points are gone in under half a second, so that the big amounts stand out.
+    internal static float SparkLife(int value)=>Mathf.Lerp(.45f,1.35f,Mathf.Log(Mathf.Max(10,value)/10f,40));
     readonly List<Spark> sparks=new();
     readonly List<NightWatch.AwardNote> seen=new();
     int sparkCount;
@@ -947,13 +949,13 @@ internal sealed partial class NightOverlay
     public float PointBurst(float right,float cy,NightWatch watch,float now)
     {
         NoteSparks(watch,now);
-        sparks.RemoveAll(s=>now-s.at>SparkLife || s.at-now>2);
+        sparks.RemoveAll(s=>now-s.at>SparkLife(s.value) || s.at-now>2);
         float kick=0;
         foreach(var s in sparks)
         {
             float age=now-s.at;
             if(age<0) continue;
-            float t=age/SparkLife,run=1-Mathf.Pow(1-Mathf.Clamp01(t*1.5f),4);
+            float t=age/SparkLife(s.value),run=1-Mathf.Pow(1-Mathf.Clamp01(t*1.5f),4);
             float fade=Mathf.Clamp01((1-t)/.38f);
             // Out fast, then hanging and sinking a little.
             float x=right-14-Mathf.Cos(s.angle)*s.reach*run*1.15f,y=cy-Mathf.Sin(s.angle)*s.reach*run+22*t*t;
