@@ -893,42 +893,5 @@ public sealed partial class WatchView
                 Batch(tyre).Tube(c,c+new Vector3(Mathf.Cos(a),Mathf.Sin(a),0)*radius,.007f,.007f,4);
             }
         }
-        void Throne()
-        {
-            MonumentSquare();
-            Block(rust,new(0,.22f,0),new(4.2f,.34f,3.42f));
-            var steel=Batch(rust);
-            var peak=Vector3.up*9.5f;
-            steel.Tube(Vector3.up*4.38f,Vector3.up*7.52f,.82f,.02f,4);
-            steel.Tube(Vector3.up*7.45f,Vector3.up*7.94f,.054f,.026f);
-            for(int i=0;i<3;i++)
-            {
-                float a=i*Mathf.PI*2/3;
-                var basePoint=new Vector3(Mathf.Sin(a)*2,0,Mathf.Cos(a)*2);
-                var shoulder=Vector3.Lerp(basePoint,peak,.43f);
-                steel.Tube(basePoint,shoulder,.094f,.074f);
-                steel.Tube(shoulder,Vector3.up*4.78f,.083f,.13f);
-                steel.Tube(shoulder,shoulder+Vector3.up*1.14f,.155f,.014f,4);
-                steel.Tube(basePoint,Vector3.up*.85f,.1f,.08f);
-                steel.Tube(shoulder,Vector3.up*3.78f,.082f,.065f);
-                Solid(basePoint+Vector3.up,new(.3f,2,.3f));
-            }
-            Block(rust,new(0,.77f,0),new(2.94f,.19f,1.35f));
-            Block(slate,new(0,1.63f,.44f),new(1.06f,1.6f,.14f));
-            for(int s=-1;s<=1;s+=2)
-            {
-                Wheel(new(.95f*s,1.35f,.48f),.51f,rust);
-                steel.Tube(new(.52f*s,.84f,-.58f),new(.52f*s,1.27f,-.58f),.041f,.041f);
-                steel.Tube(new(.52f*s,1.27f,-.58f),new(1.64f*s,1.27f,-.58f),.041f,.041f);
-                steel.Tube(new(.95f*s,1.35f,.48f),new(.58f*s,1.79f,.49f),.03f,.03f);
-                steel.Tube(new(.58f*s,1.79f,.49f),new(1.48f*s,1.8f,.49f),.03f,.03f);
-                steel.Tube(new(1.48f*s,1.8f,.49f),new(.95f*s,1.35f,.48f),.03f,.03f);
-            }
-            Wheel(new(0,4.3f,-.87f),.37f,rust);
-            Batch(gold).Ring(new(0,2.82f,.32f),Vector3.back,.37f,.33f,0,360,.08f);
-            Batch(gold).Tube(new(0,3.04f,.32f),new(0,3.26f,.32f),.33f,.11f);
-            Name("VAN KATWIJK",0,1.79f,.35f,.023f);
-            Name("JAN   PIET   FONS",0,1.55f,.35f,.019f);
-        }
     }
 }
