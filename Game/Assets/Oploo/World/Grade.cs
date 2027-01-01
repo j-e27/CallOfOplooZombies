@@ -55,7 +55,8 @@ internal sealed class Grade
         // than the scene and the old .35 @ 1.0 night setting blew the flash into a solid white star.
         // The clamp keeps the flash in check, so the lamps can have a soft halo at night.
         bloom.clamp.Override(3.2f);
-        bloom.highQualityFiltering.Override(true);
+        bloom.highQualityFiltering.Override(false);
+        bloom.maxIterations.Override(5);
         vignette=profile.Add<Vignette>(true);
         grain=profile.Add<FilmGrain>(true);
         grain.type.Override(FilmGrainLookup.Thin2);
@@ -65,6 +66,11 @@ internal sealed class Grade
         lens.scale.Override(1f);
         bounce=profile.Add<SurfaceCacheGIVolumeOverride>(true);
         mirror=profile.Add<ScreenSpaceReflectionVolumeSettings>(true);
+        // Only what is really smooth, such as wet paving and glass, is worth following a ray for.
+        mirror.minimumSmoothness.Override(.3f);
+        mirror.smoothnessFadeStart.Override(.4f);
+        mirror.maxRaySteps.Override(40);
+        mirror.roughnessFilter.Override(ScreenSpaceReflectionVolumeSettings.RoughReflectionsQuality.BoxBlur);
         Level();
         Apply(0);
     }
@@ -76,6 +82,7 @@ internal sealed class Grade
         // An effect that is not active falls back on the profile of the project, which has bloom. So it stays, at zero.
         glow=level.Bloom?1:0;
         bloom.intensity.Override(0);
+        bloom.downscale.Override(level==GraphicsLevel.All[^1]?BloomDownscaleMode.Half:BloomDownscaleMode.Quarter);
         grain.active=level.Bloom;
         bounce.enabled.Override(GraphicsLevel.Bounces);
         bounce.lightTransportRenderingLayerMask.Override(GraphicsLevel.Bouncer);
