@@ -85,9 +85,12 @@ public partial class VillageWalk
         Vector3 hole=On(42,0),eye=On(54,0);
         return Village("rise",7,6,6,true,eye,On(45.2f,-1.1f,.45f),On(45.9f,-.3f,.85f),hole+Vector3.up*.35f,hole+Vector3.up*1.15f,50,t=>{
             if(t!=-99) return;
-            watch.CastRising(hole,eye,9999,.9f);
-            watch.CastRising(On(28,2),eye,9999,0);
-            for(int i=0;i<5;i++) watch.Cast(On(33-i*1.9f,(i%3-1)*1.5f),eye,9999);
+            // Two after each other out of the hole, two beside it. The rest come from far behind them.
+            watch.CastRising(hole,eye,9999,.35f);
+            watch.CastRising(hole+(On(40,0)-On(42,0))*.55f,eye,9999,1.5f);
+            watch.CastRising(On(39.6f,1.7f),eye,9999,.8f);
+            watch.CastRising(On(38.4f,-1.8f),eye,9999,1.2f);
+            for(int i=0;i<6;i++) watch.Cast(On(23-i*2.1f,(i%3-1)*1.6f),eye,9999);
         });
     }
     IEnumerator NewGraves()
@@ -142,11 +145,12 @@ public partial class VillageWalk
             if(t>2.2f && watch.Enemies.Count<12) Crowd(8,12,20,course,24,1500);
         });
     }
-    // A burst along the front windows of the house.
+    // A burst along the big front windows of the supermarket, while there is still some daylight.
     IEnumerator NewGlass()
     {
-        var at=new Vector3(4.9f,.1f,-16.5f);
-        Survive(6,3120,true,at,90);
+        var at=On(68.4f,-3.7f,.1f);
+        Survive(1,620,true,at,Course(at,On(66.7f,-9)));
+        SetLight(false);
         watch.Carry(Gun("kort"),false);
         for(int i=0;i<12;i++){Play(Vector3.zero,false,false,false,false);Show(true);Roll(false);yield return null;}
         Debug.Log("Film glass before "+Glazing.Broken);
@@ -155,12 +159,12 @@ public partial class VillageWalk
         {
             float t=i/(float)FilmRate,u=Ease((t-.5f)/2.6f);
             if(i<0) Quiet();
-            var goal=new Vector3(8.95f,1.9f+.45f*Mathf.Sin(t*3.1f),Mathf.Lerp(-15.8f,-20.4f,u));
+            var goal=On(Mathf.Lerp(66.9f,60,u),-9,2.35f+.22f*Mathf.Sin(t*9));
             var d=goal-transform.position-Vector3.up*watch.EyeHeight;
             yaw=Mathf.SmoothDampAngle(yaw,Course(Vector3.zero,d)-.6f*watch.Kick.x,ref vyaw,.07f,600,TickTime);
             pitch=Mathf.SmoothDampAngle(pitch,-Mathf.Atan2(d.y,new Vector2(d.x,d.z).magnitude)*Mathf.Rad2Deg+.6f*watch.Kick.y,ref vpitch,.07f,400,TickTime);
             bool fire=t>.5f && t<3.3f;
-            Play(t<3.3f && t>0?Vector3.back*.3f:Vector3.zero,false,fire,fire,false);
+            Play(t<3.3f && t>0?(On(51,0)-On(50,0))*-.3f:Vector3.zero,false,fire,fire,false);
             Show(true);
             Roll(i>=0);
             yield return null;

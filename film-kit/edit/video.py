@@ -5,7 +5,7 @@ crf,preset,out=sys.argv[1:4]
 inp=[];f=[];n=0
 for s,a,st,ln in seg:
     inp+=["-ss",f"{a/60-OFFSET.get(s,0):.5f}","-t",f"{ln/60+.2:.5f}","-i",f"enc/{s}.mp4"]
-    day=s in("street","troon","shops")
+    day=s in("street","troon","shops","glass")
     # Measured on the finished shots; see look.py.
     g=GRADE.get(s,"eq=gamma=1.05:saturation=1.04" if day else "eq=gamma=1.18:contrast=1.05:saturation=1.08")
     x=""

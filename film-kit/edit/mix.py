@@ -41,7 +41,7 @@ for s,a,st,ln in seg:
         dist=(x*x+y*y+z*z)**.5
         if sb>.5:
             g=v*max(0,min(1,(13-dist)/(13-1.6)))
-            if s in('street','troon','shops','dusk2','rise','graves','fence','fall10','fall15','busv','wake') and not n.startswith('step'): g=v*max(.35,(16-dist)/14.4)
+            if s in('street','troon','shops','dusk2','rise','graves','fence','sill','fall10b','fall15','busv','wake') and not n.startswith('step'): g=v*max(.35,(16-dist)/14.4)
         else: g=v
         if g<.004: continue
         pan=0 if sb<.5 or dist<.01 else .75*x/max(dist,1.6)
@@ -62,7 +62,7 @@ def one(bus,name,t,peak):
 T=[x[2]/60 for x in seg]+[TOTAL/60]
 ix={}
 for i,x in enumerate(seg): ix.setdefault(x[0],i)
-D,X,M,W,E,F=T[ix['dusk2']],T[ix['vloet']],T[ix['fall10']],T[ix['wake']],TOTAL/60,T[ix['end']]
+D,X,M,W,E,F=T[ix['dusk2']],T[ix['vloet']],T[ix['fall10b']],T[ix['wake']],TOTAL/60,T[ix['end']]
 loop('amb_wind_1',0,D+.4,-37);loop('amb_wind_2',D,E,-36,.6,2)
 one(amb,'amb_crow_1',.9,.14);one(amb,'amb_dog_2',2.6,.07);one(amb,'amb_siren_1',D-.4,.12)
 loop('rain_loop_1',T[ix['rise']],E,-34,1.2,2)
