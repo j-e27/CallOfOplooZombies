@@ -1,26 +1,26 @@
 # Village survey and art sources
 
-Open [the village map](../Oploo-map.html) locally to see the six zones. The map uses the aerial images beside the HTML file. The 240 × 400 m survey covers 191 building records. The interiors, gardens and playable routes include fictional details.
+Open [the village map](Oploo-map.html) locally to see the six zones. The map uses the aerial images beside the HTML file. The 240 × 400 m survey covers 191 building records. The interiors, gardens and playable routes include fictional details.
 
 The match layout cuts a 110 m stretch of Grotestraat and shifts the northern district 11 m west to line up the road. Concrete cordons, fencing and warning lamps narrow the routes. Sandbags hold back floodwater at the windmill. The map stitches two survey strips together for survival. Free exploration keeps the original survey and adds a shorter Vloetweg loop in [SchoolRoute.cs](../Game/Assets/Oploo/World/SchoolRoute.cs). The route starts on the west edge by the existing bicycle shop. Its streets and shop fronts are approximations based on the PDOK aerial, address points, local photographs and player-supplied Street View references. The [school](https://www.basisschoolmatthias.nl/) and [Van Katwijk sculpture](https://www.bhic.nl/ontdekken/verhalen/kok-wielerfamilie) are modelled separately. The [café and snack bar](https://deneijewaard.nl/) share a frontage in the village and have adjoining signs in the game. The in-game map switches to a street plan outside the original crop.
 
 ## Regenerate the map
 
-Run `python survey.py` from the repository root. It reads the saved 3DBAG pages and [HTML template](../survey-template.html), writes the map and exports the zone boundaries to [ZonePlan.json](../Game/Assets/Oploo/ZonePlan.json). This step works offline with the Python standard library.
+Run `python Survey/survey.py` from the repository root. It reads the saved 3DBAG pages and [HTML template](survey-template.html), writes the map and exports the zone boundaries to [ZonePlan.json](../Game/Assets/Oploo/ZonePlan.json). This step works offline with the Python standard library.
 
 ## Rebuild the scene
 
 The checked-in scene includes baked meshes. To regenerate them, run these commands from the repository root with Python 3.13.
 
 ```powershell
-python -m pip install -r requirements.txt
-python survey.py
-python import_oploo.py
-python streets.py
-python materials.py
+python -m pip install -r Survey/requirements.txt
+python Survey/survey.py
+python Survey/import_oploo.py
+python Survey/streets.py
+python Survey/materials.py
 ```
 
-This decodes per-page CityJSON transforms, triangulates LoD 2.2 surfaces with holes and writes Build/Oploo.bin. Each building temporarily uses the lowest 3D shell height as its local zero. The 2026 aerial in Game/Assets/Oploo/Ground.jpg is a copy of Oploo-2026.jpg.
+This decodes per-page CityJSON transforms, triangulates LoD 2.2 surfaces with holes and writes Build/Oploo.bin. Each building temporarily uses the lowest 3D shell height as its local zero. The 2026 aerial in Game/Assets/Oploo/Ground.jpg is a copy of Survey/Oploo-2026.jpg.
 
 **Save any work before regenerating.** The Oploo menu command **Rebuild survey scene** replaces the generated scene and meshes. Keep manual art in separate scenes. For batch mode, close the editor and run the following command from the repository root.
 
@@ -31,7 +31,7 @@ $scene = Start-Process $unity -Wait -PassThru -WindowStyle Hidden -ArgumentList 
 if ($scene.ExitCode) { throw 'Check Build/scene.log' }
 ```
 
-[Build and test the player](../Game/README.md) after regeneration. Open [the village preview](../Oploo-preview.html) locally after running the graphics smoke test. Use **Hide names** to check landmark recognition.
+[Build and test the player](../Game/README.md) after regeneration. Open [the village preview](Oploo-preview.html) locally after running the graphics smoke test. Use **Hide names** to check landmark recognition.
 
 ## Data sources
 

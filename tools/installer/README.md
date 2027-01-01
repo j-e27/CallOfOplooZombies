@@ -31,7 +31,7 @@ If interrupted after packaging, rerun the same command with unchanged notes. The
 
 ## Manual build
 
-Run the following from the repository root on Windows with .NET Framework 4.8 and Windows PowerShell. Use the same Windows account as the original release. The installer packages the Windows player and the guides and font licences listed in [package_windows.py](../../package_windows.py). [Rebuild the Unity player](../../Game/README.md) first if the game changed.
+Run the following from the repository root on Windows with .NET Framework 4.8 and Windows PowerShell. Use the same Windows account as the original release. The installer packages the Windows player and the guides and font licences listed in [package_windows.py](package_windows.py). [Rebuild the Unity player](../../Game/README.md) first if the game changed.
 
 Setup artwork is in `tools/installer/art`. The launcher embeds the Barlow fonts, `Title.png` and `MenuMill.png` from the game.
 

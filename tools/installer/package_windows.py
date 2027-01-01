@@ -5,7 +5,7 @@ from zipfile import ZipFile, ZIP_DEFLATED
 
 
 def package():
-    root = Path(__file__).resolve().parent
+    root = Path(__file__).resolve().parents[2]
     output = root / 'Build'
     player = output / 'Windows'
     name = 'Call of Oploo Zombies'
@@ -23,7 +23,7 @@ def package():
     with ZipFile(pending, 'w', compression=ZIP_DEFLATED, compresslevel=5) as archive:
         for file in sorted(files):
             archive.write(file, file.relative_to(player).as_posix())
-        archive.write(root / 'Windows-Readme.txt', 'Readme.txt')
+        archive.write(Path(__file__).with_name('Windows-Readme.txt'), 'Readme.txt')
         archive.write(root / 'Survival-guide.md', 'Survival-guide.md')
         fonts = root / 'Game/Assets/Oploo/Resources'
         archive.write(fonts / 'OFL.txt', 'Barlow-License.txt')

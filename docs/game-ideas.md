@@ -1,6 +1,6 @@
 # Call of Oploo improvement ideas
 
-These are candidates for future updates.
+These are candidates for future updates. Reviewed 1 January 2027; finished ideas are removed. Known problems and missing checks are in [the open points](open-points.md).
 
 ## PvP feedback and movement
 
@@ -10,8 +10,8 @@ These are candidates for future updates.
 
 ## Village art
 
-- Vary brick and roof colours between neighbouring buildings. Add curtains and glimpses of interiors to empty windows.
-- Break up roads with repairs, cracks, tyre marks, dirt and drainage. Chip paving edges and let weeds grow through uneven joints.
+- Vary roof colours between neighbouring buildings.
+- Add tyre marks, road repairs and drainage. Chip paving edges.
 - Vary hedge silhouettes, tree trunks and leaf density. Mix grass colours with worn patches and taller tufts along walls.
 - Bend and rust damaged fencing. Cluster debris near wrecks and damaged buildings.
 - Add damp marks and dirt along building bases, plus contact shadows under props.
@@ -19,16 +19,16 @@ These are candidates for future updates.
 ## Zombies
 
 - Playtest the late-round health curve in full squads. Track ammo use between drops and compare long-range kills with close-range kills.
-- Add breakable windows, doors and street props. Hide optional side quests around the village.
+- Add breakable doors and street props. Hide optional side quests around the village.
 - Give Pack-a-Punch more attachment choices and distinctive effects for individual guns.
 - Show accuracy, damage, kills, survival time and favourite weapons after a run.
 - Offer an option to shuffle perk machine locations each match.
 
 ## Progression
 
-- Award player and weapon XP for levels, challenges and achievements. Keep unlocks cosmetic so experience gives no combat advantage.
-- Add character customisation, gold and mastery camouflage, and optional prestige ranks.
-- Save match history and personal records.
+- Keep unlocks cosmetic so experience gives no combat advantage.
+- Add character customisation and optional prestige ranks.
+- Save match history.
 
 ## Sound
 
