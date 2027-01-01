@@ -136,6 +136,7 @@ internal sealed class GraphicsLevel
         QualitySettings.globalTextureMipmapLimit=level.SmallTextures?1:0;
         if(level.Plain) Aftermath.ShareRooms();
         Paint();
+        Smalls.Fit(camera,level.Detail);
         var data=camera.GetUniversalAdditionalCameraData();
         data.SetRenderer(Bounces?Bouncing:level.Renderer);
         Fill.Follow(camera);
@@ -224,6 +225,7 @@ internal sealed class GraphicsLevel
     {
         if(Application.isEditor) return;
         Trace();
+        Smalls.Sort();
         var level=Current;
         if(!plain) plain=Resources.Load<Shader>("OplooPlain");
         // Copies made for the night or in another colour have their own switch.
