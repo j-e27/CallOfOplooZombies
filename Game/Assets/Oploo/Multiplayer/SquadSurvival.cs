@@ -57,6 +57,8 @@ public sealed partial class NightWatch
         Announce(member,text);
     }
 
+    // A player who is still loading cannot run away yet.
+    internal void Shelter()=>Hurt=Mathf.Max(Hurt,1);
     internal void JoinWave(NightWatch host,Vector3 position)
     {
         CopyWorld(host);

@@ -93,10 +93,11 @@ public partial class VillageWalk
         Choice(Item.Rematch,x-110,y,220,height,$"{action}  {votes}/{humans}");
     }
 
-    void ReadSequence(FastBufferReader r)
+    // False for a frame that is older than what is on screen.
+    bool ReadSequence(FastBufferReader r)
     {
         r.ReadValueSafe(out int n);
-        if(n<=lastSequence) return;
+        if(n<=lastSequence) return false;
         if(lastSequence>0) lostPackets+=n-lastSequence-1;
         lastSequence=n;
         if(++receivedPackets+lostPackets>=40)
@@ -104,6 +105,7 @@ public partial class VillageWalk
             if(lostPackets*10>=receivedPackets+lostPackets) lossUntil=Time.realtimeSinceStartup+3;
             lostPackets=receivedPackets=0;
         }
+        return true;
     }
 
     static string SignalTarget(byte type,Vector3 point)

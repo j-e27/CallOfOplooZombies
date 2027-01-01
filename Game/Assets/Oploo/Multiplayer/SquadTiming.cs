@@ -6,8 +6,9 @@ using UnityEngine;
 // All times are seconds on the host's simulation clock.
 public sealed partial class NightWatch
 {
-    // Two 20 Hz snapshots, so one late or lost frame does not stop the horde.
-    internal const float ViewDelay=.1f;
+    // Two 20 Hz snapshots, so one late or lost frame does not stop the horde. A connection that
+    // loses more or delivers unevenly gets up to the longer delay.
+    internal const float ViewDelay=.1f,LongDelay=.2f;
     // Covers the view delay plus roughly 250 ms of ping. Anything older is clamped here.
     internal const float MaxRewind=.4f;
     double clock;
@@ -144,10 +145,11 @@ public sealed partial class NightWatch
     // Maps the guest's own time onto the host clock without letting jitter reach the screen.
     internal sealed class SquadClock
     {
-        double offset,measured,newest;
+        double offset,measured,newest,wait=ViewDelay,delay=ViewDelay;
         bool running;
         public double View {get;private set;}=-1;
-        public void Clear(){running=false;View=-1;}
+        public void Clear(){running=false;View=-1;wait=delay=ViewDelay;}
+        internal double Delay=>delay;
         public void Receive(double host,double local)
         {
             double sample=host-local;
@@ -160,6 +162,8 @@ public sealed partial class NightWatch
                 running=true;
                 return;
             }
+            // How old the previous snapshot had become by now is the delay that would have hidden the gap.
+            if(host>newest) wait=System.Math.Min(LongDelay,System.Math.Max(local+measured-newest+.01,wait+(ViewDelay-wait)*.01));
             measured+=(sample-measured)*.1;
             newest=System.Math.Max(newest,host);
         }
@@ -167,8 +171,10 @@ public sealed partial class NightWatch
         {
             if(!running) return;
             offset+=(measured-offset)*(1-Mathf.Exp(-5*dt));
+            // Change slowly: the horde walks a little slower for a moment instead of stopping.
+            delay+=(wait-delay)*(1-Mathf.Exp(-2*dt));
             // Never backwards, and never past the last thing the host said.
-            View=System.Math.Min(newest,System.Math.Max(View,local+offset-ViewDelay));
+            View=System.Math.Min(newest,System.Math.Max(View,local+offset-delay));
         }
     }
 
@@ -258,12 +264,33 @@ public sealed partial class NightWatch
             }
             last=seen.position.x;
         }
+        // A bad connection: one in eight snapshots lost and up to 80 ms of jitter. After a few
+        // seconds the horde keeps walking, and a good connection gets the short delay back.
+        var rough=new SquadClock();
+        var dice=new System.Random(5);
+        var due=new List<(double at,double sent)>();
+        for(int i=0;i<600;i++) if(dice.NextDouble()>.125 || i>=400) due.Add((i*.05+.04+(i<400?.08*dice.NextDouble():0),i*.05));
+        due.Sort();
+        int halts=0,drawn=0;
+        float stretched=0;
+        for(int frame=0,at=0;frame<1800;frame++)
+        {
+            double local=70+frame/60d,before=rough.View;
+            for(;at<due.Count && due[at].at<=frame/60d;at++) rough.Receive(due[at].sent,local);
+            rough.Advance(local,dt);
+            stretched=Mathf.Max(stretched,(float)rough.Delay);
+            if(frame<240 || frame>=1200) continue;
+            drawn++;
+            if(rough.View-before<dt*.25f) halts++;
+        }
+        bool steady=halts*400<drawn && stretched<=LongDelay && rough.Delay<ViewDelay+.02f;
+        Debug.Log($"Squad timing rough halts={halts}/{drawn} delay={stretched:F2}->{rough.Delay:F2} passed={steady}");
         // Blood lands on the drawn walker, not on the host's newer position.
         var viewer=new NightWatch(new HousePaths());
         viewer.active.Clear();viewer.active.Add(seen);
         bool wound=(viewer.OnScreen(seen.track.Newest)-seen.position).magnitude<.001f &&
             (seen.track.Newest-seen.position).magnitude>.1f;
-        bool smooth=wound && forward && longest<speed*dt*1.5f && error<.01f && seen.age>4;
+        bool smooth=steady && wound && forward && longest<speed*dt*1.5f && error<.01f && seen.age>4;
 
         // A walker crosses the view at a runner's pace. The guest aims where it was.
         NightWatch Room(out Walker walker)

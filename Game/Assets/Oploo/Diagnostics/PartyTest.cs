@@ -65,6 +65,21 @@ public sealed partial class NightWatch
 public partial class VillageWalk
 {
     bool testScores;
+    int testGlass;
+    // The host shoots out the windows at the back of the house. Everyone else has to see the same holes.
+    void BreakTestGlass(){if(party.host) Glazing.Blast(new(6.4f,1,-20),4.8f);}
+    // Gives the older holes a moment to arrive, because those come a few at a time.
+    IEnumerator CompareGlass(int wanted)
+    {
+        float until=Time.realtimeSinceStartup+4;
+        while(party.playing && Glazing.Broken!=wanted && Time.realtimeSinceStartup<until)
+        {
+            party.Pump();
+            if(party.playing && !party.Migrating) SquadFrame(false,false,false,0);
+            yield return null;
+        }
+        testGlass=Glazing.Broken;
+    }
     // One instance per seat, with an extra instance testing admission at capacity.
     IEnumerator SquadTest()
     {
@@ -162,7 +177,9 @@ public partial class VillageWalk
         {
             party.AddBot();
             party.Launch();
+            BreakTestGlass();
         }
+        int wholeGlass=Glazing.Broken;
         bool readied=false;
         float fullAt=0;
         while(Time.realtimeSinceStartup<deadline && !party.playing && party.live)
@@ -197,7 +214,11 @@ public partial class VillageWalk
                 }
                 yield return null;
             }
-            Debug.Log($"Join in progress seat={seat} passed={joinedWave} frames={framesReceived} hp={watch.Health}");
+            // The one who joined late sees the windows that were broken before.
+            yield return CompareGlass(-1);
+            bool sameGlass=testGlass>wholeGlass || server;
+            joinedWave&=sameGlass;
+            Debug.Log($"Join in progress seat={seat} passed={joinedWave} frames={framesReceived} hp={watch.Health} windows={testGlass}");
             yield return new WaitForSecondsRealtime(server?4:1);
             if(party.live) party.Leave();
             while(party.busy) yield return null;
@@ -209,10 +230,14 @@ public partial class VillageWalk
             Debug.Log($"Admission seat={seat} refused={refused} reason={party.status}");
             Application.Quit(refused?0:1);yield break;
         }
-        party.testHostLoss=System.Array.IndexOf(args,"-oplooHostLoss")>=0;
+        // The host loses its connection and comes back to the match that the others went on with.
+        bool comeback=System.Array.IndexOf(args,"-oplooHostReturn")>=0;
+        party.testHostLoss=comeback || System.Array.IndexOf(args,"-oplooHostLoss")>=0;
         if(boss || teams || party.testHostLoss || System.Array.IndexOf(args,"-oplooLiveTransfer")>=0)
         {
             string original=party.matchId;
+            int startGlass=Glazing.Broken;
+            BreakTestGlass();
             float until=Time.realtimeSinceStartup+(server?6:3);
             while(Time.realtimeSinceStartup<until)
             {
@@ -223,8 +248,11 @@ public partial class VillageWalk
             }
             bool staged=!(boss || teams) || watch.CheckTransfer(boss,size,party);
             int wave=watch.Round;
+            int glass=Glazing.Broken;
             bool pinged=party.people.Exists(m=>m.taggedUntil>0);
-            if(server && party.testHostLoss) party.Leave();
+            int owned=watch.Points,place=party.Local.slot;
+            if(server && comeback) party.CutTestHost();
+            else if(server && party.testHostLoss) party.Leave();
             else if(server) party.LeaveRoom();
             deadline=Time.realtimeSinceStartup+85;
             bool resumed=false;
@@ -238,15 +266,16 @@ public partial class VillageWalk
                     previousFrames=framesReceived;
                     lastUpdate=frameAt;
                 }
-                if(!party.Migrating && !party.busy && (server?!party.live:
+                if(!party.Migrating && !party.busy && (comeback?party.playing && party.people.Count==size && party.matchId==original && party.Local!=null &&
+                    (server?!party.host:framesReceived!=previousFrames || party.host):server?!party.live:
                     party.playing && party.people.Count==size-1 && party.matchId==original && party.Local!=null))
                 {
-                    if(!server)
+                    if(!server || comeback)
                     {
                         SquadFrame(false,false,false,0);
                         if(!party.host && framesReceived==0){yield return null;continue;}
                     }
-                    resumed=staged && (server || watch.Round==wave && watch.Health>0 &&
+                    resumed=staged && (server && !comeback || watch.Points==owned && party.Local.slot==place && watch.Round==wave && watch.Health>0 &&
                         (!(boss || teams) || watch.CheckTransfer(boss,size,party)));
                     break;
                 }
@@ -276,6 +305,12 @@ public partial class VillageWalk
                     watch.giant.hp==hp-hp*2/3-100 && Vector3.Distance(watch.giant.now.position,Giant.Home)>.2f:
                     watch.TeamScore[0]==9 && watch.TeamScore[1]==8 && victim.respawns>life && victim.health==200);
                 Debug.Log($"After transfer seat={seat} bossHp={watch.giant.hp} moved={Vector3.Distance(watch.giant.now.position,Giant.Home):F2} score={watch.TeamScore[0]}-{watch.TeamScore[1]} life={life}->{victim?.respawns} hp={victim?.health} passed={resumed}");
+            }
+            if(resumed && (!server || comeback))
+            {
+                yield return CompareGlass(glass);
+                resumed=glass>startGlass && testGlass==glass;
+                Debug.Log($"Windows after the change {startGlass}->{glass}->{testGlass} same={resumed}");
             }
             Debug.Log($"Live transfer seat={seat} ping={pinged} resumed={resumed} host={party.host} gapSeconds={gap:F2}");
             yield return new WaitForSecondsRealtime(2);
@@ -337,6 +372,8 @@ public partial class VillageWalk
         party.testHostLoss=interrupt;
         // Seat 7 leaves early to test departures. Everyone else stays for two sparrow rounds,
         // and seat 1 reconnects during the first of them.
+        int firstGlass=Glazing.Broken;
+        bool glassShot=false;
         bool roundTwo=false,sparrowReturn=!returning,partnerLeft=false;
         int sparrowStage=0;
         float sparrowStageAt=0,sparrowsDoneAt=0;
@@ -365,6 +402,7 @@ public partial class VillageWalk
             receivedBus|=party.people.Exists(m=>m.tagPoint==BusMarker && m.tagType==3);
             if(server && !down && Time.realtimeSinceStartup-began>2) watch.TestDown();
             float elapsed=Time.realtimeSinceStartup-began;
+            if(!glassShot && elapsed>4){glassShot=true;BreakTestGlass();}
             if(lateDrop && server && !dropArmed && elapsed>6){dropArmed=true;party.missNextDrop=true;}
             if(interrupt && server && !kicked && elapsed>9.2f)
             {
@@ -548,11 +586,14 @@ public partial class VillageWalk
             Debug.Log($"Return checks chat={chatOk} takeovers={party.takeovers} late={lateDrop} passed={chatOk && dropOk}");
             left&=chatOk && dropOk;
         }
+        // Seat 1 came back twice since, with all its windows whole.
+        bool windows=seat==7 || Glazing.Broken>firstGlass+1;
+        Debug.Log($"Windows {firstGlass}->{Glazing.Broken} passed={windows}");
         Debug.Log($"Extended exit={exitDamaged} grenade={grenade} equipment={kit} pistol={sidearm} spectator={expired} respawn={returned}");
         bool sparrowsOk=seat==7 || sparrows.Passed && sparrowReturn;
         Debug.Log($"Sparrow sync seat={seat} passed={sparrowsOk} skipped={seat==7} rejoined={sparrowReturn} {sparrows}");
         if(server && size==2) Debug.Log($"Revive fire blocked={blocked} shots={helperShots}");
-        bool ok=signals && (!server || size!=2 || blocked && helperShots>=0) && sparrowsOk && rejoined && exitDamaged && grenade && kit && sidearm && returned && left && roundTwo && seen>0 && shot && revived && (server || framesReceived>2);
+        bool ok=signals && windows && (!server || size!=2 || blocked && helperShots>=0) && sparrowsOk && rejoined && exitDamaged && grenade && kit && sidearm && returned && left && roundTwo && seen>0 && shot && revived && (server || framesReceived>2);
         Debug.Log($"Squad test seat={seat} passed={ok} zombies={seen} shot={shot} revived={revived} wave={watch.Round} snapshots={framesReceived} remaining={party.people.Count}");
         if(party.live) party.Leave();
         while(party.busy) yield return null;

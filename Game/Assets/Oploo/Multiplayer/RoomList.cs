@@ -26,7 +26,9 @@ internal sealed partial class OplooParty
     const string Query="oploo?",Answer="oploo!";
     // The service allows one query a second for each player. Five leaves plenty of room,
     // also for two games on one PC, which sign in as the same player.
-    const float OnlineEvery=5,LimitedEvery=20,LanEvery=2,LanForget=5;
+    // While the host changes, the new room has to be found soon.
+    float OnlineEvery=>Migrating?2:5;
+    const float LimitedEvery=20,LanEvery=2,LanForget=5;
     UdpClient finder,beacon;
     bool listOnline,querying;
     float queryAfter;

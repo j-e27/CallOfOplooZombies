@@ -18,7 +18,8 @@
 | PvP, classes or bots | `python tools/test.py versus bots versus-lan bots-lan` |
 | Shops, perks, the mill or the dikes | `python tools/test.py supplies` |
 | Walls, fences, roots or streets | `python tools/test.py walk ground ruins` |
-| Rooms, connections or what players send each other | `python tools/test.py lan` |
+| Rooms, connections or what players send each other | `python tools/test.py lan bad` |
+| The room service, or before a release | `python tools/test.py online` |
 
 `--list` shows every name and `--pictures` adds the pictures of the LAN tests. `--flags="-oplooQuality 1"` passes arguments on to the game. Lower `--games` when the PC has too little memory for six copies of the game.
 
@@ -104,6 +105,10 @@ Add `-oplooLiveTransfer` to three LAN players with seat arguments `0 3`, `1 3` a
 
 Repeat with `-oplooHostLoss` instead of `-oplooLiveTransfer`. The host shuts down the connection without sending a handover. Allow up to 85 seconds for the guests to retry the original host and find the replacement. Check for the same match ID and wave (reported as `resumed=True`), one new host and a fresh frame on the other guest. For a transport timeout, terminate just the host process after the second snapshot, at least five seconds into play. Only the guests should finish the test in that case. Compare the guests' `gapSeconds` values from their last original host update until play resumes. Ignore that field on the departing host.
 
+Replace `-oplooHostLoss` with `-oplooHostReturn` to cut the connection of the host instead. The other two go on with the match, and the old host comes back to it as a guest. All three should report `resumed=True`, and the points and seat stay the same.
+
+The host breaks windows in these tests. `Windows after the change` should report `same=True`, which means that the same number of windows is broken on that screen as before.
+
 Use three players for each of the following checks, replacing `-oplooLiveTransfer` on all three. Repeat with `-oplooHostLoss` added to each command and terminate the host about five seconds into the match. Both surviving players should log `After transfer` with `passed=True` and `resumed=True`.
 
 - `-oplooBossTransfer` stages round 12 with the Watermolen gate open and the giant at 40,000 of 120,000 HP. Check the broken bench, open routes, wake count and remaining summons on the new host. The test gives the giant a target and applies 100 damage. Both players should see movement and 39,900 HP.
@@ -126,7 +131,7 @@ python tools/lan_loss.py 29841 --loss 10
 python tools/lan_loss.py 29842 --loss 10
 ```
 
-Run the three-player host loss test above. Add `-oplooTestProxy 29841` to guest 1 and `-oplooTestProxy 29842` to guest 2. Each proxy uses its port as the random seed and reports dropped and total datagrams on exit. It stops after 150 seconds by default. This checks random loss in both directions. It does not simulate Relay or network latency.
+Run the three-player host loss test above. Add `-oplooTestProxy 29841` to guest 1 and `-oplooTestProxy 29842` to guest 2. Each proxy uses its port as the random seed and reports dropped and total datagrams on exit. It stops after 150 seconds by default. Add `--delay 90 --jitter 80` for a slow connection (milliseconds each way), `--burst 6 400` to lose everything for 400 ms every 6 seconds, `--cut 20 5` for one gap of 5 seconds, and `--host-port` for a test in another lane. `python tools/test.py bad` runs the LAN tests this way by itself. It does not go through Relay: `python tools/test.py online` does, without added loss.
 
 For a stalled initial connection, run `python tools/lan_loss.py 29851 --loss 5` and use the two-player LAN test with `-oplooKickTest` on both players and `-oplooTestProxy 29851` on the guest. The proxy drops datagrams 2 and 5. Check admission, automatic recovery after the host disconnects the guest, and the later manual rejoin during a sparrow round. Expect two `restored=True` lines and both squad checks to pass.
 

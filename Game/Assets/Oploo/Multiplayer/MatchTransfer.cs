@@ -26,6 +26,9 @@ public sealed partial class NightWatch
         public bool weir,broken;
         public Vector3 boss;
         public int stop;
+        public int rolls,boxUse;
+        public bool firstBox;
+        public List<Pickup> pickups;
         public Shuttle.Stage stage;
         public float wait,speed,z;
     }
@@ -52,7 +55,14 @@ public sealed partial class NightWatch
     [Serializable]
     internal class SeatCopy
     {
-        public string token;
+        public string token,name;
+        // The one who hosted when this copy was made.
+        public bool host;
+        // The gun in the Pack-a-Punch and the one in the weapon box. Minus one is none.
+        public int press=-1,offer=-1,offerBox;
+        public float pressTime,offerTime;
+        public bool pressWas;
+        public Mod pressBefore,pressAfter;
         public int slot,team,tier,kills,points,hp,max,downs,heads,revives,assists,frags,lures,packs,charges,extra,birds,road;
         public bool down,outOfPlay,meal,tomb,clean,giantHurt;
         public int shots,streak,boons;
@@ -65,7 +75,8 @@ public sealed partial class NightWatch
         public int[] weapons,weaponHeads;
         public GunCopy held,second,third,before;
     }
-    internal MatchCopy CopyMatch(string id)
+    // A host who leaves on purpose needs no seat. One who loses the connection comes back.
+    internal MatchCopy CopyMatch(string id,bool everyone=false)
     {
         var c=new MatchCopy{match=id,round=Round,pending=pending+partyLeft,serial=serial,limit=Limit,next=NextSparrowRound,
             weapons=new(drops),field=(int)Field,box=(int)ActiveBox,spawned=spawned,teams=TeamScore,boards=boards,fitted=fitted,
@@ -73,7 +84,7 @@ public sealed partial class NightWatch
             power=Powered,shortcut=ShortcutOpen,stairs=StairsOpen,drained=Drained,sparrows=SparrowRound,
             weir=giant.Open,bossHp=giant.hp,bossMax=giant.max,bossNext=giant.nextRound,woken=giant.woken,
             bossAct=giant.now.act,bossAge=giant.now.age,bossYaw=giant.now.yaw,summoned=summoned,prized=prized,blooded=blooded,
-            boss=giant.now.position,broken=giant.now.broken,stop=bus.Target,stage=bus.State,wait=bus.Wait,speed=bus.Speed,z=bus.Now.Route};
+            boss=giant.now.position,broken=giant.now.broken,rolls=rolls,boxUse=boxUse,firstBox=firstBox,pickups=new(pickups),stop=bus.Target,stage=bus.State,wait=bus.Wait,speed=bus.Speed,z=bus.Now.Route};
         if(!Versus) foreach(var e in active)
         {
             if(e.nestOwner!=null) continue;
@@ -82,9 +93,13 @@ public sealed partial class NightWatch
         }
         foreach(var m in squad)
         {
-            if(m.id==0) continue;
+            if(m.id==0 && !everyone) continue;
             var s=m.survivor;
-            var copy=new SeatCopy{token=Guid.NewGuid().ToString("N"),slot=m.slot,team=m.team,tier=m.tier,
+            var copy=new SeatCopy{token=Guid.NewGuid().ToString("N"),name=m.name,host=m.id==0,
+                press=s.InPress==null?-1:Array.IndexOf(Catalogue,s.InPress),pressTime=s.PressTime,pressWas=s.PressWas,
+                pressBefore=s.PressBefore,pressAfter=s.PressAfter,
+                offer=s.OfferTime>0?Array.IndexOf(Catalogue,s.Offer):-1,offerTime=s.OfferTime,offerBox=(int)s.Box,
+                slot=m.slot,team=m.team,tier=m.tier,
                 kills=s.Cleared,points=s.Points,hp=s.Health,max=s.MaxHealth,downs=s.Downs,heads=s.Headshots,
                 shots=s.Shots,streak=s.Streak,boons=s.boons,shield=s.shield,giantHurt=s.giantHurt,
                 firstThrow=s.FirstThrow,secondThrow=s.SecondThrow,nextKit=Versus?m.kit?.Save():null,
@@ -102,6 +117,7 @@ public sealed partial class NightWatch
     internal void ResumeMatch(MatchCopy c)
     {
         Round=c.round;pending=c.pending;serial=c.serial;Limit=c.limit;NextSparrowRound=c.next;spawned=c.spawned;
+        rolls=c.rolls;boxUse=c.boxUse;firstBox=c.firstBox;pickups.Clear();if(c.pickups!=null) pickups.AddRange(c.pickups);
         drops.Clear();if(c.weapons!=null) drops.AddRange(c.weapons);
         ActiveBox=(Site)c.box;c.teams.CopyTo(TeamScore,0);c.boards.CopyTo(boards,0);c.fitted.CopyTo(fitted,0);
         State=c.phase;Timer=c.time;Instant=c.instant;Double=c.twice;StreetOpen=c.street;MillOpen=c.mill;
@@ -141,6 +157,12 @@ public sealed partial class NightWatch
             s.HeldGun=a.held.Get();s.SecondGun=a.second.Get();s.third=a.third.Get();s.savedBeforeDown=a.before.Get();
             a.weaponHeads?.CopyTo(s.weaponHeads,0);
             for(int i=0;i<a.weapons.Length;i++) if(a.weapons[i]>0) s.runWeaponKills[Catalogue[i]]=a.weapons[i];
+            if(a.press>=0)
+            {
+                s.InPress=Catalogue[a.press];s.PressTime=a.pressTime;s.PressWas=a.pressWas;
+                s.PressBefore=a.pressBefore;s.PressAfter=a.pressAfter;
+            }
+            if(a.offer>=0){s.Offer=Catalogue[a.offer];s.OfferTime=a.offerTime;s.Box=(Site)a.offerBox;}
             s.Shots=a.shots;s.giantHurt=a.giantHurt;
             if(Versus)
             {
@@ -169,6 +191,10 @@ internal sealed partial class OplooParty
     readonly List<Member> backupRoster=new();
     readonly Dictionary<int,string> backupTokens=new();
     internal bool testHostLoss;
+    // Where a host finds its own match back after losing the connection. This outlives the
+    // backup, which goes as soon as the first guest drops out.
+    string homeCode,homeToken;
+    float homeUntil;
 
     void ClearBackup()
     {
@@ -189,16 +215,20 @@ internal sealed partial class OplooParty
 
     void SendTransfer(Member next,bool backup=false)
     {
-        var copy=CanPass?people[0].survivor.CopyMatch(matchId):null;
-        if(backup)
+        var copy=CanPass?people[0].survivor.CopyMatch(matchId,backup):null;
+        // A planned handover uses the same code and seats as the backups. Somebody who loses the
+        // connection before the news arrives then still ends up in the same room.
+        if(copy!=null)
         {
             if(backupCode==null)
             {
                 backupRoster.AddRange(people);
                 backupCode=Guid.NewGuid().ToString("N");
-                foreach(var seat in copy.seats) backupTokens.Add(seat.slot,seat.token);
+                foreach(var p in people) backupTokens.Add(p.slot,Guid.NewGuid().ToString("N"));
             }
-            else foreach(var seat in copy.seats) seat.token=backupTokens[seat.slot];
+            foreach(var seat in copy.seats) seat.token=backupTokens[seat.slot];
+            homeCode=backupCode;homeToken=backupTokens[Local.slot];
+            homeUntil=Time.realtimeSinceStartup+40;
         }
         if(copy!=null)
         {
@@ -211,7 +241,7 @@ internal sealed partial class OplooParty
                 Send(next.id,part);
             }
         }
-        string code=backup?backupCode:Guid.NewGuid().ToString("N");
+        string code=copy!=null?backupCode:Guid.NewGuid().ToString("N");
         foreach(var p in people)
         {
             if(p.id==0 || p.Bot) continue;
