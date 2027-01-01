@@ -23,6 +23,8 @@ public sealed partial class NightWatch
     internal const float Buried=1.65f,RiseTime=2.65f;
     // Metres per second across a fence or a sill. A sprinter throws itself over.
     internal const float ClimbPace=1.05f,ClimbRush=1.9f;
+    // The half door and the warning board behind it, from 9.09 to 9.45, are crossed as one.
+    const float PorchX=9.27f;
     const float HurdleX=31.5f,SillX=27.36f,GardenLane=-21;
     // The edge of the gallery where a climber ends up, seen from the middle of the railing.
     const float RailEnd=.58f,RailStart=-.5f;
@@ -58,7 +60,7 @@ public sealed partial class NightWatch
         }
         if(!StreetOpen)
         {
-            if(Mathf.Abs(p.z-Sites[0].z)<.85f && Mathf.Abs(p.x-Sites[0].x)<1.15f){Over(Sites[0],Vector3.right,.955f);return c;}
+            if(Mathf.Abs(p.z-Sites[0].z)<.85f && Mathf.Abs(p.x-PorchX)<1.15f){Over(new Vector3(PorchX,0,p.z),Vector3.right,.955f);return c;}
             if(Mathf.Abs(p.x-Sites[1].x)<1.17f && Mathf.Abs(p.z-Sites[1].z)<1.15f){Over(Sites[1],Vector3.forward,1.02f);return c;}
         }
         if(Mathf.Abs(p.z-GardenLane)<.06f && p.x>26 && p.x<33)
