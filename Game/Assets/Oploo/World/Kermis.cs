@@ -10,7 +10,7 @@ public sealed partial class WatchView
     Transform carousel,whirl,graveMarker;
     readonly Material[] fairCoats=new Material[6];
     // One lamp under the roof of each attraction, with its strength when the power is on.
-    readonly List<(Light light,float power)> fairLamps=new();
+    readonly List<(Light light,float power,Color colour)> fairLamps=new();
     FairKit fair;
 
     static Vector3 V(float x,float y,float z)=>new(x,y,z);
@@ -37,7 +37,7 @@ public sealed partial class WatchView
         lamp.range=range;
         lamp.color=color;
         lamp.intensity=0;
-        fairLamps.Add((lamp,power));
+        fairLamps.Add((lamp,power,color));
     }
 
     void BuildFair(Material wood,Material rail)
@@ -118,6 +118,7 @@ public sealed partial class WatchView
     }
     // Without any power the children's carousel starts by itself now and then, with its organ.
     AudioSource organ;
+    static readonly Color Ember=new(1,.42f,.14f);
     Light carouselLamp;
     void HauntCarousel(bool dead,double time)
     {
@@ -153,11 +154,16 @@ public sealed partial class WatchView
         float beat=.4f*Mathf.Sin(Time.time*4.5f);
         fairCoats[(int)Coat.LampsA].SetFloat("_Glow",on?1.25f+beat:0);
         fairCoats[(int)Coat.LampsB].SetFloat("_Glow",on?1.25f-beat:0);
-        fairCoats[(int)Coat.Backlit].SetFloat("_Glow",on?.42f:.03f);
-        fairCoats[(int)Coat.Cloth].SetFloat("_Glow",on?.1f:.02f);
+        fairCoats[(int)Coat.Backlit].SetFloat("_Glow",on?.42f:.10f);
+        fairCoats[(int)Coat.Cloth].SetFloat("_Glow",on?.1f:.05f);
         // Only enough light to find the seats at night. More would wash out the dirt.
-        fairCoats[(int)Coat.Worn].SetFloat("_Glow",on?.1f:0);
-        foreach(var (light,power) in fairLamps) light.intensity=on?power:0;
+        fairCoats[(int)Coat.Worn].SetFloat("_Glow",on?.1f:.05f);
+        // Without power a few emergency lamps still smoulder, too weak to cast shadows.
+        foreach(var (light,power,colour) in fairLamps)
+        {
+            light.intensity=on?power:Blackout?0:Mathf.Min(.14f,power*.08f);
+            light.color=on?colour:Ember;
+        }
         if(on){
             whirl.Rotate(0,Time.deltaTime*55,0);
             carousel.Rotate(0,-Time.deltaTime*22,0);

@@ -63,6 +63,8 @@ public sealed partial class WatchView
 {
     Transform middleWindows,northWindows;
 
+    // White paint after weeks of smoke and rain.
+    internal static readonly Color Grubby=new(.46f,.42f,.35f);
     void BuildWindows(Transform detail,CompactVillage village)
     {
         var shader=Resources.Load<Shader>("OplooWindow");
@@ -70,8 +72,8 @@ public sealed partial class WatchView
         var glass=new Material(shader);
         var clouds=LookClouds();
         if(clouds!=null) glass.SetTexture("_Clouds",clouds);
-        var enamel=Tint(detail.Find("Ivory").GetComponent<MeshRenderer>().sharedMaterial,new Color(.93f,.93f,.91f));
-        enamel.SetFloat("_Smoothness",.42f);
+        var enamel=Tint(detail.Find("Ivory").GetComponent<MeshRenderer>().sharedMaterial,Grubby);
+        enamel.SetFloat("_Smoothness",.15f);
         var cube=GameObject.CreatePrimitive(PrimitiveType.Cube);
         cube.SetActive(false);
         var unit=cube.GetComponent<MeshFilter>().sharedMesh;

@@ -214,7 +214,8 @@ public sealed partial class WatchView
                 // Up to 11 casing pieces of 24 vertices each per opening. Keep
                 // neighbouring facades together and well below the 16-bit limit.
                 const int perBatch=160;
-                var enamel=VillageSurface("Ivory");
+                var enamel=new Material(VillageSurface("Ivory")){name="Grubby frames",color=Grubby};
+                enamel.SetFloat("_Smoothness",.15f);
                 for(int i=0;i<windows.Count;i+=perBatch)
                 {
                     var panes=windows.GetRange(i,Mathf.Min(perBatch,windows.Count-i));

@@ -25,10 +25,10 @@ Shader "Oploo/Ruin" {
             #include_with_pragmas "Assets/Oploo/OplooShade.hlsl"
 
             TEXTURE2D(_Noise); SAMPLER(sampler_Noise);
-            float _OplooDusk;
+            float _OplooDusk,_OplooFall;
 
             // uv: metres along and across the patch. shape: half width, half height or depth, seed, kind.
-            // The kinds are 0 a fissure, 1 one that still glows, 2 a wall, 3 a roof, 4 a crack in a wall and 5 soot.
+            // The kinds are 0 a fissure, 1 one that still glows, 2 a wall, 3 a roof, 4 a crack in a wall, 5 soot and 6 old blood.
             struct V {
                 float4 clip:SV_POSITION; float3 world:TEXCOORD0; half3 normal:TEXCOORD1; half3 right:TEXCOORD2;
                 half3 up:TEXCOORD3; float2 uv:TEXCOORD4; float2 size:TEXCOORD5; nointerpolation float2 kind:TEXCOORD6;
@@ -133,7 +133,7 @@ Shader "Oploo/Ruin" {
                     colour*=light*exp(-down*(wall?16:6.5));
                     if(kind==1)
                     {
-                        half heat=smoothstep(.55,1,t+.35*grain)*smoothstep(.42,.62,Cloud(float2(s*.047+seed,.37)));
+                        half heat=smoothstep(.55-.08*_OplooFall,1,t+.35*grain)*smoothstep(.42-.05*_OplooFall,.62-.05*_OplooFall,Cloud(float2(s*.047+seed,.37)));
                         heat*=.75+.25*sin(_Time.y*1.7+s*2.1+grain*9);
                         colour+=half3(1.5,.30,.035)*heat*(.35+.65*saturate(_OplooDusk));
                     }
@@ -157,6 +157,18 @@ Shader "Oploo/Ruin" {
                     float2 border=abs(r)/float2(1.5,1.75);
                     alpha=saturate(alpha)*smoothstep(1,.8,max(border.x,border.y));
                     colour=half3(.018,.016,.015)*light;
+                }
+                else if(kind==6)
+                {
+                    // Dried weeks ago: a ragged pool with a dark rim, and drops around it.
+                    float away=length(i.uv/i.size);
+                    half grain=Cloud(i.uv*.55+seed*.37),fine=Cloud(i.uv*2.3+seed*.71);
+                    half body=1-away+1.1*(grain-.5)+.35*(fine-.5);
+                    half pool=smoothstep(0,.10,body);
+                    half drops=smoothstep(.66,.72,Cloud(i.uv*1.7+seed*.19))*smoothstep(1.55,1,away);
+                    float2 border=abs(i.uv)/(i.size*float2(1.5,1.75));
+                    alpha=max(pool*(.66+.3*fine),.7*drops)*smoothstep(1,.8,max(border.x,border.y));
+                    colour=lerp(half3(.050,.006,.005),half3(.115,.012,.008),smoothstep(.05,.45,body)*(.5+.7*grain))*light;
                 }
                 else
                 {

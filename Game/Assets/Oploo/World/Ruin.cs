@@ -41,9 +41,9 @@ public sealed partial class WatchView
             leaves=HouseVerge.LeafMaterial(VillageSurface("OplooFoliageHedge"),0,new(.60f,.68f,.46f));
             leaves.SetFloat("_Vary",0);
             withered=new Material(leaves);
-            // The giant roots drink what everything else lost.
-            leaves.SetColor("_BaseColor",new(.78f,.98f,.50f));
-            leaves.SetFloat("_Fresh",1);
+            // The giant roots still have leaves, but sick ones.
+            leaves.SetColor("_BaseColor",new(.42f,.44f,.24f));
+            leaves.SetFloat("_Fresh",.3f);
             beams=VillageSurface("Timber");
             paving=VillageSurface("Pavers");
             asphalt=VillageSurface("Asphalt");

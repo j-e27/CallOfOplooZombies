@@ -165,14 +165,18 @@ public sealed partial class WatchView
             foreach(var (from,roof,most) in new[]{(1,false,6),(2,true,5),(3,false,5),(3,true,4)})
             {
                 int left=most;
+                // First one in every stretch of street, so that each step shows from everywhere. Then fill up.
+                var here=new List<Vector3>();
+                foreach(float room in new[]{38f,24f,0})
                 foreach(var place in free)
                 {
                     if(left==0) break;
-                    if(place.roof!=roof || taken.Exists(p=>(p-place.p).sqrMagnitude<17*17)) continue;
+                    if(place.roof!=roof || taken.Exists(p=>(p-place.p).sqrMagnitude<17*17) || here.Exists(p=>(p-place.p).sqrMagnitude<room*room)) continue;
                     taken.Add(place.p);
+                    here.Add(place.p);
                     left--;
                     var turn=roof?Quaternion.Euler(0,Order(place)*360,0):Quaternion.LookRotation(place.n);
-                    Burn(place.parent,place.p+(roof?Vector3.down*.25f:place.n*.12f),turn,roof?1.7f:.85f,from,roof?3:2);
+                    Burn(place.parent,place.p+(roof?Vector3.down*.25f:place.n*.12f),turn,roof?2.4f:.95f,from,roof?3:2);
                 }
             }
         }

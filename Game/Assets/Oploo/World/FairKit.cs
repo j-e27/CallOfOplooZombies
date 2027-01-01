@@ -342,7 +342,7 @@ sealed class FairKit
     internal void Festoon(Vector3 a,Vector3 b,float sag,int count,Hue hue=Hue.Amber)
     {
         Vector3 At(float t)=>Vector3.Lerp(a,b,t)+Vector3.down*(4*sag*t*(1-t));
-        for(int i=0;i<10;i++) Rod(Hue.Black,At(i/10f),At((i+1)/10f),.008f,-1,4,Coat.Painted,false);
+        for(int i=0;i<16;i++) Rod(Hue.Black,At(i/16f),At((i+1)/16f),.008f,-1,4,Coat.Painted,false);
         for(int i=0;i<count;i++)
         {
             var p=At((i+.5f)/count);
