@@ -210,6 +210,10 @@ public sealed partial class WatchView
         var uv=new List<Vector4>();
         var rooms=new List<Vector4>();
         var indices=new List<int>();
+        // The glass between the bars. Every part of it breaks on its own.
+        var lights=new List<Vector3>();
+        var behindLights=new List<Vector4>();
+        var lightIndices=new List<int>();
         var rails=new List<CombineInstance>();
         foreach(var opening in layout)
         {
@@ -252,6 +256,24 @@ public sealed partial class WatchView
             }
             Corner(-.5f,-.5f); Corner(.5f,-.5f); Corner(.5f,.5f); Corner(-.5f,.5f);
             indices.AddRange(new[]{start,start+1,start+2,start,start+2,start+3});
+            if(!breaks) continue;
+            void Light(float left,float right,float low,float high)
+            {
+                int first=lights.Count;
+                foreach(var (x,y) in new[]{(left,low),(right,low),(right,high),(left,high)}) lights.Add(Point(x,y,distant?.058f:.088f));
+                // The room is measured from the middle of the glass.
+                var place=Glazing.Room(opening.Item1,behind,glassHeight);
+                place.y+=(left+right)*.5f;place.z+=(low+high)*.5f;
+                for(int k=0;k<4;k++) behindLights.Add(place);
+                lightIndices.AddRange(new[]{first,first+1,first+2,first,first+2,first+3});
+            }
+            float halfWide=glassWidth*.5f,halfHigh=glassHeight*.5f;
+            if(!distant){halfWide=Mathf.Min(halfWide,w*.5f-.089f);halfHigh=Mathf.Min(halfHigh,h*.5f-.089f);}
+            if(panes<=0){Light(-halfWide,halfWide,-halfHigh,halfHigh);continue;}
+            float bar=h*.235f;
+            Light(-halfWide,halfWide,bar+.032f,halfHigh);
+            for(int j=0;j<panes;j++)
+                Light(j==0?-halfWide:w*((float)j/panes-.5f)+.024f,j==panes-1?halfWide:w*((float)(j+1)/panes-.5f)-.024f,-halfHigh,bar-.032f);
         }
         void Attach(Mesh mesh,Material material)
         {
@@ -276,6 +298,6 @@ public sealed partial class WatchView
         windows.SetTriangles(indices,0);
         windows.RecalculateNormals();
         Attach(windows,glass);
-        if(breaks) Glazing.Add(root,vertices,indices,i=>rooms[i]);
+        if(breaks) Glazing.Add(root,lights,lightIndices,i=>behindLights[i],blind:glass.GetFloat("_Blinds")>.5f);
     }
 }

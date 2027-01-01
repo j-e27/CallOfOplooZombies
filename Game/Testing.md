@@ -147,7 +147,7 @@ Start-Process ".\Build\Windows\Call of Oploo Zombies.exe" -Wait -WindowStyle Hid
 Select-String 'OPLOO' Build/benchmark.log
 ```
 
-Each of three 90-second runs follows a five-second warmup. The test verifies render counts, scale, changed pixels and route accuracy. The 1% low is the reciprocal of the mean duration of the slowest 1% of frames. Add `-oplooQuick` for one ten-second accelerated route check. Use the full test when comparing performance.
+Each of three 90-second runs follows a five-second warmup. The test verifies render counts, scale, changed pixels and route accuracy. The 1% low is the reciprocal of the mean duration of the slowest 1% of frames. Add `-oplooQuick` for one ten-second accelerated route check. Use the full test when comparing performance. The normal route never enters the Vloetweg. Add `-oplooVloetweg` to walk that street and back instead, past the garage and the café. Add `-oplooCounts` for the average draws and triangles of each run.
 
 Add `-oplooQuality 1` to `-oplooQuality 5` to any test to run it at that graphics level, from Very low to Ultra. Scripted tests default to Ultra. New players get a hardware estimate on first launch. [GraphicsLevel.cs](Assets/Oploo/World/GraphicsLevel.cs) sets what each level draws. Add `-oplooWithout light,mirrors` to leave effects out and find the one that causes a problem. The names are `light`, `mirrors`, `probes`, `fill`, `smooth` and `samples`. Tests in `-batchmode` do not show pictures in a window and missed a crash on High and Ultra, so also run `-oplooTest -screen-fullscreen 0 -screen-width 1280 -screen-height 720` before a release.
 
@@ -238,6 +238,14 @@ Windows player on a Ryzen 7 3700X and RX 6900 XT. The village columns compare on
 | Ultra | 248.0 / 251.5 | 147.6 / 151.9 | 143.7 | 5.01 | 10.22 |
 
 Very low moved from 480 to 720 internal lines on this route. Its 1% low fell about 8%. Recheck frame pacing on integrated graphics before assuming the extra pixels are affordable on laptops. Low moved from 75% to 80% scale. High retains reflection probes and leaves screen-space reflections for Ultra or Custom.
+
+### What each part of the picture costs
+
+```powershell
+& ".\Build\Windows\Call of Oploo Zombies.exe" -screen-fullscreen 0 -screen-width 1920 -screen-height 1080 -oplooBenchmark -oplooCosts -oplooQuality 5 -logFile "$PWD\Build\Costs.log"
+```
+
+From seven fixed viewpoints, by day and at night, this leaves out one shader, effect or group of objects at a time. Each `Costs` line gives the graphics card and main thread time that it saves, and `Parts` lists what the largest groups are made of. Run it in a window: with `-batchmode` the graphics card times are zero. Add `-force-d3d11 -force-driver-type-warp` to draw with Windows' own software renderer, as a stand-in for a computer slower than any laptop graphics. It only reports frame times.
 
 ### Presented horde profile
 

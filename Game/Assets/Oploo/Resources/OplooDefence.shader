@@ -49,6 +49,7 @@ Shader "Oploo/Defence" {
             #include_with_pragmas "Assets/Oploo/OplooShade.hlsl"
             TEXTURE2D(_Grain); SAMPLER(sampler_Grain);
             TEXTURE2D(_Print); SAMPLER(sampler_Print);
+            float _OplooPlain;
             struct V { float4 clip:SV_POSITION; float3 world:TEXCOORD0; half3 normal:TEXCOORD1; float2 uv:TEXCOORD2; };
             V Vert(float3 p:POSITION,float3 n:NORMAL,float2 uv:TEXCOORD0) {
                 V o;
@@ -57,6 +58,20 @@ Shader "Oploo/Defence" {
                 o.normal=TransformObjectToWorldNormal(n);
                 o.uv=uv;
                 return o;
+            }
+            half3 Lamps(float3 p,half3 n,float2 screen) {
+                half3 sum=0;
+                #if defined(_ADDITIONAL_LIGHTS)
+                InputData inputData=(InputData)0;
+                inputData.positionWS=p;
+                inputData.normalizedScreenSpaceUV=screen;
+                uint count=GetAdditionalLightsCount();
+                LIGHT_LOOP_BEGIN(count)
+                    Light lamp=GetAdditionalPerObjectLight(lightIndex,p);
+                    sum+=lamp.color*(lamp.distanceAttenuation*saturate(dot(n,lamp.direction)));
+                LIGHT_LOOP_END
+                #endif
+                return sum;
             }
             half4 Frag(V i):SV_Target {
                 half3 n=normalize(i.normal);
@@ -69,10 +84,33 @@ Shader "Oploo/Defence" {
                 float3 face=float3(_Ride.w*n.x-_Ride.z*n.z,n.y,_Ride.z*n.x+_Ride.w*n.z);
                 float2 plane=abs(face.y)>.62 ? at.xz : float2(abs(face.x)>.72 ? at.z : at.x,at.y);
                 half3 grain=SAMPLE_TEXTURE2D(_Grain,sampler_Grain,plane*.68).rgb*_Grit;
+                // Without a graphics card: one look at the surface and nothing that shines.
+                UNITY_BRANCH
+                if(_OplooPlain>1.5) {
+                    half3 plain=_Tint.rgb;
+                    UNITY_BRANCH
+                    if(_Printed>.5) plain*=SAMPLE_TEXTURE2D(_Print,sampler_Print,i.uv).rgb;
+                    half soiled=saturate(1.12-i.world.y*1.35)*(1-.55*_Cabin);
+                    half3 old=lerp(half3(1,1,1),half3(.51,.43,.32),soiled)*saturate(.64+.6*grain.g+.05*_Grit);
+                    half3 shine=max(SampleSH(n),half3(.24,.25,.3))*(.82+.18*n.y)
+                        +sun.color*(.7*saturate(dot(n,sun.direction))*sun.distanceAttenuation)+Lamps(i.world,n,screen);
+                    plain=(plain*(.54+1.85*grain)*shine+plain*_Glow)*lerp(old,half3(1,1,1),saturate(_Glow-.7));
+                    half cover=1;
+                    if(_Approach>.5) cover=smoothstep(-45.0,-34.0,i.uv.x*2);
+                    return half4(BlendDistanceFog(plain,i.clip),cover);
+                }
                 half broad=SAMPLE_TEXTURE2D(_Grain,sampler_Grain,plane*.16).r*_Grit;
                 half streak=SAMPLE_TEXTURE2D(_Grain,sampler_Grain,plane*float2(2.4,.18)).r*_Grit;
                 half3 tint=_Tint.rgb;
                 if(_Printed>.5) tint*=SAMPLE_TEXTURE2D(_Print,sampler_Print,i.uv).rgb;
+                // The fair has stood in the rain for weeks: faded paint, black runs and mould.
+                if(_Printed>1.5) {
+                    half runs=SAMPLE_TEXTURE2D(_Grain,sampler_Grain,plane*float2(1.1,.06)).r;
+                    half mould=SAMPLE_TEXTURE2D(_Grain,sampler_Grain,plane*.29+.37).r;
+                    half filth=saturate((runs+mould-.40)*3.4);
+                    tint=lerp(tint,dot(tint,half3(.3,.59,.11))*half3(1.02,.93,.78),.36);
+                    tint*=lerp(half3(.90,.88,.84),half3(.30,.255,.19),filth);
+                }
                 half3 baseCol=tint*(.54+1.85*grain);
                 half dirt=saturate(1.0-i.world.y*1.35+streak*.56)*(1-.55*_Cabin);
                 half wear=saturate(.64+broad*.76+streak*.46);
@@ -82,16 +120,7 @@ Shader "Oploo/Defence" {
                 #if defined(_SCREEN_SPACE_OCCLUSION)
                 light*=SampleAmbientOcclusion(screen);
                 #endif
-                #if defined(_ADDITIONAL_LIGHTS)
-                InputData inputData=(InputData)0;
-                inputData.positionWS=i.world;
-                inputData.normalizedScreenSpaceUV=screen;
-                uint count=GetAdditionalLightsCount();
-                LIGHT_LOOP_BEGIN(count)
-                    Light lamp=GetAdditionalPerObjectLight(lightIndex,i.world);
-                    light+=lamp.color*(lamp.distanceAttenuation*saturate(dot(n,lamp.direction)));
-                LIGHT_LOOP_END
-                #endif
+                light+=Lamps(i.world,n,screen);
                 // The lamp on the cabin ceiling. Outer panels face away from it.
                 float3 cabin=float3(0,2.2,0)-at;
                 light+=_Cabin*half3(1.9,1.63,1.2)*saturate(dot(face,normalize(cabin)))*saturate(1-dot(cabin,cabin)/9);

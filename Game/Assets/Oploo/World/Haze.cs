@@ -176,7 +176,7 @@ internal sealed class Haze
         sleeping=false;
         float dusk=Shader.GetGlobalFloat("_OplooDusk");
         bool specks=level.Dust;
-        var dots=level.SunSteps<10?few:many;
+        var dots=level.SunSteps<5?few:many;
         if(dustFilter.sharedMesh!=dots) dustFilter.sharedMesh=dots;
         sunVolume.SetActive(level.Beams && level.Shadows>0);
         sunVolume.transform.position=eye;

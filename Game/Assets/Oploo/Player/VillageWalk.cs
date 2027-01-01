@@ -51,6 +51,7 @@ public partial class VillageWalk : MonoBehaviour
         // Batch runs skip the player's options, so silence them here.
         if(OplooSave.Silent) AudioListener.volume=0;
         LoadOptions();
+        if(askedStage!=null && System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-oplooBenchmark")>=0) StartCoroutine(LateBenchmark());
         if(VillageBenchmark.PreviewTrees) StartCoroutine(TreeTrial.Preview());
         if(System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-oplooHorde")>=0)
         {
@@ -72,7 +73,7 @@ public partial class VillageWalk : MonoBehaviour
         else if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-oplooBenchmark") >= 0)
         {
             enabled = false;
-            StartCoroutine(VillageBenchmark.Run(this,body));
+            StartCoroutine(AskCosts?Costs():VillageBenchmark.Run(this,body));
         }
         else if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-oplooSurvivalTest") >= 0)
         {
@@ -549,7 +550,7 @@ public partial class VillageWalk : MonoBehaviour
         // The sky reflection is the daytime one, so metal and wet ground take less of it at night.
         RenderSettings.reflectionIntensity=Mathf.Lerp(1,.8f,dusk);
         Shader.SetGlobalFloat("_OplooDusk",dusk);
-        baseFog=Color.Lerp(new(.59f,.32f,.25f),new(.255f,.265f,.235f),dusk);
+        baseFog=Color.Lerp(new(.59f,.32f,.25f),new(.262f,.252f,.228f),dusk);
         baseAmbientSky=Color.Lerp(new(.78f,.70f,.72f),new(.58f,.60f,.64f),dusk);
         baseAmbientEquator=Color.Lerp(new(.82f,.71f,.66f),new(.51f,.55f,.63f),dusk);
         baseAmbientGround=Color.Lerp(new(.60f,.51f,.46f),new(.34f,.32f,.31f),dusk);
@@ -762,7 +763,7 @@ public partial class VillageWalk : MonoBehaviour
 
     // Metres per second. Ground adhesion is separate from free fall.
     const float Gravity=15f, TerminalSpeed=45f;
-    float fallSpeed;
+    internal float fallSpeed;
 
     void Move(Vector3 step,float motion,float dt)
     {

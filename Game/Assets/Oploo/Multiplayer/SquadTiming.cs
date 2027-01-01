@@ -17,6 +17,8 @@ public sealed partial class NightWatch
     Rewind sight;
     double sightTime;
     internal double ViewTime=>guestClock.View;
+    // Seconds since the start of the match, the same for everyone who plays along.
+    internal double MatchTime=>clock>0?clock:guestClock.View;
 
     void ResetTiming()
     {

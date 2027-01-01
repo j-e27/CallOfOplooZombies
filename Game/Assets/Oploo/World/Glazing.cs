@@ -21,12 +21,17 @@ internal static class Glazing
         public Vector4 room;
         public Sheet sheet;
         public int box;
+        public Kind kind;
+        public bool blind,placed;
         public bool Clear=>sheet!=null;
-        public float Bullet=>Mathf.Clamp(Mathf.Min(size.x,size.y)*.4f,.12f,.6f);
-        public bool Gone=>radius>=reach*2.2f;
+        // Car glass falls out at the first hit. In other glass a bullet leaves a hole with cracks.
+        public float Bullet=>kind==Kind.Crumbs?Mathf.Min(reach*3.4f,6.3f):.11f;
+        public bool Gone=>radius>=reach*3.3f;
         public Vector3 At(Vector2 p)=>centre+right*p.x+rise*p.y;
         public Vector2 Flat(Vector3 p)=>new(Vector3.Dot(p-centre,right),Vector3.Dot(p-centre,rise));
     }
+    // The numbers are those of OplooGlass.hlsl.
+    internal enum Kind {Plain,Crumbs,Windscreen}
     // Neighbouring panes under one parent share a mesh for their holes.
     sealed class Cell
     {
@@ -65,8 +70,9 @@ internal static class Glazing
 
     internal static void Begin()
     {
-        panes.Clear();broken.Clear();cells.Clear();order.Clear();sheets.Clear();fresh.Clear();
-        shards=null;Broke=null;
+        panes.Clear();broken.Clear();cells.Clear();order.Clear();sheets.Clear();fresh.Clear();before.Clear();
+        check=0;effects=int.MaxValue;
+        shards=null;Broke=null;falling?.Clear();falling=null;
         match=0;
         refresh=Covers=0;
     }
@@ -75,7 +81,7 @@ internal static class Glazing
 
     // Finds the panes in a mesh: triangles that share an edge and look the same way.
     internal static void Add(Transform parent,IReadOnlyList<Vector3> points,IReadOnlyList<int> triangles,
-        System.Func<int,Vector4> room=null,Sheet sheet=null)
+        System.Func<int,Vector4> room=null,Sheet sheet=null,bool car=false,bool blind=false)
     {
         int count=triangles.Count/3;
         var group=new int[count];
@@ -129,14 +135,15 @@ internal static class Glazing
                 low=Vector2.Min(low,flat);high=Vector2.Max(high,flat);
             }
             var size=high-low;
-            if(Mathf.Min(size.x,size.y)<.16f) continue;
+            if(Mathf.Min(size.x,size.y)<.09f) continue;
             int first=triangles[piece[0]*3];
             // Both sides of a box are the same pane.
             if(sheet!=null && !boxes.Add(first/24)) continue;
             var middle=(low+high)*.5f;
             var pane=new Pane{index=panes.Count,normal=n,right=right,rise=rise,size=size,points=corners,
                 centre=right*middle.x+rise*middle.y+n*(Vector3.Dot(sum,Average(corners))/sum.magnitude),
-                room=room!=null?room(first):Vector4.zero,sheet=sheet,box=first/24};
+                room=room!=null?room(first):Vector4.zero,sheet=sheet,box=first/24,blind=blind,
+                kind=!car?Kind.Plain:Mathf.Abs(n.y)>.35f && size.x>.8f?Kind.Windscreen:Kind.Crumbs};
             foreach(var p in corners) pane.reach=Mathf.Max(pane.reach,(p-pane.centre).magnitude);
             var key=(parent,Mathf.FloorToInt(pane.centre.x/CellSize),Mathf.FloorToInt(pane.centre.z/CellSize));
             if(!cells.TryGetValue(key,out var cell))
@@ -157,10 +164,31 @@ internal static class Glazing
         return sum/points.Length;
     }
     // One flat rectangle, for a window that is made of many small pieces.
-    internal static void Add(Transform parent,Vector3 centre,Vector3 normal,float width,float height)
+    internal static void Add(Transform parent,Vector3 centre,Vector3 normal,float width,float height,Vector4 room=default)
     {
         Vector3 x=Vector3.Cross(Vector3.up,normal)*(width*.5f),y=Vector3.up*(height*.5f);
-        Add(parent,new[]{centre-x-y,centre+x-y,centre+x+y,centre-x+y},new[]{0,1,2,0,2,3});
+        Add(parent,new[]{centre-x-y,centre+x-y,centre+x+y,centre-x+y},new[]{0,1,2,0,2,3},_=>room);
+    }
+    // Behind glass that looks out of a building.
+    internal static readonly Vector4 Sky=new(-1,0,0,0);
+    // The room behind a window that has none yet. OplooRoom.hlsl draws it.
+    internal static Vector4 Room(Vector3 at,Vector4 given,float height)
+    {
+        if(given.x!=0) return given;
+        float number=Mathf.Repeat(Mathf.Sin(at.x*12.9898f+at.y*37.719f+at.z*78.233f)*437.585f,1)*.98f+.01f;
+        float width=3.3f+.9f*Mathf.Repeat(number*7,1);
+        return new(number,width*Mathf.Lerp(.38f,.62f,Mathf.Repeat(number*13,1)),Mathf.Clamp(height*.5f+.7f,1.3f,1.6f),width);
+    }
+    // Glass of the old village can look out or in. Somebody under a roof looks out.
+    static void Place(Pane pane)
+    {
+        if(pane.placed) return;
+        pane.placed=true;
+        if(pane.Clear || pane.kind!=Kind.Plain || pane.room.x!=0) return;
+        var parent=pane.cell.parent;
+        Vector3 at=parent.TransformPoint(pane.centre),ahead=parent.TransformDirection(pane.normal);
+        bool Roof(Vector3 p)=>NightWatch.ShotCast(p,Vector3.up,out _,14);
+        pane.room=Roof(at+ahead*.7f) && Roof(at+ahead*1.6f)?Sky:Room(at,default,pane.size.y);
     }
     internal static void Add(Sheet sheet,Transform parent,IReadOnlyList<Vector3> points,IReadOnlyList<int> triangles)
     {
@@ -197,7 +225,8 @@ internal static class Glazing
             foreach(var pane in cell.panes)
             {
                 if(!Meets(pane,start,way,limit,out float t)) continue;
-                if(pane.Clear) passed.Add((pane,t));
+                // Nothing stands behind clear glass, so it has to be in front of what the bullet hits.
+                if(pane.Clear){if(t<=distance+.02f) passed.Add((pane,t));}
                 else if(nearest==null || t<glass){nearest=pane;glass=t;}
             }
         }
@@ -243,29 +272,63 @@ internal static class Glazing
             // A bullet that flies through the hole breaks nothing more.
             float away=(at-hit).magnitude;
             if(pane.Gone || blast<=0 && away<radius*.5f) return;
-            radius=Mathf.Max(radius+wide*.4f,away+wide*.6f);
+            // Cracked glass holds less and less.
+            radius=Mathf.Max(blast>0?radius+wide*.5f:radius*2.1f+.08f,away+wide*.6f);
         }
         // What the packet can hold, so that a guest sees exactly this hole.
         hit=Unpack(pane,PackHit(pane,hit));
         radius=Mathf.Min(255,Mathf.CeilToInt(radius*40))/40f;
         if(radius<=pane.radius) return;
         fresh[pane.index]=4;
+        float old=pane.radius;
         Change(pane,hit,radius);
+        if(effects--<=0) return;
+        Drop(pane,old);
         Broke?.Invoke(world,pane.cell.parent.TransformDirection(pane.normal),radius);
     }
     static void Change(Pane pane,Vector2 hit,float radius)
     {
         if(pane.radius<=0) broken.Add(pane);
+        Place(pane);
         pane.hit=hit;
         pane.radius=radius;
         pane.cell.stale=true;
         if(pane.sheet!=null && pane.sheet.gone.Add(pane.box)) pane.sheet.stale=true;
     }
 
+    static GlassFall falling;
+    // An explosion can break dozens of panes. Only the first ones throw pieces.
+    static int effects=int.MaxValue;
+    static bool checking;
+    // The pieces between the old hole and the new one come down, most of them on the side of the shot.
+    static void Drop(Pane pane,float old)
+    {
+        if(pane.kind==Kind.Windscreen || checking) return;
+        float radius=Mathf.Min(pane.radius,pane.reach*2);
+        float area=Mathf.Min(pane.size.x*pane.size.y,Mathf.PI*(radius*radius-Mathf.Min(old*old,radius*radius)));
+        bool crumbs=pane.kind==Kind.Crumbs;
+        int count=Mathf.Clamp(Mathf.RoundToInt(area*(crumbs?60:26))+3,4,crumbs?60:34);
+        falling??=new GlassFall(Shards());
+        var parent=pane.cell.parent;
+        Vector3 normal=parent.TransformDirection(pane.normal),right=parent.TransformDirection(pane.right),rise=parent.TransformDirection(pane.rise);
+        var middle=parent.TransformPoint(pane.centre);
+        falling.Aim(middle,normal,pane.Clear);
+        var half=pane.size*.5f;
+        for(int i=0;i<count;i++)
+        {
+            float away=Mathf.Lerp(old*.8f,radius,Mathf.Sqrt(Random.value)),turn=Random.value*Mathf.PI*2;
+            var p=pane.hit+new Vector2(Mathf.Cos(turn),Mathf.Sin(turn))*away;
+            p=new(Mathf.Clamp(p.x,-half.x,half.x),Mathf.Clamp(p.y,-half.y,half.y));
+            float size=crumbs?Random.Range(.008f,.022f):Mathf.Lerp(.02f,Mathf.Clamp(.10f+away*.22f,.10f,.26f),Random.value*Random.value);
+            falling.Add(middle+right*p.x+rise*p.y,normal,right,rise,size,pane.Clear && Random.value<.5f);
+        }
+    }
+
     // An explosion takes out the windows that it can see.
     internal static void Blast(Vector3 point,float radius)
     {
         radius*=.9f;
+        effects=10;
         foreach(var cell in order)
         {
             if(!cell.parent || !cell.parent.gameObject.activeInHierarchy) continue;
@@ -286,6 +349,7 @@ internal static class Glazing
                 Strike(pane,world,Mathf.Max(.2f,(radius-away)*.9f));
             }
         }
+        effects=int.MaxValue;
     }
 
     // Break the pane nearest to this point of the full village from the start. It is broken again in every new match.
@@ -298,7 +362,7 @@ internal static class Glazing
             float away=(pane.cell.parent.TransformPoint(pane.centre)-world).magnitude-pane.reach*.5f;
             if(away<nearest){nearest=away;best=pane;}
         }
-        if(best==null) return;
+        if(best==null){Debug.LogError($"No window to start broken at {world}");return;}
         var half=best.size*.4f;
         var flat=best.Flat(best.cell.parent.InverseTransformPoint(world));
         flat=new(Mathf.Clamp(flat.x,-half.x,half.x),Mathf.Clamp(flat.y,-half.y,half.y));
@@ -310,10 +374,23 @@ internal static class Glazing
     internal static void Reset()
     {
         match++;
+        if(broken.Exists(p=>p.radius>p.first))
+        {
+            before.Clear();
+            foreach(var pane in broken) before.Add((pane,pane.hit,pane.radius));
+        }
         Restore();
+    }
+    // When another player takes over as host the match goes on, with the same windows broken.
+    static readonly List<(Pane pane,Vector2 hit,float radius)> before=new();
+    internal static void Continue()
+    {
+        foreach(var (pane,hit,radius) in before) if(radius>pane.radius) Change(pane,hit,radius);
+        before.Clear();
     }
     static void Restore()
     {
+        falling?.Clear();
         fresh.Clear();
         refresh=0;
         foreach(var pane in broken)
@@ -333,11 +410,22 @@ internal static class Glazing
     static Vector2 Unpack(Pane pane,(byte x,byte y) p)=>new((p.x/255f-.5f)*pane.size.x,(p.y/255f-.5f)*pane.size.y);
 
     // New holes go out in four packets, because one may get lost. Older ones take turns, for players who join later.
-    const int News=12,Old=4;
+    const int News=12,Old=10;
     static readonly List<int> sent=new();
+    // Two computers that found other panes would break the wrong ones, so then nothing is shared.
+    static ushort check;
+    static ushort Check()
+    {
+        if(check!=0) return check;
+        uint sum=2166136261;
+        foreach(var pane in panes) sum=(sum^(uint)(pane.points.Length+(pane.Clear?512:0)+1024*(int)pane.kind))*16777619;
+        sum=(sum^(uint)panes.Count)*16777619;
+        return check=(ushort)Mathf.Max(1,(int)((sum^(sum>>16))&0xffff));
+    }
+    static bool warned;
     internal static void Write(FastBufferWriter w)
     {
-        w.WriteValueSafe(match);
+        w.WriteValueSafe(match);w.WriteValueSafe(Check());
         sent.Clear();
         foreach(int index in fresh.Keys) if(sent.Count<News) sent.Add(index);
         int news=sent.Count;
@@ -354,26 +442,36 @@ internal static class Glazing
     }
     internal static void Read(FastBufferReader r)
     {
-        r.ReadValueSafe(out byte now);
+        r.ReadValueSafe(out byte now);r.ReadValueSafe(out ushort theirs);
         r.ReadValueSafe(out byte news);r.ReadValueSafe(out byte count);
         if(now!=match){match=now;Restore();}
         for(int i=0;i<count;i++)
         {
             r.ReadValueSafe(out ushort index);r.ReadValueSafe(out byte x);r.ReadValueSafe(out byte y);r.ReadValueSafe(out byte size);
+            if(theirs!=Check())
+            {
+                if(!warned) Debug.LogWarning($"Glass differs from the host: {panes.Count} panes");
+                warned=true;
+                continue;
+            }
             if(index>=panes.Count) continue;
             var pane=panes[index];
             float radius=size/40f;
             if(radius<=pane.radius) continue;
             var hit=Unpack(pane,(x,y));
+            float old=pane.radius;
             Change(pane,hit,radius);
-            if(i<news) Broke?.Invoke(pane.cell.parent.TransformPoint(pane.At(hit)),pane.cell.parent.TransformDirection(pane.normal),radius);
+            if(i>=news || i>=10) continue;
+            Drop(pane,old);
+            Broke?.Invoke(pane.cell.parent.TransformPoint(pane.At(hit)),pane.cell.parent.TransformDirection(pane.normal),radius);
         }
     }
 
     // ------------------------------------------------------------------ drawing
 
-    internal static void Draw()
+    internal static void Draw(float dt=0)
     {
+        falling?.Tick(dt);
         foreach(var sheet in sheets)
         {
             if(!sheet.stale || !sheet.filter) continue;
@@ -389,6 +487,7 @@ internal static class Glazing
             Cut(cell);
         }
     }
+    static Material Shards()=>shards??=new Material(Resources.Load<Shader>("OplooShards")){name="Shot glass"};
     static readonly List<Vector3> at=new(),facing=new();
     static readonly List<Vector4> flat=new(),rooms=new(),shots=new(),kinds=new();
     static readonly List<int> index=new();
@@ -408,19 +507,18 @@ internal static class Glazing
                 flat.Add(new(q.x,q.y,pane.size.x,pane.size.y));
                 rooms.Add(pane.room);
                 shots.Add(new(pane.hit.x,pane.hit.y,pane.radius,seed));
-                kinds.Add(new(pane.Clear?1:0,0,0,0));
+                kinds.Add(new(pane.Clear?1:0,(int)pane.kind,pane.blind?1:0,0));
             }
         }
         if(!cell.holes)
         {
             if(at.Count==0) return;
-            shards??=new Material(Resources.Load<Shader>("OplooShards")){name="Shot glass"};
             var node=new GameObject("Shot glass");
             node.transform.SetParent(cell.parent,false);
             cell.holes=node.AddComponent<MeshFilter>();
             cell.holes.sharedMesh=new Mesh{name="Shot glass"};
             var painter=node.AddComponent<MeshRenderer>();
-            painter.sharedMaterial=shards;
+            painter.sharedMaterial=Shards();
             painter.shadowCastingMode=ShadowCastingMode.Off;
             painter.receiveShadows=false;
         }
@@ -438,10 +536,31 @@ internal static class Glazing
     // ------------------------------------------------------------------ checks
 
     // Fires at every pane that stands in this map, from just in front of it. Something may hang over the pane, but not all of it.
+    // The pane nearest to a point that can be seen from this far in front of it.
+    internal static bool Near(Vector3 point,float far,out Vector3 at,out Vector3 normal)
+    {
+        at=normal=Vector3.zero;
+        float nearest=float.MaxValue;
+        foreach(var pane in panes)
+        {
+            var parent=pane.cell.parent;
+            if(!parent.gameObject.activeInHierarchy || pane.Clear || pane.size.y<.5f) continue;
+            Vector3 centre=parent.TransformPoint(pane.centre),ahead=parent.TransformDirection(pane.normal);
+            float away=(centre-point).sqrMagnitude;
+            if(away>=nearest || Mathf.Abs(ahead.y)>.1f || NightWatch.ShotCast(centre+ahead*far,-ahead,out _,far-.4f) ||
+                NightWatch.ShotCast(centre+ahead*.4f,ahead,out _,far-.4f)) continue;
+            nearest=away;at=centre;normal=ahead;
+        }
+        return nearest<float.MaxValue;
+    }
+    internal static readonly List<(Vector3 at,Vector3 normal)> Hidden=new();
     internal static bool Verify()
     {
         Reset();
-        int tried=0,missed=0,behind=0;
+        checking=true;
+        Hidden.Clear();
+        int tried=0,missed=0,behind=0,backs=0;
+        var covered=new List<(Pane pane,string cover)>();
         var clock=new System.Diagnostics.Stopwatch();
         int calls=0;
         foreach(var pane in panes)
@@ -451,11 +570,13 @@ internal static class Glazing
             tried++;
             bool hit=pane.radius>0,second=false;
             string cover="nothing";
-            for(int k=0;k<9 && !hit;k++)
+            for(int k=0;k<18 && !hit && !(second && k>=9);k++)
             {
-                var spot=pane.At(new Vector2((k%3-1)*.3f*pane.size.x,(k/3-1)*.3f*pane.size.y));
+                var spot=pane.At(new Vector2((k%3-1)*.3f*pane.size.x,(k/3%3-1)*.3f*pane.size.y));
                 Vector3 to=parent.TransformPoint(spot),way=-parent.TransformDirection(pane.normal);
-                var from=to-way*.45f;
+                // A newer pane or a wall can stand more than half a metre in front of it.
+                float back=k<9?.45f:.9f;
+                var from=to-way*back;
                 bool wall=NightWatch.ShotCast(from,way,out var end,40);
                 clock.Start();
                 Shot(from,way,wall?end.distance:40,wall,out float glass);
@@ -463,14 +584,24 @@ internal static class Glazing
                 calls++;
                 hit=pane.radius>0;
                 // The village has older panes right behind newer ones. Then the one in front breaks, and that is what you see.
-                second|=!hit && glass!=(wall?end.distance:40) && glass<.46f;
-                if(wall && end.distance<.45f) cover=$"{end.collider.name} ({end.collider.GetType().Name}) {end.distance:F2}";
+                second|=!hit && glass!=(wall?end.distance:40) && glass<back+.01f;
+                if(wall && end.distance<back) cover=$"{end.collider.name} ({end.collider.GetType().Name}) {end.distance:F2}";
             }
             if(hit) continue;
             if(second){behind++;continue;}
+            covered.Add((pane,cover));
+        }
+        foreach(var (pane,cover) in covered)
+        {
+            // The back of a pane against a wall is fine when its front breaks.
+            if(pane.cell.panes.Exists(p=>p.radius>0 && Vector3.Dot(p.normal,pane.normal)<-.98f &&
+                (p.centre-pane.centre).sqrMagnitude<.01f && (p.size-pane.size).sqrMagnitude<.01f)){backs++;continue;}
             missed++;
+            var parent=pane.cell.parent;
+            Hidden.Add((parent.TransformPoint(pane.centre),parent.TransformDirection(pane.normal)));
             if(missed<=40) Debug.Log($"Glass covered {parent.name} at {parent.TransformPoint(pane.centre)} size={pane.size} by {cover}");
         }
+        checking=false;
         // A guest who joins now gets the same holes.
         var state=new Dictionary<int,(Vector2,float)>();
         foreach(var pane in broken) state[pane.index]=(pane.hit,pane.radius);
@@ -487,7 +618,7 @@ internal static class Glazing
         foreach(var packet in packets){Read(packet);packet.Dispose();}
         bool shared=broken.Count==state.Count;
         foreach(var pane in broken) shared&=state.TryGetValue(pane.index,out var s) && (s.Item1-pane.hit).sqrMagnitude<1e-6f && Mathf.Abs(s.Item2-pane.radius)<1e-4f;
-        Debug.Log($"Glass panes={panes.Count} cells={order.Count} tried={tried} covered={missed} behind={behind} covers={Covers} whole={whole} shared={shared} "+
+        Debug.Log($"Glass panes={panes.Count} cells={order.Count} tried={tried} covered={missed} behind={behind} backs={backs} covers={Covers} whole={whole} shared={shared} "+
             $"shot={clock.Elapsed.TotalMilliseconds*1000/Mathf.Max(1,calls):F1}us");
         Reset();
         return tried>300 && missed*20<tried && whole && shared;
@@ -509,7 +640,7 @@ public sealed partial class WatchView
         {
             var kept=new List<int>(triangles.Count);
             foreach(int i in triangles) if(!boxes.Contains(i/24)) kept.Add(i);
-            var mesh=new Mesh{name="Glass"};
+            var mesh=new Mesh{name="Glass",indexFormat=vertices.Count>65535?IndexFormat.UInt32:IndexFormat.UInt16};
             mesh.SetVertices(vertices);
             mesh.SetUVs(0,uv);
             mesh.SetTriangles(kept,0);
@@ -529,6 +660,10 @@ public sealed partial class WatchView
             {
                 Vector3 a=points[triangles[i]],b=points[triangles[i+1]],c=points[triangles[i+2]];
                 var centre=(a+b+c)/3;
+                // The small coloured panes of the nave get one large pane in front of them, below.
+                var nave=centre-NightWatch.SurveyChurch;
+                float along=Vector3.Dot(nave,NightWatch.Nave),aisle=Mathf.Abs(Vector3.Dot(nave,NightWatch.Aisle));
+                if(along>3 && along<33 && aisle>4.9f && aisle<5.2f && nave.y>1.8f && nave.y<5.86f) continue;
                 var parent=village.OnCutBuilding(centre)?middleWindows:centre.z<-3?lookRoot:centre.z<107?middleWindows:northWindows;
                 if(!parts.TryGetValue(parent,out var list)) parts[parent]=list=new();
                 for(int k=0;k<3;k++) list.Add(triangles[i+k]);
@@ -541,7 +676,7 @@ public sealed partial class WatchView
         {
             float side=i%2==0?-1:1;
             Glazing.Add(northWindows,NightWatch.SurveyChurch+NightWatch.Nave*(5.8f+i/2*4.8f)+Vector3.up*3.86f+NightWatch.Aisle*(side*5.012f),
-                -NightWatch.Aisle*side,2.59f,3.94f);
+                -NightWatch.Aisle*side,2.59f,3.94f,Glazing.Sky);
         }
         // You can look through the window to the garden, so it gets a mesh that can change.
         var garden=detail.Find("WindowGlass");
@@ -565,7 +700,7 @@ public sealed partial class WatchView
         var panes=new List<int>();
         for(int i=0;i<all.Length;i+=3)
             if(Mathf.RoundToInt(part[all[i]].x)==Glass) for(int k=0;k<3;k++) panes.Add(all[i+k]);
-        Glazing.Add(body,points,panes);
+        Glazing.Add(body,points,panes,car:true);
     }
 
     float glassHeard=-1;
@@ -574,7 +709,9 @@ public sealed partial class WatchView
         fx?.Shards(point,normal,radius);
         // One sound for all pellets of a shot.
         if(bank==null || Time.unscaledTime-glassHeard<.05f) return;
+        // A bullet hole ticks, a whole window crashes.
+        float much=Mathf.InverseLerp(.1f,.9f,radius);
         glassHeard=Time.unscaledTime;
-        Carry(bank.Pick("glass_break"),point,.6f,Random.Range(.92f,1.08f),45);
+        Carry(bank.Pick("glass_break"),point,Mathf.Lerp(.36f,.68f,much),Random.Range(.94f,1.08f)*Mathf.Lerp(1.32f,.94f,much),45);
     }
 }

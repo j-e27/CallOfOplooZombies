@@ -110,11 +110,12 @@ public sealed partial class WatchView
         BuildSandbagLook();
         BuildRoofs(village);
         BuildRuins(village,detail.transform);
+        GlazeVillage(village,detail.transform);
+        // Needs the windows, because some of them start broken.
         BuildChurchBreach();
         BuildCracks();
         BuildHorizon(lookRoot);
         LeaveBelongings();
-        GlazeVillage(village,detail.transform);
         Glazing.Broke=GlassBroke;
         lawn=new Lawn(lookRoot,detail.transform);
         haze=new Haze(lookRoot,northWindows);
@@ -126,7 +127,7 @@ public sealed partial class WatchView
     public void DrawVillageLook(float time,bool allGrass=false)
     {
         if(lookRoot==null) return;
-        Glazing.Draw();
+        Glazing.Draw(Time.deltaTime);
         bool compact=lookProbe!=null&&lookProbeMesh!=null&&lookProbe.sharedMesh!=lookProbeMesh;
         if(compact!=lookCompact)
         {

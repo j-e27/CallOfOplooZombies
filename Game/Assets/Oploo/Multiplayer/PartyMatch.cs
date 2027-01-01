@@ -55,6 +55,7 @@ public partial class VillageWalk
         if(party.host && party.resume!=null)
         {
             watch.ResumeMatch(party.resume);
+            Glazing.Continue();
             PlaceAfterRespawn(party.Local);
             yaw=party.Local.yaw;
         }

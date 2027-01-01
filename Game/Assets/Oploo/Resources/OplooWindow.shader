@@ -20,7 +20,7 @@ Shader "Oploo/Street glazing"
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Fog.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DistanceFog.hlsl"
-            #include "Assets/Oploo/OplooRoom.hlsl"
+            #include "Assets/Oploo/OplooGlass.hlsl"
             #include "Assets/Oploo/OplooSunset.hlsl"
             TEXTURE2D(_Clouds); SAMPLER(sampler_Clouds);
             float _OplooDusk,_OplooPlain;
@@ -70,6 +70,16 @@ Shader "Oploo/Street glazing"
                 float day=lerp(1,.065,_OplooDusk);
                 // One lamp in nine still burns at night.
                 float3 lamp=habit.y<.11*(1-.26*_OplooFall)?float3(1.15,.62,.25)*_OplooDusk:0;
+                // Without a graphics card: curtains or a dark room, and the colour of the sky on the glass.
+                UNITY_BRANCH
+                if(_OplooPlain>1.5) {
+                    float2 rim=min(uv,1-uv)*size;
+                    float3 behind=_Blinds>.5?float3(.19,.15,.095)*day:lerp(float3(.012,.017,.02)*day+lamp*.3,linen*fold*day+lamp*linen,furnished || i.room.x==0?curtain:0);
+                    behind*=lerp(.3,1,smoothstep(.06,.18,min(rim.x,rim.y)));
+                    float3 up=reflect(-eye,i.normal);
+                    float3 glass=unity_FogColor.rgb*smoothstep(-.05,.3,up.y);
+                    return half4(BlendDistanceFog(lerp(behind,glass,.19+.76*pow(1-facing,5)),i.position),1);
+                }
                 float3 inside=float3(.009,.015,.018)*day;
                 // Curtains hide the room behind them.
                 if(furnished && curtain<1) {
@@ -121,17 +131,13 @@ Shader "Oploo/Street glazing"
                 float3 colour=lerp(room,env,.19+.76*pow(1-facing,5));
                 // Two windows in five are smashed. WatchView.Ruins.Windows blackens the wall above some of them.
                 if(furnished && frac(i.room.x*29)<.42) {
-                    float2 q=offset-(float2(frac(seed*17),frac(seed*23))-.5)*.3*size;
-                    float r=length(q),turn=(atan2(q.y,q.x)/6.2831853+.5)*13,part=floor(turn);
-                    float4 here=RoomHash(seed+part*1.37+.5),next=RoomHash(seed+fmod(part+1,13)*1.37+.5);
-                    float bite=lerp(here.x,next.x,turn-part)*.5+abs(turn-part-.5)*(.3+.9*here.y);
-                    float hole=min(size.x,size.y)*(.24+.5*bite)-r;
-                    float soft=max(.002,fwidth(r));
+                    float pixel=max(.0006,.7*length(fwidth(offset)));
+                    float wide=min(size.x,size.y)*(.16+1.1*frac(seed*41));
+                    GlassBreak glass=ShatterGlass(offset,size,float4((float2(frac(seed*17),frac(seed*23))-.5)*.4*size,wide,seed),0,pixel);
                     float3 gone=lerp(inside,room,.22)*(frac(i.room.x*29)<.17?.25:.8);
-                    float seam=smoothstep(soft*1.5+.004,0,min(abs(turn-part),1-abs(turn-part))*6.2831853/13*r)
-                        *step(hole,0)*smoothstep(-.55,0,hole);
-                    colour+=(.16*seam+.3*smoothstep(soft+.008,0,abs(hole)))*day;
-                    colour=lerp(colour,gone,smoothstep(-soft,soft,hole));
+                    colour=lerp(colour,env,.22*glass.loose*glass.piece.z);
+                    colour=lerp(colour,gone,saturate(glass.hole/pixel+.5));
+                    colour=lerp(colour,lerp(env,float3(.40,.50,.48)*day,.6),saturate(max(glass.edge*.85,glass.crack*.7)));
                 }
                 float streak=SAMPLE_TEXTURE2D(_Clouds,sampler_Clouds,offset*float2(1.3,.09)+seed).r;
                 float dust=(.018+.12*(1-smoothstep(.08,.26,edge.y)))*streak;
