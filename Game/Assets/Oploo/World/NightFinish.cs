@@ -107,10 +107,10 @@ internal sealed class NightFinish
         item.renderer=part.GetComponent<MeshRenderer>();
         finishes.Add(item);
     }
-    // The same for a part that already wears the day material of a street.
+    // The same for a part that already wears the material of a street, by day or in the evening.
     public void Match(Renderer part)
     {
-        int i=finishes.FindIndex(f=>f.day==part.sharedMaterial);
+        int i=finishes.FindIndex(f=>f.day==part.sharedMaterial || f.evening==part.sharedMaterial);
         if(i<0) return;
         var item=finishes[i];
         item.renderer=part;

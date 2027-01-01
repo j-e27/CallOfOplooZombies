@@ -271,6 +271,13 @@ public sealed partial class WatchView
         }
         // A lamp on a post hangs twice as high as one in a porch.
         const float PostReach=12.5f;
+        // The roads and their loose stones were made with whatever the light was at that moment.
+        internal void FollowStreet(NightFinish finish)
+        {
+            Material brick=VillageSurface("Pavers"),foot=VillageSurface("Footway");
+            foreach(var part in district.GetComponentsInChildren<MeshRenderer>(true))
+                if(part.sharedMaterial==brick || part.sharedMaterial==foot) finish.Match(part);
+        }
         internal void LightAt(float dusk)
         {
             foreach(var (lamp,daytime) in lights) lamp.intensity=Mathf.Lerp(daytime,lamp.range==PostReach?13:4.2f,dusk);

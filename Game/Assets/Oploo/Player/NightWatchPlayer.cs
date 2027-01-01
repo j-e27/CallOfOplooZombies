@@ -88,6 +88,7 @@ public partial class VillageWalk
         if(mode!=Mode.Menu && schoolRoute==null)
         {
             schoolRoute=new WatchView.SchoolRoute();
+            schoolRoute.FollowStreet(finish);
             // The district came after the quality level was set, so give it that level too.
             GraphicsLevel.Paint();
         }
