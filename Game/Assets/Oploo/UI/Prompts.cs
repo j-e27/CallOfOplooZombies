@@ -73,7 +73,8 @@ public partial class VillageWalk
         {
             case 0: return watch.Powered?new Prompt{key=key,title="Start the pump",detail="Makes the water safe"}:
                 new Prompt{title="Pump",detail="Needs power from the mill"};
-            case 3: return PerkOffer(key,NightWatch.MealName,"Quicker reloads",NightWatch.MealPrice);
+            case 3: return watch.MealPerk?new Prompt{title=NightWatch.MealName,detail="Active"}:
+                PerkOffer(key,NightWatch.MealName,"Quicker reloads",NightWatch.MealPrice);
             case 5: return watch.Tombstone?new Prompt{title="Tombstone Soda",detail="Ready"}:
                 watch.RecoveryTime>0?new Prompt{title="Tombstone Soda",detail="Recover your gear first"}:
                 PerkOffer(key,"Tombstone Soda","Recover your gear after death",NightWatch.TombPrice);

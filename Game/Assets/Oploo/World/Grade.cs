@@ -18,6 +18,7 @@ internal sealed class Grade
     readonly LensDistortion lens;
     readonly SurfaceCacheGIVolumeOverride bounce;
     readonly ScreenSpaceReflectionVolumeSettings mirror;
+    readonly ScreenSpaceAmbientOcclusionVolumeOverride corners;
     GraphicsLevel level;
     float glow=1;
     float dusk;
@@ -25,6 +26,8 @@ internal sealed class Grade
     // vignette and heavier grain. Driven by VillageWalk.LateUpdate from watch.SparrowRound.
     float sparrow,lastSparrow=-1f;
     float hurtPulse,lastHurt;
+    // How close to going down, 0 to 1: the colours drain away.
+    float danger;
     float timer;
     Light[] lamps;
     // Two nearest lamps keep the soft-shadow look while halving the additional-light
@@ -55,7 +58,8 @@ internal sealed class Grade
         // than the scene and the old .35 @ 1.0 night setting blew the flash into a solid white star.
         // The clamp keeps the flash in check, so the lamps can have a soft halo at night.
         bloom.clamp.Override(3.2f);
-        bloom.highQualityFiltering.Override(true);
+        bloom.highQualityFiltering.Override(false);
+        bloom.maxIterations.Override(5);
         vignette=profile.Add<Vignette>(true);
         grain=profile.Add<FilmGrain>(true);
         grain.type.Override(FilmGrainLookup.Thin2);
@@ -64,7 +68,22 @@ internal sealed class Grade
         lens=profile.Add<LensDistortion>(true);
         lens.scale.Override(1f);
         bounce=profile.Add<SurfaceCacheGIVolumeOverride>(true);
+        // Shade in corners, at half the resolution. Every value counts here: the defaults are another, slower method.
+        corners=profile.Add<ScreenSpaceAmbientOcclusionVolumeOverride>(true);
+        corners.mode=ScreenSpaceAmbientOcclusionMode.SSAO;
+        corners.quality=ScreenSpaceAmbientOcclusionQuality.Custom;
+        corners.method=ScreenSpaceAmbientOcclusionNoiseMethod.BlueNoise;
+        corners.sampleCount=ScreenSpaceAmbientOcclusionSampleCount.Medium;
+        corners.normalQuality=ScreenSpaceAmbientOcclusionNormalQuality.Medium;
+        corners.radius=.3f;
+        corners.directLightingStrength=.25f;
+        corners.downsample=true;
         mirror=profile.Add<ScreenSpaceReflectionVolumeSettings>(true);
+        // Only what is really smooth, such as wet paving and glass, is worth following a ray for.
+        mirror.minimumSmoothness.Override(.3f);
+        mirror.smoothnessFadeStart.Override(.4f);
+        mirror.maxRaySteps.Override(40);
+        mirror.roughnessFilter.Override(ScreenSpaceReflectionVolumeSettings.RoughReflectionsQuality.BoxBlur);
         Level();
         Apply(0);
     }
@@ -76,7 +95,16 @@ internal sealed class Grade
         // An effect that is not active falls back on the profile of the project, which has bloom. So it stays, at zero.
         glow=level.Bloom?1:0;
         bloom.intensity.Override(0);
+        bloom.downscale.Override(level==GraphicsLevel.All[^1]?BloomDownscaleMode.Half:BloomDownscaleMode.Quarter);
         grain.active=level.Bloom;
+        // Mirrors need the direction of every surface beforehand, which means drawing the scene once more. Without
+        // them the shade can wait for the finished picture. It then also covers sunlit spots, so it is lighter.
+        bool late=level.Renderer==1 && !GraphicsLevel.Bounces;
+        corners.afterOpaque=late;
+        corners.depthSource=late?ScreenSpaceAmbientOcclusionDepthSource.Depth:ScreenSpaceAmbientOcclusionDepthSource.DepthNormals;
+        corners.blurQuality=late?ScreenSpaceAmbientOcclusionBlurQuality.Medium:ScreenSpaceAmbientOcclusionBlurQuality.High;
+        corners.intensity=late?.3f:.4f;
+        corners.falloffDistance=late?50:100;
         bounce.enabled.Override(GraphicsLevel.Bounces);
         bounce.lightTransportRenderingLayerMask.Override(GraphicsLevel.Bouncer);
         if(GraphicsLevel.Rays>0) bounce.ApplyPreset((SurfaceCacheGIVolumeOverride.PresetQuality)(GraphicsLevel.Rays-1));
@@ -103,8 +131,8 @@ internal sealed class Grade
         var midtones=Vector4.Lerp(new Vector4(1f,1f,1f,0),new Vector4(1f,.995f,.99f,0),d);
         var highlights=Vector4.Lerp(new Vector4(1.06f,1.01f,.94f,0),new Vector4(1.07f,1.01f,.92f,0),d);
         adjust.postExposure.Override(Mathf.Lerp(.42f,.86f,d)+.10f*h);
-        adjust.contrast.Override(Mathf.Lerp(7f,9f,d)+2f*h);
-        adjust.saturation.Override(Mathf.Lerp(-4f,-17f,d)+4f*h);
+        adjust.contrast.Override(Mathf.Lerp(7f,9f,d)+2f*h+7f*danger);
+        adjust.saturation.Override(Mathf.Lerp(Mathf.Lerp(-4f,-17f,d)+4f*h,-62f,danger));
         adjust.colorFilter.Override(Color.Lerp(filter,new Color(1.08f,.87f,.79f),h));
         split.shadows.Override(Vector4.Lerp(shadows,new Vector4(1.08f,.84f,.78f,0),h));
         split.midtones.Override(Vector4.Lerp(midtones,new Vector4(1.06f,.92f,.88f,0),h));
@@ -120,11 +148,13 @@ internal sealed class Grade
     }
 
     // Every frame: hurt + sparrow-round grade, and the rotating lamp shadow pool.
-    public void Tick(Transform view,float hurt,float dt,float sparrowRound=0f)
+    public void Tick(Transform view,float hurt,float dt,float sparrowRound=0f,float near=0f)
     {
         if(level!=GraphicsLevel.Current){Level();Push();}
         sparrow=Mathf.Clamp01(sparrowRound);
-        if(Mathf.Abs(sparrow-lastSparrow)>.0005f) Push();
+        bool fading=Mathf.Abs(near-danger)>.004f || near!=danger && (near==0 || near==1);
+        if(fading) danger=near;
+        if(fading || Mathf.Abs(sparrow-lastSparrow)>.0005f) Push();
         if(hurt>lastHurt) hurtPulse=1;
         lastHurt=hurt;
         hurtPulse=Mathf.MoveTowards(hurtPulse,0,dt*2.6f);

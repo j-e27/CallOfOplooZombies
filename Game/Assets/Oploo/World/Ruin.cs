@@ -13,11 +13,18 @@ public sealed partial class WatchView
             public readonly RuinMesh holes=new();
             public readonly RootMesh wood=new();
             public readonly HouseVerge.Batch ivy=new();
-            public readonly HouseMesh brick=new(),tiles=new(),timber=new(),slabs=new(),tarmac=new();
+            public readonly HouseMesh brick=new(),tiles=new(),timber=new();
+            // Lifted stones, by what they came from. Dirty ones lie in a street with a layer of weather on it.
+            public readonly Dictionary<(string surface,bool dirty),HouseMesh> slabs=new();
         }
         readonly Dictionary<(Transform parent,int x,int z),Plot> plots=new();
-        readonly Material skin,bark,leaves,withered,masonry,tiling,beams,paving,asphalt;
+        readonly Material skin,bark,leaves,withered,masonry,tiling,beams;
         readonly Material[] barks;
+        // What lies under a point, for the stones that come out of it. Brick where nobody says otherwise.
+        public System.Func<Vector3,(string surface,bool dirty)> ground=_=>("Pavers",false);
+        public Material dirt;
+        // Stones that have to change with the street when the light does.
+        public List<Renderer> lifted;
         // Windows and doors, and the damage that is already there.
         readonly List<Opening> taken;
         System.Random random;
@@ -53,13 +60,17 @@ public sealed partial class WatchView
             leaves.SetColor("_BaseColor",new(.42f,.44f,.24f));
             leaves.SetFloat("_Fresh",.3f);
             beams=VillageSurface("Timber");
-            paving=VillageSurface("Pavers");
-            asphalt=VillageSurface("Asphalt");
         }
         Plot At(Transform parent,Vector3 p)
         {
             var key=(parent,Mathf.FloorToInt(p.x/28),Mathf.FloorToInt(p.z/28));
             return plots.TryGetValue(key,out var plot)?plot:plots[key]=new Plot();
+        }
+        void Slab(Plot plot,Vector3 centre,Vector3 x,Vector3 y,Vector3 z)
+        {
+            var key=ground(centre);
+            if(!plot.slabs.TryGetValue(key,out var mesh)) plot.slabs[key]=mesh=new HouseMesh();
+            mesh.Box(centre,x,y,z);
         }
         // Thin things against a wall or on the road. Their shadows cost more than they show.
         static void Shadowless(Transform group)
@@ -77,8 +88,16 @@ public sealed partial class WatchView
                 plot.brick.Attach(small,"Fallen brick",masonry);
                 plot.tiles.Attach(small,"Loose roof tiles",tiling);
                 plot.timber.Attach(small,"Broken beams",beams);
-                plot.slabs.Attach(small,"Lifted paving",paving);
-                plot.tarmac.Attach(small,"Lifted asphalt",asphalt);
+                foreach(var (from,mesh) in plot.slabs)
+                {
+                    var stones=mesh.Attach(small,"Lifted "+from.surface,VillageSurface(from.surface));
+                    lifted?.Add(stones.GetComponent<MeshRenderer>());
+                    if(!from.dirty || !dirt) continue;
+                    // The same weather as on the street around them.
+                    var layer=Group(small,"Weathered stones",Vector3.zero).gameObject;
+                    layer.AddComponent<MeshFilter>().sharedMesh=stones.sharedMesh;
+                    layer.AddComponent<MeshRenderer>().sharedMaterial=dirt;
+                }
                 if(small.childCount==0) continue;
                 Shadowless(small);
                 FadeOut(small,.25f);
@@ -379,7 +398,7 @@ public sealed partial class WatchView
 
         // ---- Streets
         // Along the nodes, at the height of the road. The crack closes at an end that is marked.
-        public void Fissure(Transform parent,float half,float seed,bool ember,bool closeStart,bool closeEnd,bool tar,params Vector3[] nodes)
+        public void Fissure(Transform parent,float half,float seed,bool ember,bool closeStart,bool closeEnd,params Vector3[] nodes)
         {
             random=new System.Random((int)(seed*31));
             var path=Smooth(new(nodes),1.1f);
@@ -408,14 +427,13 @@ public sealed partial class WatchView
                 var across=Vector3.Cross(up,along);
                 var plot=At(parent,path[i]);
                 // Slabs that tip up at the edge of the crack. Low enough to walk over.
-                // The street across the Grotestraat is paved with bricks up to x 18, asphalt from there.
                 for(int s=-1;s<=1;s+=2)
                 {
                     if(half<.1f || random.Next(5)<2) continue;
                     float wide=Range(.35f,.8f),lift=Range(.03f,.1f),deep=Range(.3f,.55f);
                     var centre=path[i]+across*(s*(half+.52f+deep*.5f))+up*(lift*.5f-.045f)+along*Range(-.3f,.3f);
                     var turn=Quaternion.AngleAxis(Range(-14,14),up);
-                    (tar && centre.x>18.5f?plot.tarmac:plot.slabs).Box(centre,turn*along*wide,up*.1f,turn*across*deep-up*(s*lift));
+                    Slab(plot,centre,turn*along*wide,up*.1f,turn*across*deep-up*(s*lift));
                 }
                 // Side branches, thinner and quickly closing.
                 if(i%4!=0) continue;
@@ -436,7 +454,8 @@ public sealed partial class WatchView
         var openings=new List<Opening>();
         foreach(var (centre,normal,width,height,panes) in village.SurveyWindows) openings.Add((centre,normal,width,height,panes));
         openings.AddRange(StreetWindows.Panels(detail.Find("Door").GetComponent<MeshFilter>().sharedMesh.vertices,StreetWindows.DoorWidth,StreetWindows.DoorHeight));
-        var ruins=new Ruins(openings,VillageSurface("Rose"));
+        var paving=village.FullPaving;
+        var ruins=new Ruins(openings,VillageSurface("Rose")){ground=p=>(paving.At(p)??"Pavers",true),dirt=streetDirt,lifted=LiftedStones};
         Physics.SyncTransforms();
         var whole=new List<(MeshCollider,Transform,int)>();
         var street=new List<Vector3>();

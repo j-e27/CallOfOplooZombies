@@ -106,6 +106,7 @@ public partial class VillageWalk
         ("upstairs",()=>NightWatch.VerifyUpstairs(watchView,watch)),
         ("scaling",NightWatch.VerifyScaling),
         ("paces",NightWatch.VerifyPaces),
+        ("swings",NightWatch.VerifySwings),
         ("custom",NightWatch.VerifyCustomStart),
         ("rules",NightWatch.VerifyRules),
         ("spawns",NightWatch.VerifySpawnView),

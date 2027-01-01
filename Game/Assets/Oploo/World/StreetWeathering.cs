@@ -9,6 +9,7 @@ public sealed partial class WatchView
     const int Density=8,Width=96*Density,Length=256*Density;
     readonly List<(MeshFilter source,MeshFilter overlay)> weathered=new();
     Texture2D contact;
+    Material streetDirt;
 
     void WeatherStreets(Transform detail)
     {
@@ -24,6 +25,7 @@ public sealed partial class WatchView
             finish.SetTexture("_Contact",contact);
             finish.SetVector("_Area",new Vector4(1f/96,1f/256,.5f,80f/256));
             finish.SetFloat("_Kind",kind);
+            if(kind==0) streetDirt=finish;
             foreach(string name in names)
             {
                 var source=detail.Find(name);
