@@ -51,7 +51,8 @@ Switching to a built-in preset keeps your edits. Choose **Use saved Custom** to 
 
 - **Very low** renders at 75% of screen height up to 720p. Select **100%** for native resolution or **480p** to save GPU time. Fixed heights never exceed the window size. The simplified Very low shader cannot show sun shadows.
 - Try **FSR 1** for a sharper image below native resolution. Bilinear is the default fallback. For smoother gameplay at full resolution, lower shadows, grass or edge smoothing, or use **Probes** for reflections.
-- **Dynamic resolution** is off by default. Choose a target at or below your frame limit. During active play the game uses GPU timings to adjust scene resolution in five percentage point steps. The minimum cannot raise your chosen maximum. If GPU timings are unavailable the game keeps the chosen scale.
+- **Medium**, **High** and **Ultra** render at 80%, 85% and 90% of the screen height and sharpen the image with FSR 1. Screen reflections on **Ultra** appear only when it is dark and the streets are wet.
+- **Dynamic resolution** is off by default in **Custom**. Every preset below **Ultra** aims for 60 FPS with it. Choose a target at or below your frame limit. During active play the game uses GPU timings to adjust scene resolution in steps of five percentage points, or ten when it is far too slow. The minimum cannot raise your chosen maximum. If GPU timings are unavailable the game keeps the chosen scale.
 
 ## Career and combat
 

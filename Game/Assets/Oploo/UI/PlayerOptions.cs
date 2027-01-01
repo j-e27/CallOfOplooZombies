@@ -79,6 +79,8 @@ public partial class VillageWalk
             g.Reflections=Value(Pref.Reflections)>=2;
             g.ScreenReflections=Value(Pref.Reflections)==3;
             g.Mirrors=g.Reflections;
+            // Only this renderer can follow rays.
+            if(g.ScreenReflections && !g.Plain) g.Renderer=0;
         }
         if(On(Pref.Edges))
         {
