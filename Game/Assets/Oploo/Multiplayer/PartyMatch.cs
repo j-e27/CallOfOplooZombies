@@ -94,7 +94,7 @@ public partial class VillageWalk
     void SaveSquad()
     {
         var p=localRecord;
-        if(p==null || !party.host && framesReceived==0) return;
+        if(p==null || !party.host && framesReceived==0 || currentReport?.Complete==true) return;
         var data=OplooSave.Current;
         if(!watch.Versus || watch.Finished)
             data.Track(watch,party.matchId,watch.Versus?4+((int)watch.Mode-1)*4+(int)watch.Field-1:
@@ -102,10 +102,12 @@ public partial class VillageWalk
         if(watch.Versus)
         {
             if(watch.Finished && data.lastVersusMatch!=party.matchId &&
-               data.AddVersus(party.matchId,watch.Outcome(p,party.people)>0,p.kills,p.heads)) OplooSave.Save();
+               data.AddVersus(party.matchId,watch.Outcome(p,party.people)>0,p.kills,watch.Headshots)) OplooSave.Save();
+            if(watch.Finished) FinishReport();
             return;
         }
         if(data.AddSquad(party.matchId,watch.Round,watch.Cleared,watch.Headshots,p.revives)) OplooSave.Save();
+        if(watch.Finished) FinishReport();
     }
     bool squadSprint;
     int lastSpawn,watchSlot;
@@ -137,6 +139,7 @@ public partial class VillageWalk
         watch.ReceiveFrame(r,party,Time.unscaledTimeAsDouble);
         PlaceAfterRespawn(party.Local);
         framesReceived++;
+        if(watch.Finished) SaveSquad();
     }
     void SquadFrame(bool fire,bool reload,bool aim,int scripted=-1)
     {

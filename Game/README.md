@@ -50,16 +50,15 @@ if ($build.ExitCode) { throw 'Check Build/build.log' }
 Use the same PowerShell session. Keep graphics enabled to capture screenshots. Running from the repository root puts them in `Build/Captures`.
 
 ```powershell
-$player = "$PWD\Build\Windows\Call of Oploo Zombies.exe"
-foreach ($test in 'Test','SurvivalTest') {
-    $run = Start-Process $player -WorkingDirectory $PWD -Wait -PassThru -WindowStyle Hidden -ArgumentList "-batchmode -oploo$test -logFile `"$PWD\Build\$test.log`""
-    if ($run.ExitCode) { throw "Check Build/$test.log" }
-}
+python tools/test.py
+if ($LASTEXITCODE) { throw 'Tests failed' }
 python tools/audit_cadence.py
 if ($LASTEXITCODE) { throw 'Cadence audit failed' }
 powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File tools/audit_stripping.ps1 -Unity $unity
 if ($LASTEXITCODE) { throw 'Managed stripping audit failed' }
 ```
+
+`tools/test.py` runs the movement test beside the Survival test, which is split over three copies of the game. See [which test to choose](Testing.md#choose-a-test) for single parts and multiplayer. Each test still works on its own with the arguments below.
 
 Test runs are muted. The game still plays every sound, but at zero volume. Only `-oplooSurvivalTest -oplooAudioPass` stays audible, because it records and measures the mix.
 

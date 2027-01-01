@@ -2,7 +2,29 @@
 
 [Build the player](README.md#build-the-windows-player) and [run the basic checks](README.md#run-the-checks) first. Use PowerShell from the repository root. Screenshots go into `Build/Captures`. Use a separate log for each player.
 
-[Visual checks](#visual-checks) | [Multiplayer](#multiplayer) | [Performance](#performance-checks) | [Known issues](../docs/open-points.md)
+[Choose a test](#choose-a-test) | [Visual checks](#visual-checks) | [Multiplayer](#multiplayer) | [Performance](#performance-checks) | [Known issues](../docs/open-points.md)
+
+## Choose a test
+
+`tools/test.py` starts the game as often as needed, runs tests side by side and prints the lines that failed. It needs a [built player](README.md#build-the-windows-player). Logs go into `Build/Tests`, pictures into `Build/Captures`. On the RX 6900 XT machine the standard check takes about one minute, and `lan map` about four.
+
+| After a change to | Run |
+| --- | --- |
+| Anything, before it goes to main | `python tools/test.py` |
+| The bus or its road | `python tools/test.py bus ride` |
+| Tôntje | `python tools/test.py giant handover-giant` |
+| How zombies climb or hit | `python tools/test.py climb swings paces` |
+| Hell mussen or the farmer | `python tools/test.py sparrows farmer` |
+| PvP, classes or bots | `python tools/test.py versus bots versus-lan bots-lan` |
+| Shops, perks, the mill or the dikes | `python tools/test.py supplies` |
+| Walls, fences, roots or streets | `python tools/test.py walk ground ruins` |
+| Rooms, connections or what players send each other | `python tools/test.py lan` |
+
+`--list` shows every name and `--pictures` adds the pictures of the LAN tests. `--flags="-oplooQuality 1"` passes arguments on to the game. Lower `--games` when the PC has too little memory for six copies of the game.
+
+In the Survival test, `-oplooOnly bus,giant` runs only those parts and `-oplooSkip bus,giant` runs everything else. Each `OPLOO check` line gives the result and time of one part. The `OPLOO part` lines give the result so far, so the first `passed=False` is where it went wrong. The last line repeats it after `failed=`. An exception ends the test at once. Add new independent checks to `Parts` in [Trial.cs](Assets/Oploo/Diagnostics/Trial.cs).
+
+The LAN tests run in their own lanes: `-oplooLane 3` moves the ports of a room, so tests with other lanes do not find it. The online tests and `-oplooTestProxy` need the normal lane.
 
 ## Visual checks
 
@@ -10,7 +32,7 @@
 
 Check `ExploreSquare.png` for the survivor and camera framing. The survival run should log `School route and flight passed=True` after crossing the former map edge, jumping, boosting, landing and walking to the school. Check `Bikes.png`, `SuperPlus.png`, `Cafe.png`, `Chapel.png`, `Playground.png`, `Wielertroon.png` and `SurvivalWielertroon.png`, `Vloetweg.png`, `VloetwegGardens.png`, `SchoolDistrict.png`, `AVIA.png`, `GP.png`, `School.png` and `SchoolMap.png` for the route. At the garage and hall, look for `Garage wall=True hall wall=True`. Compare `Hall.png` and `HallCompact.png` for the two cars, clear entrances and bell base. Inspect `WatermillRail.png` and `WatermillWheel.png` for the fence decorations. In the survival log, check for `Rear church corner escape=True` and `Church escape=True pockets=0`.
 
-For Vloetweg, check both interior round trips and `Cafe and garage pursuit routes=True`. The player runs through the caf� and garage in both directions. The bus test checks that walkers can reach the same aisles and rear exits. Inspect `CafeInside.png`, `GarageInside.png`, `TerraceNight.png` and `StationNight.png` for clear exits and lighting. Compare the Survival roadblock in `Evacuation.png` with the daytime street. Check `SchoolCourt.png`, `Blauwstraat.png` and `VloetwegStop.png` for the play equipment, gardens and shelter.
+For Vloetweg, check both interior round trips and `Cafe and garage pursuit routes=True`. The player runs through the café and garage in both directions. The bus test checks that walkers can reach the same aisles and rear exits. Inspect `CafeInside.png`, `GarageInside.png`, `TerraceNight.png` and `StationNight.png` for clear exits and lighting. Compare the Survival roadblock in `Evacuation.png` with the daytime street. Check `SchoolCourt.png`, `Blauwstraat.png` and `VloetwegStop.png` for the play equipment, gardens and shelter.
 
 Use `MatthiasEntrance.png` to check the seven brick bays, two teal windows and clearance between the lettering and entrance canopy. Compare `NeijeWaard.png` and `TerraceClose.png` for the printed signs, parasols and clear central passage. In `Joosten.png`, check the kiosk against the house and the garage sign above the canopy.
 
@@ -34,9 +56,9 @@ The movement smoke test descends the house stairs at 30, 60 and 144 Hz. Look for
 
 ### Survival captures
 
-Look for `Career XP=3050 passed=True`. Check the M1911 grid in `Career4.png`, the AK-74 with Blood Trail selected in `WeaponCamos.png` and the Profile, Weapons and Records pages in `Career1.png` to `Career3.png`. Verify `Mill approach past marquee=True` and inspect `MarqueeApproach.png`. Check `SharedKeys.png` for two red bindings assigned to the same input. Check that C and Mouse 4 are the default melee inputs after a key reset. Inspect `QualityAdvice.png` for the sample 32 FPS recommendation and both buttons. To check a live recommendation, cap the game at 30 FPS on Medium, play for at least 10 focused seconds and finish the game. Apply Low, restart and verify the preset persisted. Restore the original limit and preset afterwards.
+Look for `Career XP=3050 passed=True`. Check the M1911 grid in `Career4.png`, the AK-74 with Blood Trail selected in `WeaponCamos.png` and the Challenges, Weapons and Records pages in `Career1.png` to `Career3.png`. Compare `AfterAction.png` and `AfterActionCompact.png` for the XP breakdown, unlock pages and next rewards. Inspect `ClassUndo.png`, `ClassCamo.png` and `VersusCamos.png` for reset recovery, the weapon preview and multiplayer goals. Verify `Mill approach past marquee=True` and inspect `MarqueeApproach.png`. Check `SharedKeys.png` for two red bindings assigned to the same input. Check that C and Mouse 4 are the default melee inputs after a key reset. Inspect `QualityAdvice.png` for the sample 32 FPS recommendation and both buttons. To check a live recommendation, cap the game at 30 FPS on Medium, play for at least 10 focused seconds and finish the game. Apply Low, restart and verify the preset persisted. Restore the original limit and preset afterwards.
 
-Inspect `Nightfall.png`, `Singleplayer.png`, `MenuCompact.png`, `MenuWide.png`, `Keys.png`, `HudSettings.png`, `ColoursCompact.png`, `CustomCompact.png`, `EndlessReserve.png`, `EndlessAmmo.png`, `NoReloads.png`, `RoundStart.png`, `TipShoot.png`, `TipPower.png`, `TipJuggernog.png`, `TipCompact.png`, `LiveWater.png`, `Sparrows.png` (hell mussen), `Mussenvoer.png`, `Farmer.png` (the farmer and two pigs) and `Stats.png`. Look for `Sparrow flock` (squads), `Sparrow nest` (staying at the Watermolen) with `=True`, and `Sparrow flight`, `Farmer schedule` and `Mussenvoer spread` with `passed=True`.
+Inspect `Nightfall.png`, `Singleplayer.png`, `MenuCompact.png`, `MenuWide.png`, `Keys.png`, `HudSettings.png`, `ColoursCompact.png`, `CustomCompact.png`, `EndlessReserve.png`, `EndlessAmmo.png`, `NoReloads.png`, `RoundStart.png`, `LowHealth.png`, `NearlyDown.png`, `TipShoot.png`, `TipPower.png`, `TipJuggernog.png`, `TipCompact.png`, `LiveWater.png`, `Sparrows.png` (hell mussen), `Mussenvoer.png`, `Farmer.png` (the farmer and two pigs) and `Stats.png`. The captures draw the HUD before the colour grading, so the blood in `LowHealth.png` and `NearlyDown.png` is browner than in the game. Look for `Sparrow flock` (squads), `Sparrow nest` (staying at the Watermolen) with `=True`, and `Sparrow flight`, `Farmer schedule` and `Mussenvoer spread` with `passed=True`.
 
 ### Weapons and gameplay
 
@@ -44,7 +66,7 @@ In the survival log, check for `Shot effects` with `passed=True` for `op12` (M19
 
 The graphics Survival test also saves `Pistol*.png` for the Classic at 4:3, 16:9 and 21:9. Inspect hip, aim, sprint, fire, partial and empty reloads, insertion and release. Look for `Pistol views passed=True` and the individual Classic sight, slide and magazine measurements in the log.
 
-Check the DSR-50 in `reigerAim.png`, `ScopeCompact.png` and `ScopeWide.png`. The round lens should show the room through the centre with no rifle or hands across the reticle. `SightReflex*.png`, `SightScope*.png` and `SightZoom1.png` to `SightZoom3.png` show the attached sights while aiming, and `SightHip*.png` shows the 3x scope on the gun. The red dot has to stand in the middle of a clear window, and every `Sight` line in the log should report `passed=True`. In `PointsStack.png`, seven awards should produce five rows. Read from top to bottom and expect +30, +60, +100, +10 and +400. The Survival checks also exercise the board payout cap and the nuke pickup. Look for `Squad timing` with `passed=True` for guest smoothing and shot rewind.
+Check the DSR-50 in `reigerAim.png`, `ScopeCompact.png` and `ScopeWide.png`. The round lens should show the room through the centre with no rifle or hands across the reticle. `SightReflex*.png`, `SightScope*.png` and `SightZoom1.png` to `SightZoom3.png` show the attached sights while aiming, and `SightHip*.png` shows the 3x scope on the gun. The red dot has to stand in the middle of a clear window, and every `Sight` line in the log should report `passed=True`. In `PointsStack.png`, seven awards should produce five rows. Read from top to bottom and expect +30, +60, +100, +10 and +400. `Zombie swings=True` means that round 25 zombies hit a player who creeps backwards and miss one who walks back, steps aside or sprints. The Survival checks also exercise the board payout cap and the nuke pickup. Look for `Squad timing` with `passed=True` for guest smoothing and shot rewind.
 
 Look for `Perk pricing through eight drinks=True` and `Swap input passed=True`. The first checks purchases and insufficient funds for perks five through eight. The second checks a continuous scroll burst and closely spaced key presses.
 
@@ -74,6 +96,8 @@ Run the game with `-oplooGround` to measure the village and check the areas for 
 
 Run the game with `-batchmode -oplooRuins` after moving roots, fissures or damaged walls ([Ruin.cs](Assets/Oploo/World/Ruin.cs), [GiantRoots.cs](Assets/Oploo/World/GiantRoots.cs)). It checks that no thick root stands where walkers arrive or where the bus drives, and takes `Ruin*.png`. The log should end with `Ruins arrivals blocked=0 lane=0 passed=True`.
 
+Run the game with `-batchmode -oplooClimb` after changing how the infected climb ([Climb.cs](Assets/Oploo/Gameplay/Climb.cs), [HollowClimb.cs](Assets/Oploo/Presentation/HollowClimb.cs)). It sends one out of the ground and over every fence, gate, window and railing, checks that the hands hold the edge and the hips pass above it, and takes `Climb*.png`. The log should end with `Climb passed=True`.
+
 ### Host transfer
 
 Add `-oplooLiveTransfer` to three LAN players with seat arguments `0 3`, `1 3` and `2 3`. Expect `ping=True resumed=True` on all three and one successor. Repeat with `0 2` and `1 2` to verify that the remaining player can continue the wave alone.
@@ -82,7 +106,7 @@ Repeat with `-oplooHostLoss` instead of `-oplooLiveTransfer`. The host shuts dow
 
 Use three players for each of the following checks, replacing `-oplooLiveTransfer` on all three. Repeat with `-oplooHostLoss` added to each command and terminate the host about five seconds into the match. Both surviving players should log `After transfer` with `passed=True` and `resumed=True`.
 
-- `-oplooBossTransfer` stages round 12 with the Watermolen gate open and the giant at 30,000 of 90,000 HP. Check the broken bench, open routes, wake count and remaining summons on the new host. The test gives the giant a target and applies 100 damage. Both players should see movement and 29,900 HP.
+- `-oplooBossTransfer` stages round 12 with the Watermolen gate open and the giant at 40,000 of 120,000 HP. Check the broken bench, open routes, wake count and remaining summons on the new host. The test gives the giant a target and applies 100 damage. Both players should see movement and 39,900 HP.
 - `-oplooTeamTransfer` stages Team Deathmatch at 9-7 with 200 HP. Check the teams, timer, class equipment, assists and shots. The new host simulates a kill. Both players should see 9-8 and the victim respawn at 200 HP.
 
 The survival test also checks a fourth survivor joining a round 24 squad. Look for `Round 24 fourth seat` with routes, movement, spawning, feed and garden clearance all true. Check `Consecutive grenade throws=True` for two independent fuses. The same run checks `Rising swipe=True` and `Four passengers spread=True retarget=True`. The latter verifies different approach points at the windows and a new destination when the first passenger steps off.
@@ -260,6 +284,8 @@ Very low moved from 480 to 720 internal lines on this route. Its 1% low fell abo
 ```
 
 From seven fixed viewpoints, by day and at night, this leaves out one shader, effect or group of objects at a time. Each `Costs` line gives the graphics card and main thread time that it saves, and `Parts` lists what the largest groups are made of. Run it in a window: with `-batchmode` the graphics card times are zero. Add `-force-d3d11 -force-driver-type-warp` to draw with Windows' own software renderer, as a stand-in for a computer slower than any laptop graphics. It only reports frame times.
+
+Two variants use the same `-oplooBenchmark`. `-oplooSharp` in place of `-oplooCosts` saves four views at 2560x1440 in `Build/Captures`, each from three places two centimetres apart, to compare sharpness and shimmer. `-oplooTwilight` goes from night to day and back twice at the speed of a match, and logs the slowest frames around each change.
 
 ### Presented horde profile
 

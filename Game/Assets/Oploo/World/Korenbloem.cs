@@ -135,7 +135,7 @@ public sealed partial class WatchView
         new Scene(mill,"Miller's watch",Vector3.zero,0,1809)
             .SleepingBag(-3.78f,5.93f,1.50f,0,2).Tins(-4.55f,5.93f,2.25f,.18f,6).Candles(-3.62f,5.93f,.42f,.09f,3)
             .FlourSack(-4.66f,5.93f,-1.62f,4,true).FlourSack(-4.66f,6.28f,-1.66f,-7,true)
-            .Carton(-3.70f,5.93f,-2.20f,12,.42f).Finish(.02f);
+            .Carton(-3.54f,5.93f,-1.20f,12,.34f).Finish(.02f);
     }
 
     // Local x points to the sails and local z away from the entrance.

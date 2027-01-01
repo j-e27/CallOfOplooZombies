@@ -36,6 +36,9 @@ public partial class VillageWalk
     IEnumerator Costs()
     {
         yield return null;
+        // The Vloetweg is only built when someone leaves the menu.
+        Stroll();
+        yield return null;
         Application.targetFrameRate=-1;
         Application.runInBackground=true;
         // The camera smooths edges only as far as its target does.
@@ -85,8 +88,8 @@ public partial class VillageWalk
             ("street at night",new(1.5f,.15f,-30),4,0,true),
             ("church",new(13.2f,.15f,122),10,-3,false),
             ("Vloetweg",street(8),233.13f,0,false),
-            ("Vloetweg back",street(140),53.13f,0,false),
-            ("Vloetweg back at night",street(140),53.13f,0,true)
+            ("Vloetweg back",street(100),53.13f,0,false),
+            ("Vloetweg back at night",street(100),53.13f,0,true)
         };
         Debug.Log($"Costs {GraphicsLevel.Current.Name} on {SystemInfo.graphicsDeviceName} ({SystemInfo.graphicsDeviceType}), {target.width}x{target.height}");
         foreach(var v in views)
@@ -119,7 +122,7 @@ public partial class VillageWalk
             trials.Add(("all afterwork",()=>data.renderPostProcessing=false,()=>data.renderPostProcessing=post));
             var smooth=data.antialiasing;
             trials.Add(("smoothed picture",()=>data.antialiasing=AntialiasingMode.None,()=>data.antialiasing=smooth));
-            trials.Add(("shade in corners and mirrors",()=>data.SetRenderer(2),()=>data.SetRenderer(GraphicsLevel.Current.Renderer)));
+            trials.Add(("shade in corners and mirrors",()=>data.SetRenderer(2),()=>data.SetRenderer(GraphicsLevel.Drawn)));
             trials.Add(("lamps",()=>{foreach(var l in lamps) l.enabled=false;},()=>{foreach(var l in lamps) l.enabled=true;}));
             trials.Add(("far half",()=>view.farClipPlane=far*.5f,()=>view.farClipPlane=far));
             int mask=view.cullingMask;

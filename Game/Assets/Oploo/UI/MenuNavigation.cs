@@ -43,6 +43,8 @@ public partial class VillageWalk
                 break;
             case Item.ResetRecords:
                 OplooSave.Reset();
+                currentReport=lastReport=null;
+                if(mode==Mode.Survive && !watch.Finished) BeginReport();
                 recordNotice="Stats cleared";
                 recordNoticeUntil=Time.unscaledTime+3;
                 break;
@@ -125,7 +127,7 @@ public partial class VillageWalk
         MenuButton(Item.Primary,x,row,watch.Finished?"View results":"Back to the match",true);
         MenuButton(Item.Secondary,x,row+66,party.host?"Return everyone to room":"Leave match",false,party.host?new Color(1,.61f,.54f):Theme.Chalk);
         SmallButton(Item.Settings,x,row+144,"Settings");
-        SmallButton(Item.Stats,x+134,row+144,"Stats");
+        SmallButton(Item.Stats,x+134,row+144,"Profile");
         if(watch.Versus && !watch.Finished && watch.Mode!=NightWatch.Contest.GunGame) SmallButton(Item.Classes,x+268,row+144,"Classes");
         if(!watch.Finished && party.CanPass) MenuButton(Item.PassHost,x,row+214,"Transfer host and leave",false);
         if(party.playing && !watch.Finished && !watch.Out) SquadHud(w,h);

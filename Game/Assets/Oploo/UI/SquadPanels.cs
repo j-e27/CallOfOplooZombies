@@ -40,6 +40,7 @@ public partial class VillageWalk
         }
         if(watch.Finished) RematchButton(x+Width*.5f,y+height-45,38);
         if(watch.Finished && party.host) Choice(Item.Primary,x+Width-270,y+height-45,244,38,"Back to the room",true);
+        if(watch.Finished && currentReport?.Complete==true){ReportButton(x+26,y+height-45,305,38);return;}
         float cap=overlay.Key(x+28,y+height-44,26,"Esc");
         Caption(x+28+cap+10,y+height-46,300,30,"Match menu",17,Theme.Haze);
     }

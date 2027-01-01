@@ -229,21 +229,23 @@ public partial class VillageWalk
         overlay.GameName(x,y,size);
         float row=y+272,width=346*size;
         bool retry=party.CanRetry;
-        float extras=row+(retry?288:274);
+        if(retry) row-=32;
+        float extras=row+(retry?316:258);
         bool Play(Item item,int i)=>Hot(item,x+18-i*8,row+i*62,width,58);
         bool solo=Play(Item.Solo,0),multi=Play(Item.Party,1),walk=Play(Item.Secondary,2);
-        bool rejoin=retry && Play(Item.Rejoin,3);
-        bool settings=HomeIcon(Item.Settings,x,extras),stats=HomeIcon(Item.Stats,x+60,extras);
+        bool stats=Play(Item.Stats,3),rejoin=retry && Play(Item.Rejoin,4);
+        bool settings=HomeIcon(Item.Settings,x,extras);
         bool quit=Hot(Item.Quit,x+120,extras,112,44);
         solo |= !(multi || walk || rejoin || settings || stats || quit);
         ActionBar(x+18,row,width,"SINGLEPLAYER",solo,Theme.Bone);
         ActionBar(x+10,row+62,width,"MULTIPLAYER",multi,Theme.Bone);
         ActionBar(x+2,row+124,width,"EXPLORE OPLOO",walk,Theme.Bone);
-        if(retry) ActionBar(x-6,row+186,width,"REJOIN LAST MATCH",rejoin,Gold);
+        ActionBar(x-6,row+186,width,"PROFILE",stats,Theme.Bone);
+        if(retry) ActionBar(x-14,row+248,width,"REJOIN LAST MATCH",rejoin,Gold);
         if(quit) overlay.Slant(x+117,extras,112,44,6,Theme.Red);
         Caption(x+120,extras,112,44,"Quit game",20,Theme.Bone,true);
         string hint=multi?"Form a squad or play with bots":walk?"Explore the village at your own pace":
-            rejoin?"Return to your last match":settings?"Settings":stats?"Stats":quit?"Exit to desktop":"Survive the night on your own";
+            rejoin?"Return to your last match":settings?"Settings":stats?"Stats, challenges and weapon camos":quit?"Exit to desktop":"Survive the night on your own";
         if(padMenu) Caption(x,h-100,346,28,"D-pad   Move     A   Select     B   Back",17,Theme.Haze);
         Caption(x,h-74,340,32,hint,18,new Color(.97f,.76f,.58f));
         overlay.Panel(w-332,48,262,36,Theme.Coal);
@@ -281,7 +283,7 @@ public partial class VillageWalk
         MenuButton(Item.Primary,x,row,"Resume",true);
         MenuButton(Item.Secondary,x,row+66,walk?"Main menu":"End run and leave",false);
         SmallButton(Item.Settings,x,row+144,"Settings");
-        SmallButton(Item.Stats,x+134,row+144,"Stats");
+        SmallButton(Item.Stats,x+134,row+144,"Profile");
         SmallButton(Item.Quit,x+268,row+144,"Quit game");
     }
     void DefeatMenu(float w,float h)
@@ -304,10 +306,12 @@ public partial class VillageWalk
         if(watch.Current!=null)
             Caption(x,y+302,660,28,"Last weapon   "+(watch.Packed?watch.Current.Packed:watch.Current.Name),18,Theme.Haze);
         float row=y+350;
+        if(CustomMatch) Caption(x,row+196,460,40,"Practice match   /   No stats or XP",18,Theme.Haze);
+        else ReportButton(x,row+196,400,46);
         MenuButton(Item.Primary,x,row,"Play again",true);
         MenuButton(Item.Secondary,x,row+66,"Main menu",false);
         SmallButton(Item.Settings,x,row+144,"Settings");
-        SmallButton(Item.Stats,x+134,row+144,"Stats");
+        SmallButton(Item.Stats,x+134,row+144,"Profile");
         SmallButton(Item.Quit,x+268,row+144,"Quit game");
     }
     const string Endless="endless";
@@ -339,7 +343,7 @@ public partial class VillageWalk
             float span=(pw-(careerTab==0?342:132))/5;
             for(int i=0;i<5;i++)
                 Choice(Item.Career,x+132+i*span,footer,span-7,46,
-                    i switch{0=>"Stats",1=>"Profile",2=>"Weapons",3=>"Records",_=>"Camos"},i==careerTab,index:i);
+                    i switch{0=>"Stats",1=>"Challenges",2=>"Weapons",3=>"Records",_=>"Camos"},i==careerTab,index:i);
         }
         if(careerTab!=0 && !RecordNoticeActive){CareerPanel(x,y,pw);return;}
         var data=OplooSave.Current;
@@ -510,11 +514,9 @@ public partial class VillageWalk
         DrawSignals(w,h);
         TrackWounds(now);
         float hurt=Mathf.Clamp01((watch.Hurt-.5f)/.6f);
-        bool low=watch.Health<=watch.MaxHealth/4;
-        float lowHealth=low?Mathf.Clamp01(1-watch.Health/Mathf.Max(1,watch.MaxHealth/4f)):0;
         float beat=Heartbeat(now);
-        float edge=Mathf.Clamp01(hurt*.92f+(low?.12f:0)+lowHealth*(.16f+.33f*beat));
-        if(edge>.01f) overlay.Panel(0,0,w,h,new Color(.82f,.06f,.02f,edge),false,true);
+        overlay.Blood(w,h,danger,beat);
+        if(hurt>.01f) overlay.Panel(0,0,w,h,new Color(.82f,.06f,.02f,hurt*.92f),false,true);
         DrawWounds(x0,y0,now);
         revivePrompt=false;
         if(party.playing) SquadHud(w,h);
@@ -558,7 +560,7 @@ public partial class VillageWalk
             float full=watch.MaxHealth>NightWatch.PlayerHealth?240:168;
             float fraction=Mathf.Clamp01((float)watch.Health/watch.MaxHealth);
             Color bar=Color.Lerp(Theme.Danger,Theme.Chalk,Mathf.SmoothStep(0,1,(fraction-.2f)*1.8f));
-            if(low) bar=Color.Lerp(bar,Theme.Chalk,beat*.22f);
+            bar=Color.Lerp(bar,Theme.Chalk,danger*beat*.35f);
             Fill(Edge-2,h-42,full+4,13,Theme.Fade(Theme.Night,.8f*seen));
             Fill(Edge,h-40,full*fraction,9,Theme.Fade(bar,seen));
         }

@@ -9,7 +9,8 @@ public partial class VillageWalk
     NightWatch.Kit[] classes;
     Page classReturn;
     // Which gun is being picked: 0 none, 1 the primary, 2 the secondary.
-    int picking;
+    int picking,classCamo;
+    readonly NightWatch.Kit[] beforeReset=new NightWatch.Kit[NightWatch.ClassCount];
     // The kind of gun the picker shows, and for each weapon the attachment under the pointer.
     int rack;
     readonly int[] peek={-1,-1};
@@ -47,6 +48,7 @@ public partial class VillageWalk
     void OpenClasses()
     {
         classReturn=page;
+        classCamo=0;
         page=Page.Classes;
         picking=0;
         perkNote="";
@@ -77,13 +79,26 @@ public partial class VillageWalk
         var set=classes[kit];
         switch(item)
         {
+            case Item.ClassCamo:
+                classCamo=index;
+                Activate(Item.CamoGun,System.Array.IndexOf(NightWatch.Catalogue,index==1?set.Main:set.Side));
+                return;
             case Item.Back:
+                if(classCamo>0){classCamo=0;ResetFocus();return;}
                 if(picking>0){ClosePicker();return;}
                 page=classReturn;
                 ResetFocus();
                 return;
             case Item.ClassPick: kit=index;picking=0;break;
-            case Item.ClassReset: classes[kit]=NightWatch.Kits[kit].Copy();break;
+            case Item.ClassReset:
+                beforeReset[kit]=set.Copy();
+                classes[kit]=NightWatch.Kits[kit].Copy();
+                break;
+            case Item.ClassUndo:
+                if(beforeReset[kit]==null) return;
+                classes[kit]=beforeReset[kit];
+                beforeReset[kit]=null;
+                break;
             case Item.ClassGun:
                 picking=index;
                 rack=Mathf.Max(0,System.Array.FindIndex(Racks,r=>System.Array.IndexOf(r.kinds,set.Main.Class)>=0));
@@ -106,6 +121,7 @@ public partial class VillageWalk
                 return;
             default: return;
         }
+        if(item!=Item.ClassReset && item!=Item.ClassPick) beforeReset[kit]=null;
         ClassChanged();
     }
     void ClosePicker()
@@ -133,6 +149,12 @@ public partial class VillageWalk
 
     void ClassesPage(float x,float y,float pw)
     {
+        if(classCamo>0)
+        {
+            CamoPanel(x,y,pw,OplooSave.Current);
+            Caption(x+140,footer,pw-140,46,"Saved for this weapon across classes and modes",18,Theme.Haze);
+            return;
+        }
         const float Tall=518;
         // A squarer screen has less room next to the list.
         float Left=pw<1000?196:248;
@@ -151,7 +173,8 @@ public partial class VillageWalk
             Fitted(x+28,row+29,Left-52,24,ShortName(classes[i].Main),16,ink);
         }
         Field(Item.ClassName,x+14,y+354,Left-28,"Name",classes[kit].Name,NightWatch.Kits[kit].Name);
-        Choice(Item.ClassReset,x+14,y+460,Left-28,44,"Reset this class");
+        if(beforeReset[kit]!=null) Choice(Item.ClassUndo,x+14,y+460,Left-28,44,"Undo reset",true);
+        else Choice(Item.ClassReset,x+14,y+460,Left-28,44,"Reset this class");
         overlay.Board(rx,y,rw,Tall,Theme.Coal);
         stage.Hurry=menuPreview;
         if(picking>0) GunPicker(rx+20,y,rw-40);
@@ -181,7 +204,8 @@ public partial class VillageWalk
             // The attachment under the pointer is already on the gun. It is known from the frame before.
             var tried=peek[slot-1]>=0 && NightWatch.Fits(gun,(NightWatch.Mod)peek[slot-1])?(NightWatch.Mod)peek[slot-1]:mod;
             Portrait(stage.Gun(System.Array.IndexOf(NightWatch.Catalogue,gun),tried,(half-8)/78),left+4,y+40,half-8,78);
-            Caption(left,y+124,half,24,NightWatch.GunNote(gun,tried),16,Theme.Haze);
+            var paint=Cell(Item.ClassCamo,left,y+122,half,24,slot,false,out bool hovered,false);
+            Caption(left+8,y+122,half-16,24,"Camo   /   "+OplooSave.Current.FinishName(System.Array.IndexOf(NightWatch.Catalogue,gun)),16,hovered?paint:Gold,true);
             var fitting=new List<NightWatch.Mod>();
             for(var m=NightWatch.Mod.None;m<=NightWatch.LastMod;m++) if(NightWatch.Fits(gun,m)) fitting.Add(m);
             const int Across=4;
@@ -199,7 +223,7 @@ public partial class VillageWalk
                 string name=overlay.Measure(ModNames[m],16)>cell-4?ModNames[m].Split(' ')[^1]:ModNames[m];
                 Caption(cx-4,cy+32,cell+8,21,char.ToUpper(name[0])+name[1..],16,tint,true);
             }
-            Fitted(left,y+258,half,24,tried==NightWatch.Mod.None?"":ModNotes[(int)tried],16,Theme.Haze);
+            Fitted(left,y+258,half,24,tried==NightWatch.Mod.None?NightWatch.GunNote(gun,tried):ModNotes[(int)tried],16,Theme.Haze);
         }
         Weapon(x,1,"Primary",set.Main,set.MainMod,Item.ClassMain);
         Weapon(x+half+24,2,"Secondary",set.Side,set.SideMod,Item.ClassSide);

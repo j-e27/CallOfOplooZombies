@@ -24,7 +24,7 @@ public sealed partial class WatchView
 
     sealed class RoofBatch
     {
-        internal readonly HouseMesh roof=new(),paint=new(),zinc=new(),stack=new(),stone=new();
+        internal HouseMesh roof,paint,zinc,stack,stone;
     }
 
     void BuildRoofs(CompactVillage village)
@@ -32,7 +32,8 @@ public sealed partial class WatchView
         var f=EdgeFinishes();
         var white=VillageSurface("Ivory");
         int houses=0,gutters=0,chimneys=0;
-        var batches=new Dictionary<(Transform parent,int x,int z,Material brick,Material tiles),RoofBatch>();
+        // Every combination of brick and tiles in a block shares the boards, gutters and chimney caps.
+        var batches=new Dictionary<(Transform parent,int x,int z),Dictionary<(string name,Material look),HouseMesh>>();
         foreach(var survey in Object.FindObjectsByType<MeshRenderer>())
         {
             string name=survey.name;
@@ -45,21 +46,23 @@ public sealed partial class WatchView
             var parent=survey.transform;
             if(parent.localToWorldMatrix==Matrix4x4.identity && village!=null)
                 parent=village.RoofParent(parent,lookRoot,middleWindows,northWindows);
-            var key=(parent,Mathf.FloorToInt(p.x/32),Mathf.FloorToInt(p.z/32),skin[0],skin[1]);
-            if(!batches.TryGetValue(key,out var batch)) batches[key]=batch=new RoofBatch();
-            var (rows,stacks)=Roof(mesh,batch);
+            var key=(parent,Mathf.FloorToInt(p.x/32),Mathf.FloorToInt(p.z/32));
+            if(!batches.TryGetValue(key,out var block)) batches[key]=block=new();
+            HouseMesh Part(string part,Material look)
+            {
+                if(!block.TryGetValue((part,look),out var mine)) block[(part,look)]=mine=new HouseMesh();
+                return mine;
+            }
+            var (rows,stacks)=Roof(mesh,new RoofBatch{roof=Part("Roof tiles",skin[1]),paint=Part("Painted boards",white),
+                zinc=Part("Gutters",f.zinc),stack=Part("Chimneys",skin[0]),stone=Part("Roof metal",f.iron)});
             gutters+=rows;
             chimneys+=stacks;
             houses++;
         }
-        foreach(var (key,batch) in batches)
+        foreach(var (key,block) in batches)
         {
             var node=Group(key.parent,"Roof edges",Vector3.zero);
-            batch.roof.Attach(node,"Roof tiles",key.tiles);
-            batch.paint.Attach(node,"Painted boards",white,false);
-            batch.zinc.Attach(node,"Gutters",f.zinc,false);
-            batch.stack.Attach(node,"Chimneys",key.brick);
-            batch.stone.Attach(node,"Roof metal",f.iron,false);
+            foreach(var ((name,look),part) in block) part.Attach(node,name,look,name is "Roof tiles" or "Chimneys");
             FadeOut(node,.02f);
         }
         Debug.Log($"Roof edges houses={houses} gutters={gutters} chimneys={chimneys} batches={batches.Count}");

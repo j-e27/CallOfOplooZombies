@@ -3,7 +3,7 @@ using UnityEngine;
 // Moves one infected. Motion capture carries the walk, run and fall. On top of that sit the things
 // the game decides: planted feet at the simulated speed, turning, reaching, attacks, hits, climbing
 // and crawling. The hit zones are read back from the finished pose, so what you see is what you hit.
-internal sealed class HollowAnim
+internal sealed partial class HollowAnim
 {
     readonly Transform body;
     readonly Transform[] j;
@@ -61,7 +61,7 @@ internal sealed class HollowAnim
         if(slot!=lastSlot || age<lastAge)
         {
             collapse=e.crawler?1:0;
-            lastSlot=slot;lastYaw=yaw;turnRate=eating=0;pace=e.gait;
+            lastSlot=slot;lastYaw=yaw;turnRate=eating=climbing=0;pace=e.gait;
             clip=previous=wanted;blend=1;
         }
         lastAge=age;
@@ -113,9 +113,12 @@ internal sealed class HollowAnim
         pose.hips.z-=.16f*feast;
 
         // ---- Place the body ----
-        float rise=1-Mathf.SmoothStep(0,1,age/.65f);
         float sink=Ease(1.25f,2,fall);
         float scale=body.localScale.y;
+        var origin=e.PoseOrigin;
+        if(!e.crawler) Prepare(e,dt,alive,ref origin,ref face);
+        else Drape(e,dt,alive,ref origin,ref face);
+        float climb=climbs?Mathf.SmoothStep(0,1,climbing)*(1-Ease(.25f,.8f,fall)):0;
         bool grab=e.attack==NightWatch.Attack.Grab,rush=e.attack==NightWatch.Attack.Lunge,thrust=e.attack==NightWatch.Attack.Thrust;
         float hand=e.attack==NightWatch.Attack.Left?-1:e.attack==NightWatch.Attack.Right?1:side;
         // Strike lands with .45 left on the clock. Wind up before it, follow through after it.
@@ -123,7 +126,7 @@ internal sealed class HollowAnim
         float strike=Ease(0,1,(.62f-e.swing)/.17f),through=Ease(0,1,(.45f-e.swing)/.27f);
         float lunge=(thrust?.9f:rush?.30f:grab?.20f:.15f)*hold*strike*(1-.6f*through);
         float windup=hold*(1-strike);
-        body.SetPositionAndRotation(e.PoseOrigin+Vector3.down*(rise*1.8f+.6f*sink)
+        body.SetPositionAndRotation(origin+Vector3.down*(.6f*sink)
             +face*new Vector3(0,0,lunge*.35f-.05f*windup+(alive?0:effort*.45f*(1-Mathf.Exp(-4*fall)))),face);
         if(e.crawler && alive)
         {
@@ -150,7 +153,8 @@ internal sealed class HollowAnim
         collapse=0;
         if(!alive) Fall(e,fall);
 
-        bool standing=alive || fall<.2f;
+        bool standing=alive || fall<.2f || climb>0;
+        ClimbHips(climb,scale);
         for(int i=0;i<HollowMesh.Count;i++) j[i].localRotation=pose.turn[i];
         PlaceHips(Vector3.zero);
 
@@ -163,7 +167,7 @@ internal sealed class HollowAnim
             // The left shoulder goes first when he carries the pitchfork.
             float twist=e.farmer?(24+8*windup-30*hold*strike*(1-.6f*through))*(1-feast):hand*(-24*windup+34*hold*strike*(1-.5f*through))*(grab || rush?0:1);
             float push=-9*windup+(grab?18:rush?26:15)*hold*strike;
-            float bow=(hunch+push+22*e.vault+(44+5*Mathf.Sin(age*4.4f+slot))*feast)/3;
+            float bow=(hunch+push+(44+5*Mathf.Sin(age*4.4f+slot))*feast)/3;
             for(int k=Waist;k<=Chest;k++)
                 Rotate(k,face*Quaternion.Euler(bow,twist/3,lean/3)*Quaternion.Inverse(face));
 
@@ -176,6 +180,7 @@ internal sealed class HollowAnim
             Aim(Head,face,6+4*Mathf.Sin(age*.7f+slot)*(1-near)-8*hold*strike,droop*5*(1-near)+loll,
                 tilt*(1-.5f*near)+lean*.5f,.8f);
             Aim(Head,face,30+9*Mathf.Sin(age*4.4f+slot),0,0,feast*.8f);
+            ClimbTrunk(face,climb,side,age,slot);
             float snarl=.5f+.5f*Mathf.Sin(age*2.3f+slot*2);
             j[Jaw].localRotation=Quaternion.Euler(5+7*snarl+7*effort+22*hold*(1-through)+9*feast*(.5f+.5f*Mathf.Sin(age*13+slot)),0,2*Mathf.Sin(age*1.7f+slot));
 
@@ -238,17 +243,19 @@ internal sealed class HollowAnim
                 Bend(Fore+o,Mathf.Lerp(-14,-128,bite),0,0,feast);
                 Bend(Hand+o,Mathf.Lerp(24,-34,bite),0,0,feast);
 
-                // Climbing over a wall or gate, and clawing out of the ground.
-                Aim(Upper+o,face,-58+24*s*side,0,s*20,e.vault);
-                Bend(Fore+o,-32,0,0,e.vault);
-                float dig=Mathf.Clamp01(rise*1.4f);
-                Aim(Upper+o,face,-150+28*Mathf.Sin(age*13+i*3.1f),0,s*16,dig);
-                Bend(Fore+o,-38-24*Mathf.Sin(age*13+i*3.1f),0,0,dig);
+                // Both fists of the farmer are on his fork.
+                if(!e.farmer) ClimbArm(i,face,climb*(1-hold),side,age,slot,scale);
             }
             Flinch(e,face,right);
             if(e.farmer) Fork(face,age,phase,gait,hold,strike,through,feast,1);
         }
-        else if(e.farmer)
+        else if(climb>0)
+        {
+            // Shot halfway: it lets go from the hold it had.
+            ClimbTrunk(face,climb,side,age,slot);
+            for(int i=0;i<2 && !e.farmer;i++) ClimbArm(i,face,climb,side,age,slot,scale);
+        }
+        if(!alive && e.farmer)
         {
             Fork(face,age,phase,gait,0,0,0,0,1-Ease(.05f,.35f,fall));
             // It ends up flat on the ground.
@@ -270,9 +277,8 @@ internal sealed class HollowAnim
                 float into=hold*strike*(s==-hand?1:0);
                 target.z+=into*.22f/scale-lunge*.35f/scale;
                 target.y+=.06f*Mathf.Sin(Mathf.PI*into);
-                Leg(i,target,planted*(1-e.vault));
-                Aim(Thigh+i*Side,face,s==side?-104:-46,0,s*12,e.vault);
-                Bend(Calf+i*Side,s==side?96:62,0,0,e.vault);
+                Leg(i,target,planted*(1-climb));
+                ClimbLeg(i,face,climb,side);
             }
         }
         if(alive) Zones(e);
@@ -447,6 +453,50 @@ internal sealed class HollowAnim
         if(e.crawler) pose.hips.y=Mathf.Min(pose.hips.y,Mathf.Lerp(.25f,.12f,fall*2));
     }
 
+    float slide,hoist,tilt,haul;
+    Vector3 slideWay;
+    // On its belly over an edge: head up on the near side, head down on the far side.
+    void Drape(NightWatch.Walker e,float dt,bool alive,ref Vector3 origin,ref Quaternion face)
+    {
+        float emerged=e.Emerged;
+        var c=e.climb;
+        haul=Mathf.MoveTowards(haul,alive && c.on?1:0,dt*5);
+        if(alive && c.on)
+        {
+            if(c.along<0)
+            {
+                tilt=Mathf.MoveTowards(tilt,52*Mathf.Sin(Mathf.PI*Mathf.Max(c.along,-.9f)/.9f)*(1+.25f*c.along),dt*200);
+                slide=hoist=0;
+            }
+            else
+            {
+                // Slides down over the edge head first, and draws the legs after it before it lies flat.
+                slide=.5f*Ease(0,.5f,c.along);
+                float past=c.along+slide,drop=c.high-c.step;
+                tilt=Mathf.Min(50*Ease(0,.35f,past),Mathf.Atan2(drop,past)*Mathf.Rad2Deg);
+                float y=c.root.y+c.step+Mathf.Max(0,drop+.03f-past*Mathf.Tan(tilt*Mathf.Deg2Rad));
+                hoist=(y-origin.y)*Ease(0,.15f,c.along);
+                tilt*=1-Ease(1.15f,1.55f,past);
+            }
+            slideWay=c.way;
+        }
+        else
+        {
+            slide=Mathf.MoveTowards(slide,0,dt*.5f);
+            hoist=Mathf.MoveTowards(hoist,0,dt*2);
+            tilt=Mathf.MoveTowards(tilt,0,dt*150);
+        }
+        if(alive && !c.on && emerged<1)
+        {
+            slide=hoist=tilt=0;
+            origin.y=e.PoseOrigin.y-Mathf.Min(0,e.gateLift)-1.1f*(1-emerged);
+            face*=Quaternion.Euler(-62*(1-Ease(.45f,1,emerged)),0,0);
+            return;
+        }
+        origin+=slideWay*slide+Vector3.up*hoist;
+        face*=Quaternion.Euler(tilt,0,0);
+    }
+
     // On its belly, pulling itself along by the arms with the legs dragging behind.
     void Crawl(NightWatch.Walker e,Quaternion face,float age,float hold,float strike,float through)
     {
@@ -473,7 +523,15 @@ internal sealed class HollowAnim
             float lift=Mathf.Sin(Mathf.PI*Mathf.Clamp01(phase/.4f))*drive;
             float reach=phase<.4f?Ease(0,.4f,phase):1-(phase-.4f)/.6f;
             var palm=new Vector3(s*(.29f+.045f*lift),.058f+.12f*lift,.25f+(reach-.5f)*.48f*drive);
-            Hold(i,body.TransformPoint(palm),face*Quaternion.Euler(-75,s*13,0),face,1,true);
+            var goal=body.TransformPoint(palm);
+            if(e.climb.on)
+            {
+                // Hauls itself up by the edge, and reaches for the floor once the chest is across.
+                var c=e.climb;
+                goal=Vector3.Lerp(goal,c.root+Vector3.up*(c.high+.06f)-c.way*c.along+face*new Vector3(s*.25f,0,0),
+                    haul*Ease(-.95f,-.7f,c.along)*(1-Ease(-.05f,.25f,c.along)));
+            }
+            Hold(i,goal,face*Quaternion.Euler(-75,s*13,0),face,1,true);
             float blow=hold*(i==(e.attack==NightWatch.Attack.Left?0:1)?1:0);
             Aim(Upper+o,face,Mathf.Lerp(-150,-84,strike)+20*through,0,s*6,blow);
             Bend(Fore+o,Mathf.Lerp(-70,-8,strike),0,0,blow);

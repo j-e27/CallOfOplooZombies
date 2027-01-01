@@ -6,6 +6,10 @@ public static class ZombieTuning
     // Metres a second, fixed for each pace. A player walks at 3.6 and sprints at 7.
     // Rounds change the mix of paces, never the speed of one.
     public const float WalkSpeed=1.7f,JogSpeed=3.2f,SprintSpeed=5.8f;
+    // Share of its own pace a zombie keeps while it winds up a swing, so stepping back slowly is not
+    // enough to dodge. For a sprinter that is 3.2, just under a walking player. Above .7 it starts
+    // to hit players who walk straight backwards.
+    public const float SwingPace=.55f;
     // BO2 style roll: (round-1) * PacePerRound + 0..PaceSpread-1.
     // Up to WalkRoll walks, up to JogRoll jogs, above that sprints.
     public const int PacePerRound=8,PaceSpread=35,WalkRoll=35,JogRoll=70;
@@ -37,6 +41,43 @@ public sealed partial class NightWatch
     }
     static float PaceSpeed(Pace pace)=>pace==Pace.Sprint?ZombieTuning.SprintSpeed:
         pace==Pace.Jog?ZombieTuning.JogSpeed:ZombieTuning.WalkSpeed;
+
+    // Sprinters in round 25 against a player who moves during the swing. Tapping backwards gets him hit,
+    // while walking back, stepping aside and sprinting still dodge.
+    internal static bool VerifySwings()
+    {
+        var m=new NightWatch(new HousePaths());
+        // Share of the swings that land. Each swing starts at the edge of its range.
+        float Hits(float back,float aside,float tap)
+        {
+            const float dt=1f/60;
+            int hits=0,swings=0;
+            for(int slot=0;slot<22;slot++)
+            {
+                m.Reset(25);
+                m.StreetOpen=true;
+                m.pending=0;
+                var at=new Vector3(3,.08f,-24);
+                var w=new Walker{hp=500,age=2,slot=slot,runner=true,position=at,heading=Vector3.forward,strikes=slot/4};
+                m.active.Add(w);
+                var player=at+Vector3.forward*1.62f;
+                if(!m.BeginAttack(w,player,1.62f,0)) return -1;
+                swings++;
+                int health=m.Health;
+                for(int i=0;i<90 && w.swing>0;i++)
+                {
+                    if(tap<=0 || (i+slot)*dt%.3f<tap) player+=(Vector3.forward*back+Vector3.right*aside)*dt;
+                    m.ResolveAttack(w,player,dt,m);
+                }
+                if(m.Health<health) hits++;
+            }
+            return hits/(float)swings;
+        }
+        float still=Hits(0,0,0),slow=Hits(3.6f,0,.1f),walk=Hits(3.6f,0,0),side=Hits(0,3.6f,0),sprint=Hits(7,0,0);
+        bool ok=still>.95f && slow>.9f && walk>=0 && walk<.1f && side<.1f && sprint==0;
+        Debug.Log($"Zombie swings={ok} still={still:P0} tapping={slow:P0} walking back={walk:P0} aside={side:P0} sprint={sprint:P0}");
+        return ok;
+    }
 
     // Round 1 only walks, sprinters first show up on round 6 with the last walkers gone,
     // everyone sprints from round 10, and no zombie outruns a sprinting player.

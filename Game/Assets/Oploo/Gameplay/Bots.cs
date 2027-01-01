@@ -7,7 +7,7 @@ public sealed partial class NightWatch
 {
     public enum BotSkill : byte { Easy, Normal, Hard }
     public static readonly string[] BotSkillNames={"Easy","Normal","Hard"};
-    internal static readonly string[] BotNames={"Harrie","Toon","Mien","Sjef","Riek","Wim","Nellie","Frits","Truus","Dora"};
+    internal static readonly string[] BotNames={"Harrie","Toon","Mien","Sjef","Riek","Bert","Nellie","Frits","Truus","Ans"};
 
     readonly struct Talent
     {

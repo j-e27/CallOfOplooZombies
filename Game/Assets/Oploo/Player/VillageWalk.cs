@@ -40,6 +40,7 @@ public partial class VillageWalk : MonoBehaviour
         reflections=new Reflections(transform);
         watchView=new WatchView(this,aftermath);
         finish.Match("Forecourt klinkers","Pavers");
+        foreach(var stones in watchView.LiftedStones) finish.Match(stones);
         explorer=new WatchView.PartnerRig(watchView,transform,new Color(.12f,.34f,.32f),true);
         avatar=transform.Find("Survivor").GetComponentsInChildren<Renderer>();
         lamps=System.Array.FindAll(FindObjectsByType<Light>(),lamp=>lamp.name=="Porch light");
@@ -68,28 +69,36 @@ public partial class VillageWalk : MonoBehaviour
             enabled = false;
             // The installer test starts the game in a hidden window, which never has focus.
             Application.runInBackground=true;
+            Trial.Begin();
             StartCoroutine(SmokeTest());
         }
         else if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-oplooBenchmark") >= 0)
         {
             enabled = false;
-            StartCoroutine(AskCosts?Costs():VillageBenchmark.Run(this,body));
+            StartCoroutine(AskSharp?Sharpness():AskTwilight?Twilight():AskCosts?Costs():VillageBenchmark.Run(this,body));
         }
         else if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-oplooSurvivalTest") >= 0)
         {
             enabled=false;
             if(System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-oplooAudioPass")>=0)
                 StartCoroutine(AudioPass());
-            else StartCoroutine(VerifySurvival());
+            else
+            {
+                Trial.Begin();
+                Trial.Unknown(System.Array.ConvertAll(Parts,p=>p.name));
+                StartCoroutine(Trial.Partial?VerifyParts():VerifySurvival());
+            }
         }
         else if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-oplooGround") >= 0)
         {
             enabled=false;
+            Trial.Begin();
             StartCoroutine(SurveyGround());
         }
         else if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-oplooMap") >= 0)
         {
             enabled=false;
+            Trial.Begin();
             StartCoroutine(MapViews());
         }
         else if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-oplooPresence") >= 0)
@@ -100,16 +109,25 @@ public partial class VillageWalk : MonoBehaviour
         else if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-oplooRuins") >= 0)
         {
             enabled=false;
+            Trial.Begin();
             StartCoroutine(RuinViews());
+        }
+        else if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-oplooClimb") >= 0)
+        {
+            enabled=false;
+            Trial.Begin();
+            StartCoroutine(ClimbViews());
         }
         else if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-oplooGlass") >= 0)
         {
             enabled=false;
+            Trial.Begin();
             StartCoroutine(GlassViews());
         }
         else if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-oplooFuzz") >= 0)
         {
             enabled=false;
+            Trial.Begin();
             StartCoroutine(VerifyFuzz());
         }
         else
@@ -236,6 +254,7 @@ public partial class VillageWalk : MonoBehaviour
         passed &= bottom.y<.2f && bottom.x< -11;
         Debug.Log($"OPLOO gallery={gallery} stair return={bottom}");
         passed &= VerifyHouseClimb();
+        Trial.Mark("walking",passed);
         Relocate(returned,Quaternion.identity);
         Move(Vector3.zero,0,1f/60);
         var treeTrial=graphics && VillageBenchmark.CompareTrees?new TreeTrial():null;
@@ -365,6 +384,7 @@ public partial class VillageWalk : MonoBehaviour
                 if(VillageBenchmark.CompareGPU) yield return null;
             }
             else passed=false;
+            Trial.Mark("street pictures",passed);
             Shot("Belfry",new(9,4,135),new(30,14,143));
             Shot("MillDoor",new(-39.6f,1.65f,-51.5f),new(-41,1.4f,-54));
             Shot("StreetSacks",new(10.2f,.85f,-34.95f),new(11.2f,.23f,-36.35f));
@@ -438,6 +458,7 @@ public partial class VillageWalk : MonoBehaviour
             Shot("ChurchStatue",new(24.6f,1.66f,158.2f),new(28.07f,1.8f,162.1f));
             Shot("ChurchLawn",new(8,1.66f,150),new(31,5,154));
             TreeViews("Day");
+            Trial.Mark("day pictures",passed);
         }
         SetLight(true);
         if(graphics)
@@ -462,7 +483,8 @@ public partial class VillageWalk : MonoBehaviour
         }
         LateUpdate();
         yield return null;
-        Debug.Log($"OPLOO smoke passed={passed} walk={walked} wall={wall} sunset={sunset}");
+        Trial.Mark("dusk pictures",passed);
+        Debug.Log($"OPLOO smoke passed={passed} failed={Trial.Failures} walk={walked} wall={wall} sunset={sunset}");
         Application.Quit(passed?0:1);
     }
 
@@ -503,7 +525,6 @@ public partial class VillageWalk : MonoBehaviour
         RenderTexture.active = target;
         var frame = new Texture2D(width,height,TextureFormat.RGB24,false);
         frame.ReadPixels(new Rect(0,0,width,height),0,0);
-        frame.Apply();
         bool visible = System.Array.Exists(frame.GetPixels32(),pixel=>pixel.r>80);
         RenderTexture.active = previous==target?null:previous;
         RenderTexture.ReleaseTemporary(target);
@@ -513,7 +534,8 @@ public partial class VillageWalk : MonoBehaviour
             System.IO.Directory.CreateDirectory("Build/Captures");
             filename=System.IO.Path.Combine("Build/Captures",filename);
         }
-        System.IO.File.WriteAllBytes(filename,frame.EncodeToPNG());
+        // Packing a picture takes longer than drawing it, so that happens beside the test.
+        Trial.Write(filename,frame);
         Destroy(frame);
         return visible;
     }
@@ -532,7 +554,7 @@ public partial class VillageWalk : MonoBehaviour
         sunset=evening;
         aftermath.Show(evening);
         nightProgress=evening?1:0;
-        ApplyLight(nightProgress);
+        ApplyLight(nightProgress,true);
     }
 
     void FadeRoundLight(float dt)
@@ -543,15 +565,16 @@ public partial class VillageWalk : MonoBehaviour
         float next=Mathf.MoveTowards(nightProgress,sunset?1:0,dt/(sunset?DuskSeconds:DawnSeconds));
         if(next==nightProgress) return;
         nightProgress=next;
-        ApplyLight(Mathf.SmoothStep(0,1,next));
+        ApplyLight(Mathf.SmoothStep(0,1,next),watch.Versus);
     }
 
-    void ApplyLight(float dusk)
+    // Whether this light stays for long. The day between two rounds does not.
+    void ApplyLight(float dusk,bool stays=false)
     {
         finish.Set(dusk);
         schoolRoute?.LightAt(dusk);
         aftermath.Dusk=dusk;
-        grade?.Apply(dusk);
+        grade?.Apply(dusk,stays);
         foreach(var lamp in lamps) lamp.intensity=2.9f*dusk;
         // The day is one long sunset. OplooSunset.hlsl holds its sky and the same direction of the sun.
         sun.transform.rotation=Quaternion.Euler(Mathf.Lerp(18,8,dusk),-40,0);
@@ -850,7 +873,8 @@ public partial class VillageWalk : MonoBehaviour
         float sparrowNext=Mathf.MoveTowards(sparrowBlend,sparrowTarget,Time.deltaTime/1.1f);
         if(sparrowNext!=sparrowBlend){sparrowBlend=sparrowNext;ApplySparrowAtmosphere();}
         reflections?.Tick(aftermath.Dusk,mode==Mode.Survive);
-        if(grade!=null) grade.Tick(view.transform,mode==Mode.Survive && watch!=null?watch.Hurt:0f,Time.deltaTime,sparrowBlend);
+        TrackDanger(Time.deltaTime);
+        if(grade!=null) grade.Tick(view.transform,mode==Mode.Survive && watch!=null?watch.Hurt:0f,Time.deltaTime,sparrowBlend,danger);
         if(mode==Mode.Menu && (enabled || menuPreview))
         {
             float drift=Mathf.Sin(Time.unscaledTime*.16f);
