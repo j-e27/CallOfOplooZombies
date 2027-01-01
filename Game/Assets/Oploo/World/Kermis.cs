@@ -10,7 +10,7 @@ public sealed partial class WatchView
     Transform carousel,whirl,graveMarker;
     readonly Material[] fairCoats=new Material[6];
     // One lamp under the roof of each attraction, with its strength when the power is on.
-    readonly List<(Light light,float power)> fairLamps=new();
+    readonly List<(Light light,float power,Color colour)> fairLamps=new();
     FairKit fair;
 
     static Vector3 V(float x,float y,float z)=>new(x,y,z);
@@ -37,7 +37,7 @@ public sealed partial class WatchView
         lamp.range=range;
         lamp.color=color;
         lamp.intensity=0;
-        fairLamps.Add((lamp,power));
+        fairLamps.Add((lamp,power,color));
     }
 
     void BuildFair(Material wood,Material rail)
@@ -48,7 +48,8 @@ public sealed partial class WatchView
         {
             fairCoats[i]=Finish(Color.white,"Graphite");
             fairCoats[i].SetTexture("_Print",i==(int)Coat.Worn?worn:sheet);
-            fairCoats[i].SetFloat("_Printed",1);
+            // The worn sheet has its dirt painted on. The others get it from the shader.
+            fairCoats[i].SetFloat("_Printed",i==(int)Coat.Worn?1:2);
         }
         fair=new FairKit(fairCoats);
         BuildTombstone();
@@ -117,11 +118,12 @@ public sealed partial class WatchView
     }
     // Without any power the children's carousel starts by itself now and then, with its organ.
     AudioSource organ;
+    static readonly Color Ember=new(1,.42f,.14f);
     Light carouselLamp;
-    void HauntCarousel(bool dead)
+    void HauntCarousel(bool dead,double time)
     {
         const float Pause=95,Ride=18;
-        float t=Mathf.Repeat(Time.time-60,Pause);
+        float t=Mathf.Repeat((float)time-60,Pause);
         float turn=dead && t<Ride?Mathf.SmoothStep(0,1,t/4)*Mathf.SmoothStep(0,1,(Ride-t)/6):0;
         if(turn>0)
         {
@@ -152,16 +154,21 @@ public sealed partial class WatchView
         float beat=.4f*Mathf.Sin(Time.time*4.5f);
         fairCoats[(int)Coat.LampsA].SetFloat("_Glow",on?1.25f+beat:0);
         fairCoats[(int)Coat.LampsB].SetFloat("_Glow",on?1.25f-beat:0);
-        fairCoats[(int)Coat.Backlit].SetFloat("_Glow",on?.42f:.03f);
-        fairCoats[(int)Coat.Cloth].SetFloat("_Glow",on?.1f:.02f);
+        fairCoats[(int)Coat.Backlit].SetFloat("_Glow",on?.42f:.10f);
+        fairCoats[(int)Coat.Cloth].SetFloat("_Glow",on?.1f:.05f);
         // Only enough light to find the seats at night. More would wash out the dirt.
-        fairCoats[(int)Coat.Worn].SetFloat("_Glow",on?.1f:0);
-        foreach(var (light,power) in fairLamps) light.intensity=on?power:0;
+        fairCoats[(int)Coat.Worn].SetFloat("_Glow",on?.1f:.05f);
+        // Without power a few emergency lamps still smoulder, too weak to cast shadows.
+        foreach(var (light,power,colour) in fairLamps)
+        {
+            light.intensity=on?power:Blackout?0:Mathf.Min(.14f,power*.08f);
+            light.color=on?colour:Ember;
+        }
         if(on){
             whirl.Rotate(0,Time.deltaTime*55,0);
             carousel.Rotate(0,-Time.deltaTime*22,0);
         }
-        HauntCarousel(!state.Powered && !Contest);
+        HauntCarousel(!state.Powered && !Contest,state.MatchTime);
         graveMarker.gameObject.SetActive(state.RecoveryTime>0);
         if(state.RecoveryTime>0)
         {

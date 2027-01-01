@@ -142,26 +142,29 @@ public sealed partial class WatchView
                 Batch(m).Box(centre+way*((i+.5f)*step-span/2),size-way*(span-step+.014f));
         }
 
-        void Fence(float x,float z,float width)
+        // `deep` turns it a quarter, to run along z.
+        void Fence(float x,float z,float width,bool deep=false)
         {
-            Solid(new(x,.66f,z),new(width,1.32f,.16f));
+            Vector3 run=deep?Vector3.forward:Vector3.right,face=deep?Vector3.left:Vector3.forward,middle=new(x,0,z);
+            Vector3 Size(float length,float high,float thick)=>deep?new(thick,high,length):new(length,high,thick);
+            Solid(middle+Vector3.up*.66f,Size(width,1.32f,.16f));
             var rng=new System.Random(Mathf.RoundToInt(x*31+z*7));
             int bays=Mathf.Max(1,Mathf.RoundToInt(width/2.1f));
             float bay=width/bays;
             for(int j=0;j<=bays;j++)
             {
-                var post=new Vector3(x+j*bay-width/2,0,z);
-                Batch(plankDark).Box(post+Vector3.up*.73f,new(.11f,1.46f,.15f));
-                Batch(plankDark).Box(post+Vector3.up*1.475f,new(.15f,.035f,.19f));
+                var post=middle+run*(j*bay-width/2);
+                Batch(plankDark).Box(post+Vector3.up*.73f,Size(.11f,1.46f,.15f));
+                Batch(plankDark).Box(post+Vector3.up*1.475f,Size(.15f,.035f,.19f));
             }
             for(int i=0;i<bays;i++)
                 for(int j=0;j<7;j++)
                 {
-                    var c=new Vector3(x+(i+.5f)*bay-width/2,.16f+j*.18f,z+Between(rng,-.008f,.008f));
+                    var c=middle+run*((i+.5f)*bay-width/2)+Vector3.up*(.16f+j*.18f)+face*Between(rng,-.008f,.008f);
                     // Here and there a board has come off at one end.
                     float drop=rng.Next(11)==0?Between(rng,.06f,.17f):Between(rng,-.006f,.006f);
                     Batch(rng.Next(4)==0?plankDark:plank).Box(c-Vector3.up*Mathf.Abs(drop)*.5f,
-                        new(bay-.1f,drop,0),new(0,.168f,0),new(0,0,.026f));
+                        run*(bay-.1f)+Vector3.up*drop,Vector3.up*.168f,face*.026f);
                 }
         }
 
@@ -288,6 +291,8 @@ public sealed partial class WatchView
                     if(rng.Next(6)==0) continue;
                     float r=kind%3==0?Between(rng,.2f,.27f):Between(rng,.24f,.33f);
                     float h=kind%3==0?Between(rng,.42f,.62f):Between(rng,.17f,.3f);
+                    // Somebody ran straight through this bed.
+                    if(kind is 1 or 6 && k is >2 and <7) (r,h)=(r*1.15f,h*.3f);
                     Mound(growth,rng,new(x+s*.42f,.16f,z-2.6f+k*.65f),new(r,h,r),.085f);
                 }
             Plant("Vegetables",growth,kind%2==0?cabbage:shrub,true);

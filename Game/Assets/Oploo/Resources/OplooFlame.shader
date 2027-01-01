@@ -52,7 +52,7 @@ Shader "Oploo/Flame"
                 float3 size=float3(3.2,4,3.2);
                 float3 delta=dir*size;
                 float3 basePos=origin*size+float3(0,1.85,0);
-                int steps=farT<12?28:14;
+                int steps=farT<12?28:_Reach>86?22:14;
                 float dt=(end-start)/steps;
                 float jitter=frac(52.982*frac(dot(i.position.xy,float2(.06711,.00584))));
                 float3 p=basePos+delta*(start+dt*jitter);

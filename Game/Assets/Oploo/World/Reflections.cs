@@ -11,6 +11,7 @@ internal sealed class Reflections
     readonly ReflectionProbe[] probes;
     readonly float[] seen;
     readonly Transform church;
+    Cubemap daySky,nightSky;
 
     internal Reflections(Transform owner)
     {
@@ -58,9 +59,65 @@ internal sealed class Reflections
         System.Array.Fill(seen,-1);
     }
 
+    // What shines without a picture of its surroundings mirrors this. Unity's own is a clear blue sky, which
+    // turned guns and roofs blue on the levels without pictures.
+    void ShowSky(bool night)
+    {
+        var sky=night?nightSky??=Paint(true):daySky??=Paint(false);
+        if(RenderSettings.customReflectionTexture==sky) return;
+        RenderSettings.defaultReflectionMode=DefaultReflectionMode.Custom;
+        RenderSettings.customReflectionTexture=sky;
+    }
+    // The same colours as OplooSunset.hlsl over dark ground.
+    static Cubemap Paint(bool night)
+    {
+        const int Size=32;
+        var map=new Cubemap(Size,TextureFormat.RGBAHalf,true){name=night?"Night sky":"Day sky"};
+        var sun=new Vector2(.611f,-.729f).normalized;
+        for(int face=0;face<6;face++)
+        {
+            var colours=new Color[Size*Size];
+            for(int y=0;y<Size;y++)
+            for(int x=0;x<Size;x++)
+            {
+                float u=(x+.5f)/Size*2-1,v=(y+.5f)/Size*2-1;
+                var ray=(face switch
+                {
+                    0=>new Vector3(1,-v,-u),1=>new Vector3(-1,-v,u),2=>new Vector3(u,1,v),
+                    3=>new Vector3(u,-1,-v),4=>new Vector3(u,-v,1),_=>new Vector3(-u,-v,-1)
+                }).normalized;
+                float h=Mathf.Clamp01(ray.y);
+                var flat=new Vector2(ray.x,ray.z);
+                float side=Mathf.Clamp01(.5f+.5f*Vector2.Dot(flat,sun)/Mathf.Max(.05f,flat.magnitude));
+                float Step(float a,float b,float at)=>Mathf.SmoothStep(0,1,Mathf.InverseLerp(a,b,at));
+                Color sky,ground;
+                if(night)
+                {
+                    sky=Color.Lerp(new(.055f,.050f,.043f),new(.012f,.012f,.014f),Step(.05f,.7f,h));
+                    sky+=new Color(.20f,.043f,.004f)*Mathf.Exp(-h*8.5f);
+                    ground=new(.014f,.012f,.011f);
+                }
+                else
+                {
+                    sky=Color.Lerp(Color.Lerp(new(.27f,.030f,.030f),new(.80f,.125f,.035f),side),
+                        Color.Lerp(new(.085f,.010f,.012f),new(.25f,.018f,.014f),side),Step(.10f,.45f,h));
+                    sky=Color.Lerp(sky,new(.020f,.009f,.010f),Step(.36f,.92f,h));
+                    ground=new(.075f,.045f,.032f);
+                }
+                var c=Color.Lerp(ground,sky,Step(-.06f,.08f,ray.y));
+                c.a=1;
+                colours[y*Size+x]=c;
+            }
+            map.SetPixels(colours,(CubemapFace)face);
+        }
+        map.Apply(true,true);
+        return map;
+    }
+
     // Takes one new picture at most in each frame.
     internal void Tick(float dusk,bool shortMap)
     {
+        ShowSky(dusk>.5f);
         bool on=GraphicsLevel.Current.Reflections && !GraphicsLevel.Without("probes");
         if(probes[0].enabled!=on)
         {

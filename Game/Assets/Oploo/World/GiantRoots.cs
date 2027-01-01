@@ -76,8 +76,25 @@ public sealed partial class WatchView
                 if(roof>1.6f) p.y=Mathf.Max(p.y,roof+Mathf.Lerp(radius,tip,t)*.55f);
                 path[i]=p;
             }
+            // Just past a gable it would dive and climb again, which pinches it. Fill such dips.
+            const int Reach=7;
+            var level=path.ConvertAll(p=>p.y);
+            for(int i=Reach;i<path.Count-Reach;i++)
+            {
+                float before=0,after=0,low=float.MaxValue;
+                for(int k=0;k<=Reach;k++)
+                {
+                    before=Mathf.Max(before,level[i-k]);
+                    after=Mathf.Max(after,level[i+k]);
+                    low=Mathf.Min(low,level[i-k],level[i+k]);
+                }
+                if(low<4) continue;
+                var p=path[i];
+                p.y=Mathf.Max(p.y,Mathf.Min(before,after));
+                path[i]=p;
+            }
             path=Evenly(path,.5f);
-            for(int pass=0;pass<3;pass++)
+            for(int pass=0;pass<5;pass++)
                 for(int i=1;i<path.Count-1;i++) path[i]=(path[i-1]+path[i]*2+path[i+1])*.25f;
             Grow(parent,path,radius,tip,seed);
         }
@@ -104,10 +121,10 @@ public sealed partial class WatchView
                 if(height<16 && middle>0 && off>0) wall=Mathf.Max(wall,middle+Mathf.Sqrt(off));
                 // Porch and buttresses.
                 if(height<9 && Physics.Raycast(axis+up*height+way*8.5f,-way,out var hit,5,1)) wall=Mathf.Max(wall,8.5f-hit.distance);
-                path.Add(axis+up*height+way*(wall+girth*.6f+.1f));
+                path.Add(axis+up*height+way*(wall+girth*.6f+.25f));
             }
             path=Smooth(path,.5f);
-            for(int pass=0;pass<4;pass++)
+            for(int pass=0;pass<9;pass++)
                 for(int i=1;i<path.Count-1;i++) path[i]=(path[i-1]+path[i]*2+path[i+1])*.25f;
             Grow(parent,path,radius,tip,seed);
         }

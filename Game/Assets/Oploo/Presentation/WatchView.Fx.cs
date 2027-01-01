@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 // WS-7: fills the WS-4 combat-FX hooks. Owns the pooled Fx instance and turns
@@ -187,9 +188,13 @@ public sealed partial class WatchView
     // ------------------------------------------------------------------ ambient tracking
 
     // T7.5: walker/runner footstep dust. Hollow.Stepped was refreshed by last frame's Pose.
-    int lastDug=-1;
+    // Who is climbing out of the ground now. Each makes the sound of breaking stone once.
+    readonly HashSet<NightWatch.Walker> digging=new();
     void FxFootsteps(NightWatch state)
     {
+        // Those who were shot on their way up stay in the list, so it starts anew now and then.
+        if(digging.Count>40) digging.Clear();
+        else if(digging.Count>0) digging.RemoveWhere(e=>e.gateLift>-.1f);
         foreach(var e in state.Enemies)
         {
             if(e.gateLift>-.1f || e.position.y>.6f || e.sparrow || (e.position-actor.position).sqrMagnitude>784) continue;
@@ -198,8 +203,7 @@ public sealed partial class WatchView
             foreach(var opening in NightWatch.Windows) window|=(opening.point-e.position).sqrMagnitude<1.4f;
             if(window) continue;
             if(Random.value<Time.deltaTime*11) fx.Dig(e.position);
-            if(e.slot==lastDug || bank==null) continue;
-            lastDug=e.slot;
+            if(bank==null || !digging.Add(e)) continue;
             Near("impact_stone",e.position,.8f,Random.Range(.5f,.62f));
         }
         // The bodies are handed out in the order of the list, birds and pigs from pools of their own.

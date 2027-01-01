@@ -279,7 +279,7 @@ public sealed partial class WatchView
         plaster.Attach(lookRoot,"Second floor plaster",Surface("Render"));
         boards.Attach(lookRoot,"Second floor boards and steps",Surface("Oak"));
         beams.Attach(lookRoot,"Rafters, laths and railing",Tint(Surface("Timber"),new Color(.62f,.56f,.50f)));
-        white.Attach(lookRoot,"Second floor woodwork",Tint(Surface("Ivory"),new Color(.80f,.79f,.74f)));
+        white.Attach(lookRoot,"Second floor woodwork",Tint(Surface("Ivory"),new Color(.60f,.57f,.50f)));
         glass.Attach(lookRoot,"Second floor panes",Surface("Pane"),false);
         glass.Glaze(lookRoot);
         paper.Attach(lookRoot,"Torn wallpaper",Tint(Surface("Render"),new Color(.55f,.68f,.62f)));

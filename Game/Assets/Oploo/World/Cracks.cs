@@ -14,12 +14,21 @@ public sealed partial class WatchView
             var p=NightWatch.Cracks[i];
             bool school=HousePaths.AtSchool(p),soft=p.z< -76 && !school && !VillageBoundary.OnRoad(p) || p.z>32 && p.z<60;
             ruins.Mouth(parent,new(p.x,school?.080f:.042f,p.z),soft,i);
+            // Somebody stood here when the first one came up.
+            if(i%2==0) ruins.Blood(parent,new(p.x+1.15f*Mathf.Cos(i*2.4f),school?.081f:.043f,p.z+1.15f*Mathf.Sin(i*2.4f)),.75f,.5f,i*51,i+.3f);
         }
         ruins.Finish("cracks");
     }
 
     sealed partial class Ruins
     {
+        // A dried pool on the ground. `yaw` turns the long side, in degrees.
+        public void Blood(Transform parent,Vector3 p,float length,float width,float yaw,float seed)
+        {
+            float a=yaw*Mathf.Deg2Rad;
+            var right=new Vector3(Mathf.Cos(a),0,Mathf.Sin(a));
+            At(parent,p).holes.Patch(p,up,right,Vector3.Cross(right,up),new(length,width),seed,RuinMesh.Kind.Blood);
+        }
         // A star of cracks around a hole that is just wide enough for shoulders.
         public void Mouth(Transform parent,Vector3 p,bool soft,int seed)
         {

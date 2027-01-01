@@ -52,6 +52,22 @@ public partial class VillageWalk
         Shader.SetGlobalFloat("_OplooFall",fall);
         if(baseFogEnd>0) ApplySparrowAtmosphere();
     }
+    // The benchmark walks without playing. With -oplooFall it goes through the night of that round.
+    System.Collections.IEnumerator LateBenchmark()
+    {
+        yield return null;
+        SetLight(true);
+        watchView.Decay(askedStage.Value,false);
+        schoolRoute?.Decline?.Set(askedStage.Value,false);
+        SetFall(askedStage.Value);
+        Debug.Log($"OPLOO benchmark at night, fall={fall}");
+        while(true)
+        {
+            DrawDecayAt(view.transform.position);
+            yield return null;
+        }
+    }
+    internal void DrawDecayAt(Vector3 eye)=>watchView.DrawDecay(eye,Time.time,schoolRoute?.Decline);
     internal void AskStage(int asked){askedStage=asked;fallStage=-1;UpdateFall();}
 }
 
@@ -76,8 +92,11 @@ public sealed partial class WatchView
     internal void DrawDecay(Vector3 eye,float time,Decline district)
     {
         if(decline==null) return;
-        decline.Draw(eye,time);
-        district?.Draw(eye,time);
+        // Both parts of the map share the number of real flames.
+        decline.Measure(eye);
+        district?.Measure(eye);
+        decline.Draw(eye,time,district);
+        district?.Draw(eye,time,decline);
         if(bank==null || !root.gameObject.activeSelf) return;
         // One sound that sits in the nearest fire.
         if(!burning) burning=Loop(root,"fire_loop",15);
@@ -107,6 +126,8 @@ public sealed partial class WatchView
             public float far;
             public int stage;
             public float power,number,away;
+            // Seen from everywhere, so it only becomes a card on slow computers.
+            public bool landmark;
         }
         const float RiseTime=5,Under=-16;
         readonly List<Fire> fires=new();
@@ -144,14 +165,18 @@ public sealed partial class WatchView
             foreach(var (from,roof,most) in new[]{(1,false,6),(2,true,5),(3,false,5),(3,true,4)})
             {
                 int left=most;
+                // First one in every stretch of street, so that each step shows from everywhere. Then fill up.
+                var here=new List<Vector3>();
+                foreach(float room in new[]{38f,24f,0})
                 foreach(var place in free)
                 {
                     if(left==0) break;
-                    if(place.roof!=roof || taken.Exists(p=>(p-place.p).sqrMagnitude<17*17)) continue;
+                    if(place.roof!=roof || taken.Exists(p=>(p-place.p).sqrMagnitude<17*17) || here.Exists(p=>(p-place.p).sqrMagnitude<room*room)) continue;
                     taken.Add(place.p);
+                    here.Add(place.p);
                     left--;
                     var turn=roof?Quaternion.Euler(0,Order(place)*360,0):Quaternion.LookRotation(place.n);
-                    Burn(place.parent,place.p+(roof?Vector3.down*.25f:place.n*.12f),turn,roof?1.7f:.85f,from,roof?3:2);
+                    Burn(place.parent,place.p+(roof?Vector3.down*.25f:place.n*.12f),turn,roof?2.4f:.95f,from,roof?3:2);
                 }
             }
         }
@@ -176,35 +201,43 @@ public sealed partial class WatchView
             lamp.range=reach>86?34:5+3*size;
             card.gameObject.SetActive(false);
             node.gameObject.SetActive(false);
-            fires.Add(new Fire{node=node,flames=volume,glow=card,lamp=lamp,stage=from,power=power,number=fires.Count*3.7f,away=reach-6});
+            fires.Add(new Fire{node=node,flames=volume,glow=card,lamp=lamp,stage=from,power=power,number=fires.Count*3.7f,away=reach-6,landmark=reach>86});
         }
 
         // What is left of a flame on a slow computer: one soft card that turns to the eye.
+        const int CardFrames=6;
         static Mesh cardMesh;
         static Material cardLook;
-        static Transform Glow(Transform node)
+        internal static Transform Glow(Transform node)
         {
             if(!cardMesh)
             {
                 cardMesh=new Mesh{name="Fire glow",vertices=new Vector3[]{new(-.5f,-.5f,0),new(.5f,-.5f,0),new(-.5f,.5f,0),new(.5f,.5f,0)},
                     uv=new Vector2[]{new(0,0),new(1,0),new(0,1),new(1,1)},colors=new[]{Color.white,Color.white,Color.white,Color.white},
                     triangles=new[]{0,2,1,1,2,3}};
-                const int size=32;
-                var soft=new Texture2D(size,size,TextureFormat.RGBA32,false){name="Fire glow",wrapMode=TextureWrapMode.Clamp};
+                const int size=64;
+                var soft=new Texture2D(size*CardFrames,size,TextureFormat.RGBA32,false){name="Fire glow",wrapMode=TextureWrapMode.Clamp};
+                for(int frame=0;frame<CardFrames;frame++)
                 for(int y=0;y<size;y++)
                 for(int x=0;x<size;x++)
                 {
                     float u=(x+.5f)/size*2-1,v=(y+.5f)/size*2-1;
-                    // Wide at the foot, narrow at the top.
-                    float r=Mathf.Clamp01(1-new Vector2(u*(1.25f+.7f*v),v).magnitude);
-                    soft.SetPixel(x,y,new Color(1,1,1,r*r));
+                    float up=(v+1)*.5f,drift=frame*.9f;
+                    // Tongues of fire: ragged and torn upwards, whole and hot at the foot.
+                    float tear=Mathf.PerlinNoise(u*2.1f+frame*1.7f,up*2.6f-drift+9)-.5f;
+                    float fine=Mathf.PerlinNoise(u*6.3f+31,up*5.5f-drift*2.3f+frame*3.1f)-.5f;
+                    float wide=(.78f-.62f*up)*(1+.9f*tear);
+                    float body=1-Mathf.Abs(u+tear*up*.7f)/Mathf.Max(.05f,wide);
+                    float a=Mathf.Clamp01(body*1.5f+fine*(.5f+1.5f*up)-up*.45f)*Mathf.Clamp01(up*7)*Mathf.Clamp01((1-up)*3)*Mathf.Clamp01((1-Mathf.Abs(u))*5);
+                    float heat=Mathf.Clamp01(a*1.3f-up*.55f);
+                    soft.SetPixel(frame*size+x,y,new Color(1,.20f+.55f*heat,.03f+.30f*heat*heat,a));
                 }
                 soft.Apply(false,true);
                 cardLook=new Material(Resources.Load<Shader>("OplooSpark")){name="Fire glow"};
                 cardLook.SetTexture("_MainTex",soft);
-                cardLook.SetColor("_Tint",new Color(1,.36f,.08f,1));
+                cardLook.SetColor("_Tint",Color.white);
                 cardLook.SetFloat("_Boost",1.5f);
-                cardLook.SetFloat("_Frames",1);
+                cardLook.SetFloat("_Frames",CardFrames);
                 cardLook.SetFloat("_Frame",0);
             }
             var card=Group(node,"Glow",new(0,.75f,.1f));
@@ -230,7 +263,21 @@ public sealed partial class WatchView
             place=nearest!=null?nearest.node.position:default;
             return nearest!=null;
         }
-        internal void Draw(Vector3 eye,float time)
+        internal void Measure(Vector3 eye)
+        {
+            foreach(var fire in fires) fire.far=(fire.node.position-eye).magnitude;
+        }
+        int Closer(float far)
+        {
+            int n=0;
+            foreach(var fire in fires) if(fire.stage<=stage && fire.far<far) n++;
+            return n;
+        }
+        internal static void Flicker(float time)
+        {
+            if(cardLook) cardLook.SetFloat("_Frame",Mathf.Floor(time*11)%CardFrames);
+        }
+        internal void Draw(Vector3 eye,float time,Decline other)
         {
             if(rising<RiseTime)
             {
@@ -243,19 +290,17 @@ public sealed partial class WatchView
             if(stage==0 && fires.TrueForAll(f=>!f.node.gameObject.activeSelf)) return;
             float power=Mathf.Lerp(.5f,1.25f,Shader.GetGlobalFloat("_OplooDusk")),best=float.MaxValue;
             float sight=GraphicsLevel.Current.Plain?.55f:1;
-            foreach(var fire in fires) fire.far=(fire.node.position-eye).magnitude;
             foreach(var fire in fires)
             {
                 float far=fire.far;
                 bool on=fire.stage<=stage && far<fire.away*sight;
                 if(fire.node.gameObject.activeSelf!=on) fire.node.gameObject.SetActive(on);
                 if(!on) continue;
-                int closer=0;
-                foreach(var other in fires) if(other.stage<=stage && other.far<far) closer++;
-                bool full=closer<GraphicsLevel.Current.Fires;
+                bool full=Closer(far)+(other?.Closer(far)??0)<GraphicsLevel.Current.Fires || fire.landmark && GraphicsLevel.Current.Fires>=7;
                 if(fire.flames.activeSelf!=full){fire.flames.SetActive(full);fire.glow.gameObject.SetActive(!full);}
                 if(!full) fire.glow.rotation=Quaternion.LookRotation(new Vector3(fire.glow.position.x-eye.x,0,fire.glow.position.z-eye.z));
-                fire.lamp.intensity=power*fire.power*(.68f+.63f*Mathf.PerlinNoise(fire.number,time*5.2f));
+                if(fire.power<=0) fire.lamp.enabled=false;
+                else fire.lamp.intensity=power*fire.power*(.68f+.63f*Mathf.PerlinNoise(fire.number,time*5.2f));
                 if(far<best){best=far;nearest=fire;}
             }
         }

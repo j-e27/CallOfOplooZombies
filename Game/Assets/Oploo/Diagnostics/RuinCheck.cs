@@ -10,12 +10,15 @@ public partial class VillageWalk
     {
         yield return null;
         bool ok=true;
+        Debug.Log($"Ruins pictures at {GraphicsLevel.Current.Name}");
         bool graphics=SystemInfo.graphicsDeviceType!=UnityEngine.Rendering.GraphicsDeviceType.Null;
         void Look(string file,Vector3 from,Vector3 to)
         {
             view.transform.position=from;
             view.transform.LookAt(to);
             watchView.DrawVillageLook(Time.time,true);
+            // Only the fires near the eye burn.
+            DrawDecayAt(from);
             if(graphics) ok &= Capture("Ruin"+file+".png",1600,900);
         }
         Vector3 On(float along,float side,float y)=>WatchView.SchoolRoute.Along(along,side)+Vector3.up*y;
@@ -87,14 +90,25 @@ public partial class VillageWalk
         Look("ChurchPews",Church(16.4f,2,-.2f),Church(11.6f,1,2.8f));
         Look("ChurchUp",Church(13,1.8f,-.4f),Church(16.2f,9.5f,-2.6f));
         Look("ChurchBack",Church(26,2.2f,1),Church(12,4.5f,-1.5f));
-        Look("Moon",new(-1.5f,2,-31),new Vector3(-1.5f,2,-31)-sun.transform.forward*10+Vector3.up*3);
+        Look("Moon",new(-1.5f,2,-31),new Vector3(-1.5f,2,-31)+new Vector3(-3.17f,4.16f,-8.52f));
         Look("CrackStreet",new(1.2f,1.7f,-29.4f),new(3,0,-33));
         Look("CrackMeadow",new(-10,1.7f,-99),new(-9,0,-96));
         Look("CrackVloetweg",On(24.5f,0,1.75f),On(28,-2,0));
         Look("FairSweets",new(-45.3f,1.8f,-55.1f),new(-48.8f,1.6f,-51.15f));
         Look("FairCars",new(-46,1.8f,-64),new(-50,2.2f,-69.6f));
         Look("FairCycloon",new(-33.4f,2,-56.4f),new(-33.7f,1.3f,-51.6f));
-        Look("FairTent",WatchView.TentCentre+new Vector3(0,1.8f,0),WatchView.TentCentre+new Vector3(3,.2f,.5f));
+        Look("FairTent",WatchView.TentCentre+new Vector3(0,1.8f,0),WatchView.TentCentre+new Vector3(-3,1,-2));
+        // Can a player still make out walkers, ten and twenty-five metres away?
+        foreach(var (file,from,to) in new[]{("WalkersStreet",new Vector3(-1.5f,1.7f,-34),new Vector3(1,1.2f,-6)),
+            ("WalkersFair",new Vector3(-38,1.7f,-60),new Vector3(-50,1.2f,-66)),
+            ("WalkersChurch",Church(5,1.7f,0),Church(24,1.2f,0)),("WalkersVloetweg",On(58,-1,1.75f),On(84,0,1.2f))})
+        {
+            watch.Parade(from,to);
+            for(int i=0;i<3;i++){watchView.Draw(watch);yield return null;}
+            Look(file,from,to);
+        }
+        watch.Parade(default,default);
+        watchView.Draw(watch);
         for(int s=1;s<=3;s++)
         {
             AskStage(s);
@@ -142,6 +156,19 @@ public partial class VillageWalk
 
 public sealed partial class NightWatch
 {
+    // Walkers for a picture: some at ten metres and some at twenty-five, on the line from `from` to `to`.
+    internal void Parade(Vector3 from,Vector3 to)
+    {
+        active.Clear();
+        var ahead=new Vector3(to.x-from.x,0,to.z-from.z);
+        if(ahead==Vector3.zero) return;
+        float far=Mathf.Min(25,ahead.magnitude);
+        ahead.Normalize();
+        var right=new Vector3(ahead.z,0,-ahead.x);
+        for(int i=0;i<6;i++)
+            active.Add(new Walker{slot=i,age=3,hp=950,gait=1,heading=-ahead,
+                position=new Vector3(from.x,.08f,from.z)+ahead*(i<3?Mathf.Min(10,far*.6f):far)+right*((i%3-1)*1.5f)});
+    }
     // Every place where walkers can enter, in the shortened village.
     internal static IEnumerable<Vector3> Arrivals()
     {

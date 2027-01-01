@@ -23,7 +23,7 @@ half3 ChurchLight(float3 p,float blur) {
     if(j==0||k==5) glass=half3(1,.68,.24);
     else if(fmod(k+abs(j)+3,3)<.5) glass=half3(1,.15,.09);
     // Colours run together further from the window.
-    glass=lerp(glass,half3(.62,.46,.58),saturate(.25+.05*gone+blur));
+    glass=lerp(glass,half3(.58,.36,.25),saturate(.25+.05*gone+blur));
     return glass*inside*exp(-.07*gone);
 }
 #endif

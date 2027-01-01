@@ -107,6 +107,14 @@ Shader "Oploo/Defence" {
                 half streak=SAMPLE_TEXTURE2D(_Grain,sampler_Grain,plane*float2(2.4,.18)).r*_Grit;
                 half3 tint=i.coat.rgb;
                 if(_Printed>.5) tint*=SAMPLE_TEXTURE2D(_Print,sampler_Print,i.uv).rgb;
+                // The fair has stood in the rain for weeks: faded paint, black runs and mould.
+                if(_Printed>1.5) {
+                    half runs=SAMPLE_TEXTURE2D(_Grain,sampler_Grain,plane*float2(1.1,.06)).r;
+                    half mould=SAMPLE_TEXTURE2D(_Grain,sampler_Grain,plane*.29+.37).r;
+                    half filth=saturate((runs+mould-.40)*3.4);
+                    tint=lerp(tint,dot(tint,half3(.3,.59,.11))*half3(1.02,.93,.78),.20);
+                    tint*=lerp(half3(.90,.88,.84),half3(.60,.53,.44),filth);
+                }
                 half3 baseCol=tint*(.54+1.85*grain);
                 half dirt=saturate(1.0-i.world.y*1.35+streak*.56)*(1-.55*_Cabin);
                 half wear=saturate(.64+broad*.76+streak*.46);

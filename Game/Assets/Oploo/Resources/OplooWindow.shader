@@ -20,7 +20,7 @@ Shader "Oploo/Street glazing"
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Fog.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DistanceFog.hlsl"
-            #include "Assets/Oploo/OplooRoom.hlsl"
+            #include "Assets/Oploo/OplooGlass.hlsl"
             #include "Assets/Oploo/OplooSunset.hlsl"
             TEXTURE2D(_Clouds); SAMPLER(sampler_Clouds);
             float _OplooDusk,_OplooPlain;
@@ -61,6 +61,8 @@ Shader "Oploo/Street glazing"
                 // Most people left their curtains open, and a few drew them.
                 float4 habit=RoomHash(seed+8.1);
                 if(furnished) gap=abs(x-.5)-(habit.x<.62?.37:habit.x<.86?.24:.05)-.05*gather;
+                // The school and the practice have none.
+                if(furnished && i.room.w>7 && i.room.w<10) gap=-1;
                 float phase=x*size.x*51+seed*31+1.4*sin(x*18+cloth.y*2)+gather*(x-.5)*5;
                 float fold=.72+.16*cos(phase)+.055*cos(phase*2.15);
                 float curtain=smoothstep(-.006,.006,gap);
@@ -129,17 +131,13 @@ Shader "Oploo/Street glazing"
                 float3 colour=lerp(room,env,.19+.76*pow(1-facing,5));
                 // Two windows in five are smashed. WatchView.Ruins.Windows blackens the wall above some of them.
                 if(furnished && frac(i.room.x*29)<.42) {
-                    float2 q=offset-(float2(frac(seed*17),frac(seed*23))-.5)*.3*size;
-                    float r=length(q),turn=(atan2(q.y,q.x)/6.2831853+.5)*13,part=floor(turn);
-                    float4 here=RoomHash(seed+part*1.37+.5),next=RoomHash(seed+fmod(part+1,13)*1.37+.5);
-                    float bite=lerp(here.x,next.x,turn-part)*.5+abs(turn-part-.5)*(.3+.9*here.y);
-                    float hole=min(size.x,size.y)*(.24+.5*bite)-r;
-                    float soft=max(.002,fwidth(r));
+                    float pixel=max(.0006,.7*length(fwidth(offset)));
+                    float wide=min(size.x,size.y)*(.16+1.1*frac(seed*41));
+                    GlassBreak glass=ShatterGlass(offset,size,float4((float2(frac(seed*17),frac(seed*23))-.5)*.4*size,wide,seed),0,pixel);
                     float3 gone=lerp(inside,room,.22)*(frac(i.room.x*29)<.17?.25:.8);
-                    float seam=smoothstep(soft*1.5+.004,0,min(abs(turn-part),1-abs(turn-part))*6.2831853/13*r)
-                        *step(hole,0)*smoothstep(-.55,0,hole);
-                    colour+=(.16*seam+.3*smoothstep(soft+.008,0,abs(hole)))*day;
-                    colour=lerp(colour,gone,smoothstep(-soft,soft,hole));
+                    colour=lerp(colour,env,.22*glass.loose*glass.piece.z);
+                    colour=lerp(colour,gone,saturate(glass.hole/pixel+.5));
+                    colour=lerp(colour,lerp(env,float3(.40,.50,.48)*day,.6),saturate(max(glass.edge*.85,glass.crack*.7)));
                 }
                 float streak=SAMPLE_TEXTURE2D(_Clouds,sampler_Clouds,offset*float2(1.3,.09)+seed).r;
                 float dust=(.018+.12*(1-smoothstep(.08,.26,edge.y)))*streak;
