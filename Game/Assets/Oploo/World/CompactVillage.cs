@@ -36,6 +36,7 @@ internal sealed class CompactVillage
 
     // What the streets are paved with, in the whole village and in the shortened one. Free them after use.
     internal PavingMap FullPaving=new(),ShortPaving=new();
+    readonly StreetShade fullShade=new("Street shade"),shortShade=new("Street shade, short map");
     bool compact;
     public CompactVillage()
     {
@@ -72,6 +73,7 @@ internal sealed class CompactVillage
         }
         var detail=GameObject.Find("Village street detail");
         var roofs=new StreetRoofFit();
+        Material shadeSurface=null;
         var glass=detail.transform.Find("Glass").GetComponent<MeshFilter>().sharedMesh;
         foreach(var (centre,n,w,h,panes) in StreetWindows.Panels(glass.vertices,StreetWindows.Width,StreetWindows.Height))
         {
@@ -141,6 +143,18 @@ internal sealed class CompactVillage
                 original.SetTriangles(full,0,false);
                 if(closed && !replaced && f.name!="Sill") original.UploadMeshData(true);
             }
+            var renderer=f.GetComponent<MeshRenderer>();
+            bool shades=f.name is not ("Glass" or "Pane") && StreetShade.Takes(renderer);
+            var normals=copy.normals;
+            shades&=normals.Length==vertices.Length && f.transform.localToWorldMatrix.isIdentity;
+            if(shades)
+            {
+                var solid=new List<int>(stays.Count*3);
+                foreach(int i in stays) for(int j=0;j<3;j++) solid.Add(triangles[i+j]);
+                fullShade.Add(vertices,normals,solid);
+                renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+                shadeSurface??=renderer.sharedMaterial;
+            }
             var kept=new List<int>(count);
             bool facade=f.name is "Glass" or "Frame" or "Door" or "Plinth" or "Sill";
             foreach(int i in stays)
@@ -159,6 +173,8 @@ internal sealed class CompactVillage
             for(int i=0;i<vertices.Length;i++)
                 vertices[i]+=Shift*Mathf.Clamp01((vertices[i].z+3)/110);
             if(paved) for(int i=0;i<kept.Count;i+=3) ShortPaving.Add(f.name,vertices[kept[i]],vertices[kept[i+1]],vertices[kept[i+2]]);
+            // Before the new paving, which adds corners that only the picture needs.
+            if(shades) shortShade.Add(vertices,normals,kept);
             if(facade || !Repave(copy,survey,vertices,kept))
             {
                 copy.vertices=vertices;
@@ -168,6 +184,9 @@ internal sealed class CompactVillage
             if(closed && !(f.name=="Sill" && VillageBenchmark.CompareSill)) copy.UploadMeshData(true);
             batches.Add((f,original,copy));
         }
+        fullShade.Finish(shadeSurface);
+        shortShade.Finish(shadeSurface);
+        shortShade.Show(false);
     }
 
     // A stretch of paving across the cut is far shorter now. Lay its texture again in metres, from a corner that kept its place.
@@ -244,6 +263,8 @@ internal sealed class CompactVillage
         }
         foreach(var t in moved) t.Key.position=t.Value+(compact?Shift:Vector3.zero);
         foreach(var obj in omitted) obj.SetActive(!compact);
+        fullShade.Show(!compact);
+        shortShade.Show(compact);
         Physics.SyncTransforms();
         // The short map has other empty batches.
         GraphicsLevel.Paint();

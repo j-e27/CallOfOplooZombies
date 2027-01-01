@@ -66,6 +66,9 @@ public partial class VillageWalk
     }
     const float TickTime=1f/60;
 
+    // For measurements: everything that stands in the village when someone walks through it.
+    internal void Stroll()=>Switch(Mode.Walk);
+
     void Switch(Mode destination)
     {
         ClearFilms();
@@ -82,7 +85,12 @@ public partial class VillageWalk
         // The wrecks and window frames follow the map at once, before the next LateUpdate.
         watchView.DrawVillageLook(Time.time);
         mode=destination;
-        if(mode!=Mode.Menu) schoolRoute??=new WatchView.SchoolRoute();
+        if(mode!=Mode.Menu && schoolRoute==null)
+        {
+            schoolRoute=new WatchView.SchoolRoute();
+            // The district came after the quality level was set, so give it that level too.
+            GraphicsLevel.Paint();
+        }
         schoolRoute?.Show(mode!=Mode.Menu,mode==Mode.Survive);
         BeginForecast();
         watchView.StartDistrict(mode==Mode.Survive);

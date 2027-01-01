@@ -14,6 +14,8 @@ Shader "Oploo/Defence" {
         [HideInInspector] _DstBlend ("Destination blend", Float) = 0
         _Printed ("Printed", Float) = 0
         _TruckCoat ("Food truck finish", Float) = 0
+        // Colour and glow come from the corners of the mesh, see StreetBlocks.
+        [HideInInspector] _Joined ("Joined", Float) = 0
     }
     SubShader {
         Tags { "RenderType"="Opaque" "RenderPipeline"="UniversalPipeline" }
@@ -29,6 +31,7 @@ Shader "Oploo/Defence" {
         half _Printed;
         half _Approach;
         half _TruckCoat;
+        half _Joined;
         CBUFFER_END
         ENDHLSL
         Pass {
@@ -50,13 +53,14 @@ Shader "Oploo/Defence" {
             TEXTURE2D(_Grain); SAMPLER(sampler_Grain);
             TEXTURE2D(_Print); SAMPLER(sampler_Print);
             float _OplooPlain;
-            struct V { float4 clip:SV_POSITION; float3 world:TEXCOORD0; half3 normal:TEXCOORD1; float2 uv:TEXCOORD2; };
-            V Vert(float3 p:POSITION,float3 n:NORMAL,float2 uv:TEXCOORD0) {
+            struct V { float4 clip:SV_POSITION; float3 world:TEXCOORD0; half3 normal:TEXCOORD1; float2 uv:TEXCOORD2; nointerpolation half4 coat:TEXCOORD3; };
+            V Vert(float3 p:POSITION,float3 n:NORMAL,float2 uv:TEXCOORD0,float4 coat:TEXCOORD1) {
                 V o;
                 o.world=TransformObjectToWorld(p);
                 o.clip=TransformWorldToHClip(o.world);
                 o.normal=TransformObjectToWorldNormal(n);
                 o.uv=uv;
+                o.coat=_Joined>.5?coat:half4(_Tint.rgb,_Glow);
                 return o;
             }
             half3 Lamps(float3 p,half3 n,float2 screen) {
@@ -87,21 +91,21 @@ Shader "Oploo/Defence" {
                 // Without a graphics card: one look at the surface and nothing that shines.
                 UNITY_BRANCH
                 if(_OplooPlain>1.5) {
-                    half3 plain=_Tint.rgb;
+                    half3 plain=i.coat.rgb;
                     UNITY_BRANCH
                     if(_Printed>.5) plain*=SAMPLE_TEXTURE2D(_Print,sampler_Print,i.uv).rgb;
                     half soiled=saturate(1.12-i.world.y*1.35)*(1-.55*_Cabin);
                     half3 old=lerp(half3(1,1,1),half3(.51,.43,.32),soiled)*saturate(.64+.6*grain.g+.05*_Grit);
                     half3 shine=max(SampleSH(n),half3(.24,.25,.3))*(.82+.18*n.y)
                         +sun.color*(.7*saturate(dot(n,sun.direction))*sun.distanceAttenuation)+Lamps(i.world,n,screen);
-                    plain=(plain*(.54+1.85*grain)*shine+plain*_Glow)*lerp(old,half3(1,1,1),saturate(_Glow-.7));
+                    plain=(plain*(.54+1.85*grain)*shine+plain*i.coat.a)*lerp(old,half3(1,1,1),saturate(i.coat.a-.7));
                     half cover=1;
                     if(_Approach>.5) cover=smoothstep(-45.0,-34.0,i.uv.x*2);
                     return half4(BlendDistanceFog(plain,i.clip),cover);
                 }
                 half broad=SAMPLE_TEXTURE2D(_Grain,sampler_Grain,plane*.16).r*_Grit;
                 half streak=SAMPLE_TEXTURE2D(_Grain,sampler_Grain,plane*float2(2.4,.18)).r*_Grit;
-                half3 tint=_Tint.rgb;
+                half3 tint=i.coat.rgb;
                 if(_Printed>.5) tint*=SAMPLE_TEXTURE2D(_Print,sampler_Print,i.uv).rgb;
                 // The fair has stood in the rain for weeks: faded paint, black runs and mould.
                 if(_Printed>1.5) {
@@ -124,7 +128,7 @@ Shader "Oploo/Defence" {
                 // The lamp on the cabin ceiling. Outer panels face away from it.
                 float3 cabin=float3(0,2.2,0)-at;
                 light+=_Cabin*half3(1.9,1.63,1.2)*saturate(dot(face,normalize(cabin)))*saturate(1-dot(cabin,cabin)/9);
-                half3 rgb=(baseCol*light+tint*_Glow)*lerp(age,half3(1,1,1),saturate(_Glow-0.7));
+                half3 rgb=(baseCol*light+tint*i.coat.a)*lerp(age,half3(1,1,1),saturate(i.coat.a-0.7));
                 if(_TruckCoat>.5)
                 {
                     half3 eye=GetWorldSpaceNormalizeViewDir(i.world);

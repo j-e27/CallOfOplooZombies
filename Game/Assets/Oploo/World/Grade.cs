@@ -18,6 +18,7 @@ internal sealed class Grade
     readonly LensDistortion lens;
     readonly SurfaceCacheGIVolumeOverride bounce;
     readonly ScreenSpaceReflectionVolumeSettings mirror;
+    readonly ScreenSpaceAmbientOcclusionVolumeOverride corners;
     GraphicsLevel level;
     float glow=1;
     float dusk;
@@ -57,7 +58,8 @@ internal sealed class Grade
         // than the scene and the old .35 @ 1.0 night setting blew the flash into a solid white star.
         // The clamp keeps the flash in check, so the lamps can have a soft halo at night.
         bloom.clamp.Override(3.2f);
-        bloom.highQualityFiltering.Override(true);
+        bloom.highQualityFiltering.Override(false);
+        bloom.maxIterations.Override(5);
         vignette=profile.Add<Vignette>(true);
         grain=profile.Add<FilmGrain>(true);
         grain.type.Override(FilmGrainLookup.Thin2);
@@ -66,7 +68,22 @@ internal sealed class Grade
         lens=profile.Add<LensDistortion>(true);
         lens.scale.Override(1f);
         bounce=profile.Add<SurfaceCacheGIVolumeOverride>(true);
+        // Shade in corners, at half the resolution. Every value counts here: the defaults are another, slower method.
+        corners=profile.Add<ScreenSpaceAmbientOcclusionVolumeOverride>(true);
+        corners.mode=ScreenSpaceAmbientOcclusionMode.SSAO;
+        corners.quality=ScreenSpaceAmbientOcclusionQuality.Custom;
+        corners.method=ScreenSpaceAmbientOcclusionNoiseMethod.BlueNoise;
+        corners.sampleCount=ScreenSpaceAmbientOcclusionSampleCount.Medium;
+        corners.normalQuality=ScreenSpaceAmbientOcclusionNormalQuality.Medium;
+        corners.radius=.3f;
+        corners.directLightingStrength=.25f;
+        corners.downsample=true;
         mirror=profile.Add<ScreenSpaceReflectionVolumeSettings>(true);
+        // Only what is really smooth, such as wet paving and glass, is worth following a ray for.
+        mirror.minimumSmoothness.Override(.3f);
+        mirror.smoothnessFadeStart.Override(.4f);
+        mirror.maxRaySteps.Override(40);
+        mirror.roughnessFilter.Override(ScreenSpaceReflectionVolumeSettings.RoughReflectionsQuality.BoxBlur);
         Level();
         Apply(0);
     }
@@ -78,7 +95,16 @@ internal sealed class Grade
         // An effect that is not active falls back on the profile of the project, which has bloom. So it stays, at zero.
         glow=level.Bloom?1:0;
         bloom.intensity.Override(0);
+        bloom.downscale.Override(level==GraphicsLevel.All[^1]?BloomDownscaleMode.Half:BloomDownscaleMode.Quarter);
         grain.active=level.Bloom;
+        // Mirrors need the direction of every surface beforehand, which means drawing the scene once more. Without
+        // them the shade can wait for the finished picture. It then also covers sunlit spots, so it is lighter.
+        bool late=level.Renderer==1 && !GraphicsLevel.Bounces;
+        corners.afterOpaque=late;
+        corners.depthSource=late?ScreenSpaceAmbientOcclusionDepthSource.Depth:ScreenSpaceAmbientOcclusionDepthSource.DepthNormals;
+        corners.blurQuality=late?ScreenSpaceAmbientOcclusionBlurQuality.Medium:ScreenSpaceAmbientOcclusionBlurQuality.High;
+        corners.intensity=late?.3f:.4f;
+        corners.falloffDistance=late?50:100;
         bounce.enabled.Override(GraphicsLevel.Bounces);
         bounce.lightTransportRenderingLayerMask.Override(GraphicsLevel.Bouncer);
         if(GraphicsLevel.Rays>0) bounce.ApplyPreset((SurfaceCacheGIVolumeOverride.PresetQuality)(GraphicsLevel.Rays-1));
