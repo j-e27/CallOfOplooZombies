@@ -6,7 +6,7 @@
 
 ## Choose a test
 
-`tools/test.py` starts the game as often as needed, runs tests side by side and prints the lines that failed. It needs a [built player](README.md#build-the-windows-player). Logs go into `Build/Tests`, pictures into `Build/Captures`.
+`tools/test.py` starts the game as often as needed, runs tests side by side and prints the lines that failed. It needs a [built player](README.md#build-the-windows-player). Logs go into `Build/Tests`, pictures into `Build/Captures`. On the RX 6900 XT machine the standard check takes about one minute, and `lan map` about four.
 
 | After a change to | Run |
 | --- | --- |
