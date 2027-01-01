@@ -401,8 +401,8 @@ internal sealed class Watermill
         foreach(var o in upper)
         {
             Window(front,o,false);
-            // One red shutter is folded back on the side of the wheel.
-            Boards("Red",front,o.Right+.05f,o.Right+.53f,o.low,o.high,.05f);
+            // One red shutter is folded back on the side of the wheel. One of the three came down.
+            if(o.x!=upper[1].x) Boards("Red",front,o.Right+.05f,o.Right+.53f,o.low,o.high,.05f);
         }
         foreach(var o in shutters)
         {
@@ -508,7 +508,42 @@ internal sealed class Watermill
         // The eave stops on both sides of the loading door.
         Slope(-1,Break,BreakY,end,endY,back,-HoistAt-.56f,true);
         Slope(-1,Break,BreakY,end,endY,-HoistAt+.56f,front,true);
-        Slope(1,0,Ridge,Break,BreakY,back,front,false);
+        // The giant root came down here and broke the roof open on the side of the meadow.
+        const float torn=.75f,hole0=-4.5f,hole1=-.95f;
+        float tornY=Mathf.Lerp(Ridge,BreakY,torn/Break);
+        Slope(1,0,Ridge,torn,tornY,back,front,false);
+        Slope(1,torn,tornY,Break,BreakY,back,hole0,false);
+        Slope(1,torn,tornY,Break,BreakY,hole1,front,false);
+        {
+            Vector3 head=At(torn,tornY,0),foot=At(Break,BreakY,0),fall=(foot-head).normalized,skin=Vector3.Cross(fall,N);
+            if(skin.y<0) skin=-skin;
+            float long_=(foot-head).magnitude;
+            Vector3 Q(float down,float n,float off)=>head+fall*down+N*n+skin*off;
+            this["Dark"].Box(Q(long_/2,(hole0+hole1)/2,-.62f),fall*(long_+.7f),skin*.03f,N*(hole1-hole0+.7f));
+            var dice=new System.Random(1702);
+            float R(float a,float b)=>Mathf.Lerp(a,b,(float)dice.NextDouble());
+            // Bare rafters, two of them snapped.
+            for(int i=0;i<6;i++)
+            {
+                float n=Mathf.Lerp(hole0+.3f,hole1-.3f,i/5f),stop=i is 2 or 4?long_*(.35f+.05f*i):long_+.05f;
+                this["Timber"].Beam(Q(-.1f,n,-.12f),Q(stop,n,i is 2 or 4?-.34f:-.12f),.11f,.15f);
+            }
+            foreach(float down in new[]{.55f,1.5f,2.6f})
+                this["Timber"].Beam(Q(down,hole0-.05f,-.02f),Q(down+R(-.06f,.06f),Mathf.Lerp(hole0,hole1,R(.3f,.8f)),-.05f),.05f,.035f);
+            // Tiles hang loose all around the edge, and a heap lies below the eave.
+            void Tile(Vector3 p,Quaternion turn)=>tiles.Box(p,turn*N*.24f,turn*skin*.025f,turn*fall*.34f);
+            for(int i=0;i<26;i++)
+            {
+                float side=i%2==0?hole0:hole1,down=(i+.5f)/26*long_;
+                Tile(Q(down,side+(side==hole0?1:-1)*R(-.05f,.17f),R(.02f,.06f)),Quaternion.AngleAxis(R(-24,24),skin)*Quaternion.AngleAxis(R(-10,10),N));
+            }
+            for(int i=0;i<11;i++) Tile(Q(R(-.02f,.14f),Mathf.Lerp(hole0,hole1,(i+.5f)/11),R(.01f,.06f)),Quaternion.AngleAxis(R(-20,20),skin));
+            for(int i=0;i<34;i++)
+            {
+                float reach=R(0,1)*R(0,1);
+                Tile(At(Half+.4f+1.1f*reach,.03f+.26f*(1-reach)*R(.2f,1),R(-4.7f,-1.1f)),Quaternion.Euler(R(0,360),R(0,360),R(-25,25)));
+            }
+        }
         Slope(1,Break,BreakY,end,endY,-AnnexFront+.13f,front,true);
         float lean=AnnexSide+.28f;
         Slope(1,Break,BreakY,lean,Lean(lean),back,-AnnexFront+.13f,true);
@@ -638,9 +673,12 @@ internal sealed class Watermill
         const int paddles=32,steps=4;
         var wood=this["Paddle"];
         var iron=this["Rust"];
+        var loose=new System.Random(8);
         for(int i=0;i<paddles;i++)
         {
             float at=i*2*Mathf.PI/paddles;
+            // The giant root grew through this side and jammed the wheel. It broke these blades.
+            if(Mathf.Sin(at)*2.2f+WheelU is > -2.5f and < -.95f) continue;
             // Blades lean back and curl towards their tips.
             Vector3 Q(int k,float axial,float lift)
             {
@@ -667,6 +705,12 @@ internal sealed class Watermill
                 Vector3 p=P(at,Rim-.12f,side*.3f),q=P(at-.05f,Rim+.3f,side*.3f);
                 iron.Box((p+q)/2,q-p,Vector3.Cross(q-p,N).normalized*.07f,N*.05f);
             }
+        }
+        for(int i=0;i<4;i++)
+        {
+            float R(float a,float b)=>Mathf.Lerp(a,b,(float)loose.NextDouble());
+            var turn=Quaternion.Euler(R(-4,9),R(0,360),R(-7,7));
+            wood.Box(At(WheelU-3.1f+i*.62f,.10f+.03f*i,2.3f+R(-.35f,.5f)),turn*Vector3.right*.84f,turn*up*.035f,turn*Vector3.forward*R(.45f,.7f));
         }
         const int segments=64;
         foreach(float side in new[]{-1f,1f})
@@ -765,10 +809,10 @@ internal sealed class Watermill
         {
             Vector3 foot=centre+along*((i-8)*.061f)+up*.13f;
             Vector3 tip=foot+up*(.11f+i*7%5*.027f)+side*(i%2==0?.09f:-.09f);
-            this["Dark"].Beam(foot,tip,.021f,.021f);
-            var petals=this[i%4==0?"White":"Red"];
-            petals.Box(tip,along*.104f,up*.054f,side*.066f);
-            petals.Box(tip,along*.06f,up*.093f,side*.085f);
+            // Nobody watered them: bare stems that hang over the edge.
+            tip+=side*((i%2==0?.05f:-.05f)*(1+i%3))-up*(.05f*(i%4));
+            this["Paddle"].Beam(foot,tip,.013f,.013f);
+            if(i%3!=0) this["Paddle"].Beam(tip,tip+side*(i%2==0?.07f:-.07f)-up*.07f,.011f,.011f);
         }
     }
     void Yard()
@@ -777,10 +821,8 @@ internal sealed class Watermill
         Lifebuoy(new(40.875f,0,-124.95f),rail);
         FlowerBox(new(39.35f,0,-126.68f),rail);
         FlowerBox(new(42.4f,0,-123.22f),rail);
-        Lifebuoy(new(31.08f,0,-135.63f),new(2.95f,0,-2.85f));
         Lifebuoy(new(3.21f,0,-97.27f),new(-4.82f,0,-3.94f));
         FlowerBox(new(4.75f,0,-96.01f),new(-4.82f,0,-3.94f));
-        FlowerBox(new(1.67f,0,-98.53f),new(-4.82f,0,-3.94f));
         // Paddock fence between the mill corner and the road, along the brick quay.
         Vector3 corner=new(38.15f,0,-128.05f),road=new(43.6f,0,-121.85f);
         Fence("Timber",1.02f,2,2.1f,false,true,corner,road);
