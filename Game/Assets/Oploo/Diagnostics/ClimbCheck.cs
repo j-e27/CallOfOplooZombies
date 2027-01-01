@@ -87,6 +87,8 @@ public partial class VillageWalk
             var middle=rising?start:start+way*1.1f;
             if(name=="Railing") middle=start-way*.4f;
             var eye=middle+side*2.1f+way*1.9f+Vector3.up*1.5f;
+            // Brick on both sides of the garden gate, so look back at it from inside the passage.
+            if(name=="Gate") eye=middle+side*.7f+way*3+Vector3.up*1.5f;
             int shot=0;
             float touch=9,crest=9,jerk=0,time=0;
             var last=new Vector3[HollowMesh.Count];
