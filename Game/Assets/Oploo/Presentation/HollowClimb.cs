@@ -15,12 +15,12 @@ internal sealed partial class HollowAnim
     static readonly float[] over={
         -.78f,-.78f, .88f,10, -.58f,  0,-.86f,.03f,  -.12f,1.10f,-60, 0,  -.12f,1.10f,-60, 0,
         -.56f,-.60f, .86f,32, -.52f,  0,-.68f,   0,  -.03f, .98f,-76, 1,  -.03f, .98f,-76, 1,
-        -.36f,-.44f, .90f,56, -.40f,.40f,-.58f,  0,  -.02f, .97f,-82, 1,  -.02f, .97f,-82, 1,
-        -.16f,-.20f,1.02f,74, -.02f,.94f,-.60f,.12f, -.01f, .97f,-86, 1,  -.01f, .97f,-86, 1,
-         .04f, .00f,1.08f,76,  .24f,.70f,-.70f,.66f,  .02f, .97f,-90, 1,   .01f, .97f,-90, 1,
-         .24f, .20f,1.00f,60,  .40f,.28f,-.42f,1.06f, .05f, .98f,-94,.7f,  .01f, .97f,-94, 1,
-         .44f, .41f, .76f,46,  .44f,  0, .10f,.90f,   .14f, .86f,-80, 0,   .02f, .98f,-94,.6f,
-         .64f, .62f, .74f,32,  .46f,  0, .58f,.22f,   .24f, .76f,-60, 0,   .12f, .88f,-80, 0,
+        -.36f,-.44f, .90f,56, -.66f,.46f,-.58f,  0,  -.02f, .97f,-82, 1,  -.02f, .97f,-82, 1,
+        -.16f,-.20f,1.02f,74, -.10f,1.00f,-.60f,.12f, -.01f, .97f,-86, 1,  -.01f, .97f,-86, 1,
+         .04f, .00f,1.08f,76,  .26f,.92f,-.70f,.66f,  .02f, .97f,-90, 1,   .01f, .97f,-90, 1,
+         .24f, .20f,1.00f,60,  .42f,.40f,-.42f,1.06f, .05f, .98f,-94,.7f,  .01f, .97f,-94, 1,
+         .44f, .41f, .76f,46,  .44f,  0, .12f,.98f,   .14f, .86f,-80, 0,   .02f, .98f,-94,.6f,
+         .64f, .62f, .74f,32,  .46f,  0, .58f,.26f,   .24f, .76f,-60, 0,   .12f, .88f,-80, 0,
          .86f, .86f, .88f, 8,  .50f,.03f,.92f,  0,    .30f, .70f,-40, 0,   .30f, .70f,-40, 0};
 
     // By how far it has come: a hand bursts through, both hands find the edge, the trunk is pushed up,
@@ -96,13 +96,15 @@ internal sealed partial class HollowAnim
             // The table is for one height. Lower things are crossed lower, with the same legs.
             float higher=c.high-Fence,crest=1-Ease(.16f,.6f,Mathf.Abs(along+.06f)),landed=c.step*Ease(.05f,.4f,along);
             float drop=1-Ease(-.1f,.2f,along);
+            // Before a low sill the standing leg stays stretched out behind, or its knee would be in the wall.
+            now[FootZ+2]+=1.8f*Mathf.Min(0,higher+.05f)*(1-Ease(-.05f,.4f,along));
             now[HipZ]-=along;now[HipY]+=higher*crest+landed*(1-crest)-c.below;
             for(int i=0;i<2;i++)
             {
                 now[FootZ+2*i]-=along;
                 float y=now[FootY+2*i];
                 // A leg goes over sideways, with the knee out.
-                wide[i]=i==0?Ease(.45f,.95f,y):Ease(.1f,.75f,y);
+                wide[i]=i==0?Ease(.1f,.7f,y):Ease(.1f,.75f,y);
                 now[FootY+2*i]=y+higher*Mathf.Clamp01(y/Fence)+landed*(1-Mathf.Clamp01(y/Fence))-c.below*drop;
                 now[HandZ+4*i]-=along;now[HandY+4*i]+=higher;
             }

@@ -50,7 +50,7 @@ public sealed partial class NightWatch
             float span=2;
             if(!open)
             {
-                if(Mathf.Abs(position.z-Sites[0].z)<.85f) span=Mathf.Abs(position.x-Sites[0].x);
+                if(Mathf.Abs(position.z-Sites[0].z)<.85f) span=Mathf.Abs(position.x-PorchX);
                 if(Mathf.Abs(position.x-Sites[1].x)<1.17f) span=Mathf.Min(span,Mathf.Abs(position.z-Sites[1].z));
             }
             vault=1-Mathf.SmoothStep(0,1,span/1.1f);

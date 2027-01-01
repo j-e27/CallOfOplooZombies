@@ -22,7 +22,7 @@ public sealed partial class NightWatch
             case "Hurdle": case "Sill":
                 w.position=new(name=="Hurdle"?33.2f:29,.08f,GardenLane);w.heading=Vector3.left;w.breaching=true;
                 break;
-            case "Porch": case "Crawler": w.position=new(Sites[0].x-1.4f,.08f,Sites[0].z);w.heading=Vector3.right;w.crawler=name=="Crawler";break;
+            case "Porch": case "Crawler": w.position=new(PorchX-1.4f,.08f,Sites[0].z);w.heading=Vector3.right;w.crawler=name=="Crawler";break;
             case "Gate": w.position=new(Sites[1].x,.08f,Sites[1].z-1.4f);break;
             case "Kitchen": w.entry=2;w.position=EntryAt(2);w.heading=Windows[2].normal;break;
             case "Bus":
@@ -90,7 +90,7 @@ public partial class VillageWalk
             int shot=0;
             float touch=9,crest=9,jerk=0,time=0;
             var last=new Vector3[HollowMesh.Count];
-            float[] sills={-.5f,-.3f,-.1f,.1f,.3f,.55f},stages={.15f,.3f,.5f,.65f,.8f,.97f};
+            float[] sills={-.5f,-.3f,-.1f,.1f,.3f,.42f},stages={.15f,.3f,.5f,.65f,.8f,.97f};
             while(time<5 && shot<6)
             {
                 watch.StepClimb(e,1f/60);
