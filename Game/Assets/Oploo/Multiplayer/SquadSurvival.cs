@@ -232,8 +232,8 @@ public sealed partial class NightWatch
         if(bus.Shown.Holds(p) || bus.Now.Holds(p)) return -1;
         if(!Drained && Vector3.Distance(p,NightWatch.Pump)<2.35f) return 0;
         if(Shuttle.StopAt(p)>=0) return BusAction;
-        if(!MealPerk && p.z> -61 &&
-            Vector3.Distance(p+Vector3.up*1.5f,NightWatch.Meal)<2.25f) return 3;
+        // The truck itself keeps everyone on the serving side of the shelf.
+        if(Vector3.Distance(p+Vector3.up*1.5f,NightWatch.Meal)<2.25f) return 3;
         if(ChurchOpen && Vector3.Distance(p,NightWatch.TombMachine)<2.3f) return 5;
         return GiantAction(p);
     }
