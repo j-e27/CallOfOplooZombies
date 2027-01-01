@@ -255,8 +255,12 @@ public partial class VillageWalk
         // Everyone of one side has left.
         if(teams) for(int t=0;t<2;t++) if(!party.people.Exists(p=>p.team==t)) Side(t);
         float bottom=y+height-(over?62:46);
-        float cap=overlay.Key(x+28,bottom+(over?11:2),26,"Esc");
-        Caption(x+28+cap+10,bottom+(over?9:0),300,30,"Match menu",17,Theme.Haze);
+        if(over && currentReport?.Complete==true) ReportButton(x+26,bottom,305,48);
+        else
+        {
+            float cap=overlay.Key(x+28,bottom+(over?11:2),26,"Esc");
+            Caption(x+28+cap+10,bottom+(over?9:0),300,30,"Match menu",17,Theme.Haze);
+        }
         if(!over) return;
         RematchButton(x+Width*.5f,bottom,48);
         if(party.host) Choice(Item.Primary,x+Width-268,bottom,240,48,"Back to the room",true);

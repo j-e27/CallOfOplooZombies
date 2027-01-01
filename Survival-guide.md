@@ -41,7 +41,7 @@ Face the highlighted object from a couple of steps away and press **F** once. Ch
 
 ### Settings
 
-**Settings → Look and aim** controls sensitivity, field of view, inverted look and hold or toggle behaviour. Mouse sensitivity starts at 12. **Keys** shows bindings for the current mode. You can share an input between actions. Red rows show which actions can fire together. Use **Display** for the window, the graphics quality and the frame rate. **Graphics quality** offers five presets from **Very low** to **Ultra**, plus your saved **Custom** setup. On first launch the game estimates a preset from your graphics memory, system memory, CPU threads and screen resolution. If you average under 40 FPS over at least ten seconds of active play on Medium or higher, you can drop one level after the match or keep your settings. Use **Audio** for the mix. **HUD** previews the size of the game display, damage direction and new-player tips. Resetting a settings page asks for confirmation. **Stats** separates singleplayer, co-op and versus results. Resetting stats clears all three after confirmation. Every Custom match is practice, even with default rules. Stats, records, XP and camo progress stay unchanged.
+**Settings → Look and aim** controls sensitivity, field of view, inverted look and hold or toggle behaviour. Mouse sensitivity starts at 12. **Keys** shows bindings for the current mode. You can share an input between actions. Red rows show which actions can fire together. Use **Display** for the window, the graphics quality and the frame rate. **Graphics quality** offers five presets from **Very low** to **Ultra**, plus your saved **Custom** setup. On first launch the game estimates a preset from your graphics memory, system memory, CPU threads and screen resolution. If you average under 40 FPS over at least ten seconds of active play on Medium or higher, you can drop one level after the match or keep your settings. Use **Audio** for the mix. **HUD** previews the size of the game display, damage direction and new-player tips. Resetting a settings page asks for confirmation. **Profile → Stats** separates singleplayer, co-op and versus results. Resetting stats clears all three after confirmation. Every Custom match is practice, even with default rules. Stats, records, XP and camo progress stay unchanged.
 
 ### Custom graphics
 
@@ -56,13 +56,25 @@ Switching to a built-in preset keeps your edits. Choose **Use saved Custom** to 
 
 ## Career and combat
 
-Open **Stats** and choose **Profile** for your level, title, challenges and achievements. Kills earn 10 XP, headshots add 5, co-op revives earn 50 and PvP wins earn 100. Every 1,000 XP adds a level. This update starts every player at level 1 with fresh stats, records, challenges and weapon unlocks. On first load, the game keeps the previous career alongside the new save as `save.json.pre-season`. Settings and keybinds stay as they were.
+Open **Profile** and choose **Challenges** for your level, title, challenges and achievements. Kills earn 10 XP, headshots add 5, co-op revives earn 50 and PvP wins earn 100. Every 1,000 XP adds a level. Updating keeps your existing career. Older combined multiplayer weapon totals count toward mastery. Only mode-specific kills count toward the new patterns.
+
+Open **After-action** from the game-over screen or scoreboard to see XP by source, new unlocks and nearby rewards. **Profile → Last match report** reopens the latest completed match for the rest of the session. Practice matches leave this report unchanged.
 
 Earn 250 bonus XP for 50 kills a day and 750 XP for 100 headshots a week. Days reset at midnight UTC and weeks start on Monday. Solo kills count when the standard run is recorded, co-op during the match and PvP at the end. Custom solo matches are excluded. Your career is stored locally. Resetting stats clears it too.
 
-Open **Stats → Weapons** and select a gun to see its **Camos**. Choose **Equip** on an unlocked pattern, or **Standard** to remove it. **Change gun** returns to the list. Each weapon earns and saves its own finishes. Wonder weapons and Pack-a-Punch keep their special looks.
+Open **Profile → Weapons** and select a gun to see its **Camos**. Choose **Equip** on an unlocked pattern, or **Standard** to remove it. **Change gun** returns to the list. Each weapon earns and saves its own finishes. Wonder weapons and Pack-a-Punch keep their special looks.
 
-Each ordinary gun has 24 Zombies patterns and six multiplayer patterns. Zombies tracks total kills, headshots, the most kills in a single run and the number of runs with at least 10 kills. Multiplayer tracks versus kills. Only kills made with that gun count.
+Hover over a pattern or focus it with the controller to see it on your weapon, even while locked. In **Classes**, select **Camo** under the primary or secondary gun. The choice follows that gun across classes and modes. **Reset this class** changes to **Undo reset** so you can restore the previous loadout before making another equipment change.
+
+Each ordinary gun has 24 Zombies patterns and six multiplayer patterns. Only kills made with that gun count.
+
+| Mode | Challenge | Targets |
+| --- | --- | --- |
+| Zombies | Kills | 50, 100, 300, 500, 1,500, 3,000 |
+| Zombies | Headshots | 25, 75, 150, 300, 750, 1,500 |
+| Zombies | Kills in one run | 50, 100, 200, 350, 600, 1,000 |
+| Zombies | Runs with 10 or more kills | 1, 2, 3, 5, 10, 20 |
+| Multiplayer | Versus kills | 10, 25, 50, 100, 250, 500 |
 
 Each weapon gains a level every 25 kills across modes. Copper unlocks at 100 kills, Cobalt at 500 and Gold at 1,000. **Records** lists best rounds by difficulty and best PvP kills by mode and area.
 

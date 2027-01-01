@@ -127,6 +127,7 @@ public partial class VillageWalk
         Cursor.lockState=mode==Mode.Menu?CursorLockMode.None:CursorLockMode.Locked;
         if(mode==Mode.Survive)
         {
+            BeginReport();
             watch??=new NightWatch(new HousePaths());
             watch.SceneryHit=watchView.HitFairProp;
             watch.Explosion=watchView.BlastAt;
@@ -179,6 +180,7 @@ public partial class VillageWalk
         profile.Track(watch,"",watch.Level==NightWatch.Difficulty.Normal?0:1,watch.Round);
         if(watch.pistolOnly) profile.pistolBest=Mathf.Max(profile.pistolBest,watch.Round);
         OplooSave.RecordRun(watch.Round,watch.Points,watch.Cleared,watch.Headshots,runSeconds,keys,names,counts);
+        FinishReport();
     }
 
     void SetPaused(bool value,bool chart=false)
@@ -201,6 +203,7 @@ public partial class VillageWalk
     {
         if(party.playing)
         {
+            if(page==Page.Report && watch.Finished){MenuInput(key);return true;}
             if(squadMenu || key.escapeKey.wasPressedThisFrame || Gamepad.current?.startButton.wasPressedThisFrame==true){
                 if(!squadMenu){
                     squadMenu=true;
@@ -324,6 +327,7 @@ public partial class VillageWalk
         if(SystemInfo.graphicsDeviceType!=UnityEngine.Rendering.GraphicsDeviceType.Null)
         {
             // Sample records in the scripted temp save so the menus render populated.
+            var sample=new MatchReport(OplooSave.Current,"");
             OplooSave.RecordRun(9,4820,213,47,5625f,new[]{"vespers","spark","op12"},
                 new[]{"AK-74 RIFLE","MP5 TACTICAL","M1911 CLASSIC"},new long[]{118,72,23});
             OplooSave.Current.CreditWeapon(0,false,23,5);
@@ -382,8 +386,34 @@ public partial class VillageWalk
             Activate(Item.Paint,5);
             Activate(Item.CamoPage,3);
             Capture("WeaponCamos.png",1024,768);
+            Activate(Item.CamoPage,4);
+            Capture("VersusCamos.png",1600,900);
+            OpenClasses();
+            string original=classes[kit].Name;
+            classes[kit].Name="Undo check";
+            Activate(Item.ClassReset);
+            Capture("ClassUndo.png",1024,768);
+            Activate(Item.ClassUndo);
+            if(classes[kit].Name!="Undo check") throw new System.InvalidOperationException("Class undo failed");
+            classes[kit].Name=original;
+            Activate(Item.ClassCamo,1);
+            Capture("ClassCamo.png",1600,900);
+            Activate(Item.ClassCamo,2);
+            if(NightWatch.Catalogue[camoGun]!=classes[kit].Side) throw new System.InvalidOperationException("Secondary camo failed");
+            Activate(Item.Back);
+            Activate(Item.Back);
             Activate(Item.CamoPage,0);
             Activate(Item.Career,0);
+            sample.Finish(OplooSave.Current,false);
+            if(sample.xp!=2615 || sample.Unlocks.Count<5 || sample.Next.Count==0)
+                throw new System.InvalidOperationException("Solo after-action totals");
+            lastReport=sample;
+            Activate(Item.Report);
+            Capture("AfterAction.png",1600,900);
+            Activate(Item.RewardPage,1);
+            Capture("AfterActionCompact.png",1024,768);
+            Activate(Item.Back);
+            lastReport=null;
             Activate(Item.ResetRecords);
             Capture("Confirm.png",1600,900);
             Activate(Item.Cancel);
@@ -436,6 +466,16 @@ public partial class VillageWalk
         }
         // Save file checks use the scripted temp path, never the real %APPDATA% save.
         bool saveOk=OplooSave.Verify();
+        var reportData=new SaveData();
+        var coopReport=new MatchReport(reportData,"squad");
+        reportData.AddSquad("squad",3,20,5,1);
+        reportData.AddSquad("squad",5,40,9,2);
+        coopReport.Finish(reportData,false);
+        var versusReport=new MatchReport(reportData,"versus");
+        reportData.AddVersus("versus",true,10,2);
+        versusReport.Finish(reportData,true);
+        saveOk &= coopReport.xp==545 && versusReport.xp==460 && versusReport.earned[3]==100;
+
         // An unmodified round-one Custom match and its retry must both leave the save intact.
         string snapshot=JsonUtility.ToJson(OplooSave.Current);
         page=Page.Custom;
@@ -443,7 +483,7 @@ public partial class VillageWalk
         RecordRun();
         Activate(Item.Primary);
         RecordRun();
-        saveOk &= CustomMatch && !personalBest && snapshot==JsonUtility.ToJson(OplooSave.Current);
+        saveOk &= CustomMatch && currentReport==null && !personalBest && snapshot==JsonUtility.ToJson(OplooSave.Current);
         Switch(Mode.Menu);
         Activate(Item.Primary);
         saveOk &= !CustomMatch;

@@ -4,7 +4,7 @@ using UnityEngine.InputSystem;
 
 public partial class VillageWalk
 {
-    enum Page { Home, Solo, Party, Custom, Settings, Stats, Confirm, Classes, Players }
+    enum Page { Home, Solo, Party, Custom, Settings, Stats, Report, Confirm, Classes, Players }
     Page page;
     int tab, startingRound=1;
     int sensitivity=PlayerPrefsDefault;
@@ -70,10 +70,10 @@ public partial class VillageWalk
     }
 
     enum Item { None, Primary, Secondary, Custom, Settings, Stats, Fullscreen, Quit, Back, Previous, Next, Start,
-        Slider, Reset, Tab0, Tab1, Tab2, Tab3, Tab4, Customize, ResetGraphics, Binding, ResetRecords, ShowFps, Party, RoomPage, RefreshRooms, HostRoom, Nick, Ready, Rejoin, UpdateGame, PassHost, Rematch, Career, CamoGun, CamoPage, Paint, WeaponPage, LowerQuality, Confirm, Cancel, Option, Solo, NetworkLan, NetworkOnline, Room, Rule, Sparrows, Level, RoundTrack, Chat, Contest, Team, Area, MatchHealth,
+        Slider, Reset, Tab0, Tab1, Tab2, Tab3, Tab4, Customize, ResetGraphics, Binding, ResetRecords, Report, RewardPage, ShowFps, Party, RoomPage, RefreshRooms, HostRoom, Nick, Ready, Rejoin, UpdateGame, PassHost, Rematch, Career, CamoGun, CamoPage, Paint, WeaponPage, LowerQuality, Confirm, Cancel, Option, Solo, NetworkLan, NetworkOnline, Room, Rule, Sparrows, Level, RoundTrack, Chat, Contest, Team, Area, MatchHealth,
         Players, Profile, Invite, JoinInvite, Direct, SendDirect, Mute, Proceed, CancelInvite, Dismiss,
         AddBot, DropBot, BotSkill, BotTeam,
-        Classes, ClassPick, ClassName, ClassReset, ClassGun, ClassTake, ClassMain, ClassSide, ClassFirst, ClassSecond, ClassPerk, ClassRack }
+        Classes, ClassPick, ClassName, ClassReset, ClassUndo, ClassCamo, ClassGun, ClassTake, ClassMain, ClassSide, ClassFirst, ClassSecond, ClassPerk, ClassRack }
     readonly List<(Rect bounds,Item item,int index)> targets=new();
     Vector2 pointer;
     bool menuIdle;
@@ -165,14 +165,33 @@ public partial class VillageWalk
         if(item==Item.Players){OpenPlayers();return;}
         if(page==Page.Players){PlayersAction(item,index);return;}
         if(item==Item.Cancel){page=returnPage; ResetFocus();return;}
+        if(item==Item.Report && lastReport!=null)
+        {
+            reportReturn=page;
+            page=Page.Report;
+            rewardPage=0;
+            ResetFocus();
+            return;
+        }
+        if(page==Page.Report)
+        {
+            if(item==Item.Back){page=reportReturn;ResetFocus();}
+            if(item==Item.RewardPage)
+            {
+                int pages=(lastReport.Unlocks.Count+RewardRows-1)/RewardRows;
+                rewardPage=(rewardPage+index+pages)%pages;
+            }
+            return;
+        }
         if(item==Item.Career){careerTab=index;ResetFocus();return;}
         if(item==Item.WeaponPage){weaponPage=(weaponPage+index+WeaponPages)%WeaponPages;return;}
         if(item==Item.CamoGun)
         {
             camoGun=index;
+            weaponPage=index/RowsPerPage;
             int finish=OplooSave.Current.FinishFor(index);
             camoPage=finish<4?0:(finish-4)/6;
-            careerTab=4;
+            if(page!=Page.Classes) careerTab=4;
             ResetFocus();
             return;
         }
@@ -348,6 +367,7 @@ public partial class VillageWalk
             return;
         }
         if(key.escapeKey.wasPressedThisFrame){Activate(Item.Back);return;}
+        if(page==Page.Report) return;
         if(page==Page.Solo){
             if(enter) Activate(Item.Primary);
             else if(key.cKey.wasPressedThisFrame) Activate(Item.Custom);
@@ -378,16 +398,22 @@ public partial class VillageWalk
         float pw=Mathf.Min(1180,w-.148f*w),x=(w-pw)*.5f,y=h*.5f-338;
         footer=h*.5f+286;
         if(page==Page.Confirm){DrawConfirm(w,h);return;}
-        string title=page switch{Page.Players=>"Online players",Page.Solo=>"Singleplayer",Page.Custom=>"Custom match",Page.Stats=>"Stats",Page.Settings=>"Settings",Page.Classes=>"Classes",_=>party.live || creatingRoom?"Your room":"Multiplayer"};
-        overlay.Slant(x+5,y,overlay.Measure(title.ToUpperInvariant(),46)+52,66,9,Theme.Red);
-        overlay.MenuLabel(x+26,y-2,560,66,title.ToUpperInvariant(),46,Theme.Bone);
+        string title=page switch{Page.Players=>"Online players",Page.Solo=>"Singleplayer",Page.Custom=>"Custom match",Page.Report=>"After-action report",Page.Stats=>"Profile",Page.Settings=>"Settings",Page.Classes=>classCamo>0?"Weapon camos":"Classes",_=>party.live || creatingRoom?"Your room":"Multiplayer"};
+        if(!(page==Page.Stats && careerTab==4 && !RecordNoticeActive || page==Page.Classes && classCamo>0))
+        {
+            overlay.Slant(x+5,y,overlay.Measure(title.ToUpperInvariant(),46)+52,66,9,Theme.Red);
+            overlay.MenuLabel(x+26,y-2,560,66,title.ToUpperInvariant(),46,Theme.Bone);
+        }
         y+=92;
         switch(page)
         {
             case Page.Players: PlayersPage(x,y,pw);break;
             case Page.Solo: SoloPage(x,y,pw);break;
             case Page.Custom: CustomPage(x,y,pw);break;
-            case Page.Stats: DrawRecordsPage(x,y,pw);break;
+            case Page.Report: ReportPanel(x,y,pw);break;
+            case Page.Stats:
+                if(lastReport!=null && careerTab!=4) Choice(Item.Report,x+pw-252,y-80,252,46,"Last match report");
+                DrawRecordsPage(x,y,pw);break;
             case Page.Settings: SettingsPage(x,y,pw);break;
             case Page.Classes: ClassesPage(x,y,pw);break;
             default: PartyPage(x,y,pw);break;
