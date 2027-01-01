@@ -13,7 +13,7 @@ public sealed partial class WatchView
     readonly System.Collections.Generic.Dictionary<string,Transform>[] moving=
         new System.Collections.Generic.Dictionary<string,Transform>[NightWatch.Catalogue.Length];
     readonly Vector3[] aimTargets=new Vector3[NightWatch.Catalogue.Length],reflexTargets=new Vector3[NightWatch.Catalogue.Length],scopeTargets=new Vector3[NightWatch.Catalogue.Length];
-    readonly GameObject[,] previews=new GameObject[4,NightWatch.Catalogue.Length];
+    readonly GameObject[,] previews=new GameObject[BoxPlaces,NightWatch.Catalogue.Length];
     readonly int[] displayed=new int[BoxPlaces];
     readonly Light[] prizeLamps=new Light[BoxPlaces];
     float boxOpen;          // how far the lid of the live box is up, 0 to 1
