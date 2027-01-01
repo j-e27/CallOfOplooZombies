@@ -102,6 +102,11 @@ public partial class VillageWalk : MonoBehaviour
             enabled=false;
             StartCoroutine(RuinViews());
         }
+        else if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-oplooClimb") >= 0)
+        {
+            enabled=false;
+            StartCoroutine(ClimbViews());
+        }
         else if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-oplooGlass") >= 0)
         {
             enabled=false;

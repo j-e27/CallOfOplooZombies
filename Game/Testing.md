@@ -74,6 +74,8 @@ Run the game with `-oplooGround` to measure the village and check the areas for 
 
 Run the game with `-batchmode -oplooRuins` after moving roots, fissures or damaged walls ([Ruin.cs](Assets/Oploo/World/Ruin.cs), [GiantRoots.cs](Assets/Oploo/World/GiantRoots.cs)). It checks that no thick root stands where walkers arrive or where the bus drives, and takes `Ruin*.png`. The log should end with `Ruins arrivals blocked=0 lane=0 passed=True`.
 
+Run the game with `-batchmode -oplooClimb` after changing how the infected climb ([Climb.cs](Assets/Oploo/Gameplay/Climb.cs), [HollowClimb.cs](Assets/Oploo/Presentation/HollowClimb.cs)). It sends one out of the ground and over every fence, gate, window and railing, checks that the hands hold the edge and the hips pass above it, and takes `Climb*.png`. The log should end with `Climb passed=True`.
+
 ### Host transfer
 
 Add `-oplooLiveTransfer` to three LAN players with seat arguments `0 3`, `1 3` and `2 3`. Expect `ping=True resumed=True` on all three and one successor. Repeat with `0 2` and `1 2` to verify that the remaining player can continue the wave alone.

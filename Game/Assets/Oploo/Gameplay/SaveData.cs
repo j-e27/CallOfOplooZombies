@@ -155,7 +155,7 @@ public sealed partial class SaveData
 public static class OplooSave
 {
     // Any of these turns the game into a scripted probe: never touch the real save.
-    static readonly string[] ScriptedFlags={"-oplooPresence","-oplooHorde","-oplooSquadTest","-oplooSurvivalTest","-oplooBenchmark","-oplooCombatPerf","-oplooTest","-oplooGround","-oplooRuins","-oplooGlass","-oplooMap"};
+    static readonly string[] ScriptedFlags={"-oplooPresence","-oplooHorde","-oplooSquadTest","-oplooSurvivalTest","-oplooBenchmark","-oplooCombatPerf","-oplooTest","-oplooGround","-oplooRuins","-oplooClimb","-oplooGlass","-oplooMap"};
     static readonly Lazy<bool> scripted=new(() =>
     {
         var args=Environment.GetCommandLineArgs();

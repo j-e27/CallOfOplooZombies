@@ -50,7 +50,7 @@ public sealed partial class NightWatch
             float span=2;
             if(!open)
             {
-                if(Mathf.Abs(position.z-Sites[0].z)<.85f) span=Mathf.Abs(position.x-9.2f);
+                if(Mathf.Abs(position.z-Sites[0].z)<.85f) span=Mathf.Abs(position.x-Sites[0].x);
                 if(Mathf.Abs(position.x-Sites[1].x)<1.17f) span=Mathf.Min(span,Mathf.Abs(position.z-Sites[1].z));
             }
             vault=1-Mathf.SmoothStep(0,1,span/1.1f);
@@ -72,7 +72,8 @@ public sealed partial class NightWatch
             if(crawler) return .63f*Rhythm*(1-.28f*Mathf.Cos(2*PullPhase));
             float speed=pig?herded?3.2f:5.2f:sparrow?Mathf.Min(7f,4.8f+.24f*round):PaceSpeed(PaceAt(round));
             float variation=Special || sparrow?.95f+.025f*(slot%5):Rhythm*(1+.045f*Mathf.Sin(age*2.1f+slot*1.7f));
-            return speed*variation*(1-.38f*Stumble(round));
+            speed*=variation*(1-.38f*Stumble(round));
+            return vault>.05f && gateLift>.05f && !sparrow?Mathf.Min(speed,runner?ClimbRush:ClimbPace):speed;
         }
 
         // A single, authored one-way link. Stay on the floor between the two jumps.
@@ -82,7 +83,7 @@ public sealed partial class NightWatch
             float x=position.x;
             float centre=x>29.45f?31.5f:27.36f;
             float span=centre>30?1.12f:1.04f;
-            float speed=Mathf.Abs(x-centre)<span?(runner?2.5f:1.76f):Speed(round);
+            float speed=Mathf.Abs(x-centre)<span?(runner?ClimbRush:ClimbPace):Speed(round);
             float next=Mathf.Max(26.19f,x-speed*dt);
             travel+=x-next;
             gait=1;
@@ -961,7 +962,7 @@ public sealed partial class NightWatch
                 if(!breach && retry<2)
                 {
                     RouteArrival(arrival,player,ordinal);
-                    if(ordinal%2==0 && arrival.position==spawn) FromBelow(arrival);
+                    if(arrival.position==spawn) FromBelow(arrival);
                 }
                 if(squad!=null)
                 {
