@@ -22,7 +22,7 @@ internal static class Glazing
         public Sheet sheet;
         public int box;
         public Kind kind;
-        public bool blind,placed,view;
+        public bool blind,placed,view,continuous;
         public bool Clear=>sheet!=null;
         // Car glass falls out at the first hit. In other glass a bullet leaves a hole with cracks.
         public float Bullet=>kind==Kind.Crumbs?Mathf.Min(reach*3.4f,6.3f):.11f;
@@ -205,10 +205,17 @@ internal static class Glazing
             pane.placed=pane.view=pane.cell.stale=true;
         }
     }
-    internal static void Add(Sheet sheet,Transform parent,IReadOnlyList<Vector3> points,IReadOnlyList<int> triangles)
+    internal static void Add(Sheet sheet,Transform parent,IReadOnlyList<Vector3> points,IReadOnlyList<int> triangles,bool continuous)
     {
+        int first=panes.Count;
         sheets.Add(sheet);
         Add(parent,points,triangles,null,sheet);
+        // Keep both intact and damaged shelter panels on the same translucent material.
+        if(continuous && panes.Count>first)
+        {
+            sheet.filter.GetComponent<Renderer>().enabled=false;
+            for(int i=first;i<panes.Count;i++) panes[i].continuous=panes[i].cell.stale=true;
+        }
         foreach(var solid in parent.GetComponents<BoxCollider>())
             for(int i=0;i+23<points.Count;i+=24)
             {
@@ -513,7 +520,7 @@ internal static class Glazing
         at.Clear();facing.Clear();flat.Clear();rooms.Clear();shots.Clear();kinds.Clear();index.Clear();
         foreach(var pane in cell.panes)
         {
-            if(pane.radius<=0 && !pane.view) continue;
+            if(pane.radius<=0 && !pane.view && !pane.continuous) continue;
             float seed=(pane.index*.6180339f)%1*.97f+.01f;
             foreach(var p in pane.points)
             {
@@ -649,10 +656,10 @@ public sealed partial class WatchView
     {
         public void Glaze(Transform parent)=>Glazing.Add(parent,vertices,triangles);
         // Glass you can look through, made of boxes only.
-        public void Glaze(Transform parent,MeshFilter filter)
+        public void Glaze(Transform parent,MeshFilter filter,bool continuous=false)
         {
             if(!filter) return;
-            Glazing.Add(new Glazing.Sheet{filter=filter,whole=filter.sharedMesh,build=Without},parent,vertices,triangles);
+            Glazing.Add(new Glazing.Sheet{filter=filter,whole=filter.sharedMesh,build=Without},parent,vertices,triangles,continuous);
         }
         Mesh Without(HashSet<int> boxes)
         {

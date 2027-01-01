@@ -50,10 +50,20 @@ Shader "Oploo/Village sky"
                 half3 cloudColour = lerp(OplooDayCloud(ray),OplooNightCloud(ray,thick),_OplooDusk);
                 sky = lerp(sky,cloudColour,lerp(.8,.9,_OplooDusk)*cover);
 
-                // Moon: a dull red disc behind the smoke, only visible once the sun is down.
+                // Cool upper sky, stars in the gaps and a copper rim of moonlit smoke.
                 if (_OplooDusk > .001)
                 {
-                    float3 moonDir = float3(-.317,.416,-.852);
+                    half clearSky=smoothstep(.08,.72,height)*(1-cover*.87);
+                    sky=lerp(sky,half3(.018,.033,.084),_OplooDusk*clearSky*.78);
+                    float2 field=ray.xz/(1+height)*245;
+                    float2 cell=floor(field);
+                    float3 hash=frac(cell.xyx*float3(.1031,.1030,.0973));
+                    hash+=dot(hash,hash.yzx+33.33);
+                    float3 seed=frac((hash.xxy+hash.yzz)*hash.zyx);
+                    float radius=length(frac(field)-.18-.64*seed.xy);
+                    half star=(1-smoothstep(.025,.16,radius))*smoothstep(.964,1,seed.z);
+                    sky+=star*clearSky*_OplooDusk*lerp(half3(.53,.71,1),half3(1,.81,.61),seed.x);
+                    float3 moonDir = normalize(float3(-.317,.416,-.852));
                     float facing = dot(ray,moonDir);
                     half disc = smoothstep(.99935,.99955,facing);
                     half halo = pow(saturate(facing),220)*.30 + pow(saturate(facing),26)*.055;
@@ -62,9 +72,9 @@ Shader "Oploo/Village sky"
                     float2 at = float2(dot(ray,side),ray.y)*9;
                     half seas = SAMPLE_TEXTURE2D_LOD(_Clouds,sampler_Clouds,at,0).r;
                     half veil = 1-.68*smoothstep(.25,.85,thick)*cover;
-                    half3 face = half3(.60,.125,.040)*(.52+.75*seas)*(.72+.28*smoothstep(.99935,.9999,facing));
+                    half3 face = half3(1.34,.48,.21)*(.52+.75*seas)*(.72+.28*smoothstep(.99935,.9999,facing));
                     sky = lerp(sky,face,_OplooDusk*disc*veil);
-                    sky += _OplooDusk*(1-disc)*veil*halo*half3(.62,.115,.030);
+                    sky += _OplooDusk*(1-disc)*veil*halo*half3(.88,.29,.12)*(1+fine*.8);
                 }
 
                 half facing = saturate(dot(ray,normalize(OplooDaySun)));

@@ -18,7 +18,8 @@ internal sealed partial class OplooParty
     {
         public string id,name,activity,version,key,entry,invite="";
         public int round,runs;
-        public long kills,heads,rank;
+        public long kills,heads,rank,zombies,versus,kdaKills,deaths,assists;
+        public bool combatStats;
         public bool unread,muted,here;
         public float invited;
         public readonly List<string> lines=new();
@@ -73,6 +74,9 @@ internal sealed partial class OplooParty
             if(closing) return;
             var service=LobbyService.Instance;
             string profile=Profile();
+            var d=OplooSave.Current;
+            string combat=string.Join("|",d.ZombieKills,d.versusKills,d.kdaKills,d.versusDeaths,d.versusAssists);
+            string snapshot=profile+"|"+combat;
             if(presenceId==null)
             {
                 if(inbox==null)
@@ -85,14 +89,14 @@ internal sealed partial class OplooParty
                     (inbox,publicKey)=keys;
                 }
                 var entry=await service.CreateLobbyAsync(PresenceName,1,new CreateLobbyOptions{IsLocked=true,
-                    Data=new(){["profile"]=Public(profile),["key"]=Public(publicKey)}});
+                    Data=new(){["profile"]=Public(profile),["combat"]=Public(combat),["key"]=Public(publicKey)}});
                 presenceId=entry.Id;
                 if(closing) StopPresence();
             }
-            else if(profile!=lastProfile)
-                await service.UpdateLobbyAsync(presenceId,new UpdateLobbyOptions{Data=new(){["profile"]=Public(profile)}});
+            else if(snapshot!=lastProfile)
+                await service.UpdateLobbyAsync(presenceId,new UpdateLobbyOptions{Data=new(){["profile"]=Public(profile),["combat"]=Public(combat)}});
             else await service.SendHeartbeatPingAsync(presenceId);
-            lastProfile=profile;
+            lastProfile=snapshot;
             heartbeatAt=Time.realtimeSinceStartup+10;
         }
         catch(Exception ex)
@@ -182,6 +186,12 @@ internal sealed partial class OplooParty
         long.TryParse(fields[5],out p.kills);
         long.TryParse(fields[6],out p.heads);
         long.TryParse(fields[7],out p.rank);
+        // The original eight-field profile stays readable by older clients.
+        var combat=Read("combat").Split('|');
+        p.combatStats=combat.Length==5 && long.TryParse(combat[0],out p.zombies) &&
+            long.TryParse(combat[1],out p.versus) && long.TryParse(combat[2],out p.kdaKills) &&
+            long.TryParse(combat[3],out p.deaths) && long.TryParse(combat[4],out p.assists) &&
+            p.zombies>=0 && p.versus>=0 && p.kdaKills>=0 && p.kdaKills<=p.versus && p.deaths>=0 && p.assists>=0;
         players.Add(p);
         var notes=new List<(int order,string body)>();
         for(int i=0;i<Slots;i++)

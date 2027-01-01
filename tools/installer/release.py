@@ -45,6 +45,17 @@ def powershell(script, *args):
     run("powershell.exe", "-NoProfile", "-ExecutionPolicy", "RemoteSigned", "-File", script, *args, env=env)
 
 
+def signing():
+    """Windows publisher signing options. Without the two settings the installer stays unsigned."""
+    thumbprint = os.getenv("OPLOO_SIGN_THUMBPRINT", "").replace(" ", "")
+    timestamp = os.getenv("OPLOO_SIGN_TIMESTAMP", "")
+    require(bool(thumbprint) == bool(timestamp), "Set both OPLOO_SIGN_THUMBPRINT and OPLOO_SIGN_TIMESTAMP, or neither.")
+    if not thumbprint:
+        return []
+    require(re.fullmatch(r"[0-9A-Fa-f]{40}", thumbprint), "OPLOO_SIGN_THUMBPRINT must be 40 hex digits.")
+    return ["-PublisherThumbprint", thumbprint, "-TimestampUrl", timestamp]
+
+
 def unity_path():
     version = (ROOT / "Game/ProjectSettings/ProjectVersion.txt").read_text().splitlines()[0].split()[1]
     return Path(os.getenv("OPLOO_UNITY", rf"C:\Program Files\Unity\Hub\Editor\{version}\Editor\Unity.exe"))
@@ -229,7 +240,7 @@ def prepare(version, previous):
             git("commit", "-m", f"Prepare Windows {version}", "--", str(SETTINGS))
         clean()
         commit = git("rev-parse", "HEAD")
-        powershell("tools/installer/Build.ps1", "-Version", version, "-Repackage")
+        powershell("tools/installer/Build.ps1", "-Version", version, "-Repackage", *signing())
         saved = dict(commit=commit, hashes=fingerprints(version), tested_from=None)
         receipt.write_text(json.dumps(saved))
     if saved["tested_from"] != previous:
@@ -263,6 +274,7 @@ def publish(version, notes):
     require((Path(os.environ["LOCALAPPDATA"]) / "OplooReleaseSigning/private.dpapi").is_file(),
             "Use the Windows release signing account")
     fingerprints(previous)
+    print("Windows publisher signature:", "on" if signing() else "off", flush=True)
     saved = prepare(version, previous)
     git("push", "origin", saved["commit"] + ":refs/heads/main")
     publish_draft(session, version, previous, saved["commit"], notes, saved["hashes"])

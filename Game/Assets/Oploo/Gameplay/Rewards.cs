@@ -38,9 +38,14 @@ public sealed partial class NightWatch
     static string PerkReceipt(int number,int cost)=>$"Perk {number} ({number-3}x price)   /   {cost:N0} pts";
     bool PayPerk(string name,int price,string benefit)
     {
+        if(Cooking || MeleeTime>0) return false;
         int cost=PerkCost(price);
         if(Points<cost) return Notify($"Need {cost-Points} more points");
         Points-=cost;
+        drinkLeft=DrinkSeconds;
+        LowerWeapon(DrinkSeconds);
+        Reload=buffer=aimHold=0;
+        burst=0;
         if(PerkMultiplier==1) return Notify(name+"   /   "+benefit,true);
         return Notify(name+"   /   "+PerkReceipt(PerkCount+1,cost),true,cost);
     }
@@ -341,6 +346,18 @@ public sealed partial class NightWatch
         shot(p,90,"Oranje");
         ok &= UseAt(Site.Oranje,p) && !UseAt(Site.Oranje,p) && Has(0);
         shot(p,90,"PerkPurchase");
+        int shotsBefore=Shots,fragsBefore=Frags;
+        bool locked=Drinking;
+        for(int i=0;i<18;i++)
+        {
+            EquipmentInput(true,true,true,p,Vector3.forward);
+            Tick(.1f,p,Vector3.forward,true,true,true,true,true,true);
+            locked &= Drinking && Shots==shotsBefore && Reload==0 && MeleeTime==0 &&
+                aimHold==0 && !Cooking && Frags==fragsBefore && !Swap();
+        }
+        Tick(.1f,p,Vector3.forward,false);
+        ok &= locked && !Drinking;
+        Debug.Log($"Perk action lock={locked} released={!Drinking}");
         var front=new Vector3(11.45f,.1f,-18.77f);
         int before=Points;
         shot(front,-90,"LockedPorch");

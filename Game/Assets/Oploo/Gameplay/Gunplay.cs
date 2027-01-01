@@ -54,7 +54,9 @@ public sealed partial class NightWatch
     float bloom,quiet,buffer,overrun;
     int burst,series;
     // Hands occupied by a swap, dive or throw. Sprinting only delays the gun.
-    float handsBusy;
+    internal const float DrinkSeconds=1.86f;
+    float handsBusy,drinkLeft;
+    internal bool Drinking=>drinkLeft>0;
     public void LowerWeapon(float time)
     {
         CarryWeapon(time);
@@ -78,7 +80,7 @@ public sealed partial class NightWatch
     {
         EyeHeight=1.52f;
         StanceSpread=1;
-        ReadyIn=handsBusy=bloom=quiet=buffer=overrun=0;
+        ReadyIn=handsBusy=drinkLeft=bloom=quiet=buffer=overrun=0;
         burst=series=0;
         Kick=Vector2.zero;
         Traces.Clear();
@@ -223,6 +225,7 @@ public sealed partial class NightWatch
     {
         UpdateWeaponReady(dt);
         handsBusy=Mathf.Max(0,handsBusy-dt);
+        drinkLeft=Mathf.Max(0,drinkLeft-dt);
         overrun=Cooldown>0?Mathf.Clamp(dt-Cooldown,0,1f/60):0;
         Cooldown=Mathf.Max(0,Cooldown-dt);
         if(Cooldown<.00001f) Cooldown=0;
@@ -265,7 +268,7 @@ public sealed partial class NightWatch
     }
     void Trigger(Vector3 eye,Vector3 direction,bool fire,bool held=false)
     {
-        if(Cooking || MeleeTime>0 || HandsEmpty){burst=0;buffer=0;return;}
+        if(Drinking || Cooking || MeleeTime>0 || HandsEmpty){burst=0;buffer=0;return;}
         if(fire && burst==0) buffer=.21f;
         if((buffer<=0 && burst==0 && !(held && Automatic)) || Ammo<=0 || Cooldown>0 || ReadyIn>0 || Reload>0) return;
         buffer=0;

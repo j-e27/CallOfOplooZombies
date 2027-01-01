@@ -89,13 +89,13 @@ public sealed partial class WatchView
         Seal("gallery north",-2.66f,1.04f,5.45f,7.45f,-2.65f,-2.41f);
         Vector3 p=NightWatch.Sites[(int)NightWatch.Site.Shrine];
         var machine=Group(root,"Quick Revive",p);
-        machine.rotation=Quaternion.LookRotation(Vector3.right);
+        machine.rotation=Quaternion.LookRotation(NightWatch.MachineBack(NightWatch.Site.Shrine));
         var cabinet=machine.gameObject.AddComponent<BoxCollider>();
         cabinet.center=new(0,-.17f,.39f);
         cabinet.size=new(1.09f,2.1f,.68f);
         shrineLight=DrinkMachine(machine,"QUICK REVIVE",new Color(.14f,.62f,.85f),
             NightWatch.ShrineCost.ToString(),mint);
-        // Enamel first-aid emblems on the sides face the two cemetery approaches.
+        // Enamel first-aid emblems on the sides face along the clinic frontage.
         var enamel=Tint(steel,new Color(.92f,.98f,1f),.16f);
         foreach(float side in new[]{-1f,1f})
         {

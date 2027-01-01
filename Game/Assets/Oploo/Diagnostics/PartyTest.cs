@@ -362,6 +362,7 @@ public partial class VillageWalk
         float began=Time.realtimeSinceStartup;
         int seen=0;
         bool exitDamaged=false,grenade=false,thrown=false,photo=false,observed=false;
+        float decoyAge=0;
         bool capture=System.Array.IndexOf(args,"-oplooSquadCapture")>=0;
         bool expired=false,returned=false,tossed=false,kit=false,sidearm=false,forced=false;
         bool sent=false,shot=false,down=false,revived=false,advanced=false;
@@ -446,7 +447,11 @@ public partial class VillageWalk
                 if(!restored) break;
             }
             if(!party.playing) break;
-            bool launch=party.Local.slot==1 && elapsed>2.65f && !thrown;
+            // The host advances at most .15 simulation seconds per frame. Wait for
+            // the decoy snapshot and its hand animation before pressing frag once.
+            if(kit) decoyAge+=Mathf.Min(.15f,Time.deltaTime);
+            bool launch=party.Local.slot==1 && decoyAge>.7f && !thrown;
+            if(launch) Debug.Log($"Guest frag input at {elapsed:F2}s, decoy confirmed {decoyAge:F2}s ago");
             thrown|=launch;
             if(server && !forced && revived && elapsed>5)
             {

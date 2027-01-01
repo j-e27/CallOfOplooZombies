@@ -129,7 +129,7 @@ public sealed partial class WatchView
 
         // Weapon animation only. NightWatch owns the camera and bullet recoil.
         var action=actions[selected];
-        PoseParts(state,selected,dt,state.Shots>poseShots);
+        PoseParts(state,selected,dt,state.Shots>poseShots,eased);
         FitHardware(state,selected);
         ChargeColour(moving[selected],state.Packed);
         if(state.Shots>poseShots)

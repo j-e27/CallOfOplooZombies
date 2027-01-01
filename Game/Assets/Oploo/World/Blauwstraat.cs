@@ -57,7 +57,7 @@ public sealed partial class WatchView
         {
             Frame("Vloetweg evacuation",LocalStart,143.13f);
             evacuation=frame;
-            Faults();
+            Faults(FaultSites);
             Park(55.8f,11.3f,68,new(.31f,.37f,.41f),true,abandoned:true);
             Park(91.4f,8.35f,-55,new(.54f,.56f,.59f),abandoned:true);
             // Both came off the road and stopped against the hedge of a front garden.
@@ -73,6 +73,9 @@ public sealed partial class WatchView
                     new(.18f*Mathf.Cos(a),0,.18f*Mathf.Sin(a)),Vector3.up*.005f,
                     new(-.086f*Mathf.Sin(a),0,.086f*Mathf.Cos(a)));
             }
+            Frame("Deken upheaval",LocalAlong(46.67f,-17),180);
+            frame.SetParent(evacuation,true);
+            Faults(new (int,int)[]{(7,1),(16,-1),(25,1),(34,-1),(43,1),(52,-1),(62,1),(72,-1)});
         }
     }
 }

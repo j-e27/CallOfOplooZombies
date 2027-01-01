@@ -125,6 +125,7 @@ public sealed partial class WatchView
         BuildRewards(Paint("19242A"),Paint("CBFFE1",true),Paint("CDA866"),new[]{Paint("EF5621"),Paint("D19D41"),Paint("20806B"),
             Paint("FFFFB4"),Paint("FFFFFF")});
         blaster=new GameObject("Starter").transform;
+        beaconCamera=player.view;
         viewFrame=Group(player.view.transform,"View model",Vector3.zero);
         blaster.SetParent(viewFrame,false);
         blaster.localScale=Vector3.one*.36f;
@@ -343,8 +344,7 @@ public sealed partial class WatchView
         if(away>=1) blaster.gameObject.SetActive(false);
         lowered=Mathf.Max(lowered,.42f*away);
         lowered=Mathf.Max(lowered,.42f*PoseNade(state,state.Scoped(aim),Time.deltaTime));
-        if(fired || aim>.05f || state.MeleeTime>0 || state.Down || state.Finished ||
-            state.Reload>0 || nade.gameObject.activeSelf || away>0 || spectated!=null) StopDrink();
+        if(state.Down || state.Finished || spectated!=null) StopDrink();
         if(drinkTime>0)
         {
             drinkTime=Mathf.Max(0,drinkTime-Time.deltaTime);

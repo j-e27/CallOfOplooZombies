@@ -182,13 +182,13 @@ public sealed class VillageMap : MonoBehaviour
             var target=Destination(destination);
             var badge=compact?LocalPin(target.x,target.y):badges[destination];
             waypoint.anchoredPosition=new Vector2(badge.x,-badge.y);
-            rowPin.anchoredPosition=new Vector2(531,-222-destination*70);
+            rowPin.anchoredPosition=new Vector2(524,-253-destination*70);
         }
         pointer.anchoredPosition=new Vector2(px.x,-px.y);
         pointer.localRotation=Quaternion.Euler(0,0,-transform.eulerAngles.y);
         int index=compact?(pos.z<VillageBoundary.Weir?5:pos.x< -3 && pos.z>40?4:pos.z>26?3:pos.z< -37.4f?2:pos.z< -12.6f && pos.x>8 && pos.z> -28?0:1):Array.IndexOf(zones,At(pos));
         current.gameObject.SetActive(index>=0 && !south);
-        if(index>=0) current.anchoredPosition=new Vector2(535,-218-index*70);
+        if(index>=0) current.anchoredPosition=new Vector2(561,-278-index*70);
         for(int i=0;i<zones.Length;i++)
         {
             int m=Mathf.RoundToInt(Vector2.Distance(Destination(i),new(pos.x,pos.z)));
@@ -294,14 +294,31 @@ public sealed class VillageMap : MonoBehaviour
         metres=new int[zones.Length];
         zoneRows=new RectTransform[zones.Length];
         badges=new Vector2[zones.Length];
-        rowPin=Card(panel,531,222,6,62,amber).rectTransform;
-        current=Card(panel,535,218,404,70,new Color(.075f,.2f,.45f)).rectTransform;
+        void PinIcon(RectTransform parent)
+        {
+            Card(parent,-8,-10,16,16,amber);
+            Card(parent,-4,-6,8,8,ink);
+            Line(parent,new Vector2(0,5),new Vector2(0,13),4,amber);
+        }
+        rowPin=Rect(panel,"Pinned row",0,0,0,0);
+        PinIcon(rowPin);
+        current=Rect(panel,"Current district",0,0,0,0);
+        void PlayerIcon(RectTransform parent)
+        {
+            foreach(float sign in new[]{-1f,1f})
+                Line(parent,new Vector2(0,-7),new Vector2(sign*6,5),4,Color.white);
+        }
+        PlayerIcon(current);
+        PlayerIcon(Rect(panel,"Here",819,64,0,0));
+        Label(panel,"You",837,48,100,32,17,Theme.Chalk,bold:true);
+        PinIcon(Rect(panel,"Pin",819,103,0,0));
+        Label(panel,"Pinned",837,87,100,32,17,amber,bold:true);
         // The same place-name sign that heads every other page.
         Card(panel,544,44,243,88,Theme.Chalk);
         Card(panel,548.4f,48.4f,234.2f,79.2f,Theme.Sign);
         var title=Label(panel,"Oploo",544,40,243,88,54,Theme.Chalk,TextAnchor.MiddleCenter,true);
         if(NightOverlay.Lettering) title.font=NightOverlay.Lettering;
-        Label(panel,"North is up",544,140,390,32,19,muted);
+        Label(panel,"Village destinations    /    North is up",544,140,390,32,18,muted);
         pinHint=Label(panel,"Select a row or press its number to pin or clear.",544,173,398,38,16,Theme.Chalk);
         for(int i=0;i<zones.Length;i++)
         {
@@ -433,7 +450,7 @@ public sealed class VillageMap : MonoBehaviour
         Label(plan,"+   Perk machine    P   Pack-a-Punch    B   Bus stop    T   Tôntje",22,718,420,34,17,new Color(.58f,1,.72f),bold:true);
         Label(plan,"Tinted areas mark the playable perimeter.",22,752,448,32,16,muted);
         school=Card(map,0,0,480,800,ink).rectTransform;
-        Label(school,"Vloetweg",24,24,430,54,38,Theme.Chalk,bold:true);
+        Label(school,"Vloetweg   /   Local sites",24,24,430,54,30,Theme.Chalk,bold:true);
         Label(school,"North is up    /    B   Route 23 to Sint Matthias",24,80,440,32,17,muted);
         var corner=WatchView.SchoolRoute.Along(23);
         var fork=WatchView.SchoolRoute.Along(23,-17);
@@ -459,20 +476,14 @@ public sealed class VillageMap : MonoBehaviour
         Key(4,"De Neije Waard",WatchView.SchoolRoute.Along(69,10));
         Key(5,"Cafetaria",WatchView.SchoolRoute.Along(82,10));
         Key(6,"AVIA",WatchView.SchoolRoute.Along(107,8));
-        Key(7,"Huisartsenpraktijk",WatchView.SchoolRoute.Along(135,15));
+        Key(7,"Huisarts + Quick Revive",WatchView.SchoolRoute.Along(135,15));
         Key(8,"Basisschool Matthias",new Vector3(-222,0,-218)+WatchView.SchoolRoute.Offset);
         var busPost=Shuttle.Posts[2];
         var busPin=South(busPost.x,busPost.z);
         Card(school,busPin.x-11,busPin.y-11,22,22,Theme.Chalk);
         Label(school,"B",busPin.x-11,busPin.y-11,22,22,16,ink,TextAnchor.MiddleCenter,true);
         waypoint=Rect(map,"Pinned destination",0,0,0,0);
-        for(int k=0;k<4;k++)
-        {
-            var edge=Card(waypoint,-22,-22,44,4,amber).rectTransform;
-            edge.pivot=Vector2.one*.5f;
-            edge.localRotation=Quaternion.Euler(0,0,k*90);
-            edge.anchoredPosition=edge.localRotation*new Vector3(0,20);
-        }
+        PinIcon(Rect(waypoint,"Destination pin",0,-31,0,0));
         pointer=Rect(map,"Your position",0,0,0,0);
         foreach(float side in new[]{-1f,1f})
             Line(pointer,new Vector2(0,-16),new Vector2(side*13,12),14,ink);

@@ -49,10 +49,12 @@ public sealed partial class WatchView
         var look=model.Worn;
         float min=float.MaxValue,max=0,cycle=HollowAnim.CycleOf(resident,look,20);
         int planted=0;
+        float drift=0;
         for(int frame=0;frame<64;frame++)
         {
             resident.travel=frame/64f*cycle;
             model.Pose(resident,20,5);
+            drift=Mathf.Max(drift,model.Drift);
             for(int i=0;i<2;i++)
             {
                 var boot=model.joints[HollowMesh.Foot+i*HollowMesh.Side];
@@ -64,8 +66,8 @@ public sealed partial class WatchView
                 if(Mathf.Abs(toe)<.02f) planted++;
             }
         }
-        Debug.Log($"Boots min={min:F4} max={max:F4} planted={planted}/128");
-        return min>-.05f && max>.15f && planted>=20 && planted<110;
+        Debug.Log($"Boots min={min:F4} max={max:F4} planted={planted}/128 drift={drift:F5}");
+        return min>-.05f && max>.15f && planted>=20 && planted<110 && drift<.005f;
     }
 
     internal void HideResidentTestGun()=>blaster.gameObject.SetActive(false);

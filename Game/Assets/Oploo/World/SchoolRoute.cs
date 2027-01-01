@@ -68,7 +68,7 @@ public sealed partial class WatchView
                     continue;
                 }
                 var made=pair.Value.Attach(frame,frame.name,pair.Key,pair.Key!=clearGlass);
-                if(pair.Key==clearGlass) pair.Value.Glaze(frame,made);
+                if(pair.Key==clearGlass) pair.Value.Glaze(frame,made,frame==churchStop);
                 else if(pair.Key==panes) pair.Value.Glaze(frame);
             }
             batches.Clear();
@@ -752,6 +752,7 @@ public sealed partial class WatchView
             for(int i=0;i<6;i++)
             {
                 DisplayFrame(-1.6f+i*1.79f,1.82f,1.54f,2.16f);
+                Batch(clearGlass).Box(new(-1.6f+i*1.79f,1.82f,-.1f),new(1.44f,2.06f,.025f));
                 Batch(cream).Box(new(-2.5f+i*1.79f,1.57f,-.39f),new(.17f,3.14f,.46f));
                 Batch(cream).Box(new(-3+i*2.2f,.079f,-6.8f),new(.064f,.01f,5.7f));
             }

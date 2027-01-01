@@ -85,7 +85,7 @@ public sealed partial class NightWatch
             partyOut=true;
             partyLeft=1+PigCount(Players);
             partyAt=partyGate;
-            NextFarmerRound=Round+farmerRoll.Next(2,4);
+            NextFarmerRound=Round+farmerRoll.Next(1,3);
             partyWait=0;
             if(squad==null) Notify("The farmer is coming with his pigs");
             else foreach(var m in squad) m.survivor.Notify("The farmer is coming with his pigs");
@@ -352,11 +352,11 @@ public sealed partial class NightWatch
             w.spawned=w.waveSize;
             schedule &= w.partyLeft==0;
             if(!w.FarmerDue) continue;
-            schedule &= !w.SparrowRound && r>=8 && (last==0 || r-last>=2);
-            w.NextFarmerRound=r+w.farmerRoll.Next(2,4);
+            schedule &= !w.SparrowRound && r>=8 && (last==0 || r-last>=1);
+            w.NextFarmerRound=r+w.farmerRoll.Next(1,3);
             last=r;visits++;
         }
-        schedule &= visits>=7 && visits<=12;
+        schedule &= visits>=10 && visits<=23;
 
         // The whole group comes in, on top of the round, and the round waits for it.
         w=Match(20);
@@ -392,7 +392,7 @@ public sealed partial class NightWatch
             w.Tick(dt,yard,Vector3.forward,false);
         }
         bool reward=w.pickups.Count==1 && w.pickups[0].kind is Prize.InstaKill or Prize.DoublePoints or Prize.MaxAmmo &&
-            w.Reachable(w.pickups[0].point) && !w.partyOut && w.NextFarmerRound is 22 or 23;
+            w.Reachable(w.pickups[0].point) && !w.partyOut && w.NextFarmerRound is 21 or 22;
 
         // One thrust from beyond a hand's reach. Standing still hurts, a step aside does not.
         int Thrust(float range,float aside,out bool began)

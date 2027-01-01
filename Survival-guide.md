@@ -291,7 +291,7 @@ You can carry all eight perks. The first four cost the prices below. Your fifth 
 | Mule Kick | Inside De Korenbloem, between the wall gun and power switch | Carry a third weapon. Cycle with **Q** or the wheel. | 4,000 |
 | Kip Saté Speciaal | Kom Thai shelf | Halves reload time | 3,000 |
 | Tombstone Soda | East graveyard fence | Respawn at the House and recover your gear within 90 seconds | 2,000 |
-| Quick Revive | Northeast graveyard shrine | Solo: one self-revive per purchase, up to three per run. Co-op: a perk that speeds up reviving, lost when you go down. | 500 |
+| Quick Revive | Huisarts entrance on Vloetweg | Solo: one self-revive per purchase, up to three per run. Co-op: a perk that speeds up reviving, lost when you go down. | 500 |
 | Double Tap II | West side of Grotestraat before the mill barrier | Double bullet damage and 33% faster fire. Explosives are exempt. | 2,000 |
 | Deadshot | East side of Grotestraat on the way to the church | Tightens hip fire by 35%, reduces recoil and removes sniper idle sway. | 1,500 |
 
@@ -407,7 +407,7 @@ A bird takes 400 health to put down in the first flock, then 900, 1,300 and 1,60
 
 ## The farmer and his pigs
 
-From round 8 or 9 on, a zombie farmer turns up every two or three rounds, in the middle of a normal round. You hear his pigs from far away. He wears a cap, dungarees and clogs, and he brings three hell pigs, or up to five in a full squad. They come through the streets and only after you have opened Grotestraat. They never come together with hell mussen, and they stay away while the giant fights.
+From round 8 or 9 on, a zombie farmer turns up every one or two rounds, in the middle of a normal round. You hear his pigs from far away. He wears a cap, dungarees and clogs, and he brings three hell pigs, or up to five in a full squad. They come through the streets and only after you have opened Grotestraat. They never come together with hell mussen, and they stay away while the giant fights.
 
 - **Keep away from the pitchfork.** It reaches a metre further than a hand and deals 60, but he thrusts straight ahead. Step aside when he draws it back.
 - **The farmer** has five times the health of a zombie of that round. Bullets do not stop him, and neither does shooting his legs.

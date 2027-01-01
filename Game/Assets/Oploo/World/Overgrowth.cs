@@ -56,17 +56,18 @@ public sealed partial class WatchView
     internal sealed partial class SchoolRoute
     {
         internal static readonly (int distance,int side)[] FaultSites={
-            (35,-1),(46,1),(58,-1),(73,1),(85,-1),(97,1),(113,-1),(139,1)
+            (6,1),(15,-1),(33,-1),(42,1),(51,-1),(60,1),(69,1),(78,-1),
+            (87,-1),(96,1),(105,1),(114,-1),(123,-1),(139,1),(149,-1)
         };
 
-        void Faults()
+        void Faults((int distance,int side)[] sites)
         {
             var split=Batch(Finish(new(.075f,.052f,.041f),"Soil"));
             var ember=Batch(Finish(new(.92f,.27f,.055f),"Graphite",.65f));
             var paving=Batch(VillageSurface("Pavers"));
             var bark=Batch(VillageSurface("Bark"));
             var growth=new Creepers();
-            foreach(var (x,side) in FaultSites)
+            foreach(var (x,side) in sites)
             {
                 var rng=new System.Random(x);
                 float Sample()=>(float)rng.NextDouble();
@@ -79,14 +80,14 @@ public sealed partial class WatchView
                     float t=(i+1)*.1f;
                     float lift=Mathf.Sin(Mathf.PI*(t-.05f));
                     var next=At(-4+8*t,2.85f+.64f*Sample(),.078f);
-                    var width=Vector3.forward*(.06f+.32f*lift);
+                    var width=Vector3.forward*(.12f+.54f*lift);
                     split.Face(prev-width,next-width,next+width,prev+width,Vector3.up);
                     var glow=Vector3.up*.005f;
                     ember.Face(prev+glow-width*.19f,next+glow-width*.19f,next+glow+width*.19f,prev+glow+width*.19f,Vector3.up);
                     for(int s=-1;s<=1;s+=2)
                     {
                         var lip=(prev+next)*.5f+width*s;
-                        float rise=(.54f+Sample()*.89f)*lift;
+                        float rise=(.94f+Sample()*1.04f)*lift;
                         var run=new Vector3(0,rise,-s*(.65f+.76f*lift));
                         var edge=next-prev;
                         var centre=lip+Vector3.up*rise-run*.5f;
@@ -97,8 +98,8 @@ public sealed partial class WatchView
                         var lie=Quaternion.Euler(12*Sample()-6,360*Sample(),12*Sample()-6);
                         paving.Box(chip+Vector3.up*.035f,lie*Vector3.right*.21f,lie*Vector3.up*.08f,lie*Vector3.forward*.105f);
                     }
-                    if(i>=2 && i<=7)
-                        Solid(At(-3.6f+i*.8f,3.12f,.46f*lift),new(.81f,.92f*lift,2.7f));
+                    if(i>=1 && i<=8)
+                        Solid(At(-3.6f+i*.8f,3.23f,.78f*lift),new(.81f,1.56f*lift,2.96f));
                     prev=next;
                 }
                 // Root runners break out through the slabs and dive back under the road.
@@ -109,12 +110,13 @@ public sealed partial class WatchView
                     {
                         float t=k*.1f;
                         var q=At(-2+j+3*t+.22f*Mathf.Sin(11*t+j),4.9f-3.36f*t,
-                            (.87f+.13f*j)*Mathf.Sin(Mathf.PI*t)-.14f);
-                        bark.Tube(p,q,.43f-.32f*t,.41f-.32f*t);
+                            (1.34f+.29f*j)*Mathf.Sin(Mathf.PI*t)-.14f);
+                        bark.Tube(p,q,.68f-.49f*t,.63f-.49f*t);
                         p=q;
                     }
                 }
             }
+            if(sites!=FaultSites) return;
             foreach(var (x,side) in new[]{(30,1),(46,1),(84,-1),(127,-1)})
                 growth.Climb(new(x+4.4f,0,side*10),Vector3.back*side,5.48f);
             growth.Attach(frame,VillageSurface("Bark"),HouseVerge.LeafMaterial(

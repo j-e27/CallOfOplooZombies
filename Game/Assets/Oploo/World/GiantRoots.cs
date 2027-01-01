@@ -411,16 +411,23 @@ public sealed partial class WatchView
             line.AddRange(new[]{On(150,.6f),On(158,-.6f),World(-249.4f,Road,-279),World(-250.8f,Road,-266),World(-249.2f,Road,-252),
                 World(-250.9f,Road,-238),World(-249.3f,Road,-224),World(-250.4f,Road,-212),World(-245,Road,-204),World(-232,Road,-202.6f),World(-218,Road,-204.4f),
                 World(-204,Road,-202.4f),World(-190,Road,-204.2f),World(-176,Road,-203),On(44,-16.6f),On(34,-17.8f),On(25,-15.4f),On(22.4f,-9),On(23.6f,-3)});
-            ruins.Fissure(root,.17f,31.3f,true,false,true,line.ToArray());
+            ruins.Fissure(root,.34f,31.3f,true,false,true,line.ToArray());
             line.Clear();
             for(int x=-4;x<=156;x+=5) line.Add(On(x,1.5f*Mathf.Sin(x*.19f)-.4f));
-            ruins.Fissure(root,.06f,23.9f,false,true,true,line.ToArray());
+            ruins.Fissure(root,.13f,23.9f,false,true,true,line.ToArray());
 
             foreach(float x in new[]{4f,19,52.4f,65.6f,79,91.4f,105.6f,121,133.6f,149})
                 ruins.Vein(root,On(x-1.6f,-4.9f,0),On(x+1.4f,4.9f,0),.33f+.1f*Mathf.Abs(Mathf.Sin(x)),.064f,x+3);
             foreach(float x in new[]{-240f,-210,-195,-180}) ruins.Vein(root,World(x,0,-208),World(x+2.4f,0,-198.8f),.36f,.064f,-x);
             foreach(float z in new[]{-270f,-258,-231,-219}) ruins.Vein(root,World(-254.8f,0,z),World(-245.4f,0,z+2),.36f,.064f,-z);
 
+            // Low limbs reach into alternate lanes, leaving the central shuttle path clear.
+            foreach(var (x,side) in new[]{(38,1),(59,-1),(83,-1),(101,1),(117,-1),(144,-1)})
+                ruins.Giant(root,.83f,.32f,x+100,On(x-3,side*7,Dive),On(x-1,side*5,.7f),
+                    On(x,side*3.4f,1.32f),On(x+2,side*2.7f,.6f),On(x+4,side*2.3f,Dive));
+            foreach(var (x,side) in new[]{(-181,1),(-200,-1),(-225,1),(-235,-1)})
+                ruins.Giant(root,.86f,.29f,-x,World(x-4,Dive,-203.4f+side*7),World(x-2,.94f,-203.4f+side*5),
+                    World(x,1.44f,-203.4f+side*3.4f),World(x+2,.45f,-203.4f+side*2.7f),World(x+4,Dive,-203.4f+side*2.4f));
             ruins.Giant(root,.9f,.5f,41.2f,On(9,-17,Dive),On(9.6f,-11,5.4f),On(10.6f,-3,9.4f),On(11.6f,5,9.2f),On(12.4f,12,5.2f),On(13,17,Dive));
             ruins.Giant(root,.95f,.42f,42.7f,On(26,21,Dive),On(29,16,Rest),On(32,11.5f,Rest),On(37,3,11),On(42,-3.6f,9.4f),On(46,-9,Rest),On(50,-11,Rest),On(54,-16,Dive));
             ruins.Giant(root,1,.46f,43.5f,On(61,29,Dive),On(65,21,Rest),On(69,16,Rest),On(70,12,Rest),On(70.4f,3,12.6f),On(69,-4.6f,9.6f),On(66.4f,-10,Rest),On(62,-14.6f,Rest),On(57.6f,-19.4f,Dive));
