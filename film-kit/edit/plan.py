@@ -1,7 +1,7 @@
 B=36 # frames in a beat at 100 bpm, 60 fps
 # shot, start second in the shot, beats
 CUTS=[("street",1.7,4),("troon",2.2,2),("shops",2.6,2),("dusk2",.9,4),
- ("rise",1.3,4),("graves",1.4,2),("fence",.3,3),("sill",.8,3),
+ ("rise",1.6,4),("graves",1.4,2),("fence",.3,3),("sill",.8,3),
  ("vloet",.6,4),("glass",.5,3),("busv",1.0,4),
  ("camo",.3,3),
  ("fall10b",1.5,4),("fall15",.3,3),

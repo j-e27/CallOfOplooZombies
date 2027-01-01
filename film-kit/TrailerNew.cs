@@ -148,8 +148,8 @@ public partial class VillageWalk
     // A burst along the big front windows of the supermarket, while there is still some daylight.
     IEnumerator NewGlass()
     {
-        var at=On(68.4f,-3.7f,.1f);
-        Survive(1,620,true,at,Course(at,On(66.7f,-9)));
+        var at=On(67.1f,-5.5f,.1f);
+        Survive(1,620,true,at,Course(at,On(66.9f,-9)));
         SetLight(false);
         watch.Carry(Gun("kort"),false);
         for(int i=0;i<12;i++){Play(Vector3.zero,false,false,false,false);Show(true);Roll(false);yield return null;}
@@ -159,7 +159,7 @@ public partial class VillageWalk
         {
             float t=i/(float)FilmRate,u=Ease((t-.5f)/2.6f);
             if(i<0) Quiet();
-            var goal=On(Mathf.Lerp(66.9f,60,u),-9,2.35f+.22f*Mathf.Sin(t*9));
+            var goal=On(Mathf.Lerp(66.9f,61.6f,u),-9,2.3f+.25f*Mathf.Sin(t*9));
             var d=goal-transform.position-Vector3.up*watch.EyeHeight;
             yaw=Mathf.SmoothDampAngle(yaw,Course(Vector3.zero,d)-.6f*watch.Kick.x,ref vyaw,.07f,600,TickTime);
             pitch=Mathf.SmoothDampAngle(pitch,-Mathf.Atan2(d.y,new Vector2(d.x,d.z).magnitude)*Mathf.Rad2Deg+.6f*watch.Kick.y,ref vpitch,.07f,400,TickTime);
