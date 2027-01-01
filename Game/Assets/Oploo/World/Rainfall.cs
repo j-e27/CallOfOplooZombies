@@ -114,11 +114,13 @@ internal sealed class Rainfall
     {
         dusk*=Shader.GetGlobalFloat("_OplooGrid");
         bool compact=CompactVillage.Active;
+        if(WatchView.StreetPoles && WatchView.StreetPoles.activeSelf!=compact) WatchView.StreetPoles.SetActive(compact);
         air.SetFloat("_ShortStreet",compact?1:0);
         for(int i=0;i<5;i++)
         {
-            lamps[i].transform.position=bulbs[i]+(compact?CompactVillage.Shift:Vector3.zero);
-            lamps[i].intensity=compact && i<4?0:dusk*Mathf.Lerp(6,1.4f,Mathf.SmoothStep(0,1,
+            // The shortened street lost four of its five lamps. Two others lean over the junction and the way to the mill.
+            lamps[i].transform.position=compact && i<2?WatchView.StreetLamps[i].bulb:bulbs[i]+(compact?CompactVillage.Shift:Vector3.zero);
+            lamps[i].intensity=compact && (i is 2 or 3)?0:dusk*Mathf.Lerp(6,1.4f,Mathf.SmoothStep(0,1,
                 Mathf.InverseLerp(.69f,.82f,Mathf.PerlinNoise(i+3.74f,time*4))));
         }
         lamps[5].intensity=4*dusk;

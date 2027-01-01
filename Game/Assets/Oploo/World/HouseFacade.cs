@@ -305,6 +305,15 @@ public sealed partial class WatchView
         Old("SlateTrim",41.6f,0,-27.55f,44.6f,2.6f,-27.45f),
         Old("Sill",45.5f,0,-27.6f,45.75f,3.05f,-27.4f),
         Old("Graphite",38.2f,0,-27.6f,38.45f,2.05f,-25.6f),
+        Old("MillRed",23.2f,1.05f,-16.6f,24.1f,1.4f,-16),      // fruit bowl on the island
+        Old("Leaf",23.2f,1.05f,-16.6f,24.1f,1.4f,-16),
+        Old("Frame",23.3f,1.08f,-16.55f,24,1.14f,-16.05f),
+        Old("Amber",23.1f,1.7f,-14.35f,23.4f,1.8f,-14.2f),     // pulls of the two wall units that lost their door
+        Old("Amber",24.9f,1.7f,-14.35f,25.3f,1.8f,-14.2f),
+        Old("Bronze",13.6f,2.4f,-20.4f,14.4f,2.8f,-19.6f),     // pendants, see HouseInterior
+        Old("Ivory",13.6f,2.4f,-20.4f,14.4f,2.8f,-19.6f),
+        Old("Bronze",22.6f,2.4f,-18.9f,23.4f,2.8f,-18.1f),
+        Old("Ivory",22.6f,2.4f,-18.9f,23.4f,2.8f,-18.1f),
         Old("House",19,0,-22.4f,27.5f,3.2f,-22.3f),            // kitchen wall and its two windows, see KitchenBreach
         Old("Render",19,0,-22.4f,27.5f,3.2f,-22.05f),
         Old("Frame",20.35f,.68f,-22.46f,22.85f,2.64f,-21.9f),
@@ -327,9 +336,19 @@ public sealed partial class WatchView
     }
 
     // Compacts the index buffer like HouseVerge.PruneTrees.
+    // Books that were taken or burnt: most of the upper shelf, and a few below.
+    static readonly string[] bindings={"Rug","Ink","Door","Linen","Couch","Plinth"};
+    static bool BookGone(int tier,int i)=>tier==2?i>4:(i*7+tier*5)%11<3;
     internal static int StripHouse(string batch,Vector3[] points,int[] indices,int count)
     {
         var boxes=new List<Bounds>();
+        for(int tier=0;tier<3;tier++)
+            for(int i=0;i<16;i++)
+            {
+                float y=.22f+tier*.53f,z=-24+i*.159f;
+                if(!BookGone(tier,i) || batch!=bindings[(i*5+tier)%6] && batch!="Linen") continue;
+                boxes.Add(Old(batch,9.95f,y+.02f,z-.076f,10.12f,y+.49f,z+.076f).Item2);
+            }
         foreach(var (name,box) in replaced) if(name==batch) boxes.Add(box);
         if(boxes.Count==0) return count;
         int kept=0;

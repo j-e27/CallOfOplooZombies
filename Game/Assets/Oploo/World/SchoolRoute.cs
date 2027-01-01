@@ -252,9 +252,11 @@ public sealed partial class WatchView
             lamp.color=cool?new Color(.74f,.89f,1):new Color(1,.7f,.42f);
             lights.Add((lamp,daytime));
         }
+        // A lamp on a post hangs twice as high as one in a porch.
+        const float PostReach=12.5f;
         internal void LightAt(float dusk)
         {
-            foreach(var (lamp,daytime) in lights) lamp.intensity=Mathf.Lerp(daytime,4.2f,dusk);
+            foreach(var (lamp,daytime) in lights) lamp.intensity=Mathf.Lerp(daytime,lamp.range==PostReach?13:4.2f,dusk);
             warm.SetFloat("_Glow",.12f+2.6f*dusk);
             white.SetFloat("_Glow",.65f+1.33f*dusk);
             beacon.SetFloat("_Glow",.12f+1.25f*dusk);
@@ -406,8 +408,11 @@ public sealed partial class WatchView
                     var p=new Vector3(distance,0,s*4.2f);
                     Batch(iron).Tube(p,p+Vector3.up*5,.082f,.05f);
                     Batch(iron).Box(p+new Vector3(0,5,-s*.44f),new(.12f,.1f,1));
-                    Batch(warm).Box(p+new Vector3(0,4.92f,-s*.85f),new(.22f,.09f,.48f));
-                    if((x-17)%48==0 || x==35) Lamp(p+new Vector3(0,4.55f,-s*.85f),9);
+                    // Only the lamps that still burn have a bright head. Of the others some hang by their wire.
+                    bool burns=(x-17)%48==0 || x==35,hangs=!burns && Mathf.RoundToInt(x+s*5)%3==0;
+                    var turn=hangs?Quaternion.Euler(s*58,0,14):Quaternion.identity;
+                    Batch(burns?warm:iron).Box(p+new Vector3(0,hangs?4.66f:4.92f,-s*(hangs?.95f:.85f)),turn*new Vector3(.22f,0,0),turn*new Vector3(0,.09f,0),turn*new Vector3(0,0,.48f));
+                    if(burns) Lamp(p+new Vector3(0,4.55f,-s*.85f),PostReach);
                     Solid(p+Vector3.up*2.5f,new(.16f,5,.16f));
                 }
             }
