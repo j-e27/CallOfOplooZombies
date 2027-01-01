@@ -122,7 +122,7 @@ public partial class VillageWalk
             trials.Add(("all afterwork",()=>data.renderPostProcessing=false,()=>data.renderPostProcessing=post));
             var smooth=data.antialiasing;
             trials.Add(("smoothed picture",()=>data.antialiasing=AntialiasingMode.None,()=>data.antialiasing=smooth));
-            trials.Add(("shade in corners and mirrors",()=>data.SetRenderer(2),()=>data.SetRenderer(GraphicsLevel.Current.Renderer)));
+            trials.Add(("shade in corners and mirrors",()=>data.SetRenderer(2),()=>data.SetRenderer(GraphicsLevel.Drawn)));
             trials.Add(("lamps",()=>{foreach(var l in lamps) l.enabled=false;},()=>{foreach(var l in lamps) l.enabled=true;}));
             trials.Add(("far half",()=>view.farClipPlane=far*.5f,()=>view.farClipPlane=far));
             int mask=view.cullingMask;

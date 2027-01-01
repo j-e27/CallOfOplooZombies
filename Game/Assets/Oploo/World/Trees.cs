@@ -208,9 +208,11 @@ internal sealed partial class HouseVerge
         foreach(var (p,kind) in new[]{(new Vector3(27,0,-43.7f),2),(new Vector3(42,0,-42.2f),0),
             (new Vector3(62,0,-40),1),(new Vector3(50,0,-26),2),(new Vector3(-39,0,-28),1)})
             Stand(kind,root,p,1);
-        foreach(var trunk in Object.FindObjectsByType<CapsuleCollider>())
+        // Unity lists them in any order, while the order decides what every tree looks like.
+        var trunks=System.Array.FindAll(Object.FindObjectsByType<CapsuleCollider>(),c=>c.name=="Trunk");
+        System.Array.Sort(trunks,(a,b)=>(a.transform.position.x,a.transform.position.z).CompareTo((b.transform.position.x,b.transform.position.z)));
+        foreach(var trunk in trunks)
         {
-            if(trunk.name!="Trunk") continue;
             var p=trunk.transform.position;
             p.y=0;
             if((p-north).sqrMagnitude<1 || (p-south).sqrMagnitude<1) continue;

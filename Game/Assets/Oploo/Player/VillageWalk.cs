@@ -75,7 +75,7 @@ public partial class VillageWalk : MonoBehaviour
         else if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-oplooBenchmark") >= 0)
         {
             enabled = false;
-            StartCoroutine(AskCosts?Costs():VillageBenchmark.Run(this,body));
+            StartCoroutine(AskSharp?Sharpness():AskTwilight?Twilight():AskCosts?Costs():VillageBenchmark.Run(this,body));
         }
         else if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-oplooSurvivalTest") >= 0)
         {
@@ -554,7 +554,7 @@ public partial class VillageWalk : MonoBehaviour
         sunset=evening;
         aftermath.Show(evening);
         nightProgress=evening?1:0;
-        ApplyLight(nightProgress);
+        ApplyLight(nightProgress,true);
     }
 
     void FadeRoundLight(float dt)
@@ -565,15 +565,16 @@ public partial class VillageWalk : MonoBehaviour
         float next=Mathf.MoveTowards(nightProgress,sunset?1:0,dt/(sunset?DuskSeconds:DawnSeconds));
         if(next==nightProgress) return;
         nightProgress=next;
-        ApplyLight(Mathf.SmoothStep(0,1,next));
+        ApplyLight(Mathf.SmoothStep(0,1,next),watch.Versus);
     }
 
-    void ApplyLight(float dusk)
+    // Whether this light stays for long. The day between two rounds does not.
+    void ApplyLight(float dusk,bool stays=false)
     {
         finish.Set(dusk);
         schoolRoute?.LightAt(dusk);
         aftermath.Dusk=dusk;
-        grade?.Apply(dusk);
+        grade?.Apply(dusk,stays);
         foreach(var lamp in lamps) lamp.intensity=2.9f*dusk;
         // The day is one long sunset. OplooSunset.hlsl holds its sky and the same direction of the sun.
         sun.transform.rotation=Quaternion.Euler(Mathf.Lerp(18,8,dusk),-40,0);

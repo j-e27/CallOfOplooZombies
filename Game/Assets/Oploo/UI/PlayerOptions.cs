@@ -29,7 +29,7 @@ public partial class VillageWalk
         ("Tips for new players",0,1,1,1,null,"Short tips during a match, each shown once. Turn this off and on to see them all again."),
         ("Base preset",0,GraphicsLevel.Highest,1,2,presets,"Settings marked Auto follow this preset. Your other choices stay fixed when you change the base."),
         ("Render resolution",0,9,1,0,new[]{"Inherit","480p","720p","50%","60%","70%","75%","80%","90%","100%"},"Fixed heights cap the scene. Percentages use the screen size. Text stays sharp."),
-        ("Upscaling",0,1,1,0,new[]{"Bilinear","FSR 1"},"FSR 1 sharpens lower resolutions where supported. Bilinear is cheaper."),
+        ("Upscaling",0,1,1,0,new[]{"Bilinear","FSR 1"},"FSR 1 sharpens lower resolutions. Bilinear is cheaper. An inherited resolution keeps its own sharpening."),
         ("Dynamic resolution",0,6,1,0,new[]{"Off","30 FPS","45 FPS","60 FPS","90 FPS","120 FPS","144 FPS"},"Adjust resolution during combat when GPU time is available. Choose a target within your frame limit."),
         ("Minimum resolution",0,4,1,1,new[]{"480p","540p","720p","900p","1080p"},"Dynamic resolution stops here or at your chosen render resolution, whichever is lower."),
         ("Shadows",0,5,1,0,new[]{"Inherit","Off","Low","Medium","High","Ultra"},"Sun distance, shadow detail and nearby lamps. Very low uses a simplified shader without shadows."),
@@ -61,7 +61,8 @@ public partial class VillageWalk
             g.Lines=res==1?480:res==2?720:int.MaxValue;
             g.Scale=new[]{1f,1,1,.5f,.6f,.7f,.75f,.8f,.9f,1}[res];
         }
-        g.FSR=On(Pref.Filter);
+        // A preset that renders fewer lines also brings the sharpening that goes with it.
+        g.FSR=On(Pref.Filter) || res==0 && g.FSR;
         g.TargetFPS=targetsFPS[Value(Pref.Dynamic)];
         g.MinimumLines=minimumLines[Value(Pref.Floor)];
         if(On(Pref.Shadows) && !g.Plain)
@@ -78,6 +79,8 @@ public partial class VillageWalk
             g.Reflections=Value(Pref.Reflections)>=2;
             g.ScreenReflections=Value(Pref.Reflections)==3;
             g.Mirrors=g.Reflections;
+            // Only this renderer can follow rays.
+            if(g.ScreenReflections && !g.Plain) g.Renderer=0;
         }
         if(On(Pref.Edges))
         {

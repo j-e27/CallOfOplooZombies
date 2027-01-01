@@ -60,14 +60,14 @@ internal sealed class GraphicsLevel
     internal static readonly GraphicsLevel[] All=
     {
         // For laptops without a graphics card of their own.
-        new(){Name="Very low",Scale=.75f,Lines=720,TargetFPS=60,Detail=.7f,Sight=.6f,Crowd=4,Samples=1,Renderer=2,Shadows=0,Cascades=2,ShadowMap=1024,Lamps=0,Grass=0,Particles=.35f,Bodies=4,Rest=4,Remains=0,Fires=0,
+        new(){Name="Very low",Scale=.75f,Lines=720,TargetFPS=60,MinimumLines=400,Detail=.7f,Sight=.6f,Crowd=4,Samples=1,Renderer=2,Shadows=0,Cascades=2,ShadowMap=1024,Lamps=0,Grass=0,Particles=.35f,Bodies=4,Rest=4,Remains=0,Fires=0,
             Bloom=false,Mirrors=false,Plain=true,Beams=false,Dust=false,Relief=false,SmallTextures=true,Slant=AnisotropicFiltering.Disable},
         new(){Name="Low",Scale=.8f,TargetFPS=60,Detail=1.15f,Crowd=8,Relief=false,Samples=1,Renderer=2,Shadows=24,Edges=SoftShadowQuality.Low,Cascades=1,ShadowMap=1024,Lamps=0,Grass=0,Particles=.6f,Bodies=6,Rest=8,Remains=0,Fires=2,
             Bloom=false,Mirrors=false,Beams=false,Dust=false,Slant=AnisotropicFiltering.Enable},
-        new(){Name="Medium",Scale=.9f,Detail=1.5f,Renderer=1,Crowd=10,SunSteps=4,Shadows=34,Edges=SoftShadowQuality.Medium,Cascades=2,Lamps=1,Grass=10,Bodies=10,Rest=14,Remains=2,Fires=4,Slant=AnisotropicFiltering.Enable},
-        new(){Name="High",Detail=1.75f,Renderer=1,SunSteps=6,Smoothing=AntialiasingQuality.Medium,Shadows=42,Edges=SoftShadowQuality.Medium,Cascades=2,Lamps=1,Grass=16,Smooth=true,Reflections=true,ScreenReflections=false,Bodies=14,Remains=4,Fires=7},
-        // Everything on. Most values are those in PC_RPAsset and QualitySettings.
-        new(){Name="Ultra",Smooth=true,Reflections=true}
+        new(){Name="Medium",Scale=.8f,FSR=true,TargetFPS=60,MinimumLines=648,Detail=1.5f,Renderer=1,Crowd=10,SunSteps=4,Shadows=34,Edges=SoftShadowQuality.Medium,Cascades=2,Lamps=1,Grass=10,Bodies=10,Rest=14,Remains=2,Fires=4,Slant=AnisotropicFiltering.Enable},
+        new(){Name="High",Scale=.85f,FSR=true,TargetFPS=60,MinimumLines=720,Detail=1.75f,Renderer=1,SunSteps=6,Smoothing=AntialiasingQuality.Medium,Shadows=42,Edges=SoftShadowQuality.Medium,Cascades=2,Lamps=1,Grass=16,Smooth=true,Reflections=true,ScreenReflections=false,Bodies=14,Remains=4,Fires=7},
+        // Everything on. Most values are those in PC_RPAsset and QualitySettings. A tenth fewer lines, made sharp again.
+        new(){Name="Ultra",Scale=.9f,FSR=true,Smooth=true,Reflections=true}
     };
     internal static int Highest=>All.Length-1;
     internal static GraphicsLevel Current{get;private set;}=All[^1];
@@ -145,7 +145,7 @@ internal sealed class GraphicsLevel
         foreach(var light in Object.FindObjectsByType<Light>(FindObjectsInactive.Include))
             if(light.type==LightType.Directional) light.GetUniversalAdditionalLightData().softShadowQuality=level.Edges;
         var data=camera.GetUniversalAdditionalCameraData();
-        data.SetRenderer(Bounces?Bouncing:level.Renderer);
+        data.SetRenderer(Drawn);
         Fill.Follow(camera);
         data.requiresColorOption=level.Plain?CameraOverrideOption.Off:CameraOverrideOption.UsePipelineSettings;
         data.antialiasing=level.Smooth && !Without("smooth")?AntialiasingMode.SubpixelMorphologicalAntiAliasing:AntialiasingMode.None;
@@ -161,6 +161,19 @@ internal sealed class GraphicsLevel
         pipeline.shadowCascadeCount=level.Cascades;
         pipeline.mainLightShadowmapResolution=level.ShadowMap;
         Fit(camera);
+    }
+
+    // Screen reflections need the whole scene drawn once more beforehand. By day nothing outside is wet, and
+    // the pictures of the surroundings do. So the camera then uses the renderer without them.
+    static bool wet=true;
+    internal static bool Traced=>Current.Renderer==0 && Current.Reflections && Current.ScreenReflections && wet && !Without("mirrors");
+    internal static int Drawn=>Bounces?Bouncing:Current.Renderer==0 && !Traced?1:Current.Renderer;
+    internal static bool Dampen(bool on)
+    {
+        if(wet==on) return false;
+        wet=on;
+        if(seen && !Application.isEditor) seen.GetUniversalAdditionalCameraData().SetRenderer(Drawn);
+        return true;
     }
 
     // A camera for small pictures in the menus: the plain renderer, no shadows, and always sharp.
@@ -193,11 +206,12 @@ internal sealed class GraphicsLevel
         FrameTimingManager.CaptureFrameTimings();
         if(FrameTimingManager.GetLatestTimings(1,timing)==0) return;
         var frame=timing[0];
-        if(frame.frameStartTimestamp==stamp || !(frame.gpuFrameTime>0 && frame.gpuFrameTime<100)) return;
+        if(frame.frameStartTimestamp==stamp || !(frame.gpuFrameTime>0 && frame.gpuFrameTime<1000)) return;
         stamp=frame.frameStartTimestamp;
         if(samples==0) total=0;
         total+=frame.gpuFrameTime;
-        if(++samples<30) return;
+        // Half a second is enough to judge a slow computer.
+        if(++samples<30 && (samples<8 || total<500)) return;
         double load=total/samples*Current.TargetFPS/1000;
         samples=0;
         reduction=NextReduction(load,reduction,Maximum(camera.pixelHeight),Current.MinimumLines,camera.pixelHeight);
@@ -206,7 +220,7 @@ internal sealed class GraphicsLevel
     internal static float NextReduction(double load,float previous,float ceiling,int minimum,int height)
     {
         float floor=Mathf.Min(ceiling,Mathf.Max(.1f,(float)minimum/Mathf.Max(1,height)));
-        return Mathf.Clamp(previous+(load>1.05?.05f:load<.80?-.05f:0),0,ceiling-floor);
+        return Mathf.Clamp(previous+(load>1.6?.1f:load>1.05?.05f:load<.80?-.05f:0),0,ceiling-floor);
     }
 
     static float Maximum(int height)=>Mathf.Clamp((float)Current.Lines/Mathf.Max(1,height),.1f,Current.Scale);
@@ -221,7 +235,11 @@ internal sealed class GraphicsLevel
             if((Current.FSR && urp.SetUpscaler("amd.fsr1")) || urp.SetUpscaler("unity.bilinear")) selected=urp;
         }
         var pipeline=UniversalRenderPipeline.asset;
-        if(pipeline && !Application.isEditor && !Mathf.Approximately(pipeline.renderScale,scale)) pipeline.renderScale=scale;
+        if(!pipeline || Application.isEditor) return scale;
+        if(!Mathf.Approximately(pipeline.renderScale,scale)) pipeline.renderScale=scale;
+        // The usual .92 makes twigs, grain and light beams break up into dots.
+        pipeline.fsrOverrideSharpness=true;
+        pipeline.fsrSharpness=.6f;
         return scale;
     }
 
