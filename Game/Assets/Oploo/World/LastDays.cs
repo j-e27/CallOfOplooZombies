@@ -336,10 +336,11 @@ public sealed partial class WatchView
             {
                 float sag=.03f*Mathf.Sin(i*1.7f);
                 Vector3 a=new(.03f*Mathf.Sin((i-1)*1.7f),rings[i-1].h,0),b=new(sag,rings[i].h,0);
-                if(lying){a+=Vector3.right*(.02f+rings[i-1].r*.86f);b+=Vector3.right*(.02f+rings[i].r*.86f);}
+                // On its side the bag rests on its belly, and the thin ends stay clear of the floor.
+                if(lying){a+=Vector3.right*.215f;b+=Vector3.right*.215f;}
                 Rod(Leftover.stained,a,b,rings[i-1].r,rings[i].r,12);
             }
-            Vector3 neck=new(lying?.07f:0,.53f,0);
+            Vector3 neck=new(lying?.20f:0,.53f,0);
             Rod(Leftover.wood,neck-up*.015f,neck+up*.015f,.058f,.058f,8);
             if(!torn) return this;
             // Flour runs out of the neck.

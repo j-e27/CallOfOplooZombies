@@ -35,6 +35,8 @@ public sealed partial class WatchView
             var p=point-Hall;
             float x=Vector3.Dot(p,along),z=Vector3.Dot(p,HallFront);
             int bay=Mathf.RoundToInt(x/2.05f);
+            // Loose brick blocks stuck through both ends of the roof.
+            if(batch is "MillBase" or "Plinth" && Mathf.Abs(x)>6.6f && Mathf.Abs(x)<8.2f && z> -4.6f && z<.4f && p.y>4.6f && p.y<6.4f) return true;
             // The skirting of the old front runs on across both doorways.
             if(batch=="Plinth") return Mathf.Abs(x)<7.9f && z> -.1f && z<.05f && p.y> -.1f && p.y<.36f;
             // Thin red strokes on red brick: nobody could read the name from the square.

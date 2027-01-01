@@ -89,10 +89,17 @@ public sealed partial class WatchView
             // On the gallery of the mill, and a beam from the grass onto the painted front.
             else if(i==8)
             {
-                pos=NightWatch.MillPoint(-3.62f,7.95f,0);tint=new Color(1,.66f,.34f);range=8.5f;
-                Shape(live.transform,"Gallery lamp",pos,Vector3.one*.19f,amber,PrimitiveType.Sphere);
-                Shape(offline.transform,"Gallery lamp",pos,Vector3.one*.19f,brass,PrimitiveType.Sphere);
-                Part(root,pos+Vector3.up*.13f,new(.24f,.05f,.24f),iron);
+                // The light itself hangs further out, or it burns a white spot on the boards.
+                pos=NightWatch.MillPoint(-4.5f,7.75f,0);tint=new Color(1,.66f,.34f);range=7.5f;
+                // A bulb under a round shade, on an arm from the wall over the door.
+                Vector3 bulb=NightWatch.MillPoint(-3.66f,8.10f,0),wall=NightWatch.MillPoint(-3.22f,8.27f,0),top=NightWatch.MillPoint(-3.66f,8.27f,0);
+                foreach(var (glass,home) in new[]{(amber,live.transform),(brass,offline.transform)})
+                    Shape(home,"Gallery lamp",bulb,Vector3.one*.11f,glass,PrimitiveType.Sphere);
+                var shade=Shape(root,"Hardware",bulb+Vector3.up*.07f,new(.34f,.03f,.34f),iron,PrimitiveType.Cylinder);
+                shade.localRotation=Quaternion.identity;
+                Shape(root,"Hardware",bulb+Vector3.up*.13f,new(.05f,.1f,.05f),iron);
+                var arm=Shape(root,"Hardware",(wall+top)*.5f,new(.04f,.04f,.48f),iron);
+                arm.localRotation=Quaternion.LookRotation(wall-top);
             }
             else if(i==9)
             {
@@ -131,7 +138,7 @@ public sealed partial class WatchView
                 lamp.transform.rotation=Quaternion.LookRotation(NightWatch.MillPoint(0,9.3f,-2.5f)-pos);
             }
             lamps[i]=lamp;
-            strengths[i]=i==9?26:range<9?3:6;
+            strengths[i]=i==9?26:i==8?2:range<9?3:6;
         }
         millLamps=lamps;
         millStrength=strengths;
