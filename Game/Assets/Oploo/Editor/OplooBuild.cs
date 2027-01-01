@@ -259,7 +259,9 @@ public static partial class OplooBuild
         {
             // Custom resolution uses GPU timings during matches.
             PlayerSettings.enableFrameTimingStats=true;
-            var report=BuildPipeline.BuildPlayer(new[]{StartupPath,ScenePath},Path.Combine(output,"Call of Oploo Zombies.exe"),BuildTarget.StandaloneWindows64,BuildOptions.None);
+            var report=BuildPipeline.BuildPlayer(new[]{StartupPath,ScenePath},Path.Combine(output,"Call of Oploo Zombies.exe"),BuildTarget.StandaloneWindows64,
+                // To see what takes the processor's time (Testing.md).
+                System.Environment.GetEnvironmentVariable("OPLOO_DEVELOPMENT")=="1"?BuildOptions.Development:BuildOptions.None);
             if(report.summary.result!=BuildResult.Succeeded) throw new Exception("Build failed");
         }
         finally { PlayerSettings.enableFrameTimingStats=timing; }

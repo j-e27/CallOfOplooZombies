@@ -75,7 +75,7 @@ public partial class VillageWalk : MonoBehaviour
         else if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-oplooBenchmark") >= 0)
         {
             enabled = false;
-            StartCoroutine(AskSharp?Sharpness():AskTwilight?Twilight():AskCosts?Costs():VillageBenchmark.Run(this,body));
+            StartCoroutine(AskSharp?Sharpness():AskTwilight?Twilight():Spent.Ask?Standing():AskCosts?Costs():VillageBenchmark.Run(this,body));
         }
         else if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-oplooSurvivalTest") >= 0)
         {
@@ -864,25 +864,25 @@ public partial class VillageWalk : MonoBehaviour
     bool menuPreview;
     void LateUpdate()
     {
-        DriveMusic();
+        using(Spent.Music.Auto()) DriveMusic();
         GraphicsLevel.Fit(view);
-        UpdateWeather();
-        UpdateFall();
-        watchView.DrawVillageLook(Time.time);
+        using(Spent.Weather.Auto()) UpdateWeather();
+        using(Spent.Fall.Auto()) UpdateFall();
+        using(Spent.Look.Auto()) watchView.DrawVillageLook(Time.time);
         float sparrowTarget=mode==Mode.Survive && watch!=null && watch.SparrowRound && watch.State!=NightWatch.Phase.Break?1f:0f;
         float sparrowNext=Mathf.MoveTowards(sparrowBlend,sparrowTarget,Time.deltaTime/1.1f);
         if(sparrowNext!=sparrowBlend){sparrowBlend=sparrowNext;ApplySparrowAtmosphere();}
-        reflections?.Tick(aftermath.Dusk,mode==Mode.Survive);
+        using(Spent.Mirrors.Auto()) reflections?.Tick(aftermath.Dusk,mode==Mode.Survive);
         TrackDanger(Time.deltaTime);
-        if(grade!=null) grade.Tick(view.transform,mode==Mode.Survive && watch!=null?watch.Hurt:0f,Time.deltaTime,sparrowBlend,danger);
+        using(Spent.Grade.Auto()) if(grade!=null) grade.Tick(view.transform,mode==Mode.Survive && watch!=null?watch.Hurt:0f,Time.deltaTime,sparrowBlend,danger);
         if(mode==Mode.Menu && (enabled || menuPreview))
         {
             float drift=Mathf.Sin(Time.unscaledTime*.16f);
             view.transform.position=new Vector3(-1,1.44f+.025f*drift,138+.36f*drift);
             // Frame the full Sint Matthias tower and spire above the portrait line.
             view.transform.LookAt(new Vector3(36,14,148));
-            aftermath.Animate(view.transform,Time.time);
-            WatchHud();
+            using(Spent.Fires.Auto()) aftermath.Animate(view.transform,Time.time);
+            using(Spent.Hud.Auto()) WatchHud();
             return;
         }
         var pivot = transform.position + Vector3.up*(mode==Mode.Survive?watch.EyeHeight:1.52f);
@@ -912,9 +912,9 @@ public partial class VillageWalk : MonoBehaviour
             look*=Quaternion.Euler((Mathf.PerlinNoise(t,.3f)-.5f)*3.4f*tremor,(Mathf.PerlinNoise(.7f,t)-.5f)*2.4f*tremor,(Mathf.PerlinNoise(t,5.1f)-.5f)*3*tremor);
         }
         view.transform.SetPositionAndRotation(pivot+offset,look);
-        aftermath.Animate(view.transform,Time.time);
+        using(Spent.Fires.Auto()) aftermath.Animate(view.transform,Time.time);
         if(map.Visible) map.Locate();
-        if(enabled || menuPreview) WatchHud();
+        if(enabled || menuPreview) using(Spent.Hud.Auto()) WatchHud();
     }
 
     string WalkPlace()
