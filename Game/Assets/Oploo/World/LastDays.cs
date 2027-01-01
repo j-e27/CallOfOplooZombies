@@ -415,7 +415,7 @@ public sealed partial class WatchView
             // The school was a shelter for a while.
             scene=At("Shelter",new(-222,0,-216.4f),180,19);
             for(int i=0;i<9;i++) scene.Backpack(-12.6f+i*.62f,G,-.42f,((i*47)%23)-11,i*3+1);
-            scene.Suitcase(-6.4f,G,-.5f,10,2).Suitcase(-5.85f,G,-.45f,-8,0,.5f).Bear(-9.2f,G,-1.0f,12).Shoes(-7.6f,G,-1.0f,8,.62f)
+            scene.Suitcase(-13.4f,G,-.5f,10,2).Suitcase(-13.95f,G,-.45f,-8,0,.5f).Bear(-9.2f,G,-1.0f,12).Shoes(-7.6f,G,-1.0f,8,.62f)
                 .Message("OPVANG VOL",-10,G,-9.72f,1.5f,.62f,.021f).Clothes(-11,G,-1.5f,.5f,5).Finish();
 
             // Calls for help from the houses. The sheets hang between both rows of windows.

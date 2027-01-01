@@ -66,7 +66,10 @@ public sealed partial class WatchView
         }
         else if(targets.Contains(prop))
         {
+            bool stood=prop.localRotation==Quaternion.identity;
             prop.localRotation=Quaternion.Euler(84,0,0);
+            if(stood && targets.TrueForAll(t=>t.localRotation!=Quaternion.identity))
+                state.GalleryPrize(targets[2].position-targets[2].forward*3.4f);
             resetTargets=Time.time+3;
             fx?.PowerSpark(hit.point);
         }

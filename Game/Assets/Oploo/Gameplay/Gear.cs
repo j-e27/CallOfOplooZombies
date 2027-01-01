@@ -362,7 +362,7 @@ public sealed partial class NightWatch
     bool Own(Gear item)=>Current==item || Spare==item || third.gun==item;
     internal string CompareGear(Site site)
     {
-        if(site<Site.HouseWall || site>Site.MillBox) return null;
+        if(site<Site.HouseWall || site>LastBox) return null;
         if(site>=Site.GardenBox && (BoxBusy || OfferTime<=0 || OfferTime>BoxWait || site!=Box)) return null;
         var item=site>=Site.GardenBox?Offer:Wall(site);
         if(item==null || Own(item) || !otherPress && item==InPress) return null;

@@ -283,6 +283,8 @@ public sealed partial class HousePaths
                 int i=z*Width+x;
                 var point=Centre(i);
                 if(!(AtSchool(point) || VillageBoundary.OnRoad(point)) || !InBounds(point) || (point-Shuttle.Posts[2]).sqrMagnitude<.25f) continue;
+                var yard=point-NightWatch.Sites[(int)NightWatch.Site.SchoolBox];
+                if(Mathf.Abs(yard.x)<1.08f && Mathf.Abs(yard.z)<.68f) continue;
                 if(WalkerClear(point,.31f)) schoolOpen.Add(i);
             }
         }

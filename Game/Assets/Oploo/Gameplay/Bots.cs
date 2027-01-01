@@ -900,7 +900,6 @@ public sealed partial class NightWatch
             }
             return away<(bots>4 || pack && bots>1?2:1);
         }
-        static bool IsBox(Site site)=>site>=Site.GardenBox && site<=Site.MillBox;
         static bool IsDoor(Site site)=>site is Site.Porch or Site.Gate or Site.Church or Site.Shortcut or Site.Mill or Site.Power;
         // The next door of the village, a little later than a good player would open it. A bot with money
         // to burn does not wait for the round.
@@ -969,7 +968,8 @@ public sealed partial class NightWatch
             bool pack=game.ChurchOpen && game.Powered && !s.PressBusy && !s.Packed && Worth(s.Current,false)>=800 && s.Points>=PackCost && Reachable(Site.Pack);
             if(Saves && !low) return pack?Site.Pack:s.Points>=PackCost+2500?Perk():Site.None;
             // The box: a gambler starts there, anybody else goes when there is money left over.
-            bool box=Reachable(game.ActiveBox) && !Wanted(game.ActiveBox) && s.Points>=RollCost && !s.BoxBusy && game.RollOwner.OfferTime<=0 && !(s.Packed && !poor);
+            // The far boxes are an outing for the players, not for a bot that should cover them.
+            bool box=(game.ActiveBox<Site.SchoolBox || (Sites[(int)game.ActiveBox]-Feet).sqrMagnitude<30*30) && Reachable(game.ActiveBox) && !Wanted(game.ActiveBox) && s.Points>=RollCost && !s.BoxBusy && game.RollOwner.OfferTime<=0 && !(s.Packed && !poor);
             bool plain=Common(s.Current) && (s.Spare==null || Common(s.Spare));
             // More health comes before a second try at the box, and before the doors further on.
             bool tough=s.MaxHealth>PlayerHealth || s.Points>=s.PerkCost(CabinetCost)+3000;

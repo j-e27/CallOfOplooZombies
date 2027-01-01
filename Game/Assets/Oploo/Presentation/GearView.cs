@@ -2,7 +2,8 @@ using UnityEngine;
 
 public sealed partial class WatchView
 {
-    readonly Transform[] lids=new Transform[4],reveals=new Transform[4];
+    const int BoxPlaces=NightWatch.LastBox-NightWatch.Site.GardenBox+1;
+    readonly Transform[] lids=new Transform[BoxPlaces],reveals=new Transform[BoxPlaces];
     readonly GameObject[] skins=new GameObject[NightWatch.Catalogue.Length];
     readonly AudioClip[] voices=new AudioClip[NightWatch.Catalogue.Length];
     readonly Vector3[] muzzles=new Vector3[NightWatch.Catalogue.Length];
@@ -13,8 +14,8 @@ public sealed partial class WatchView
         new System.Collections.Generic.Dictionary<string,Transform>[NightWatch.Catalogue.Length];
     readonly Vector3[] aimTargets=new Vector3[NightWatch.Catalogue.Length],reflexTargets=new Vector3[NightWatch.Catalogue.Length],scopeTargets=new Vector3[NightWatch.Catalogue.Length];
     readonly GameObject[,] previews=new GameObject[4,NightWatch.Catalogue.Length];
-    readonly int[] displayed=new int[4];
-    readonly Light[] prizeLamps=new Light[4];
+    readonly int[] displayed=new int[BoxPlaces];
+    readonly Light[] prizeLamps=new Light[BoxPlaces];
     float boxOpen;          // how far the lid of the live box is up, 0 to 1
     int gearIndex;
     // Weapons are modelled at true scale: muzzle +Z, up +Y, origin on the bore above the trigger.
@@ -145,10 +146,10 @@ public sealed partial class WatchView
             for(int j=0;j<=i;j++) Shape(board,"Pip",new(.15f+.09f*j,-.18f,0),new(.05f,.05f,.04f),tint);
         }
         var crate=GunMesh.Get("crate");
-        for(int i=0;i<4;i++)
+        for(int i=0;i<BoxPlaces;i++)
         {
             var chest=Group(root,"Random box",NightWatch.Sites[(int)NightWatch.Site.GardenBox+i]-Vector3.up*.24f);
-            chest.rotation=Quaternion.Euler(0,i==1?90:0,0);
+            chest.rotation=Quaternion.Euler(0,NightWatch.BoxYaw(NightWatch.Site.GardenBox+i),0);
             var block=chest.gameObject.AddComponent<BoxCollider>();
             block.center=new(0,-.42f,0);block.size=new(1.59f,1,.76f);
             // Modelled at a quarter of its size, front at +X.
@@ -335,7 +336,7 @@ public sealed partial class WatchView
             gearIndex=selected;
             skins[selected].SetActive(true);
         }
-        for(int i=0;i<4;i++)
+        for(int i=0;i<BoxPlaces;i++)
         {
             var chest=lids[i].parent.gameObject;
             bool live=(int)state.ActiveBox==(int)NightWatch.Site.GardenBox+i;

@@ -124,7 +124,7 @@ public partial class VillageWalk
                 return NightWatch.Brands[i-(int)NightWatch.Site.Oranje];
             if(site==NightWatch.Site.Cabinet) return "Juggernog";
             if(site==NightWatch.Site.Shrine) return "Quick Revive";
-            if(site>=NightWatch.Site.GardenBox && site<=NightWatch.Site.MillBox) return "Mystery Box";
+            if(site>=NightWatch.Site.GardenBox && site<=NightWatch.LastBox) return "Mystery Box";
             if(site==NightWatch.Site.Power) return "Power";
             if(site==NightWatch.Site.Pack) return "Pack-a-Punch";
         }
@@ -144,7 +144,7 @@ public partial class VillageWalk
         var site=watch.Versus?NightWatch.Site.None:watch.Nearby(transform.position,dir);
         if(!watch.Versus && site!=NightWatch.Site.None)
         {
-            type=(byte)(site>=NightWatch.Site.HouseWall && site<=NightWatch.Site.MillBox?2:3);
+            type=(byte)(site>=NightWatch.Site.HouseWall && site<=NightWatch.LastBox?2:3);
             point=NightWatch.Sites[(int)site];
         }
         // The use prompt has arm's reach. A ping can target the visible face from across the street.
