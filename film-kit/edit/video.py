@@ -1,6 +1,6 @@
 import subprocess,sys
 from plan import *
-GRADE={'end':'eq=gamma=1.12:saturation=1.08','dusk2':'eq=gamma=1.08:saturation=1.04'}
+GRADE={'glass':'eq=gamma=1.25:saturation=1.0','rise':'eq=gamma=1.42:contrast=1.06:saturation=1.06','sill':'eq=gamma=1.42:contrast=1.06:saturation=1.06','graves':'eq=gamma=1.3:contrast=1.05:saturation=1.06','fall15':'eq=gamma=1.38:contrast=1.06:saturation=1.08','fall10b':'eq=gamma=1.28:contrast=1.05:saturation=1.06','vloet':'eq=gamma=1.3:contrast=1.05:saturation=1.06','busv':'eq=gamma=1.28:contrast=1.05:saturation=1.06','end':'eq=gamma=1.12:saturation=1.08','dusk2':'eq=gamma=1.08:saturation=1.04'}
 crf,preset,out=sys.argv[1:4]
 inp=[];f=[];n=0
 for s,a,st,ln in seg:
@@ -11,7 +11,7 @@ for s,a,st,ln in seg:
     x=""
     if n==0: x=",fade=in:0:24"
     if s=="end": x=f",fade=in:0:10,fade=out:{ln-40}:40"
-    f.append(f"[{n}:v]trim=end_frame={ln},setpts=PTS-STARTPTS,scale=in_color_matrix=bt601:out_color_matrix=bt709:flags=accurate_rnd,{g}{x},setsar=1[v{n}]");n+=1
+    f.append(f"[{n}:v]trim=end_frame={ln},setpts=PTS-STARTPTS,scale=in_color_matrix=bt709:out_color_matrix=bt709:flags=accurate_rnd,{g}{x},setsar=1[v{n}]");n+=1
 f.append("".join(f"[v{i}]" for i in range(len(seg)))+f"concat=n={len(seg)}:v=1[c0]")
 last="c0";k=0
 caps=[(c[0],seg[c[3]][2],seg[c[4]][2]+seg[c[4]][3]) for c in CAPS]+[("end",seg[-1][2]+40,TOTAL)]
