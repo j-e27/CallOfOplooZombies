@@ -48,7 +48,8 @@ public sealed partial class WatchView
         {
             fairCoats[i]=Finish(Color.white,"Graphite");
             fairCoats[i].SetTexture("_Print",i==(int)Coat.Worn?worn:sheet);
-            fairCoats[i].SetFloat("_Printed",1);
+            // The worn sheet has its dirt painted on. The others get it from the shader.
+            fairCoats[i].SetFloat("_Printed",i==(int)Coat.Worn?1:2);
         }
         fair=new FairKit(fairCoats);
         BuildTombstone();
