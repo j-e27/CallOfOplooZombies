@@ -95,7 +95,12 @@ public sealed partial class WatchView
                     Fence(x-3.25f,z,3.5f);
                     Fence(x+3.25f,z,3.5f);
                 }
-                else Fence(x,z,10);
+                else
+                {
+                    Fence(x,z,10);
+                    // The side towards the neighbour. The other side is open.
+                    Fence(x+5,z-2.25f,4.4f,true);
+                }
                 Shed(x==69?65.6f:x-2,z-2.37f);
                 Tree(x+3.5f,z-2);
             }
@@ -155,7 +160,9 @@ public sealed partial class WatchView
                 float x=-133-i*12;
                 float z=-265-i*5;
                 Shed(x,z);
-                Fence(x,z+3,8);
+                // One plot beside the next: closed at the back and on one side.
+                Fence(x-.5f,z+3,9);
+                Fence(x-5,z-1.6f,9,true);
                 for(int j=0;j<3;j++)
                 {
                     float bed=x-3+j*3;

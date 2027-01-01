@@ -7,7 +7,8 @@ public sealed partial class WatchView
         readonly Material clearGlass=Resources.Load<Material>("Arms/Glass"),
             warm=Finish(new(1,.73f,.32f),"Graphite"),
             white=Finish(new(.83f,.93f,1),"Graphite"),
-            beacon=Finish(new(1,.07f,.035f),"Graphite");
+            beacon=Finish(new(1,.07f,.035f),"Graphite"),
+            tumbler=Finish(new(.40f,.46f,.45f),"Graphite"),dregs=Finish(new(.17f,.09f,.04f),"Graphite");
 
         // Two separate wall runs at each end leave a clear central escape route.
         void OpenShop(float depth,float height,bool garage)
@@ -39,6 +40,7 @@ public sealed partial class WatchView
                     Block(brick,new(s*3.43f,lintel/2,.1f),new(3.14f,lintel,.2f));
                     DisplayFrame(s*3.35f,1.74f,2.34f,1.72f,-.2f);
                     Batch(panes).Box(new(s*3.35f,1.74f,-.1f),new(2.34f,1.72f,.06f));
+                    windows.Add((frame.TransformPoint(s*3.35f,1.74f,-.09f),-frame.forward,2.24f,1.62f,0));
                     if(s==1)
                         for(int i=0;i<4;i++)
                             Batch(cream).Box(new(0,3.2f+i*.12f,-.12f),new(3.8f,.095f,.19f));
@@ -74,13 +76,14 @@ public sealed partial class WatchView
                         // Framed cycling jerseys on the wall over each booth.
                         Batch(iron).Box(new(4.74f*s,1.98f,z),new(.09f,1.44f,1.2f));
                         Batch(cream).Box(new(4.68f*s,1.98f,z),new(.04f,1.32f,1.08f));
-                        var jersey=Batch(j==0?gold:teal);
+                        var jersey=Batch(j==0?gold:blue);
                         jersey.Box(new(4.64f*s,1.95f,z),new(.048f,.93f,.57f));
                         jersey.Box(new(4.64f*s,2.23f,z),new(.048f,.31f,.96f));
                         Batch(red).Box(new(4.6f*s,2.12f,z),new(.037f,.105f,.58f));
                     }
                 }
             }
+            if(garage) Batch(wallPaint).Box(new(0,3.11f,depth-.22f),new(2.06f,1.15f,.052f));
             Batch(green).Box(new(0,2.77f,depth-.25f),new(1.57f,.38f,.12f));
             Sign(frame,new(0,2.77f,depth-.32f),"UITGANG",.047f,Color.white,.45f);
             Batch(white).Box(new(0,2.99f,depth-.32f),new(1.7f,.06f,.25f));
@@ -91,27 +94,34 @@ public sealed partial class WatchView
             Batch(pave).Box(new(0,.034f,depth+1.23f),new(2,.048f,2.46f));
         }
 
+        // What is left on a table: a dried up beer, an empty glass on its side, or nothing at all.
         void Drinks(Vector3 p)
         {
-            for(int i=-1;i<=1;i+=2)
+            int kind=Mathf.Abs(Mathf.RoundToInt(p.x*3+p.z*5))%3;
+            if(kind!=1)
             {
-                var glass=p+new Vector3(i*.49f,0,i*.16f);
-                Batch(gold).Tube(glass,glass+Vector3.up*.19f,.065f,.084f,10);
-                Batch(cream).Tube(glass+Vector3.up*.19f,glass+Vector3.up*.22f,.084f,.082f,10);
+                var glass=p+new Vector3(-.49f,0,-.16f);
+                Batch(dregs).Tube(glass,glass+Vector3.up*.03f,.067f,.071f,10);
+                Batch(tumbler).Tube(glass+Vector3.up*.03f,glass+Vector3.up*.2f,.068f,.084f,10);
+                Batch(dregs).Tube(glass+Vector3.up*.2f,glass+Vector3.up*.201f,.072f,.072f,10);
+            }
+            if(kind!=0)
+            {
+                var foot=p+new Vector3(.3f,.072f,.1f);
+                var along=new Vector3(.14f,.013f,-.14f);
+                Batch(tumbler).Tube(foot,foot+along,.065f,.084f,10);
+                Batch(dregs).Tube(foot+along,foot+along*1.005f,.07f,.07f,10);
+                Batch(dregs).Tube(p+new Vector3(.52f,0,-.13f),p+new Vector3(.52f,.002f,-.13f),.11f,.1f,9);
             }
         }
 
         void Takeaway()
         {
             Batch(warm).Box(new(0,2.82f,-.32f),new(8.42f,.045f,.09f));
-            for(int j=0;j<3;j++)
-            {
-                var p=new Vector3(1.15f+j*.46f,1.06f,-.51f);
-                Batch(red).Tube(p,p+Vector3.up*.23f,.096f,.16f,6);
-                for(int i=-2;i<=2;i++)
-                    Batch(gold).Box(p+new Vector3(i*.042f,.29f,i%2*.04f),
-                        new(.036f,0,0),new(i*.028f,.2f+.044f*(i%2),0),new(0,0,.041f));
-            }
+            // One empty cup on the counter.
+            var cup=new Vector3(1.5f,1.16f,-.55f);
+            Batch(red).Tube(cup,cup+new Vector3(.2f,.05f,-.09f),.096f,.15f,6);
+            Batch(dregs).Tube(cup+new Vector3(.2f,.05f,-.09f),cup+new Vector3(.202f,.0505f,-.091f),.13f,.13f,6);
             Bin(4,-3.6f);
         }
     }

@@ -5,8 +5,18 @@ public sealed partial class WatchView
     internal sealed partial class SchoolRoute
     {
         readonly Material worn=Finish(new(.275f,.26f,.25f),"Asphalt"),
-            rubber=Finish(new(.24f,.40f,.41f),"Render"),
-            ochre=Finish(new(.60f,.36f,.20f),"Render");
+            rubber=Finish(new(.27f,.36f,.36f),"Asphalt"),
+            ochre=Finish(new(.50f,.34f,.23f),"Asphalt");
+
+        // Play floor that has torn loose, down to the asphalt below it.
+        void Torn(float x,float z,float size,float top)
+        {
+            for(int i=0;i<3;i++)
+            {
+                var p=new Vector3(x+size*.55f*Mathf.Cos(x+i*2.3f),top-.01f,z+size*.5f*Mathf.Sin(z+i*2.3f));
+                Batch(worn).Tube(p,p+Vector3.up*(.0115f+i*.0007f),size*(.8f-.14f*i),size*(.8f-.14f*i),7);
+            }
+        }
 
         void Bin(float x,float z)
         {
@@ -33,6 +43,13 @@ public sealed partial class WatchView
                 {
                     p=new Vector3(n.z*width/2,u*height,t*depth);
                     n=Vector3.right*n.z;
+                }
+                if(i%9==4)
+                {
+                    // And the two ends.
+                    float s=i%2==0?1:-1;
+                    n=depth>width?Vector3.forward*s:Vector3.right*s;
+                    p=depth>width?new(t*width,u*height,s*depth/2):new(s*width/2,u*height,t*depth);
                 }
                 leaves.Clip(centre+p,n,.19f,rng);
             }
@@ -157,6 +174,9 @@ public sealed partial class WatchView
         {
             Batch(rubber).Box(new(8,.074f,-5.05f),new(6,.008f,4.8f));
             Batch(ochre).Box(new(-9,.074f,-8.25f),new(10,.008f,3.43f));
+            Torn(6.4f,-3.7f,.8f,.078f);
+            Torn(9.9f,-6.5f,.95f,.078f);
+            Torn(-6.1f,-9.1f,.7f,.078f);
             for(int i=0;i<7;i++)
             {
                 var p=new Vector3(-12.6f+1.18f*i,.08f,-8.26f+.6f*Mathf.Sin(i*2));
@@ -175,6 +195,10 @@ public sealed partial class WatchView
         {
             Batch(rubber).Box(new(-4.5f,.072f,-4.42f),new(10,.008f,7.22f));
             Batch(ochre).Box(new(5,.072f,-4.37f),new(8.82f,.008f,7.12f));
+            Torn(-7.3f,-2.2f,.9f,.076f);
+            Torn(-1.6f,-6.4f,1.1f,.076f);
+            Torn(7.4f,-3.9f,.85f,.076f);
+            Torn(3.1f,-6.9f,.7f,.076f);
             for(int s=-1;s<=1;s+=2)
             {
                 Batch(cream).Box(new(-4.5f,.079f,-4.42f+s*3.28f),new(9.46f,.005f,.086f));
@@ -184,7 +208,7 @@ public sealed partial class WatchView
             {
                 float a=i*Mathf.PI/14;
                 var r=new Vector3(Mathf.Sin(a),0,Mathf.Cos(a));
-                Batch(cream).Box(new Vector3(-3,.079f,-4.55f)+r*2.16f,
+                Batch(cream).Box(new Vector3(-4.5f,.079f,-4.42f)+r*2.16f,
                     Vector3.Cross(Vector3.up,r)*.49f,Vector3.up*.005f,r*.085f);
             }
             // Rope bridge, climbing grips and raised slide platform.

@@ -16,7 +16,7 @@ public sealed partial class WatchView
             // The paint has faded like that on the Grotestraat. A little light of its own keeps signs readable at night.
             panes=Finish(new(.24f,.38f,.46f),"Graphite",.12f),
             pave=Finish(new(.65f,.61f,.54f),"Pavers"), lawn=Finish(new(.72f,.65f,.46f),"Grass"),
-            hedge=Finish(new(.30f,.235f,.15f),"Grass"), red=Finish(new(.66f,.125f,.09f),"Graphite",.06f),
+            hedge=Finish(new(.30f,.235f,.15f),"Grass"), red=Finish(new(.56f,.115f,.085f),"Graphite"),
             green=Finish(new(.10f,.33f,.20f),"Graphite",.05f), gold=Finish(new(.72f,.50f,.18f),"Graphite",.08f),
             rust=Finish(new(.54f,.29f,.16f),"Graphite"), blue=Finish(new(.12f,.28f,.42f),"Graphite",.06f);
         // The entire district is authored in one frame. Move the frame once,
@@ -29,13 +29,15 @@ public sealed partial class WatchView
         static readonly Quaternion Street=Quaternion.Euler(0,143.13f,0);
         static Vector3 LocalAlong(float distance,float side=0)=>LocalStart+Street*new Vector3(distance,0,side);
         readonly List<(Vector3,Vector3,float,float,int)> windows=new();
+        readonly Dictionary<Vector3,float> publicRooms=new();
         readonly List<GameObject> trees=new();
         readonly Material tiles=new(VillageSurface("Slate")){
             mainTexture=Resources.Load<Texture2D>("HouseTiles"),
             mainTextureScale=Vector2.one, color=new(.46f,.46f,.48f)};
         readonly Material stone=Finish(new(.78f,.77f,.76f),"Render");
         readonly Material concrete=Finish(new(.74f,.72f,.7f),"Render");
-        readonly Material teal=Finish(new(.15f,.40f,.38f),"Graphite",.04f);
+        readonly Material teal=Finish(new(.18f,.33f,.31f),"Graphite");
+        readonly Material plinth=Finish(new(.42f,.36f,.33f),"MillBase");
         readonly Material tan=Finish(new(.82f,.70f,.50f),"MillBase");
         readonly Material clay=new(VillageSurface("Slate")){
             mainTexture=Resources.Load<Texture2D>("HouseTiles"),
@@ -114,10 +116,13 @@ public sealed partial class WatchView
             Throne();
             Cafe();
             Station();
+            int first=windows.Count;
             Practice();
+            int lessons=windows.Count;
             Chapel();
             School();
             SchoolWing();
+            for(int i=first;i<windows.Count;i++) publicRooms[windows[i].Item1]=i<lessons?7.2f:9;
             Frame("Village gardens",Vector3.zero);
             for(int i=0;i<8;i++)
             {
@@ -214,7 +219,13 @@ public sealed partial class WatchView
                 {
                     var panes=windows.GetRange(i,Mathf.Min(perBatch,windows.Count-i));
                     BuildWindowBatch(district,panes,unit,enamel,glass,false,
-                        pane=>StreetRoom(pane));
+                        pane=>
+                        {
+                            // Rows of tables behind the windows of the practice and the school, and a board on the wall of a classroom.
+                            var room=StreetRoom(pane);
+                            if(publicRooms.TryGetValue(pane.Item1,out float wide)) (room.y,room.w)=(room.y/room.w*wide,wide);
+                            return room;
+                        });
                 }
             }
             district.position=Offset;
@@ -267,11 +278,8 @@ public sealed partial class WatchView
                     Block(cream,new(1.81f*s,1.29f,z),new(.074f,2.5f,.074f));
                 Batch(iron).Box(new(s*.8f,.3f,.29f),new(.07f,.54f,.41f));
             }
-            Block(iron,new(-2.41f,1.44f,-.41f),new(.074f,2.77f,.074f));
-            Batch(cream).Box(new(-2.41f,2.46f,-.41f),new(.65f,.85f,.08f));
-            Batch(blue).Box(new(-2.41f,2.54f,-.46f),new(.59f,.53f,.05f));
-            Name("23   BUS",-2.41f,2.54f,-.49f,.018f);
-            Block(rust,new(-2.07f,.6f,-.42f),new(.47f,.92f,.33f));
+            // BusView puts the only sign at each stop.
+            Bin(-2.27f,-.42f);
             Block(teal,new(0,.54f,.28f),new(2.38f,.085f,.45f));
             Batch(white).Box(new(0,2.45f,.12f),new(2.1f,.028f,.078f));
             Lamp(new(0,2.3f,0),5);
@@ -279,13 +287,7 @@ public sealed partial class WatchView
             {
                 Frame("Halte Vloetweg",LocalAlong(Shuttle.Vloetweg,s*4.75f),s>0?143.13f:-36.87f);
                 Batch(footPaving).Box(new(0,.049f,0),new(9,.06f,2.84f));
-                Block(iron,new(-2.39f,1.46f,.02f),new(.076f,2.84f,.076f));
-                Batch(cream).Box(new(-2.39f,2.61f,0),new(.65f,.84f,.08f));
-                Batch(blue).Box(new(-2.39f,2.63f,-.05f),new(.58f,.52f,.06f));
-                Name("23   BUS\nVloetweg",-2.39f,2.64f,-.09f,.016f);
-                Batch(cream).Box(new(-2.39f,1.6f,0),new(.39f,.64f,.08f));
-                for(int j=0;j<7;j++) Batch(slate).Box(new(-2.39f,1.72f-j*.047f,-.05f),new(.32f,.013f,.02f));
-                Block(rust,new(-1.96f,.63f,.02f),new(.44f,.98f,.39f));
+                Bin(-2.3f,.12f);
                 Beech(new(0,.45f,1.07f),7.85f,.8f,.49f);
                 if(s<0)
                 {
@@ -421,7 +423,7 @@ public sealed partial class WatchView
                 if(h>5) Glazing(new(x,4.14f,d),Vector3.forward,1.28f,1.42f);
             }
             if(!pitched) Batch(slate).Box(new(0,h,d/2),new(w+.46f,.23f,d+.42f));
-            Batch(iron).Box(new(0,.27f,d/2),new(w+.08f,.5f,d+.08f));
+            Batch(plinth).Box(new(0,.17f,d/2),new(w+.08f,.34f,d+.08f));
             foreach(int s in new[]{-1,1})
             {
                 Batch(iron).Tube(new(s*(w/2-.14f),0,-.08f),new(s*(w/2-.14f),h,-.08f),.065f,.065f);
@@ -477,6 +479,29 @@ public sealed partial class WatchView
             Batch(panes).Box(new(x,y,-.11f),new(w,h,.074f));
             Batch(slate).Box(new(x,y-h/2-.06f,-.12f),new(w+.2f,.095f,.28f));
         }
+        // The door of a public building: two leaves, nailed shut by the last people who left.
+        void EntranceDoor(float x,float width,float height,Material paint)
+        {
+            const float Foot=.09f;
+            float middle=Foot+height/2,leaf=width/2;
+            Batch(iron).Box(new(x,middle+.04f,-.05f),new(width+.18f,height+.08f,.14f));
+            Batch(slate).Box(new(x,.1f,-.2f),new(width+.3f,.06f,.42f));
+            foreach(int s in new[]{-1,1})
+            {
+                float c=x+s*leaf/2;
+                Batch(paint).Box(new(c,middle,-.14f),new(leaf-.035f,height-.05f,.07f));
+                Batch(graphite).Box(new(c,Foot+height*.66f,-.18f),new(leaf-.3f,height*.42f,.02f));
+                Batch(stone).Box(new(c,1.06f,-.22f),new(leaf-.2f,.045f,.05f));
+                Batch(iron).Box(new(c,Foot+.14f,-.18f),new(leaf-.1f,.2f,.015f));
+            }
+            foreach(var (y,tilt,end) in new[]{(1.36f,.13f,.1f),(1.83f,-.09f,-.05f),(2.3f,.05f,.04f)})
+            {
+                var along=new Vector3(width+.12f,tilt,0);
+                var at=new Vector3(x+end,y,-.26f);
+                Batch(tilt<0?plankDark:plank).Box(at,along,Vector3.up*.17f,Vector3.forward*.032f);
+                foreach(int s in new[]{-1,1}) Batch(iron).Box(at+along*(.46f*s)-Vector3.forward*.018f,new(.022f,.022f,.01f));
+            }
+        }
         void Front(float width,string name,Material colour)
         {
             Batch(pave).Box(new(0,.032f,-2.36f),new(width,.044f,5));
@@ -516,9 +541,7 @@ public sealed partial class WatchView
             for(int i=0;i<6;i++)
             {
                 float x=-8+i*.56f;
-                Batch(iron).Box(new(x,.66f,-1),new(.48f,.42f,.78f));
-                Batch(red).Box(new(x,.92f,-1.36f),new(.5f,.07f,.08f));
-                foreach(float z in new[]{-.69f,-1.3f}) Batch(iron).Tube(new(x,.1f,z),new(x,.5f,z),.055f,.04f);
+                Batch(red).Box(new(x,.97f,-1.38f),new(.5f,.05f,.06f));
             }
             Solid(new(-6.6f,.5f,-1),new(3.4f,1,1));
             foreach(int i in new[]{-9,-7,7,9})
@@ -671,7 +694,7 @@ public sealed partial class WatchView
                 Batch(cream).Box(new(-3+i*2.2f,.079f,-6.8f),new(.064f,.01f,5.7f));
             }
             Hedge(new(-10,.51f,-5.7f),new(1.55f,1,7.3f));
-            Window(-5.45f,1.49f,1.42f,2.74f);
+            EntranceDoor(-5.45f,1.42f,2.72f,ivory);
             Block(slate,new(-5.28f,3.35f,-1.25f),new(8.15f,.86f,2.7f));
             Name("HUISARTS",-4.1f,3.34f,-2.63f,.088f);
             Name("37a",-4.21f,1.47f,-.2f,.044f);
@@ -733,20 +756,26 @@ public sealed partial class WatchView
             for(int i=-26;i<=26;i++)
                 Batch(iron).Box(new(i*.38f,.58f,-8.25f),new(.035f,1.16f,.035f));
             Block(iron,new(0,.78f,-8.25f),new(20,.05f,.06f));
-            Block(iron,new(-3,1.52f,-4.55f),new(.14f,3.04f,.14f));
-            Batch(cream).Box(new(-3,3.1f,-4.55f),new(1.72f,1.04f,.12f));
-            Vector3 Rim(float a)=>new(-3+.27f*Mathf.Cos(a),2.96f,-4.88f+.27f*Mathf.Sin(a));
+            // At the end of the court, looking along it. Somebody hung from the hoop once too often.
+            Block(iron,new(-9.5f,1.52f,-4.42f),new(.14f,3.04f,.14f));
+            Batch(cream).Box(new(-9.38f,3.1f,-4.42f),new(.1f,1.04f,1.72f));
+            Batch(red).Box(new(-9.325f,3.06f,-4.42f),new(.012f,.05f,.6f));
+            Batch(red).Box(new(-9.325f,3.5f,-4.42f),new(.012f,.05f,.6f));
+            foreach(int s in new[]{-1,1}) Batch(red).Box(new(-9.325f,3.28f,-4.42f+.28f*s),new(.012f,.48f,.05f));
+            Vector3 Rim(float a)=>new(-9.04f+.27f*Mathf.Cos(a),2.88f-.13f*Mathf.Cos(a),-4.42f+.27f*Mathf.Sin(a));
             for(int i=0;i<16;i++) Batch(red).Tube(Rim(i*Mathf.PI/8),Rim((i+1)*Mathf.PI/8),.025f,.025f);
             PlayCourt();
             // A slide looking onto Blauwstraat.
             foreach(int s in new[]{-1,1})
             {
-                Block(iron,new(4+s*.54f,1.48f,-4),new(.1f,2.96f,.12f));
-                Batch(green).Box(new(4+s*.54f,1.96f,-4),new(.08f,.75f,1));
+                foreach(int end in new[]{-1,1}) Block(iron,new(4+s*.54f,1.48f,-4+.66f*end),new(.1f,2.96f,.1f));
+                // The sides of the ladder, which leans against the deck.
+                Batch(iron).Tube(new(4+s*.44f,.05f,-5.12f),new(4+s*.44f,2.1f,-4.74f),.026f,.026f);
             }
+            Batch(green).Box(new(4,2.05f,-3.32f),new(1,.75f,.06f));
             Batch(red).Box(new(4,3,-4),new(1.66f,.18f,1.48f));
             Batch(gold).Box(new(5.4f,.94f,-4),new(2.9f,-1.44f,0),new(0,.14f,0),new(0,0,.8f));
-            for(int i=0;i<6;i++) Batch(cream).Box(new(4,.3f+i*.29f,-4),new(1,.065f,.08f));
+            for(int i=0;i<6;i++) Batch(cream).Box(new(4,.3f+i*.27f,-5.07f+i*.05f),new(.9f,.05f,.07f));
         }
 
         void School()
@@ -819,6 +848,14 @@ public sealed partial class WatchView
             for(int i=-1;i<=1;i+=2)
             {
                 Block(red,new(8+i*2,1.37f,-6),new(.15f,2.74f,.15f));
+                if(i>0)
+                {
+                    // One rope has snapped. The seat hangs from the other.
+                    Batch(iron).Tube(new(8.55f,2.7f,-6),new(8.55f,1.3f,-6),.022f,.022f);
+                    Batch(iron).Tube(new(9.45f,2.7f,-6),new(9.47f,2.22f,-5.97f),.022f,.016f);
+                    Batch(blue).Box(new(8.6f,.84f,-6),new(.12f,-.94f,.05f),new(.1f,.013f,0),new(0,.02f,.44f));
+                    continue;
+                }
                 foreach(float dx in new[]{-.45f,.45f})
                     Batch(iron).Tube(new(8+i+dx,2.7f,-6),new(8+i+dx,.65f,-6),.022f,.022f);
                 Batch(blue).Box(new(8+i,.65f,-6),new(.98f,.1f,.44f));

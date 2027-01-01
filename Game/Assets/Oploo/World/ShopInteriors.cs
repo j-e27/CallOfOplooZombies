@@ -33,7 +33,7 @@ public sealed partial class WatchView
             if(i%2==0) Bicycle(x,1.83f,.16f);
         }
 
-        readonly Material leather=Finish(new(.15f,.34f,.33f),"Couch"),
+        readonly Material leather=Finish(new(.29f,.15f,.11f),"Couch"),
             amber=Finish(new(.42f,.19f,.055f),"Graphite",.1f),
             claret=Finish(new(.13f,.045f,.06f),"Graphite",.05f),
             pegboard=Finish(new(.60f,.50f,.37f),"Board");
@@ -307,7 +307,7 @@ public sealed partial class WatchView
                 Batch(alloy).Tube(c+Vector3.up*.256f,c+Vector3.up*.268f,.08f,.07f,16);
             }
             Batch(liftPaint).Box(new(0,2.51f,1.42f),new(2.5f,.21f,.31f));
-            Name("JOOSTEN",0,2.51f,1.25f,.044f);
+            Name("JOOSTEN",0,2.51f,1.25f,.030f);
         }
 
         void WaitingRoom()

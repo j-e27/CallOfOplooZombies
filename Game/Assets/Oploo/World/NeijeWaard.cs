@@ -4,11 +4,12 @@ public sealed partial class WatchView
 {
     sealed partial class HouseMesh
     {
-        public void LogoPanel(Vector3 centre,float width)
+        public void LogoPanel(Vector3 centre,float width)=>LogoPanel(centre,width,Quaternion.identity);
+        public void LogoPanel(Vector3 centre,float width,Quaternion turn)
         {
             // Centre the square logo on the original 1280 by 669 artwork.
-            var x=Vector3.right*(width*.5f);
-            var y=Vector3.up*(width*.5f);
+            var x=turn*Vector3.right*(width*.5f);
+            var y=turn*Vector3.up*(width*.5f);
             Quad(centre-x-y,centre-x+y,centre+x+y,centre+x-y);
             uv[^4]=new(.29f,.08f);
             uv[^3]=new(.29f,.884f);
@@ -49,15 +50,16 @@ public sealed partial class WatchView
                 {
                     for(int i=-1;i<=1;i+=2)
                     {
-                        var seat=p+new Vector3(i*.49f,.52f,s*.9f);
-                        Batch(canvas).Box(seat,new(.61f,.09f,.53f));
-                        Batch(iron).Box(seat+new Vector3(0,.31f,s*.25f),new(.61f,.58f,.064f));
-                        for(int leg=-1;leg<=1;leg+=2)
-                            Batch(iron).Box(seat+new Vector3(leg*.24f,-.23f,0),new(.042f,.46f,.43f));
+                        // One of the four was kicked over when everybody ran.
+                        int number=(s+1)+(i+1)/2;
+                        bool over=number==Mathf.RoundToInt(x*.9f+10)%4;
+                        Chair(over?p+new Vector3(i*.72f,.38f,s*.88f):p+new Vector3(i*.49f,0,s*.9f),s,
+                            over?Quaternion.Euler(0,s*i*9,i*90):Quaternion.identity);
                     }
                 }
                 Solid(p+Vector3.up*.45f,new(1.66f,.84f,2.31f));
-                if(x>5) Parasol(p);
+                if(x>10) FallenParasol(p);
+                else if(x>5) Parasol(p);
                 else
                 {
                     Block(forest,new(x,.43f,-4.98f),new(3.82f,.77f,.1f));
@@ -74,7 +76,7 @@ public sealed partial class WatchView
             }
             Lantern(13.07f,-4.98f);
             OpenFlag(-5.86f);
-            OpenFlag(14.55f);
+            OpenFlag(14.55f,true);
             Block(iron,new(4.66f,.91f,-5.43f),new(1.06f,1.52f,.14f));
             Batch(forest).Box(new(4.66f,.91f,-5.52f),new(.97f,1.43f,.04f));
             Batch(logo).LogoPanel(new(4.66f,1.32f,-5.56f),.49f);
@@ -112,6 +114,31 @@ public sealed partial class WatchView
             Turn(iron,2.07f,2.125f,.022f,.012f,8);
         }
 
+        // `back` is the side of the backrest.
+        void Chair(Vector3 foot,int back,Quaternion turn)
+        {
+            void Part(Material m,Vector3 centre,Vector3 size)
+                =>Batch(m).Box(foot+turn*centre,turn*Vector3.right*size.x,turn*Vector3.up*size.y,turn*Vector3.forward*size.z);
+            Part(canvas,new(0,.52f,0),new(.61f,.09f,.53f));
+            Part(iron,new(0,.83f,back*.25f),new(.61f,.58f,.064f));
+            for(int leg=-1;leg<=1;leg+=2) Part(iron,new(leg*.24f,.29f,0),new(.042f,.46f,.43f));
+        }
+
+        // Snapped above the table and folded over it.
+        void FallenParasol(Vector3 p)
+        {
+            Batch(iron).Tube(p,p+Vector3.up*1.02f,.046f,.045f);
+            Vector3 low=p+new Vector3(-.78f,1.02f,.17f),high=p+new Vector3(1.28f,1.16f,-.3f);
+            Batch(iron).Tube(low-(high-low)*.12f,low,.043f,.043f);
+            Batch(canvas).Tube(low,Vector3.Lerp(low,high,.72f),.19f,.13f,9);
+            Batch(canvas).Tube(Vector3.Lerp(low,high,.72f),high,.13f,.03f,9);
+            Batch(trim).Tube(Vector3.Lerp(low,high,.02f),Vector3.Lerp(low,high,.05f),.196f,.193f,9);
+            // A corner of the cloth hangs down over the edge.
+            Vector3 a=Vector3.Lerp(low,high,.02f)-Vector3.forward*.16f,b=Vector3.Lerp(low,high,.5f)-Vector3.forward*.14f,tip=p+new Vector3(-.42f,.42f,-.52f);
+            Batch(canvas).Face(a,b,tip,tip,Vector3.back);
+            Batch(canvas).Face(a,tip,tip,b,Vector3.forward);
+        }
+
         void Parasol(Vector3 p)
         {
             Batch(iron).Tube(p,p+Vector3.up*3,.046f,.043f);
@@ -131,17 +158,28 @@ public sealed partial class WatchView
             }
         }
 
-        void OpenFlag(float x)
+        void OpenFlag(float x,bool fallen=false)
         {
             var foot=new Vector3(x,.08f,-5.16f);
-            Block(iron,foot+Vector3.up*.065f,new(.76f,.14f,.54f));
-            Solid(foot+Vector3.up*1.78f,new(.12f,3.56f,.12f));
-            Batch(iron).Tube(foot,foot+Vector3.up*3.69f,.04f,.019f);
-            Batch(forest).Box(foot+new Vector3(.35f,2.04f,0),new(.7f,3.21f,.045f));
-            Batch(logo).LogoPanel(foot+new Vector3(.35f,3.25f,-.035f),.63f);
-            var text=Sign(frame,foot+new Vector3(.35f,1.67f,-.041f),"WIJ ZIJN OPEN",.05f,new Color(1,.79f,.31f));
+            // Blown over along the pavement, with its print to the sky.
+            var turn=fallen?Quaternion.Euler(0,-7,0)*Quaternion.LookRotation(Vector3.down,Vector3.right):Quaternion.identity;
+            if(fallen)
+            {
+                foot.y=.14f;
+                Batch(iron).Box(foot+Vector3.up*.16f,turn*Vector3.right*.76f,turn*Vector3.up*.14f,turn*Vector3.forward*.54f);
+                Solid(foot+Vector3.up*.16f,new(.16f,.54f,.76f));
+            }
+            else
+            {
+                Block(iron,foot+Vector3.up*.065f,new(.76f,.14f,.54f));
+                Solid(foot+Vector3.up*1.78f,new(.12f,3.56f,.12f));
+            }
+            Batch(iron).Tube(foot,foot+turn*Vector3.up*3.69f,.04f,.019f);
+            Batch(forest).Box(foot+turn*new Vector3(.35f,2.04f,0),turn*Vector3.right*.7f,turn*Vector3.up*3.21f,turn*Vector3.forward*.045f);
+            Batch(logo).LogoPanel(foot+turn*new Vector3(.35f,3.25f,-.035f),.63f,turn);
+            var text=Sign(frame,foot+turn*new Vector3(.35f,1.67f,-.041f),"WIJ ZIJN OPEN",.05f,new Color(1,.79f,.31f));
             text.fontStyle=FontStyle.Bold;
-            text.transform.localRotation=Quaternion.Euler(0,0,90);
+            text.transform.localRotation=turn*Quaternion.Euler(0,0,90);
         }
     }
 }
