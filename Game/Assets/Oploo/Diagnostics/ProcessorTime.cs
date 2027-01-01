@@ -29,11 +29,17 @@ internal static class Spent
         foreach(var handle in handles)
         {
             var d=ProfilerRecorderHandle.GetDescription(handle);
-            if(d.UnitType==ProfilerMarkerDataUnit.TimeNanoseconds) names.Add((handle,d.Category+" / "+d.Name));
+            string name=d.Category+" / "+d.Name;
+            // Jobs of their own kind give impossible times.
+            if(d.Category.Name=="Jobs" && !d.Name.Contains("EngineJob") && !d.Name.Contains("WaitForJobGroupID")) continue;
+            if(d.UnitType==ProfilerMarkerDataUnit.TimeNanoseconds) names.Add((handle,name));
         }
         const int Group=120,Frames=40;
         var main=new ProfilerRecorder[Group];
         var all=new ProfilerRecorder[Group];
+        var here=new double[Group];
+        var everywhere=new double[Group];
+        var times=new double[Group];
         int frames=0;
         double spent=0;
         for(int from=0;from<names.Count;from+=Group)
@@ -41,27 +47,33 @@ internal static class Spent
             int count=Mathf.Min(Group,names.Count-from);
             for(int i=0;i<count;i++)
             {
-                main[i]=new ProfilerRecorder(names[from+i].handle,Frames,ProfilerRecorderOptions.Default|ProfilerRecorderOptions.CollectOnlyOnCurrentThread);
-                all[i]=new ProfilerRecorder(names[from+i].handle,Frames,ProfilerRecorderOptions.Default);
+                here[i]=everywhere[i]=times[i]=0;
+                main[i]=new ProfilerRecorder(names[from+i].handle,1,ProfilerRecorderOptions.Default|ProfilerRecorderOptions.CollectOnlyOnCurrentThread);
+                all[i]=new ProfilerRecorder(names[from+i].handle,1,ProfilerRecorderOptions.Default);
                 main[i].Start();
                 all[i].Start();
             }
+            // The first frame is only partly recorded.
+            yield return null;
+            yield return null;
             double start=Time.realtimeSinceStartupAsDouble;
-            for(int i=0;i<=Frames;i++) yield return null;
+            for(int k=0;k<Frames;k++)
+            {
+                for(int i=0;i<count;i++)
+                {
+                    if(main[i].Count>0) here[i]+=main[i].LastValue;
+                    if(all[i].Count==0) continue;
+                    everywhere[i]+=all[i].LastValue;
+                    times[i]+=all[i].GetSample(0).Count;
+                }
+                yield return null;
+            }
             spent+=Time.realtimeSinceStartupAsDouble-start;
-            frames+=Frames+1;
+            frames+=Frames;
             for(int i=0;i<count;i++)
             {
-                double Mean(ProfilerRecorder r,out double times)
-                {
-                    double sum=0;
-                    times=0;
-                    for(int k=0;k<r.Count;k++){var s=r.GetSample(k);sum+=s.Value;times+=s.Count;}
-                    times/=Frames;
-                    return sum/Frames/1e6;
-                }
-                double here=Mean(main[i],out _),everywhere=Mean(all[i],out double often);
-                if(everywhere>.01) found.Add((names[from+i].name,here,everywhere,often));
+                double ms=1/(Frames*1e6);
+                if(everywhere[i]*ms>.004) found.Add((names[from+i].name,here[i]*ms,everywhere[i]*ms,times[i]/Frames));
                 main[i].Dispose();
                 all[i].Dispose();
             }
