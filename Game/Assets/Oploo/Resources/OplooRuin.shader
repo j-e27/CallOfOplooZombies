@@ -163,12 +163,12 @@ Shader "Oploo/Ruin" {
                     // Dried weeks ago: a ragged pool with a dark rim, and drops around it.
                     float away=length(i.uv/i.size);
                     half grain=Cloud(i.uv*.55+seed*.37),fine=Cloud(i.uv*2.3+seed*.71);
-                    half body=1-away+1.1*(grain-.5)+.35*(fine-.5);
+                    half body=1.12-away+.9*(grain-.5)+.35*(fine-.5);
                     half pool=smoothstep(0,.10,body);
                     half drops=smoothstep(.66,.72,Cloud(i.uv*1.7+seed*.19))*smoothstep(1.55,1,away);
                     float2 border=abs(i.uv)/(i.size*float2(1.5,1.75));
-                    alpha=max(pool*(.66+.3*fine),.7*drops)*smoothstep(1,.8,max(border.x,border.y));
-                    colour=lerp(half3(.050,.006,.005),half3(.115,.012,.008),smoothstep(.05,.45,body)*(.5+.7*grain))*light;
+                    alpha=max(pool*(.78+.22*fine),.8*drops)*smoothstep(1,.8,max(border.x,border.y));
+                    colour=lerp(half3(.055,.006,.005),half3(.19,.014,.009),smoothstep(.05,.45,body)*(.5+.7*grain))*light;
                 }
                 else
                 {

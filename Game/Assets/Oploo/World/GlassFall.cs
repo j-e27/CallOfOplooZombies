@@ -66,7 +66,13 @@ internal sealed class GlassFall
     internal void Aim(Vector3 from,Vector3 normal,bool both)
     {
         middle=from;
-        float Ground(Vector3 p)=>NightWatch.ShotCast(p,Vector3.down,out var hit,14)?hit.point.y:p.y-14;
+        // Bullets hit the ground at zero, but the paving along the houses is drawn higher.
+        const float paving=.11f;
+        float Ground(Vector3 p)
+        {
+            if(!NightWatch.ShotCast(p,Vector3.down,out var hit,14)) return p.y-14;
+            return Mathf.Abs(hit.point.y)<.05f && !NightWatch.ShotCast(p,Vector3.up,out _,14)?paving:hit.point.y;
+        }
         front=Ground(from+normal*.35f);
         rear=both?Ground(from-normal*.35f):front;
     }

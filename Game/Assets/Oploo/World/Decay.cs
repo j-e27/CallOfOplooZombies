@@ -162,7 +162,7 @@ public sealed partial class WatchView
             float Order(Ruins.Hearth h)=>Mathf.Repeat(Mathf.Sin(h.p.x*3.17f+h.p.z*1.93f+h.p.y)*437.585f,1);
             free.Sort((a,b)=>Order(a).CompareTo(Order(b)));
             var taken=new List<Vector3>();
-            foreach(var (from,roof,most) in new[]{(1,false,6),(2,true,5),(3,false,5),(3,true,4)})
+            foreach(var (from,roof,most) in new[]{(1,false,6),(1,true,2),(2,true,5),(3,false,5),(3,true,6)})
             {
                 int left=most;
                 // First one in every stretch of street, so that each step shows from everywhere. Then fill up.

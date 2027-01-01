@@ -41,9 +41,9 @@ Shader "Oploo/Shot glazing"
                 Varyings o;
                 o.world=TransformObjectToWorld(p);
                 // Far away the gap to the pane behind it is too small for the depth buffer, so that grows with the distance.
-                // Pieces on the ground lie on paving that is higher than what they fell on.
+                // Pieces on the ground may lie just under the paving. They are drawn as if they lay 5 cm higher on the same line of sight.
                 o.position=TransformWorldToHClip(o.world);
-                float4 front=TransformWorldToHClip(kind.x>1.5?o.world+float3(0,.17,0):lerp(o.world,_WorldSpaceCameraPos,.0009));
+                float4 front=TransformWorldToHClip(lerp(o.world,_WorldSpaceCameraPos,kind.x>1.5?.05/max(.5,_WorldSpaceCameraPos.y-o.world.y):.0009));
                 o.position.z=front.z/max(1e-4,front.w)*o.position.w;
                 o.normal=TransformObjectToWorldNormal(n);
                 o.pane=pane;
