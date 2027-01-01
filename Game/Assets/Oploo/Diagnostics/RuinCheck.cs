@@ -61,6 +61,10 @@ public partial class VillageWalk
             Look("Vloetweg"+time,On(44,-1,2),On(74,1,3.4f));
             Look("Church"+time,new(3,2,22),new(19,13,33));
             Look("DrainPump"+time,NightWatch.Pump+new Vector3(-1.25f,.53f,-1.7f),NightWatch.Pump-Vector3.up*.21f);
+            // Loose stones on brick, half on the pavement, and on asphalt.
+            Look("StonesBrick"+time,new(-1.6f,1.7f,-19),new(-1.4f,0,-15.5f));
+            Look("StonesPavement"+time,new(-.4f,1.7f,-24.6f),new(2.4f,0,-22.2f));
+            Look("StonesAsphalt"+time,new(38,1.7f,-35.6f),new(42,0,-35.7f));
             // Walk across the shallow root that meets the pavement crack at 19 m.
             for(int step=0;step<4;step++)
             {
