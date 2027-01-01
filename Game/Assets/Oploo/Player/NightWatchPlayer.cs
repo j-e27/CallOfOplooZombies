@@ -749,7 +749,7 @@ public partial class VillageWalk
             if(close && fast>0) break;
         }
         Debug.Log($"Garden vault={hurdle} window={window} landed={landed} pursuit={close} joggers={fast}");
-        ok &= NightWatch.VerifyScaling() && NightWatch.VerifyPaces() && NightWatch.VerifyCustomStart() && NightWatch.VerifyRules() && NightWatch.VerifySpawnView() && hurdle && window && landed && close && fast>0;
+        ok &= NightWatch.VerifyScaling() && NightWatch.VerifyPaces() && NightWatch.VerifySwings() && NightWatch.VerifyCustomStart() && NightWatch.VerifyRules() && NightWatch.VerifySpawnView() && hurdle && window && landed && close && fast>0;
         Switch(Mode.Survive);
         if(menuPreview && SystemInfo.graphicsDeviceType!=UnityEngine.Rendering.GraphicsDeviceType.Null)
         {

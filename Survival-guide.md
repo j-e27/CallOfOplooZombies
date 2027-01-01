@@ -206,7 +206,7 @@ Zombies walk, jog or sprint, and each pace keeps the same speed all game. Round 
 
 In open areas, about one zombie in three will head for your escape route while the rest chase directly. Check both shoulders before backing away. A doorway limits how many can approach at once, but walkers will look for space around a blocked lane.
 
-Watch the arms. A single arm signals a swipe. A two-handed reach signals a grab that briefly slows movement and interrupts sprinting. Runners can commit to a short forward lunge. Step sideways during the wind-up to leave their attack line. You can still fire while grabbed.
+Watch the arms. A single arm signals a swipe. A two-handed reach signals a grab that briefly slows movement and interrupts sprinting. Zombies keep coming while they swing, so creeping backwards will not save you. Step sideways during the wind-up to leave their attack line, or sprint. You can still fire while grabbed.
 
 A sprint into a walker stops at body contact. Strafe along its shoulder or back away to open a firing lane. Watch for striped barriers behind the house, on the north road and near the mill. Leave yourself a path around the ends before drawing a crowd through a gap. The stairs in the living room lead to a ruined second floor. Its corner in the bend of the road is gone. Jump through the broken corner to escape. The drop opens both street exits for your team at no extra cost. Zombies jump after you. Oploo Oranje and the M1 Carbine are for sale up there.
 
