@@ -120,7 +120,28 @@ public partial class VillageWalk
         }
     }
 
-    void SupplyHud(float w,float h)
+    readonly System.Collections.Generic.Queue<string> supplyNotes=new();
+    string lastSupplyNote;
+    float supplyUntil;
+    Prompt? ActivePrompt(out NightWatch.Site site,out float repair)
+    {
+        site=NightWatch.Site.None;
+        repair=-1;
+        if(revivePrompt || watch.Down || watch.Versus) return null;
+        if(BusNotice(out var notice)) return notice;
+        int action=LocalAction();
+        if(action>=0) return ActionPrompt(action);
+        int window=watch.RepairTarget(transform.position,Facing);
+        if(window>=0)
+        {
+            repair=watch.fitted[window]/3f;
+            return new Prompt{key=KeyName(Bind.Repair),hold=true,title="Repair window",detail=$"{watch.fitted[window]} of 3 boards"};
+        }
+        site=watch.Nearby(transform.position,Facing);
+        return SitePrompt(site);
+    }
+
+    void SupplyHud(float w,float h,Prompt? offer,NightWatch.Site site,float repair)
     {
         float left=48,cx=w*.5f;
         int perk=0;
@@ -165,11 +186,22 @@ public partial class VillageWalk
             string way=Mathf.Abs(angle)<15?"ahead":Mathf.Abs(angle)>140?"behind you":angle<0?"to the left":"to the right";
             Caption(cx-280,h*.09f,560,32,$"Your gear is {delta.magnitude:F0} m {way}, {Mathf.CeilToInt(watch.RecoveryTime)}s left",19,Gold,true);
         }
-        if(revivePrompt) return;
-        if(watch.MessageLeft>0 && !watch.Down)
+        string current=watch.MessageLeft>0?watch.Message:null;
+        if(current!=null && current!=lastSupplyNote)
         {
-            string note=watch.Message.Replace("   /   ",": ").Replace(" / ",": ");
-            float opacity=Mathf.Clamp01(watch.MessageLeft/.25f);
+            if(supplyNotes.Count>=3) supplyNotes.Dequeue();
+            supplyNotes.Enqueue(current);
+        }
+        lastSupplyNote=current;
+        if(revivePrompt || watch.Down) return;
+        float now=Time.unscaledTime;
+        if(offer.HasValue) supplyUntil=0;
+        else if(supplyNotes.Count>0)
+        {
+            if(supplyUntil==0) supplyUntil=now+1.6f;
+            string note=supplyNotes.Peek().Replace("   /   ",": ").Replace(" / ",": ");
+            float opacity=Mathf.Clamp01((supplyUntil-now)/.25f);
+            if(now>=supplyUntil){supplyNotes.Dequeue();supplyUntil=0;}
             int prize=System.Array.IndexOf(NightWatch.PrizeNames,note);
             float inset=prize<0?0:34;
             float span=Mathf.Min(672,overlay.Measure(note,20)+44+inset);
@@ -179,25 +211,14 @@ public partial class VillageWalk
             Caption(cx-span*.5f+8+inset,top,span-16-inset,38,note,20,Theme.Fade(Theme.Chalk,opacity),true);
         }
 
-        if(watch.Down) return;
-        float y=Mathf.Max(h*.67f,h*.5f+142);
-        if(BusNotice(out var notice)){DrawPrompt(cx,y,notice);return;}
-        int action=LocalAction(),window=watch.RepairTarget(transform.position,Facing);
-        if(action>=0){DrawPrompt(cx,y,ActionPrompt(action));return;}
-        if(window>=0)
-        {
-            DrawPrompt(cx,y,new Prompt{key=KeyName(Bind.Repair),hold=true,title="Repair window",
-                detail=$"{watch.fitted[window]} of 3 boards"},watch.fitted[window]/3f);
-            return;
-        }
-        var site=watch.Nearby(transform.position,Facing);
-        var offer=SitePrompt(site);
-        if(offer==null) return;
-        DrawPrompt(cx,y,offer.Value);
+        if(!offer.HasValue) return;
+        float y=Mathf.Max(h*.68f,h*.5f+132);
+        DrawPrompt(cx,y,offer.Value,repair);
+        if(site==NightWatch.Site.None) return;
         if(watch.CompareGear(site) is string comparison)
         {
-            overlay.Board(cx-244,y-36,488,33,Theme.Panel);
-            Caption(cx-238,y-36,476,33,comparison,17,Theme.Chalk,true);
+            overlay.Board(cx-264,y-40,528,36,Theme.Panel);
+            Caption(cx-258,y-40,516,36,comparison,19,Theme.Chalk,true);
         }
         if((site==NightWatch.Site.Porch || site==NightWatch.Site.Gate) && watch.Boards((int)site)<3)
             DrawPrompt(cx,y+84,new Prompt{key=KeyName(Bind.Repair),hold=true,title="Board it up",

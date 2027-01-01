@@ -84,7 +84,7 @@ public partial class VillageWalk
                 Activate(Item.CamoGun,System.Array.IndexOf(NightWatch.Catalogue,index==1?set.Main:set.Side));
                 return;
             case Item.Back:
-                if(classCamo>0){classCamo=0;ResetFocus();return;}
+                if(classCamo>0){Restore(Item.ClassCamo,classCamo);classCamo=0;return;}
                 if(picking>0){ClosePicker();return;}
                 page=classReturn;
                 ResetFocus();
@@ -98,6 +98,7 @@ public partial class VillageWalk
                 if(beforeReset[kit]==null) return;
                 classes[kit]=beforeReset[kit];
                 beforeReset[kit]=null;
+                perkNote="Restored "+classes[kit].Name;
                 break;
             case Item.ClassGun:
                 picking=index;
@@ -131,9 +132,23 @@ public partial class VillageWalk
     }
 
     // A choice that stays lit while it is chosen. Returns the colour for what is written on it.
+    void CheckMark(float x,float y,Color ink)
+    {
+        for(int i=0;i<5;i++) Fill(x+i,y+6+i,3,3,ink);
+        for(int i=1;i<=10;i++) Fill(x+4+i,y+10-i,3,3,ink);
+    }
+
     Color Cell(Item item,float x,float y,float w,float h,int index,bool on,out bool over,bool mark=true)
     {
         over=Hot(item,x,y,w,h,index);
+        if(over) overlay.Frame(x-2,y-2,w+4,h+4,2,Theme.Chalk);
+        if(item==Item.ClassPerk && on)
+        {
+            overlay.Board(x,y,w,h,Theme.Slate);
+            overlay.Frame(x,y,w,h,2,Gold);
+            CheckMark(x+w-24,y+9,Gold);
+            return Theme.Chalk;
+        }
         if(over) Selected(x,y,w,h);
         else overlay.Board(x,y,w,h,on?Theme.Red:Theme.Slate);
         if(on && mark) Fill(x+w*.5f-12,y+h-6,24,3,Gold);
@@ -193,9 +208,9 @@ public partial class VillageWalk
         float half=(w-24)*.5f;
         void Weapon(float left,int slot,string title,NightWatch.Gear gun,NightWatch.Mod mod,Item item)
         {
-            bool over=Hot(Item.ClassGun,left,y+10,half,112,slot);
-            if(over) Selected(left,y+10,half,112);
-            else overlay.Board(left,y+10,half,112,Theme.Slate);
+            bool over=Hot(Item.ClassGun,left,y+10,half,96,slot);
+            if(over) Selected(left,y+10,half,96);
+            else overlay.Board(left,y+10,half,96,Theme.Slate);
             var ink=over?Theme.Coal:Theme.Chalk;
             float label=overlay.Measure(title,15);
             Fitted(left+12,y+9,half-label-56,30,ShortName(gun),20,ink);
@@ -203,9 +218,12 @@ public partial class VillageWalk
             overlay.Arrow(left+half-18,y+24,13,ink);
             // The attachment under the pointer is already on the gun. It is known from the frame before.
             var tried=peek[slot-1]>=0 && NightWatch.Fits(gun,(NightWatch.Mod)peek[slot-1])?(NightWatch.Mod)peek[slot-1]:mod;
-            Portrait(stage.Gun(System.Array.IndexOf(NightWatch.Catalogue,gun),tried,(half-8)/78),left+4,y+40,half-8,78);
-            var paint=Cell(Item.ClassCamo,left,y+122,half,24,slot,false,out bool hovered,false);
-            Caption(left+8,y+122,half-16,24,"Camo   /   "+OplooSave.Current.FinishName(System.Array.IndexOf(NightWatch.Catalogue,gun)),16,hovered?paint:Gold,true);
+            int n=System.Array.IndexOf(NightWatch.Catalogue,gun);
+            Portrait(stage.Gun(n,tried,(half-8)/62),left+4,y+40,half-8,62);
+            var paint=Cell(Item.ClassCamo,left,y+109,half,36,slot,false,out bool hovered,false);
+            Swatch(OplooSave.Current.FinishFor(n),left+8,y+115,42,24);
+            Fitted(left+61,y+109,half-92,36,"Camo   /   "+OplooSave.Current.FinishName(n),17,hovered?paint:Gold);
+            overlay.Arrow(left+half-17,y+127,13,paint);
             var fitting=new List<NightWatch.Mod>();
             for(var m=NightWatch.Mod.None;m<=NightWatch.LastMod;m++) if(NightWatch.Fits(gun,m)) fitting.Add(m);
             const int Across=4;

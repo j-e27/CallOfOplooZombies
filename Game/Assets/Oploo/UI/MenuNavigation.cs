@@ -12,9 +12,42 @@ public partial class VillageWalk
     float menuAt;
     AudioSource uiSound;
 
+    (Item item,int index) restoreTarget;
+    void Restore(Item item,int index)
+    {
+        ResetFocus();
+        focusPage=page;
+        restoreTarget=(item,index);
+    }
+
+    // Prefer a neighbour in the same lane, then the nearest diagonal.
+    void MoveFocus(int horizontal,int vertical)
+    {
+        if(focus<0){focus=0;return;}
+        var from=targets[focus].bounds;
+        float best=float.PositiveInfinity;
+        int next=focus;
+        for(int i=0;i<targets.Count;i++)
+        {
+            var to=targets[i].bounds;
+            var delta=to.center-from.center;
+            float along=vertical!=0?vertical*delta.y:horizontal*delta.x;
+            if(along<=1) continue;
+            float across=vertical!=0?Mathf.Abs(delta.x):Mathf.Abs(delta.y);
+            float gap=across-(vertical!=0?to.width+from.width:to.height+from.height)*.5f;
+            float distance=along+across*.4f+Mathf.Max(0,gap)*3;
+            if(gap>0) distance+=1200;
+            if(distance>=best) continue;
+            best=distance;
+            next=i;
+        }
+        focus=next;
+    }
+
     void ResetFocus()
     {
         focus=-1;
+        restoreTarget=default;
         targets.Clear();
         retained=default;
         heardTarget=default;
@@ -45,7 +78,7 @@ public partial class VillageWalk
                 OplooSave.Reset();
                 currentReport=lastReport=null;
                 if(mode==Mode.Survive && !watch.Finished) BeginReport();
-                recordNotice="Stats cleared";
+                careerTab=0;recordNotice="Career cleared";
                 recordNoticeUntil=Time.unscaledTime+3;
                 break;
             case Item.ResetGraphics: ResetCustomGraphics();break;
@@ -87,11 +120,11 @@ public partial class VillageWalk
         }
         string action=pending switch {
             Item.ResetGraphics=>"Reset custom graphics",
-            Item.ResetRecords=>"Reset stats", Item.Reset=>tab==KeysTab?"Reset all keys":"Reset this page",
+            Item.ResetRecords=>"Reset career", Item.Reset=>tab==KeysTab?"Reset all keys":"Reset this page",
             Item.PassHost=>"Transfer and leave", Item.Quit=>"Quit game", _=>party.live && !party.playing?"Leave room":party.playing && party.host?"End match":"Leave match"};
         string detail=pending switch {
             Item.PassHost=>"The other players reconnect to a new host and continue the match.",
-            Item.ResetRecords=>"This erases all solo, co-op and versus stats on this PC. You can't undo it.",
+            Item.ResetRecords=>"Permanently erase all XP, levels, stats, records, challenges, camo progress and finishes on this PC.",
             Item.ResetGraphics=>"Clear your overrides and use the "+presets[Value(Pref.Base)]+" preset as the base? Display settings stay the same.",
             Item.Reset when tab==DisplayTab=>"Restore the default display settings? Your saved Custom setup stays available.",
             Item.Reset=>tab==KeysTab?"Every action goes back to its original key.":"Restore the defaults for "+Tabs[tab]+"? Other pages stay as they are.",
@@ -179,6 +212,20 @@ public partial class VillageWalk
             if(focus>=0 && targets[focus].item is Item.Sparrows or Item.Level) focus+=Mathf.Clamp(targets[focus].index+side,0,2)-targets[focus].index;
             else if(OnRoundControl) StepRound(side);
             else if(focus>=0 && targets[focus].item==Item.Rule) Activate(Item.Rule,targets[focus].index);
+            return true;
+        }
+        if((page==Page.Stats && careerTab==4 || page==Page.Classes && classCamo>0 || page==Page.Report && reportReward>=0)
+            && (pad?.rightShoulder.wasPressedThisFrame==true || pad?.leftShoulder.wasPressedThisFrame==true))
+        {
+            camoPage=(camoPage+(pad.rightShoulder.wasPressedThisFrame?1:4))%5;
+            Restore(Item.Paint,4+6*camoPage);
+            return true;
+        }
+        if((step!=0 || side!=0) && page is Page.Classes or Page.Stats or Page.Report or Page.Party or Page.Solo)
+        {
+            if(typing==Item.ClassName) EndClassName();
+            typing=Item.None;
+            MoveFocus(side,step);
             return true;
         }
         if(step==0 && page!=Page.Settings) step=side;

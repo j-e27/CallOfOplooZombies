@@ -71,6 +71,7 @@ public partial class VillageWalk
 
     void Switch(Mode destination)
     {
+        supplyNotes.Clear();lastSupplyNote=null;supplyUntil=0;
         ClearFilms();
         waitSprintRelease=false;
         if(mode==Mode.Survive && destination!=Mode.Survive) FinishPerformance();
@@ -382,6 +383,23 @@ public partial class VillageWalk
             {
                 Activate(Item.Career,i);LateUpdate();Capture($"Career{i}.png",1280,720);
             }
+            Activate(Item.Career,2);
+            Activate(Item.WeaponPage,1);
+            WatchHud();
+            int chosenGun=targets.Find(t=>t.item==Item.CamoGun).index;
+            Activate(Item.CamoGun,chosenGun);
+            Restore(Item.Paint,4);
+            WatchHud();
+            MoveFocus(0,1);
+            if(focus<0 || targets[focus].item!=Item.Paint || targets[focus].index!=6)
+                throw new System.InvalidOperationException("Camo navigation lost its column");
+            MoveFocus(1,0);
+            if(targets[focus].index!=7) throw new System.InvalidOperationException("Camo navigation lost its row");
+            Activate(Item.Back);
+            WatchHud();
+            if(careerTab!=2 || weaponPage!=1 || focus<0 || targets[focus].item!=Item.CamoGun || targets[focus].index!=chosenGun)
+                throw new System.InvalidOperationException("Weapon list did not restore the selection");
+            Activate(Item.WeaponPage,-1);
             Activate(Item.CamoGun,3);
             Activate(Item.Paint,5);
             Activate(Item.CamoPage,3);
@@ -407,15 +425,38 @@ public partial class VillageWalk
             sample.Finish(OplooSave.Current,false);
             if(sample.xp!=2615 || sample.Unlocks.Count<5 || sample.Next.Count==0)
                 throw new System.InvalidOperationException("Solo after-action totals");
+            foreach(int count in new[]{0,10})
+            {
+                var demo=new SaveData();
+                lastReport=new MatchReport(demo,"");
+                demo.CreditWeapon(0,false,count,0);
+                demo.totalKills=count;
+                lastReport.Finish(demo,false);
+                Activate(Item.Report);
+                Capture(count==0?"ReportEmpty.png":"ReportOne.png",1024,768);
+                if(lastReport.Unlocks.Count!=count/10 || targets.Exists(t=>t.item==Item.RewardPage))
+                    throw new System.InvalidOperationException("Unexpected reward pagination");
+                Activate(Item.Back);
+            }
             lastReport=sample;
             Activate(Item.Report);
             Capture("AfterAction.png",1600,900);
             Activate(Item.RewardPage,1);
             Capture("AfterActionCompact.png",1024,768);
+            Activate(Item.Reward,RewardRows);
+            Capture("RewardPreview.png",1024,768);
             Activate(Item.Back);
+            WatchHud();
+            if(rewardPage!=1 || focus<0 || targets[focus].item!=Item.Reward || targets[focus].index!=RewardRows)
+                throw new System.InvalidOperationException("Report lost its reward");
+            Activate(Item.Back);
+            Capture("ProfileReport.png",1024,768);
             lastReport=null;
+            Activate(Item.Career,5);
+            Capture("ManageProfile.png",1024,768);
             Activate(Item.ResetRecords);
             Capture("Confirm.png",1600,900);
+            if(focus!=0 || targets[focus].item!=Item.Cancel) throw new System.InvalidOperationException("Unsafe reset focus");
             Activate(Item.Cancel);
             page=Page.Party;
             Capture("Multiplayer.png",1600,900);
@@ -428,6 +469,13 @@ public partial class VillageWalk
             TurnRooms(roomPages-1);
             Capture("RoomBrowserLast.png",1600,900);
             bool accessible=targets.Exists(t=>t.item==Item.Room && t.index==59);
+            Activate(Item.RoomMode);
+            Activate(Item.Joinable);
+            Capture("RoomFilter.png",1024,768);
+            if(visibleRooms.Count!=29 || visibleRooms.Contains(2) || visibleRooms.Contains(1))
+                throw new System.InvalidOperationException("Room filters changed compatibility or mode");
+            roomMode=0;
+            joinableOnly=false;
             party.rooms.Clear();
             roomPage=0;
             if(!accessible) throw new System.InvalidOperationException("Last room was unreachable");
@@ -714,6 +762,8 @@ public partial class VillageWalk
             custom &= !Assign((int)Key.Escape,false) && Assign(bindings[1],false) && SharedBinding(0) && SharedBinding(1);
             custom &= Defaults[(int)Bind.AltMelee]==Side1;
             LateUpdate();
+            Restore(Item.Binding,0);
+            WatchHud();
             Capture("SharedKeys.png",1280,720);
             Activate(Item.Binding,0);
             int replacement=System.Array.Find(Defaults,b=>System.Array.IndexOf(bindings,b)<0);

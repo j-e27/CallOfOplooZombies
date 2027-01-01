@@ -9,7 +9,7 @@ public partial class VillageWalk
         internal readonly string Match;
         readonly SaveData.WeaponProgress[] before;
         readonly long[] start;
-        internal readonly List<(string name,string detail,int finish)> Unlocks=new();
+        internal readonly List<(string name,string detail,int finish,int gun)> Unlocks=new();
         internal readonly List<(string name,string detail,float fraction)> Next=new();
         internal long[] earned;
         internal long xp,total,rank;
@@ -38,7 +38,7 @@ public partial class VillageWalk
             total=d.XP;
             rank=d.Rank;
             long oldRank=1+(total-xp)/1000;
-            if(oldRank!=rank) Unlocks.Add(($"Level {rank}",d.Title,0));
+            if(oldRank!=rank) Unlocks.Add(($"Level {rank}",d.Title,0,-1));
             for(int i=0;i<before.Length;i++)
             {
                 var old=before[i];
@@ -48,16 +48,16 @@ public partial class VillageWalk
                 string gun=NightWatch.Catalogue[i].Name;
                 for(int tier=1;tier<=3;tier++)
                     if(SaveData.Tier((long)old.kills+old.versus+old.legacy)<tier && d.CanEquip(i,tier))
-                        Unlocks.Add((SaveData.Finishes[tier],gun,tier));
+                        Unlocks.Add((SaveData.Finishes[tier],gun,tier,i));
                 for(int j=0;j<SaveData.Camos.Length;j++)
                 {
                     var camo=SaveData.Camos[j];
                     if(camo.Unlocked(now))
                     {
-                        if(!camo.Unlocked(old)) Unlocks.Add((camo.Name,gun,j+4));
+                        if(!camo.Unlocked(old)) Unlocks.Add((camo.Name,gun,j+4,i));
                     }
                     else if((j>=24)==versus)
-                        Next.Add((camo.Name,$"{gun}   /   {camo.Count(now):N0} of {camo.Target:N0} {camo.Goal}",(float)camo.Count(now)/camo.Target));
+                        Next.Add((camo.Name,$"{gun}   /   {GoalText(j,now)}",(float)camo.Count(now)/camo.Target));
                 }
             }
             Next.Sort((a,b)=>b.fraction.CompareTo(a.fraction));
@@ -111,7 +111,9 @@ public partial class VillageWalk
         Caption(x+22,y+454,left-44,35,$"{1000-r.total%1000:N0} XP to level {r.rank+1}",18,Theme.Haze);
 
         overlay.Board(right,y,span,269,Theme.Coal);
-        Caption(right+18,y+6,span-220,42,$"New unlocks   /   {r.Unlocks.Count}",23,Gold);
+        int start=rewardPage*RewardRows;
+        string range=r.Unlocks.Count>RewardRows?$"{start+1}\u2013{Mathf.Min(start+RewardRows,r.Unlocks.Count)} of {r.Unlocks.Count}":r.Unlocks.Count.ToString();
+        Fitted(right+18,y+6,span-220,42,"New unlocks   /   "+range,23,Gold);
         int pages=(r.Unlocks.Count+RewardRows-1)/RewardRows;
         if(pages>1)
         {
@@ -125,10 +127,19 @@ public partial class VillageWalk
             if(n>=r.Unlocks.Count) break;
             var reward=r.Unlocks[n];
             float top=y+55+i*51;
-            if(reward.finish>=4) overlay.Photo(SaveData.Camos[reward.finish-4].Pattern,right+18,top+3,84,38);
-            else Fill(right+18,top+3,84,38,SaveData.Colours[reward.finish]);
+            if(reward.gun<0)
+            {
+                overlay.Plaque(right+18,top+3,84,38,Theme.Red,Theme.Chalk);
+                Caption(right+18,top+3,84,38,$"LV {r.rank}",18,Theme.Chalk,true);
+            }
+            else
+            {
+                if(Hot(Item.Reward,right+9,top,span-18,44,n)) overlay.Frame(right+9,top,span-18,44,2,Theme.Chalk);
+                Swatch(reward.finish,right+18,top+3,84,38);
+                overlay.Arrow(right+span-24,top+22,12,Gold);
+            }
             Fitted(right+118,top,span*.38f-36,44,reward.name,20,Theme.Chalk);
-            Fitted(right+span*.54f,top,span*.46f-14,44,reward.detail,17,Theme.Haze);
+            Fitted(right+span*.54f,top,span*.46f-38,44,reward.detail,17,Theme.Haze);
         }
         overlay.Board(right,y+281,span,229,Theme.Coal);
         Caption(right+18,y+289,span-36,36,"Next rewards",22,Gold);

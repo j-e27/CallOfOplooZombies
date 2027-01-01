@@ -144,7 +144,12 @@ public partial class VillageWalk
         var time=watch.Timer<30 && !watch.Waiting?Theme.Danger:Theme.Chalk;
         Caption(cx-60,y+4,120,46,watch.Waiting?"Ready":WatchView.Clock(watch.Timer),32,time,true);
         string goal=watch.Mode==NightWatch.Contest.GunGame?$"Gun {me.tier+1} of {watch.Limit}":$"First to {watch.Limit}";
-        Caption(cx-64,y+48,128,24,goal,16,Theme.Haze,true);
+        if(ConnectionWarning() is string warning)
+        {
+            overlay.Board(cx-128,y+51,256,31,Theme.Night);
+            Caption(cx-128,y+51,256,31,warning,18,Gold,true);
+        }
+        else Caption(cx-64,y+48,128,24,goal,16,Theme.Haze,true);
     }
     void KillFeed(float w)
     {
@@ -176,14 +181,15 @@ public partial class VillageWalk
         }
     }
     // One low row at the bottom, so the view stays free. Only the chosen one names its guns.
-    void KitRow(float w,float h)
+    void KitRow(float w,float h,bool replay=false)
     {
         if(watch.Mode==NightWatch.Contest.GunGame) return;
         const float Cell=164,High=84,Gap=8;
         var kits=classes;
         float wide=kits.Length*(Cell+Gap)-Gap,x=(w-wide)*.5f,y=h-134;
         // On a narrow screen the ammunition and the perks are in the way.
-        if(w<wide+2*260) y=h-310;
+        if(!replay && w<wide+2*260) y=h-310;
+        overlay.Board(x-16,y-49,wide+32,High+64,Theme.Fade(Theme.Night,.9f));
         stage.Hurry=menuPreview;
         void Picture(NightWatch.Gear gun,NightWatch.Mod mod,float left,float width)
         {
@@ -201,7 +207,8 @@ public partial class VillageWalk
             else overlay.Board(x,y,Cell,High,Theme.Panel);
             float cap=overlay.Key(x+10,y+9,22,(i+1).ToString(),on);
             var set=kits[i];
-            Fitted(x+cap+19,y-1,Cell-cap-26,42,set.Name,18,on?Theme.Chalk:Theme.Haze);
+            if(on) CheckMark(x+Cell-25,y+13,Theme.Chalk);
+            Fitted(x+cap+19,y-1,Cell-cap-(on?46:26),42,set.Name,18,on?Theme.Chalk:Theme.Haze);
             Picture(set.Main,set.MainMod,x+5,104);
             Picture(set.Side,set.SideMod,x+111,48);
         }
@@ -263,7 +270,7 @@ public partial class VillageWalk
         }
         if(!over) return;
         RematchButton(x+Width*.5f,bottom,48);
-        if(party.host) Choice(Item.Primary,x+Width-268,bottom,240,48,"Back to the room",true);
+        if(party.host) Choice(Item.Primary,x+Width-268,bottom,240,48,"Back to the room");
         else overlay.Right(x+Width-28,bottom,48,"The host can start another match",18,Theme.Haze);
     }
 }

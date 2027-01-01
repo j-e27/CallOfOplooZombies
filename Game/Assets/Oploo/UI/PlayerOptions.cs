@@ -2,7 +2,7 @@ using UnityEngine;
 
 public partial class VillageWalk
 {
-    enum Pref { Fov, Ads, Invert, Aim, Sprint, Sync, Limit, Quality, Master, Music, Effects, Wind, Menu, Scale, Hits, Tips, Base, Resolution, Filter, Dynamic, Floor, Shadows, Grass, Reflections, Edges, Textures, Crowd }
+    enum Pref { Fov, Ads, Invert, Aim, Sprint, Sync, Limit, Quality, Master, Music, Effects, Wind, Menu, Scale, Hits, Tips, Base, Resolution, Filter, Dynamic, Floor, Shadows, Grass, Reflections, Edges, Textures, Crowd, Contrast }
     readonly int[] values=new int[options.Length];
     static int CustomQuality=>GraphicsLevel.All.Length;
     static readonly string[] presets=System.Array.ConvertAll(GraphicsLevel.All,level=>level.Name);
@@ -37,7 +37,8 @@ public partial class VillageWalk
         ("Reflections",0,3,1,0,new[]{"Inherit","Off","Probes","Probes + screen"},"Probes reflect the village. Screen reflections add visible objects. Use Low or higher for lit surfaces."),
         ("Edge smoothing",0,4,1,0,new[]{"Inherit","Off","2x MSAA","2x + SMAA","4x + SMAA"},"Smooth fine outlines and leaves. More samples cost GPU time."),
         ("Textures",0,2,1,0,new[]{"Inherit","Half","Full"},"Full textures show more detail up close and use more graphics memory."),
-        ("Zombie detail",0,4,1,0,new[]{"Inherit","4 m","8 m","10 m","13 m"},"Distance for full model detail. Movement and hit detection stay the same.")
+        ("Zombie detail",0,4,1,0,new[]{"Inherit","4 m","8 m","10 m","13 m"},"Distance for full model detail. Movement and hit detection stay the same."),
+        ("High contrast HUD",0,1,1,0,null,"Darken the background behind ammo, points and the round tally in bright areas.")
     };
     // Rows on each settings page. Mouse sensitivity, window mode and FPS have their own storage.
     const int LookRow=-1,WindowRow=-2,FpsRow=-3;
@@ -46,10 +47,10 @@ public partial class VillageWalk
         new int[0],
         new[]{WindowRow,(int)Pref.Quality,(int)Pref.Limit,(int)Pref.Sync,FpsRow},
         new[]{(int)Pref.Master,(int)Pref.Music,(int)Pref.Effects,(int)Pref.Wind,(int)Pref.Menu},
-        new[]{(int)Pref.Scale,(int)Pref.Hits,(int)Pref.Tips},
+        new[]{(int)Pref.Scale,(int)Pref.Hits,(int)Pref.Tips,(int)Pref.Contrast},
     };
     static readonly int[] graphicsRows={(int)Pref.Base,(int)Pref.Resolution,(int)Pref.Filter,(int)Pref.Dynamic,(int)Pref.Floor,(int)Pref.Shadows,
-            (int)Pref.Grass,(int)Pref.Reflections,(int)Pref.Edges,(int)Pref.Textures,(int)Pref.Crowd};
+            (int)Pref.Reflections,(int)Pref.Grass,(int)Pref.Edges,(int)Pref.Textures,(int)Pref.Crowd};
 
     GraphicsLevel CustomGraphics()
     {
@@ -232,6 +233,7 @@ public partial class VillageWalk
         AudioListener.volume=OplooSave.Silent?0:Value(Pref.Master)*.01f;
         watchView.SetMix(Value(Pref.Effects)*.01f,Value(Pref.Wind)*.01f);
     }
+    static bool IsGraphics(int i)=>i>=(int)Pref.Base && i<=(int)Pref.Crowd;
     bool LockedShadows(int i)=>i==(int)Pref.Shadows && GraphicsLevel.All[Value(Pref.Base)].Plain;
 
     const float OptionWidth=TrackWidth+92;
@@ -240,7 +242,7 @@ public partial class VillageWalk
     const float DisplayControl=212;
     float graphicsLeft;
     int OptionClick(int i,float x)=>tab==DisplayTab?
-        OptionDirection(x-(i>=(int)Pref.Base?graphicsLeft:trackLeft),DisplayControl):OptionDirection(x-trackLeft);
+        OptionDirection(x-(IsGraphics(i)?graphicsLeft:trackLeft),DisplayControl):OptionDirection(x-trackLeft);
     int NextOption(int i,int delta)
     {
         var o=options[i];
@@ -268,7 +270,7 @@ public partial class VillageWalk
             values[(int)Pref.Base]=value;
             customGraphics=null;
         }
-        if(i>=(int)Pref.Base || (i==(int)Pref.Quality && value==CustomQuality))
+        if(IsGraphics(i) || (i==(int)Pref.Quality && value==CustomQuality))
         {
             savedGraphics=true;
             if(i!=(int)Pref.Base) PlayerPrefs.SetInt("Oploo.UI.Base",Value(Pref.Base));
@@ -276,7 +278,7 @@ public partial class VillageWalk
             values[(int)Pref.Quality]=CustomQuality;
             PlayerPrefs.SetInt("Oploo.UI.Quality",CustomQuality);
         }
-        if(i==(int)Pref.Quality || i>=(int)Pref.Base){matchTime=0;matchFrames=0;}
+        if(i==(int)Pref.Quality || IsGraphics(i)){matchTime=0;matchFrames=0;}
         values[i]=value;
         PlayerPrefs.SetInt("Oploo.UI."+(Pref)i,value);
         ApplyOptions();
@@ -310,7 +312,7 @@ public partial class VillageWalk
         Fill(right+20,y+50,width-40,1,Theme.Line);
         if(custom)
         {
-            shown=OptionRows(graphicsRows,right,y+56,width,35,DisplayControl,shown);
+            shown=OptionRows(graphicsRows,right,y+54,width,30,DisplayControl,shown);
             Choice(Item.ResetGraphics,right+width-118,y+8,100,34,"Reset");
         }
         else
@@ -361,9 +363,14 @@ public partial class VillageWalk
         float right=x+width-24,left=right-control;
         foreach(int i in rows)
         {
+            if(rows==graphicsRows && (i==(int)Pref.Base || i==(int)Pref.Shadows || i==(int)Pref.Grass))
+            {
+                Caption(x+24,top,width-48,20,i==(int)Pref.Base?"RESOLUTION":i==(int)Pref.Shadows?"LIGHTING":"DETAIL",14,Gold);
+                top+=21;
+            }
             bool over=i==LookRow?Hot(Item.Slider,x+8,top,width-16,row-4):i==WindowRow?Hot(Item.Fullscreen,x+8,top,width-16,row-4):
                 i==FpsRow?Hot(Item.ShowFps,x+8,top,width-16,row-4):Hot(Item.Option,x+8,top,width-16,row-4,i);
-            if(over){overlay.Board(x+8,top,width-16,row-4,Theme.Fade(Theme.Red,.85f));shown=i;}
+            if(over){overlay.Board(x+8,top,width-16,row-4,Theme.Slate);overlay.Frame(x+8,top,width-16,row-4,2,Theme.Chalk);shown=i;}
             Caption(x+24,top-1,width-control-54,row-4,OptionTitle(i),row<40?18:20,Theme.Chalk);
             float cy=top+row*.5f-2;
             if(i==LookRow) Slide(cy,OnTrack(sensitivity,LookMin,PlayerPrefsDefault,LookMax),sensitivity.ToString());
@@ -407,6 +414,7 @@ public partial class VillageWalk
         float cx=x+w*.5f,cy=y+94;
         Caption(x,y-38,w,30,"HUD preview",18,Theme.Haze);
         overlay.Board(x,y,w,194,new Color(.12f,.16f,.23f));
+        overlay.Wash(x,y+128,w,72,Theme.Fade(Theme.Night,On(Pref.Contrast)?.9f:.55f),w*.42f,w*.58f,true);
         overlay.Reticle(cx,cy,0,0,7*scale,1,0);
         if(On(Pref.Hits)) overlay.HurtArc(cx,cy,0,.92f,.44f*scale);
         if(On(Pref.Tips)) Caption(x+10,y+8,w-20,28,"Shoot to earn points",Px(14),Theme.Haze);
