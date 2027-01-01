@@ -265,6 +265,12 @@ internal sealed class HollowPose
         if(amount<=0) return;
         hips=Vector3.Lerp(hips,other.hips,amount);
         for(int i=0;i<2;i++) foot[i]=Vector3.Lerp(foot[i],other.foot[i],amount);
-        for(int i=0;i<turn.Length;i++) turn[i]=Quaternion.Slerp(turn[i],other.turn[i],amount);
+        // Straight through instead of along the arc: no difference to see, and far quicker.
+        for(int i=0;i<turn.Length;i++)
+        {
+            Quaternion a=turn[i],b=other.turn[i];
+            float u=1-amount,v=a.x*b.x+a.y*b.y+a.z*b.z+a.w*b.w<0?-amount:amount;
+            turn[i]=new Quaternion(a.x*u+b.x*v,a.y*u+b.y*v,a.z*u+b.z*v,a.w*u+b.w*v).normalized;
+        }
     }
 }

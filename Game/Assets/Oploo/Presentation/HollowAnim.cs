@@ -5,8 +5,12 @@ using UnityEngine;
 // and crawling. The hit zones are read back from the finished pose, so what you see is what you hit.
 internal sealed partial class HollowAnim
 {
-    readonly Transform body;
-    readonly Transform[] j;
+    readonly Transform frame;
+    readonly Transform[] bones;
+    // The pose is made in these. Save hands it to the bones.
+    readonly Joint body=new(null);
+    internal readonly Joint[] j=new Joint[HollowMesh.Count];
+    HollowMesh built;
     internal readonly HollowPose pose=new();
     readonly HollowPose other=new();
     internal HollowMesh look;
@@ -23,7 +27,38 @@ internal sealed partial class HollowAnim
         Fore=HollowMesh.Fore,Hand=HollowMesh.Hand,Thigh=HollowMesh.Thigh,Calf=HollowMesh.Calf,Foot=HollowMesh.Foot,
         Ball=HollowMesh.Ball,Side=HollowMesh.Side;
 
-    public HollowAnim(Transform body,Transform[] joints){this.body=body;j=joints;}
+    public HollowAnim(Transform body,Transform[] joints,int[] parent)
+    {
+        frame=body;bones=joints;
+        for(int i=0;i<j.Length;i++) j[i]=new Joint(parent[i]<0?this.body:j[parent[i]]);
+    }
+
+    void Build()
+    {
+        if(built==look) return;
+        built=look;
+        for(int i=0;i<j.Length;i++) j[i].localPosition=look.local[i];
+    }
+    // Takes over a pose that was made elsewhere.
+    internal void Load()
+    {
+        Build();
+        frame.GetPositionAndRotation(out var at,out var turn);
+        body.Stand(at,turn,frame.lossyScale.y);
+        for(int i=0;i<j.Length;i++) j[i].localRotation=bones[i].localRotation;
+    }
+    // For the tests: how far the engine's own joints are from the ones worked out here.
+    internal float Drift()
+    {
+        float most=0;
+        for(int i=0;i<j.Length;i++) most=Mathf.Max(most,(bones[i].position-j[i].position).magnitude+Quaternion.Angle(bones[i].rotation,j[i].rotation)*.01f);
+        return most;
+    }
+    internal void Save()
+    {
+        bones[Pelvis].SetLocalPositionAndRotation(j[Pelvis].localPosition,j[Pelvis].localRotation);
+        for(int i=1;i<j.Length;i++) bones[i].localRotation=j[i].localRotation;
+    }
 
     static float Ease(float a,float b,float x)=>Mathf.SmoothStep(0,1,Mathf.InverseLerp(a,b,x));
     static HollowMotion Gait(NightWatch.Walker e,int round)
@@ -51,6 +86,7 @@ internal sealed partial class HollowAnim
     public void Pose(NightWatch.Walker e,HollowMesh body_,int round,float distance)
     {
         look=body_;
+        Build();
         float dt=Mathf.Clamp(Time.deltaTime,0,.066f),age=e.age,fall=e.fall;
         int slot=e.slot;
         bool alive=fall<=0;
@@ -69,6 +105,8 @@ internal sealed partial class HollowAnim
         blend=Mathf.MoveTowards(blend,1,dt*3);
         // Keep a little weight moving after a stop, but settle before the swipe.
         pace=Mathf.Lerp(pace,Mathf.Clamp01(e.gait),1-Mathf.Exp(-(e.swing>0?24:13)*dt));
+        // The last bit never ends, and takes a second pose to blend with.
+        if(Mathf.Abs(pace-Mathf.Clamp01(e.gait))<.002f) pace=Mathf.Clamp01(e.gait);
         float gait=pace;
         // Down on its haunches over the mussenvoer, one hand in the seeds and one at the mouth.
         eating=Mathf.MoveTowards(eating,alive && e.attack==NightWatch.Attack.Eat?1:0,dt*(alive?2.4f:6));
@@ -114,7 +152,7 @@ internal sealed partial class HollowAnim
 
         // ---- Place the body ----
         float sink=Ease(1.25f,2,fall);
-        float scale=body.localScale.y;
+        float scale=frame.localScale.y;
         var origin=e.PoseOrigin;
         if(!e.crawler) Prepare(e,dt,alive,ref origin,ref face);
         else Drape(e,dt,alive,ref origin,ref face);
@@ -126,8 +164,10 @@ internal sealed partial class HollowAnim
         float strike=Ease(0,1,(.62f-e.swing)/.17f),through=Ease(0,1,(.45f-e.swing)/.27f);
         float lunge=(thrust?.9f:rush?.30f:grab?.20f:.15f)*hold*strike*(1-.6f*through);
         float windup=hold*(1-strike);
-        body.SetPositionAndRotation(origin+Vector3.down*(.6f*sink)
-            +face*new Vector3(0,0,lunge*.35f-.05f*windup+(alive?0:effort*.45f*(1-Mathf.Exp(-4*fall)))),face);
+        var at=origin+Vector3.down*(.6f*sink)
+            +face*new Vector3(0,0,lunge*.35f-.05f*windup+(alive?0:effort*.45f*(1-Mathf.Exp(-4*fall))));
+        frame.SetPositionAndRotation(at,face);
+        body.Stand(at,face,scale);
         if(e.crawler && alive)
         {
             // Capture the last planted pose once. Brace with the hands before the hips land.
@@ -148,6 +188,7 @@ internal sealed partial class HollowAnim
                 j[Pelvis].localPosition=Vector3.Lerp(standingHips,j[Pelvis].localPosition,Ease(.08f,.94f,collapse));
             }
             Zones(e);
+            Save();
             return;
         }
         collapse=0;
@@ -283,12 +324,13 @@ internal sealed partial class HollowAnim
         }
         if(alive) Zones(e);
         else RestOnFloor();
+        Save();
     }
 
     // Bodies differ from the captured actor, so lift whatever part would sink into the ground.
     void RestOnFloor()
     {
-        float low=0,floor=body.position.y,scale=body.localScale.y;
+        float low=0,floor=body.position.y,scale=body.size;
         void Keep(int joint,float thickness)=>low=Mathf.Min(low,j[joint].position.y-floor-thickness*scale);
         Keep(Pelvis,.085f);Keep(Chest,.09f);Keep(Head,.07f);
         for(int o=0;o<=Side;o+=Side)
@@ -309,12 +351,12 @@ internal sealed partial class HollowAnim
     internal void Leg(int i,Vector3 target,float weight)
     {
         if(weight<=0) return;
-        Transform thigh=j[Thigh+i*Side],calf=j[Calf+i*Side],foot=j[Foot+i*Side],toes=j[Ball+i*Side];
+        Joint thigh=j[Thigh+i*Side],calf=j[Calf+i*Side],foot=j[Foot+i*Side],toes=j[Ball+i*Side];
         var sole=foot.rotation;
         // Raise the heel instead of pushing the toes through the ground.
         var toeDrop=Quaternion.Inverse(body.rotation)*(sole*toes.localPosition);
         target.y=Mathf.Max(target.y,look.ball*.75f-toeDrop.y);
-        float up=body.localScale.y;
+        float up=body.size;
         Vector3 goal=body.TransformPoint(target),a=thigh.position,b=calf.position,c=foot.position;
         goal=Vector3.Lerp(c,goal,weight);
         float upper=(b-a).magnitude,lower=(c-b).magnitude;
@@ -387,7 +429,7 @@ internal sealed partial class HollowAnim
         var swipe=Vector3.Lerp(Vector3.Lerp(back,contact,strike),finish,through);
         wrist=Vector3.Lerp(wrist,swipe,hold);
         var shoulder=j[Upper+offset].position;
-        var goal=shoulder+face*(wrist*(length*body.localScale.y));
+        var goal=shoulder+face*(wrist*(length*body.size));
         var grip=face*Quaternion.Euler(-53-22*near-10*beat-16*hold*strike,-s*12,s*9);
         Hold(i,goal,grip,face,1);
     }
@@ -409,7 +451,7 @@ internal sealed partial class HollowAnim
         grip=Vector3.Lerp(grip,new(.38f,.78f,.26f),feast);
         way=Vector3.Lerp(way.normalized,new(.03f,1,.06f),feast);
         var shaft=(face*way).normalized;
-        float size=body.localScale.y;
+        float size=body.size;
         var fist=body.position+face*grip*size;
         // Fingers down around it, or forwards around the upright staff.
         var right=Quaternion.LookRotation(shaft,face*Vector3.Lerp(Vector3.up,Vector3.back,feast));
@@ -423,8 +465,8 @@ internal sealed partial class HollowAnim
     void Hold(int i,Vector3 goal,Quaternion grip,Quaternion face,float weight,bool braced=false)
     {
         if(weight<=0) return;
-        float s=i*2-1,size=body.localScale.y;
-        Transform upper=j[Upper+i*Side],fore=j[Fore+i*Side],hand=j[Hand+i*Side];
+        float s=i*2-1,size=body.size;
+        Joint upper=j[Upper+i*Side],fore=j[Fore+i*Side],hand=j[Hand+i*Side];
         var a=upper.position;
         float first=look.local[Fore+i*Side].magnitude*size,second=look.local[Hand+i*Side].magnitude*size;
         var line=goal-a;
