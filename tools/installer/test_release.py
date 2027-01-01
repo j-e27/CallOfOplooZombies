@@ -30,6 +30,19 @@ class ReleaseTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 release.version_tuple(version)
 
+    def test_signing_settings(self):
+        stamp = "http://time.example"
+        for thumbprint, timestamp, expected in [
+                ("", "", []), ("ab " * 20, stamp, ["-PublisherThumbprint", "ab" * 20, "-TimestampUrl", stamp]),
+                ("ab" * 20, "", None), ("", stamp, None), ("xy" * 20, stamp, None)]:
+            settings = dict(OPLOO_SIGN_THUMBPRINT=thumbprint, OPLOO_SIGN_TIMESTAMP=timestamp)
+            with patch.dict(release.os.environ, settings):
+                if expected is None:
+                    with self.assertRaises(RuntimeError):
+                        release.signing()
+                else:
+                    self.assertEqual(release.signing(), expected)
+
     def simulate(self, corrupt=False):
         draft = dict(id=1, tag_name="v0.2.0", body="notes", target_commitish="abc", draft=True, assets=[])
         published = []
