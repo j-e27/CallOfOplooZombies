@@ -172,11 +172,11 @@ public sealed partial class WatchView
             }
             Batch(lawn).Box(new(-316,-.54f,-240),new(72,1,208));
             Batch(lawn).Box(new(-180,-.54f,-345),new(200,1,70));
-            // Distant farm roofs beyond the flight boundary break up the horizon.
+            // Distant farm roofs beyond the flight boundary break up the horizon. Their fronts look at the village.
             for(int i=0;i<7;i++)
             {
-                Backdrop(-298,-164-i*22,90,i);
-                Backdrop(-115-i*24,-330,0,i+1);
+                Backdrop(-298-i%3*5,-164-i*22,-90+(i*37%23-11),i);
+                Backdrop(-115-i*24,-330-i%2*7,180+(i*29%25-12),i+1);
             }
         }
 

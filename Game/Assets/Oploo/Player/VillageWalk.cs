@@ -33,6 +33,7 @@ public partial class VillageWalk : MonoBehaviour
         finish=new NightFinish();
         // The compact layout moves every collider it finds, so the church has to stand before it.
         ChurchExterior.Build();
+        WatchView.BrickByStreet();
         compactVillage=new CompactVillage();
         aftermath=new Aftermath(debrisBase,view);
         grade=new Grade(transform);

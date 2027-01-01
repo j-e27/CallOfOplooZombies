@@ -196,7 +196,10 @@ public sealed partial class WatchView
             direction.transform.localRotation=Quaternion.Euler(0,180,0);
             Flush();
             frame=cordon;
-            Hedge(new(-258,1.35f,-237),new(.8f,2.7f,109));
+            // The boundary steps back around the forecourt of the chapel, which closes the view along Blauwstraat.
+            Hedge(new(-258,1.35f,-284.35f),new(.8f,2.7f,14.3f));
+            Hedge(new(-258,1.35f,-223.65f),new(.8f,2.7f,82.3f));
+            foreach(float z in new[]{-277.2f,-264.8f}) Hedge(new(-259.7f,1.35f,z),new(3.4f,2.7f,.8f));
             void Verge(float a,float b)=>Hedge(new(-122,1.35f,(a+b)/2),new(.8f,2.7f,b-a));
             Verge(-291.5f,VillageBoundary.East[^1].y-Offset.z);
             Verge(VillageBoundary.West[^1].y-Offset.z,-182.5f);
@@ -736,7 +739,7 @@ public sealed partial class WatchView
             }
             foreach(int s in new[]{-1,1})
             {
-                Hedge(new(s*3.5f,.86f,0),new(5,1.72f,.87f));
+                Hedge(new(s*3.5f,1.35f,0),new(5,2.7f,.87f));
                 Solid(new(s*4,.58f,-3.3f),new(.56f,.13f,2.55f));
                 Slats(oak,new(s*4,.59f,-3.3f),new(.56f,.1f,2.55f),4);
                 foreach(float z in new[]{-4.1f,-2.5f}) Batch(cream).Box(new(s*4,.27f,z),new(.62f,.54f,.18f));

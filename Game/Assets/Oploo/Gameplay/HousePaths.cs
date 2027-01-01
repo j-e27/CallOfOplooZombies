@@ -138,7 +138,7 @@ public sealed partial class HousePaths
         if(AtSchool(p))
         {
             var local=p-WatchView.SchoolRoute.Offset;
-            return local.x> -258 && local.x< -122 && local.z> -291 && local.z< -183;
+            return local.x>(local.z> -276.7f && local.z< -265.3f?-260.1f:-258) && local.x< -122 && local.z> -291 && local.z< -183;
         }
         if(Mathf.Abs(p.z+12.6f)<.5f && p.x<=7.5f || Mathf.Abs(p.z+37.4f)<.5f && p.x<=4.5f)
             return p.x>-.5f && p.x<2.5f;

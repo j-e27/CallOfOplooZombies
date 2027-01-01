@@ -61,7 +61,7 @@ public sealed partial class WatchView
             var right=Vector3.Cross(Vector3.up,normal);
             for(int i=0;i<count;i++)
             {
-                float depth=.054f+.004f*Mathf.Sin(13.7f*i);
+                float depth=.014f+.003f*Mathf.Sin(13.7f*i);
                 var centre=bottom+Vector3.up*.105f+right*(pitch*(i+.5f)-span/2);
                 int start=vertices.Count;
                 Profile(centre,normal,pitch-.006f,.21f,(0,0),(0,depth),(.004f,depth+.004f));
@@ -136,7 +136,7 @@ public sealed partial class WatchView
         Material Surface(string name) => detail.Find(name).GetComponent<MeshRenderer>().sharedMaterial;
         var grey=Tint(Surface("Ivory"),new Color(.17f,.175f,.19f));
         grey.SetFloat("_Smoothness",.5f);
-        var white=Tint(Surface("Ivory"),new Color(.93f,.93f,.91f));
+        var white=Tint(Surface("Ivory"),new Color(.76f,.74f,.67f));
         var pane=new HouseMesh();
         var leaf=new HouseMesh();
         var fittings=new HouseMesh();
