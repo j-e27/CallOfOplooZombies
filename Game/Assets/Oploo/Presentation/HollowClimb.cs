@@ -154,8 +154,8 @@ internal sealed partial class HollowAnim
     {
         if(weight<=0) return;
         int lead=i*2-1==side?0:1;
-        float s=i*2-1,y=now[FootY+2*lead],apart=wide[lead],size=body.localScale.y;
-        Transform thigh=j[Thigh+i*Side],calf=j[Calf+i*Side],foot=j[Foot+i*Side],toes=j[Ball+i*Side];
+        float s=i*2-1,y=now[FootY+2*lead],apart=wide[lead],size=body.size;
+        Joint thigh=j[Thigh+i*Side],calf=j[Calf+i*Side],foot=j[Foot+i*Side],toes=j[Ball+i*Side];
         // Toes hang down in the air and lie flat on the ground.
         float hang=Mathf.Clamp(Mathf.Abs(y)*(lead==0?60:120),0,lead==0?24:Mathf.Lerp(58,22,apart));
         var goal=body.position+face*new Vector3(s*(.12f+.40f*apart)*size,y+(look.ankle+.0016f*hang)*size,now[FootZ+2*lead]);

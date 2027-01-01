@@ -376,11 +376,10 @@ internal sealed partial class NightOverlay
         for(int pass=0;pass<2;pass++)
         {
             float d=pass==0?size*1.4f:size;
-            var image=Take(images,art,cards++,cx,cy,d,d,new Vector2(.5f,.5f));
+            var image=Take(images,art,cards++,cx,cy,d,d,new Vector2(.5f,.5f),angle:angle);
             image.texture=dart;
             image.uvRect=new Rect(0,0,1,1);
             image.color=pass==0?Theme.Fade(Theme.Night,.9f*c.a):c;
-            image.rectTransform.localRotation=Quaternion.Euler(0,0,angle);
         }
     }
     static Texture2D Arrowhead()

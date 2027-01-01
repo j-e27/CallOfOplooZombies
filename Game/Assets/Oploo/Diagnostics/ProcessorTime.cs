@@ -12,7 +12,7 @@ internal static class Spent
     internal static readonly bool Ask=System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-oplooMarkers")>=0;
     internal static bool Busy;
     internal static readonly ProfilerMarker
-        Match=new("Oploo match rules"),Actors=new("Oploo people and things"),Music=new("Oploo music"),
+        Match=new("Oploo match rules"),Actors=new("Oploo people and things"),Poses=new("Oploo poses"),Music=new("Oploo music"),
         Weather=new("Oploo weather"),Fall=new("Oploo decline"),Look=new("Oploo grass, glass and haze"),
         Mirrors=new("Oploo reflections"),Grade=new("Oploo grade"),Fires=new("Oploo fires and rain"),Hud=new("Oploo screen texts");
 
