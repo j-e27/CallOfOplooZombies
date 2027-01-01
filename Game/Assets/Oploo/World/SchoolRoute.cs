@@ -55,10 +55,18 @@ public sealed partial class WatchView
             frame=Group(district,name,position);
             frame.localRotation=Quaternion.Euler(0,yaw,0);
         }
+        readonly StreetBlocks blocks=new();
         void Flush()
         {
+            // The church shelter moves, and the evacuation and the cordon come and go.
+            bool still=frame && frame.parent==district && frame!=churchStop && frame!=evacuation && frame!=cordon;
             foreach(var pair in batches)
             {
+                if(still && pair.Key!=clearGlass && pair.Value.Join(blocks,district.worldToLocalMatrix*frame.localToWorldMatrix,pair.Key))
+                {
+                    if(pair.Key==panes) pair.Value.Glaze(frame);
+                    continue;
+                }
                 var made=pair.Value.Attach(frame,frame.name,pair.Key,pair.Key!=clearGlass);
                 if(pair.Key==clearGlass) pair.Value.Glaze(frame,made);
                 else if(pair.Key==panes) pair.Value.Glaze(frame);
@@ -82,10 +90,14 @@ public sealed partial class WatchView
         internal SchoolRoute()
         {
             HousePaths.ResetSchool();
+            blocks.Keep(warm,white,beacon);
             tiles.SetTexture("_BumpMap",Resources.Load<Texture2D>("HouseTiles_nor"));
             clay.SetTexture("_BumpMap",Resources.Load<Texture2D>("HouseTiles_nor"));
             foreach(var group in Object.FindObjectsByType<LODGroup>())
-                if(group.name.StartsWith("Village tree ")) trees.Add(group.gameObject);
+                if(group.name.StartsWith("Village tree ") && group.name.EndsWith("(Clone)")) trees.Add(group.gameObject);
+            // Unity hands them over in any order, which gave the street other trees after every start.
+            static (string,float,float) Place(GameObject tree)=>(tree.name,tree.transform.position.x,tree.transform.position.z);
+            trees.Sort((left,right)=>Place(left).CompareTo(Place(right)));
             foreach(var edge in Object.FindObjectsByType<BoxCollider>())
                 if(edge.name=="Edge") oldEdges.Add(edge);
             Frame("Survey extension",Vector3.zero);
@@ -232,6 +244,7 @@ public sealed partial class WatchView
                         });
                 }
             }
+            blocks.Finish(district);
             district.position=Offset;
             Overgrow();
         }
@@ -258,6 +271,13 @@ public sealed partial class WatchView
         }
         // A lamp on a post hangs twice as high as one in a porch.
         const float PostReach=12.5f;
+        // The roads and their loose stones were made with whatever the light was at that moment.
+        internal void FollowStreet(NightFinish finish)
+        {
+            Material brick=VillageSurface("Pavers"),foot=VillageSurface("Footway");
+            foreach(var part in district.GetComponentsInChildren<MeshRenderer>(true))
+                if(part.sharedMaterial==brick || part.sharedMaterial==foot) finish.Match(part);
+        }
         internal void LightAt(float dusk)
         {
             foreach(var (lamp,daytime) in lights) lamp.intensity=Mathf.Lerp(daytime,lamp.range==PostReach?13:4.2f,dusk);
@@ -327,6 +347,20 @@ public sealed partial class WatchView
             }
         }
 
+        // The stretches of road and pavement, corner by corner, to know what a loose stone came from.
+        readonly List<(Vector3 a,Vector3 b,Vector3 c,Vector3 d,bool foot)> laid=new();
+        bool OnPavement(Vector3 p)
+        {
+            bool foot=false;
+            foreach(var s in laid)
+            {
+                if(!PavingMap.Inside(p,s.a,s.b,s.c) && !PavingMap.Inside(p,s.a,s.c,s.d)) continue;
+                // The road lies over the pavement where they cross.
+                if(!s.foot) return false;
+                foot=true;
+            }
+            return foot;
+        }
         // Build all carriageways and pavements in world coordinates so their
         // brick courses line up across bends and junctions.
         void Roads()
@@ -364,6 +398,7 @@ public sealed partial class WatchView
                     {
                         var h=Vector3.up*y;
                         m.Face(a+u*left+h,b+v*left+h,b+v*right+h,a+u*right+h,Vector3.up);
+                        if(m!=kerb) laid.Add((a+u*left,b+v*left,b+v*right,a+u*right,m==foot));
                     }
                     Strip(bricks,-half,half,height);
                     for(int side=-1;side<=1;side+=2)

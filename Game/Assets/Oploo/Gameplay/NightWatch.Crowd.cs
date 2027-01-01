@@ -233,7 +233,8 @@ public sealed partial class NightWatch
         float rate=w.pig?1.45f:w.attack==Attack.Thrust?ForkRate:w.attack==Attack.Grab?.76f:w.attack==Attack.Lunge?.88f:w.attack==Attack.Right?1.09f:1;
         if(!w.Special && !w.sparrow) rate*=w.Rhythm*(.94f+.03f*((w.strikes+w.slot)%5));
         w.swing=Mathf.Max(0,before-dt*rate);
-        if(w.attack==Attack.Lunge && before>.45f)
+        if(before>.45f && Follows(w)) Follow(w,player,dt);
+        else if(w.attack==Attack.Lunge && before>.45f)
         {
             // Pigs drive forward through the wind-up along the committed line.
             float advance=Mathf.Min(before,w.pig?.84f:.64f)-Mathf.Max(w.swing,.45f);
@@ -263,6 +264,27 @@ public sealed partial class NightWatch
             victim.GrabTime=.48f;
             victim.Notify("Grabbed");
         }
+    }
+
+    // Animals, the farmer and crawlers have attacks of their own. Anyone on a stair, in a window or in the bus stays put.
+    static bool Follows(Walker w)=>!w.Special && !w.sparrow && !w.crawler &&
+        (CrowdMobile(w) || w.plunge<=0 && !w.aboard && Upstairs.On(w.position) && w.position.y>Upstairs.Level-.002f);
+
+    // Keep coming along the line of the swing until the hit lands. Close enough to hit is close enough.
+    const float SwingStop=.95f;
+    void Follow(Walker w,Vector3 player,float dt)
+    {
+        var gap=player-w.position;
+        gap.y=0;
+        if(gap.sqrMagnitude<SwingStop*SwingStop) return;
+        float step=w.Speed(Round)*ZombieTuning.SwingPace*dt;
+        var dest=w.position+w.commit*step;
+        if(CrowdTouchPlayer(dest,player) || CrowdStepBlocked(w,dest) || !paths.CanPass(w.position,dest)) return;
+        w.position=dest;
+        w.travel+=step;
+        // The tick lets the legs come to rest during a swing. Keep them going while he moves.
+        w.gait=Mathf.Min(1,w.gait+Mathf.Min(dt*14,step*12));
+        w.ClearGate(StreetOpen);
     }
 
     // Turn angles tried, nearest first, when something is in the way.

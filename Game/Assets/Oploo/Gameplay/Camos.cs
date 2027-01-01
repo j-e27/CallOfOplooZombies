@@ -5,26 +5,26 @@ public sealed partial class SaveData
 {
     // IDs 0–3 are the original mastery finishes. Keep subsequent entries in save order.
     internal static readonly Camo[] Camos={
-        new("Peat Moss","Zombies kills",10,d=>d.kills,0,0x172b27,0x587145,0xd4cc85),
-        new("Blood Trail","Zombies kills",50,d=>d.kills,1,0x200f19,0xad1937,0xff8167),
-        new("Bone Yard","Zombies kills",100,d=>d.kills,2,0x292831,0xa69b85,0xffefce),
-        new("Acid Rain","Zombies kills",250,d=>d.kills,3,0x0b201f,0x458e45,0xc0ff24),
-        new("Afterglow","Zombies kills",500,d=>d.kills,4,0x27153c,0xcf326f,0xffb345),
-        new("Black Plague","Zombies kills",1000,d=>d.kills,5,0x110e21,0x473277,0xe688ff),
+        new("Peat Moss","kills",50,d=>d.kills,0,0x172b27,0x587145,0xd4cc85),
+        new("Blood Trail","kills",100,d=>d.kills,1,0x200f19,0xad1937,0xff8167),
+        new("Bone Yard","kills",300,d=>d.kills,2,0x292831,0xa69b85,0xffefce),
+        new("Acid Rain","kills",500,d=>d.kills,3,0x0b201f,0x458e45,0xc0ff24),
+        new("Afterglow","kills",1500,d=>d.kills,4,0x27153c,0xcf326f,0xffb345),
+        new("Black Plague","kills",3000,d=>d.kills,5,0x110e21,0x473277,0xe688ff),
 
-        new("Frostbite","headshots",5,d=>d.heads,5,0x133352,0x58bee3,0xfaffff),
-        new("Viper","headshots",20,d=>d.heads,2,0x0a2521,0x1fad83,0xc6f59b),
-        new("Rust Belt","headshots",50,d=>d.heads,0,0x39211d,0xc05529,0xfeb563),
-        new("Night Vision","headshots",100,d=>d.heads,3,0x061d13,0x198c55,0x71ffa2),
-        new("Wildfire","headshots",250,d=>d.heads,1,0x321321,0xff4728,0xffe379),
-        new("Event Horizon","headshots",500,d=>d.heads,4,0x100b32,0x5c33fa,0x53fffc),
+        new("Frostbite","headshots",25,d=>d.heads,5,0x133352,0x58bee3,0xfaffff),
+        new("Viper","headshots",75,d=>d.heads,2,0x0a2521,0x1fad83,0xc6f59b),
+        new("Rust Belt","headshots",150,d=>d.heads,0,0x39211d,0xc05529,0xfeb563),
+        new("Night Vision","headshots",300,d=>d.heads,3,0x061d13,0x198c55,0x71ffa2),
+        new("Wildfire","headshots",750,d=>d.heads,1,0x321321,0xff4728,0xffe379),
+        new("Event Horizon","headshots",1500,d=>d.heads,4,0x100b32,0x5c33fa,0x53fffc),
 
-        new("Dawn Patrol","kills in one run",10,d=>d.best,4,0x492248,0xef777c,0xffdb94),
-        new("Canal Fog","kills in one run",25,d=>d.best,0,0x182632,0x648999,0xd0e3db),
-        new("Hornet","kills in one run",50,d=>d.best,1,0x1a1618,0xe9a824,0xffed56),
-        new("Deep Freeze","kills in one run",100,d=>d.best,3,0x132154,0x4259d6,0x60deff),
-        new("Catacomb","kills in one run",200,d=>d.best,2,0x231529,0x8e5887,0xffccd1),
-        new("Solar Rift","kills in one run",350,d=>d.best,5,0x2a1019,0xc82e0d,0xffdb62),
+        new("Dawn Patrol","kills in one run",50,d=>d.best,4,0x492248,0xef777c,0xffdb94),
+        new("Canal Fog","kills in one run",100,d=>d.best,0,0x182632,0x648999,0xd0e3db),
+        new("Hornet","kills in one run",200,d=>d.best,1,0x1a1618,0xe9a824,0xffed56),
+        new("Deep Freeze","kills in one run",350,d=>d.best,3,0x132154,0x4259d6,0x60deff),
+        new("Catacomb","kills in one run",600,d=>d.best,2,0x231529,0x8e5887,0xffccd1),
+        new("Solar Rift","kills in one run",1000,d=>d.best,5,0x2a1019,0xc82e0d,0xffdb62),
 
         new("Featherweight","runs with 10+ kills",1,d=>d.runs,1,0x352a35,0x9a7165,0xffdbb5),
         new("Last Stop","runs with 10+ kills",2,d=>d.runs,3,0x1b2635,0x44667a,0xffc42a),
@@ -33,17 +33,17 @@ public sealed partial class SaveData
         new("Lifeline","runs with 10+ kills",10,d=>d.runs,4,0x8c172d,0xff6262,0xfff2e7),
         new("Giant Slayer","runs with 10+ kills",20,d=>d.runs,2,0x231d16,0xba7b21,0xffef8e),
 
-        new("Urban Fox","versus kills",1,d=>d.versus,3,0x252631,0x797886,0xff8037),
-        new("Breakwater","versus kills",5,d=>d.versus,0,0x142447,0x2569ba,0x86e7fc),
-        new("Dead Heat","versus kills",10,d=>d.versus,1,0x211428,0xe41e55,0xffc7cf),
-        new("First Light","versus kills",25,d=>d.versus,4,0x223174,0xba57a2,0xffce88),
-        new("King Cobra","versus kills",50,d=>d.versus,2,0x122f30,0x388b82,0xffdb66),
-        new("Overload","versus kills",100,d=>d.versus,5,0x171932,0x4255eb,0xff95fc)
+        new("Urban Fox","kills",10,d=>d.versus,3,0x252631,0x797886,0xff8037),
+        new("Breakwater","kills",25,d=>d.versus,0,0x142447,0x2569ba,0x86e7fc),
+        new("Dead Heat","kills",50,d=>d.versus,1,0x211428,0xe41e55,0xffc7cf),
+        new("First Light","kills",100,d=>d.versus,4,0x223174,0xba57a2,0xffce88),
+        new("King Cobra","kills",250,d=>d.versus,2,0x122f30,0x388b82,0xffdb66),
+        new("Overload","kills",500,d=>d.versus,5,0x171932,0x4255eb,0xff95fc)
     };
     [Serializable]
     public struct WeaponProgress
     {
-        public int paint,kills,heads,best,runs,versus,credited,creditedHeads;
+        public int paint,legacy,kills,heads,best,runs,versus,credited,creditedHeads;
     }
     public WeaponProgress[] progress=new WeaponProgress[NightWatch.Catalogue.Length];
 
@@ -83,7 +83,7 @@ public sealed partial class SaveData
         // Periodic fields wrap at UV seams. Bake once for both the swatch and the weapon.
         Texture2D Bake()
         {
-            const int size=256;
+            const int size=512;
             var map=new Texture2D(size,size,TextureFormat.RGBA32,true){name=Name};
             var pixels=new Color32[size*size];
             for(int j=0;j<size;j++)
@@ -95,7 +95,7 @@ public sealed partial class SaveData
                     0=>ripple+.6f*Mathf.Cos(4*x-3*y)+.23f*Mathf.Sin(14*x+12*y),
                     1=>Mathf.Sin(7*x+3*y+2*ripple+.3f*Mathf.Sin(17*y)),
                     2=>Mathf.Cos(8*x+Mathf.Sin(6*y))+Mathf.Cos(12*y),
-                    3=>Mathf.Sin(i/8*43+j/8*73)+.65f*Mathf.Cos(i/24*17+j/16*37),
+                    3=>Mathf.Sin(i/16*43+j/16*73)+.65f*Mathf.Cos(i/48*17+j/32*37),
                     4=>Mathf.Sin(3*y+ripple*2+Mathf.Cos(x)),
                     _=>1-4*Mathf.Abs(ripple)
                 };

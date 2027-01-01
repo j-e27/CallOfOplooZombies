@@ -55,18 +55,30 @@ public partial class VillageWalk
         var guest=party.people.Find(m=>m.slot==1);
         watch.TestOpenRoads();
         watch.TestCalm();
-        var spot=Shuttle.Posts[1]+watch.bus.Now.Turn(new Vector3(.75f,0,-1.1f));
-        spot.y=.08f;
-        // Look for the most open direction from there.
+        var post=Shuttle.Posts[1]+watch.bus.Now.Turn(new Vector3(.75f,0,-1.1f));
+        post.y=.08f;
+        // Look for the most open place and direction around the bus stop, so that new scenery does not
+        // stand in the way of the six.
+        var spot=post;
         float best=0,course=0;
-        for(int i=0;i<24;i++)
+        for(int place=0;place<49;place++)
         {
-            var way=Quaternion.Euler(0,i*15,0)*Vector3.forward;
-            float free=14;
-            foreach(float side in new[]{-1.4f,0,1.4f})
-                if(Physics.SphereCast(spot+Vector3.up*.9f+Vector3.Cross(Vector3.up,way)*side,.3f,way,out var hit,14,1,QueryTriggerInteraction.Ignore))
-                    free=Mathf.Min(free,hit.distance);
-            if(free>best){best=free;course=i*15;}
+            var from=post+new Vector3(place%7-3,0,place/7-3)*2;
+            for(int i=0;i<24;i++)
+            {
+                var way=Quaternion.Euler(0,i*15,0)*Vector3.forward;
+                var across=Vector3.Cross(Vector3.up,way);
+                if(!HousePaths.WalkerClear(from) || !HousePaths.WalkerClear(from-way*2.2f-across*1.6f)) continue;
+                float free=14;
+                foreach(float side in new[]{-1.4f,0,1.4f})
+                {
+                    var eye=from+Vector3.up*.9f+across*side;
+                    if(Physics.CheckSphere(eye,.3f,1,QueryTriggerInteraction.Ignore)) free=0;
+                    else if(Physics.SphereCast(eye,.3f,way,out var hit,14,1,QueryTriggerInteraction.Ignore))
+                        free=Mathf.Min(free,hit.distance);
+                }
+                if(free>best){best=free;course=i*15;spot=from;}
+            }
         }
         var ahead=Quaternion.Euler(0,course,0)*Vector3.forward;
         var right=Vector3.Cross(Vector3.up,ahead);

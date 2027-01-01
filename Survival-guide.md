@@ -15,7 +15,7 @@ Choose **Singleplayer → Start Match** to begin at the House on round one. **Cu
 
 **Play Again** keeps your choices. They only apply to Singleplayer. Choose **Explore Oploo** below Multiplayer on the main menu to walk the original village layout without enemies.
 
-Spend the ten seconds between waves buying equipment or repairing windows. Your magazine and reserve carry over between rounds. You have 100 health. After 2.4 seconds without damage (5 seconds while at 50 or less) health refills in half a second; Quick Revive cuts the wait by a quarter. The health bar hides when full.
+Spend the ten seconds between waves buying equipment or repairing windows. Your magazine and reserve carry over between rounds. You have 100 health. After 2.4 seconds without damage (5 seconds while at 50 or less) health refills in half a second; Quick Revive cuts the wait by a quarter. The health bar hides when full. When one more blow can put you down, blood creeps in from the sides of the screen and the colours fade until you heal.
 
 Face the highlighted object from a couple of steps away and press **F** once. Check the on-screen prompt if you changed your bindings under **Settings → Keys**. Prices are in points. Purchases reset on a new run.
 
@@ -41,7 +41,7 @@ Face the highlighted object from a couple of steps away and press **F** once. Ch
 
 ### Settings
 
-**Settings → Look and aim** controls sensitivity, field of view, inverted look and hold or toggle behaviour. Mouse sensitivity starts at 12. **Keys** shows bindings for the current mode. You can share an input between actions. Red rows show which actions can fire together. Use **Display** for the window, the graphics quality and the frame rate. **Graphics quality** offers five presets from **Very low** to **Ultra**, plus your saved **Custom** setup. On first launch the game estimates a preset from your graphics memory, system memory, CPU threads and screen resolution. If you average under 40 FPS over at least ten seconds of active play on Medium or higher, you can drop one level after the match or keep your settings. Use **Audio** for the mix. **HUD** previews the size of the game display, damage direction and new-player tips. Resetting a settings page asks for confirmation. **Stats** separates singleplayer, co-op and versus results. Resetting stats clears all three after confirmation. Every Custom match is practice, even with default rules. Stats, records, XP and camo progress stay unchanged.
+**Settings → Look and aim** controls sensitivity, field of view, inverted look and hold or toggle behaviour. Mouse sensitivity starts at 12. **Keys** shows bindings for the current mode. You can share an input between actions. Red rows show which actions can fire together. Use **Display** for the window, the graphics quality and the frame rate. **Graphics quality** offers five presets from **Very low** to **Ultra**, plus your saved **Custom** setup. On first launch the game estimates a preset from your graphics memory, system memory, CPU threads and screen resolution. If you average under 40 FPS over at least ten seconds of active play on Medium or higher, you can drop one level after the match or keep your settings. Use **Audio** for the mix. **HUD** previews the size of the game display, damage direction and new-player tips. Resetting a settings page asks for confirmation. **Profile → Stats** separates singleplayer, co-op and versus results. Resetting stats clears all three after confirmation. Every Custom match is practice, even with default rules. Stats, records, XP and camo progress stay unchanged.
 
 ### Custom graphics
 
@@ -51,17 +51,30 @@ Switching to a built-in preset keeps your edits. Choose **Use saved Custom** to 
 
 - **Very low** renders at 75% of screen height up to 720p. Select **100%** for native resolution or **480p** to save GPU time. Fixed heights never exceed the window size. The simplified Very low shader cannot show sun shadows.
 - Try **FSR 1** for a sharper image below native resolution. Bilinear is the default fallback. For smoother gameplay at full resolution, lower shadows, grass or edge smoothing, or use **Probes** for reflections.
-- **Dynamic resolution** is off by default. Choose a target at or below your frame limit. During active play the game uses GPU timings to adjust scene resolution in five percentage point steps. The minimum cannot raise your chosen maximum. If GPU timings are unavailable the game keeps the chosen scale.
+- **Medium**, **High** and **Ultra** render at 80%, 85% and 90% of the screen height and sharpen the image with FSR 1. Screen reflections on **Ultra** appear only when it is dark and the streets are wet.
+- **Dynamic resolution** is off by default in **Custom**. Every preset below **Ultra** aims for 60 FPS with it. Choose a target at or below your frame limit. During active play the game uses GPU timings to adjust scene resolution in steps of five percentage points, or ten when it is far too slow. The minimum cannot raise your chosen maximum. If GPU timings are unavailable the game keeps the chosen scale.
 
 ## Career and combat
 
-Open **Stats** and choose **Profile** for your level, title, challenges and achievements. Kills earn 10 XP, headshots add 5, co-op revives earn 50 and PvP wins earn 100. Every 1,000 XP adds a level. This update starts every player at level 1 with fresh stats, records, challenges and weapon unlocks. On first load, the game keeps the previous career alongside the new save as `save.json.pre-season`. Settings and keybinds stay as they were.
+Open **Profile** and choose **Challenges** for your level, title, challenges and achievements. Kills earn 10 XP, headshots add 5, co-op revives earn 50 and PvP wins earn 100. Every 1,000 XP adds a level. Updating keeps your existing career. Older combined multiplayer weapon totals count toward mastery. Only mode-specific kills count toward the new patterns.
+
+Open **After-action** from the game-over screen or scoreboard to see XP by source, new unlocks and nearby rewards. **Profile → Last match report** reopens the latest completed match for the rest of the session. Practice matches leave this report unchanged.
 
 Earn 250 bonus XP for 50 kills a day and 750 XP for 100 headshots a week. Days reset at midnight UTC and weeks start on Monday. Solo kills count when the standard run is recorded, co-op during the match and PvP at the end. Custom solo matches are excluded. Your career is stored locally. Resetting stats clears it too.
 
-Open **Stats → Weapons** and select a gun to see its **Camos**. Choose **Equip** on an unlocked pattern, or **Standard** to remove it. **Change gun** returns to the list. Each weapon earns and saves its own finishes. Wonder weapons and Pack-a-Punch keep their special looks.
+Open **Profile → Weapons** and select a gun to see its **Camos**. Choose **Equip** on an unlocked pattern, or **Standard** to remove it. **Change gun** returns to the list. Each weapon earns and saves its own finishes. Wonder weapons and Pack-a-Punch keep their special looks.
 
-Each ordinary gun has 24 Zombies patterns and six multiplayer patterns. Zombies tracks total kills, headshots, the most kills in a single run and the number of runs with at least 10 kills. Multiplayer tracks versus kills. Only kills made with that gun count.
+Hover over a pattern or focus it with the controller to see it on your weapon, even while locked. In **Classes**, select **Camo** under the primary or secondary gun. The choice follows that gun across classes and modes. **Reset this class** changes to **Undo reset** so you can restore the previous loadout before making another equipment change.
+
+Each ordinary gun has 24 Zombies patterns and six multiplayer patterns. Only kills made with that gun count.
+
+| Mode | Challenge | Targets |
+| --- | --- | --- |
+| Zombies | Kills | 50, 100, 300, 500, 1,500, 3,000 |
+| Zombies | Headshots | 25, 75, 150, 300, 750, 1,500 |
+| Zombies | Kills in one run | 50, 100, 200, 350, 600, 1,000 |
+| Zombies | Runs with 10 or more kills | 1, 2, 3, 5, 10, 20 |
+| Multiplayer | Versus kills | 10, 25, 50, 100, 250, 500 |
 
 Each weapon gains a level every 25 kills across modes. Copper unlocks at 100 kills, Cobalt at 500 and Gold at 1,000. **Records** lists best rounds by difficulty and best PvP kills by mode and area.
 
@@ -206,7 +219,7 @@ Zombies walk, jog or sprint, and each pace keeps the same speed all game. Round 
 
 In open areas, about one zombie in three will head for your escape route while the rest chase directly. Check both shoulders before backing away. A doorway limits how many can approach at once, but walkers will look for space around a blocked lane.
 
-Watch the arms. A single arm signals a swipe. A two-handed reach signals a grab that briefly slows movement and interrupts sprinting. Runners can commit to a short forward lunge. Step sideways during the wind-up to leave their attack line. You can still fire while grabbed.
+Watch the arms. A single arm signals a swipe. A two-handed reach signals a grab that briefly slows movement and interrupts sprinting. Zombies keep coming while they swing, so creeping backwards will not save you. Step sideways during the wind-up to leave their attack line, or sprint. You can still fire while grabbed.
 
 A sprint into a walker stops at body contact. Strafe along its shoulder or back away to open a firing lane. Watch for striped barriers behind the house, on the north road and near the mill. Leave yourself a path around the ends before drawing a crowd through a gap. The stairs in the living room lead to a ruined second floor. Its corner in the bend of the road is gone. Jump through the broken corner to escape. The drop opens both street exits for your team at no extra cost. Zombies jump after you. Oploo Oranje and the M1 Carbine are for sale up there.
 
@@ -257,15 +270,15 @@ Tôntje d'n Dwerg, the bronze dwarf, sits on his bench at the Watermolen. He is 
 
 - **Open the path:** the gate behind De Korenbloem costs **1,250**. It leads past the pond to his bench. Zombies use that path too.
 - **Do not stay for long:** hell mussen nest at the Watermolen. After half a minute there during a round you get a warning, and ten seconds later the first one dives at you. Each arrival triggers a warning. Every 16 seconds after the first attack, another bird per camper can join, up to six at once. These birds deal 55 damage on Normal. They come on top of the 24 zombies, so running circles with the whole horde behind you does not keep them away. These birds give no points. Leave the meadow and the ones chasing you fly away. They stay away between rounds, while the giant fights, and in a custom match without hell mussen.
-- **Wake him:** from round **12**, with the power on, pay **2,000** at the bench. He grows to five metres and takes his bench along as a club. He starts with 45,000 health plus 22,500 per extra player. His bench and charge each deal 90 damage. Against Tôntje, the mill weapon deals 1,800 damage per gust or 2,700 after upgrading. Ray Gun hits and splash deal 15% less damage to him. No new round starts while he fights.
+- **Wake him:** from round **12**, with the power on, pay **2,000** at the bench. He grows to five metres and takes his bench along as a club. In round 12 he has 60,000 health, and his bench and charge each deal 95 damage. Every later round you wait adds 8,000 health and makes him hit harder and attack faster, until round **32**: 220,000 health and 142 damage. Each extra player adds half his health again. Against Tôntje, the mill weapon deals 1,800 damage per gust or 2,700 after upgrading. Ray Gun hits and splash deal 15% less damage to him. No new round starts while he fights.
 - **Where to shoot:** his face and the glowing crack in his chest take double damage. Insta-Kill does not kill him, but doubles your damage.
-- **Bench slam:** step aside, then jump over the ring that runs along the ground.
-- **Paving stone:** keep moving sideways or stand behind something solid.
-- **Charge:** he lowers his head and scrapes his foot. Let him run into a tree or a wall. He is then dazed for three seconds, and everything counts double.
+- **Bench slam:** he turns along with you while he lifts the bench. Step aside just before it lands, then jump over the ring that runs along the ground.
+- **Paving stone:** he aims at where you are going, so walking on in one direction gets you hit. Turn around while the stone is in the air, or stand behind something solid.
+- **Charge:** he lowers his head and scrapes his foot, then bends after you while he runs. Sprint out of his way at the last moment and let him run into a tree or a wall. He is then dazed for three seconds, and everything counts double.
 - **Stamp:** at half health his bench breaks. He gets faster, and stamps on anyone close to his feet.
 - **The prize:** full ammo, 2,000 points and one free first Pack-a-Punch for every player. The counter above your points stays until you use it on an unupgraded weapon.
 
-If everyone leaves the meadow for 45 seconds, he goes back to sleep without a prize. After a fight he sleeps for ten rounds, and each time he returns with more health.
+If everyone leaves the meadow for 45 seconds, he goes back to sleep without a prize. After a fight he sleeps for ten rounds, and each time he returns with a quarter more health on top.
 
 ## Perks and health
 

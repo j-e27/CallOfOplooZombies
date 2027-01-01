@@ -6,12 +6,23 @@ using UnityEngine;
 internal sealed class Giant
 {
     internal enum Act : byte { Bronze, Waking, Hunt, Slam, Stone, Charge, Dazed, Skid, Stamp, Snap, Freeze }
-    // All of these numbers are first guesses for play tests.
-    internal const int GateCost=1250,Fee=2000,FirstRound=12,RestRounds=10,Health=45000,HealthPerPlayer=22500,Prize=2000;
-    internal const int BenchHurt=90,WaveHurt=55,StoneHurt=50,ChargeHurt=90,StampHurt=65;
-    internal const float Walk=2.3f,Hurry=3.5f,Rush=9.5f,WaveSpeed=9,WaveReach=9,WaveStart=1.2f,StampReach=4.4f,
+    internal const int GateCost=1250,Fee=2000,FirstRound=12,RestRounds=10,Health=60000,HealthPerPlayer=Health/2,Prize=2000;
+    // What a blow costs in the first round he can be woken. Force() makes it count for more later on.
+    internal const int BenchHurt=95,WaveHurt=60,StoneHurt=55,ChargeHurt=95,StampHurt=75;
+    internal const float Walk=2.5f,Hurry=3.7f,Rush=11,WaveSpeed=10.5f,WaveReach=11,WaveStart=1.2f,StampReach=4.4f,
         StoneReach=2.1f,JumpClear=.36f,Patience=45;
-    const float Turn=115,Aiming=95;
+    const float Turn=150,Aiming=130,Steering=32;
+
+    // Every round after the first makes him tougher, stronger and quicker, until he is at his worst.
+    internal const int WorstRound=32,HealthPerRound=8000;
+    internal static int Toughness(int round,int players,int wokenBefore)=>
+        Mathf.RoundToInt((Health+HealthPerRound*Mathf.Clamp(round-FirstRound,0,WorstRound-FirstRound))*(1+.5f*(Mathf.Max(1,players)-1))*(1+.25f*wokenBefore));
+    // 0 in the first round, 1 in the worst. The round he was woken in follows from the next one he
+    // may be woken in, which guests and a new host already know.
+    internal float Rage=>Mathf.Clamp01((nextRound-RestRounds-FirstRound)/(float)(WorstRound-FirstRound));
+    internal int Force(int hurt)=>Mathf.RoundToInt(hurt*(1+.5f*Rage));
+    // His attacks run through the moments of GiantPose this much faster than the clock.
+    internal float Tempo(Act act)=>act is Act.Slam or Act.Stone or Act.Charge or Act.Skid or Act.Stamp?1.2f+.3f*Rage:1;
 
     // Where he stands after he has climbed off his bench.
     internal static readonly Vector3 Home=new(19.4f,0,-132.6f);
@@ -119,7 +130,7 @@ internal sealed class Giant
                 a.gait=Mathf.Lerp(a.gait,b.gait,t);
             }
         }
-        a.age+=Mathf.Clamp((float)(time-a.time),0,.25f);
+        a.age+=Mathf.Clamp((float)(time-a.time),0,.25f)*Tempo(a.act);
         a.time=time;
         now=a;
     }
@@ -144,7 +155,7 @@ internal sealed class Giant
     }
     internal void Wake(int round,int players)
     {
-        max=hp=Mathf.RoundToInt((Health+HealthPerPlayer*(Mathf.Max(1,players)-1))*(1+.5f*woken));
+        max=hp=Toughness(round,players,woken);
         woken++;
         nextRound=round+RestRounds;
         now=new Moment{time=now.time,yaw=SeatYaw,position=Watermill.BenchEnd+Vector3.up*Watermill.BenchTop};
@@ -199,11 +210,17 @@ internal sealed class Giant
         return true;
     }
 
-    // `hurt` strikes a survivor: who, how hard and where the blow came from. `crush` clears the horde away.
-    internal void Tick(float dt,List<(NightWatch who,Vector3 at)> people,System.Action<NightWatch,int> hurt,System.Action<Vector3,float> crush)
+    // He stops turning this long before a blow lands, in the time of GiantPose.
+    const float Locked=.26f;
+    // Where his prey will be after this many seconds if it keeps going.
+    Vector3 Lead(float seconds)=>preyAt+preySpeed*seconds;
+
+    // `strike` hurts a survivor: who and how hard. `crush` clears the horde away.
+    internal void Tick(float dt,List<(NightWatch who,Vector3 at)> people,System.Action<NightWatch,int> strike,System.Action<Vector3,float> crush)
     {
         if(!Awake) return;
-        now.age+=dt;
+        void hurt(NightWatch who,int blow)=>strike(who,Force(blow));
+        now.age+=dt*Tempo(now.act);
         bool found=Seek(people,dt);
         TickStone(dt,people,hurt);
         TickWave(dt,people,hurt);
@@ -230,7 +247,7 @@ internal sealed class Giant
                 break;
             case Act.Slam:
                 float hit=now.broken?GiantPose.PoundAt:GiantPose.SlamAt;
-                if(found && now.age<hit-.32f) Face(preyAt,Aiming,dt);
+                if(found && now.age<hit-Locked) Face(Lead(.25f),Aiming,dt);
                 if(!struck && now.age>=hit)
                 {
                     struck=true;
@@ -245,7 +262,7 @@ internal sealed class Giant
                     waveAge=0;
                     crush(waveAt,2.4f);
                 }
-                if(now.age>=(now.broken?GiantPose.PoundEnd:GiantPose.SlamEnd)) Settle(now.broken?.55f:1.2f);
+                if(now.age>=(now.broken?GiantPose.PoundEnd:GiantPose.SlamEnd)) Settle(now.broken?.3f:.7f);
                 break;
             case Act.Stone:
                 if(found && now.age<GiantPose.StoneAt-.1f) Face(preyAt,Aiming,dt);
@@ -255,18 +272,19 @@ internal sealed class Giant
                     if(!found) break;
                     pose.Solve(now.act,now.age,now.travel,0,now.broken,0);
                     stoneFrom=Place(now,pose.at[(int)GiantPose.Joint.HandL]);
-                    stoneSpan=Mathf.Clamp(distance/17,.55f,1.6f);
-                    stoneTo=preyAt+preySpeed*(stoneSpan*.65f);
+                    stoneSpan=Mathf.Clamp(distance/21,.45f,1.4f);
+                    // Sometimes short of somebody who runs, sometimes right where the run ends.
+                    stoneTo=Lead(stoneSpan*Random.Range(.55f,1.05f));
                     stoneTo.y=.1f;
                     stoneAge=0;
                 }
-                if(now.age>=GiantPose.StoneEnd) Settle(now.broken?.5f:1);
+                if(now.age>=GiantPose.StoneEnd) Settle(now.broken?.3f:.6f);
                 break;
             case Act.Charge: Charge(dt,found,people,hurt,crush);break;
             case Act.Dazed: if(now.age>=GiantPose.DazedEnd) Settle(.3f);break;
-            case Act.Skid: if(now.age>=GiantPose.SkidEnd) Settle(.5f);break;
+            case Act.Skid: if(now.age>=GiantPose.SkidEnd) Settle(.3f);break;
             case Act.Stamp:
-                if(found && now.age<GiantPose.StampAt-.4f) Face(preyAt,Aiming,dt);
+                if(found && now.age<GiantPose.StampAt-Locked) Face(preyAt,Aiming,dt);
                 if(!struck && now.age>=GiantPose.StampAt)
                 {
                     struck=true;
@@ -274,7 +292,7 @@ internal sealed class Giant
                     foreach(var (who,at) in people) if(Flat(at,foot)<StampReach && at.y<3) hurt(who,StampHurt);
                     crush(foot,3);
                 }
-                if(now.age>=GiantPose.StampEnd) Settle(.7f);
+                if(now.age>=GiantPose.StampEnd) Settle(.4f);
                 break;
             case Act.Snap:
                 if(now.age>=GiantPose.SnapAt) now.broken=true;
@@ -327,7 +345,7 @@ internal sealed class Giant
         if(now.broken && distance<StampReach && last!=Act.Stamp){Begin(Act.Stamp);return true;}
         if(!facing) return false;
         if(distance<(now.broken?5:6.4f)){Begin(Act.Slam);return true;}
-        if(distance<8 && now.age<5) return false;
+        if(distance<8 && now.age<2.5f) return false;
         // Ranged attacks alternate, unless there is no straight way for a charge.
         bool run=distance<24 && last!=Act.Charge && ground.Straight(now.position,preyAt);
         Begin(run?Act.Charge:Act.Stone);
@@ -338,11 +356,14 @@ internal sealed class Giant
     {
         if(now.age<GiantPose.BullAt)
         {
-            if(found && now.age<GiantPose.BullAt-.3f) Face(preyAt+preySpeed*.3f,Aiming,dt);
+            if(found && now.age<GiantPose.BullAt-.15f) Face(Lead(.35f),Aiming,dt);
             return;
         }
         now.gait=Mathf.MoveTowards(now.gait,1,dt*6);
         float speed=Rush*Mathf.Clamp01(.35f+charged*.35f);
+        // He bends after his prey, but not once it is beside him.
+        var d=preyAt-now.position;
+        if(found && Vector3.Dot(Ahead,new Vector3(d.x,0,d.z).normalized)>.7f) Face(preyAt,Steering,dt);
         var to=now.position+Ahead*(speed*dt);
         if(!ground.Clear(to))
         {

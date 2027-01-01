@@ -9,7 +9,11 @@ public sealed partial class SaveData
     public string progressMatch="";
     public int countedBirds,countedBus;
     internal long Kills=>totalKills+coopKills+versusKills;
-    internal long XP=>10*Kills+5*(headshots+coopHeads+versusHeadshots)+50*coopRevives+100L*versusWins+bonuses;
+    internal long KillXP=>10*Kills;
+    internal long HeadXP=>5*(headshots+coopHeads+versusHeadshots);
+    internal long ReviveXP=>50*coopRevives;
+    internal long WinXP=>100L*versusWins;
+    internal long XP=>KillXP+HeadXP+ReviveXP+WinXP+bonuses;
     internal long Rank=>1+XP/1000;
     internal static string RankName(long level)=>level>=50?"Mayor":level>=25?"Veteran":level>=10?"Watch captain":level>=5?"Ranger":"Resident";
     internal string Title=>RankName(Rank);
@@ -25,16 +29,16 @@ public sealed partial class SaveData
         copy.Sanitize();
         bool ok=initial==810 && after==3050 && copy.XP==after && copy.weaponKills[0]==50 &&
             Tier(99)==0 && Tier(100)==1 && Tier(499)==1 && Tier(500)==2 && Tier(999)==2 && Tier(1000)==3;
-        copy.CreditWeapon(0,false,50,12);
-        copy.CreditWeapon(0,false,50,12);
+        copy.CreditWeapon(0,false,100,12);
+        copy.CreditWeapon(0,false,100,12);
         copy.CreditWeapon(1,true,10,3);
         copy.progress[0].paint=5;
         copy.progress[1].paint=5;
         copy=JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(copy));
         copy.Sanitize();
-        ok &= copy.FinishFor(0)==5 && copy.FinishFor(1)==0 && copy.WeaponKills(0)==50 &&
-            copy.progress[0].heads==12 && copy.progress[0].runs==1 && copy.progress[0].best==50 &&
-            !Camos[24].Unlocked(copy.progress[0]) && Camos[26].Unlocked(copy.progress[1]);
+        ok &= copy.FinishFor(0)==5 && copy.FinishFor(1)==0 && copy.WeaponKills(0)==100 &&
+            copy.progress[0].heads==12 && copy.progress[0].runs==1 && copy.progress[0].best==100 &&
+            !Camos[24].Unlocked(copy.progress[0]) && Camos[24].Unlocked(copy.progress[1]) && !Camos[25].Unlocked(copy.progress[1]);
         copy.Rotate(DateTime.UtcNow.AddDays(8));
         ok &= copy.daily==0 && copy.weekly==0 && copy.XP==after;
         Debug.Log($"Career XP={after} passed={ok}");
@@ -48,7 +52,7 @@ public sealed partial class SaveData
         for(int i=0;i<progress.Length;i++)
             if(!CanEquip(i,progress[i].paint)) progress[i].paint=0;
     }
-    internal long WeaponKills(int i)=>(long)progress[i].kills+progress[i].versus;
+    internal long WeaponKills(int i)=>(long)progress[i].kills+progress[i].versus+progress[i].legacy;
     internal bool CanEquip(int i,int id)=>id>=0 && id<4+Camos.Length &&
         (id<4?id<=Tier(WeaponKills(i)):Camos[id-4].Unlocked(progress[i]));
     internal int FinishFor(int i)=>progress[i].paint;

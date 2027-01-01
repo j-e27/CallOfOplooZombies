@@ -5,9 +5,14 @@ using Opening = System.ValueTuple<UnityEngine.Vector3,UnityEngine.Vector3,float,
 public sealed partial class WatchView
 {
     // Where the infected climb out of the ground. These stand in the shortened village of a match.
-    void BuildCracks()
+    void BuildCracks(PavingMap paving)
     {
-        var ruins=new Ruins(new List<Opening>(),VillageSurface("Rose"));
+        var ruins=new Ruins(new List<Opening>(),VillageSurface("Rose"))
+        {
+            // The Vloetweg has its own brick road on top of the survey, without weather.
+            ground=p=>HousePaths.AtSchool(p) || VillageBoundary.OnRoad(p)?("Pavers",false):(paving.At(p)??"Pavers",true),
+            dirt=streetDirt,lifted=LiftedStones
+        };
         var parent=Group(root,"Burst ground",Vector3.zero);
         for(int i=0;i<NightWatch.Cracks.Count;i++)
         {
@@ -64,7 +69,7 @@ public sealed partial class WatchView
                     plot.brick.Rock(p+way*(across+Range(0,.35f))+up*(size*.22f),Quaternion.Euler(0,Range(0,360),0),new Vector3(size*1.4f,size*.55f,size),random);
                 }
                 else if(random.Next(4)>0)
-                    plot.slabs.Box(p+way*(across+.16f)+up*(lift*.5f-.045f),side*Range(.24f,.42f),up*.1f,way*Range(.26f,.4f)-up*lift);
+                    Slab(plot,p+way*(across+.16f)+up*(lift*.5f-.045f),side*Range(.24f,.42f),up*.1f,way*Range(.26f,.4f)-up*lift);
             }
             // Thin roots hold the edges together.
             for(int k=0;k<4;k++)

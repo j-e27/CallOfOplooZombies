@@ -220,13 +220,39 @@ public partial class VillageWalk
         bool rests=GameObject.Find("Watermolen Tôntje d'n Dwerg")==null && watch.GiantRefusal()!=null;
         Shot("DwarfAgain");
         Debug.Log($"Giant end froze={froze} prize={prize} packs={watch.FreePacks} rests={rests} round={watch.Round}");
-        bool sync=VerifyGiantSync() & watch.VerifyGiantPacket();
+        bool sync=VerifyGiantSync() & watch.VerifyGiantPacket() & VerifyGiantScale();
         bool ok=shut && gate && walked && entries==11 && reached==11 && fee && cells>500 && woke && lived && used && hits>0 && worst<=Giant.BenchHurt &&
             strayed<.5f && wounds && froze && prize && rests && sync;
         Debug.Log($"Giant passed={ok}");
         menuPreview=graphics;
         watch.Reset();
         Switch(Mode.Survive);
+        return ok;
+    }
+
+    // Every round he is woken later makes him tougher, stronger and quicker, up to his worst.
+    static bool VerifyGiantScale()
+    {
+        bool ok=true;
+        int health=0,blow=0;
+        float tempo=0;
+        string report="";
+        foreach(int round in new[]{Giant.FirstRound,20,Giant.WorstRound,Giant.WorstRound+30})
+        {
+            var giant=new Giant();
+            giant.Wake(round,1);
+            int hurt=giant.Force(Giant.BenchHurt);
+            float pace=giant.Tempo(Giant.Act.Slam);
+            report+=$" {round}:{giant.max}/{hurt}/{pace:F2}";
+            ok &= round>Giant.WorstRound?giant.max==health && hurt==blow && pace==tempo:giant.max>health && hurt>blow && pace>tempo;
+            // Up to round 20 two blows from full health with Juggernog leave a survivor standing.
+            ok &= round>20 || hurt*2<NightWatch.FieldKitHealth;
+            health=giant.max;blow=hurt;tempo=pace;
+            var squad=new Giant();
+            squad.Wake(round,3);
+            ok &= squad.max==health*2;
+        }
+        Debug.Log($"Giant scale round:health/bench/tempo{report} passed={ok}");
         return ok;
     }
 

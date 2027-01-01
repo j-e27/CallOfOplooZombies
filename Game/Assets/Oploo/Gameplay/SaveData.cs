@@ -155,7 +155,7 @@ public sealed partial class SaveData
 public static class OplooSave
 {
     // Any of these turns the game into a scripted probe: never touch the real save.
-    static readonly string[] ScriptedFlags={"-oplooPresence","-oplooHorde","-oplooSquadTest","-oplooSurvivalTest","-oplooBenchmark","-oplooCombatPerf","-oplooTest","-oplooGround","-oplooRuins","-oplooGlass","-oplooMap"};
+    static readonly string[] ScriptedFlags={"-oplooPresence","-oplooHorde","-oplooSquadTest","-oplooSurvivalTest","-oplooBenchmark","-oplooCombatPerf","-oplooTest","-oplooGround","-oplooRuins","-oplooClimb","-oplooGlass","-oplooMap"};
     static readonly Lazy<bool> scripted=new(() =>
     {
         var args=Environment.GetCommandLineArgs();
@@ -211,7 +211,11 @@ public static class OplooSave
     }
 
     [Serializable]
-    sealed class SaveHeader { public int version=0; }
+    sealed class LegacyCareer
+    {
+        public int version=0,paint=0;
+        public int[] mastery=null;
+    }
 
     public static void Load()
     {
@@ -222,18 +226,22 @@ public static class OplooSave
             if(!File.Exists(path)) return;
             string json=File.ReadAllText(path);
             if(string.IsNullOrWhiteSpace(json)) return;
-            // The new progression season starts everyone at zero. Preserve the original
-            // file once, before replacing it with a versioned empty career.
-            if(JsonUtility.FromJson<SaveHeader>(json).version<SaveData.CurrentVersion)
-            {
-                string backup=path+".pre-season";
-                if(!File.Exists(backup)) File.Copy(path,backup);
-                Save();
-                return;
-            }
             var parsed=JsonUtility.FromJson<SaveData>(json);
             if(parsed==null) return;
             parsed.Sanitize();
+            var legacy=JsonUtility.FromJson<LegacyCareer>(json);
+            if(legacy.version<2)
+            {
+                for(int i=0;i<parsed.progress.Length;i++)
+                {
+                    int n=Array.IndexOf(parsed.weaponKeys,NightWatch.Catalogue[i].Key);
+                    if(n>=0) parsed.progress[i].kills=(int)Math.Min(int.MaxValue,parsed.weaponKills[n]);
+                    // Older multiplayer totals combined co-op and versus. Retain mastery
+                    // without giving either mode credit for the other's kills.
+                    if(legacy.mastery!=null && i<legacy.mastery.Length) parsed.progress[i].legacy=Math.Max(0,legacy.mastery[i]);
+                    parsed.progress[i].paint=Mathf.Clamp(legacy.paint,0,SaveData.Tier(parsed.WeaponKills(i)));
+                }
+            }
             current=parsed;
         }
         catch(Exception error)
@@ -326,9 +334,12 @@ public static class OplooSave
             ok &= current.highestRound==0 && current.bestScore==0 && current.totalKills==0 && current.totalRuns==0 &&
                 current.headshots==0 && current.totalPlaySeconds==0 && string.IsNullOrEmpty(current.favouriteWeapon);
             Directory.CreateDirectory(folder);
-            File.WriteAllText(path,JsonUtility.ToJson(new SaveData{version=1,totalKills=4000,highestRound=45,versusWins=12}));
+            File.WriteAllText(path,"{\"version\":1,\"totalKills\":4000,\"highestRound\":45,\"versusWins\":12,\"mastery\":[110],\"paint\":2}");
             Load();
-            ok &= current.XP==0 && current.highestRound==0 && current.versusWins==0 && File.Exists(path+".pre-season");
+            ok &= current.XP==41200 && current.highestRound==45 && current.versusWins==12 && current.FinishFor(0)==1;
+            Save();Load();
+            ok &= current.WeaponKills(0)==110 && current.XP==41200;
+            Reset();
             ok &= current.AddVersus("v1",true,12,4);
             current.AddSquad("one",6,10,3,2);
             Save();Load();
