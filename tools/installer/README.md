@@ -68,7 +68,34 @@ Keep `tools/installer/update-public.xml` in the project. The private key is prot
 
 The launcher verifies the update manifest. Windows separately checks publisher signatures on executable code. For releases with [trusted code signing](https://learn.microsoft.com/en-us/windows/apps/develop/smart-app-control/code-signing-for-smart-app-control), use Microsoft Artifact Signing or a code-signing certificate from a trusted provider.
 
-For an Authenticode build add `-PublisherThumbprint <40-hex-digit-thumbprint> -TimestampUrl <https-timestamp-url>` to the build command. Use the certificate provider's timestamp server. Install the trusted code signing certificate with private key in the current user's Personal store and place Windows SDK `signtool.exe` on PATH. The build signs staged unsigned DLLs, executables, launcher, installer and uninstaller. Existing valid signatures are retained. The portable ZIP is unchanged. Omitting both options keeps the original manifest-only workflow.
+Signing stays off until a certificate is set. The steps below need a trusted code signing certificate that Windows lists in the current user's Personal store. Cards and cloud signing apps such as Certum SimplySign add it there while they are connected. A SimplySign session ends after about two hours, so connect it shortly before the build. The certificate shows the holder's name to everyone who opens the installer's signature.
+
+1. Restore `signtool.exe` if neither PATH nor the Windows SDK has it.
+
+   ```powershell
+   Invoke-WebRequest https://api.nuget.org/v3-flatcontainer/microsoft.windows.sdk.buildtools/10.0.28000.3231/microsoft.windows.sdk.buildtools.10.0.28000.3231.nupkg -OutFile Build/SetupTools/signtool.zip
+   if ((Get-FileHash Build/SetupTools/signtool.zip).Hash -ne '8A4264AE5B6294FBE74718F954FE276A5EE88C0DF2B2483A6E5F53CE2BE963D0') { throw 'Unexpected signtool archive' }
+   Expand-Archive Build/SetupTools/signtool.zip Build/SetupTools/signtool
+   ```
+
+2. Rehearse without a real certificate. This signs a tiny program and installer with a throwaway certificate, checks them and removes the certificate. Windows never trusts it.
+
+   ```powershell
+   powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File tools/installer/Test-Signing.ps1
+   ```
+
+3. Find the thumbprint with `Get-ChildItem Cert:\CurrentUser\My -CodeSigningCert`. Set both values for the release script. Use the certificate provider's timestamp address. Certum's is `http://time.certum.pl`. Plain HTTP is normal here because the timestamp itself is signed.
+
+   ```powershell
+   $env:OPLOO_SIGN_THUMBPRINT = '<40-hex-digit-thumbprint>'
+   $env:OPLOO_SIGN_TIMESTAMP = 'http://time.certum.pl'
+   ```
+
+`release.py --publish` then signs the release. For a manual build, add `-PublisherThumbprint <thumbprint> -TimestampUrl <address>` to the build command. The build signs staged unsigned DLLs, executables, launcher, installer and uninstaller. Existing valid signatures are retained. The portable ZIP is unchanged. Omitting both options keeps the original manifest-only workflow.
+
+A signature names the publisher but does not remove the SmartScreen warning at once. Keep the same certificate identity so [its reputation can build](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation).
+
+Check these points for the first signed release:
 
 1. Audit the Windows player and libraries. Preserve valid vendor signatures and sign the project's binaries before packaging.
 2. Sign the launcher after compilation. Configure Inno Setup to sign its installer and uninstaller. Check temporary executables and bundled scripts too, following [Microsoft's packaging guidance](https://learn.microsoft.com/en-us/windows/security/application-security/application-control/smart-app-control).

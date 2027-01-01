@@ -26,6 +26,7 @@ internal sealed class Hollow
     internal HollowMesh Worn=>worn;
     int slot=-1,level=-1;
     internal int Slot=>slot;
+    internal float Drift=>anim.Drift();
     public bool Stepped {get;private set;}
     // What has come off, and the wound at each place. A joint without size takes its flesh with it.
     readonly bool[] off=new bool[HollowMesh.Count];
@@ -43,7 +44,7 @@ internal sealed class Hollow
             joints[i]=new GameObject(Names[i]).transform;
             joints[i].SetParent(layout.parent[i]<0?body:joints[layout.parent[i]],false);
         }
-        anim=new HollowAnim(body,joints);
+        anim=new HollowAnim(body,joints,layout.parent);
     }
     internal static readonly string[] Names={"Pelvis","Waist","Belly","Chest","Neck","Skull","Jaw",
         "Collar L","Shoulder L","Elbow L","Wrist L","Hip L","Knee L","Ankle L","Toes L",
@@ -132,7 +133,7 @@ internal sealed class Hollow
         // A little slack keeps the detail from flickering at the border.
         int wanted=distance>GraphicsLevel.Current.Crowd-(level==1?1:0)?1:0;
         if(!same || level!=wanted) Dress(e.farmer?Looks:slot%Looks,level=wanted);
-        anim.Pose(e,worn,round,distance);
+        using(Spent.Poses.Auto()) anim.Pose(e,worn,round,distance);
         // Some crawl on two injured legs, others drag the remaining leg.
         if(e.crawler)
         {

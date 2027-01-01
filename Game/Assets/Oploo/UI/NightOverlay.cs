@@ -25,6 +25,7 @@ internal sealed class Plate : RawImage
     Vector2[] corners;
     public void Corners(Vector2 a,Vector2 b,Vector2 c,Vector2 d)
     {
+        if(corners!=null && corners[0]==a && corners[1]==b && corners[2]==c && corners[3]==d) return;
         corners??=new Vector2[4];
         corners[0]=a;corners[1]=b;corners[2]=c;corners[3]=d;
         SetVerticesDirty();
@@ -591,21 +592,19 @@ internal sealed partial class NightOverlay
 
     void Stamp(Texture texture,float x,float y,float w,float h,float angle,Color tint)
     {
-        var image=Take(images,art,cards++,x,y,w,h);
+        var image=Take(images,art,cards++,x,y,w,h,angle:angle);
         image.texture=texture;
         image.uvRect=new Rect(0,0,1,1);
         image.color=tint;
-        image.rectTransform.localRotation=Quaternion.Euler(0,0,angle);
     }
 
     // Flat-colour bar rotated about its own centre: reticle ticks and hit-marker arms.
     void Stroke(float cx,float cy,float w,float h,float angle,Color tint)
     {
-        var image=Take(images,art,cards++,cx,cy,w,h,new Vector2(.5f,.5f));
+        var image=Take(images,art,cards++,cx,cy,w,h,new Vector2(.5f,.5f),angle:angle);
         image.texture=Texture2D.whiteTexture;
         image.uvRect=new Rect(0,0,1,1);
         image.color=tint;
-        image.rectTransform.localRotation=Quaternion.Euler(0,0,angle);
     }
 
     // Per-gun reticle, indexed like NightWatch.Catalogue: gap, arm, thickness, centre dot.
@@ -741,7 +740,7 @@ internal sealed partial class NightOverlay
             return lettering;
         }
     }
-    static T Take<T>(List<T> pool,RectTransform layer,int index,float x,float y,float w,float h,Vector2? pivot=null,bool customShape=false,Material material=null) where T:Graphic
+    static T Take<T>(List<T> pool,RectTransform layer,int index,float x,float y,float w,float h,Vector2? pivot=null,bool customShape=false,Material material=null,float angle=0) where T:Graphic
     {
         if(pool.Count==index)
         {
@@ -758,7 +757,9 @@ internal sealed partial class NightOverlay
         // Round, Board and the minimap set their own shape. Resetting first dirties a stable mesh.
         if(!customShape && item is Plate plate) plate.Shape(0);
         var rect=item.rectTransform;
-        rect.localRotation=Quaternion.identity;
+        // Turning it back and forth would build the whole screen again, every frame.
+        var turn=angle==0?Quaternion.identity:Quaternion.Euler(0,0,angle);
+        if(rect.localRotation!=turn) rect.localRotation=turn;
         if(item is Text) rect.localScale=Vector3.one;
         // Anchors stay at the parent's top-left; only the pivot moves, so x/y always
         // read as the pivot's design-space offset from that corner.
@@ -1025,11 +1026,10 @@ internal sealed partial class NightOverlay
         float Size=206*scale;
         void Ring(float grow,Color tint)
         {
-            var image=Take(images,art,cards++,cx,cy,Size+grow,Size+grow,new Vector2(.5f,.5f));
+            var image=Take(images,art,cards++,cx,cy,Size+grow,Size+grow,new Vector2(.5f,.5f),angle:-bearing);
             image.texture=arc;
             image.uvRect=new Rect(0,0,1,1);
             image.color=tint;
-            image.rectTransform.localRotation=Quaternion.Euler(0,0,-bearing);
         }
         Ring(5,new Color(0,0,0,.45f*alpha));
         Ring(0,Theme.Fade(Theme.Danger,alpha));

@@ -17,9 +17,9 @@ internal sealed partial class HollowAnim
         -.56f,-.60f, .86f,32, -.52f,  0,-.68f,   0,  -.03f, .98f,-76, 1,  -.03f, .98f,-76, 1,
         -.36f,-.44f, .90f,56, -.66f,.46f,-.58f,  0,  -.02f, .97f,-82, 1,  -.02f, .97f,-82, 1,
         -.16f,-.20f,1.02f,74, -.10f,1.00f,-.60f,.12f, -.01f, .97f,-86, 1,  -.01f, .97f,-86, 1,
-         .04f, .00f,1.08f,76,  .26f,.92f,-.64f,.72f,  .02f, .97f,-90, 1,   .01f, .97f,-90, 1,
-         .24f, .20f,1.02f,60,  .42f,.40f,-.24f,.99f, .05f, .98f,-94,.7f,  .01f, .97f,-94, 1,
-         .44f, .41f, .82f,46,  .44f,  0, .20f,.92f,   .14f, .86f,-80, 0,   .02f, .98f,-94,.6f,
+         .04f, .00f,1.08f,76,  .26f,.92f,-.58f,.68f,  .02f, .97f,-90, 1,   .01f, .97f,-90, 1,
+         .24f, .20f,1.02f,60,  .42f,.40f,-.02f,1.00f, .05f, .98f,-94,.7f,  .01f, .97f,-94, 1,
+         .44f, .41f, .82f,46,  .44f,  0, .42f,.80f,   .14f, .86f,-80, 0,   .02f, .98f,-94,.6f,
          .64f, .62f, .74f,32,  .46f,  0, .58f,.26f,   .24f, .76f,-60, 0,   .12f, .88f,-80, 0,
          .86f, .86f, .88f, 8,  .50f,.03f,.92f,  0,    .30f, .70f,-40, 0,   .30f, .70f,-40, 0};
 
@@ -154,11 +154,11 @@ internal sealed partial class HollowAnim
     {
         if(weight<=0) return;
         int lead=i*2-1==side?0:1;
-        float s=i*2-1,y=now[FootY+2*lead],apart=wide[lead],size=body.localScale.y;
-        Transform thigh=j[Thigh+i*Side],calf=j[Calf+i*Side],foot=j[Foot+i*Side],toes=j[Ball+i*Side];
+        float s=i*2-1,y=now[FootY+2*lead],apart=wide[lead],size=body.size;
+        Joint thigh=j[Thigh+i*Side],calf=j[Calf+i*Side],foot=j[Foot+i*Side],toes=j[Ball+i*Side];
         // Toes hang down in the air and lie flat on the ground.
         float hang=Mathf.Clamp(Mathf.Abs(y)*(lead==0?60:120),0,lead==0?24:Mathf.Lerp(58,22,apart));
-        var goal=body.position+face*new Vector3(s*(.12f+.40f*apart)*size,y+(look.ankle+.0016f*hang)*size,now[FootZ+2*lead]);
+        var goal=body.position+face*new Vector3(s*(.12f+(lead==0?.40f:.20f)*apart)*size,y+(look.ankle+.0016f*hang)*size,now[FootZ+2*lead]);
         var a=thigh.position;
         float upper=look.local[Calf+i*Side].magnitude*size,lower=look.local[Foot+i*Side].magnitude*size;
         var line=goal-a;

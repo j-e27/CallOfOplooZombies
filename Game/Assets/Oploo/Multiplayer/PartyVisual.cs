@@ -38,7 +38,7 @@ public sealed partial class WatchView
             body=Group(root,"Survivor",Vector3.zero);
             for(int i=0;i<j.Length;i++)
                 j[i]=Group(look.parent[i]<0?body:j[look.parent[i]],Hollow.Names[i],look.local[i]);
-            anim=new HollowAnim(body,j){look=look};
+            anim=new HollowAnim(body,j,look.parent){look=look};
             var skin=new GameObject("Coat and skin").AddComponent<SkinnedMeshRenderer>();
             skin.transform.SetParent(body,false);
             skin.sharedMesh=look.detail[0];
@@ -272,6 +272,7 @@ public sealed partial class WatchView
                 Lie(HollowMesh.Calf,Quaternion.Euler(6+26*Mathf.Max(0,swing),0,0));
                 Lie(HollowMesh.Foot,Quaternion.Euler(60,s*16,0));
             }
+            anim.Load();
             anim.PlaceHips(Vector3.zero);
             for(int i=0;i<2;i++)
             {
@@ -280,13 +281,14 @@ public sealed partial class WatchView
                 if(exploring)
                 {
                     // Plant the sole flat and allow toe-off only during the passing phase.
-                    var foot=j[HollowMesh.Foot+i*Side];
+                    var foot=anim.j[HollowMesh.Foot+i*Side];
                     float lift=Mathf.Clamp01(pose.foot[i].y*7);
                     foot.rotation=body.rotation*Quaternion.Euler(12*lift,(i*2-1)*4,0);
-                    j[HollowMesh.Ball+i*Side].localRotation=Quaternion.identity;
+                    anim.j[HollowMesh.Ball+i*Side].localRotation=Quaternion.identity;
                 }
                 anim.Leg(i,target,1-crawl);
             }
+            anim.Save();
         }
 
         // The chest is bladed behind the weapon and leans with the aim. The skull keeps looking along it.
