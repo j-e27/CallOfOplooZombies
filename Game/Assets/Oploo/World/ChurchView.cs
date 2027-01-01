@@ -93,7 +93,7 @@ public sealed partial class WatchView
         cabinet.center=new(0,-.17f,.39f);
         cabinet.size=new(1.09f,2.1f,.68f);
         shrineLight=DrinkMachine(machine,"QUICK REVIVE",new Color(.14f,.62f,.85f),
-            new Color(.015f,.13f,.24f),NightWatch.ShrineCost.ToString(),mint);
+            NightWatch.ShrineCost.ToString(),mint);
         // Enamel first-aid emblems on the sides face the two cemetery approaches.
         var enamel=Tint(steel,new Color(.92f,.98f,1f),.16f);
         foreach(float side in new[]{-1f,1f})

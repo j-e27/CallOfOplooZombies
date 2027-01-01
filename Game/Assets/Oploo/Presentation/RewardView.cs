@@ -106,23 +106,28 @@ public sealed partial class WatchView
     // Props are authored front +Z like the guns; the pickups keep the half turn.
     static readonly Quaternion PropMount=Quaternion.Euler(0,180,0);
     // A drink machine in the colour of its brand. Returns the lamp that burns while the drink is for sale.
-    static GameObject DrinkMachine(Transform machine,string brand,Color colour,Color ink,string price,Material lamp)
+    static GameObject DrinkMachine(Transform machine,string brand,Color colour,string price,Material lamp)
     {
         var model=GunMesh.Get("cola");
         colour=new Color(Mathf.Min(1,colour.r),Mathf.Min(1,colour.g),Mathf.Min(1,colour.b));
         model.Machine(machine,"body",null,false);
         model.Machine(machine,"paint",model.Dyed(colour));
         model.Machine(machine,"bottles",model.Dyed(Color.Lerp(colour,Color.white,.25f)));
-        model.Machine(machine,"glowback",Finish(new Color(1f,.80f,.52f),"Graphite",.5f));
-        model.Machine(machine,"glowsign",Finish(new Color(1f,.93f,.76f),"Graphite",.8f));
+        var window=Finish(new Color(1f,.80f,.52f),"Graphite",.5f);
+        var board=Finish(Face(brand).board,"Graphite",.45f);
+        machineLamps.Add((window,.5f));
+        machineLamps.Add((board,.5f));
+        model.Machine(machine,"glowback",window);
+        model.Machine(machine,"glowsign",board);
         model.Machine(machine,"frontGlass");
-        Sign(machine,new(0,.565f,-.056f),brand,Mathf.Min(.022f,.2f/brand.Length),ink);
+        MachineFace(machine,brand);
         Sign(machine,new(.33f,.02f,.008f),price,.0115f,Color.white);
         return model.Machine(machine,"ready",lamp).gameObject;
     }
 
     void BuildRewards(Material iron,Material white,Material brass,Material[] tints)
     {
+        machineLamps.RemoveAll(l=>!l.lamp);
         for(int i=0;i<NightWatch.Brands.Length;i++)
         {
             var p=NightWatch.Sites[(int)NightWatch.Site.Oranje+i];
@@ -131,7 +136,7 @@ public sealed partial class WatchView
             var col=machine.gameObject.AddComponent<BoxCollider>();
             col.center=new(0,-.17f,.39f);
             col.size=new(1.09f,2.1f,.68f);
-            sold[i]=DrinkMachine(machine,NightWatch.Brands[i],tints[i].color,Color.black,NightWatch.Prices[i].ToString(),white);
+            sold[i]=DrinkMachine(machine,NightWatch.Brands[i],tints[i].color,NightWatch.Prices[i].ToString(),white);
         }
         // Juggernog closes the narrow passage left of the house.
         var jug=Group(root,"Juggernog",NightWatch.Sites[(int)NightWatch.Site.Cabinet]);
@@ -149,7 +154,7 @@ public sealed partial class WatchView
             foreach(float y in new[]{-.76f,.76f})
                 Shape(post,"Rail",new(0,y,-.15f),new(.56f,.09f,.055f),brass);
         }
-        DrinkMachine(Group(jug,"Machine",new(0,0,-.05f)),"JUGGERNOG",new Color(.72f,.11f,.10f),new Color(.45f,.03f,.02f),
+        DrinkMachine(Group(jug,"Machine",new(0,0,-.05f)),"JUGGERNOG",new Color(.72f,.11f,.10f),
             NightWatch.CabinetCost.ToString(),white);
         // Drops must read from across a dark yard: brighter base colours plus a modest
         // emission lift (kept under the 1.18 night bloom threshold) and a matching lamp.
@@ -172,7 +177,7 @@ public sealed partial class WatchView
         press.Machine(gantry,"glowbulbs",archGlow);
         press.Machine(gantry,"glowcoil",archGlow);
         press.Machine(gantry,"glowchamber",liveGlow);
-        Sign(gantry,new(0,.505f,-.378f),"PACK-A-PUNCH",.027f,new Color(1,.92f,.72f));
+        Lettered(gantry,new(0,.505f,-.378f),"PACK-A-PUNCH",.021f,new Color(1,.92f,.72f));
         BuildPress();
         pillar=Shape(root,"Weapon box • sky beam",Vector3.zero,Vector3.one,
             new Material(Resources.Load<Shader>("OplooBeacon")),PrimitiveType.Cylinder);
@@ -244,6 +249,7 @@ public sealed partial class WatchView
         for(int i=0;i<sold.Length;i++) sold[i].SetActive(!state.Has(i));
         // The arch energises with the generator ramp (see MillPower.DrawMill) and turns gold once packed.
         float glow=powerLevel;
+        DrawMachineLamps();
         float arc=.82f+.18f*Mathf.Sin(Time.time*7.3f)*Mathf.Sin(Time.time*2.1f+1.3f);
         void Drive(Material m,Color tint,float level)
         {

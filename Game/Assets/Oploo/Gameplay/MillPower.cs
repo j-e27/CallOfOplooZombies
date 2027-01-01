@@ -63,17 +63,29 @@ public sealed partial class WatchView
         LightAt(root,NightWatch.MillPoint(0,2.15f,0)+NightWatch.MillBackDoor*Vector3.forward*4.5f,new Color(1,.62f,.3f),5,1.6f);
         // Short power lead from the back wall of De Oude Heerlijkheid.
         var pack=NightWatch.Sites[(int)NightWatch.Site.Pack];
-        Vector3 plug=NightWatch.HallPoint(-2.7f,.14f,-5.51f),socket=NightWatch.HallPoint(-2.32f,.14f,-4.91f);
+        Vector3 plug=NightWatch.HallPoint(-1.6f,.14f,-5.51f),socket=NightWatch.HallPoint(-1.22f,.14f,-4.91f);
         Part(root,plug+Vector3.up*.34f,new(.05f,.68f,.05f),iron);
         var cable=Shape(root,"Hardware",(plug+socket)*.5f,new(.05f,.05f,(socket-plug).magnitude),iron);
         cable.localRotation=Quaternion.LookRotation(socket-plug);
-        var lamps=new Light[7];
+        var lamps=new Light[8];
         var strengths=new float[7];
         for(int i=0;i<lamps.Length;i++)
         {
             Vector3 pos;
             Color tint; float range;
             if(i==0){pos=NightWatch.MillPoint(0,2,-1);tint=new Color(.47f,.93f,1);range=7;}
+            // Over the open door of the hall: dark until there is something to do inside.
+            else if(i==7)
+            {
+                pos=NightWatch.HallPoint(0,3.12f,1.05f);tint=new Color(1,.72f,.42f);range=8.5f;
+                var wall=NightWatch.HallPoint(0,3.34f,.25f);
+                var arm=Shape(root,"Hardware",Vector3.Lerp(wall,pos+Vector3.up*.22f,.5f),new(.045f,.045f,.8f),iron);
+                arm.localRotation=Quaternion.LookRotation(NightWatch.HallFront);
+                foreach(var (bulb,home) in new[]{(amber,live.transform),(brass,offline.transform)})
+                    Shape(home,"Hall lamp",pos+Vector3.up*.07f,Vector3.one*.17f,bulb,PrimitiveType.Sphere);
+                var shade=Shape(root,"Hardware",pos+Vector3.up*.17f,new(.42f,.045f,.42f),iron,PrimitiveType.Cylinder);
+                shade.localRotation=Quaternion.identity;
+            }
             else if(i==6){pos=pack+NightWatch.PackRotation*new Vector3(0,.9f,-1.3f);tint=new Color(.47f,.93f,1);range=7;}
             else
             {
