@@ -495,7 +495,7 @@ public sealed partial class WatchView
             scene.Candles(0,.156f,-1.58f,.40f,7,.2f).Candles(.35f,G,-2.05f,1.05f,13,.16f).Bear(.86f,G,-1.72f,-18).Finish();
             // Photographs hang on the two railings at the front.
             foreach(int s in new[]{-1,1})
-                At("Vigil",Monument-Offset,Right+s*60,21+s).Missing(-.52f,Floor+.77f,-1.10f,2,1).Missing(.52f,Floor+.77f,-1.10f,2,1).Finish();
+                At("Vigil",Monument-Offset,Right+s*60,21+s).Missing(-.52f,Floor+.77f,-1.15f,2,1).Missing(.52f,Floor+.77f,-1.15f,2,1).Finish();
         }
     }
 
