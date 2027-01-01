@@ -56,7 +56,7 @@ float3 Room(float3 from,float3 ray,float3 size,float seed,float eye,float pixel,
         float board=abs(frac(p.x*5)-.5)*.2;
         colour=ray.y>0?float3(.60,.58,.53):wood*(1-.45*saturate((board-.088)/pixel+.5)*saturate(.03/pixel));
         // A rug in front of the window.
-        if(detail && ray.y<0) {
+        if(detail && ray.y<0 && size.x<6) {
             float2 at=p.xz-float2(middle,size.z*.45);
             float rug=RoomPatch(at,0,float2(1.05,.75),pixel),field=RoomPatch(at,0,float2(.92,.62),pixel);
             colour=lerp(colour,lerp(float3(.46,.38,.26),lerp(float3(.30,.055,.045),float3(.06,.11,.19),step(.5,more.x)),field),rug);
@@ -77,9 +77,12 @@ float3 Room(float3 from,float3 ray,float3 size,float seed,float eye,float pixel,
             colour=lerp(colour,float3(.018,.016,.014),RoomPatch(door,float2(0,-.04),float2(.43,1.0),pixel));
             if(detail) {
                 float2 frame=p.xy-float2(size.x*.5-side*.35,1.62);
-                float2 canvas=float2(.30+.16*more.y,.27);
+                // A classroom has a blackboard there. The hall is wider.
+                bool lesson=size.x>8 && size.x<10;
+                float2 canvas=lesson?float2(1.5,.56):float2(.30+.16*more.y,.27);
                 colour=lerp(colour,wood*.6,RoomPatch(frame,0,canvas+.045,pixel));
                 float3 scene=lerp(float3(.17,.22,.12),float3(.44,.49,.50),saturate((frame.y+.04+.05*sin(frame.x*9+seed*7))/pixel+.5));
+                if(lesson) scene=float3(.045,.085,.06)+.05*saturate(sin(frame.x*5+seed*9)*sin(frame.y*4));
                 colour=lerp(colour,scene,RoomPatch(frame,0,canvas,pixel));
             }
         }

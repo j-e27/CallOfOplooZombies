@@ -61,6 +61,8 @@ Shader "Oploo/Street glazing"
                 // Most people left their curtains open, and a few drew them.
                 float4 habit=RoomHash(seed+8.1);
                 if(furnished) gap=abs(x-.5)-(habit.x<.62?.37:habit.x<.86?.24:.05)-.05*gather;
+                // The school and the practice have none.
+                if(furnished && i.room.w>7 && i.room.w<10) gap=-1;
                 float phase=x*size.x*51+seed*31+1.4*sin(x*18+cloth.y*2)+gather*(x-.5)*5;
                 float fold=.72+.16*cos(phase)+.055*cos(phase*2.15);
                 float curtain=smoothstep(-.006,.006,gap);

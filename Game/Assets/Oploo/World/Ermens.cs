@@ -4,15 +4,16 @@ public sealed partial class WatchView
 {
     sealed partial class HouseMesh
     {
-        public void GroceryPanel(float x,int cell)
+        // `left` and `right` are the parts of the poster that still hang there, from the bottom up.
+        public void GroceryPanel(float x,int cell,float left=1,float right=1)
         {
             var p=new Vector3(x,.26f,-.175f);
             var w=Vector3.right*1.52f;
             var h=Vector3.up*1.58f;
-            Quad(p,p+h,p+h+w,p+w);
+            Quad(p,p+h*left,p+h*right+w,p+w);
             // Inset the UVs to keep adjacent photos out of the window edges.
             for(int i=0;i<4;i++)
-                uv[uv.Count-4+i]=new((cell%3+(i<2?.012f:.988f))/3,(1-cell/3+(i==1||i==2?.988f:.012f))/2);
+                uv[uv.Count-4+i]=new((cell%3+(i<2?.012f:.988f))/3,(1-cell/3+(i==1?.988f*left:i==2?.988f*right:.012f))/2);
         }
     }
 
@@ -130,7 +131,7 @@ public sealed partial class WatchView
             {
                 Block(rust,new(10.03f,.49f,-1.89f+.52f*s),new(1.86f,.078f,.25f));
                 foreach(float x in new[]{9.39f,10.67f})
-                    Batch(tan).Box(new(x,.43f,-1.89f+.33f*s),Vector3.right*.094f,new Vector3(0,.76f,-.53f*s),Vector3.forward*.09f);
+                    Batch(oakDark).Box(new(x,.43f,-1.89f+.33f*s),Vector3.right*.094f,new Vector3(0,.76f,-.53f*s),Vector3.forward*.09f);
             }
 
             for(int i=-6;i<=6;i++)
@@ -157,13 +158,14 @@ public sealed partial class WatchView
             Building(21,9,3.7f,burgundy,true);
             var prints=new Material(VillageSurface("Slate")){
                 mainTexture=Resources.Load<Texture2D>("SuperPlusGroceries"),
-                mainTextureScale=Vector2.one,color=Color.white};
+                mainTextureScale=Vector2.one,color=new(.60f,.55f,.48f)};
             prints.DisableKeyword("_NORMALMAP");
             // Six photographic panels below the glass, with shop shelving visible above.
             for(int i=0;i<6;i++)
             {
                 float x=.51f+i*1.52f;
-                Batch(prints).GroceryPanel(x,i);
+                // Two were torn by the people who climbed in.
+                Batch(prints).GroceryPanel(x,i,i==4?.34f:1,i==1?.22f:i==4?.81f:1);
                 Batch(clearGlass).Box(new(x+.76f,2.4f,0),new(1.51f,1.14f,.023f));
                 Batch(cream).Box(new(x,1.61f,-.2f),new(.075f,2.78f,.09f));
                 Batch(cream).Box(new(x+.76f,.24f,-.2f),new(1.52f,.09f,.12f));
@@ -173,9 +175,14 @@ public sealed partial class WatchView
             {
                 float y=.43f+.49f*i;
                 Batch(iron).Box(new(0,y,2.31f),new(20,.07f,.88f));
+                // Only what nobody wanted is still there, pulled out of line.
                 for(int j=-39;j<=39;j++)
-                    Batch(((j+40)/4+i)%3==0?rust:((j+40)/4+i)%3==1?tan:green)
-                        .Box(new(j*.25f,y+.2f,2.15f),new(.223f,.33f,.28f));
+                {
+                    float luck=Mathf.Repeat(Mathf.Sin(j*12.9898f+i*78.233f)*437.585f,1);
+                    if(luck>.2f) continue;
+                    Batch(((j+40)/4+i)%3==0?rust:((j+40)/4+i)%3==1?cream:green)
+                        .Box(new(j*.25f,y+.2f,2.08f+luck*.9f),new(.223f,.33f,.28f));
+                }
             }
             Batch(burgundy).Box(new(-7.98f,1.51f,0),new(5,3.02f,.3f));
             for(int i=0;i<3;i++)
@@ -194,10 +201,18 @@ public sealed partial class WatchView
                 Batch(cream).Box(new(x,1.56f,-.12f),new(.11f,2.92f,.12f));
             Batch(iron).Box(new(-1.2f,2.91f,-.24f),new(3.42f,.18f,.47f));
             Batch(slate).Box(new(-1.2f,.11f,-.37f),new(2.96f,.09f,.94f));
-            for(int i=-4;i<=4;i++) Batch(iron).Box(new(i*2.2f,.083f,-3.56f),new(.052f,.015f,3.84f));
+            // Parking bays, worn through where the tyres cross them.
+            for(int i=-4;i<=4;i++)
+                foreach(var (z,length) in new[]{(-2.22f,1.1f),(-3.62f,1.25f),(-5.0f,.9f)})
+                    Batch(stone).Box(new(i*2.2f,.0745f,z+.07f*(i%3)),new(.085f,.004f,length-.09f*((i+5)%3)));
             foreach(float x in new[]{-8.94f,-4.4f,.42f,4.87f,9.1f})
                 Block(iron,new(x,1.55f,-1.12f),new(.076f,3.1f,.076f));
-            Batch(red).Box(new(0,3.33f,-.58f),new(21.3f,.62f,1.28f));
+            // Five painted panels on a steel frame. One is gone, and one hangs from its left end.
+            Batch(iron).Box(new(0,3.33f,-.54f),new(21.2f,.56f,1.16f));
+            for(int i=1;i<4;i++) Batch(red).Box(new(-8.52f+i*4.26f,3.33f,-1.17f),new(4.235f,.64f,.1f));
+            Batch(red).Box(new(-10.63f,3.33f,-.58f),new(.06f,.64f,1.26f));
+            var hang=Quaternion.Euler(0,-2,-12);
+            Batch(red).Box(new Vector3(6.42f,3.42f,-1.2f)+hang*Vector3.right*2.12f,hang*Vector3.right*4.235f,hang*Vector3.up*.64f,hang*Vector3.forward*.07f);
             Batch(cream).Box(new(-1.2f,3.33f,-1.26f),new(3.2f,.74f,.12f));
             Sign(frame,new(-1.2f,3.33f,-1.34f),"Super",.111f,Color.red).fontStyle=FontStyle.BoldAndItalic;
             Sign(frame,new(-.09f,3.33f,-1.34f),"+",.12f,new Color(.05f,.25f,.31f));

@@ -196,7 +196,7 @@ public sealed partial class WatchView
                 Sign(face,new(0,2.41f,-.055f),"23",.036f,new Color(.05f,.05f,.06f));
                 Sign(face,new(0,2.18f,-.055f),Shuttle.Names[i],.0125f,new Color(.05f,.05f,.06f));
                 Sign(face,new(0,1.5f,-.055f),i==2?"Huisarts":"Grotestraat",.0085f,new Color(.05f,.05f,.06f));
-                Sign(face,new(0,1.36f,-.055f),i==2?"Free return":"Fare  "+Shuttle.Fare,.0085f,new Color(.05f,.05f,.06f));
+                Sign(face,new(0,1.36f,-.055f),i==2?"Terug gratis":"Rit  "+Shuttle.Fare,.0085f,new Color(.05f,.05f,.06f));
             }
             // One live line, on the side people walk up to from the village.
             timetables[i]=Sign(post,new(0,1.92f,i==1?-.055f:.055f),"",.0155f,new Color(1,.72f,.25f),.55f);
@@ -256,12 +256,12 @@ public sealed partial class WatchView
     static string BusNews(NightWatch state,int stop)
     {
         var bus=state.bus;
-        if(!state.BusRuns) return "Road closed";
+        if(!state.BusRuns) return "Weg dicht";
         switch(bus.State)
         {
-            case Shuttle.Stage.Rest: return bus.Wait>0?"Next "+Clock(bus.Wait):"Ready";
-            case Shuttle.Stage.Boarding: return bus.Target==stop?"Boarding":"On its way";
-            default: return bus.Target==stop?"Arriving":"Departed";
+            case Shuttle.Stage.Rest: return bus.Wait>0?"Over "+Clock(bus.Wait):"Staat klaar";
+            case Shuttle.Stage.Boarding: return bus.Target==stop?"Instappen":"Onderweg";
+            default: return bus.Target==stop?"Komt eraan":"Vertrokken";
         }
     }
     internal static string Clock(float time)
