@@ -380,10 +380,12 @@ public sealed partial class NightWatch
         var mealApproach=Meal+turn*new Vector3(0,-1.5f,.85f);
         paths.Track(new(-8,.08f,-57));
         ok &= HousePaths.WalkerClear(mealApproach) && paths.Connected(mealApproach);
+        // The offer has to follow the truck, or the meal cannot be bought at its own counter.
+        ok &= DefenceAt(mealApproach)==3;
         preview(truck+turn*new Vector3(-.6f,0,1.9f),180+WatchView.TruckYaw,"MealOffer");
         ok &= ActivateDefence(3) && MealPerk && Points==0;
         Points=MealPrice;
-        ok &= !ActivateDefence(3) && Points==MealPrice;
+        ok &= !ActivateDefence(3) && Points==MealPrice && DefenceAt(mealApproach)==3;
         Points=0;
         Debug.Log($"Kom Thai meal={ok}");
         // Nobody fits inside the truck or on top of it, and walkers can go all the way round.
