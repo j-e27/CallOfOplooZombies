@@ -111,7 +111,8 @@ public sealed partial class WatchView
             frame.localScale=Vector3.one*.64f;
             Block(stone,new(0,.21f,0),new(4.35f,.22f,3.59f));
             Block(slate,new(0,.46f,-1.8f),new(1.75f,.5f,.14f));
-            Name("DE WIELERTROON",0,.47f,-1.88f,.032f);
+            Name("DE WIELERTROON",0,.54f,-1.88f,.029f);
+            Name("JAN, PIET EN FONS VAN KATWIJK",0,.35f,-1.88f,.0155f);
         }
 
         void Drain(float x,float z,float y)
