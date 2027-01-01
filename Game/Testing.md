@@ -263,6 +263,8 @@ Very low moved from 480 to 720 internal lines on this route. Its 1% low fell abo
 
 From seven fixed viewpoints, by day and at night, this leaves out one shader, effect or group of objects at a time. Each `Costs` line gives the graphics card and main thread time that it saves, and `Parts` lists what the largest groups are made of. Run it in a window: with `-batchmode` the graphics card times are zero. Add `-force-d3d11 -force-driver-type-warp` to draw with Windows' own software renderer, as a stand-in for a computer slower than any laptop graphics. It only reports frame times.
 
+Two variants use the same `-oplooBenchmark`. `-oplooSharp` in place of `-oplooCosts` saves four views at 2560x1440 in `Build/Captures`, each from three places two centimetres apart, to compare sharpness and shimmer. `-oplooTwilight` goes from night to day and back twice at the speed of a match, and logs the slowest frames around each change.
+
 ### Presented horde profile
 
 The [Windows build](README.md#build-the-windows-player) enables Unity frame timing statistics for dynamic resolution and restores the original editor setting after building. Run this test in a visible window, with other players closed.
