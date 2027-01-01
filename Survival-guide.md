@@ -257,15 +257,15 @@ Tôntje d'n Dwerg, the bronze dwarf, sits on his bench at the Watermolen. He is 
 
 - **Open the path:** the gate behind De Korenbloem costs **1,250**. It leads past the pond to his bench. Zombies use that path too.
 - **Do not stay for long:** hell mussen nest at the Watermolen. After half a minute there during a round you get a warning, and ten seconds later the first one dives at you. Each arrival triggers a warning. Every 16 seconds after the first attack, another bird per camper can join, up to six at once. These birds deal 55 damage on Normal. They come on top of the 24 zombies, so running circles with the whole horde behind you does not keep them away. These birds give no points. Leave the meadow and the ones chasing you fly away. They stay away between rounds, while the giant fights, and in a custom match without hell mussen.
-- **Wake him:** from round **12**, with the power on, pay **2,000** at the bench. He grows to five metres and takes his bench along as a club. He starts with 45,000 health plus 22,500 per extra player. His bench and charge each deal 90 damage. Against Tôntje, the mill weapon deals 1,800 damage per gust or 2,700 after upgrading. Ray Gun hits and splash deal 15% less damage to him. No new round starts while he fights.
+- **Wake him:** from round **12**, with the power on, pay **2,000** at the bench. He grows to five metres and takes his bench along as a club. In round 12 he has 60,000 health, and his bench and charge each deal 95 damage. Every later round you wait adds 8,000 health and makes him hit harder and attack faster, until round **32**: 220,000 health and 142 damage. Each extra player adds half his health again. Against Tôntje, the mill weapon deals 1,800 damage per gust or 2,700 after upgrading. Ray Gun hits and splash deal 15% less damage to him. No new round starts while he fights.
 - **Where to shoot:** his face and the glowing crack in his chest take double damage. Insta-Kill does not kill him, but doubles your damage.
-- **Bench slam:** step aside, then jump over the ring that runs along the ground.
-- **Paving stone:** keep moving sideways or stand behind something solid.
-- **Charge:** he lowers his head and scrapes his foot. Let him run into a tree or a wall. He is then dazed for three seconds, and everything counts double.
+- **Bench slam:** he turns along with you while he lifts the bench. Step aside just before it lands, then jump over the ring that runs along the ground.
+- **Paving stone:** he aims at where you are going, so walking on in one direction gets you hit. Turn around while the stone is in the air, or stand behind something solid.
+- **Charge:** he lowers his head and scrapes his foot, then bends after you while he runs. Sprint out of his way at the last moment and let him run into a tree or a wall. He is then dazed for three seconds, and everything counts double.
 - **Stamp:** at half health his bench breaks. He gets faster, and stamps on anyone close to his feet.
 - **The prize:** full ammo, 2,000 points and one free first Pack-a-Punch for every player. The counter above your points stays until you use it on an unupgraded weapon.
 
-If everyone leaves the meadow for 45 seconds, he goes back to sleep without a prize. After a fight he sleeps for ten rounds, and each time he returns with more health.
+If everyone leaves the meadow for 45 seconds, he goes back to sleep without a prize. After a fight he sleeps for ten rounds, and each time he returns with a quarter more health on top.
 
 ## Perks and health
 
