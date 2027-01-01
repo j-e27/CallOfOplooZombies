@@ -85,7 +85,17 @@ internal sealed partial class OplooParty
     public NightWatch.Battleground area,ground=NightWatch.Battleground.House;
     int turn;
     public bool OnlineAvailable=>!string.IsNullOrEmpty(Application.cloudProjectId);
-    public Member Local=>net==null?null:Find(net.LocalClientId);
+    // The network forgets the number of a guest as soon as it stops, but the way back still needs it.
+    ulong mine;
+    public Member Local
+    {
+        get
+        {
+            if(net==null) return null;
+            if(host || net.IsConnectedClient) mine=net.LocalClientId;
+            return Find(mine);
+        }
+    }
     public Action start,closed,reopened;
     // Killer or 255, victim, weapon and headshot.
     public Action<int,int,int,bool> killed;
@@ -815,7 +825,8 @@ internal sealed partial class OplooParty
     }
     public void Send(ulong id,FastBufferWriter w,bool frame=false)
     {
-        if(id>=BotIds) return;
+        // Nothing to send with once the connection has died.
+        if(id>=BotIds || net.CustomMessagingManager==null) return;
         bool fits=w.Length<=Datagram;
         // One lost packet may not hold up the frames after it, so large ones go out in loose pieces.
         if(frame && !fits){SendPieces(id,w);return;}
