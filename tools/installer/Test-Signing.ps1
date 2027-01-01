@@ -51,4 +51,7 @@ try {
     Write-Output 'signing rehearsal passed=True'
 } finally {
     Remove-Item -LiteralPath "Cert:\CurrentUser\My\$($cert.Thumbprint)" -DeleteKey
+    # Windows also keeps a public copy in the Intermediate store.
+    $copy="Cert:\CurrentUser\CA\$($cert.Thumbprint)"
+    if (Test-Path -LiteralPath $copy) {Remove-Item -LiteralPath $copy}
 }
