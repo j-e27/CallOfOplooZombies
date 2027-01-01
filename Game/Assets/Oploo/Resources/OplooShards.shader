@@ -33,7 +33,7 @@ Shader "Oploo/Shot glazing"
                 nointerpolation float4 room:TEXCOORD3;
                 // Middle of the hole, its radius, and a number of its own for every pane.
                 nointerpolation float4 shot:TEXCOORD4;
-                // x: 1 for glass you can look through, 2 for a loose piece. y: the sort of glass. z: 1 with a blind behind it.
+                // x: 1 for glass you can look through, 2 for a loose piece. y: the sort of glass. z: 1 with a blind behind it. w: 1 for whole glass that shows the view outside.
                 nointerpolation float4 kind:TEXCOORD5;
             };
             Varyings Vert(float3 p:POSITION,float3 n:NORMAL,float4 pane:TEXCOORD0,float4 room:TEXCOORD1,float4 shot:TEXCOORD2,float4 kind:TEXCOORD3)
@@ -43,7 +43,7 @@ Shader "Oploo/Shot glazing"
                 // Far away the gap to the pane behind it is too small for the depth buffer, so that grows with the distance.
                 // Pieces on the ground lie on paving that is higher than what they fell on.
                 o.position=TransformWorldToHClip(o.world);
-                float4 front=TransformWorldToHClip(kind.x>1.5?o.world+float3(0,.09,0):lerp(o.world,_WorldSpaceCameraPos,.0009));
+                float4 front=TransformWorldToHClip(kind.x>1.5?o.world+float3(0,.17,0):lerp(o.world,_WorldSpaceCameraPos,.0009));
                 o.position.z=front.z/max(1e-4,front.w)*o.position.w;
                 o.normal=TransformObjectToWorldNormal(n);
                 o.pane=pane;
@@ -116,7 +116,7 @@ Shader "Oploo/Shot glazing"
                 else {
                     float facing=max(.02,dot(eye,normal));
                     float3 inside=float3(.016,.017,.017)*day;
-                    if(open>0) {
+                    if(open>0 || i.kind.w>.5) {
                         if(i.room.x>0) {
                             float4 habit=RoomHash(i.room.x+8.1);
                             float3 lamp=habit.y<.11*(1-.26*_OplooFall)?float3(1.15,.62,.25)*_OplooDusk:0;
@@ -142,6 +142,13 @@ Shader "Oploo/Shot glazing"
                     float gloss=glass.loose*(.04+.24*glass.piece.z+.3*grazing)*(1-open);
                     float3 colour=lerp(mirror,inside,open);
                     float cover=max(open,gloss);
+                    if(i.kind.w>.5) {
+                        // Dirty glass, darker towards its edges.
+                        float grime=.72-.22*(1-smoothstep(0,.22,min(rim.x,rim.y)));
+                        float3 through=inside*grime+float3(.020,.016,.013)*day;
+                        colour=lerp(lerp(through,mirror,saturate(.06+grazing+gloss)),inside,open);
+                        cover=1;
+                    }
                     result=half4(lerp(colour,cut,streak),max(cover,streak));
                 }
                 clip(result.a-.004);
