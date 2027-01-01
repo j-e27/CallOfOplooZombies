@@ -279,7 +279,7 @@ public sealed partial class WatchView
     // The gun in the hand after the Pack-a-Punch: new steel, or another charge in a wonder weapon.
     void ChargeColour(System.Collections.Generic.Dictionary<string,Transform> parts,bool packed)
     {
-        int finish=packed?4:OplooSave.Current.FinishFor(poseGear);
+        int finish=packed?-2:OplooSave.Current.FinishFor(poseGear);
         if(dressed[poseGear]!=finish)
         {
             dressed[poseGear]=finish;

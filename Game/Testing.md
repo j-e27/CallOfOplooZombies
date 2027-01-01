@@ -26,7 +26,7 @@ Check the church and the statue in `Church.png`, `ChurchTower.png`, `ChurchLawn.
 
 `HouseFront.png`, `HouseCorner.png` and `HouseBack.png` show the starting house. [HouseFacade.cs](Assets/Oploo/World/HouseFacade.cs) builds its roof, eaves, brick bands, bay balustrade, garage and fence when the game starts, and removes the older baked parts listed in `replaced`.
 
-The second floor is a ruin: [HouseUpstairs.cs](Assets/Oploo/World/HouseUpstairs.cs) builds it when the game starts, and [Upstairs.cs](Assets/Oploo/Gameplay/Upstairs.cs) holds its measurements, colliders and walking routes. Compare `HouseHole.png` (from the bend of the road), `HouseUpstairs.png`, `HouseDrop.png` and `HouseStair.png`. The smoke test walks up the stair, against the boards and out through the broken corner (`House climb ... passed=True`). The Survival test sends walkers, hell mussen and bots after a player up there and down again (`Upstairs ... passed=True`).
+The second floor is a ruin: [HouseUpstairs.cs](Assets/Oploo/World/HouseUpstairs.cs) builds it when the game starts, and [Upstairs.cs](Assets/Oploo/Gameplay/Upstairs.cs) holds its measurements, colliders and walking routes. Compare `HouseHole.png` (from the bend of the road), `HouseUpstairs.png`, `HouseDrop.png` and `HouseStair.png`. The smoke test walks up the stair, straight out through the broken corner (`House climb ... passed=True`). The Survival test sends walkers, hell mussen and bots after a player up there and down again (`Upstairs ... passed=True`).
 
 The `CrossEast`, `CrossWest` and `CrossRow` captures cover the adjoining residential street. Compare each with its `Baked` (original panels with roof corrections), `Far` (forced distant detail) and `Compact` (Survival layout) views. Check the upper windows against the roof edges and look for overlapping trim at shared walls. Review the `Street roof fit` and `Street facades` counts after survey changes. The convoy renderer reads the full village's Sill mesh during startup, so keep that mesh readable.
 
@@ -34,7 +34,7 @@ The movement smoke test descends the house stairs at 30, 60 and 144 Hz. Look for
 
 ### Survival captures
 
-Look for `Career XP=3050 passed=True`. Check the Profile, Weapons and Records pages in `Career1.png` to `Career3.png`. Verify `Mill approach past marquee=True` and inspect `MarqueeApproach.png`. Check `SharedKeys.png` for two red bindings assigned to the same input. Check that C and Mouse 4 are the default melee inputs after a key reset. Inspect `QualityAdvice.png` for the sample 32 FPS recommendation and both buttons. To check a live recommendation, cap the game at 30 FPS on Medium, play for at least 10 focused seconds and finish the game. Apply Low, restart and verify the preset persisted. Restore the original limit and preset afterwards.
+Look for `Career XP=3050 passed=True`. Check the M1911 grid in `Career4.png`, the AK-74 with Blood Trail selected in `WeaponCamos.png` and the Profile, Weapons and Records pages in `Career1.png` to `Career3.png`. Verify `Mill approach past marquee=True` and inspect `MarqueeApproach.png`. Check `SharedKeys.png` for two red bindings assigned to the same input. Check that C and Mouse 4 are the default melee inputs after a key reset. Inspect `QualityAdvice.png` for the sample 32 FPS recommendation and both buttons. To check a live recommendation, cap the game at 30 FPS on Medium, play for at least 10 focused seconds and finish the game. Apply Low, restart and verify the preset persisted. Restore the original limit and preset afterwards.
 
 Inspect `Nightfall.png`, `Singleplayer.png`, `MenuCompact.png`, `MenuWide.png`, `Keys.png`, `HudSettings.png`, `ColoursCompact.png`, `CustomCompact.png`, `EndlessReserve.png`, `EndlessAmmo.png`, `NoReloads.png`, `RoundStart.png`, `TipShoot.png`, `TipPower.png`, `TipJuggernog.png`, `TipCompact.png`, `LiveWater.png`, `Sparrows.png` (hell mussen), `Mussenvoer.png`, `Farmer.png` (the farmer and two pigs) and `Stats.png`. Look for `Sparrow flock` (squads), `Sparrow nest` (staying at the Watermolen) with `=True`, and `Sparrow flight`, `Farmer schedule` and `Mussenvoer spread` with `passed=True`.
 
@@ -119,6 +119,20 @@ Add `-oplooVersusTest` to both [LAN commands](#two-player-lan-test) to test the 
 ### Bots
 
 To test the bots, start one instance with `-batchmode -oplooSquadTest 0 1 -oplooBotTest -oplooSquadCapture`. No guest is needed. It adds, changes and removes bots in the room, and then plays every mode with three bots, three times as fast as normal. In Zombies the bots have to revive the host. The log should report `Bot test finished` with `passed=True`. Inspect the pictures that start with `Bots`. It takes about a minute and a half. The survival test also plays parts of matches with only bots and logs `Bots` with `passed=True`.
+
+### Online players, direct messages and invites
+
+Start two players together from the repository root. Supply the same fresh random suffix to keep test profiles separate from normal players. The test uses Unity services, two anonymous test accounts, a private relay room and temporary saves.
+
+```powershell
+$tag = [guid]::NewGuid().ToString("N")
+$runs = foreach ($role in 'A','B') {
+    Start-Process "$PWD\Build\Windows\Call of Oploo Zombies.exe" -WorkingDirectory $PWD -PassThru -WindowStyle Hidden -ArgumentList "-batchmode -oplooPresence $role $tag -logFile `"$PWD\Build\presence$role.log`""
+}
+foreach ($run in $runs) { $run.WaitForExit(); if ($run.ExitCode) { throw 'Check the presence logs' } }
+```
+
+Look for `2 online room=2 passed=True` in both logs and `Presence after guest exit 1 online passed=True` on A. A pauses singleplayer and B stays in the menu. Each opens the other's profile. B sends a message, A confirms room creation and B accepts the invitation. Check `ProfileA.png` and `ProfileB.png` in Build/Captures.
 
 ### Online and reconnects
 

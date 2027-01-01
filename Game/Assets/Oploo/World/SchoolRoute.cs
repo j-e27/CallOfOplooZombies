@@ -648,13 +648,31 @@ public sealed partial class WatchView
                 Block(cream,new(x,1.09f,2),new(1.1f,2.08f,.72f));
                 Batch(red).Box(new(x,.46f,2),new(1.12f,.81f,.75f));
                 Batch(iron).Box(new(x,1.72f,1.6f),new(.98f,.54f,.1f));
-                Name("E10   |   B7",x,1.73f,1.47f,.019f);
+                Batch(cream).Box(new(x,1.74f,1.544f),new(.84f,.36f,.02f));
+                Batch(iron).Box(new(x,1.74f,1.528f),new(.78f,.30f,.02f));
+                Name("0.00 L    0.00 EUR",x,1.75f,1.47f,.016f);
+                for(int vent=0;vent<5;vent++)
+                    Batch(iron).Box(new(x,.29f+vent*.051f,1.62f),new(.64f,.018f,.018f));
                 Sign(frame,new(x,1.04f,1.61f),"AVIA",.04f,Color.red);
                 for(int s=-1;s<=1;s+=2)
                 {
-                    Batch(iron).Tube(new(x+s*.5f,1.8f,2),new(x+s*.82f,.34f,2),.034f,.034f);
-                    Batch(iron).Tube(new(x+s*.82f,.34f,2),new(x+s*.54f,1,2),.034f,.034f);
-                    Batch(s==1?green:gold).Box(new(x+s*.57f,1.12f,1.87f),new(.16f,.39f,.19f));
+                    var grade=s==1?green:gold;
+                    Batch(grade).Box(new(x+s*.23f,1.334f,1.62f),new(.41f,.15f,.05f));
+                    Name(s==1?"E10":"B7",x+s*.23f,1.334f,1.586f,.014f);
+                    // Slack hose with a rounded hanging bend and a raised nozzle in its cradle.
+                    Vector3 At(float side,float y,float z)=>new(x+s*side,y,z);
+                    var last=At(.52f,1.93f,2.18f);
+                    for(int j=1;j<=16;j++)
+                    {
+                        float t=j/16f,u=1-t;
+                        var point=u*u*At(.52f,1.93f,2.18f)+2*u*t*At(1.34f,-.79f,2.12f)+t*t*At(.61f,.99f,1.78f);
+                        Batch(iron).Tube(last,point,.027f,.027f,8);
+                        last=point;
+                    }
+                    Batch(iron).Box(At(.55f,1.23f,1.88f),new(.14f,.46f,.15f));
+                    Batch(grade).Tube(last,At(.64f,1.28f,1.73f),.044f,.058f,8);
+                    Batch(grade).Tube(At(.64f,1.28f,1.73f),At(.56f,1.38f,1.86f),.058f,.033f,8);
+                    Batch(iron).Tube(At(.64f,1.17f,1.74f),At(.55f,1.22f,1.84f),.018f,.018f,6);
                 }
             }
             PaymentIsland();

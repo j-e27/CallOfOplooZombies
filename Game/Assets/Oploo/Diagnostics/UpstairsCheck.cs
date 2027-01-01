@@ -46,7 +46,7 @@ public sealed partial class NightWatch
             return (first,there);
         }
         var up=Chase(room,30);
-        // Nobody goes through the boards while the street is closed.
+        // The garden does not trigger the drop.
         bool closed=true;
         for(int i=0;i<60*25;i++)
         {
@@ -56,7 +56,10 @@ public sealed partial class NightWatch
         }
         foreach(var e in w.active) closed&=e.position.y<.3f;
         Chase(room,45);
-        w.StreetOpen=true;
+        closed &= !w.StreetOpen;
+        Quiet();
+        w.Tick(dt,Upstairs.Drop,Vector3.forward,false);
+        bool escaped=w.StreetOpen;
         int jumps=0;
         w.active.ForEach(e=>e.plunge=0);
         for(int i=0;i<60*8;i++)
@@ -68,7 +71,7 @@ public sealed partial class NightWatch
         var fell=Chase(street,14);
         var again=Chase(room,45);
         var down=Chase(below,30);
-        bool horde=closed && jumps>0 && up.first>0 && up.there==12 && fell.first>=0 && fell.there==12 && again.there==12 && down.first>0 && down.there==12;
+        bool horde=closed && escaped && jumps>0 && up.first>0 && up.there==12 && fell.first>=0 && fell.there==12 && again.there==12 && down.first>0 && down.there==12;
 
         // Under the ceiling a bird comes in low, under the hole in the roof it can dive.
         float Attack(Vector3 at)
@@ -210,19 +213,15 @@ public partial class VillageWalk
             Debug.Log($"House descent {rate}Hz rise={rise:F3} drop={drop:F3} at={transform.position} smooth={smooth}");
             Until(Vector3.right,p=>p.x>16.4f);
         }
-        // Along the railing to the corner. The boards hold until the street is open.
+        // Along the railing to the corner. Walk straight out without paying for the front door.
         Until(Vector3.back,p=>p.z< -18);
         Until(Vector3.left,p=>p.x<13.4f);
         Until(Vector3.back,p=>p.z< -25.7f);
-        watchView.TryRuinBoards(true);
-        Until(Vector3.left,p=>p.x<8);
-        var held=transform.position;
-        watchView.TryRuinBoards(false);
         Until(Vector3.left,p=>p.x<7.9f);
         for(int i=0;i<60;i++) Walk(Vector3.zero,false,1f/60);
         var land=transform.position;
-        bool ok=smooth && top.x>16.3f && top.y>3.1f && top.y<3.4f && held.x>9.4f && held.y>3.1f && land.x<8 && land.y<.35f && body.isGrounded;
-        Debug.Log($"House climb top={top} held={held} landed={land} passed={ok}");
+        bool ok=smooth && top.x>16.3f && top.y>3.1f && top.y<3.4f && land.x<8 && land.y<.35f && body.isGrounded;
+        Debug.Log($"House climb top={top} landed={land} passed={ok}");
         return ok;
     }
 }

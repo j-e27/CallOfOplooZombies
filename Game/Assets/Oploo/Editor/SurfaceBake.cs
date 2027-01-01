@@ -452,6 +452,7 @@ public static partial class OplooBuild
         // sheen so they don't glint like wet leaves next to the cards' low specular.
         Apply("grass_ground",.8f,.72f,.42f,"Grass/ffe8aa");
         Apply("grass_ground",.8f,.72f,.14f,"Leaf/705736");
+        Apply("grass_ground",1.5f,.12f,.08f,"Moss/a0b370");
         Apply("grass_ground",1.3f,.23f,.10f,"Hedge/665135");
         // Both wear the leaves of tools/make_leaves.py (their albedo is Foliage.png).
         var leaves=AssetDatabase.LoadAssetAtPath<Texture2D>(Folder+"Foliage_nor.png");

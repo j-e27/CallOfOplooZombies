@@ -147,6 +147,12 @@ public partial class VillageWalk
                 }
             }
         }
+        if(page==Page.Home && mode!=Mode.Menu)
+        {
+            if(paused || squadMenu || mode==Mode.Survive && watch.Finished && !party.playing) OnlineButton(w-28,h-90);
+            else if(party.Unread)
+                overlay.Right(w-32,106,32,"Message or invite   /   Esc  >  Online",17,Gold);
+        }
         overlay.End();
     }
 
@@ -243,7 +249,7 @@ public partial class VillageWalk
         overlay.Panel(w-332,48,262,36,Theme.Coal);
         overlay.Panel(w-332,48,6,36,Theme.Red);
         Caption(w-326,48,256,36,"DE  KORENBLOEM    /    OPLOO",18,Theme.Bone,true);
-        overlay.Right(w-28,h-74,26,party.Population,18,Theme.Chalk);
+        OnlineButton(w-28,h-90);
         overlay.Right(w-28,h-46,24,"Version "+Application.version,16,Theme.Haze);
     }
     bool HomeIcon(Item item,float x,float y)
@@ -330,9 +336,10 @@ public partial class VillageWalk
     {
         if(!RecordNoticeActive)
         {
-            for(int i=0;i<4;i++)
-                Choice(Item.Career,x+132+i*(pw-342)/4,footer,(pw-342)/4-7,46,
-                    i switch{0=>"Stats",1=>"Profile",2=>"Weapons",_=>"Records"},i==careerTab,index:i);
+            float span=(pw-(careerTab==0?342:132))/5;
+            for(int i=0;i<5;i++)
+                Choice(Item.Career,x+132+i*span,footer,span-7,46,
+                    i switch{0=>"Stats",1=>"Profile",2=>"Weapons",3=>"Records",_=>"Camos"},i==careerTab,index:i);
         }
         if(careerTab!=0 && !RecordNoticeActive){CareerPanel(x,y,pw);return;}
         var data=OplooSave.Current;

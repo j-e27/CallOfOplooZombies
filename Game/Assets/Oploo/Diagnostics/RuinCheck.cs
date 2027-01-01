@@ -27,6 +27,19 @@ public partial class VillageWalk
         body.enabled=false;
         hidePlayer=true;
         Physics.SyncTransforms();
+        var plain=new HashSet<string>();
+        var missing=new HashSet<string>();
+        var materials=new HashSet<Material>();
+        foreach(var renderer in Object.FindObjectsByType<MeshRenderer>())
+        foreach(var material in renderer.sharedMaterials)
+        {
+            if(!material || !material.shader || material.shader.name=="Hidden/InternalErrorShader" ||
+                material.name=="Default-Material") missing.Add(renderer.name);
+            else if(materials.Add(material) && material.HasProperty("_BaseMap") && !material.GetTexture("_BaseMap"))
+                plain.Add(material.name);
+        }
+        Debug.Log($"Village materials={materials.Count} missing={missing.Count} [{string.Join(", ",missing)}] no base map=[{string.Join(", ",plain)}]");
+        ok &= missing.Count==0;
         int blocked=0,near=0;
         foreach(var p in NightWatch.Arrivals())
             foreach(var hit in Physics.OverlapCapsule(p+Vector3.up*.4f,p+Vector3.up*1.4f,.75f,1))
@@ -47,6 +60,13 @@ public partial class VillageWalk
             Look("Street"+time,new(-1.5f,2,-31),new(1,3.4f,0));
             Look("Vloetweg"+time,On(44,-1,2),On(74,1,3.4f));
             Look("Church"+time,new(3,2,22),new(19,13,33));
+            Look("DrainPump"+time,NightWatch.Pump+new Vector3(-1.25f,.53f,-1.7f),NightWatch.Pump-Vector3.up*.21f);
+            // Walk across the shallow root that meets the pavement crack at 19 m.
+            for(int step=0;step<4;step++)
+            {
+                Look("GroundRoot"+time+step,On(15.6f+step*.42f,.6f,1.64f),On(19,.3f,.04f));
+                yield return null;
+            }
             if(night) break;
             Look("Fissure",new(-1.6f,1.7f,-19),new(-1.4f,0,-13));
             Look("Junction",new(5,2.2f,-34.5f),new(-3,6,-46));

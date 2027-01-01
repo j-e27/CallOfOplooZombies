@@ -12,19 +12,20 @@ public partial class VillageWalk
     Vector2 clickedPoint;
     KeyControl repeating;
 
-    bool CanType=>page==Page.Classes || page==Page.Party && !party.playing && !party.Mismatch && !party.busy;
+    bool CanType=>page==Page.Players || page==Page.Classes || page==Page.Party && !party.playing && !party.Mismatch && !party.busy;
     bool Writing=>chatting || CanType && typing!=Item.None;
     string Typed
     {
-        get=>chatting?chatText:typing==Item.Nick?party.nickname:typing==Item.ClassName?classes[kit].Name:"";
+        get=>typing==Item.Direct?direct:chatting?chatText:typing==Item.Nick?party.nickname:typing==Item.ClassName?classes[kit].Name:"";
         set
         {
-            if(chatting) chatText=value;
+            if(typing==Item.Direct) direct=value;
+            else if(chatting) chatText=value;
             else if(typing==Item.Nick) party.nickname=value;
             else if(typing==Item.ClassName) classes[kit].Name=value;
         }
     }
-    int TypedLimit=>chatting?120:typing==Item.Nick?16:typing==Item.ClassName?NightWatch.Kit.NameLength:16;
+    int TypedLimit=>typing==Item.Direct?120:chatting?120:typing==Item.Nick?16:typing==Item.ClassName?NightWatch.Kit.NameLength:16;
 
     void EditText(Item item)
     {
@@ -54,7 +55,7 @@ public partial class VillageWalk
     void PartyChar(char c)
     {
         if(!Writing || char.IsControl(c)) return;
-        if(!chatting)
+        if(!chatting && typing!=Item.Direct)
         {
             if(!char.IsLetterOrDigit(c) && c!=' ' && c!='_') return;
         }

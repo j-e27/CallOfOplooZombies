@@ -10,6 +10,7 @@ public partial class VillageWalk
     int squadButtons,framesReceived;
     void BeginSquad()
     {
+        customRun=false;
         startingRound=party.mode==NightWatch.Contest.Zombies?party.round:1;
         preRound=startingRound>1;
         Switch(Mode.Survive);

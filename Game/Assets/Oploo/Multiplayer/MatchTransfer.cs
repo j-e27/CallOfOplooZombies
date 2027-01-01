@@ -62,7 +62,7 @@ public sealed partial class NightWatch
         public float bleed,yaw;
         public Vector3 at;
         public bool[] perks;
-        public int[] weapons;
+        public int[] weapons,weaponHeads;
         public GunCopy held,second,third,before;
     }
     internal MatchCopy CopyMatch(string id)
@@ -92,7 +92,7 @@ public sealed partial class NightWatch
                 extra=s.extraSlot,birds=s.birdKills,road=s.roadKills,down=s.Down,outOfPlay=s.Out,meal=s.MealPerk,
                 tomb=s.Tombstone,clean=s.cleanGiant,bleed=s.Bleed,yaw=m.yaw,at=m.position,perks=s.perks,
                 held=new(s.HeldGun),second=new(s.SecondGun),third=new(s.third),before=new(s.savedBeforeDown),
-                weapons=new int[Catalogue.Length]};
+                weaponHeads=s.weaponHeads,weapons=new int[Catalogue.Length]};
             foreach(var pair in s.runWeaponKills) copy.weapons[Array.IndexOf(Catalogue,pair.Key)]=pair.Value;
             c.seats.Add(copy);
         }
@@ -139,6 +139,7 @@ public sealed partial class NightWatch
             s.extraSlot=a.extra;s.birdKills=a.birds;s.roadKills=a.road;s.Down=a.down;s.Out=a.outOfPlay;s.MealPerk=a.meal;
             s.Tombstone=a.tomb;s.cleanGiant=a.clean;s.Bleed=a.bleed;a.perks.CopyTo(s.perks,0);
             s.HeldGun=a.held.Get();s.SecondGun=a.second.Get();s.third=a.third.Get();s.savedBeforeDown=a.before.Get();
+            a.weaponHeads?.CopyTo(s.weaponHeads,0);
             for(int i=0;i<a.weapons.Length;i++) if(a.weapons[i]>0) s.runWeaponKills[Catalogue[i]]=a.weapons[i];
             s.Shots=a.shots;s.giantHurt=a.giantHurt;
             if(Versus)

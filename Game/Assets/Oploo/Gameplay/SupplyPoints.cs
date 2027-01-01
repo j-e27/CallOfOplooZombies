@@ -232,9 +232,27 @@ public sealed partial class NightWatch
             paths.SetMill(true);
             return Notify("De Korenbloem   /   Restore power inside",true);
         }
+        OpenStreet();
+        return true;
+    }
+
+    void OpenStreet()
+    {
         boards[0]=boards[1]=0;
         StreetOpen=true;
-        return Notify("Grotestraat   /   Both exits open",true);
+        Notify("Grotestraat   /   Both exits open",true);
+    }
+
+    // The broken corner is a second way out. Unlock the street for the whole squad
+    // once someone clears the floor, including a guest who jumps between snapshots.
+    void CheckHouseDrop(Vector3 player)
+    {
+        if(StreetOpen || !StairsOpen) return;
+        static bool Outside(Vector3 p)=>p.x<Upstairs.OuterWest && p.z<Upstairs.BreakNorth+1 && p.z>Upstairs.South-2;
+        if(Outside(player)){OpenStreet();return;}
+        if(squad==null) return;
+        foreach(var member in squad)
+            if(!member.survivor.Out && Outside(member.position)){OpenStreet();return;}
     }
 
 

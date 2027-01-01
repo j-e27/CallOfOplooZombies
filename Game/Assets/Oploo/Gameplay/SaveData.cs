@@ -11,7 +11,7 @@ using UnityEngine;
 [Serializable]
 public sealed partial class SaveData
 {
-    public const int CurrentVersion=1;
+    public const int CurrentVersion=2;
     public int version=CurrentVersion;
     public int highestRound;
     public long coopKills,coopHeads,coopRevives;
@@ -155,7 +155,7 @@ public sealed partial class SaveData
 public static class OplooSave
 {
     // Any of these turns the game into a scripted probe: never touch the real save.
-    static readonly string[] ScriptedFlags={"-oplooHorde","-oplooSquadTest","-oplooSurvivalTest","-oplooBenchmark","-oplooCombatPerf","-oplooTest","-oplooGround","-oplooRuins","-oplooGlass","-oplooMap"};
+    static readonly string[] ScriptedFlags={"-oplooPresence","-oplooHorde","-oplooSquadTest","-oplooSurvivalTest","-oplooBenchmark","-oplooCombatPerf","-oplooTest","-oplooGround","-oplooRuins","-oplooGlass","-oplooMap"};
     static readonly Lazy<bool> scripted=new(() =>
     {
         var args=Environment.GetCommandLineArgs();
@@ -210,6 +210,9 @@ public static class OplooSave
         }
     }
 
+    [Serializable]
+    sealed class SaveHeader { public int version=0; }
+
     public static void Load()
     {
         current=new SaveData();
@@ -219,6 +222,15 @@ public static class OplooSave
             if(!File.Exists(path)) return;
             string json=File.ReadAllText(path);
             if(string.IsNullOrWhiteSpace(json)) return;
+            // The new progression season starts everyone at zero. Preserve the original
+            // file once, before replacing it with a versioned empty career.
+            if(JsonUtility.FromJson<SaveHeader>(json).version<SaveData.CurrentVersion)
+            {
+                string backup=path+".pre-season";
+                if(!File.Exists(backup)) File.Copy(path,backup);
+                Save();
+                return;
+            }
             var parsed=JsonUtility.FromJson<SaveData>(json);
             if(parsed==null) return;
             parsed.Sanitize();
@@ -313,6 +325,10 @@ public static class OplooSave
             Load();
             ok &= current.highestRound==0 && current.bestScore==0 && current.totalKills==0 && current.totalRuns==0 &&
                 current.headshots==0 && current.totalPlaySeconds==0 && string.IsNullOrEmpty(current.favouriteWeapon);
+            Directory.CreateDirectory(folder);
+            File.WriteAllText(path,JsonUtility.ToJson(new SaveData{version=1,totalKills=4000,highestRound=45,versusWins=12}));
+            Load();
+            ok &= current.XP==0 && current.highestRound==0 && current.versusWins==0 && File.Exists(path+".pre-season");
             ok &= current.AddVersus("v1",true,12,4);
             current.AddSquad("one",6,10,3,2);
             Save();Load();
@@ -341,28 +357,28 @@ public static class OplooSave
             string json=File.ReadAllText(path);
             ok &= json.Contains("\"highestRound\": 7") || json.Contains("\"highestRound\":7");
             // Truncated / partial JSON -> defaults.
-            File.WriteAllText(path,"{\"highestRound\": 9, \"bestSco");
+            File.WriteAllText(path,"{\"version\":2,\"highestRound\": 9, \"bestSco");
             Load();
             ok &= current.highestRound==0 && current.totalRuns==0;
             // Garbage and wrong types -> defaults.
             File.WriteAllText(path,"not json at all");
             Load();
             ok &= current.highestRound==0 && current.totalRuns==0;
-            File.WriteAllText(path,"{\"highestRound\":\"round\",\"weaponKeys\":123}");
+            File.WriteAllText(path,"{\"version\":2,\"highestRound\":\"round\",\"weaponKeys\":123}");
             Load();
             ok &= current.highestRound==0 && current.totalRuns==0;
             // Empty object / partial valid JSON -> defaults, null arrays tolerated.
             File.WriteAllText(path,"{}");
             Load();
             ok &= current.highestRound==0 && current.totalRuns==0 && current.weaponKills!=null && current.weaponKeys!=null;
-            File.WriteAllText(path,"{\"highestRound\":11,\"totalKills\":-4,\"weaponKeys\":[\"op12\"],\"weaponKills\":[5]}");
+            File.WriteAllText(path,"{\"version\":2,\"highestRound\":11,\"totalKills\":-4,\"weaponKeys\":[\"op12\"],\"weaponKills\":[5]}");
             Load();
             ok &= current.highestRound==11 && current.totalKills==0 && current.weaponKeys.Length==0;
             // An endless best score from an older version gives way to the best earned one.
-            File.WriteAllText(path,"{\"bestScore\":999999}");
+            File.WriteAllText(path,"{\"version\":2,\"bestScore\":999999}");
             Load();
             ok &= current.bestScore==0;
-            File.WriteAllText(path,"{\"bestScore\":999999,\"bestEarned\":2500}");
+            File.WriteAllText(path,"{\"version\":2,\"bestScore\":999999,\"bestEarned\":2500}");
             Load();
             ok &= current.bestScore==2500;
             // Reset clears everything and persists the cleared state.

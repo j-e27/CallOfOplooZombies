@@ -92,6 +92,11 @@ public partial class VillageWalk : MonoBehaviour
             enabled=false;
             StartCoroutine(MapViews());
         }
+        else if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-oplooPresence") >= 0)
+        {
+            enabled=false;
+            StartCoroutine(PresenceTest());
+        }
         else if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-oplooRuins") >= 0)
         {
             enabled=false;
@@ -601,8 +606,9 @@ public partial class VillageWalk : MonoBehaviour
         // The room list follows along while it is on screen, and rests while the game is in the background.
         if(page!=Page.Party || party.live || creatingRoom || party.Mismatch) party.StopScan();
         else if(Application.isFocused) party.Scan(online);
-        if(mode==Mode.Menu && Application.isFocused && !OplooSave.Scripted && (page!=Page.Party || party.live || creatingRoom))
-            party.CountPlayers();
+        if(!OplooSave.Scripted)
+            party.Presence(party.playing?"In match":party.live?"In room":mode==Mode.Walk?"Exploring":
+                mode==Mode.Survive?"Singleplayer":"In menu");
         var key = Keyboard.current;
         var mouse = Mouse.current;
         if (key == null) return;

@@ -150,8 +150,9 @@ public partial class VillageWalk
     float bestAt;
     int lastRunKills,lastRunPoints,lastRunHeadshots;
     float lastRunSeconds;
-    // A match with a later start or changed rules says nothing about how good you are.
-    bool CustomMatch=>!party.playing && (startingRound>1 || rules.Money || rules.Health || rules.NoReloads || rules.Ammo ||
+    // Keep the entry point across retries, even if all custom options were left at defaults.
+    bool customRun;
+    bool CustomMatch=>!party.playing && (customRun || startingRound>1 || rules.Money || rules.Health || rules.NoReloads || rules.Ammo ||
         rules.Sparrows!=NightWatch.SparrowRule.Normal);
     void RecordRun()
     {
@@ -161,6 +162,7 @@ public partial class VillageWalk
         lastRunPoints=watch.Points;
         lastRunHeadshots=watch.Headshots;
         lastRunSeconds=runSeconds;
+        if(CustomMatch) return;
         var tallies=new System.Collections.Generic.List<System.Collections.Generic.KeyValuePair<NightWatch.Gear,int>>(watch.RunWeaponKills);
         tallies.Sort((a,b)=>a.Value!=b.Value?b.Value.CompareTo(a.Value):string.CompareOrdinal(a.Key.Key,b.Key.Key));
         string[] keys=new string[tallies.Count],names=new string[tallies.Count];
@@ -171,14 +173,11 @@ public partial class VillageWalk
             names[i]=tallies[i].Key.Name;
             counts[i]=tallies[i].Value;
         }
-        if(!CustomMatch)
-        {
-            var profile=OplooSave.Current;
-            profile.countedBirds=profile.countedBus=0;
-            profile.Track(watch,"",watch.Level==NightWatch.Difficulty.Normal?0:1,watch.Round);
-            if(watch.pistolOnly) profile.pistolBest=Mathf.Max(profile.pistolBest,watch.Round);
-        }
-        if(!CustomMatch) OplooSave.RecordRun(watch.Round,watch.Points,watch.Cleared,watch.Headshots,runSeconds,keys,names,counts);
+        var profile=OplooSave.Current;
+        profile.countedBirds=profile.countedBus=0;
+        profile.Track(watch,"",watch.Level==NightWatch.Difficulty.Normal?0:1,watch.Round);
+        if(watch.pistolOnly) profile.pistolBest=Mathf.Max(profile.pistolBest,watch.Round);
+        OplooSave.RecordRun(watch.Round,watch.Points,watch.Cleared,watch.Headshots,runSeconds,keys,names,counts);
     }
 
     void SetPaused(bool value,bool chart=false)
@@ -326,6 +325,9 @@ public partial class VillageWalk
             // Sample records in the scripted temp save so the menus render populated.
             OplooSave.RecordRun(9,4820,213,47,5625f,new[]{"vespers","spark","op12"},
                 new[]{"AK-74 RIFLE","MP5 TACTICAL","M1911 CLASSIC"},new long[]{118,72,23});
+            OplooSave.Current.CreditWeapon(0,false,23,5);
+            OplooSave.Current.CreditWeapon(1,false,72,12);
+            OplooSave.Current.CreditWeapon(3,false,118,30);
             menuPreview=true;
             Switch(Mode.Menu);
             LateUpdate();
@@ -371,10 +373,15 @@ public partial class VillageWalk
             page=Page.Stats;
             Capture("Stats.png",1600,900);
             Capture("StatsCompact.png",1024,768);
-            for(int i=1;i<=3;i++)
+            for(int i=1;i<=4;i++)
             {
                 Activate(Item.Career,i);LateUpdate();Capture($"Career{i}.png",1280,720);
             }
+            Activate(Item.CamoGun,3);
+            Activate(Item.Paint,5);
+            Activate(Item.CamoPage,3);
+            Capture("WeaponCamos.png",1024,768);
+            Activate(Item.CamoPage,0);
             Activate(Item.Career,0);
             Activate(Item.ResetRecords);
             Capture("Confirm.png",1600,900);
@@ -428,10 +435,20 @@ public partial class VillageWalk
         }
         // Save file checks use the scripted temp path, never the real %APPDATA% save.
         bool saveOk=OplooSave.Verify();
+        // An unmodified round-one Custom match and its retry must both leave the save intact.
+        string snapshot=JsonUtility.ToJson(OplooSave.Current);
+        page=Page.Custom;
+        Activate(Item.Start);
+        RecordRun();
+        Activate(Item.Primary);
+        RecordRun();
+        saveOk &= CustomMatch && !personalBest && snapshot==JsonUtility.ToJson(OplooSave.Current);
+        Switch(Mode.Menu);
+        Activate(Item.Primary);
+        saveOk &= !CustomMatch;
         // Use an isolated simulation to exercise partial refills and exhaustion.
         var supply=new NightWatch(new HousePaths());
         bool gunChecks=supply.VerifyGunplay(start);
-        Switch(Mode.Survive);
         for(int i=0;i<20;i++) Walk(Vector3.zero,false,TickTime);
         float floor=transform.position.y,jumpPeak=floor;
         Stance(true,.2f);

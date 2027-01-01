@@ -5,6 +5,7 @@ public sealed partial class WatchView
     Material pumpSignal;
     Transform pumpFan,pumpBody,outflow;
     float pumpSpeed;
+    readonly Transform[] pumpNeedles=new Transform[2];
 
     // A site pump on a skid: an electric motor drives a round pump house. A ribbed hose sucks the water
     // out of the deep part, and a flat blue hose carries it over the sandbags.
@@ -21,7 +22,10 @@ public sealed partial class WatchView
         var red=Finish(new(.68f,.18f,.08f),"Graphite");
         var face=Finish(new(.91f,.86f,.69f),"Graphite",.1f);
         var rubber=Finish(new(.045f,.047f,.05f),"Graphite");
-        var hose=Finish(new(.06f,.19f,.46f),"Oak");
+        blue.SetFloat("_TruckCoat",1);
+        red.SetFloat("_TruckCoat",1);
+        var hose=Finish(new(.06f,.19f,.46f),"Graphite");
+        hose.SetFloat("_Grit",.32f);
         pumpSignal=Finish(new(1,.51f,.11f),"Graphite");
 
         // ---- Skid ----
@@ -151,6 +155,18 @@ public sealed partial class WatchView
         Flange(new(-.2f,1.07f,.18f),Vector3.up,.125f);
         var bend=new Vector3[]{new(-.2f,1.07f,.18f),new(-.2f,1.2f,.2f),new(-.2f,1.24f,.32f),new(-.2f,1.16f,.45f)};
         for(int i=0;i<8;i++) motor.Tube(Curve(bend,i/8f),Curve(bend,(i+1)/8f),.075f,.075f,14);
+        // Steel hose ferrules and worm-drive clamp housings.
+        for(int i=0;i<2;i++)
+        {
+            var at=i==0?path[0]:bend[3];
+            var dir=(i==0?path[1]-at:new Vector3(0,-.44f,.21f)).normalized;
+            float radius=i==0?.108f:.083f;
+            foreach(float d in new[]{.024f,.108f})
+            {
+                bolts.Disc(at+dir*d,at+dir*(d+.026f),radius,16);
+                dark.Box(at+dir*(d+.013f)+Vector3.right*radius,new(.022f,.036f,.042f));
+            }
+        }
         // Hand wheel on the valve.
         pale.Loop(new(-.2f,1.02f,.02f),Vector3.right,Vector3.up,.1f,.012f);
         for(int i=0;i<3;i++)
@@ -203,7 +219,20 @@ public sealed partial class WatchView
             sign.transform.localRotation=Quaternion.Euler(0,s==1?180:0,0);
             gauge.Disc(new(.1f,1.06f,z),new(.1f,1.06f,z+s*.012f),.062f,18);
             dark.Loop(new(.1f,1.06f,z+s*.012f),Vector3.right,Vector3.up,.066f,.008f);
-            needle.Box(new(.115f,1.075f,z+s*.016f),new Vector3(.045f,.045f,0),new Vector3(-.004f,.004f,0),Vector3.forward*.004f);
+            var centre=new Vector3(.1f,1.06f,z+s*.016f);
+            for(int j=-5;j<=5;j++)
+            {
+                var radial=Quaternion.Euler(0,0,j*25)*Vector3.up;
+                needle.Box(centre+radial*.05f,radial*(j%5==0?.014f:.008f),Vector3.Cross(Vector3.forward,radial)*.003f,Vector3.forward*.002f);
+            }
+            var pivot=Group(unit,"Pressure",centre+Vector3.forward*(s*.003f));
+            pumpNeedles[(s+1)/2]=pivot;
+            var dial=new HouseMesh();
+            dial.Box(new(0,.018f,0),new(.005f,.053f,.003f));
+            dial.Disc(Vector3.back*.003f,Vector3.forward*.003f,.007f,8);
+            dial.Attach(pivot,"Pressure pointer",red);
+            for(int vent=0;vent<4;vent++)
+                dark.Box(new(.34f,.961f+.017f*vent,z),new(.22f,.008f,.009f));
             lamp.Tube(new(.25f,1.09f,z),new(.25f,1.09f,z+s*.03f),.026f,.02f,12);
             // Two push buttons under the lamp.
             pale.Disc(new(.35f,1.09f,z),new(.35f,1.09f,z+s*.022f),.024f,12);
@@ -227,7 +256,9 @@ public sealed partial class WatchView
         pumpSignal.SetFloat("_Glow",state.Powered || state.Drained?1.2f:0);
         // Only runs once somebody has started it.
         pumpSpeed=Mathf.MoveTowards(pumpSpeed,state.Drained?1:0,dt/1.6f);
-        outflow.localScale=new(1,Mathf.Lerp(.75f,1.05f,pumpSpeed),1);
+        // Keep the outlet connected even with the pump idle.
+        for(int i=0;i<2;i++)
+            pumpNeedles[i].localRotation=Quaternion.Euler(0,0,(1-2*i)*Mathf.Lerp(120,-55,pumpSpeed));
         if(pumpSpeed<=0){pumpBody.localPosition=Vector3.zero;return;}
         pumpFan.Rotate(dt*1300*pumpSpeed,0,0,Space.Self);
         float t=Time.time;

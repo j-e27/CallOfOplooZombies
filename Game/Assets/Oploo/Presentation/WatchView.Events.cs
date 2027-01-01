@@ -33,7 +33,7 @@ public sealed partial class WatchView
 
     // Looping sources: rain on the listener; fires, generator and the nearest power-up in the world.
     readonly AudioSource[] fireSound=new AudioSource[BurningCars.Length];
-    AudioSource rainSound,generatorSound,prizeSound;
+    AudioSource rainSound,generatorSound,pumpSound,prizeSound;
     float rainGain,generatorGain;
     const float RainLevel=.3f,FireLevel=.42f,GeneratorLevel=.34f,PrizeLevel=.42f;
 
@@ -62,6 +62,7 @@ public sealed partial class WatchView
         foreach(var fire in fireSound) if(fire!=null) fire.Stop();
         if(rainSound!=null) rainSound.Stop();
         if(generatorSound!=null) generatorSound.Stop();
+        if(pumpSound!=null) pumpSound.Stop();
         if(prizeSound!=null) prizeSound.Stop();
     }
 
@@ -275,6 +276,9 @@ public sealed partial class WatchView
             rainSound.gameObject.AddComponent<AudioLowPassFilter>();
             generatorSound=Loop(root,"generator_loop",17);
             generatorSound.transform.position=NightWatch.Sites[(int)NightWatch.Site.Power];
+            pumpSound=Loop(root,"generator_loop",12);
+            pumpSound.transform.position=NightWatch.Pump;
+            pumpSound.gameObject.AddComponent<AudioLowPassFilter>().cutoffFrequency=1850;
             prizeSound=Loop(root,"prize_loop",11);
             for(int i=0;i<fireSound.Length;i++) fireSound[i]=Loop(fires[i],"fire_loop",13);
         }
@@ -291,6 +295,8 @@ public sealed partial class WatchView
         rainSound.GetComponent<AudioLowPassFilter>().cutoffFrequency=ambienceMuffle.cutoffFrequency;
         generatorGain=Mathf.MoveTowards(generatorGain,state.Powered && !Blackout?1:0,dt*.4f);
         Run(generatorSound,generatorGain*GeneratorLevel*effectsGain);
+        pumpSound.pitch=.57f+.26f*pumpSpeed+.012f*Mathf.Sin(Time.time*6);
+        Run(pumpSound,pumpSpeed*.23f*effectsGain*(inside?.45f:1));
         foreach(var fire in fireSound) Run(fire,fire.gameObject.activeInHierarchy?FireLevel*effectsGain:0);
     }
 

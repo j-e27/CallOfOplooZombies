@@ -41,7 +41,7 @@ Face the highlighted object from a couple of steps away and press **F** once. Ch
 
 ### Settings
 
-**Settings → Look and aim** controls sensitivity, field of view, inverted look and hold or toggle behaviour. Mouse sensitivity starts at 12. **Keys** shows bindings for the current mode. You can share an input between actions. Red rows show which actions can fire together. Use **Display** for the window, the graphics quality and the frame rate. **Graphics quality** offers five presets from **Very low** to **Ultra**, plus your saved **Custom** setup. On first launch the game estimates a preset from your graphics memory, system memory, CPU threads and screen resolution. If you average under 40 FPS over at least ten seconds of active play on Medium or higher, you can drop one level after the match or keep your settings. Use **Audio** for the mix. **HUD** previews the size of the game display, damage direction and new-player tips. Resetting a settings page asks for confirmation. **Stats** separates singleplayer, co-op and versus results. Resetting stats clears all three after confirmation. A custom match with a later start round or changed rules does not count towards your stats.
+**Settings → Look and aim** controls sensitivity, field of view, inverted look and hold or toggle behaviour. Mouse sensitivity starts at 12. **Keys** shows bindings for the current mode. You can share an input between actions. Red rows show which actions can fire together. Use **Display** for the window, the graphics quality and the frame rate. **Graphics quality** offers five presets from **Very low** to **Ultra**, plus your saved **Custom** setup. On first launch the game estimates a preset from your graphics memory, system memory, CPU threads and screen resolution. If you average under 40 FPS over at least ten seconds of active play on Medium or higher, you can drop one level after the match or keep your settings. Use **Audio** for the mix. **HUD** previews the size of the game display, damage direction and new-player tips. Resetting a settings page asks for confirmation. **Stats** separates singleplayer, co-op and versus results. Resetting stats clears all three after confirmation. Every Custom match is practice, even with default rules. Stats, records, XP and camo progress stay unchanged.
 
 ### Custom graphics
 
@@ -55,11 +55,15 @@ Switching to a built-in preset keeps your edits. Choose **Use saved Custom** to 
 
 ## Career and combat
 
-Open **Stats** and choose **Profile** for your level, title, challenges and achievements. Kills earn 10 XP, headshots add 5, co-op revives earn 50 and PvP wins earn 100. Every 1,000 XP adds a level. Past saved totals count. New records and achievement counters start tracking with this version.
+Open **Stats** and choose **Profile** for your level, title, challenges and achievements. Kills earn 10 XP, headshots add 5, co-op revives earn 50 and PvP wins earn 100. Every 1,000 XP adds a level. This update starts every player at level 1 with fresh stats, records, challenges and weapon unlocks. On first load, the game keeps the previous career alongside the new save as `save.json.pre-season`. Settings and keybinds stay as they were.
 
 Earn 250 bonus XP for 50 kills a day and 750 XP for 100 headshots a week. Days reset at midnight UTC and weeks start on Monday. Solo kills count when the standard run is recorded, co-op during the match and PvP at the end. Custom solo matches are excluded. Your career is stored locally. Resetting stats clears it too.
 
-**Weapons** shows one level per 25 kills and a finish selector. Copper unlocks at 100 kills per weapon, Cobalt at 500 and Gold at 1,000. Each ordinary weapon wears its highest unlocked finish up to your selection. Pack-a-Punch has its own glow. **Records** lists best rounds by difficulty and best PvP kills by mode and area.
+Open **Stats → Weapons** and select a gun to see its **Camos**. Choose **Equip** on an unlocked pattern, or **Standard** to remove it. **Change gun** returns to the list. Each weapon earns and saves its own finishes. Wonder weapons and Pack-a-Punch keep their special looks.
+
+Each ordinary gun has 24 Zombies patterns and six multiplayer patterns. Zombies tracks total kills, headshots, the most kills in a single run and the number of runs with at least 10 kills. Multiplayer tracks versus kills. Only kills made with that gun count.
+
+Each weapon gains a level every 25 kills across modes. Copper unlocks at 100 kills, Cobalt at 500 and Gold at 1,000. **Records** lists best rounds by difficulty and best PvP kills by mode and area.
 
 White markers indicate hits, gold indicates a headshot and red indicates a regular kill. Listen for a short confirmation sound. Compare close damage per shot, magazine capacity and rounds per minute before swapping weapons. After one minute with only one enemy left, follow the marker.
 
@@ -90,7 +94,11 @@ The host checks your game version before you enter the room. When the host has a
 
 If the host is behind, ask them to update and create a new room. If the launcher offers a version newer than the room, both of you should install the latest release. Older clients without version checking must update through the launcher first. Portable copies without the launcher need the Windows installer.
 
-The menu count includes people connected to public online rooms. In a lobby, select **Settings** or press **K**. Back returns you to the same room.
+Select **online** on the main menu, pause screen, match menu or multiplayer page to find players. The count includes you and other connected players using this feature, including people in menus, singleplayer and Explore. It refreshes every few seconds. A player who disconnects may stay visible briefly.
+
+Select a name to open a profile. Your nickname, identifying tag, game version, current activity, level, best round, runs, kills and headshots are visible to other players. Use the tag to distinguish identical names. Type a direct message and press **Enter** or **Send**. Chat is live only. Messages may be missed during a disconnect and are not saved to your profile. **Mute** stops messages and invitations from that player for the rest of the session.
+
+To team up from solo, choose **Create and invite** and confirm. This ends your solo run and creates a new public Zombies room. The other player can select **Join game** on your profile and confirm, or dismiss the invite and keep playing. Invitations expire after 90 seconds. From an existing online room with space, use **Invite to game**. In a lobby, select **Settings** or press **K**. Back returns you to the same room.
 
 Online is selected by default. It uses anonymous sign-in and a relay connection. Friends can play from different networks without entering IP addresses or changing router settings. Choose a name and select **Create a room**. Guests pick the room from the list and select **I'm ready**. The list updates by itself. Use **Refresh** to check again. For longer lists use **Previous** and **Next**, the mouse wheel or Page Up and Page Down. Every online room is public. To rename yourself in a waiting room, edit **Your name** and press **Enter**. The host chooses the starting round and the difficulty, and starts once everyone is ready.
 
@@ -200,7 +208,7 @@ In open areas, about one zombie in three will head for your escape route while t
 
 Watch the arms. A single arm signals a swipe. A two-handed reach signals a grab that briefly slows movement and interrupts sprinting. Runners can commit to a short forward lunge. Step sideways during the wind-up to leave their attack line. You can still fire while grabbed.
 
-A sprint into a walker stops at body contact. Strafe along its shoulder or back away to open a firing lane. Watch for striped barriers behind the house, on the north road and near the mill. Leave yourself a path around the ends before drawing a crowd through a gap. The stairs in the living room lead to a ruined second floor. Its corner in the bend of the road is gone. Once the front door or the garden gate is open, the boards across it disappear too, and you can jump down onto the street when the horde follows you up. Zombies jump after you. Oploo Oranje and the M1 Carbine are for sale up there.
+A sprint into a walker stops at body contact. Strafe along its shoulder or back away to open a firing lane. Watch for striped barriers behind the house, on the north road and near the mill. Leave yourself a path around the ends before drawing a crowd through a gap. The stairs in the living room lead to a ruined second floor. Its corner in the bend of the road is gone. Jump through the broken corner to escape. The drop opens both street exits for your team at no extra cost. Zombies jump after you. Oploo Oranje and the M1 Carbine are for sale up there.
 
 ## Gun handling
 
