@@ -22,7 +22,7 @@ internal sealed partial class OplooParty
     public readonly List<Room> rooms=new();
     public bool roomsLoaded;
     public string listError="";
-    const int DiscoveryPort=28965;
+    static int DiscoveryPort=>Port+1;
     const string Query="oploo?",Answer="oploo!";
     // The service allows one query a second for each player. Five leaves plenty of room,
     // also for two games on one PC, which sign in as the same player.

@@ -2,7 +2,28 @@
 
 [Build the player](README.md#build-the-windows-player) and [run the basic checks](README.md#run-the-checks) first. Use PowerShell from the repository root. Screenshots go into `Build/Captures`. Use a separate log for each player.
 
-[Visual checks](#visual-checks) | [Multiplayer](#multiplayer) | [Performance](#performance-checks) | [Known issues](../docs/open-points.md)
+[Choose a test](#choose-a-test) | [Visual checks](#visual-checks) | [Multiplayer](#multiplayer) | [Performance](#performance-checks) | [Known issues](../docs/open-points.md)
+
+## Choose a test
+
+`tools/test.py` starts the game as often as needed, runs tests side by side and prints the lines that failed. It needs a [built player](README.md#build-the-windows-player). Logs go into `Build/Tests`, pictures into `Build/Captures`.
+
+| After a change to | Run |
+| --- | --- |
+| Anything, before it goes to main | `python tools/test.py` |
+| The bus or its road | `python tools/test.py bus ride` |
+| Tôntje | `python tools/test.py giant handover-giant` |
+| Hell mussen or the farmer | `python tools/test.py sparrows farmer` |
+| PvP, classes or bots | `python tools/test.py versus bots versus-lan bots-lan` |
+| Shops, perks, the mill or the dikes | `python tools/test.py supplies` |
+| Walls, fences, roots or streets | `python tools/test.py walk ground ruins` |
+| Rooms, connections or what players send each other | `python tools/test.py lan` |
+
+`--list` shows every name and `--pictures` adds the pictures of the LAN tests. `--flags="-oplooQuality 1"` passes arguments on to the game. Lower `--games` when the PC has too little memory for six copies of the game.
+
+In the Survival test, `-oplooOnly bus,giant` runs only those parts and `-oplooSkip bus,giant` runs everything else. Each `OPLOO check` line gives the result and time of one part. The `OPLOO part` lines give the result so far, so the first `passed=False` is where it went wrong. The last line repeats it after `failed=`. An exception ends the test at once. Add new independent checks to `Parts` in [Trial.cs](Assets/Oploo/Diagnostics/Trial.cs).
+
+The LAN tests run in their own lanes: `-oplooLane 3` moves the ports of a room, so tests with other lanes do not find it. The online tests and `-oplooTestProxy` need the normal lane.
 
 ## Visual checks
 
@@ -10,7 +31,7 @@
 
 Check `ExploreSquare.png` for the survivor and camera framing. The survival run should log `School route and flight passed=True` after crossing the former map edge, jumping, boosting, landing and walking to the school. Check `Bikes.png`, `SuperPlus.png`, `Cafe.png`, `Chapel.png`, `Playground.png`, `Wielertroon.png` and `SurvivalWielertroon.png`, `Vloetweg.png`, `VloetwegGardens.png`, `SchoolDistrict.png`, `AVIA.png`, `GP.png`, `School.png` and `SchoolMap.png` for the route. At the garage and hall, look for `Garage wall=True hall wall=True`. Compare `Hall.png` and `HallCompact.png` for the two cars, clear entrances and bell base. Inspect `WatermillRail.png` and `WatermillWheel.png` for the fence decorations. In the survival log, check for `Rear church corner escape=True` and `Church escape=True pockets=0`.
 
-For Vloetweg, check both interior round trips and `Cafe and garage pursuit routes=True`. The player runs through the caf� and garage in both directions. The bus test checks that walkers can reach the same aisles and rear exits. Inspect `CafeInside.png`, `GarageInside.png`, `TerraceNight.png` and `StationNight.png` for clear exits and lighting. Compare the Survival roadblock in `Evacuation.png` with the daytime street. Check `SchoolCourt.png`, `Blauwstraat.png` and `VloetwegStop.png` for the play equipment, gardens and shelter.
+For Vloetweg, check both interior round trips and `Cafe and garage pursuit routes=True`. The player runs through the café and garage in both directions. The bus test checks that walkers can reach the same aisles and rear exits. Inspect `CafeInside.png`, `GarageInside.png`, `TerraceNight.png` and `StationNight.png` for clear exits and lighting. Compare the Survival roadblock in `Evacuation.png` with the daytime street. Check `SchoolCourt.png`, `Blauwstraat.png` and `VloetwegStop.png` for the play equipment, gardens and shelter.
 
 Use `MatthiasEntrance.png` to check the seven brick bays, two teal windows and clearance between the lettering and entrance canopy. Compare `NeijeWaard.png` and `TerraceClose.png` for the printed signs, parasols and clear central passage. In `Joosten.png`, check the kiosk against the house and the garage sign above the canopy.
 

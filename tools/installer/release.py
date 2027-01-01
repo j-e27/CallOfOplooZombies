@@ -64,12 +64,9 @@ def check():
         after = SETTINGS.read_bytes()
         if after != before and [s.rstrip() for s in after.splitlines()] == [s.rstrip() for s in before.splitlines()]:
             SETTINGS.write_bytes(before)
-    player = BUILD / "Windows/Call of Oploo Zombies.exe"
-    for test, marker in [("Test", "OPLOO smoke passed=True"), ("SurvivalTest", "Survival passed=True")]:
-        log = BUILD / f"{test}.log"
-        log.unlink(missing_ok=True)
-        run(player, "-batchmode", "-oploo" + test, "-logFile", log)
-        require(marker in log.read_text(errors="replace"), f"Missing success marker in {log}")
+    # Unity can finish a build with shaders that did not compile.
+    require("Shader error in" not in (BUILD / "build.log").read_text(errors="replace"), "Shader error in Build/build.log")
+    run(sys.executable, "tools/test.py")
     run(sys.executable, "tools/audit_cadence.py")
     powershell("tools/audit_stripping.ps1", "-Unity", unity)
 

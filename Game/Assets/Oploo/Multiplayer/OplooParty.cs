@@ -167,7 +167,9 @@ internal sealed partial class OplooParty
     }
     float deadline,frameDeadline,restartAt;
     internal ushort testProxyPort;
-    const ushort Port=28964;
+    // Tests in different lanes run beside each other on one PC without finding each other's rooms.
+    static readonly int lane=TestLane();
+    static ushort Port=>(ushort)(28964+2*lane);
     const string Channel="oploo1";
     public Member Find(ulong id)
     {
@@ -306,6 +308,12 @@ internal sealed partial class OplooParty
             await UnityServices.InitializeAsync(new InitializationOptions().SetProfile(profile));
         }
         if(!AuthenticationService.Instance.IsSignedIn) await AuthenticationService.Instance.SignInAnonymouslyAsync();
+    }
+    static int TestLane()
+    {
+        var args=Environment.GetCommandLineArgs();
+        int at=Array.IndexOf(args,"-oplooLane");
+        return OplooSave.Scripted && at>=0 && at+1<args.Length && int.TryParse(args[at+1],out int value)?Mathf.Clamp(value,0,50):0;
     }
     static string Clean(string value)
     {

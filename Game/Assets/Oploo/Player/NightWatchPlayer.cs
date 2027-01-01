@@ -425,6 +425,7 @@ public partial class VillageWalk
             Capture("AudioCompact.png",1024,768);
             SelectTab(0);
         }
+        Trial.Mark("menus",true);
         // Save file checks use the scripted temp path, never the real %APPDATA% save.
         bool saveOk=OplooSave.Verify();
         // An unmodified round-one Custom match and its retry must both leave the save intact.
@@ -456,8 +457,10 @@ public partial class VillageWalk
         movement &= !low && Defaults[(int)Bind.Melee]==(int)Key.C;
         Debug.Log($"Movement jump={jumpPeak-floor} passed={movement}");
         gunChecks &= movement;
-        bool payouts=supply.VerifyBodyBlock() && gunChecks && supply.VerifyBonuses(start) && new NightWatch(new HousePaths()).VerifyTally(start)
-            && new NightWatch(new HousePaths()).VerifyFeed(start) && new NightWatch(new HousePaths()).VerifySpread(start) && NightWatch.VerifySparrows() && NightWatch.VerifyFarmer() && NightWatch.VerifySquadTiming() && NightWatch.VerifyVersus() && NightWatch.VerifyBots(start) && NightWatch.VerifyUpstairs(watchView,watch);
+        bool payouts=Trial.Check("bodies",supply.VerifyBodyBlock) & gunChecks & Trial.Check("bonuses",()=>supply.VerifyBonuses(start));
+        Trial.Mark("save and guns",payouts && saveOk);
+        payouts &= RunParts("tally","feed","spread","sparrows","farmer","timing","versus","bots","upstairs");
+        Trial.Mark("rules",payouts && saveOk);
         for(int i=0;i<5;i++) supply.Tick(TickTime,start,Vector3.up,false);
         supply.Tick(TickTime,start,Vector3.up,true);
         for(int i=0;i<90;i++) supply.Tick(TickTime,start,Vector3.up,false,i==0);
@@ -694,6 +697,7 @@ public partial class VillageWalk
             Activate(Item.Primary);
             custom &= !paused && watch.Round==5;
         }
+        Trial.Mark("ammo, tips and arsenal",custom && saveOk);
         startingRound=1;
         Switch(Mode.Survive);
         transform.rotation=Quaternion.identity;
@@ -749,7 +753,7 @@ public partial class VillageWalk
             if(close && fast>0) break;
         }
         Debug.Log($"Garden vault={hurdle} window={window} landed={landed} pursuit={close} joggers={fast}");
-        ok &= NightWatch.VerifyScaling() && NightWatch.VerifyPaces() && NightWatch.VerifyCustomStart() && NightWatch.VerifyRules() && NightWatch.VerifySpawnView() && hurdle && window && landed && close && fast>0;
+        ok &= RunParts("scaling","paces","custom","rules","spawns") && hurdle && window && landed && close && fast>0;
         Switch(Mode.Survive);
         if(menuPreview && SystemInfo.graphicsDeviceType!=UnityEngine.Rendering.GraphicsDeviceType.Null)
         {
@@ -816,6 +820,7 @@ public partial class VillageWalk
             Switch(Mode.Survive);
             transform.rotation=Quaternion.identity;
         }
+        Trial.Mark("garden",ok);
         int tick=0;
         for(;tick<6000 && !watch.Finished;tick++)
         {
@@ -938,6 +943,7 @@ public partial class VillageWalk
         ok &= dawnMid && duskMid && Mathf.Abs(dawnTicks*TickTime-DawnSeconds)<.02f && Mathf.Abs(duskTicks*TickTime-DuskSeconds)<.02f;
         ok &= furthest>37 && dayChecked && nightChecked;
         ok &= watch.Round==6 && watch.Cleared==fiveRounds && watch.Capacity==NightWatch.Catalogue[1].PackedSize && watch.Points>750 && watch.Enemies.Count<=NightWatch.ActiveCap;
+        Trial.Mark("five rounds",ok);
         if(SystemInfo.graphicsDeviceType!=UnityEngine.Rendering.GraphicsDeviceType.Null)
         {
             menuPreview=true;
@@ -1009,7 +1015,9 @@ public partial class VillageWalk
             }
             else Debug.Log("Sparrow and farmer captures skipped: no clear lane");
         }
-        ok &= VerifySupplies() & VerifyBus() & VerifyGiant();
+        Trial.Mark("animals",ok);
+        ok &= RunParts("supplies","bus","giant");
+        Trial.Mark("supplies, bus and giant",ok);
         Switch(Mode.Walk);
         ok &= mode==Mode.Walk && (transform.position-start).sqrMagnitude<.01f;
         body.enabled=false;
@@ -1141,7 +1149,8 @@ public partial class VillageWalk
             Detail("CafeBooth",69,15,1.62f,72.2f,17,.75f);
             StreetShot("GarageInside",WatchView.SchoolRoute.Along(101,16)+Vector3.up*1.75f,WatchView.SchoolRoute.Along(101,24)+Vector3.up*1.37f);
         }
-        Debug.Log($"Survival passed={ok}");
+        Trial.Mark("school district",ok);
+        Debug.Log($"Survival passed={ok} failed={Trial.Failures}");
         Application.Quit(ok?0:1);
     }
 }
