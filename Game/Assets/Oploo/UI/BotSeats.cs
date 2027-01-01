@@ -20,8 +20,8 @@ public partial class VillageWalk
     void OpenSeat(float x,float y,float w,float h,int place)
     {
         overlay.Board(x,y,w,h,Theme.Fade(Theme.Panel,.55f));
-        Caption(x+34,y,w-50,h,"Open place",18,Theme.Fade(Theme.Haze,.6f));
-        if(ArrangesBots) Choice(Item.AddBot,x+w-136,y+20,120,h-40,"Add a bot",false,false,place);
+        Caption(x+14,y,w-(ArrangesBots?146:28),h,$"{8-place} open",18,Theme.Haze);
+        if(ArrangesBots) Choice(Item.AddBot,x+w-132,y+20,118,h-40,"Add bot",false,false,place);
     }
     // The switches at the right end of a bot's place. Returns the width they take.
     float BotSeat(OplooParty.Member p,int place,float x,float y,float w,float h)

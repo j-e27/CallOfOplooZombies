@@ -184,12 +184,14 @@ public partial class VillageWalk
             else {page=Page.Home;party.status="";}
             return;
         }
+        if(!party.live && item==Item.RoomMode){roomMode=(roomMode+1)%(NightWatch.ContestNames.Length+1);roomPage=0;return;}
+        if(!party.live && item==Item.Joinable){joinableOnly=!joinableOnly;roomPage=0;return;}
         if(!party.live && item==Item.RoomPage){TurnRooms(index);return;}
         if(!party.live && item==Item.RefreshRooms){if(!online || party.OnlineAvailable) party.RefreshRooms(online);return;}
         if(item is Item.NetworkOnline or Item.NetworkLan) roomPage=0;
         if(!party.live && item==Item.Room)
         {
-            if(index>=0 && index<party.rooms.Count)
+            if(index>=0 && index<party.rooms.Count && party.rooms[index].open>0)
             {
                 Application.runInBackground=true;
                 if(!OplooSave.Scripted) PlayerPrefs.SetString("Oploo.Nickname",party.nickname);
@@ -315,17 +317,32 @@ public partial class VillageWalk
         if(party.busy) Unavailable(x+24,y+114,left-48,52,"Create a room");
         else Choice(Item.HostRoom,x+24,y+114,left-48,52,"Create a room",true);
         Fill(x+24,y+188,left-48,1,Theme.Line);
-        Caption(x+24,y+204,left-48,32,"Game modes",21,Theme.Chalk);
-        overlay.Paragraph(x+24,y+244,left-48,62,"Zombies, Team Deathmatch, Free for All and Gun Game",18,Theme.Haze);
-        overlay.Paragraph(x+24,y+312,left-48,100,online?"Pick a room to join, or host and choose a mode.":"Use the same Wi-Fi or wired network and game version ("+Application.version+").",18,Theme.Haze);
+        Caption(x+24,y+198,left-48,32,"Filter rooms",20,Theme.Haze);
+        Choice(Item.RoomMode,x+24,y+236,left-48,46,(roomMode==0?"All modes":NightWatch.ContestNames[roomMode-1])+"   \u00bb");
+        Choice(Item.Joinable,x+24,y+294,left-48,46,joinableOnly?"Joinable only   /   On":"Joinable only   /   Off",joinableOnly);
+        if(!online) Caption(x+24,y+350,left-48,44,"Same network   /   v"+Application.version,17,Theme.Haze);
 
         overlay.Board(rx,y,rw,tall,Theme.Coal);
         RoomList(rx,y,rw,tall);
         Caption(x+140,footer,pw-140,46,party.status,18,Gold);
     }
+    int roomMode;
+    bool joinableOnly;
+    readonly System.Collections.Generic.List<int> visibleRooms=new();
     void RoomList(float x,float y,float w,float h)
     {
-        int count=party.rooms.Count;
+        visibleRooms.Clear();
+        // Keep discovery order within each group. Joins still use the original room index.
+        for(int pass=0;pass<(joinableOnly?1:2);pass++)
+            for(int i=0;i<party.rooms.Count;i++)
+            {
+                var room=party.rooms[i];
+                bool available=room.open>0 && room.version==Application.version;
+                if(available!=(pass==0)) continue;
+                string modeName=string.IsNullOrEmpty(room.mode)?"Zombies":room.mode;
+                if(roomMode==0 || string.Equals(modeName,NightWatch.ContestNames[roomMode-1],System.StringComparison.OrdinalIgnoreCase)) visibleRooms.Add(i);
+            }
+        int count=visibleRooms.Count;
         int rows=Mathf.Max(1,Mathf.FloorToInt((h-144)/56));
         roomPages=Mathf.Max(1,(count+rows-1)/rows);
         roomPage=Mathf.Clamp(roomPage,0,roomPages-1);
@@ -341,6 +358,11 @@ public partial class VillageWalk
         Fill(x+22,y+62,w-44,1,Theme.Line);
         if(count==0)
         {
+            if(party.rooms.Count>0)
+            {
+                Caption(x+20,y+h*.45f,w-40,46,"No rooms match your filters",21,Theme.Chalk,true);
+                return;
+            }
             bool error=party.listError.Length>0;
             if(!party.roomsLoaded && !error) overlay.Spinner(x+w*.5f,y+h*.38f,22,Time.unscaledTime*.8f);
             Caption(x+20,y+h*.5f,w-40,36,error?"Room search unavailable":party.roomsLoaded?online?"No public rooms yet":"No rooms on this network":"Looking for rooms...",22,Theme.Chalk,true);
@@ -351,23 +373,29 @@ public partial class VillageWalk
         int last=Mathf.Min(count,first+rows);
         for(int i=first;i<last;i++)
         {
-            var info=party.rooms[i];
+            var info=party.rooms[visibleRooms[i]];
             float row=y+72+(i-first)*56;
-            bool over=Hot(Item.Room,x+12,row,w-24,52,i);
+            bool over=Hot(Item.Room,x+12,row,w-24,52,visibleRooms[i]);
             if(over) Selected(x+12,row,w-24,52);
             else overlay.Board(x+12,row,w-24,52,Theme.Fade(Theme.Slate,.6f));
             var ink=over?Theme.Coal:Theme.Chalk;
             int inside=8-info.open;
-            string round=info.round!="" && info.round!="1"?"Starts at round "+info.round:"";
-            if(info.level!="") round=round==""?info.level:info.level+", round "+info.round;
-            if(info.mode!="") round=info.mode;
+            string round=!string.IsNullOrEmpty(info.round) && info.round!="1"?"Starts at round "+info.round:"";
+            if(!string.IsNullOrEmpty(info.level)) round=round==""?info.level:info.level+", round "+info.round;
+            if(!string.IsNullOrEmpty(info.mode)) round=info.mode;
             // Picking a room on another version offers the update, or says the host needs it.
             bool other=info.version!=Application.version;
-            Caption(x+28,row-1,w*.36f,52,info.name,21,ink);
-            if(other) round="v"+info.version+"  /  Mismatch";
-            Caption(x+w*.42f,row-1,w*.3f,52,round,17,over?ink:other?Gold:Theme.Haze);
+            Fitted(x+28,row-1,w*.35f,52,info.name,21,ink);
+            if(other) round=over?$"v{info.version} / Yours {Application.version}":"Different version";
+            else if(info.open<=0) round="Room full";
+            Fitted(x+w*.42f,row-1,w*.34f,52,round,17,over?ink:other?Gold:Theme.Haze);
             overlay.Right(x+w-60,row-1,52,inside+" of 8",18,ink);
-            overlay.Arrow(x+w-36,row+26,16,ink);
+            if(other || info.open<=0)
+            {
+                overlay.Frame(x+w-42,row+16,12,12,3,ink);
+                Fill(x+w-45,row+23,18,14,ink);
+            }
+            else overlay.Arrow(x+w-36,row+26,16,ink);
         }
         float bottom=y+h-56;
         if(roomPages>1)
@@ -390,6 +418,7 @@ public partial class VillageWalk
             float cx=x+i%2*(cw+12),cy=y+i/2*(ch+12);
             if(i>=party.people.Count)
             {
+                if(i>party.people.Count) break;
                 if(creatingRoom)
                 {
                     overlay.Board(cx,cy,cw,ch,Theme.Coal);
@@ -400,7 +429,7 @@ public partial class VillageWalk
             }
             var p=party.people[i];
             var c=Tint(p);
-            overlay.Board(cx,cy,cw,ch,p==party.Local?Theme.Fade(Theme.Red,.7f):Theme.Coal);
+            overlay.Board(cx,cy,cw,ch,p==party.Local?Theme.Slate:Theme.Coal);
             bool teams=party.mode==NightWatch.Contest.Teams;
             float name=cx+(teams?72:36);
             if(teams)
@@ -412,7 +441,7 @@ public partial class VillageWalk
             else Fill(cx+14,cy+16,8,ch-32,c);
             float room=cx+cw-16-name-BotSeat(p,i,cx,cy,cw,ch);
             float badge=p.Bot?0:Mathf.Min(room*.34f,74);
-            Caption(name,cy+12,room-badge,34,p.name+(p==party.Local?" (you)":""),23,Theme.Chalk);
+            Fitted(name,cy+12,room-badge,34,p.name+(p==party.Local?" (you)":""),23,Theme.Chalk);
             if(!p.Bot)
             {
                 var shade=SaveData.Colours[Mathf.Min(3,p.rank/5)];
@@ -427,7 +456,7 @@ public partial class VillageWalk
         }
         overlay.Board(rx,y,side,504,Theme.Coal);
         string hosted=(party.people.Find(p=>p.id==0)?.name??party.nickname)+"'s room";
-        Caption(rx+24,y+24,side-48,46,hosted,28,Theme.Chalk);
+        Fitted(rx+24,y+6,side-48,38,hosted,24,Theme.Chalk);
         if(creatingRoom)
         {
             Caption(rx+24,y+136,side-48,52,"Creating room...",24,Gold,true);
@@ -435,10 +464,10 @@ public partial class VillageWalk
             Unavailable(rx+24,y+426,side-48,58,"Start match");
             return;
         }
-        Field(Item.Nick,rx+24,y+76,side-48,"Your name",party.nickname,"Survivor");
-        Fill(rx+24,y+166,side-48,1,Theme.Line);
-        Stepper(Item.Contest,rx+24,y+180,side-48,NightWatch.ContestNames[(int)party.mode],21);
-        if(party.mode!=NightWatch.Contest.Zombies) ContestRoom(rx+24,y+230,side-48);
+        Field(Item.Nick,rx+24,y+48,side-48,"Your name",party.nickname,"Survivor");
+        Fill(rx+24,y+132,side-48,1,Theme.Line);
+        Stepper(Item.Contest,rx+24,y+140,side-48,NightWatch.ContestNames[(int)party.mode],21);
+        if(party.mode!=NightWatch.Contest.Zombies) ContestRoom(rx+24,y+188,side-48);
         else
         {
             Caption(rx+24,y+240,side-180,48,"Starting round",19,Theme.Chalk);
@@ -464,10 +493,10 @@ public partial class VillageWalk
             }
         }
         bool ready=party.Local?.ready==true;
-        if(!party.host) Choice(Item.Ready,rx+24,y+426,side-48,58,ready?"Not ready":"I'm ready",!ready);
+        if(!party.host) Choice(Item.Ready,rx+24,y+426,side-48,58,ready?"Ready   /   Cancel":"I'm ready",!ready);
         else if(party.CanStart) Choice(Item.Ready,rx+24,y+426,side-48,58,"Start match",true);
         else Unavailable(rx+24,y+426,side-48,58,"Start match");
-        Caption(rx+24,y+388,side-48,32,LobbyHint(ready),17,party.CanStart?Theme.Good:Theme.Haze);
+        Fitted(rx+24,y+388,side-48,32,LobbyHint(ready),17,party.CanStart?Theme.Good:Theme.Haze);
         // Chat has its own strip here instead of floating over the player list.
         float cy2=y+4*(ch+12)+8;
         for(int i=Mathf.Max(0,party.chat.Count-2);i<party.chat.Count;i++)
@@ -486,7 +515,7 @@ public partial class VillageWalk
         }
         OnlineButton(x+pw,y-78);
         if(!party.busy) Choice(Item.Settings,x+186,footer,152,46,"Settings");
-        if(party.mode is NightWatch.Contest.Teams or NightWatch.Contest.Everyone && !party.busy) Choice(Item.Classes,rx,footer,side,46,"Edit classes");
+        if(party.mode is NightWatch.Contest.Teams or NightWatch.Contest.Everyone && !party.busy) Choice(Item.Classes,rx+24,y+350,side-48,36,"Edit classes");
         if(party.busy) Caption(x,footer,pw,46,party.status,18,Gold);
     }
     // What the mode is about, how it ends and, in a team match, which side you are on.
@@ -521,7 +550,7 @@ public partial class VillageWalk
     {
         if(!party.host) return ready?"Waiting for the host to start.":"Tell the host you are ready.";
         if(party.people.Count<2) return "Wait for friends or add a bot to start.";
-        foreach(var p in party.people) if(!p.ready) return $"Waiting for {p.name} to be ready.";
+        foreach(var p in party.people) if(!p.ready) return $"Waiting for {p.name}";
         if(party.Lopsided) return "Both teams need a player.";
         return "Everyone is ready.";
     }

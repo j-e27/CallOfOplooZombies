@@ -179,8 +179,9 @@ public partial class VillageWalk
         if(watch.Finished) Caption(x,h-66,420,30,"["+KeyName(Bind.Interact)+"]  Skip",18,Theme.Chalk,true);
         else
         {
+            overlay.Board(x+142,106,136,34,Theme.Panel);
             Caption(x,108,420,30,"Back in "+Mathf.Max(1,Mathf.CeilToInt(watch.Bleed)),19,Theme.Chalk,true);
-            KitRow(w,h);
+            KitRow(w,h,true);
         }
     }
 }

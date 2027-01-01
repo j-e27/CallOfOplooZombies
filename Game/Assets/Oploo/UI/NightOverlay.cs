@@ -544,6 +544,8 @@ internal sealed partial class NightOverlay
     {
         canvas.renderMode=camera?RenderMode.ScreenSpaceCamera:RenderMode.ScreenSpaceOverlay;
         canvas.worldCamera=camera;
+        // Match the live overlay even when a sight is almost touching the near plane.
+        if(camera) canvas.planeDistance=camera.nearClipPlane+.0001f;
     }
 
     public void Begin(bool visible)
@@ -794,12 +796,12 @@ internal sealed partial class NightOverlay
     }
 
     // Solid card followed by a smooth fade to the right: left-hand menu panels.
-    public void Wash(float x,float y,float w,float h,Color c,float solid,float fade)
+    public void Wash(float x,float y,float w,float h,Color c,float solid,float fade,bool reverse=false)
     {
         // Clamp the left side to the first texel for one uninterrupted gradient.
         var image=Take(images,art,cards++,x,y,w,h);
         image.texture=ramp;
-        image.uvRect=new Rect(-solid/fade,0,w/fade,1);
+        image.uvRect=reverse?new Rect((w-solid)/fade,0,-w/fade,1):new Rect(-solid/fade,0,w/fade,1);
         image.color=c;
     }
 

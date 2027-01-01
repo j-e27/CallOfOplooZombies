@@ -69,7 +69,7 @@ public partial class VillageWalk
         PlayerPrefs.Save();
     }
 
-    enum Item { None, Primary, Secondary, Custom, Settings, Stats, Fullscreen, Quit, Back, Previous, Next, Start,
+    enum Item { None, CamoMode, WeaponType, Closest, RoomMode, Joinable, Reward, Primary, Secondary, Custom, Settings, Stats, Fullscreen, Quit, Back, Previous, Next, Start,
         Slider, Reset, Tab0, Tab1, Tab2, Tab3, Tab4, Customize, ResetGraphics, Binding, ResetRecords, Report, RewardPage, ShowFps, Party, RoomPage, RefreshRooms, HostRoom, Nick, Ready, Rejoin, UpdateGame, PassHost, Rematch, Career, CamoGun, CamoPage, Paint, WeaponPage, LowerQuality, Confirm, Cancel, Option, Solo, NetworkLan, NetworkOnline, Room, Rule, Sparrows, Level, RoundTrack, Chat, Contest, Team, Area, MatchHealth,
         Players, Profile, Invite, JoinInvite, Direct, SendDirect, Mute, Proceed, CancelInvite, Dismiss,
         AddBot, DropBot, BotSkill, BotTeam,
@@ -85,6 +85,7 @@ public partial class VillageWalk
         if(listening>=0) return false;
         Rect bounds=new(x,y,width,height);
         targets.Add((bounds,item,index));
+        if(restoreTarget==(item,index)){focus=targets.Count-1;restoreTarget=default;}
         if(!((focus>=0?focus==targets.Count-1:bounds.Contains(pointer) || retained==(item,index)) || item==Item.Slider && draggingLook || item==Item.RoundTrack && draggingRound ||
             item==Item.Option && draggingOption>=0 && draggingOption==index)) return false;
         if(uiSound && hover && heardTarget!=(item,index)) uiSound.PlayOneShot(hover,Value(Pref.Menu)*.01f);
@@ -167,13 +168,29 @@ public partial class VillageWalk
         if(item==Item.Cancel){page=returnPage; ResetFocus();return;}
         if(item==Item.Report && lastReport!=null)
         {
+            reportReward=-1;
             reportReturn=page;
             page=Page.Report;
             rewardPage=0;
             ResetFocus();
             return;
         }
-        if(page==Page.Report)
+        if(page==Page.Report && item==Item.Reward)
+        {
+            var reward=lastReport.Unlocks[index];
+            reportReward=index;
+            camoGun=reward.gun;
+            camoPage=Mathf.Max(0,(reward.finish-4)/6);
+            Restore(Item.Paint,reward.finish);
+            return;
+        }
+        if(page==Page.Report && reportReward>=0 && item is Item.Back or Item.Career)
+        {
+            Restore(Item.Reward,reportReward);
+            reportReward=-1;
+            return;
+        }
+        if(page==Page.Report && reportReward<0)
         {
             if(item==Item.Back){page=reportReturn;ResetFocus();}
             if(item==Item.RewardPage)
@@ -183,18 +200,46 @@ public partial class VillageWalk
             }
             return;
         }
-        if(item==Item.Career){careerTab=index;ResetFocus();return;}
+        if(page==Page.Stats && item==Item.Back && (careerTab==5 || careerTab==4 && gunOrigin>=0))
+        {
+            careerTab=careerTab==5?0:gunOrigin;
+            if(gunOrigin>=0) Restore(Item.CamoGun,camoGun);
+            else Restore(Item.Career,5);
+            gunOrigin=-1;
+            return;
+        }
+        if(item==Item.Career)
+        {
+            if(careerTab==4 && index==2 && gunOrigin==2) Restore(Item.CamoGun,camoGun);
+            else Restore(Item.Career,index);
+            careerTab=index;
+            gunOrigin=-1;
+            return;
+        }
+        if(item==Item.Closest){closestFirst=!closestFirst;weaponPage=0;return;}
+        if(item==Item.WeaponType)
+        {
+            weaponType=(weaponType+1)%(WeaponTypeCount+1);
+            weaponPage=0;
+            return;
+        }
         if(item==Item.WeaponPage){weaponPage=(weaponPage+index+WeaponPages)%WeaponPages;return;}
         if(item==Item.CamoGun)
         {
             camoGun=index;
-            weaponPage=index/RowsPerPage;
             int finish=OplooSave.Current.FinishFor(index);
             camoPage=finish<4?0:(finish-4)/6;
-            if(page!=Page.Classes) careerTab=4;
-            ResetFocus();
+            if(page==Page.Stats)
+            {
+                gunOrigin=careerTab is 0 or 2?careerTab:-1;
+                careerTab=4;
+                int goal=NextPattern(index).goal;
+                if(goal>=0){camoPage=goal/6;finish=goal+4;}
+            }
+            Restore(Item.Paint,finish);
             return;
         }
+        if(item==Item.CamoMode){camoPage=index;Restore(Item.CamoMode,index);return;}
         if(item==Item.CamoPage){camoPage=index;return;}
         if(item==Item.Paint)
         {
@@ -244,7 +289,7 @@ public partial class VillageWalk
             case Item.Secondary: Switch(mode==Mode.Menu?Mode.Walk:Mode.Menu);break;
             case Item.Custom: page=Page.Custom;break;
             case Item.Settings: page=Page.Settings;SelectTab(0);break;
-            case Item.Stats: careerTab=0;page=Page.Stats;break;
+            case Item.Stats: gunOrigin=-1;careerTab=0;page=Page.Stats;break;
             case Item.Fullscreen: SetDisplay(!Screen.fullScreen);break;
             case Item.ShowFps: ToggleShowFps();break;
             case Item.Back: page=page==Page.Custom?Page.Solo:page==Page.Settings && party.live && !party.playing?Page.Party:Page.Home;notice="";break;
@@ -375,7 +420,7 @@ public partial class VillageWalk
         }
         if(page==Page.Stats)
         {
-            if(key.rKey.wasPressedThisFrame) Activate(Item.ResetRecords);
+            if(careerTab==5 && key.rKey.wasPressedThisFrame) Activate(Item.ResetRecords);
             return;
         }
         if(page==Page.Custom)
@@ -393,13 +438,14 @@ public partial class VillageWalk
 
     // Pages share one frame: a sign with the page's name, content, and a footer row.
     float footer;
+    int gunOrigin=-1,reportReward=-1;
     void DrawPage(float w,float h)
     {
         float pw=Mathf.Min(1180,w-.148f*w),x=(w-pw)*.5f,y=h*.5f-338;
         footer=h*.5f+286;
         if(page==Page.Confirm){DrawConfirm(w,h);return;}
-        string title=page switch{Page.Players=>"Online players",Page.Solo=>"Singleplayer",Page.Custom=>"Custom match",Page.Report=>"After-action report",Page.Stats=>"Profile",Page.Settings=>"Settings",Page.Classes=>classCamo>0?"Weapon camos":"Classes",_=>party.live || creatingRoom?"Your room":"Multiplayer"};
-        if(!(page==Page.Stats && careerTab==4 && !RecordNoticeActive || page==Page.Classes && classCamo>0))
+        string title=page switch{Page.Players=>"Online players",Page.Solo=>"Singleplayer",Page.Custom=>"Custom practice",Page.Report=>"After-action report",Page.Stats=>"Profile",Page.Settings=>"Settings",Page.Classes=>classCamo>0?"Weapon camos":"Classes",_=>party.live || creatingRoom?"Your room":"Multiplayer"};
+        if(!(page==Page.Report && reportReward>=0 || page==Page.Stats && careerTab==4 && !RecordNoticeActive || page==Page.Classes && classCamo>0))
         {
             overlay.Slant(x+5,y,overlay.Measure(title.ToUpperInvariant(),46)+52,66,9,Theme.Red);
             overlay.MenuLabel(x+26,y-2,560,66,title.ToUpperInvariant(),46,Theme.Bone);
@@ -410,8 +456,12 @@ public partial class VillageWalk
             case Page.Players: PlayersPage(x,y,pw);break;
             case Page.Solo: SoloPage(x,y,pw);break;
             case Page.Custom: CustomPage(x,y,pw);break;
-            case Page.Report: ReportPanel(x,y,pw);break;
+            case Page.Report:
+                if(reportReward>=0) CamoPanel(x,y,pw,OplooSave.Current);
+                else ReportPanel(x,y,pw);
+                break;
             case Page.Stats:
+                if(careerTab==0) Choice(Item.Career,x+pw-476,y-80,208,46,"Manage profile",index:5);
                 if(lastReport!=null && careerTab!=4) Choice(Item.Report,x+pw-252,y-80,252,46,"Last match report");
                 DrawRecordsPage(x,y,pw);break;
             case Page.Settings: SettingsPage(x,y,pw);break;
@@ -432,11 +482,13 @@ public partial class VillageWalk
     {
         void Way(Item item,string title,int row)
         {
-            MenuButton(item,x,y+row*70,title,row==0);
+            MenuButton(item,x,y+row*102,title,row==0);
             if(targets.Count>0 && (focus>=0?focus==targets.Count-1:targets[^1].bounds.Contains(pointer))) soloPreview=item;
         }
-        Way(Item.Primary,"Start match",0);
-        Way(Item.Custom,"Custom match",1);
+        Way(Item.Primary,"Play survival",0);
+        Caption(x+16,y+60,MenuWidth-24,32,"XP, stats and camos on",18,Theme.Good);
+        Way(Item.Custom,"Custom practice",1);
+        Caption(x+16,y+162,MenuWidth-24,32,"No XP, stats or camos",18,Gold);
         float rx=x+MenuWidth+36,rw=pw-MenuWidth-36;
         bool customMode=soloPreview==Item.Custom;
         if(!housePhoto) housePhoto=Resources.Load<Texture2D>("HouseAtNight");
@@ -522,7 +574,7 @@ public partial class VillageWalk
         Caption(rx+24,y+288,rw-48,32,"Difficulty",21,Theme.Chalk);
         Options(Item.Level,rx+24,y+324,rw-48,NightWatch.LevelNames,(int)difficulty+1);
         Caption(rx+24,y+384,rw-48,28,NightWatch.LevelNotes[(int)difficulty+1],17,Theme.Haze);
-        Choice(Item.Start,rx+24,y+Tall-86,rw-48,62,"Start match",true);
+        Choice(Item.Start,rx+24,y+Tall-86,rw-48,62,"Start practice",true);
     }
 
     void SettingsPage(float x,float y,float pw)
@@ -576,7 +628,7 @@ public partial class VillageWalk
                     for(int slot=i+1;slot>=i;slot--)
                     {
                         bool waiting=listening==slot;
-                        string label=waiting?"...":KeyName((Bind)slot);
+                        string label=waiting?"...":(SharedBinding(slot)?"!  ":"")+KeyName((Bind)slot);
                         float width=overlay.KeyWidth(label,26)+12;
                         right-=width;
                         bool hover=Hot(Item.Binding,right,top,width,Row-2,slot);
@@ -590,9 +642,10 @@ public partial class VillageWalk
                 }
                 bool active=listening==i,over=Hot(Item.Binding,cx+6,top,cw-12,Row-2,i);
                 bool shared=SharedBinding(i);
+                if(over) overlay.Frame(cx+4,top-2,cw-8,Row+2,2,Theme.Chalk);
                 if(over || active || shared)
                     overlay.Board(cx+6,top,cw-12,Row-2,shared?new Color(over?.72f:.49f,.09f,.07f):active?Theme.Red:Theme.Slate);
-                string key=active?"Listening...":KeyName((Bind)i);
+                string key=active?"Listening...":(shared?"!  ":"")+KeyName((Bind)i);
                 float cap=overlay.KeyWidth(key,28);
                 Caption(cx+16,top-1,cw-cap-38,Row-2,Names[i],18,Theme.Chalk);
                 overlay.Key(cx+cw-16-cap,top+4,28,key,active);
@@ -611,6 +664,14 @@ public partial class VillageWalk
                 overlay.Key(cx+cw-16-overlay.KeyWidth(key,24),top+4,24,key);
                 top+=36;
             }
+        }
+        var target=focus>=0 && focus<targets.Count?(targets[focus].item,targets[focus].index):At(pointer);
+        if(listening<0 && target.item==Item.Binding && SharedBinding(target.index))
+        {
+            int other=System.Array.IndexOf(bindings,bindings[target.index]);
+            if(other==target.index) other=System.Array.LastIndexOf(bindings,bindings[target.index]);
+            Fitted(x+140,footer,pw-380,46,"!   Also triggers "+Names[other],18,Gold);
+            return;
         }
         string hint=listening>=0?"Press the new key or mouse button. Esc keeps the current one.":"Select an action to change its key.";
         Caption(x+140,footer,pw-380,46,notice!=""?notice:hint,18,notice!=""?Gold:Theme.Haze,true);

@@ -90,7 +90,7 @@ public partial class VillageWalk
         int humans=0,votes=0;
         foreach(var m in party.people) if(!m.Bot){humans++;if(m.vote) votes++;}
         string action=party.Local?.vote==true?"Cancel vote":"Rematch";
-        Choice(Item.Rematch,x-110,y,220,height,$"{action}  {votes}/{humans}");
+        Choice(Item.Rematch,x-110,y,220,height,$"{action}  {votes}/{humans}",party.Local?.vote!=true);
     }
 
     void ReadSequence(FastBufferReader r)
@@ -181,6 +181,13 @@ public partial class VillageWalk
         party.Signal(type,point);
     }
 
+    string ConnectionWarning()
+    {
+        if(party.host || party.Local==null) return null;
+        float now=Time.realtimeSinceStartup;
+        return now-frameAt>.65f?"Waiting for host":lossUntil>now?"Missing updates":party.Local.ping>180?$"High latency  {party.Local.ping} ms":null;
+    }
+
     void DrawSignals(float w,float h)
     {
         if(!watch.Versus && watch.State==NightWatch.Phase.Wave && watch.Remaining==1 && watch.Enemies.Count==1)
@@ -192,12 +199,8 @@ public partial class VillageWalk
         }
         else loneWalker=null;
         if(!party.playing) return;
-        if(!party.host && party.Local!=null)
-        {
-            float now=Time.realtimeSinceStartup;
-            string issue=now-frameAt>.65f?"Waiting for host":lossUntil>now?"Missing updates":party.Local.ping>180?$"High latency  {party.Local.ping} ms":null;
-            if(issue!=null) Caption(w*.5f-160,watch.giant.Fighting?128:66,320,30,issue,19,Gold,true);
-        }
+        if(!watch.Versus && ConnectionWarning() is string issue)
+            Caption(w*.5f-160,watch.giant.Fighting?128:66,320,30,issue,19,Gold,true);
         foreach(var p in party.people)
             if(p.taggedUntil>Time.unscaledTime && (!watch.Versus || p.team==party.Local.team))
                 SignalLabel(p.tagPoint==BusMarker?BusCentre:p.tagPoint,SignalTarget(p.tagType,p.tagPoint)+" · "+p.name,Tint(p),w,h);

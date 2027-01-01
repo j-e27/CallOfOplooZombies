@@ -45,7 +45,7 @@ The [performance checks](../Game/Testing.md#performance-checks) use the Unity 60
 
 ## Windows distribution
 
-The launcher verifies a signed update manifest. The installer still lacks a Windows publisher signature.
+The launcher verifies a signed update manifest. The installer still lacks a Windows publisher signature. The signing step is ready and [rehearsed with a throwaway certificate](../tools/installer/README.md#windows-smart-app-control). It needs a trusted certificate. Releases stay unsigned for now. The [Microsoft Store plan](microsoft-store.md) is the way to remove the Windows warning later.
 
-- [ ] Test [release signing](../tools/installer/README.md#release-signing) with a trusted publisher certificate, timestamp service and Windows SDK signing tools.
+- [ ] Later, if a certificate is bought: test [release signing](../tools/installer/README.md#release-signing) with a trusted publisher certificate, timestamp service and Windows SDK signing tools.
 - [ ] Verify a fresh install and an update on a separate Smart App Control machine.
