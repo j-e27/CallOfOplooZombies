@@ -22,7 +22,7 @@ internal static class Glazing
         public Sheet sheet;
         public int box;
         public Kind kind;
-        public bool blind,placed;
+        public bool blind,placed,view;
         public bool Clear=>sheet!=null;
         // Car glass falls out at the first hit. In other glass a bullet leaves a hole with cracks.
         public float Bullet=>kind==Kind.Crumbs?Mathf.Min(reach*3.4f,6.3f):.11f;
@@ -189,6 +189,21 @@ internal static class Glazing
         Vector3 at=parent.TransformPoint(pane.centre),ahead=parent.TransformDirection(pane.normal);
         bool Roof(Vector3 p)=>NightWatch.ShotCast(p,Vector3.up,out _,14);
         pane.room=Roof(at+ahead*.7f) && Roof(at+ahead*1.6f)?Sky:Room(at,default,pane.size.y);
+    }
+    // The flat glass in these outer walls shows the sky and the roofs outside to who stands inside.
+    internal static void LookOut(Transform parent,Bounds house)
+    {
+        foreach(var pane in panes)
+        {
+            if(pane.cell.parent!=parent || pane.Clear || pane.kind!=Kind.Plain || pane.room.x>0 || !house.Contains(pane.centre)) continue;
+            // Not table tops and jars.
+            if(Mathf.Abs(pane.normal.y)>.3f || Mathf.Min(pane.size.x,pane.size.y)<.4f) continue;
+            // Inwards, and close to an outer wall.
+            var wall=pane.centre-pane.normal*1.3f;
+            if(Vector3.Dot(house.center-pane.centre,pane.normal)<=0 || house.Contains(wall)) continue;
+            pane.room=Sky;
+            pane.placed=pane.view=pane.cell.stale=true;
+        }
     }
     internal static void Add(Sheet sheet,Transform parent,IReadOnlyList<Vector3> points,IReadOnlyList<int> triangles)
     {
@@ -496,7 +511,7 @@ internal static class Glazing
         at.Clear();facing.Clear();flat.Clear();rooms.Clear();shots.Clear();kinds.Clear();index.Clear();
         foreach(var pane in cell.panes)
         {
-            if(pane.radius<=0) continue;
+            if(pane.radius<=0 && !pane.view) continue;
             float seed=(pane.index*.6180339f)%1*.97f+.01f;
             foreach(var p in pane.points)
             {
@@ -506,8 +521,9 @@ internal static class Glazing
                 facing.Add(pane.normal);
                 flat.Add(new(q.x,q.y,pane.size.x,pane.size.y));
                 rooms.Add(pane.room);
-                shots.Add(new(pane.hit.x,pane.hit.y,pane.radius,seed));
-                kinds.Add(new(pane.Clear?1:0,(int)pane.kind,pane.blind?1:0,0));
+                // A whole pane has its hole far outside.
+                shots.Add(pane.radius>0?new(pane.hit.x,pane.hit.y,pane.radius,seed):new(99,99,.03f,seed));
+                kinds.Add(new(pane.Clear?1:0,(int)pane.kind,pane.blind?1:0,pane.view?1:0));
             }
         }
         if(!cell.holes)
@@ -671,6 +687,9 @@ public sealed partial class WatchView
             foreach(var parent in new[]{lookRoot,middleWindows,northWindows})
                 if(parent && parts.TryGetValue(parent,out var list)) Glazing.Add(parent,points,list);
         }
+        // The living room and the kitchen of the start house.
+        Glazing.LookOut(lookRoot,new Bounds(new(14.2f,1.6f,-21.2f),new(10,3.2f,12.7f)));
+        Glazing.LookOut(lookRoot,new Bounds(new(23.25f,1.6f,-17.95f),new(8.4f,3.2f,8.8f)));
         // The windows of the nave are many small coloured panes: see Editor/ChurchRooms.
         for(int i=0;i<12;i++)
         {
