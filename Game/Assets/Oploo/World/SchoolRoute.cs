@@ -53,10 +53,18 @@ public sealed partial class WatchView
             frame=Group(district,name,position);
             frame.localRotation=Quaternion.Euler(0,yaw,0);
         }
+        readonly StreetBlocks blocks=new();
         void Flush()
         {
+            // The church shelter moves, and the evacuation and the cordon come and go.
+            bool still=frame && frame.parent==district && frame!=churchStop && frame!=evacuation && frame!=cordon;
             foreach(var pair in batches)
             {
+                if(still && pair.Key!=clearGlass && pair.Value.Join(blocks,district.worldToLocalMatrix*frame.localToWorldMatrix,pair.Key))
+                {
+                    if(pair.Key==panes) pair.Value.Glaze(frame);
+                    continue;
+                }
                 var made=pair.Value.Attach(frame,frame.name,pair.Key,pair.Key!=clearGlass);
                 if(pair.Key==clearGlass) pair.Value.Glaze(frame,made);
                 else if(pair.Key==panes) pair.Value.Glaze(frame);
@@ -80,6 +88,7 @@ public sealed partial class WatchView
         internal SchoolRoute()
         {
             HousePaths.ResetSchool();
+            blocks.Keep(warm,white,beacon);
             tiles.SetTexture("_BumpMap",Resources.Load<Texture2D>("HouseTiles_nor"));
             clay.SetTexture("_BumpMap",Resources.Load<Texture2D>("HouseTiles_nor"));
             foreach(var group in Object.FindObjectsByType<LODGroup>())
@@ -217,6 +226,7 @@ public sealed partial class WatchView
                         pane=>StreetRoom(pane));
                 }
             }
+            blocks.Finish(district);
             district.position=Offset;
             Overgrow();
         }
