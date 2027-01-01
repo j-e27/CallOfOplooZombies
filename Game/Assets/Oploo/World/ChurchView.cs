@@ -8,6 +8,7 @@ public sealed partial class WatchView
     void BuildChurch(Material steel,Material brass,Material amber,Material mint)
     {
         BuildChurchGates(brass,amber);
+        BuildChurchEnd();
         // Stagger the road barricades to leave several routes through the square.
         void Barricade(float x,float z,float yaw)
         {
