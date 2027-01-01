@@ -111,8 +111,7 @@ internal static class ChurchExterior
             "SpireSlate"=>("Slate",new(.30f,.32f,.37f),-1),
             "PortalOak"=>("Oak",new(1.25f,1.06f,.80f),-1),
             "LeadGlass"=>("Glass",new(.13f,.17f,.20f),.7f),
-            // Painted stone without a pattern: the glass batch is the one plain lit surface.
-            "StatueStone"=>("Glass",new(.86f,.75f,.53f),.22f),
+            "StatueStone"=>("Render",new(1.46f,1.31f,1.02f),.16f),
             _=>(name,Color.clear,-1)
         };
         var source=detail.Find(look.source).GetComponent<MeshRenderer>().sharedMaterial;

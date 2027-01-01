@@ -120,6 +120,20 @@ Add `-oplooVersusTest` to both [LAN commands](#two-player-lan-test) to test the 
 
 To test the bots, start one instance with `-batchmode -oplooSquadTest 0 1 -oplooBotTest -oplooSquadCapture`. No guest is needed. It adds, changes and removes bots in the room, and then plays every mode with three bots, three times as fast as normal. In Zombies the bots have to revive the host. The log should report `Bot test finished` with `passed=True`. Inspect the pictures that start with `Bots`. It takes about a minute and a half. The survival test also plays parts of matches with only bots and logs `Bots` with `passed=True`.
 
+### Online players, direct messages and invites
+
+Start two players together from the repository root. Supply the same fresh random suffix to keep test profiles separate from normal players. The test uses Unity services, two anonymous test accounts, a private relay room and temporary saves.
+
+```powershell
+$tag = [guid]::NewGuid().ToString("N")
+$runs = foreach ($role in 'A','B') {
+    Start-Process "$PWD\Build\Windows\Call of Oploo Zombies.exe" -WorkingDirectory $PWD -PassThru -WindowStyle Hidden -ArgumentList "-batchmode -oplooPresence $role $tag -logFile `"$PWD\Build\presence$role.log`""
+}
+foreach ($run in $runs) { $run.WaitForExit(); if ($run.ExitCode) { throw 'Check the presence logs' } }
+```
+
+Look for `2 online room=2 passed=True` in both logs and `Presence after guest exit 1 online passed=True` on A. A pauses singleplayer and B stays in the menu. Each opens the other's profile. B sends a message, A confirms room creation and B accepts the invitation. Check `ProfileA.png` and `ProfileB.png` in Build/Captures.
+
 ### Online and reconnects
 
 To test the online service from one PC, add `-oplooOnline` to both [LAN commands](#two-player-lan-test). Add `-oplooLateDrop` to the host to check that a guest can return before the host notices the drop. The host log should report `Return checks` with `passed=True`. With `-oplooSquadCapture`, inspect `Spectator.png` for the chat line and, for online runs, `RejoinRooms.png` for the rejoin button. Close other copies of the online test first, because the guest picks the public room named `Test0`.

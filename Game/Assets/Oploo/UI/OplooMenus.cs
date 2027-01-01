@@ -4,7 +4,7 @@ using UnityEngine.InputSystem;
 
 public partial class VillageWalk
 {
-    enum Page { Home, Solo, Party, Custom, Settings, Stats, Confirm, Classes }
+    enum Page { Home, Solo, Party, Custom, Settings, Stats, Confirm, Classes, Players }
     Page page;
     int tab, startingRound=1;
     int sensitivity=PlayerPrefsDefault;
@@ -71,6 +71,7 @@ public partial class VillageWalk
 
     enum Item { None, Primary, Secondary, Custom, Settings, Stats, Fullscreen, Quit, Back, Previous, Next, Start,
         Slider, Reset, Tab0, Tab1, Tab2, Tab3, Tab4, Customize, ResetGraphics, Binding, ResetRecords, ShowFps, Party, RoomPage, RefreshRooms, HostRoom, Nick, Ready, Rejoin, UpdateGame, PassHost, Rematch, Career, Paint, WeaponPage, LowerQuality, Confirm, Cancel, Option, Solo, NetworkLan, NetworkOnline, Room, Rule, Sparrows, Level, RoundTrack, Chat, Contest, Team, Area, MatchHealth,
+        Players, Profile, Invite, JoinInvite, Direct, SendDirect, Mute, Proceed, CancelInvite, Dismiss,
         AddBot, DropBot, BotSkill, BotTeam,
         Classes, ClassPick, ClassName, ClassReset, ClassGun, ClassTake, ClassMain, ClassSide, ClassFirst, ClassSecond, ClassPerk, ClassRack }
     readonly List<(Rect bounds,Item item,int index)> targets=new();
@@ -161,6 +162,8 @@ public partial class VillageWalk
     void Activate(Item item,int index=-1,int optionDirection=1)
     {
         if(uiSound && click) uiSound.PlayOneShot(click,Value(Pref.Menu)*.01f);
+        if(item==Item.Players){OpenPlayers();return;}
+        if(page==Page.Players){PlayersAction(item,index);return;}
         if(item==Item.Cancel){page=returnPage; ResetFocus();return;}
         if(item==Item.Career){careerTab=index;ResetFocus();return;}
         if(item==Item.WeaponPage){weaponPage=(weaponPage+index+WeaponPages)%WeaponPages;return;}
@@ -247,6 +250,11 @@ public partial class VillageWalk
         ReadPointer(mouse);
         // Arrow keys move the text cursor while you type, and the menu focus otherwise.
         if(EditKeys(key)) return;
+        if(page==Page.Players && typing==Item.Direct)
+        {
+            if(enter){SendDirect();return;}
+            if(key.escapeKey.wasPressedThisFrame){typing=Item.None;return;}
+        }
         if(page==Page.Party && party.live && typing==Item.Nick)
         {
             if(key.escapeKey.wasPressedThisFrame){party.nickname=party.Local.name;typing=Item.None;return;}
@@ -279,7 +287,7 @@ public partial class VillageWalk
             else if(hit.item!=Item.None)
             {
                 Activate(hit.item,hit.index,hit.item==Item.Option?OptionClick(hit.index,pointer.x):1);
-                if(hit.item is Item.Nick or Item.ClassName && typing==hit.item && CanType) PressText();
+                if(hit.item is Item.Nick or Item.ClassName or Item.Direct && typing==hit.item && CanType) PressText();
                 suppressClick=true;
                 return;
             }
@@ -353,12 +361,13 @@ public partial class VillageWalk
         float pw=Mathf.Min(1180,w-.148f*w),x=(w-pw)*.5f,y=h*.5f-338;
         footer=h*.5f+286;
         if(page==Page.Confirm){DrawConfirm(w,h);return;}
-        string title=page switch{Page.Solo=>"Singleplayer",Page.Custom=>"Custom match",Page.Stats=>"Stats",Page.Settings=>"Settings",Page.Classes=>"Classes",_=>party.live || creatingRoom?"Your room":"Multiplayer"};
+        string title=page switch{Page.Players=>"Online players",Page.Solo=>"Singleplayer",Page.Custom=>"Custom match",Page.Stats=>"Stats",Page.Settings=>"Settings",Page.Classes=>"Classes",_=>party.live || creatingRoom?"Your room":"Multiplayer"};
         overlay.Slant(x+5,y,overlay.Measure(title.ToUpperInvariant(),46)+52,66,9,Theme.Red);
         overlay.MenuLabel(x+26,y-2,560,66,title.ToUpperInvariant(),46,Theme.Bone);
         y+=92;
         switch(page)
         {
+            case Page.Players: PlayersPage(x,y,pw);break;
             case Page.Solo: SoloPage(x,y,pw);break;
             case Page.Custom: CustomPage(x,y,pw);break;
             case Page.Stats: DrawRecordsPage(x,y,pw);break;

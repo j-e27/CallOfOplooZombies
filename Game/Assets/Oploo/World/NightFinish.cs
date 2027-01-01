@@ -90,7 +90,7 @@ internal sealed class NightFinish
             ColorUtility.TryParseHtmlString("#"+hex,out Color tint);
             float wet=renderer.name switch
             {
-                "Asphalt"=>1f,"Pavers"=>.98f,"Footway"=>.96f,
+                "Asphalt"=>.81f,"Pavers"=>.70f,"Footway"=>.64f,
                 _=>day.GetFloat("_Smoothness")
             };
             // Render keeps the baked plaster set (WS-1 SurfaceBake) at dusk; only the tint changes.

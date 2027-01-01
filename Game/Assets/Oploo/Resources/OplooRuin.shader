@@ -116,14 +116,16 @@ Shader "Oploo/Ruin" {
                     float half0=i.size.x*(.45+1.1*Jag(s*.7*scale+seed*5))+(wall?.004:.022)*(Jag(s*11+seed)-.5);
                     half0=max(half0,0);
                     float q=i.uv.y-middle;
-                    float soft=max(pixel.y,.0015);
+                    float soft=max(.5*fwidth(half0-abs(q)),max(pixel.y,.0015));
                     float depth=max(.02,min(i.size.y,half0*6));
                     // Both walls lean towards each other and meet at the bottom.
                     float drift=slide.y-(ahead-middle)*20*slide.x;
                     float slope=half0/depth;
                     float first=(half0-q)/max(1e-4,drift+slope),second=(half0+q)/max(1e-4,-drift+slope);
                     float down=min(drift+slope>1e-4?first:1e4,-drift+slope>1e-4?second:1e4);
-                    down=min(down,depth);
+                    // Outside the lip a negative depth used to amplify light exponentially
+                    // at grazing angles, flashing through the antialiased edge.
+                    down=clamp(down,0,depth);
                     float t=saturate(down/depth);
                     float2 at=float2(s+slide.x*down,down);
                     half grain=Cloud(at*float2(.9,2.3)+seed);

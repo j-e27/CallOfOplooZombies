@@ -106,8 +106,7 @@ public sealed partial class WatchView
         ambience.volume=windVolume*AmbienceLevel;
         ambienceMuffle=ambience.gameObject.AddComponent<AudioLowPassFilter>();
         ambienceMuffle.cutoffFrequency=22000f;
-        // Reverb lives on the camera that owns the AudioListener: Alley outdoors,
-        // Room once the player is inside the house, church or mill (T8.3).
+        // Reverb lives on the camera that owns the AudioListener.
         if(player!=null && player.view!=null)
         {
             reverb=player.view.gameObject.AddComponent<AudioReverbFilter>();
@@ -240,12 +239,11 @@ public sealed partial class WatchView
         // --- T8.3: indoor/outdoor reverb and muffled ambience; wind drops in lee/shelter ---
         bool inside=Indoors(actor.position);
         bool sheltered=inside || Sheltered(actor.position);
-        if(inside!=indoors)
-        {
-            indoors=inside;
-            if(reverb!=null) reverb.reverbPreset=inside?AudioReverbPreset.Room:AudioReverbPreset.Alley;
-
-        }
+        indoors=inside;
+        bool nave=inside && actor.position.y<NaveTrusses && InChurch(actor.position);
+        var space=!inside?AudioReverbPreset.Alley:nave?AudioReverbPreset.StoneCorridor:
+            NightWatch.InsideHall(actor.position)?AudioReverbPreset.Hallway:AudioReverbPreset.Room;
+        if(reverb!=null && reverb.reverbPreset!=space) reverb.reverbPreset=space;
         ambienceMuffle.cutoffFrequency=Mathf.Lerp(ambienceMuffle.cutoffFrequency,inside?1450f:21000f,1-Mathf.Exp(-8*dt));
         if(boltDelay>0 && (boltDelay-=dt)<=0)
             PlayFlat(bank.Bolt,.29f,ReloadPitch(gearIndex)*Random.Range(.97f,1.03f),16000);
@@ -421,7 +419,8 @@ public sealed partial class WatchView
 
         // --- T8.4: player footsteps at VillageWalk's stride rate (stride += step*2.4),
         // subtle against the gunshots ---
-        float travelled=Vector3.Distance(audioAt,actor.position);
+        var deltaStep=actor.position-audioAt;
+        float travelled=new Vector2(deltaStep.x,deltaStep.z).magnitude;
         audioAt=actor.position;
         if(travelled>2f){playerStride=0f;travelled=0f;}   // teleport or mode switch
         playerStride+=travelled*2.4f;
@@ -431,7 +430,9 @@ public sealed partial class WatchView
             int sf=SurfaceIndex(actor.position);
             bool wading=Wading.Wet(actor.position);
             PlayNearby(wading?bank.Pick("step_water"):PickSpread(bank.StepSets[sf],bank.Steps[sf],ref stepLast[sf],ref stepPrev[sf]),
-                actor.position,(wading?.34f:.12f)*(runSprint?1.5f:1),.94f+.025f*(step%3)+Random.Range(-.02f,.02f));
+                actor.position+actor.right*((step&1)==0?.14f:-.14f),
+                (wading?.29f:.145f)*(runSprint?1.35f:1)*Random.Range(.92f,1.04f),
+                (runSprint?1.03f:.96f)+.035f*(step&1)+Random.Range(-.025f,.025f));
         }
         playerStep=step;
 
@@ -505,7 +506,13 @@ public sealed partial class WatchView
         // The sniper's own clip already carries a long tail; slap-back taps on top read as a second shot.
         bool sniper=SoundBank.IsSniper(gun);
         PlayFlat(clip,GunLevel*SoundBank.GunGain[gun]*(indoors?.86f:1f),pitch+Random.Range(-.02f,.02f),indoors?14500f:22000f);
-        if(indoors && clip!=null && !sniper) ScheduleEcho(clip,.037f,.075f,pitch*.98f,3400f);
+        if(indoors && clip!=null && !sniper)
+        {
+            // In the nave the far wall answers later, with a much darker second return.
+            bool nave=actor.position.y<NaveTrusses && InChurch(actor.position);
+            ScheduleEcho(clip,nave?.063f:.032f,nave?.078f:.055f,pitch*.98f,nave?2900f:3800f);
+            if(nave) ScheduleEcho(clip,.138f,.032f,pitch*.94f,1450f);
+        }
         // Pack-a-Punched guns carry an electric discharge over the report.
         if(packed)
         {

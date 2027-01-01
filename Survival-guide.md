@@ -90,7 +90,11 @@ The host checks your game version before you enter the room. When the host has a
 
 If the host is behind, ask them to update and create a new room. If the launcher offers a version newer than the room, both of you should install the latest release. Older clients without version checking must update through the launcher first. Portable copies without the launcher need the Windows installer.
 
-The menu count includes people connected to public online rooms. In a lobby, select **Settings** or press **K**. Back returns you to the same room.
+Select **online** on the main menu, pause screen, match menu or multiplayer page to find players. The count includes you and other connected players using this feature, including people in menus, singleplayer and Explore. It refreshes every few seconds. A player who disconnects may stay visible briefly.
+
+Select a name to open a profile. Your nickname, identifying tag, game version, current activity, level, best round, runs, kills and headshots are visible to other players. Use the tag to distinguish identical names. Type a direct message and press **Enter** or **Send**. Chat is live only. Messages may be missed during a disconnect and are not saved to your profile. **Mute** stops messages and invitations from that player for the rest of the session.
+
+To team up from solo, choose **Create and invite** and confirm. This ends your solo run and creates a new public Zombies room. The other player can select **Join game** on your profile and confirm, or dismiss the invite and keep playing. Invitations expire after 90 seconds. From an existing online room with space, use **Invite to game**. In a lobby, select **Settings** or press **K**. Back returns you to the same room.
 
 Online is selected by default. It uses anonymous sign-in and a relay connection. Friends can play from different networks without entering IP addresses or changing router settings. Choose a name and select **Create a room**. Guests pick the room from the list and select **I'm ready**. The list updates by itself. Use **Refresh** to check again. For longer lists use **Previous** and **Next**, the mouse wheel or Page Up and Page Down. Every online room is public. To rename yourself in a waiting room, edit **Your name** and press **Enter**. The host chooses the starting round and the difficulty, and starts once everyone is ready.
 

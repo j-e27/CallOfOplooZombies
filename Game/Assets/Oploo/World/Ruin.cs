@@ -35,6 +35,14 @@ public sealed partial class WatchView
             var noise=LookClouds();
             if(noise) skin.SetTexture("_Noise",noise);
             bark=new Material(VillageSurface("Bark")){name="Giant roots",color=new Color(.66f,.60f,.52f)};
+            // The narrow roots crossing the road compress a full bark repeat into
+            // a few pixels. Let the ridged mesh carry the relief instead of sharp highlights.
+            bark.SetFloat("_Smoothness",.06f);
+            bark.SetFloat("_BumpScale",.23f);
+            bark.SetFloat("_SpecularHighlights",0);
+            bark.EnableKeyword("_SPECULARHIGHLIGHTS_OFF");
+            bark.SetFloat("_EnvironmentReflections",0);
+            bark.EnableKeyword("_ENVIRONMENTREFLECTIONS_OFF");
             // The giants differ in age: brown, red, ashen and nearly black.
             barks=System.Array.ConvertAll(new Color[]{new(.66f,.60f,.52f),new(.74f,.47f,.36f),new(.98f,.93f,.84f),new(.43f,.37f,.37f)},
                 tint=>new Material(bark){color=tint});

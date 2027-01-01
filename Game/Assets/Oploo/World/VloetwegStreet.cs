@@ -130,10 +130,6 @@ public sealed partial class WatchView
                 Batch(iron).Tube(new(x,.076f,z),new(x,.083f,z),.12f,.12f,16);
                 Batch(stone).Tube(new(x,.083f,z),new(x,.086f,z),.088f,.088f,16);
             }
-            // The name stands beside the step, so that the throne itself stays in view.
-            Block(slate,new(-1.24f,.235f,-1.82f),new(1.06f,.32f,.07f));
-            Name("DE WIELERTROON",-1.24f,.29f,-1.858f,.018f);
-            Name("JAN, PIET EN FONS VAN KATWIJK",-1.24f,.165f,-1.858f,.0096f);
         }
 
         void Drain(float x,float z,float y)

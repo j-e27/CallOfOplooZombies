@@ -246,7 +246,7 @@ internal sealed partial class OplooParty
                 {
                     // Public so the room shows up in the list, which is how players find it.
                     session=await MultiplayerService.Instance.CreateSessionAsync(
-                        new SessionOptions{Name=Clean(nickname),MaxPlayers=8,IsPrivate=false,
+                        new SessionOptions{Name=Clean(nickname),MaxPlayers=8,IsPrivate=Probe!=null,
                             SessionProperties=RoomDetails()}.WithRelayNetwork());
                     published=(round,level,mode);
                 }
@@ -301,6 +301,7 @@ internal sealed partial class OplooParty
         {
             var args=Environment.GetCommandLineArgs();
             int test=Array.IndexOf(args,"-oplooSquadTest");
+            if(test<0) test=Array.IndexOf(args,"-oplooPresence");
             string profile=test>=0?"oplootest"+args[test+1]:"oploo";
             await UnityServices.InitializeAsync(new InitializationOptions().SetProfile(profile));
         }
