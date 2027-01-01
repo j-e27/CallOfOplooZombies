@@ -55,6 +55,8 @@ public sealed partial class NightWatch
             // 1,150 square metres, 59 metres.
             new(){Name="Kermis and windmill",Least=4,Most=6,
                 Outline=new Vector2[]{new(-57,-37.4f),new(-57,-74.6f),new(6,-74.6f),new(6,-37.4f)},
+                // The path to the Vloetweg and the turn of the Grotestraat.
+                Closures=new (Vector2,Vector2)[]{(new(-42.8f,-74),new(-28.6f,-73)),(new(-19.2f,-74),new(-13,-74))},
                 Boards=new (Vector2,Vector2)[]{(new(-13,-50.5f),new(-12,-56)),(new(-30.5f,-56.5f),new(-32,-61.5f)),(new(-4.8f,-49.2f),new(.3f,-51))},
                 West=new(-46.8f,-54.4f),East=new(2.4f,-38.8f)},
             // 1,580 square metres, 92 metres.
