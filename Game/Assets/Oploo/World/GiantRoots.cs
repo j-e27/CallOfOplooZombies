@@ -250,7 +250,7 @@ public sealed partial class WatchView
                 var way=new Vector3(Mathf.Cos(a),0,Mathf.Sin(a));
                 // Slabs lean outwards on the root.
                 var turn=Quaternion.LookRotation(way)*Quaternion.Euler(Range(-48,-14),Range(-20,20),Range(-9,9));
-                plot.slabs.Box(new Vector3(p.x,.02f+size*.2f,p.z)+way*(radius*1.1f+size*.42f),turn*Vector3.right*size,turn*Vector3.up*.09f,turn*Vector3.forward*size);
+                Slab(plot,new Vector3(p.x,.02f+size*.2f,p.z)+way*(radius*1.1f+size*.42f),turn*Vector3.right*size,turn*Vector3.up*.09f,turn*Vector3.forward*size);
             }
         }
 
@@ -291,7 +291,7 @@ public sealed partial class WatchView
                     float wide=Range(.25f,.5f),lift=Range(.03f,.09f);
                     var turn=Quaternion.AngleAxis(Range(-18,18),up);
                     var centre=new Vector3(path[i].x,road+lift*.5f-.045f,path[i].z)+across*(s*(radius*.62f+wide*.5f));
-                    plot.slabs.Box(centre,turn*along*Range(.25f,.45f),up*.1f,turn*across*wide-up*(s*lift));
+                    Slab(plot,centre,turn*along*Range(.25f,.45f),up*.1f,turn*across*wide-up*(s*lift));
                 }
         }
     }
@@ -319,13 +319,13 @@ public sealed partial class WatchView
         // One fissure from the bridge to the end of the village, and a finer one that wanders beside it.
         foreach(var (parent,from,to) in new[]{(south,-81f,-3f),(middle,-3f,107f),(north,107f,182f)})
         {
-            ruins.Fissure(parent,.17f,3.7f,true,parent==south,parent==north,false,Street(from,to,1.5f,0));
-            ruins.Fissure(parent,.055f,9.1f,false,true,true,false,System.Array.ConvertAll(Street(from,to,1.1f,2),p=>p+Vector3.right*1.3f));
+            ruins.Fissure(parent,.17f,3.7f,true,parent==south,parent==north,Street(from,to,1.5f,0));
+            ruins.Fissure(parent,.055f,9.1f,false,true,true,System.Array.ConvertAll(Street(from,to,1.1f,2),p=>p+Vector3.right*1.3f));
         }
-        ruins.Fissure(south,.15f,5.3f,true,true,true,true,new(1,Road,-39),new(8,Road,-39.4f),new(17,Road,-37),new(26,Road,-38),
+        ruins.Fissure(south,.15f,5.3f,true,true,true,new(1,Road,-39),new(8,Road,-39.4f),new(17,Road,-37),new(26,Road,-38),
             new(35,Road,-35.2f),new(44,Road,-35.8f),new(54,Road,-33.2f),new(66,Road,-33.4f),new(78,Road,-30.8f),new(90,Road,-30.4f));
-        ruins.Fissure(south,.13f,6.1f,false,true,true,false,new(-9,Road,-60),new(-2,Road,-62),new(5,Road,-66),new(12,Road,-73),new(20,Road,-80),new(29,Road,-90));
-        ruins.Fissure(north,.13f,7.9f,false,true,true,false,new(17,Road,132),new(26,Road,131.4f),new(36,Road,128.6f),new(46,Road,127.6f),new(58,Road,124),new(70,Road,122.6f),new(84,Road,119.4f));
+        ruins.Fissure(south,.13f,6.1f,false,true,true,new(-9,Road,-60),new(-2,Road,-62),new(5,Road,-66),new(12,Road,-73),new(20,Road,-80),new(29,Road,-90));
+        ruins.Fissure(north,.13f,7.9f,false,true,true,new(17,Road,132),new(26,Road,131.4f),new(36,Road,128.6f),new(46,Road,127.6f),new(58,Road,124),new(70,Road,122.6f),new(84,Road,119.4f));
 
         // Across the Grotestraat, from roof to roof.
         ruins.Giant(south,.85f,.42f,1.3f,new(-13,Dive,-10),new(-10,5.5f,-9.6f),new(-3,9.6f,-8.6f),new(5,10.4f,-7.6f),
@@ -378,7 +378,7 @@ public sealed partial class WatchView
         {
             const float Road=.074f;
             Physics.SyncTransforms();
-            var ruins=new Ruins(windows.ConvertAll(w=>(district.TransformPoint(w.Item1),w.Item2,w.Item3,w.Item4,w.Item5)),brick);
+            var ruins=new Ruins(windows.ConvertAll(w=>(district.TransformPoint(w.Item1),w.Item2,w.Item3,w.Item4,w.Item5)),brick){ground=p=>(OnPavement(p)?"Footway":"Pavers",false)};
             var root=Group(district,"Ruins",-Offset);
             Vector3 On(float along,float side,float y=Road)
             {
@@ -401,7 +401,7 @@ public sealed partial class WatchView
                     line.Add(On(Mathf.Lerp(from,next,.7f),1.2f*side));
                 }
                 line.Add(On(next,side*3.05f));
-                ruins.Fissure(root,.19f,distance*.37f,true,line[0].z>-74,false,false,line.ToArray());
+                ruins.Fissure(root,.19f,distance*.37f,true,line[0].z>-74,false,line.ToArray());
                 line.Clear();
                 line.Add(On(distance+3.8f,side*2.95f));
                 from=distance+3.8f;
@@ -411,10 +411,10 @@ public sealed partial class WatchView
             line.AddRange(new[]{On(150,.6f),On(158,-.6f),World(-249.4f,Road,-279),World(-250.8f,Road,-266),World(-249.2f,Road,-252),
                 World(-250.9f,Road,-238),World(-249.3f,Road,-224),World(-250.4f,Road,-212),World(-245,Road,-204),World(-232,Road,-202.6f),World(-218,Road,-204.4f),
                 World(-204,Road,-202.4f),World(-190,Road,-204.2f),World(-176,Road,-203),On(44,-16.6f),On(34,-17.8f),On(25,-15.4f),On(22.4f,-9),On(23.6f,-3)});
-            ruins.Fissure(root,.17f,31.3f,true,false,true,false,line.ToArray());
+            ruins.Fissure(root,.17f,31.3f,true,false,true,line.ToArray());
             line.Clear();
             for(int x=-4;x<=156;x+=5) line.Add(On(x,1.5f*Mathf.Sin(x*.19f)-.4f));
-            ruins.Fissure(root,.06f,23.9f,false,true,true,false,line.ToArray());
+            ruins.Fissure(root,.06f,23.9f,false,true,true,line.ToArray());
 
             foreach(float x in new[]{4f,19,52.4f,65.6f,79,91.4f,105.6f,121,133.6f,149})
                 ruins.Vein(root,On(x-1.6f,-4.9f,0),On(x+1.4f,4.9f,0),.33f+.1f*Mathf.Abs(Mathf.Sin(x)),.064f,x+3);

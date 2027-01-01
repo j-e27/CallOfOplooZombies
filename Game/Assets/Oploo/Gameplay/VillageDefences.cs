@@ -160,7 +160,6 @@ public sealed partial class NightWatch
         return ready && connected && moving && spawnedMore && feed && car && spread && exit;
     }
 
-    const float RiseTime=2.65f;
     static readonly Vector3[] SquareGraves={new(9,.08f,35),new(12,.08f,42),new(8,.08f,46),new(16,.08f,49)};
     void RouteArrival(Walker w,Vector3 p,int ordinal)
     {
@@ -177,7 +176,7 @@ public sealed partial class NightWatch
                 w.position=edge;
                 w.heading=(p-edge).normalized;
                 w.rise=RiseTime;
-                w.gateLift=-1.65f;
+                w.gateLift=-Buried;
                 return;
             }
         }
@@ -191,14 +190,14 @@ public sealed partial class NightWatch
                 w.position=point;
                 w.heading=(p-point).normalized;
                 w.rise=RiseTime;
-                w.gateLift=-1.65f;
+                w.gateLift=-Buried;
                 return;
             }
         }
         if(p.z>26 && p.x>51 && w.position.x>54)
         {
             w.rise=RiseTime;
-            w.gateLift=-1.65f;
+            w.gateLift=-Buried;
             return;
         }
         if(ordinal%3!=1 || (Round<2 && !MillOpen)) return;
@@ -233,16 +232,18 @@ public sealed partial class NightWatch
     }
     void FromBelow(Walker w)
     {
-        if(w.rise>0 || w.entry>=0 || !Cracks.Contains(w.position)) return;
+        // Out of a hole, a grave or a lawn. In the house and in the water they are up at once.
+        var p=w.position;
+        if(w.rise>0 || w.entry>=0 || p.y>.1f || Wading.Wet(p) || Shallows(p) || p.x>9.4f && p.x<27.4f && p.z> -27.3f && p.z< -13.6f) return;
         w.rise=RiseTime*.8f;
-        w.gateLift=-1.65f*Mathf.SmoothStep(0,1,w.rise/RiseTime);
+        w.gateLift=-Buried*w.rise/RiseTime;
     }
     bool EntryStep(Walker w,float dt,Vector3 player)
     {
         if(w.rise>0)
         {
-            w.rise=Mathf.Max(0,w.rise-dt);
-            w.gateLift=-1.65f*Mathf.SmoothStep(0,1,w.rise/RiseTime);
+            w.rise=Mathf.Max(0,w.rise-dt*(w.runner?1.5f:1));
+            w.gateLift=-Buried*w.rise/RiseTime;
             // Once the arms are above ground a walker can swipe, but cannot lunge out of the hole.
             if(w.gateLift>-.74f && !LureActive)
             {
@@ -273,11 +274,12 @@ public sealed partial class NightWatch
         if(Outside(i)) return ClimbStep(w,b,dt,player);
         w.swing=0;
         w.entryTime=Mathf.Min(1,w.entryTime+dt*1.35f);
-        w.vault=Mathf.Sin(w.entryTime*Mathf.PI);
-        w.gateLift=w.vault*.79f;
+        // The boards are gone and nothing is left to climb over.
+        w.gait=1;
+        w.travel+=dt*1.15f;
         var step=b.point+b.normal*(.39f+.85f*w.entryTime);
         if(paths.CanPass(w.position,step) && !CrowdTouchPlayer(step,player)) w.position=step;
-        if(w.entryTime>=1){w.entry=-1;w.vault=w.gateLift=0;}
+        if(w.entryTime>=1){w.entry=-1;w.gateLift=0;}
         return true;
     }
     // Over the sill, on a fixed line like CrossGarden. Whoever stands in the way gets hit instead.
@@ -295,7 +297,7 @@ public sealed partial class NightWatch
             }
         }
         w.swing=0;
-        w.entryTime=Mathf.Min(1,w.entryTime+dt*(w.runner?1.1f:.8f));
+        w.entryTime=Mathf.Min(1,w.entryTime+dt*(w.runner?.9f:.55f));
         float along=Mathf.Lerp(GardenSide,ClimbEnd,w.entryTime);
         // The middle of the wall lies .18 m outside the anchor.
         float lift=Mathf.Clamp01(1-Mathf.Abs(along+.18f)/.85f);
@@ -380,10 +382,12 @@ public sealed partial class NightWatch
         var mealApproach=Meal+turn*new Vector3(0,-1.5f,.85f);
         paths.Track(new(-8,.08f,-57));
         ok &= HousePaths.WalkerClear(mealApproach) && paths.Connected(mealApproach);
+        // The offer has to follow the truck, or the meal cannot be bought at its own counter.
+        ok &= DefenceAt(mealApproach)==3;
         preview(truck+turn*new Vector3(-.6f,0,1.9f),180+WatchView.TruckYaw,"MealOffer");
         ok &= ActivateDefence(3) && MealPerk && Points==0;
         Points=MealPrice;
-        ok &= !ActivateDefence(3) && Points==MealPrice;
+        ok &= !ActivateDefence(3) && Points==MealPrice && DefenceAt(mealApproach)==3;
         Points=0;
         Debug.Log($"Kom Thai meal={ok}");
         // Nobody fits inside the truck or on top of it, and walkers can go all the way round.

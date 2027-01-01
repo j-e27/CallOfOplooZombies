@@ -40,6 +40,7 @@ public partial class VillageWalk : MonoBehaviour
         reflections=new Reflections(transform);
         watchView=new WatchView(this,aftermath);
         finish.Match("Forecourt klinkers","Pavers");
+        foreach(var stones in watchView.LiftedStones) finish.Match(stones);
         explorer=new WatchView.PartnerRig(watchView,transform,new Color(.12f,.34f,.32f),true);
         avatar=transform.Find("Survivor").GetComponentsInChildren<Renderer>();
         lamps=System.Array.FindAll(FindObjectsByType<Light>(),lamp=>lamp.name=="Porch light");
@@ -101,6 +102,11 @@ public partial class VillageWalk : MonoBehaviour
         {
             enabled=false;
             StartCoroutine(RuinViews());
+        }
+        else if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-oplooClimb") >= 0)
+        {
+            enabled=false;
+            StartCoroutine(ClimbViews());
         }
         else if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-oplooGlass") >= 0)
         {
@@ -850,7 +856,8 @@ public partial class VillageWalk : MonoBehaviour
         float sparrowNext=Mathf.MoveTowards(sparrowBlend,sparrowTarget,Time.deltaTime/1.1f);
         if(sparrowNext!=sparrowBlend){sparrowBlend=sparrowNext;ApplySparrowAtmosphere();}
         reflections?.Tick(aftermath.Dusk,mode==Mode.Survive);
-        if(grade!=null) grade.Tick(view.transform,mode==Mode.Survive && watch!=null?watch.Hurt:0f,Time.deltaTime,sparrowBlend);
+        TrackDanger(Time.deltaTime);
+        if(grade!=null) grade.Tick(view.transform,mode==Mode.Survive && watch!=null?watch.Hurt:0f,Time.deltaTime,sparrowBlend,danger);
         if(mode==Mode.Menu && (enabled || menuPreview))
         {
             float drift=Mathf.Sin(Time.unscaledTime*.16f);

@@ -510,11 +510,9 @@ public partial class VillageWalk
         DrawSignals(w,h);
         TrackWounds(now);
         float hurt=Mathf.Clamp01((watch.Hurt-.5f)/.6f);
-        bool low=watch.Health<=watch.MaxHealth/4;
-        float lowHealth=low?Mathf.Clamp01(1-watch.Health/Mathf.Max(1,watch.MaxHealth/4f)):0;
         float beat=Heartbeat(now);
-        float edge=Mathf.Clamp01(hurt*.92f+(low?.12f:0)+lowHealth*(.16f+.33f*beat));
-        if(edge>.01f) overlay.Panel(0,0,w,h,new Color(.82f,.06f,.02f,edge),false,true);
+        overlay.Blood(w,h,danger,beat);
+        if(hurt>.01f) overlay.Panel(0,0,w,h,new Color(.82f,.06f,.02f,hurt*.92f),false,true);
         DrawWounds(x0,y0,now);
         revivePrompt=false;
         if(party.playing) SquadHud(w,h);
@@ -558,7 +556,7 @@ public partial class VillageWalk
             float full=watch.MaxHealth>NightWatch.PlayerHealth?240:168;
             float fraction=Mathf.Clamp01((float)watch.Health/watch.MaxHealth);
             Color bar=Color.Lerp(Theme.Danger,Theme.Chalk,Mathf.SmoothStep(0,1,(fraction-.2f)*1.8f));
-            if(low) bar=Color.Lerp(bar,Theme.Chalk,beat*.22f);
+            bar=Color.Lerp(bar,Theme.Chalk,danger*beat*.35f);
             Fill(Edge-2,h-42,full+4,13,Theme.Fade(Theme.Night,.8f*seen));
             Fill(Edge,h-40,full*fraction,9,Theme.Fade(bar,seen));
         }

@@ -88,6 +88,7 @@ public partial class VillageWalk
         if(mode!=Mode.Menu && schoolRoute==null)
         {
             schoolRoute=new WatchView.SchoolRoute();
+            schoolRoute.FollowStreet(finish);
             // The district came after the quality level was set, so give it that level too.
             GraphicsLevel.Paint();
         }
@@ -546,6 +547,7 @@ public partial class VillageWalk
             watchView.Draw(watch);
             LateUpdate();
             custom &= Capture("RoundStart.png",1600,900);
+            custom &= DangerViews();
             custom &= VerifyGuide();
             foreach(var tip in new[]{Guide.Tip.Shoot,Guide.Tip.Power,Guide.Tip.Juggernog})
             {
@@ -757,7 +759,7 @@ public partial class VillageWalk
             if(close && fast>0) break;
         }
         Debug.Log($"Garden vault={hurdle} window={window} landed={landed} pursuit={close} joggers={fast}");
-        ok &= NightWatch.VerifyScaling() && NightWatch.VerifyPaces() && NightWatch.VerifyCustomStart() && NightWatch.VerifyRules() && NightWatch.VerifySpawnView() && hurdle && window && landed && close && fast>0;
+        ok &= NightWatch.VerifyScaling() && NightWatch.VerifyPaces() && NightWatch.VerifySwings() && NightWatch.VerifyCustomStart() && NightWatch.VerifyRules() && NightWatch.VerifySpawnView() && hurdle && window && landed && close && fast>0;
         Switch(Mode.Survive);
         if(menuPreview && SystemInfo.graphicsDeviceType!=UnityEngine.Rendering.GraphicsDeviceType.Null)
         {

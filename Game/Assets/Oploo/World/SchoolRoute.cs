@@ -271,6 +271,13 @@ public sealed partial class WatchView
         }
         // A lamp on a post hangs twice as high as one in a porch.
         const float PostReach=12.5f;
+        // The roads and their loose stones were made with whatever the light was at that moment.
+        internal void FollowStreet(NightFinish finish)
+        {
+            Material brick=VillageSurface("Pavers"),foot=VillageSurface("Footway");
+            foreach(var part in district.GetComponentsInChildren<MeshRenderer>(true))
+                if(part.sharedMaterial==brick || part.sharedMaterial==foot) finish.Match(part);
+        }
         internal void LightAt(float dusk)
         {
             foreach(var (lamp,daytime) in lights) lamp.intensity=Mathf.Lerp(daytime,lamp.range==PostReach?13:4.2f,dusk);
@@ -340,6 +347,20 @@ public sealed partial class WatchView
             }
         }
 
+        // The stretches of road and pavement, corner by corner, to know what a loose stone came from.
+        readonly List<(Vector3 a,Vector3 b,Vector3 c,Vector3 d,bool foot)> laid=new();
+        bool OnPavement(Vector3 p)
+        {
+            bool foot=false;
+            foreach(var s in laid)
+            {
+                if(!PavingMap.Inside(p,s.a,s.b,s.c) && !PavingMap.Inside(p,s.a,s.c,s.d)) continue;
+                // The road lies over the pavement where they cross.
+                if(!s.foot) return false;
+                foot=true;
+            }
+            return foot;
+        }
         // Build all carriageways and pavements in world coordinates so their
         // brick courses line up across bends and junctions.
         void Roads()
@@ -377,6 +398,7 @@ public sealed partial class WatchView
                     {
                         var h=Vector3.up*y;
                         m.Face(a+u*left+h,b+v*left+h,b+v*right+h,a+u*right+h,Vector3.up);
+                        if(m!=kerb) laid.Add((a+u*left,b+v*left,b+v*right,a+u*right,m==foot));
                     }
                     Strip(bricks,-half,half,height);
                     for(int side=-1;side<=1;side+=2)
