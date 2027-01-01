@@ -161,6 +161,9 @@ public static class VillageBenchmark
             Application.Quit(2);
             yield break;
         }
+        // The Vloetweg is only built when someone leaves the menu.
+        walk.Stroll();
+        yield return null;
         bool quick=System.Array.IndexOf(Args,"-oplooQuick")>=0;
         var trial=CompareSill?new SillTrial():null;
         var trees=CompareTrees?new TreeTrial():null;
