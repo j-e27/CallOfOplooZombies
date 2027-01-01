@@ -514,11 +514,12 @@ internal sealed partial class HollowAnim
             {
                 // Slides down over the edge head first, and draws the legs after it before it lies flat.
                 slide=.5f*Ease(0,.5f,c.along);
-                float past=c.along+slide,drop=c.high-c.step;
-                tilt=Mathf.Min(50*Ease(0,.35f,past),Mathf.Atan2(drop,past)*Mathf.Rad2Deg);
-                float y=c.root.y+c.step+Mathf.Max(0,drop+.03f-past*Mathf.Tan(tilt*Mathf.Deg2Rad));
+                // Over the far side of the edge, which can be a third of a metre thick.
+                float past=c.along+slide,drop=c.high-c.step,beyond=Mathf.Max(0,past-.16f);
+                tilt=Mathf.Min(50*Ease(0,.35f,past),Mathf.Atan2(drop,beyond)*Mathf.Rad2Deg);
+                float y=c.root.y+c.step+Mathf.Max(0,drop+.05f-beyond*Mathf.Tan(tilt*Mathf.Deg2Rad));
                 hoist=(y-origin.y)*Ease(0,.15f,c.along);
-                tilt*=1-Ease(1.15f,1.55f,past);
+                tilt*=1-Ease(1.25f,1.6f,past);
             }
             slideWay=c.way;
         }
