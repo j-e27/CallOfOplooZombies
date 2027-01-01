@@ -49,9 +49,3 @@ The launcher verifies a signed update manifest. The installer still lacks a Wind
 
 - [ ] Test [release signing](../tools/installer/README.md#release-signing) with a trusted publisher certificate, timestamp service and Windows SDK signing tools.
 - [ ] Verify a fresh install and an update on a separate Smart App Control machine.
-
-### Future work
-
-- [ ] Add opt-in crash reporting.
-- [ ] Add translations.
-- [ ] Prepare a Steam page.
