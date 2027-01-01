@@ -74,7 +74,7 @@ public partial class VillageWalk : MonoBehaviour
         else if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-oplooBenchmark") >= 0)
         {
             enabled = false;
-            StartCoroutine(AskCosts?Costs():VillageBenchmark.Run(this,body));
+            StartCoroutine(AskSharp?Sharpness():AskTwilight?Twilight():AskCosts?Costs():VillageBenchmark.Run(this,body));
         }
         else if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-oplooSurvivalTest") >= 0)
         {
