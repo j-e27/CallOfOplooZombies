@@ -492,8 +492,10 @@ public sealed partial class WatchView
                 At("Sheet with a message",new(-169-i*15,0,-194),i%2*4,i+70).Sheet(text,3.4f,3.32f,-.42f,2.4f,.86f,i==1?.07f:.045f).Suitcase(1.5f,G,-1.1f,24,i).Finish();
             // Flowers have died, the candles at the bicycle throne still burn.
             scene=At("Vigil",Monument-Offset,Right,20);
-            scene.Candles(0,.205f,-.86f,1.2f,9,.1f).Candles(0,G,-1.5f,1.25f,12,.16f).Bear(1.2f,G,-1.4f,-18)
-                .Missing(-.94f,.36f,-1.08f,3,1).Missing(.94f,.36f,-1.08f,3,1).Finish();
+            scene.Candles(0,.156f,-1.58f,.40f,7,.2f).Candles(.35f,G,-2.05f,1.05f,13,.16f).Bear(.86f,G,-1.72f,-18).Finish();
+            // Photographs hang on the two railings at the front.
+            foreach(int s in new[]{-1,1})
+                At("Vigil",Monument-Offset,Right+s*60,21+s).Missing(-.52f,Floor+.77f,-1.10f,2,1).Missing(.52f,Floor+.77f,-1.10f,2,1).Finish();
         }
     }
 
