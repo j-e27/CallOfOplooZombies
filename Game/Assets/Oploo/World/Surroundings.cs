@@ -63,7 +63,7 @@ public sealed partial class WatchView
         for(int i=0;i<26;i++)
         {
             float a=i/26f*Mathf.PI*2+R(-.05f,.05f);
-            if(i%4!=1) Row(a,a+R(.1f,.2f),R(-18,26));
+            if(i%4!=1) Row(a,a+R(.1f,.2f),R(-6,28));
         }
         for(int i=0;i<120;i++)
         {
@@ -76,7 +76,7 @@ public sealed partial class WatchView
         for(int i=0;i<34;i++)
         {
             float a=i<26?Mathf.Lerp(.28f,1.06f,(i+R(-.3f,.3f))/25)*Mathf.PI:R(1.45f,2.1f)*Mathf.PI;
-            var p=Oval(a,R(-26,18));
+            var p=Oval(a,R(-4,26));
             if(BeyondVloetweg(p.x,p.z)) continue;
             var turn=Quaternion.LookRotation(new Vector3(15-p.x,0,-p.z))*Quaternion.Euler(0,R(-55,55),0);
             Vector3 x=turn*Vector3.right,z=turn*Vector3.forward;
