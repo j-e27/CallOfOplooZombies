@@ -138,7 +138,7 @@ public sealed partial class HousePaths
         if(AtSchool(p))
         {
             var local=p-WatchView.SchoolRoute.Offset;
-            return local.x> -258 && local.x< -122 && local.z> -291 && local.z< -183;
+            return local.x>(local.z> -276.7f && local.z< -265.3f?-260.1f:-258) && local.x< -122 && local.z> -291 && local.z< -183;
         }
         if(Mathf.Abs(p.z+12.6f)<.5f && p.x<=7.5f || Mathf.Abs(p.z+37.4f)<.5f && p.x<=4.5f)
             return p.x>-.5f && p.x<2.5f;
@@ -283,6 +283,8 @@ public sealed partial class HousePaths
                 int i=z*Width+x;
                 var point=Centre(i);
                 if(!(AtSchool(point) || VillageBoundary.OnRoad(point)) || !InBounds(point) || (point-Shuttle.Posts[2]).sqrMagnitude<.25f) continue;
+                var yard=point-NightWatch.Sites[(int)NightWatch.Site.SchoolBox];
+                if(Mathf.Abs(yard.x)<1.08f && Mathf.Abs(yard.z)<.68f) continue;
                 if(WalkerClear(point,.31f)) schoolOpen.Add(i);
             }
         }

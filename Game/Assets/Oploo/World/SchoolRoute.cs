@@ -205,7 +205,10 @@ public sealed partial class WatchView
             direction.transform.localRotation=Quaternion.Euler(0,180,0);
             Flush();
             frame=cordon;
-            Hedge(new(-258,1.35f,-237),new(.8f,2.7f,109));
+            // The boundary steps back around the forecourt of the chapel, which closes the view along Blauwstraat.
+            Hedge(new(-258,1.35f,-284.35f),new(.8f,2.7f,14.3f));
+            Hedge(new(-258,1.35f,-223.65f),new(.8f,2.7f,82.3f));
+            foreach(float z in new[]{-277.2f,-264.8f}) Hedge(new(-259.7f,1.35f,z),new(3.4f,2.7f,.8f));
             void Verge(float a,float b)=>Hedge(new(-122,1.35f,(a+b)/2),new(.8f,2.7f,b-a));
             Verge(-291.5f,VillageBoundary.East[^1].y-Offset.z);
             Verge(VillageBoundary.West[^1].y-Offset.z,-182.5f);
@@ -263,9 +266,11 @@ public sealed partial class WatchView
             lamp.color=cool?new Color(.74f,.89f,1):new Color(1,.7f,.42f);
             lights.Add((lamp,daytime));
         }
+        // A lamp on a post hangs twice as high as one in a porch.
+        const float PostReach=12.5f;
         internal void LightAt(float dusk)
         {
-            foreach(var (lamp,daytime) in lights) lamp.intensity=Mathf.Lerp(daytime,4.2f,dusk);
+            foreach(var (lamp,daytime) in lights) lamp.intensity=Mathf.Lerp(daytime,lamp.range==PostReach?13:4.2f,dusk);
             warm.SetFloat("_Glow",.12f+2.6f*dusk);
             white.SetFloat("_Glow",.65f+1.33f*dusk);
             beacon.SetFloat("_Glow",.12f+1.25f*dusk);
@@ -417,8 +422,11 @@ public sealed partial class WatchView
                     var p=new Vector3(distance,0,s*4.2f);
                     Batch(iron).Tube(p,p+Vector3.up*5,.082f,.05f);
                     Batch(iron).Box(p+new Vector3(0,5,-s*.44f),new(.12f,.1f,1));
-                    Batch(warm).Box(p+new Vector3(0,4.92f,-s*.85f),new(.22f,.09f,.48f));
-                    if((x-17)%48==0 || x==35) Lamp(p+new Vector3(0,4.55f,-s*.85f),9);
+                    // Only the lamps that still burn have a bright head. Of the others some hang by their wire.
+                    bool burns=(x-17)%48==0 || x==35,hangs=!burns && Mathf.RoundToInt(x+s*5)%3==0;
+                    var turn=hangs?Quaternion.Euler(s*58,0,14):Quaternion.identity;
+                    Batch(burns?warm:iron).Box(p+new Vector3(0,hangs?4.66f:4.92f,-s*(hangs?.95f:.85f)),turn*new Vector3(.22f,0,0),turn*new Vector3(0,.09f,0),turn*new Vector3(0,0,.48f));
+                    if(burns) Lamp(p+new Vector3(0,4.55f,-s*.85f),PostReach);
                     Solid(p+Vector3.up*2.5f,new(.16f,5,.16f));
                 }
             }
@@ -742,7 +750,7 @@ public sealed partial class WatchView
             }
             foreach(int s in new[]{-1,1})
             {
-                Hedge(new(s*3.5f,.86f,0),new(5,1.72f,.87f));
+                Hedge(new(s*3.5f,1.35f,0),new(5,2.7f,.87f));
                 Solid(new(s*4,.58f,-3.3f),new(.56f,.13f,2.55f));
                 Slats(oak,new(s*4,.59f,-3.3f),new(.56f,.1f,2.55f),4);
                 foreach(float z in new[]{-4.1f,-2.5f}) Batch(cream).Box(new(s*4,.27f,z),new(.62f,.54f,.18f));
@@ -894,43 +902,6 @@ public sealed partial class WatchView
                 float a=j*Mathf.PI/6;
                 Batch(tyre).Tube(c,c+new Vector3(Mathf.Cos(a),Mathf.Sin(a),0)*radius,.007f,.007f,4);
             }
-        }
-        void Throne()
-        {
-            MonumentSquare();
-            Block(rust,new(0,.22f,0),new(4.2f,.34f,3.42f));
-            var steel=Batch(rust);
-            var peak=Vector3.up*9.5f;
-            steel.Tube(Vector3.up*4.38f,Vector3.up*7.52f,.82f,.02f,4);
-            steel.Tube(Vector3.up*7.45f,Vector3.up*7.94f,.054f,.026f);
-            for(int i=0;i<3;i++)
-            {
-                float a=i*Mathf.PI*2/3;
-                var basePoint=new Vector3(Mathf.Sin(a)*2,0,Mathf.Cos(a)*2);
-                var shoulder=Vector3.Lerp(basePoint,peak,.43f);
-                steel.Tube(basePoint,shoulder,.094f,.074f);
-                steel.Tube(shoulder,Vector3.up*4.78f,.083f,.13f);
-                steel.Tube(shoulder,shoulder+Vector3.up*1.14f,.155f,.014f,4);
-                steel.Tube(basePoint,Vector3.up*.85f,.1f,.08f);
-                steel.Tube(shoulder,Vector3.up*3.78f,.082f,.065f);
-                Solid(basePoint+Vector3.up,new(.3f,2,.3f));
-            }
-            Block(rust,new(0,.77f,0),new(2.94f,.19f,1.35f));
-            Block(slate,new(0,1.63f,.44f),new(1.06f,1.6f,.14f));
-            for(int s=-1;s<=1;s+=2)
-            {
-                Wheel(new(.95f*s,1.35f,.48f),.51f,rust);
-                steel.Tube(new(.52f*s,.84f,-.58f),new(.52f*s,1.27f,-.58f),.041f,.041f);
-                steel.Tube(new(.52f*s,1.27f,-.58f),new(1.64f*s,1.27f,-.58f),.041f,.041f);
-                steel.Tube(new(.95f*s,1.35f,.48f),new(.58f*s,1.79f,.49f),.03f,.03f);
-                steel.Tube(new(.58f*s,1.79f,.49f),new(1.48f*s,1.8f,.49f),.03f,.03f);
-                steel.Tube(new(1.48f*s,1.8f,.49f),new(.95f*s,1.35f,.48f),.03f,.03f);
-            }
-            Wheel(new(0,4.3f,-.87f),.37f,rust);
-            Batch(gold).Ring(new(0,2.82f,.32f),Vector3.back,.37f,.33f,0,360,.08f);
-            Batch(gold).Tube(new(0,3.04f,.32f),new(0,3.26f,.32f),.33f,.11f);
-            Name("VAN KATWIJK",0,1.79f,.35f,.023f);
-            Name("JAN   PIET   FONS",0,1.55f,.35f,.019f);
         }
     }
 }

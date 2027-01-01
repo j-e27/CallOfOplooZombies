@@ -13,7 +13,7 @@ public sealed partial class WatchView
             sheet=Of(.80f,.77f,.70f,"Linen"),stained=Of(.60f,.50f,.42f,"Linen"),bag=Of(.075f,.08f,.09f,"Couch"),
             wax=Of(.86f,.80f,.66f,"Render"),flame=Of(1,.56f,.16f,"Graphite",1.6f),wire=Of(.55f,.56f,.56f,"Graphite"),
             dark=Of(.10f,.10f,.11f,"Graphite"),paper=Of(.90f,.88f,.81f,"Render"),glass=Of(.42f,.53f,.55f,"Graphite",.05f),
-            wood=Of(.42f,.31f,.21f,"Timber"),plush=Of(.50f,.33f,.18f,"Couch"),muzzle=Of(.78f,.62f,.42f,"Couch");
+            wood=Of(.42f,.31f,.21f,"Timber"),stone=Of(.47f,.45f,.40f,"Limestone"),plush=Of(.50f,.33f,.18f,"Couch"),muzzle=Of(.78f,.62f,.42f,"Couch");
         public static readonly Material[] cloth={Of(.42f,.10f,.09f,"Couch"),Of(.12f,.20f,.36f,"Couch"),Of(.30f,.31f,.18f,"Couch"),
             Of(.55f,.40f,.16f,"Couch"),Of(.22f,.19f,.20f,"Couch")};
         public static readonly Material[] tins={Of(.72f,.12f,.08f,"Graphite"),Of(.80f,.58f,.12f,"Graphite"),Of(.12f,.36f,.18f,"Graphite"),Of(.62f,.63f,.62f,"Graphite")};
@@ -327,6 +327,52 @@ public sealed partial class WatchView
             Box(Leftover.sheet,0,.10f,.80f,.46f,.10f,.28f);
             return this;
         }
+        // A full bag of flour: standing with a tied neck, or slumped on its side, or torn open.
+        public Scene FlourSack(float x,float y,float z,float yaw,bool lying=false,bool torn=false)
+        {
+            Set(new(x,y,z),Quaternion.Euler(0,yaw,0)*(lying?Quaternion.Euler(0,0,90):Quaternion.identity));
+            (float h,float r)[] rings={(0,.10f),(.02f,.18f),(.14f,.225f),(.32f,.215f),(.45f,.155f),(.51f,.055f),(.55f,.05f),(.64f,.105f)};
+            for(int i=1;i<rings.Length;i++)
+            {
+                // One straight axis: the rings of a leaning piece would not meet those of the next.
+                Vector3 a=up*rings[i-1].h,b=up*rings[i].h;
+                // On its side the bag rests on its belly, and the thin ends stay clear of the floor.
+                if(lying){a+=Vector3.right*.215f;b+=Vector3.right*.215f;}
+                Rod(Leftover.stained,a,b,rings[i-1].r,rings[i].r,12);
+            }
+            Vector3 neck=new(lying?.20f:0,.53f,0);
+            Rod(Leftover.wood,neck-up*.015f,neck+up*.015f,.058f,.058f,8);
+            if(!torn) return this;
+            // Flour runs out of the neck.
+            Set(new Vector3(x,y,z)+Quaternion.Euler(0,yaw,0)*Vector3.left*.72f,yaw+20);
+            Rod(Leftover.paper,up*.002f,up*.03f,.20f,.03f,9);
+            return this;
+        }
+        // A worn stone against the bench, grooves outward.
+        public Scene Millstone(float x,float y,float z)
+        {
+            Set(new(x,y,z),Quaternion.Euler(0,0,9));
+            var middle=new Vector3(0,.56f,0);
+            Rod(Leftover.stone,middle-Vector3.right*.08f,middle+Vector3.right*.06f,.56f,.56f,20);
+            Rod(Leftover.stone,middle+Vector3.right*.06f,middle+Vector3.right*.08f,.56f,.54f,20);
+            Rod(Leftover.dark,middle+Vector3.right*.07f,middle+Vector3.right*.084f,.085f,.085f,8);
+            for(int i=0;i<12;i++)
+            {
+                var spin=Quaternion.Euler(i*30,0,0);
+                var p=middle+spin*new Vector3(.081f,.31f,.05f);
+                Box(Leftover.dark,p.x,p.y,p.z,.006f,.40f,.016f,spin*Quaternion.Euler(8,0,0));
+            }
+            return this;
+        }
+        public Scene Hoist(float x,float y,float z,float drop)
+        {
+            Set(new(x,y,z),0);
+            Rod(Leftover.card,Vector3.zero,-up*drop,.013f,.013f,6);
+            var tip=-up*drop;
+            foreach(var (a,b) in new[]{(Vector3.zero,new Vector3(0,-.07f,0)),(new Vector3(0,-.07f,0),new Vector3(.035f,-.11f,0)),(new Vector3(.035f,-.11f,0),new Vector3(.07f,-.08f,0)),(new Vector3(.07f,-.08f,0),new Vector3(.07f,-.045f,0))})
+                Rod(Leftover.dark,tip+a,tip+b,.011f,.010f,6);
+            return this;
+        }
         public Scene Backpack(float x,float y,float z,float yaw,int colour)
         {
             Set(new(x,y,z),yaw);
@@ -430,7 +476,7 @@ public sealed partial class WatchView
             // The school was a shelter for a while.
             scene=At("Shelter",new(-222,0,-216.4f),180,19);
             for(int i=0;i<9;i++) scene.Backpack(-12.6f+i*.62f,G,-.42f,((i*47)%23)-11,i*3+1);
-            scene.Suitcase(-6.4f,G,-.5f,10,2).Suitcase(-5.85f,G,-.45f,-8,0,.5f).Bear(-9.2f,G,-1.0f,12).Shoes(-7.6f,G,-1.0f,8,.62f)
+            scene.Suitcase(-13.4f,G,-.5f,10,2).Suitcase(-13.95f,G,-.45f,-8,0,.5f).Bear(-9.2f,G,-1.0f,12).Shoes(-7.6f,G,-1.0f,8,.62f)
                 .Message("OPVANG VOL",-10,G,-9.72f,1.5f,.62f,.021f).Clothes(-11,G,-1.5f,.5f,5).Finish();
 
             // Calls for help from the houses. The sheets hang between both rows of windows.

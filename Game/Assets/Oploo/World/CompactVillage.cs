@@ -39,6 +39,14 @@ internal sealed class CompactVillage
     public CompactVillage()
     {
         WatchView.OpenHall();
+        WatchView.OpenKitchen();
+        // The names on the graves have no collider, so they need their own way north.
+        var names=GameObject.Find("Churchyard \u2022 inscriptions");
+        if(names)
+        {
+            moved[names.transform]=names.transform.position;
+            WatchView.FitNames(names.transform);
+        }
         foreach(var collider in Object.FindObjectsByType<Collider>())
         {
             if(collider is CharacterController || !collider.enabled || collider.bounds.size.z>200) continue;
@@ -87,6 +95,7 @@ internal sealed class CompactVillage
             // Fit the survey kerb under the approach in both village layouts.
             bool graded=f.name is "Footway" or "Kerb";
             if(graded) WatchView.SchoolRoute.GradeApproach(vertices);
+            graded|=WatchView.WidenPlaques(f.name,vertices,triangles);
             int pruned=count;
             count=WatchView.PruneMill(f.name,vertices,triangles,count);
             count=WatchView.StripHouse(f.name,vertices,triangles,count);
@@ -156,11 +165,16 @@ internal sealed class CompactVillage
                 }
                 for(int j=0;j<3;j++) kept.Add(triangles[i+j]);
             }
+            var survey=facade?null:(Vector3[])vertices.Clone();
             for(int i=0;i<vertices.Length;i++)
                 vertices[i]+=Shift*Mathf.Clamp01((vertices[i].z+3)/110);
-            copy.vertices=vertices;
+            // Before the new paving, which adds corners that only the picture needs.
             if(shades) shortShade.Add(vertices,normals,kept);
-            copy.SetTriangles(kept,0);
+            if(facade || !Repave(copy,survey,vertices,kept))
+            {
+                copy.vertices=vertices;
+                copy.SetTriangles(kept,0);
+            }
             copy.RecalculateBounds();
             if(closed && !(f.name=="Sill" && VillageBenchmark.CompareSill)) copy.UploadMeshData(true);
             batches.Add((f,original,copy));
@@ -168,6 +182,65 @@ internal sealed class CompactVillage
         fullShade.Finish(shadeSurface);
         shortShade.Finish(shadeSurface);
         shortShade.Show(false);
+    }
+
+    // A stretch of paving across the cut is far shorter now. Lay its texture again in metres, from a corner that kept its place.
+    static bool Repave(Mesh mesh,Vector3[] survey,Vector3[] moved,List<int> triangles)
+    {
+        var uv=new List<Vector2>(mesh.uv);
+        if(uv.Count!=survey.Length) return false;
+        var points=new List<Vector3>(moved);
+        var from=new List<int>();
+        for(int i=0;i<triangles.Count;i+=3)
+        {
+            Vector3 A(int j)=>survey[triangles[i+j]];
+            float low=Mathf.Min(A(0).z,A(1).z,A(2).z),high=Mathf.Max(A(0).z,A(1).z,A(2).z);
+            if(!(low< -3 && high> -3 || low<107 && high>107)) continue;
+            if(Mathf.Abs(Vector3.Cross(A(1)-A(0),A(2)-A(0)).normalized.y)<.45f) continue;
+            int anchor=0;
+            for(int j=1;j<3;j++) if(low< -3?A(j).z<A(anchor).z:A(j).z>A(anchor).z) anchor=j;
+            Vector2 start=uv[triangles[i+anchor]];
+            Vector3 old=A(anchor),here=moved[triangles[i+anchor]];
+            // Steep faces were projected with both axes swapped.
+            float straight=0,swapped=0;
+            for(int j=0;j<3;j++)
+            {
+                Vector3 d=(A(j)-old)*.5f;
+                Vector2 step=uv[triangles[i+j]]-start;
+                straight+=(step-new Vector2(d.x,d.z)).sqrMagnitude;
+                swapped+=(step-new Vector2(d.z,d.x)).sqrMagnitude;
+            }
+            // Leave surfaces with their own layout alone.
+            if(Mathf.Min(straight,swapped)>.01f) continue;
+            for(int j=0;j<3;j++)
+            {
+                int k=triangles[i+j];
+                Vector3 d=(moved[k]-here)*.5f;
+                from.Add(k);
+                triangles[i+j]=points.Count;
+                points.Add(moved[k]);
+                uv.Add(start+(straight<=swapped?new Vector2(d.x,d.z):new Vector2(d.z,d.x)));
+            }
+        }
+        if(from.Count==0) return false;
+        List<T> More<T>(T[] old)
+        {
+            var list=new List<T>(old);
+            if(old.Length==survey.Length) foreach(int k in from) list.Add(old[k]);
+            return list;
+        }
+        var normals=More(mesh.normals);
+        var tangents=More(mesh.tangents);
+        var colours=More(mesh.colors32);
+        if(points.Count>65535) mesh.indexFormat=UnityEngine.Rendering.IndexFormat.UInt32;
+        mesh.SetVertices(points);
+        if(normals.Count==points.Count) mesh.SetNormals(normals);
+        if(tangents.Count==points.Count) mesh.SetTangents(tangents);
+        if(colours.Count==points.Count) mesh.SetColors(colours);
+        mesh.SetUVs(0,uv);
+        mesh.SetTriangles(triangles,0);
+        Debug.Log($"Repaved {mesh.name} triangles={from.Count/3}");
+        return true;
     }
 
     internal static bool Active {get;private set;}

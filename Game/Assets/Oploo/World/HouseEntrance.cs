@@ -61,7 +61,7 @@ public sealed partial class WatchView
             var right=Vector3.Cross(Vector3.up,normal);
             for(int i=0;i<count;i++)
             {
-                float depth=.054f+.004f*Mathf.Sin(13.7f*i);
+                float depth=.014f+.003f*Mathf.Sin(13.7f*i);
                 var centre=bottom+Vector3.up*.105f+right*(pitch*(i+.5f)-span/2);
                 int start=vertices.Count;
                 Profile(centre,normal,pitch-.006f,.21f,(0,0),(0,depth),(.004f,depth+.004f));

@@ -295,11 +295,13 @@ public sealed partial class WatchView
             light.intensity=intensity;
             light.color=new Color(1,.76f,.49f);
         }
-        // A bare bulb that still burns, and light on the stair.
+        // A lantern on the cord of the old bulb, and light on the stair.
         var bulb=new HouseMesh();
-        bulb.Tube(new(14.1f,5.08f,-19.5f),new(14.1f,5.2f,-19.5f),.05f,.02f);
+        bulb.Tube(new(14.1f,5.02f,-19.5f),new(14.1f,5.13f,-19.5f),.05f,.05f);
         beams=new();
         beams.Tube(new(14.1f,5.2f,-19.5f),new(14.1f,ceiling,-19.5f),.009f,.009f);
+        beams.Tube(new(14.1f,4.97f,-19.5f),new(14.1f,5.02f,-19.5f),.075f,.055f);
+        beams.Tube(new(14.1f,5.13f,-19.5f),new(14.1f,5.2f,-19.5f),.082f,.022f);
         bulb.Attach(lookRoot,"Bare bulb",Tint(Surface("Ivory"),new Color(1,.81f,.52f),1.25f));
         beams.Attach(lookRoot,"Bulb cord",Surface("Graphite"),false);
         Lamp(new(14.1f,4.95f,-19.5f),8,1.5f);

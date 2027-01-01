@@ -2,7 +2,7 @@ using UnityEngine;
 
 public sealed partial class NightWatch
 {
-    public enum Site { Porch, Gate, Cabinet, Mill, Power, Church, Shortcut, Shrine, HouseWall, MillWall, ChoirWall, UpperWall, BikeShopWall, HallWall, GardenBox, GraveBox, StreetBox, MillBox, Oranje, Mout, DoubleTap, Deadshot, Pack, Stairs, None }
+    public enum Site { Porch, Gate, Cabinet, Mill, Power, Church, Shortcut, Shrine, HouseWall, MillWall, ChoirWall, UpperWall, BikeShopWall, HallWall, GardenBox, GraveBox, StreetBox, MillBox, SchoolBox, MeadowBox, Oranje, Mout, DoubleTap, Deadshot, Pack, Stairs, None }
     public static readonly Vector3 SurveyChurch=new(29.9f,0,143.02f);
     public static readonly Vector3 ChurchOrigin=SurveyChurch+CompactVillage.Shift;
     public static readonly Vector3 Nave=new Vector3(.936f,0,.352f).normalized;
@@ -35,12 +35,17 @@ public sealed partial class NightWatch
         new(9.08f,1.26f,-13.75f),new(1,1.25f,-37.15f),MillPoint(0,1.35f,3.2f),
         new(1,1.3f,-12.85f),new(54,1.25f,48.5f),new(73.9f,1.25f,56.4f),
         new(18.86f,1.55f,-22.9f),MillPoint(3.43f,1.56f,0),ChurchPoint(9,1.38f,4.78f),new(10.7f,4.68f,-22.85f),
-        WatchView.SchoolRoute.Along(36.85f,-7.35f)+Vector3.up*1.55f,HallPoint(4.3f,1.55f,-5.34f),
+        WatchView.SchoolRoute.Along(36.85f,-7.35f)+Vector3.up*1.55f,HallPoint(4.3f,1.70f,-5.34f),
         new(35.6f,1.18f,-16),new(74.3f,1.18f,43),new(6.6f,1.18f,-13.6f),new(-24,1.18f,-49),
+        new(-141.4f,1.18f,-109.9f),new(12.2f,1.18f,-144.3f),
         new(18.32f,4.39f,-19.6f),MillPoint(2.12f,1.26f,2.12f),
-        new(-3.05f,1.26f,-30),new(5.5f,1.26f,8),HallPoint(-1.1f,1.35f,-4.75f),
+        new(-3.05f,1.26f,-30),new(5.5f,1.26f,8),HallPoint(0,1.35f,-4.75f),
         new(Upstairs.StairFoot,1.22f,Upstairs.StairZ)
     };
+    public const Site LastBox=Site.MeadowBox;
+    public static bool IsBox(Site site)=>site>=Site.GardenBox && site<=LastBox;
+    // The side of a weapon box that opens: south, unless there is a wall or a slope behind you then.
+    public static float BoxYaw(Site site)=>site switch {Site.GraveBox=>90,Site.SchoolBox or Site.MeadowBox=>180,_=>0};
     public static readonly Quaternion MillRotation=Quaternion.Euler(0,-71,0);
     public static readonly Quaternion PackRotation=Quaternion.LookRotation(-HallFront);
     // The back door of the mill, seen from the middle of its floor.
@@ -130,7 +135,7 @@ public sealed partial class NightWatch
             if(i==(int)Site.Shrine && !ChurchOpen) continue;
             if(i>=(int)Site.HouseWall && i<=(int)Site.HallWall && !WallOpen((Site)i)) continue;
             if(i==(int)Site.GraveBox && !ChurchOpen) continue;
-            if(i>=(int)Site.GardenBox && i<=(int)Site.MillBox && i!=(int)ActiveBox) continue;
+            if(i>=(int)Site.GardenBox && i<=(int)LastBox && i!=(int)ActiveBox) continue;
             if(i==(int)Site.Mout && !MillOpen) continue;
             if(i==(int)Site.Deadshot && !ChurchOpen) continue;
             if((i==(int)Site.DoubleTap || i==(int)Site.Cabinet) && !StreetOpen) continue;
@@ -165,7 +170,7 @@ public sealed partial class NightWatch
         if(repair && site!=Site.Porch && site!=Site.Gate) return false;
         if(site==Site.Pack) return BuyPack();
         if(site>=Site.Oranje && site<=Site.Deadshot) return BuyPerk(site);
-        if(site>=Site.HouseWall && site<=Site.MillBox) return BuyGear(site);
+        if(site>=Site.HouseWall && site<=LastBox) return BuyGear(site);
         int cost;
         switch(site)
         {

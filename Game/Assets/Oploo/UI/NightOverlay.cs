@@ -314,7 +314,7 @@ internal sealed partial class NightOverlay
     internal const int GrenadeIcon=6,LureIcon=7,FlashIcon=8,SmokeIcon=9,MealIcon=10,TombIcon=11;
     // HUD perk badges: 0 Juggernog, 1 Oploo Oranje, 2 Mule Kick, 3 Double Tap II,
     // 4 Deadshot, 5 Quick Revive. The throwables follow, a little finer.
-    static Texture2D PerkInk(int kind)
+    internal static Texture2D PerkInk(int kind)
     {
         const int SS=3;
         int S=kind<GrenadeIcon && kind!=1?48:72;

@@ -147,13 +147,31 @@ public sealed partial class WatchView
         // over the boundary without adding invisible obstacles to the street.
         foreach(var p in new[]{new Vector3(-38,0,-72.6f),new(-55.5f,0,-58)})
         {
+            // A whole tree that the flood tore out: root plate, trunk and the stumps of its limbs.
             Frame(p,p.x< -50?83:16);
-            Box(timber,new(0,.55f,0),new(5,.45f,.46f),8);
+            var fallen=new RootMesh();
+            void Limb(float thick,float thin,float seed,params Vector3[] nodes)
+            {
+                var path=new List<Vector3>();
+                foreach(var node in nodes) path.Add(at+rot*node);
+                fallen.Sweep(path,t=>Mathf.Lerp(thick,thin,t),seed,10);
+            }
+            Limb(.30f,.15f,p.x,new(-2.9f,.34f,0),new(-2.2f,.40f,.03f),new(-1.2f,.50f,-.03f),new(0,.58f,.04f),new(1.2f,.70f,0),new(2.3f,.86f,.07f),new(2.75f,.95f,.1f));
             for(int j=0;j<9;j++)
             {
-                float x=R(-1,2.4f);
-                Box(timber,new(x,.8f+x*.14f,R(-.22f,.22f)),new(1.3f,.095f,.095f),R(24,78),R(-35,35));
+                float a=j*.72f+R(-.2f,.2f),reach=R(.55f,1);
+                var out_=new Vector3(0,Mathf.Sin(a),Mathf.Cos(a));
+                var foot=new Vector3(-2.75f,.36f,0);
+                Limb(.12f,.015f,j,foot,foot+out_*reach*.5f+Vector3.left*.14f,foot+out_*reach+Vector3.left*R(.1f,.45f));
             }
+            for(int j=0;j<8;j++)
+            {
+                float x=-.4f+j*.40f,a=R(-.5f,3.6f),reach=R(.45f,1.35f);
+                var foot=new Vector3(x,.58f+x*.12f,0);
+                var out_=new Vector3(R(.35f,.8f),Mathf.Sin(a),Mathf.Cos(a));
+                Limb(.07f,.012f,j+20,foot,foot+out_*reach*.5f,foot+out_*reach+new Vector3(.1f,.12f,0)*reach);
+            }
+            fallen.Attach(scenery,"Fallen tree",VillageSurface("Bark"));
         }
         // Loose papers, glass, asphalt fissures, tyre tracks and small puddles.
         var smallPool=new[]{new Vector2(-1,0),new(-.8f,.3f),new(-.42f,.41f),new(.2f,.25f),new(.7f,.28f),

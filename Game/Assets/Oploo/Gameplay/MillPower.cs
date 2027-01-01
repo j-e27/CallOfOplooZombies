@@ -63,17 +63,50 @@ public sealed partial class WatchView
         LightAt(root,NightWatch.MillPoint(0,2.15f,0)+NightWatch.MillBackDoor*Vector3.forward*4.5f,new Color(1,.62f,.3f),5,1.6f);
         // Short power lead from the back wall of De Oude Heerlijkheid.
         var pack=NightWatch.Sites[(int)NightWatch.Site.Pack];
-        Vector3 plug=NightWatch.HallPoint(-2.7f,.14f,-5.51f),socket=NightWatch.HallPoint(-2.32f,.14f,-4.91f);
+        Vector3 plug=NightWatch.HallPoint(-1.6f,.14f,-5.51f),socket=NightWatch.HallPoint(-1.22f,.14f,-4.91f);
         Part(root,plug+Vector3.up*.34f,new(.05f,.68f,.05f),iron);
         var cable=Shape(root,"Hardware",(plug+socket)*.5f,new(.05f,.05f,(socket-plug).magnitude),iron);
         cable.localRotation=Quaternion.LookRotation(socket-plug);
-        var lamps=new Light[7];
-        var strengths=new float[7];
+        var lamps=new Light[10];
+        var strengths=new float[10];
         for(int i=0;i<lamps.Length;i++)
         {
             Vector3 pos;
             Color tint; float range;
             if(i==0){pos=NightWatch.MillPoint(0,2,-1);tint=new Color(.47f,.93f,1);range=7;}
+            // Over the open door of the hall: dark until there is something to do inside.
+            else if(i==7)
+            {
+                pos=NightWatch.HallPoint(0,3.12f,1.05f);tint=new Color(1,.72f,.42f);range=8.5f;
+                var wall=NightWatch.HallPoint(0,3.34f,.25f);
+                var arm=Shape(root,"Hardware",Vector3.Lerp(wall,pos+Vector3.up*.22f,.5f),new(.045f,.045f,.8f),iron);
+                arm.localRotation=Quaternion.LookRotation(NightWatch.HallFront);
+                foreach(var (bulb,home) in new[]{(amber,live.transform),(brass,offline.transform)})
+                    Shape(home,"Hall lamp",pos+Vector3.up*.07f,Vector3.one*.17f,bulb,PrimitiveType.Sphere);
+                var shade=Shape(root,"Hardware",pos+Vector3.up*.17f,new(.42f,.045f,.42f),iron,PrimitiveType.Cylinder);
+                shade.localRotation=Quaternion.identity;
+            }
+            // On the gallery of the mill, and a beam from the grass onto the painted front.
+            else if(i==8)
+            {
+                // The light itself hangs further out, or it burns a white spot on the boards.
+                pos=NightWatch.MillPoint(-4.5f,7.75f,0);tint=new Color(1,.66f,.34f);range=7.5f;
+                // A bulb under a round shade, on an arm from the wall over the door.
+                Vector3 bulb=NightWatch.MillPoint(-3.66f,8.10f,0),wall=NightWatch.MillPoint(-3.22f,8.27f,0),top=NightWatch.MillPoint(-3.66f,8.27f,0);
+                foreach(var (glass,home) in new[]{(amber,live.transform),(brass,offline.transform)})
+                    Shape(home,"Gallery lamp",bulb,Vector3.one*.11f,glass,PrimitiveType.Sphere);
+                var shade=Shape(root,"Hardware",bulb+Vector3.up*.07f,new(.34f,.03f,.34f),iron,PrimitiveType.Cylinder);
+                shade.localRotation=Quaternion.identity;
+                Shape(root,"Hardware",bulb+Vector3.up*.13f,new(.05f,.1f,.05f),iron);
+                var arm=Shape(root,"Hardware",(wall+top)*.5f,new(.04f,.04f,.48f),iron);
+                arm.localRotation=Quaternion.LookRotation(wall-top);
+            }
+            else if(i==9)
+            {
+                pos=NightWatch.MillPoint(0,.42f,-9);tint=new Color(1,.78f,.5f);range=16;
+                Part(root,pos-Vector3.up*.22f,new(.3f,.34f,.3f),iron);
+                Part(live.transform,pos-Vector3.up*.03f,new(.24f,.05f,.24f),amber);
+            }
             else if(i==6){pos=pack+NightWatch.PackRotation*new Vector3(0,.9f,-1.3f);tint=new Color(.47f,.93f,1);range=7;}
             else
             {
@@ -97,8 +130,15 @@ public sealed partial class WatchView
             lamp.range=range;
             lamp.intensity=0;
             lamp.shadows=LightShadows.None;
+            if(i==9)
+            {
+                lamp.type=LightType.Spot;
+                lamp.spotAngle=46;
+                lamp.innerSpotAngle=24;
+                lamp.transform.rotation=Quaternion.LookRotation(NightWatch.MillPoint(0,9.3f,-2.5f)-pos);
+            }
             lamps[i]=lamp;
-            strengths[i]=range<9?3:6;
+            strengths[i]=i==9?26:i==8?2:range<9?3:6;
         }
         millLamps=lamps;
         millStrength=strengths;
@@ -139,6 +179,7 @@ public sealed partial class WatchView
         lever.localRotation=Quaternion.Euler(state.Powered?0:-112,0,0);
         float dt=Mathf.Min(.05f,Time.deltaTime);
         float now=Time.unscaledTime;
+        TurnSails(state.Powered,dt);
         // Wind the generator up on wall-clock time with a stuttering field: the lamps cough
         // and catch in surges over ~1.5 s before holding steady.
         if(state.Powered)

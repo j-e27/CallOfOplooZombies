@@ -1,6 +1,6 @@
 using UnityEngine;
 
-// Dead lindens, oaks and birches. Each grows its own limbs. A few brown leaves still hang where the twigs end.
+// Dead lindens, oaks and birches. Each grows its own limbs. On one in three some brown leaves still hang where the twigs end.
 internal sealed partial class HouseVerge
 {
     // Heights and widths of a tree 6.3 metres tall. The trunk colliders set the real size.
@@ -71,16 +71,15 @@ internal sealed partial class HouseVerge
         Vector3 Trunk(float y)=>foot+up*y+Radial(lean)*(.06f*Mathf.Sin(y*1.1f))+Radial(lean+1.9f)*(.035f*Mathf.Sin(y*2.3f+lean));
         float Thick(float y)=>girth*Mathf.Lerp(1,.07f,Mathf.Pow(Mathf.Clamp01(y/s.high),.85f));
         const int Parts=11;
-        for(int i=0;i<Parts;i++)
+        static void Sweep(Batch batch,System.Func<float,Vector3> at,System.Func<float,float> thick,int parts,int sides)
         {
-            float a=s.high*.96f*i/Parts,b=s.high*.96f*(i+1)/Parts;
-            tree.bark.Branch(Trunk(a),Trunk(b),Thick(a),Thick(b),i<5?14:9);
+            var path=new Vector3[parts+1];
+            var radius=new float[parts+1];
+            for(int i=0;i<=parts;i++){path[i]=at(i/(float)parts);radius[i]=thick(i/(float)parts);}
+            batch.Limb(path,radius,sides);
         }
-        for(int i=0;i<4;i++)
-        {
-            float a=s.high*.86f*i/4,b=s.high*.86f*(i+1)/4;
-            tree.pole.Branch(Trunk(a),Trunk(b),Thick(a),Thick(b),5);
-        }
+        Sweep(tree.bark,u=>Trunk(u*s.high*.96f),u=>Thick(u*s.high*.96f),Parts,12);
+        Sweep(tree.pole,u=>Trunk(u*s.high*.86f),u=>Thick(u*s.high*.86f),3,4);
         for(int i=0;i<7;i++)
             tree.bark.Branch(foot+up*(girth*1.6f),foot+Radial(i*.898f+lean)*girth*Range(1.6f,2.5f)-up*.025f,girth*.62f,girth*.1f);
 
@@ -96,7 +95,7 @@ internal sealed partial class HouseVerge
         // A card that hangs by the middle of its lower edge.
         void Leaf(Batch batch,Vector3 at,Vector3 along,float size)
         {
-            if(Range(0,1)>leafy) return;
+            if(leafy<=0 || Range(0,1)>leafy) return;
             along=(along-up*s.hang).normalized;
             var across=Vector3.Cross(along,Radial(Range(0,6.28f))+up*Range(-.4f,.4f)).normalized;
             var middle=at+along*(size*.9f);
@@ -115,10 +114,8 @@ internal sealed partial class HouseVerge
             var tip=new Vector3(foot.x,foot.y+target,foot.z)+outwards*reach+side*(reach*Range(-.16f,.16f));
             Vector3 Limb(float u)=>Vector3.Lerp(root,tip,u)+up*(reach*.13f*Mathf.Sin(u*Mathf.PI)*(s.hang>0?1.6f:-1))+side*(reach*.07f*Mathf.Sin(u*5+i));
             float thick=Mathf.Min(Thick(start)*.62f,.028f+.034f*reach);
-            for(int j=0;j<4;j++)
-                tree.bark.Branch(Limb(j/4f),Limb((j+1)/4f),Mathf.Lerp(thick,.009f,j/4f),Mathf.Lerp(thick,.009f,(j+1)/4f),j<2?8:6);
-            for(int j=0;j<2;j++)
-                tree.pole.Branch(Limb(j/2f),Limb((j+1)/2f),Mathf.Lerp(thick,.02f,j/2f),Mathf.Lerp(thick,.02f,(j+1)/2f),3);
+            Sweep(tree.bark,Limb,u=>Mathf.Lerp(thick,.009f,u),4,7);
+            Sweep(tree.pole,Limb,u=>Mathf.Lerp(thick,.02f,u),2,3);
             int twigs=reach>.8f?6:4;
             for(int j=0;j<=twigs;j++)
             {
@@ -128,7 +125,7 @@ internal sealed partial class HouseVerge
                 float span=(j==twigs?.18f:Range(.4f,.72f))*Mathf.Clamp(reach,.6f,1.6f)/1.3f;
                 var end=from+(fan-up*(s.hang*.35f)).normalized*span;
                 tree.bark.Branch(from,end,.015f,.006f,4);
-                tree.pole.Branch(from,end,.02f,.012f,3);
+                tree.pole.Spike(from,end,.024f);
                 // Without leaves the finest twigs draw the crown.
                 for(int k=0;k<5;k++)
                 {
@@ -136,43 +133,50 @@ internal sealed partial class HouseVerge
                     var way=(fan+Random3()*.85f+up*(.3f-s.hang)).normalized;
                     var bend=fork+way*(span*Range(.3f,.5f));
                     tree.twigs.Branch(fork,bend,.007f,.005f,3);
-                    tree.twigs.Branch(bend,bend+(way+Random3()*.5f+up*(.25f-s.hang)).normalized*(span*Range(.25f,.5f)),.005f,.002f,3);
+                    tree.twigs.Spike(bend,bend+(way+Random3()*.5f+up*(.25f-s.hang)).normalized*(span*Range(.25f,.5f)),.005f);
                 }
                 for(int k=0;k<4;k++)
                 {
                     var at=Vector3.Lerp(from,end,k<2?1:Range(.15f,1));
                     var along=(fan+Random3()*(k==0?.25f:.95f)).normalized;
-                    Leaf(tree.near,at,along,s.leaf*Range(.68f,1.08f));
+                    Leaf(tree.near,at,along,s.leaf*Range(.40f,.66f));
                 }
-                Leaf(tree.far,end-fan*.1f,fan,s.leaf*1.55f);
-                if(j%2==0) Leaf(tree.far,Vector3.Lerp(from,end,.4f),(fan+Random3()).normalized,s.leaf*1.6f);
-                if(j%3==0) Leaf(tree.wide,Vector3.Lerp(from,end,.3f),(fan+Random3()*.6f).normalized,s.leaf*2.35f);
+                Leaf(tree.far,end-fan*.1f,fan,s.leaf*.92f);
+                if(j%2==0) Leaf(tree.far,Vector3.Lerp(from,end,.4f),(fan+Random3()).normalized,s.leaf*.96f);
+                if(j%3==0) Leaf(tree.wide,Vector3.Lerp(from,end,.3f),(fan+Random3()*.6f).normalized,s.leaf*1.45f);
             }
         }
         return tree;
     }
     Vector3 Random3()=>new(Range(-1,1),Range(-1,1),Range(-1,1));
 
-    // One tree, ready to be copied. The three distances fade into each other.
+    // One tree, ready to be copied. The distances fade into each other.
     GameObject Plant(in Species kind,Material wood,Material leaves,float leafy)
     {
         var tree=Grow(Vector3.zero,kind,leafy);
         var node=new GameObject("Village tree "+kind.name);
         var limbs=tree.bark.Attach(node.transform,"Limbs",wood);
         var fine=tree.twigs.Attach(node.transform,"Twigs",wood);
+        var trunk=tree.pole.Attach(node.transform,"Distant trunk",wood);
+        fine.shadowCastingMode=trunk.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+        var group=node.AddComponent<LODGroup>();
+        group.fadeMode=LODFadeMode.CrossFade;
+        LOD Level(float size,params Renderer[] parts)=>new(size,parts){fadeTransitionWidth=.18f};
+        if(leafy<=0)
+        {
+            group.SetLODs(new[]{Level(.13f,limbs,fine),Level(.004f,trunk)});
+            group.RecalculateBounds();
+            return node;
+        }
         var dense=tree.near.Attach(node.transform,"Leaf clusters",leaves);
         var outer=tree.far.Attach(node.transform,"Outer leaves",leaves);
-        var trunk=tree.pole.Attach(node.transform,"Distant trunk",wood);
         var distant=tree.wide.Attach(node.transform,"Distant leaves",leaves);
         // Up close the shadow comes from the larger cards, which are a third as many.
         var shade=Object.Instantiate(outer.gameObject,node.transform).GetComponent<MeshRenderer>();
         shade.name="Leaf shadow";
         shade.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly;
         dense.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
-        fine.shadowCastingMode=trunk.shadowCastingMode=distant.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
-        var group=node.AddComponent<LODGroup>();
-        group.fadeMode=LODFadeMode.CrossFade;
-        LOD Level(float size,params Renderer[] parts)=>new(size,parts){fadeTransitionWidth=.18f};
+        distant.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
         group.SetLODs(new[]{Level(.36f,limbs,fine,dense,shade),Level(.13f,limbs,fine,outer),Level(.004f,trunk,distant)});
         group.RecalculateBounds();
         return node;
@@ -188,7 +192,7 @@ internal sealed partial class HouseVerge
             var wood=new Material(Surface("Bark"));
             wood.SetColor("_BaseColor",wood.GetColor("_BaseColor")*kinds[k].bark);
             var leaves=LeafMaterial(Surface("OplooFoliage"),kinds[k].tile,kinds[k].green);
-            for(int j=0;j<Shapes;j++) templates[k*Shapes+j]=Plant(kinds[k],wood,leaves,j==0?.03f:j==1?.10f:.32f);
+            for(int j=0;j<Shapes;j++) templates[k*Shapes+j]=Plant(kinds[k],wood,leaves,j<2?0:.42f);
         }
         int count=0;
         Transform Stand(int kind,Transform parent,Vector3 p,float size)

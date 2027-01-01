@@ -230,22 +230,22 @@ public sealed partial class WatchView
             }
             if(!distant && panes>0)
             {
-                // Step the sash back from the casing. The old blind and bars end at 80 mm.
+                // Step the sash back from the casing, close to the wall. The old blind and bars end at 80 mm.
                 foreach(float sign in new[]{-1f,1f})
                 {
-                    Rail(sign*(w-.065f)/2,0,.065f,h,.035f,.156f);
-                    Rail(0,sign*(h-.065f)/2,w-.13f,.065f,.035f,.156f);
-                    Rail(sign*(w-.154f)/2,0,.024f,h-.13f,.082f,.122f);
-                    Rail(0,sign*(h-.154f)/2,w-.178f,.024f,.082f,.122f);
+                    Rail(sign*(w-.065f)/2,0,.065f,h,.035f,.112f);
+                    Rail(0,sign*(h-.065f)/2,w-.13f,.065f,.035f,.112f);
+                    Rail(sign*(w-.154f)/2,0,.024f,h-.13f,.082f,.101f);
+                    Rail(0,sign*(h-.154f)/2,w-.178f,.024f,.082f,.101f);
                 }
                 float split=h*.235f;
-                Rail(0,split,w-.178f,.064f,.081f,.14f);
+                Rail(0,split,w-.178f,.064f,.081f,.104f);
                 for(int j=1;j<panes;j++)
-                    Rail(w*((float)j/panes-.5f),-h*.1325f+.0285f,.048f,h*.735f-.121f,.081f,.134f);
-                Rail(0,-h/2-.012f,w+.07f,.065f,.12f,.214f);
+                    Rail(w*((float)j/panes-.5f),-h*.1325f+.0285f,.048f,h*.735f-.121f,.081f,.1f);
+                Rail(0,-h/2-.012f,w+.07f,.065f,.08f,.158f);
             }
             // From afar the baked bars do, but their stone sills are far darker than these painted ones.
-            else if(panes>0) Rail(0,-h/2-.012f,w+.18f,.09f,0,.214f);
+            else if(panes>0) Rail(0,-h/2-.012f,w+.18f,.09f,0,.158f);
 
             float glassWidth=distant && panes>0?w-StreetWindows.WidthTrim:w;
             float glassHeight=distant && panes>0?h-StreetWindows.HeightTrim:h;

@@ -33,6 +33,7 @@ public partial class VillageWalk : MonoBehaviour
         finish=new NightFinish();
         // The compact layout moves every collider it finds, so the church has to stand before it.
         ChurchExterior.Build();
+        WatchView.BrickByStreet();
         compactVillage=new CompactVillage();
         aftermath=new Aftermath(debrisBase,view);
         grade=new Grade(transform);
@@ -85,6 +86,11 @@ public partial class VillageWalk : MonoBehaviour
         {
             enabled=false;
             StartCoroutine(SurveyGround());
+        }
+        else if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-oplooMap") >= 0)
+        {
+            enabled=false;
+            StartCoroutine(MapViews());
         }
         else if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-oplooRuins") >= 0)
         {

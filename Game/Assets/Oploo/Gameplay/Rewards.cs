@@ -85,7 +85,7 @@ public sealed partial class NightWatch
     // that starts at 2500 per player and grows 14% with every drop.
     public int Total {get;private set;}
     public Site ActiveBox {get;private set;}
-    public string BoxName=>ActiveBox switch {Site.GardenBox=>"Garden",Site.GraveBox=>"Graveyard",Site.StreetBox=>"Grotestraat",_=>"De Korenbloem"};
+    public string BoxName=>ActiveBox switch {Site.GardenBox=>"Garden",Site.GraveBox=>"Graveyard",Site.StreetBox=>"Grotestraat",Site.SchoolBox=>"School yard",Site.MeadowBox=>"Meadow",_=>"De Korenbloem"};
     void ResetRewards()
     {
         pickups.Clear();
@@ -101,6 +101,7 @@ public sealed partial class NightWatch
         dropThreshold=2500;
         dropReady=false;
         ActiveBox=Site.GardenBox;
+        galleryRound=0;
         rolls=boxUse=0;
         firstBox=true;
     }
@@ -122,7 +123,13 @@ public sealed partial class NightWatch
         var options=new List<Site>{Site.GardenBox};
         if(StreetOpen) options.Add(Site.StreetBox);
         if(ChurchOpen) options.Add(Site.GraveBox);
-        if(MillOpen) options.Add(Site.MillBox);
+        if(MillOpen)
+        {
+            options.Add(Site.MillBox);
+            // Far out, by bus or on foot, so only once the village itself is known.
+            if(Round>=5 && WatchView.SchoolRoute.Ready) options.Add(Site.SchoolBox);
+        }
+        if(giant.Open) options.Add(Site.MeadowBox);
         options.Remove(ActiveBox);
         if(options.Count==0) return;
         ActiveBox=options[loot.Next(options.Count)];
@@ -215,6 +222,17 @@ public sealed partial class NightWatch
         dropReady=false;
         roundDrops++;
         pickups.Add(new Pickup{point=point,kind=NextPrize()});
+    }
+    // All five targets of the gallery down at once: the stall still pays out, once a round and on mill power.
+    int galleryRound;
+    internal void GalleryPrize(Vector3 counter)
+    {
+        var host=dropHost??this;
+        if(host!=this){host.GalleryPrize(counter);return;}
+        if(!Powered || Versus || SparrowRound || galleryRound==Round || !Landing(counter,out var point)) return;
+        galleryRound=Round;
+        pickups.Add(new Pickup{point=point,kind=NextPrize()});
+        Notify("Shooting gallery   /   All five down");
     }
     // Every point earned feeds the drop threshold as well as the wallet.
     void Earn(int amount,string label)

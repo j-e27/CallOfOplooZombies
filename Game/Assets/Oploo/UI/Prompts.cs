@@ -48,7 +48,7 @@ public partial class VillageWalk
         if(site==NightWatch.Site.None) return null;
         if(site==NightWatch.Site.Pack) return ReadPrompt(watch.PackPrompt(key));
         if(site>=NightWatch.Site.Oranje && site<=NightWatch.Site.Deadshot) return ReadPrompt(watch.PerkPrompt(site,key));
-        if(site>=NightWatch.Site.HouseWall && site<=NightWatch.Site.MillBox) return ReadPrompt(watch.GearPrompt(site,key));
+        if(site>=NightWatch.Site.HouseWall && site<=NightWatch.LastBox) return ReadPrompt(watch.GearPrompt(site,key));
         switch(site)
         {
             case NightWatch.Site.Church: return new Prompt{key=key,title="Open Sint Matthias",cost=NightWatch.ChurchCost};

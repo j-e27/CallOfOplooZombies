@@ -172,6 +172,49 @@ internal sealed partial class HouseVerge
             }
         }
 
+        // A bent trunk or limb in one piece: neighbouring parts share their ring and the bark runs on.
+        public void Limb(Vector3[] path,float[] radius,int sides)
+        {
+            int start=vertices.Count,count=path.Length;
+            var x=Vector3.Cross((path[1]-path[0]).normalized,Vector3.forward).normalized;
+            float length=0;
+            for(int i=0;i<count;i++)
+            {
+                var along=(path[Mathf.Min(count-1,i+1)]-path[Mathf.Max(0,i-1)]).normalized;
+                x=(x-along*Vector3.Dot(x,along)).normalized;
+                if(i>0) length+=Vector3.Distance(path[i-1],path[i]);
+                for(int j=0;j<=sides;j++)
+                {
+                    var n=Quaternion.AngleAxis(j*360f/sides,along)*x;
+                    vertices.Add(path[i]+n*radius[i]);
+                    normals.Add(n);
+                    uv.Add(new(j/(float)sides,length));
+                    if(i==0 || j==sides) continue;
+                    int b=start+i*(sides+1)+j,a=b-sides-1;
+                    indices.Add(a);indices.Add(a+1);indices.Add(b+1);
+                    indices.Add(a);indices.Add(b+1);indices.Add(b);
+                }
+            }
+        }
+        // The end of a twig: three faces that run to a point.
+        public void Spike(Vector3 a,Vector3 b,float radius)
+        {
+            var axis=(b-a).normalized;
+            var n=Vector3.Cross(axis,Vector3.forward).normalized*radius;
+            var turn=Quaternion.AngleAxis(120,axis);
+            float length=Vector3.Distance(a,b);
+            for(int j=0;j<3;j++)
+            {
+                var next=turn*n;
+                int i=vertices.Count;
+                vertices.Add(a+n);vertices.Add(a+next);vertices.Add(b);
+                normals.Add(n/radius);normals.Add(next/radius);normals.Add((n+next).normalized);
+                uv.Add(new(0,0));uv.Add(new(.3f,0));uv.Add(new(.15f,length));
+                indices.Add(i);indices.Add(i+1);indices.Add(i+2);
+                n=next;
+            }
+        }
+
         public MeshRenderer Attach(Transform parent,string name,Material material)
         {
             var mesh=new Mesh{name=name};

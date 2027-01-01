@@ -26,7 +26,7 @@ public sealed partial class WatchView
                 // Skip low eaves and sloping gables where either end lacks support.
                 bool Supported(Vector3 p) => Physics.Raycast(p+up*.21f+normal*.15f,-normal,.18f);
                 if(!Supported(bottom-edge) || !Supported(bottom+edge)) return;
-                brick.Lintel(bottom,normal,width+.16f);
+                brick.Lintel(bottom,normal,width+.04f);
                 lintels++;
             }
 

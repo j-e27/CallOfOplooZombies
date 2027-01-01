@@ -32,6 +32,40 @@ public sealed partial class WatchView
         return any;
     }
 
+    // The uprights around each plaque were set by its height, so they stood across the name.
+    internal static bool WidenPlaques(string batch,Vector3[] points,int[] triangles)
+    {
+        if(batch!="Limestone") return false;
+        var done=new HashSet<int>();
+        for(int i=0;i<triangles.Length;i+=3)
+        {
+            Vector3 a=points[triangles[i]],b=points[triangles[i+1]],c=points[triangles[i+2]],q=(a+b+c)/3;
+            if(q.x<68.5f || q.x>81.5f || q.y<.68f || q.y>1.14f || done.Contains(triangles[i])) continue;
+            int row=Mathf.RoundToInt((q.x-69.68f)/2.62f);
+            if(row<0 || row>4 || Mathf.Abs(q.x-69.68f-row*2.62f)>.12f) continue;
+            float along=(q.z-147+row*.15f)/1.7f;
+            int stone=Mathf.RoundToInt(along);
+            float side=(along-stone)*1.7f;
+            if(stone<0 || stone>6 || Mathf.Abs(side)<.13f || Mathf.Abs(side)>.215f) continue;
+            if(Mathf.Max(a.z,b.z,c.z)-Mathf.Min(a.z,b.z,c.z)>.06f || Mathf.Max(a.x,b.x,c.x)-Mathf.Min(a.x,b.x,c.x)>.07f) continue;
+            for(int j=0;j<3;j++)
+                if(done.Add(triangles[i+j])) points[triangles[i+j]].z+=.095f*Mathf.Sign(side);
+        }
+        return done.Count>0;
+    }
+    // The longest names ran past the edge of their plaque.
+    internal static void FitNames(Transform names)
+    {
+        foreach(var label in names.GetComponentsInChildren<TextMesh>(true))
+        {
+            var lines=label.text.Split('\n');
+            int gap=lines[0].IndexOf(' ');
+            if(lines.Length!=2 || lines[0].Length<13 || gap<0) continue;
+            label.text=lines[0].Substring(0,gap)+"\n"+lines[0].Substring(gap+1)+"\n"+lines[1];
+            label.characterSize*=.86f;
+        }
+    }
+
     // Ground that swells towards the middle of a rectangular bed.
     sealed class Mounds
     {

@@ -64,8 +64,6 @@ public partial class VillageWalk
         Look("Stages",close,new(8.95f,1.75f,-16.53f));
         for(int i=0;i<90;i++) Glazing.Draw(.03f);
         Look("Ground",new(6.6f,1.6f,-16.2f),new(8.5f,.1f,-16.6f));
-        Fire(new(-5.2f,1.6f,-24.5f),new(-1.6f,1.3f,-22.3f));
-        Look("CarSide",new(-5.2f,1.6f,-24.5f),new(-1.6f,1.2f,-22.3f));
         Glazing.Reset();
 
         var nave=NightWatch.ChurchOrigin;

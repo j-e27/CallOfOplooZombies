@@ -8,7 +8,11 @@ public sealed partial class WatchView
 {
     static readonly Vector3 KorenbloemCentre=new(-42.35f,0,-58.1f);
     static readonly HashSet<string> MillBatches=new(){"Board","Door","Frame","Graphite","Ink","Ivory",
-        "MillGreen","MillRed","MillRoof","SlateTrim","Timber"};
+        "MillGreen","MillRed","MillRoof","SlateTrim","Timber","Brass","Linen"};
+    // The sails hang on a pivot of their own in the head of the mill, and turn once the power is on.
+    static readonly Vector3 SailHub=new(4.62f,13.05f,0),SailAxis=Quaternion.AngleAxis(10,Vector3.forward)*Vector3.right;
+    Transform sailcross;
+    float sailAngle,sailSpeed;
     static readonly Quaternion BackTurn=Quaternion.Euler(0,315,0);
 
     // What stood in the way of the back door: one of the eight walls, and a barrel against it.
@@ -19,6 +23,15 @@ public sealed partial class WatchView
         float outward=(p.z-p.x)*.7071f,along=(p.x+p.z)*.7071f;
         return outward>3.72f && outward<4.1f && Mathf.Abs(along)<1.6f;
     }
+
+    // Box sacks, mint green blocks on the benches and a square hoist rope: MillLife puts other things there.
+    static bool MillClutter(string batch,Vector3 p)=>batch switch {
+        "Brass"=>p.y>1.02f && p.y<1.22f && Mathf.Abs(p.x)>2.9f && Mathf.Abs(p.x)<3.5f && Mathf.Abs(p.z)<.95f,
+        "Linen"=>p.y<.68f && p.x< -2.95f && Mathf.Abs(p.z)<1.8f || p.y>1.8f && Mathf.Abs(p.x+2.43f)<.04f && Mathf.Abs(p.z-1.2f)<.04f,
+        "Ink"=>p.y>.6f && p.y<.7f && p.x< -3.3f && Mathf.Abs(p.z)<1.7f,
+        "Graphite"=>p.y>1.7f && p.y<1.9f && Mathf.Abs(p.x+2.43f)<.04f && Mathf.Abs(p.z-1.2f)<.06f,
+        _=>false
+    };
 
     // Compacts the index buffer like HouseVerge.PruneTrees and returns what is left of it.
     // Where the old fence around the mill stood in the way of the fair.
@@ -38,11 +51,17 @@ public sealed partial class WatchView
             if(away<182)
             {
                 var p=inverse*centre;
+                if(MillClutter(batch,p)) continue;
                 // The ceiling lies at 2.52 m. The stair behind the mill reaches the ground.
                 if(lid)
                 {
                     if(p.y>.5f && BackDoor(p) && p.y<.7f) continue;
                 }
+                else if(batch is "Brass" or "Linen") {}
+                // The old roof was laid flat over the room. Planks take its place.
+                else if(batch=="MillRoof" && away<36) continue;
+                // A lintel and a strip of the old door, which was wider than the one that hangs there now.
+                else if(p.x>4.04f && p.x<4.26f && Mathf.Abs(p.z)<.95f) continue;
                 else if(p.y>2.56f || p.x< -4.3f && p.x> -11.5f && Mathf.Abs(p.z)<1.3f) continue;
                 else if(BackDoor(p)) continue;
             }
@@ -64,14 +83,24 @@ public sealed partial class WatchView
         shape.BackDoor();
         shape.Case();
         shape.Hood(mill);
-        shape.Sails();
+        shape.Ceiling();
+        shape.Breaches();
         shape.Stair();
-        shape.white.Attach(mill,"White boards",Tint(Surface("Ivory"),new Color(.93f,.93f,.89f)));
-        shape.green.Attach(mill,"Green trim",Tint(Surface("MillGreen"),new Color(.16f,.41f,.19f)));
-        shape.dark.Attach(mill,"Tarred stocks",Tint(Surface("MillGreen"),new Color(.075f,.12f,.10f)));
-        shape.pale.Attach(mill,"Weathered lattice",Tint(Surface("Ivory"),new Color(.62f,.64f,.58f)));
-        shape.oak.Attach(mill,"Oak frame",Surface("Timber"));
-        shape.red.Attach(mill,"Red ironwork",Surface("MillRed"));
+        Material white=Tint(Surface("Ivory"),new Color(.84f,.82f,.74f)),green=Tint(Surface("MillGreen"),new Color(.16f,.36f,.18f)),
+            dark=Tint(Surface("MillGreen"),new Color(.075f,.12f,.10f)),pale=Tint(Surface("Ivory"),new Color(.62f,.62f,.55f));
+        sailcross=Group(mill,"Sailcross",SailHub);
+        var cross=Group(sailcross,"Sails",-SailHub);
+        var sails=new MillShape();
+        sails.Sails();
+        foreach(var (part,where) in new[]{(shape,mill),(sails,cross)})
+        {
+            part.white.Attach(where,"White boards",white);
+            part.green.Attach(where,"Green trim",green);
+            part.dark.Attach(where,"Tarred stocks",dark);
+            part.pale.Attach(where,"Weathered lattice",pale);
+            part.oak.Attach(where,"Oak frame",Surface("Timber"));
+            part.red.Attach(where,"Red ironwork",Surface("MillRed"));
+        }
         shape.ink.Attach(mill,"Painted lettering",Surface("Ink"));
         shape.plaster.Attach(mill,"Back wall",Surface("Ivory"));
         OpenBackWall();
@@ -82,7 +111,31 @@ public sealed partial class WatchView
             // Moss has settled on the low roof.
             shape.mossy[i].Attach(mill,"Mossy shingles",Tint(roof,Color.Lerp(tints[i],new Color(.62f,.64f,.36f),.4f)));
         }
+        MillLife(mill);
         BuildMillGreen(detail);
+    }
+
+    // Three turns a minute with the power on. Before that the cross only rocks a little in the wind.
+    void TurnSails(bool powered,float dt)
+    {
+        if(sailcross==null) return;
+        sailSpeed=Mathf.MoveTowards(sailSpeed,powered?18:0,dt*3);
+        sailAngle=(sailAngle+sailSpeed*dt)%360;
+        float rock=Mathf.Sin(Time.unscaledTime*.43f)*1.1f*(1-sailSpeed/18);
+        sailcross.localRotation=Quaternion.AngleAxis(rock-sailAngle,SailAxis);
+    }
+
+    // What is left of the work, and the last stand of the miller on the gallery.
+    static void MillLife(Transform mill)
+    {
+        new Scene(mill,"Mill store",Vector3.zero,0,1808)
+            .FlourSack(-3.46f,0,-1.50f,20).FlourSack(-3.50f,0,1.52f,70)
+            .FlourSack(-3.28f,1.04f,-.62f,96,true).FlourSack(-3.22f,1.04f,.20f,80,true,true).FlourSack(3.26f,1.04f,.66f,94,true,true)
+            .Millstone(-2.60f,.02f,.52f).Hoist(-2.43f,2.36f,1.2f,.62f).Finish(.02f);
+        new Scene(mill,"Miller's watch",Vector3.zero,0,1809)
+            .SleepingBag(-3.78f,5.93f,1.50f,0,2).Tins(-4.55f,5.93f,2.25f,.18f,6).Candles(-3.62f,5.93f,.42f,.09f,3)
+            .FlourSack(-4.66f,5.93f,-1.62f,4,true).FlourSack(-4.66f,6.28f,-1.66f,-7,true)
+            .Carton(-3.70f,5.93f,-2.20f,12,.42f).Finish(.02f);
     }
 
     // Local x points to the sails and local z away from the entrance.
@@ -94,6 +147,14 @@ public sealed partial class WatchView
         public readonly HouseMesh[] shingles={new(),new(),new()},mossy={new(),new(),new()};
         readonly System.Random random=new(1807);
         float Range(float min,float max)=>Mathf.Lerp(min,max,(float)random.NextDouble());
+        // The wind took some shingles, and a whole piece out of the hood above the entrance.
+        static readonly Vector3 gap=new(-1.3f,13.35f,-2.5f);
+        static bool Torn(Vector3 p)
+        {
+            var d=p-gap;
+            float ragged=.14f*Mathf.Sin(p.x*9.1f)+.1f*Mathf.Sin(p.y*12.7f);
+            return p.z<0 && d.x*d.x/.62f+d.y*d.y/.40f<1+ragged*2;
+        }
 
         static void Flat(HouseMesh mesh,Vector3 a,Vector3 b,Vector3 c,Vector3 d,Vector3 outward)
         {
@@ -123,8 +184,8 @@ public sealed partial class WatchView
             var n=Vector3.Cross(b-a,(c+d-a-b)*.5f).normalized;
             if(Vector3.Dot(n,outward)<0) n=-n;
             int rows=Mathf.Max(1,Mathf.RoundToInt(((c+d-a-b)*.5f).magnitude/course));
-            // Sheathing behind the joints.
-            Flat(tones[1],a,b,d,c,n);
+            // Oak sheathing behind the joints, where a shingle has gone.
+            Flat(oak,a,b,d,c,n);
             for(int row=0;row<rows;row++)
             {
                 float low=(float)row/rows,high=Mathf.Min(1,(row+1.25f)/rows);
@@ -139,6 +200,7 @@ public sealed partial class WatchView
                     var drop=(l0-l1).normalized*Range(0,.035f);
                     Vector3 p=Vector3.Lerp(l0,r0,from)+lift+drop,q=Vector3.Lerp(l0,r0,to)+lift+drop;
                     var tone=tones[random.Next(3)];
+                    if(random.NextDouble()<(tones==mossy?.02f:.055f) || Torn((p+q)*.5f)){from=to;continue;}
                     Flat(tone,p,q,Vector3.Lerp(l1,r1,to)+n*.006f,Vector3.Lerp(l1,r1,from)+n*.006f,n);
                     Flat(tone,p,q,q-lift,p-lift,l0-l1);
                     from=to;
@@ -175,10 +237,19 @@ public sealed partial class WatchView
                 Beam(shingles[1],Corner(i,3.9f,3.23f),Corner(i,1.2f,5.41f),Vector3.Cross(up,Corner(i,1,0)),.17f,.05f);
             }
             // Doors on the closed faces, and the two open leaves beside the entrance.
-            foreach(float angle in new[]{0f,90,135,225})
+            foreach(float angle in new[]{0f,90})
             {
                 var n=Quaternion.Euler(0,angle,0)*side;
-                Hourglass(n*(angle==90?4.03f:4.032f)+up*1.24f,n,angle==90?1.62f:1.05f,2.3f,angle==90?.2f:.07f);
+                Hourglass(n*(angle==90?4.03f:4.032f)+up*1.24f,n,angle==90?1.62f:1.05f,2.3f);
+            }
+            foreach(float y in new[]{.55f,1.95f}) Block(ink,4.125f,y,-.42f,.02f,.06f,.74f);
+            Block(ink,4.13f,1.2f,.68f,.05f,.2f,.04f);
+            // A dirty band where the rain splashes up, all round but for the two doorways.
+            for(int i=0;i<8;i++)
+            {
+                var n=Quaternion.Euler(0,i*45,0)*side;
+                if(i is 4 or 7) continue;
+                Box(ink,n*4.033f+up*.28f,Vector3.Cross(up,n)*3.2f,up*.5f,n*.006f);
             }
             foreach(float sign in new[]{-1f,1f})
             {
@@ -186,6 +257,56 @@ public sealed partial class WatchView
                 Block(green,sign*1.002f,1.2f,-4.1f,.14f,2.41f,.03f);
             }
             Block(green,0,2.42f,-4.1f,2.14f,.21f,.03f);
+        }
+
+        // Planks over the joists, a little wider than the walls.
+        public void Ceiling()
+        {
+            const float pitch=.26f,reach=4.03f,flank=1.67f;
+            float Half(float z)=>Mathf.Min(reach,reach+flank-Mathf.Abs(z));
+            for(float z=-reach+pitch*.5f;z<reach;z+=pitch)
+            {
+                float half=Half(z);
+                Block(oak,0,2.55f+Range(0,.008f),z,half*2,.03f,pitch-.012f);
+            }
+            Block(ink,0,2.60f,0,5.6f,.02f,5.6f);
+            // Two crossed beams with braces carry the trestle.
+            Block(oak,0,2.24f,0,7.4f,.24f,.3f);
+            Block(oak,0,2.245f,0,.3f,.24f,7.4f);
+        }
+
+        // Outside of the two boarded openings: a dark hole with the shutter beside it, half torn off.
+        public void Breaches()
+        {
+            foreach(float angle in new[]{135f,225})
+            {
+                var n=Quaternion.Euler(0,angle,0)*side;
+                var x=Vector3.Cross(up,n);
+                float away=angle==135?-1:1;
+                var at=n*4.034f;
+                Box(ink,at+up*1.31f,x*1.46f,up*1.62f,n*.012f);
+                foreach(float s in new[]{-1f,1f})
+                {
+                    Box(oak,at+x*(s*.76f)+up*1.31f+n*.03f,x*.11f,up*1.76f,n*.09f);
+                    Box(oak,at+up*(1.31f+s*.84f)+n*.035f,x*1.62f,up*.11f,n*.1f);
+                }
+                // Broken boards, still nailed on one side.
+                for(int i=0;i<3;i++)
+                {
+                    float s=i==1?away:-away,length=.55f+.17f*i;
+                    var lean=Quaternion.AngleAxis(s*(i==1?-13:9),n);
+                    Box(oak,at+x*(s*(.80f-length*.5f))+up*(.82f+i*.47f)+n*.09f,lean*x*length,lean*up*.19f,n*.045f);
+                }
+                var sag=Quaternion.AngleAxis(angle==135?-7:12,n);
+                var leaf=at+x*(away*1.26f)+up*1.22f;
+                Box(green,leaf+n*.05f,sag*x*.76f,sag*up*1.9f,n*.07f);
+                foreach(float s in new[]{-1f,1f})
+                {
+                    var edge=leaf+n*.094f+sag*up*(s*.9f);
+                    var half=sag*x*.31f;
+                    Flat(white,edge-half,edge+half,leaf+n*.094f,leaf+n*.094f,n);
+                }
+            }
         }
 
         // The same doorway as the entrance, with what is left of the wall on both sides.
@@ -220,8 +341,15 @@ public sealed partial class WatchView
                 const int boards=26;
                 float pitch=(HalfX*2-.1f)/boards;
                 for(int i=0;i<boards;i++)
-                    white.Profile(new((i-(boards-1)*.5f)*pitch,middle,sign*HalfZ),n,pitch-.004f,height,
+                {
+                    float x=(i-(boards-1)*.5f)*pitch,lost=0;
+                    // Above the entrance one board fell, one broke off and one slipped.
+                    if(sign<0) lost=i switch {2=>height,4=>2.1f,23=>1.3f,_=>0};
+                    if(lost>0) Block(oak,x,Foot+height-lost*.5f,sign*(HalfZ-.008f),pitch,lost,.012f);
+                    if(lost>=height) continue;
+                    white.Profile(new(x,middle-lost*.5f,sign*HalfZ),n,pitch-.004f,height-lost,
                         (0,-.03f),(0,.008f),(.012f,.02f));
+                }
                 Panel(new Vector3(0,middle,sign*(HalfZ+.02f)),n,height);
             }
             // White weatherboards at the back, brown shingles behind the sails.
@@ -396,6 +524,14 @@ public sealed partial class WatchView
                 hood.Add(new(r.back,r.y,r.z));
             }
             SolidRoof(mill,"Mill hood",hood,4);
+            // The dark attic shows through the hole, behind two bare rafters and a loose lath.
+            {
+                Vector3 low=new(gap.x,12.62f,-2.79f),high=new(gap.x,14.0f,-2.24f),lean=(high-low).normalized,n=Vector3.Cross(lean,ahead);
+                if(n.z>0) n=-n;
+                Box(ink,(low+high)*.5f+n*.03f,ahead*1.22f,high-low,n*.01f);
+                foreach(float s in new[]{-.34f,.3f}) Box(oak,(low+high)*.5f+ahead*s+n*.06f,ahead*.12f,(high-low)*1.05f,n*.06f);
+                Box(oak,(low+high)*.5f+n*.1f,Quaternion.AngleAxis(17,n)*ahead*1.25f,lean*.07f,n*.03f);
+            }
             for(int i=1;i<rings.Length;i++)
             {
                 var low=rings[i-1];var high=rings[i];
@@ -435,8 +571,7 @@ public sealed partial class WatchView
         {
             // The windshaft leans back, which brings the lower sail clear of the roundhouse.
             var tilt=Quaternion.AngleAxis(10,side);
-            var axis=tilt*ahead;
-            var hub=new Vector3(4.62f,13.05f,0);
+            Vector3 axis=SailAxis,hub=SailHub;
             Beam(oak,hub-axis*2.2f,hub-axis*.55f,side,.62f,.62f);
             Beam(red,hub-axis*.62f,hub+axis*.42f,side,.68f,.68f);
             Beam(red,hub+axis*.4f,hub+axis*.56f,side,.4f,.4f);
@@ -460,13 +595,27 @@ public sealed partial class WatchView
                 }
                 const int bars=25;
                 float Along(int k)=>1.95f+k*.38f;
+                // One sail lost its outer half, another some of its bars.
+                bool broken=i==1;
                 for(int k=0;k<bars;k++)
                 {
+                    if(broken && k>13)
+                    {
+                        if(k is 15 or 18 or 22)
+                        {
+                            var bent=Quaternion.AngleAxis(k*2-50,axis);
+                            var stub=Twist(Along(k));
+                            Box(pale,root+radial*Along(k)+bent*stub*.42f,radial*.045f,bent*stub*(1.7f-.04f*k),axis*.05f);
+                        }
+                        continue;
+                    }
+                    if(i==3 && (k is 6 or 11 or 12 or 17 or 20)) continue;
+                    bool tip=broken && k==13;
                     float r=Along(k);
                     var across=Twist(r);
                     var p=root+radial*r;
                     Box(pale,p+across*.79f,radial*.045f,across*2.42f,axis*.05f);
-                    if(k==bars-1) break;
+                    if(k==bars-1 || tip) continue;
                     var next=root+radial*Along(k+1);
                     var ahead2=Twist(Along(k+1));
                     foreach(float offset in new[]{.68f,1.33f,1.97f})
@@ -549,10 +698,11 @@ public sealed partial class WatchView
         var beech=HouseVerge.LeafMaterial(Surface("OplooFoliageHedge"),3,new Color(1.2f,.92f,.66f));
         foreach(var (a,b) in new[]{(new Vector3(-27.6f,0,-46.3f),new Vector3(-17.4f,0,-46.7f)),
             (new Vector3(-49,0,-43.1f),new Vector3(-39,0,-42.7f)),(new Vector3(-50.6f,0,-75.6f),new Vector3(-41,0,-74.6f)),
-            (new Vector3(-27.6f,0,-54.4f),new Vector3(-21.8f,0,-51.8f)),
-            (new Vector3(-28.5f,0,-64.1f),new Vector3(-23.3f,0,-66.1f)),
+            // Along the outside of the round path.
+            (new Vector3(-26.4f,0,-55.3f),new Vector3(-27.1f,0,-52.5f)),(new Vector3(-27.1f,0,-52.5f),new Vector3(-28.3f,0,-50)),
+            (new Vector3(-26.6f,0,-62),new Vector3(-27.5f,0,-64.7f)),(new Vector3(-27.5f,0,-64.7f),new Vector3(-28.9f,0,-67.2f)),
             (new Vector3(-32.8f,0,-50),new Vector3(-32.3f,0,-55.2f)),
-            (new Vector3(-32.5f,0,-64.8f),new Vector3(-32.1f,0,-68.3f))})
+            (new Vector3(-32.5f,0,-64.8f),new Vector3(-32.3f,0,-66.5f))})
         {
             const float height=.83f,depth=.72f;
             var along=(b-a).normalized;
