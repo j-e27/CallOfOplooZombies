@@ -334,8 +334,8 @@ public sealed partial class WatchView
             (float h,float r)[] rings={(0,.10f),(.02f,.18f),(.14f,.225f),(.32f,.215f),(.45f,.155f),(.51f,.055f),(.55f,.05f),(.64f,.105f)};
             for(int i=1;i<rings.Length;i++)
             {
-                float sag=.03f*Mathf.Sin(i*1.7f);
-                Vector3 a=new(.03f*Mathf.Sin((i-1)*1.7f),rings[i-1].h,0),b=new(sag,rings[i].h,0);
+                // One straight axis: the rings of a leaning piece would not meet those of the next.
+                Vector3 a=up*rings[i-1].h,b=up*rings[i].h;
                 // On its side the bag rests on its belly, and the thin ends stay clear of the floor.
                 if(lying){a+=Vector3.right*.215f;b+=Vector3.right*.215f;}
                 Rod(Leftover.stained,a,b,rings[i-1].r,rings[i].r,12);

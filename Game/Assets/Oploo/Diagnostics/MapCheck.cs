@@ -4,15 +4,6 @@ using UnityEngine;
 // Pictures of every part of the village that the review of the map changed. Start with -oplooMap.
 public partial class VillageWalk
 {
-    // What stands in the line of sight, to find out where an odd piece comes from.
-    void Seen(string label,Vector3 from,Vector3 to)
-    {
-        var ray=new Ray(from,to-from);
-        foreach(var r in FindObjectsByType<MeshRenderer>())
-            if(r.enabled && r.bounds.size.magnitude<14 && !r.transform.IsChildOf(view.transform) && r.bounds.IntersectRay(ray,out float d) && d<20)
-                Debug.Log($"Seen {label} {d:0.0} {r.transform.parent?.parent?.name}/{r.transform.parent?.name}/{r.name} {r.bounds.center} {r.bounds.size}");
-    }
-
     IEnumerator MapViews()
     {
         yield return null;
@@ -87,14 +78,10 @@ public partial class VillageWalk
             for(int i=0;i<3;i++){watchView.Draw(watch);yield return null;}
         }
         yield return Box(NightWatch.Site.SchoolBox);
-        Look("SchoolBox",Site(NightWatch.Site.SchoolBox)+new Vector3(1.6f,1,-2.8f),Site(NightWatch.Site.SchoolBox)); yield return null;
+        Look("SchoolBox",Site(NightWatch.Site.SchoolBox)+new Vector3(2,1,2.6f),Site(NightWatch.Site.SchoolBox)); yield return null;
         yield return Box(NightWatch.Site.MeadowBox);
         Look("MeadowBox",Site(NightWatch.Site.MeadowBox)+new Vector3(-1.2f,1,-2.8f),Site(NightWatch.Site.MeadowBox)); yield return null;
         Look("MillRoof",Mill(5.5f,5,-7.5f),Mill(1.2f,4.2f,-2));
-        Seen("mill roof",Mill(7,1.7f,-7),Mill(1.1f,4.6f,-1.9f));
-        Look("WeirSigns",new(21.5f,2,-134.5f),new(23.5f,3.6f,-139.3f));
-        Seen("weir signs",new(19,2.4f,-139),new(23,3.9f,-139.3f));
-        Look("WeirSignsBack",new(26,2,-142.5f),new(23.5f,3.6f,-139.3f));
         Look("KitchenOutside",new(20,1.7f,-25.5f),new(23.2f,1.4f,-22.4f));
         Look("HallCorner",Hall(12,3,9),Hall(7,5,0));
         Look("Logs",new(-33,2,-66),new(-38,.6f,-72.6f)); yield return null;
