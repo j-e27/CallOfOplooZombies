@@ -80,6 +80,8 @@ internal sealed class Grade
         // Only what is really smooth, such as wet paving and glass, is worth following a ray for.
         mirror.minimumSmoothness.Override(.3f);
         mirror.smoothnessFadeStart.Override(.4f);
+        // Bricks blur what they mirror, so a quarter of the lines is enough.
+        mirror.resolution.Override(ScreenSpaceReflectionVolumeSettings.Resolution.Quarter);
         mirror.maxRaySteps.Override(40);
         mirror.roughnessFilter.Override(ScreenSpaceReflectionVolumeSettings.RoughReflectionsQuality.BoxBlur);
         Level();
