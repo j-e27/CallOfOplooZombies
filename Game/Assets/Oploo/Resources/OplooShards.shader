@@ -21,7 +21,7 @@ Shader "Oploo/Shot glazing"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DistanceFog.hlsl"
             #include "Assets/Oploo/OplooGlass.hlsl"
             #include "Assets/Oploo/OplooSunset.hlsl"
-            float _OplooDusk,_OplooPlain;
+            float _OplooDusk,_OplooPlain,_OplooFall;
             struct Varyings
             {
                 float4 position:SV_POSITION;
@@ -102,7 +102,7 @@ Shader "Oploo/Shot glazing"
                     if(open>0) {
                         if(i.room.x>0) {
                             float4 habit=RoomHash(i.room.x+8.1);
-                            float3 lamp=habit.y<.11?float3(1.15,.62,.25)*_OplooDusk:0;
+                            float3 lamp=habit.y<.11*(1-.26*_OplooFall)?float3(1.15,.62,.25)*_OplooDusk:0;
                             float3 space=float3(i.room.w,2.65,3.4+1.4*habit.z);
                             float3 from=float3(clamp(i.room.yz+offset,.01,space.xy-.01),0);
                             inside=Room(from,float3(-dot(eye,right),-eye.y,facing),space,i.room.x,distance(_WorldSpaceCameraPos,i.world),
