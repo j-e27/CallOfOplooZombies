@@ -75,13 +75,23 @@ public partial class VillageWalk
     // ---- the shops and landmarks, for the video of the whole game
     IEnumerator NewBike()=>Village("bike",4,1,1,false,On(20,0),On(41.5f,1.6f,1.5f),On(43.5f,1,1.8f),On(48,-7.3f,2.5f),On(48.5f,-7.3f,2.7f),58);
     IEnumerator NewSuper()=>Village("super",4,1,1,false,On(20,0),On(57.5f,.6f,1.6f),On(60,.2f,2),On(65.5f,-9,2.6f),On(66.5f,-9,2.8f),58);
-    IEnumerator NewWaard()=>Village("waard",4,1,1,false,On(20,0),On(62,-.5f,1.5f),On(64,.2f,1.9f),On(69.5f,11,4.4f),On(69.5f,11,4.8f),60);
-    IEnumerator NewSnack()=>Village("snack",4,1,1,false,On(20,0),On(86,.5f,1.5f),On(84,1,1.8f),On(79,11,2.4f),On(78.5f,11,2.7f),58);
+    IEnumerator NewWaard()=>Village("waard",4,1,1,false,On(20,0),On(67,-.5f,1.5f),On(68.6f,.2f,1.9f),On(70,11,4.4f),On(70,11,4.7f),66);
+    IEnumerator NewWaard2()=>Village("waard2",4,1,1,false,On(20,0),On(74.5f,-.5f,1.6f),On(73,.2f,2),On(68.5f,11,4.2f),On(68.5f,11,4.5f),62);
+    IEnumerator NewSnack()=>Village("snack",4,1,1,false,On(20,0),On(81.5f,.6f,1.5f),On(80.3f,1.4f,1.8f),On(77.5f,11,2.7f),On(77.5f,11,2.9f),62);
+    IEnumerator NewSnack2()=>Village("snack2",4,1,1,false,On(20,0),On(76,.2f,1.5f),On(76.8f,1,1.8f),On(79.5f,11,2.7f),On(79.5f,11,2.9f),62);
+    // Kom Thai, the food truck by the mill, with the hatch open.
+    static Vector3 Truck(float x,float y,float z)=>WatchView.TruckFoot+WatchView.TruckTurn*new Vector3(x,y,z);
+    IEnumerator NewTruck()=>Village("truck",4,1,1,false,On(20,0),Truck(-4.2f,1.5f,7.4f),Truck(-2.8f,1.7f,6),Truck(0,2.1f,0),Truck(0,2.2f,0),56);
     IEnumerator NewAvia()=>Village("avia",4,1,1,false,On(20,0),On(94,-2,1.5f),On(96.5f,-1.6f,1.9f),On(105,7,3),On(105,7,3.3f),60);
     IEnumerator NewHall()
     {
         Vector3 hall=NightWatch.SurveyHall,front=NightWatch.HallFront.normalized,side=Vector3.Cross(Vector3.up,front),up=Vector3.up;
-        return Scenic("hall",4,hall+front*17+side*6+up*1.5f,hall+front*13.5f+side*4.5f+up*1.9f,hall+up*3.4f,hall+up*3.7f,58);
+        return Scenic("hall",4,hall+front*11.5f-side*4.5f+up*1.5f,hall+front*9.5f-side*3.2f+up*1.9f,hall+up*3.2f,hall+up*3.4f,66);
+    }
+    IEnumerator NewHall2()
+    {
+        Vector3 hall=NightWatch.SurveyHall,front=NightWatch.HallFront.normalized,side=Vector3.Cross(Vector3.up,front),up=Vector3.up;
+        return Scenic("hall2",4,hall+front*9.5f+side*7+up*1.5f,hall+front*8.5f+side*5.4f+up*1.9f,hall+up*3.2f,hall+up*3.4f,66);
     }
 
     // ---- it gets worse
