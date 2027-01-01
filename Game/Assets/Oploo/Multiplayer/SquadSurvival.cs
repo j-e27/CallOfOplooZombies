@@ -443,6 +443,13 @@ public sealed partial class NightWatch
             int notice=self.MessageLeft<=0?-1:self.Message==NestNotice?PrizeNames.Length:System.Array.IndexOf(PrizeNames,self.Message);
             w.WriteValueSafe((sbyte)notice);
             if(notice>=0) w.WriteValueSafe(self.MessageLeft);
+            // Optional tail for Zombies guests. Send cumulative counts so packet loss is harmless.
+            for(int i=0;i<Catalogue.Length;i++)
+                if(self.weaponHeads[i]>0)
+                {
+                    w.WriteValueSafe((byte)i);
+                    w.WriteValueSafe(self.weaponHeads[i]);
+                }
         }
     }
     readonly List<Walker> incoming=new(ActiveCap);
@@ -565,6 +572,7 @@ public sealed partial class NightWatch
             r.ReadValueSafe(out birdKills);r.ReadValueSafe(out roadKills);r.ReadValueSafe(out cleanGiant);
             r.ReadValueSafe(out byte weapons);
             runWeaponKills.Clear();
+            System.Array.Clear(weaponHeads,0,weaponHeads.Length);
             for(int i=0;i<weapons;i++)
             {
                 r.ReadValueSafe(out byte id);r.ReadValueSafe(out int total);
@@ -596,6 +604,12 @@ public sealed partial class NightWatch
                 MessageLeft=noticeTime;
             }
             else if(Message==NestNotice || System.Array.IndexOf(PrizeNames,Message)>=0) MessageLeft=0;
+            while(r.Length-r.Position>=5)
+            {
+                r.ReadValueSafe(out byte gunIndex);
+                r.ReadValueSafe(out int headCount);
+                if(gunIndex<Catalogue.Length) weaponHeads[gunIndex]=headCount;
+            }
         }
         for(int i=0;i<incoming.Count;i++)
         {

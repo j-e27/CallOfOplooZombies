@@ -3,10 +3,8 @@ using UnityEngine;
 
 public sealed partial class SaveData
 {
-    // Existing solo and multiplayer totals count immediately on an old save.
-    public int[] records=new int[16],mastery=new int[NightWatch.Catalogue.Length];
-    public int[] inMatch=new int[NightWatch.Catalogue.Length];
-    public int birds,busKills,churchBest,pistolBest,perfectGiant,paint;
+    public int[] records=new int[16];
+    public int birds,busKills,churchBest,pistolBest,perfectGiant;
     public int dayId,weekId,daily,weekly,bonuses;
     public string progressMatch="";
     public int countedBirds,countedBus;
@@ -25,8 +23,18 @@ public sealed partial class SaveData
         test.AddSquad("match",3,100,88,1);
         var copy=JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(test));
         copy.Sanitize();
-        bool ok=initial==810 && after==3050 && copy.XP==after && copy.WeaponKills(0)==50 &&
+        bool ok=initial==810 && after==3050 && copy.XP==after && copy.weaponKills[0]==50 &&
             Tier(99)==0 && Tier(100)==1 && Tier(499)==1 && Tier(500)==2 && Tier(999)==2 && Tier(1000)==3;
+        copy.CreditWeapon(0,false,50,12);
+        copy.CreditWeapon(0,false,50,12);
+        copy.CreditWeapon(1,true,10,3);
+        copy.progress[0].paint=5;
+        copy.progress[1].paint=5;
+        copy=JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(copy));
+        copy.Sanitize();
+        ok &= copy.FinishFor(0)==5 && copy.FinishFor(1)==0 && copy.WeaponKills(0)==50 &&
+            copy.progress[0].heads==12 && copy.progress[0].runs==1 && copy.progress[0].best==50 &&
+            !Camos[24].Unlocked(copy.progress[0]) && Camos[26].Unlocked(copy.progress[1]);
         copy.Rotate(DateTime.UtcNow.AddDays(8));
         ok &= copy.daily==0 && copy.weekly==0 && copy.XP==after;
         Debug.Log($"Career XP={after} passed={ok}");
@@ -36,16 +44,15 @@ public sealed partial class SaveData
     internal void RepairCareer()
     {
         Array.Resize(ref records,16);
-        Array.Resize(ref mastery,NightWatch.Catalogue.Length);
-        Array.Resize(ref inMatch,NightWatch.Catalogue.Length);
-        paint=Mathf.Clamp(paint,0,3);
+        Array.Resize(ref progress,NightWatch.Catalogue.Length);
+        for(int i=0;i<progress.Length;i++)
+            if(!CanEquip(i,progress[i].paint)) progress[i].paint=0;
     }
-    internal long WeaponKills(int i)
-    {
-        int n=Array.IndexOf(weaponKeys,NightWatch.Catalogue[i].Key);
-        return (n>=0?weaponKills[n]:0)+mastery[i];
-    }
-    internal int FinishFor(int i)=>Math.Min(paint,Tier(WeaponKills(i)));
+    internal long WeaponKills(int i)=>(long)progress[i].kills+progress[i].versus;
+    internal bool CanEquip(int i,int id)=>id>=0 && id<4+Camos.Length &&
+        (id<4?id<=Tier(WeaponKills(i)):Camos[id-4].Unlocked(progress[i]));
+    internal int FinishFor(int i)=>progress[i].paint;
+    internal string FinishName(int i)=>FinishFor(i)<4?Finishes[FinishFor(i)]:Camos[FinishFor(i)-4].Name;
     internal static int Tier(long kills)=>kills>=1000?3:kills>=500?2:kills>=100?1:0;
     internal static readonly string[] Finishes={"Standard","Copper","Cobalt","Gold"};
     internal static readonly Color[] Colours={Color.white,new(1,.52f,.27f),new(.32f,.64f,1),new(1,.82f,.28f)};
@@ -65,11 +72,11 @@ public sealed partial class SaveData
     internal void Track(NightWatch state,string match,int index,int best)
     {
         records[index]=Math.Max(records[index],best);
-        if(progressMatch!=match)
+        if(string.IsNullOrEmpty(match) || progressMatch!=match)
         {
             progressMatch=match;
             countedBirds=countedBus=0;
-            Array.Clear(inMatch,0,inMatch.Length);
+            for(int i=0;i<progress.Length;i++) progress[i].credited=progress[i].creditedHeads=0;
         }
         birds+=Math.Max(0,state.birdKills-countedBirds);
         busKills+=Math.Max(0,state.roadKills-countedBus);
@@ -77,14 +84,9 @@ public sealed partial class SaveData
         countedBus=Math.Max(countedBus,state.roadKills);
         if(state.cleanGiant) perfectGiant=1;
         churchBest=Math.Max(churchBest,state.churchRecord);
-        // Solo weapon totals are already recorded by AddRun.
-        if(!string.IsNullOrEmpty(match))
-            for(int i=0;i<mastery.Length;i++)
-                if(state.RunWeaponKills.TryGetValue(NightWatch.Catalogue[i],out int amount) && amount>inMatch[i])
-                {
-                    mastery[i]+=amount-inMatch[i];
-                    inMatch[i]=amount;
-                }
+        for(int i=0;i<progress.Length;i++)
+            if(state.RunWeaponKills.TryGetValue(NightWatch.Catalogue[i],out int amount))
+                CreditWeapon(i,state.Versus,amount,state.weaponHeads[i]);
     }
 }
 

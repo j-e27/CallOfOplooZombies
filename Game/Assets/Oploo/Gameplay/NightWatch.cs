@@ -206,11 +206,16 @@ public sealed partial class NightWatch
     public int Headshots {get;private set;}
     public IReadOnlyDictionary<Gear,int> RunWeaponKills=>runWeaponKills;
     readonly Dictionary<Gear,int> runWeaponKills=new();
+    internal readonly int[] weaponHeads=new int[Catalogue.Length];
     void RecordKill(Gear weapon,bool headshot)
     {
         runWeaponKills.TryGetValue(weapon,out int prior);
         runWeaponKills[weapon]=prior+1;
-        if(headshot) Headshots++;
+        if(headshot)
+        {
+            Headshots++;
+            weaponHeads[System.Array.IndexOf(Catalogue,weapon)]++;
+        }
     }
     public IReadOnlyList<Walker> Enemies=>active;
     readonly List<Walker> active=new();
@@ -380,6 +385,7 @@ public sealed partial class NightWatch
         Health=PlayerHealth;
         Headshots=0;
         runWeaponKills.Clear();
+        System.Array.Clear(weaponHeads,0,weaponHeads.Length);
         CareerReset();
     }
 
@@ -819,6 +825,7 @@ public sealed partial class NightWatch
         hasLastPlayer=true;
         aimHold=Mathf.MoveTowards(aimHold,aimed && Reload<=0 && MeleeTime<=0 && !HandsEmpty?1f:0f,dt>0f?dt/AimTime:1f);
         TickKnife(dt);
+        CheckHouseDrop(player);
         TrackVillage(player);
         TickSites(dt);
         TickRewards(dt,player);

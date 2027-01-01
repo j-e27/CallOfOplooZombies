@@ -13,7 +13,10 @@ public partial class VillageWalk
     {
         if(!party.OnlineAvailable || creatingRoom || party.busy) return;
         string label=party.Unread?"New  /  "+party.Population:party.Population;
-        Choice(Item.Players,right-240,y,240,40,label,party.Unread);
+        bool active=Hot(Item.Players,right-240,y,240,40) || party.Unread;
+        overlay.Slant(right-240,y,240,40,6,active?Theme.Red:Theme.Slate);
+        overlay.MenuLabel(right-222,y-1,195,40,label.ToUpperInvariant(),23,active?Color.white:Theme.Bone);
+        if(active) overlay.MenuLabel(right-32,y-2,28,40,"»",23,Color.white);
     }
 
     void OpenPlayers()

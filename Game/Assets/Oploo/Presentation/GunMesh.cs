@@ -113,11 +113,20 @@ internal sealed class GunMesh
         return dyed;
     }
 
+    Material Finish(int id)
+    {
+        if(id<4) return Dyed(SaveData.Colours[id]);
+        var skin=new Material(material);
+        skin.SetTexture("_BaseMap",SaveData.Camos[id-4].Pattern);
+        skin.SetTextureScale("_BaseMap",new Vector2(4,4));
+        return skin;
+    }
+
     // Steel and light of a gun from the Pack-a-Punch. The light is a second pass over the same mesh.
     Material[] plainSkin,packedSkin;
     static Material veins;
     // A wonder weapon only changes the colour of its charge.
-    readonly Material[][] unlocks=new Material[4][];
+    readonly Material[][] unlocks=new Material[4+SaveData.Camos.Length][];
     internal void Dress(Transform model,bool packed,bool wonder,int finish=0)
     {
         plainSkin??=new[]{material};
@@ -131,7 +140,7 @@ internal sealed class GunMesh
             if(!parts.ContainsKey(part.name) || !part.TryGetComponent<MeshRenderer>(out var skin)) continue;
             if(Glows(part.name)) skin.sharedMaterial=Charge(part.name,packed);
             else if(!wonder && skin.sharedMaterial!=glass) skin.sharedMaterials=packed?packedSkin:finish==0?plainSkin:
-                (unlocks[finish]??=new[]{Dyed(SaveData.Colours[finish])});
+                (unlocks[finish]??=new[]{Finish(finish)});
         }
     }
 
