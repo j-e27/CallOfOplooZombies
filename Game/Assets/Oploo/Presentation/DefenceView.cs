@@ -28,7 +28,7 @@ public sealed partial class WatchView
     void BuildDefences(Material water,Aftermath aftermath)
     {
         district=Group(null,"Survival defences",Vector3.zero);
-        var oak=Finish(new Color(.54f,.29f,.13f),"Oak");
+        var oak=Finish(new Color(.46f,.37f,.27f),"Oak");
         var steel=Finish(new Color(.24f,.28f,.31f),"Graphite");
         var brass=Finish(new Color(.6f,.37f,.14f),"Timber");
         var lamp=Finish(new Color(1,.48f,.08f),"Oak",1.3f);
