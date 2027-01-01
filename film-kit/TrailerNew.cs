@@ -109,7 +109,7 @@ public partial class VillageWalk
     {
         return Village("fence",7,8,8,true,new(21,.1f,-20),new(28.9f,.75f,-19.4f),new(29.2f,1.05f,-19.1f),new(31.6f,1.05f,-21),new(31.2f,1.15f,-21),58,t=>{
             if(t!=-99) return;
-            for(int i=0;i<5;i++) watch.CastBreach(33.6f+1.75f*i,9999);
+            for(int i=0;i<5;i++) watch.CastBreach(33.6f+2.9f*i,9999);
         });
     }
     IEnumerator NewSill()

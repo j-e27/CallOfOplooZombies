@@ -744,7 +744,7 @@ public partial class VillageWalk
     }
     IEnumerator Boss(string name,float seconds,bool broken,string gun,float far)
     {
-        Survive(17,16850,true,new(8.5f,.15f,-122),140);
+        Survive(26,34850,true,new(8.5f,.15f,-122),140);
         watch.StageWeir();watch.StagePower();
         watch.Carry(Gun(gun),broken);
         for(int i=0;i<12;i++){Play(Vector3.zero,false,false,false,false);Show(true);Roll(false);yield return null;}
