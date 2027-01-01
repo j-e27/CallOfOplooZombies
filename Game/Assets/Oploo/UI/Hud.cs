@@ -229,21 +229,23 @@ public partial class VillageWalk
         overlay.GameName(x,y,size);
         float row=y+272,width=346*size;
         bool retry=party.CanRetry;
-        float extras=row+(retry?288:274);
+        if(retry) row-=32;
+        float extras=row+(retry?316:258);
         bool Play(Item item,int i)=>Hot(item,x+18-i*8,row+i*62,width,58);
         bool solo=Play(Item.Solo,0),multi=Play(Item.Party,1),walk=Play(Item.Secondary,2);
-        bool rejoin=retry && Play(Item.Rejoin,3);
-        bool settings=HomeIcon(Item.Settings,x,extras),stats=HomeIcon(Item.Stats,x+60,extras);
+        bool stats=Play(Item.Stats,3),rejoin=retry && Play(Item.Rejoin,4);
+        bool settings=HomeIcon(Item.Settings,x,extras);
         bool quit=Hot(Item.Quit,x+120,extras,112,44);
         solo |= !(multi || walk || rejoin || settings || stats || quit);
         ActionBar(x+18,row,width,"SINGLEPLAYER",solo,Theme.Bone);
         ActionBar(x+10,row+62,width,"MULTIPLAYER",multi,Theme.Bone);
         ActionBar(x+2,row+124,width,"EXPLORE OPLOO",walk,Theme.Bone);
-        if(retry) ActionBar(x-6,row+186,width,"REJOIN LAST MATCH",rejoin,Gold);
+        ActionBar(x-6,row+186,width,"PROFILE",stats,Theme.Bone);
+        if(retry) ActionBar(x-14,row+248,width,"REJOIN LAST MATCH",rejoin,Gold);
         if(quit) overlay.Slant(x+117,extras,112,44,6,Theme.Red);
         Caption(x+120,extras,112,44,"Quit game",20,Theme.Bone,true);
         string hint=multi?"Form a squad or play with bots":walk?"Explore the village at your own pace":
-            rejoin?"Return to your last match":settings?"Settings":stats?"Stats":quit?"Exit to desktop":"Survive the night on your own";
+            rejoin?"Return to your last match":settings?"Settings":stats?"Stats, challenges and weapon camos":quit?"Exit to desktop":"Survive the night on your own";
         if(padMenu) Caption(x,h-100,346,28,"D-pad   Move     A   Select     B   Back",17,Theme.Haze);
         Caption(x,h-74,340,32,hint,18,new Color(.97f,.76f,.58f));
         overlay.Panel(w-332,48,262,36,Theme.Coal);
@@ -281,7 +283,7 @@ public partial class VillageWalk
         MenuButton(Item.Primary,x,row,"Resume",true);
         MenuButton(Item.Secondary,x,row+66,walk?"Main menu":"End run and leave",false);
         SmallButton(Item.Settings,x,row+144,"Settings");
-        SmallButton(Item.Stats,x+134,row+144,"Stats");
+        SmallButton(Item.Stats,x+134,row+144,"Profile");
         SmallButton(Item.Quit,x+268,row+144,"Quit game");
     }
     void DefeatMenu(float w,float h)
@@ -304,10 +306,12 @@ public partial class VillageWalk
         if(watch.Current!=null)
             Caption(x,y+302,660,28,"Last weapon   "+(watch.Packed?watch.Current.Packed:watch.Current.Name),18,Theme.Haze);
         float row=y+350;
+        if(CustomMatch) Caption(x,row+196,460,40,"Practice match   /   No stats or XP",18,Theme.Haze);
+        else ReportButton(x,row+196,400,46);
         MenuButton(Item.Primary,x,row,"Play again",true);
         MenuButton(Item.Secondary,x,row+66,"Main menu",false);
         SmallButton(Item.Settings,x,row+144,"Settings");
-        SmallButton(Item.Stats,x+134,row+144,"Stats");
+        SmallButton(Item.Stats,x+134,row+144,"Profile");
         SmallButton(Item.Quit,x+268,row+144,"Quit game");
     }
     const string Endless="endless";
@@ -339,7 +343,7 @@ public partial class VillageWalk
             float span=(pw-(careerTab==0?342:132))/5;
             for(int i=0;i<5;i++)
                 Choice(Item.Career,x+132+i*span,footer,span-7,46,
-                    i switch{0=>"Stats",1=>"Profile",2=>"Weapons",3=>"Records",_=>"Camos"},i==careerTab,index:i);
+                    i switch{0=>"Stats",1=>"Challenges",2=>"Weapons",3=>"Records",_=>"Camos"},i==careerTab,index:i);
         }
         if(careerTab!=0 && !RecordNoticeActive){CareerPanel(x,y,pw);return;}
         var data=OplooSave.Current;

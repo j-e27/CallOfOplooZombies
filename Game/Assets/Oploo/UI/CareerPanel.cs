@@ -7,48 +7,67 @@ public partial class VillageWalk
     static int WeaponPages=>(NightWatch.Catalogue.Length+RowsPerPage-1)/RowsPerPage;
 
     int camoPage,camoGun;
-    static readonly string[] Collections={"Zombies","Headshots","Best run","Dedication","Multiplayer"};
+    static readonly string[] Collections={"Kills","Headshots","Best run","Dedication","Multiplayer"};
     void CamoPanel(float x,float y,float width,SaveData d)
     {
         var progress=d.progress[camoGun];
-        int total=0;
+        int total=0,preview=progress.paint;
         foreach(var camo in SaveData.Camos) if(camo.Unlocked(progress)) total++;
-        string active=d.FinishName(camoGun);
-        overlay.Board(x,y,width,58,Theme.Coal);
-        Choice(Item.Career,x+7,y+6,150,46,"Change gun",index:2);
-        Caption(x+174,y,width-370,58,$"{NightWatch.Catalogue[camoGun].Name}   /   {active}",22,Gold);
-        overlay.Right(x+width-18,y,58,$"{total} / {SaveData.Camos.Length} unlocked",20,Theme.Chalk);
-        Fill(x,y+55,width*total/SaveData.Camos.Length,3,Gold);
-        float tabWidth=(width+8)/Collections.Length;
-        for(int i=0;i<Collections.Length;i++)
-            Choice(Item.CamoPage,x+i*tabWidth,y+68,tabWidth-8,43,Collections[i],i==camoPage,index:i);
+        float panel=width*.36f,grid=x+panel+16,space=width-panel-16;
+        overlay.Board(x,y,panel,511,Theme.Coal);
+        Fitted(x+16,y+5,panel-32,40,NightWatch.Catalogue[camoGun].Name,24,Theme.Chalk);
+        bool inClass=page==Page.Classes;
+        float tabWidth=(width+10)/5;
+        for(int i=0;i<5;i++)
+        {
+            float left=x+i*tabWidth;
+            var ink=Cell(Item.CamoPage,left,y-79,tabWidth-8,57,i,camoPage==i,out bool over,false);
+            Caption(left,y-78,tabWidth-8,22,i==4?"MULTIPLAYER":"ZOMBIES",14,over?ink:i==camoPage?Theme.Chalk:Gold,true);
+            Caption(left,y-59,tabWidth-8,34,i==4?"Kills":Collections[i],21,ink,true);
+        }
 
-        float cell=(width-24)/3;
+        float cell=(space-12)/2;
         for(int i=0;i<6;i++)
         {
             int id=camoPage*6+i;
             var camo=SaveData.Camos[id];
             long count=System.Math.Min(camo.Target,camo.Count(progress));
             bool ready=count>=camo.Target,equipped=progress.paint==id+4;
-            float left=x+i%3*(cell+12),top=y+123+i/3*167;
-            bool hover=ready && Hot(Item.Paint,left,top,cell,155,id+4);
+            float left=grid+i%2*(cell+12),top=y+i/2*174;
+            bool hover=Hot(Item.Paint,left,top,cell,162,id+4);
+            if(hover) preview=id+4;
             var accent=equipped?Gold:ready?Theme.Good:Theme.Red;
-            if(hover || equipped) Fill(left-3,top-3,cell+6,161,hover?Theme.Chalk:Gold);
-            overlay.Board(left,top,cell,155,hover?Theme.Slate:Theme.Coal);
-            overlay.Photo(camo.Pattern,left+5,top+5,cell-10,74);
-            Caption(left+13,top+80,cell-115,38,camo.Name,22,Theme.Chalk);
-            overlay.Right(left+cell-13,top+81,36,equipped?"Equipped":ready?"Equip":"Locked",17,ready?accent:Theme.Haze);
-            Caption(left+13,top+115,cell-26,32,$"{count:N0} / {camo.Target:N0}   {camo.Goal}",17,Theme.Haze);
-            Fill(left,top+151,cell,4,Theme.Line);
-            Fill(left,top+151,cell*count/camo.Target,4,accent);
+            if(hover || equipped) Fill(left-3,top-3,cell+6,168,hover?Theme.Chalk:Gold);
+            overlay.Board(left,top,cell,162,hover?Theme.Slate:Theme.Coal);
+            overlay.Photo(camo.Pattern,left+5,top+5,cell-10,81);
+            Fitted(left+12,top+87,cell-103,38,camo.Name,21,Theme.Chalk);
+            overlay.Right(left+cell-12,top+88,36,equipped?"Equipped":ready?"Equip":"Locked",16,ready?accent:Theme.Haze);
+            Fitted(left+12,top+122,cell-24,32,$"{count:N0} / {camo.Target:N0}   {camo.Goal}",17,Theme.Haze);
+            Fill(left,top+158,cell,4,Theme.Line);
+            Fill(left,top+158,cell*count/camo.Target,4,accent);
         }
-        float part=(width+8)/4;
+
+        float part=(panel-24)/2;
         for(int i=0;i<4;i++)
         {
-            float left=x+i*part;
-            if(d.CanEquip(camoGun,i)) Choice(Item.Paint,left,y+461,part-8,43,SaveData.Finishes[i],progress.paint==i,index:i);
-            else Unavailable(left,y+461,part-8,43,SaveData.Finishes[i]+"   /   "+(i==1?100:i==2?500:1000)+" kills");
+            float left=x+10+i%2*(part+4),top=y+341+i/2*48;
+            bool earned=d.CanEquip(camoGun,i);
+            var tint=Cell(Item.Paint,left,top,part,43,i,progress.paint==i,out bool hover,false);
+            if(hover) preview=i;
+            string label=SaveData.Finishes[i]+(earned?"":i==1?" / 100":i==2?" / 500":" / 1,000");
+            Caption(left,top,part,43,label,17,hover || earned?tint:Theme.Haze,true);
         }
+        var mod=inClass?(classCamo==1?classes[kit].MainMod:classes[kit].SideMod):NightWatch.Mod.None;
+        stage.Hurry=menuPreview;
+        Portrait(stage.Gun(camoGun,mod,(panel-20)/175,preview),x+10,y+48,panel-20,175);
+        string name=preview<4?SaveData.Finishes[preview]:SaveData.Camos[preview-4].Name;
+        Fitted(x+16,y+225,panel-32,37,(preview==progress.paint?"Equipped":"Preview")+"   /   "+name,20,Gold);
+        Caption(x+16,y+265,panel-32,30,$"{total} / {SaveData.Camos.Length} patterns unlocked",18,Theme.Chalk);
+        Fill(x+16,y+299,panel-32,4,Theme.Line);
+        Fill(x+16,y+299,(panel-32)*total/SaveData.Camos.Length,4,Gold);
+        Caption(x+16,y+307,panel-32,32,$"Mastery   /   {d.WeaponKills(camoGun):N0} kills",17,Theme.Haze);
+        if(inClass) Choice(Item.ClassCamo,x+10,y+451,panel-20,46,classCamo==1?"View secondary":"View primary",index:3-classCamo);
+        else Choice(Item.Career,x+10,y+451,panel-20,46,"Change gun",index:2);
     }
 
     void CareerPanel(float x,float y,float width)

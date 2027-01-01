@@ -42,7 +42,8 @@ internal sealed partial class OplooParty
     int onlineCount=-1,sequence;
     public string socialStatus="";
     string MyId=>presenceId==null?"":AuthenticationService.Instance.PlayerId;
-    public string Population=>!OnlineAvailable?"":onlineCount<0?(countAt==0 && heartbeatAt==0?"… online":"Online count unavailable"):$"{onlineCount} online";
+    public bool PopulationLoading=>onlineCount<0 && (readingPresence || sendingPresence || countAt==0 && (heartbeatAt==0 || presenceId!=null));
+    public string Population=>!OnlineAvailable?"":PopulationLoading?"Players online":onlineCount<0?"Count unavailable":$"{onlineCount} online";
     public bool Unread=>players.Exists(p=>p.unread || p.Invited);
     public string InviteRoom=>live && attemptedOnline && session!=null && !busy && people.Count+reserved.Count<8 &&
         (!playing || mode==NightWatch.Contest.Zombies) ? session.Id : "";

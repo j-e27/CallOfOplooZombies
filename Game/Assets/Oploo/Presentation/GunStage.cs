@@ -23,14 +23,29 @@ internal sealed class GunStage
     internal GunStage(Light sun)=>this.sun=sun;
 
     // The shape is the width of the frame divided by its height, so that a picture fills its frame.
-    internal Texture Gun(int index,NightWatch.Mod mod,float shape)=>Take(index*16+(int)mod,shape,256,Side,parent=>
+    internal Texture Gun(int index,NightWatch.Mod mod,float shape,int preview=-1)
+    {
+        int finish=preview<0?OplooSave.Current.FinishFor(index):preview;
+        int subject=(index*64+finish)*16+(int)mod;
+        // Only retain the last inspection image as the pointer crosses the swatches.
+        if(preview>=0 && subject!=lastPreview)
+        {
+            if(pictures.Remove((lastPreview,lastWidth),out var previous)) Drop(previous);
+            lastPreview=subject;
+            lastWidth=Mathf.RoundToInt(shape*384);
+        }
+        return Take(subject,shape,preview<0?256:384,Side,parent=>BuildGun(parent,index,mod,finish));
+    }
+    int lastPreview=-100,lastWidth;
+    static void BuildGun(Transform parent,int index,NightWatch.Mod mod,int finish)
     {
         var gun=GunMesh.Get(NightWatch.Catalogue[index].Key);
         var model=gun.Build(parent,"Gun");
+        if(finish>0) gun.Dress(model,false,false,finish);
         if(mod==NightWatch.Mod.None) return;
         var fitting=WatchView.BuildFitting(parent,mod);
         fitting.gameObject.SetActive(WatchView.Attach(fitting,model,gun,index,mod));
-    });
+    }
     internal Texture Fitting(NightWatch.Mod mod,float shape)=>Take(-(int)mod,shape,128,Corner,parent=>
     {
         // The variable scope is the scope that every sniper rifle carries.
