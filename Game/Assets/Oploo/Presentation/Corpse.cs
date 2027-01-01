@@ -14,6 +14,7 @@ internal sealed class Corpse
     readonly Ragdoll rag=new(Points);
     readonly Vector3[] target=new Vector3[Points];
     Quaternion pelvisOff,chestOff;
+    float ease;
     float lastFall,limp,scale,sinking=-1;
     Vector3 flung;
     // Set once what killed it is known. A guest may hear that a little later than of the death itself.
@@ -35,7 +36,20 @@ internal sealed class Corpse
     HollowMesh Look;
     Transform J(int joint)=>joints[joint];
 
-    internal Corpse(){rag.Limits=Limits;}
+    // What each point hangs from, seen from the trunk.
+    static readonly int[] Chain={-1,-1,-1,-1,-1,-1,Neck,ShoulderL,ShoulderR,ElbowL,ElbowR,HipL,HipR,KneeL,KneeR,AnkleL,AnkleR};
+    internal Corpse(){rag.Limits=Limits;rag.Chain=Chain;rag.Flesh=Flesh;}
+
+    // The flesh gives a little where the weight lies on it.
+    float Flesh(int i,Vector3 way)
+    {
+        var bone=J(HollowMesh.FleshJoint[i]);
+        float skin=Look.Thickness(i,Quaternion.Inverse(bone.rotation)*way)*scale-.008f;
+        return Mathf.Max(.01f,skin-Mathf.Clamp(Vector3.Dot(astray[i],way),-.09f,.09f));
+    }
+    // The skeleton does not pass through every point exactly: the spine bends in a few places only.
+    // This is how far each point lies from where the skin really is.
+    readonly Vector3[] astray=new Vector3[Points];
 
     internal void Begin(NightWatch.Walker e,Hollow body,int round,float distance)
     {
@@ -52,6 +66,7 @@ internal sealed class Corpse
         actor.Darken(true);
         if(Aboard) return;
         rag.Clear();
+        System.Array.Clear(astray,0,Points);
         scale=actor.body.localScale.y;
         Read(rag.p);
         for(int i=0;i<2;i++)
@@ -73,6 +88,7 @@ internal sealed class Corpse
         root=body;joints=bones;Look=HollowMesh.Survivor;
         scale=root.localScale.y;
         rag.Clear();
+        System.Array.Clear(astray,0,Points);
         Read(rag.p);
         BindPose();
         rag.Sunk=depth;
@@ -122,7 +138,13 @@ internal sealed class Corpse
         float D(int a,int b)=>(p[a]-p[b]).magnitude;
         void Bone(int a,int b){float d=D(a,b);rag.Tie(a,b,d,d);}
         void Range(int a,int b,float rest,float min,float max)=>rag.Tie(a,b,rest*min,rest*max);
-        void Apart(int a,int b,float min)=>rag.Tie(a,b,min*scale,99);
+        void Apart(int a,int b,float min,float slack=0)=>rag.Tie(a,b,min*scale,99,slack);
+        // No two end up alike, and the two sides of one body differ as well.
+        float Vary(int salt,float from,float to)
+        {
+            float h=Mathf.Sin((walker?.slot??0)*12.9898f+salt*78.233f)*437.585f;
+            return Mathf.Lerp(from,to,h-Mathf.Floor(h));
+        }
         // Distances of the standing body, whatever pose it died in.
         var l=Look.local;
         float upper=l[HollowMesh.Fore].magnitude*scale,fore=l[HollowMesh.Hand].magnitude*scale;
@@ -143,17 +165,18 @@ internal sealed class Corpse
             rag.Tie(HipL+s,KneeL+s,thigh,thigh);
             rag.Tie(KneeL+s,AnkleL+s,calf,calf);
             rag.Tie(AnkleL+s,ToeL+s,foot,foot);
-            Apart(ShoulderL+s,WristL+s,.19f);
-            Apart(HipL+s,AnkleL+s,.53f);
+            Apart(ShoulderL+s,WristL+s,.19f,(upper+fore)*Vary(1+s,.68f,.97f));
+            Apart(HipL+s,AnkleL+s,.6f,(thigh+calf)*Vary(3+s,.86f,.985f));
             // The foot bends between pointed toes and a right angle.
-            rag.Tie(KneeL+s,ToeL+s,calf*.98f,(calf+foot)*.975f);
+            rag.Tie(KneeL+s,ToeL+s,calf*.98f,(calf+foot)*.975f,(calf+foot)*.93f);
             Apart(ElbowL+s,ShoulderL+t,.27f);Apart(ElbowL+s,Belly,.17f);
             Apart(WristL+s,Belly,.17f);Apart(WristL+s,HipL+s,.12f);Apart(WristL+s,HipL+t,.12f);Apart(WristL+s,Neck,.13f);
-            Apart(KneeL+s,HipL+t,.26f);Apart(KneeL+s,Belly,.2f);Apart(KneeL+s,ShoulderL+s,.24f);
+            Apart(KneeL+s,HipL+t,.26f);Apart(KneeL+s,Belly,.2f);Apart(ShoulderL+s,KneeL+s,.56f,(trunk+thigh)*Vary(5+s,.86f,.97f));
             Apart(KneeL+s,AnkleL+t,.12f);
         }
         Apart(Head,Belly,.42f);
-        Apart(KneeL,KneeR,.14f);Apart(AnkleL,AnkleR,.11f);Apart(WristL,WristR,.08f);
+        // Legs fall open, but not into the splits.
+        rag.Tie(KneeL,KneeR,.14f*scale,.76f*scale);rag.Tie(AnkleL,AnkleR,.11f*scale,1.2f*scale);Apart(WristL,WristR,.08f);
         void Size(int i,float r)=>rag.radius[i]=r*scale;
         Size(HipL,.095f);Size(HipR,.095f);Size(Belly,.10f);Size(ShoulderL,.075f);Size(ShoulderR,.075f);
         Size(Neck,.075f);Size(Head,.095f);
@@ -330,6 +353,13 @@ internal sealed class Corpse
         float low=Mathf.Min(Mathf.Min(rag.p[HipL].y,rag.p[HipR].y),Mathf.Min(rag.p[ShoulderL].y,rag.p[ShoulderR].y));
         float high=Mathf.Max(Mathf.Max(rag.p[HipL].y,rag.p[HipR].y),Mathf.Max(rag.p[ShoulderL].y,rag.p[ShoulderR].y));
         rag.Down=high-low<.34f*scale;
+        // Once it is down the last tension goes: knees and elbows open and the body sags flat.
+        // Whoever slid down a wall stays sitting there.
+        bool leans=false;
+        for(int i=0;i<=Head;i++) leans|=rag.Leans(i);
+        rag.Easing=rag.Down || !leans;
+        if(rag.Easing && rag.Age>(rag.Down?.55f:1)) rag.Slack=Mathf.Min(1,rag.Slack+dt*.6f);
+        ease=1-Mathf.Exp(-4*dt);
         rag.Advance(dt,target,.3f*grip*grip);
         Write();
     }
@@ -378,12 +408,20 @@ internal sealed class Corpse
             Untwist(HollowMesh.Thigh+o,Vector3.down,pelvis);
             Untwist(HollowMesh.Calf+o,Vector3.down,J(HollowMesh.Thigh+o).rotation);
             Untwist(HollowMesh.Foot+o,Look.local[HollowMesh.Ball+o].normalized,J(HollowMesh.Calf+o).rotation);
+            // Toes and hands go slack too.
+            J(HollowMesh.Ball+o).localRotation=Quaternion.Slerp(J(HollowMesh.Ball+o).localRotation,Quaternion.identity,ease);
             // Fingers lie on the ground instead of in it.
             if(rag.gone[WristL+s] || !rag.Lies(WristL+s,out var floor,out var normal)) continue;
             var hand=J(HollowMesh.Hand+o);
             var tips=hand.rotation*Vector3.down*(.15f*scale);
             float deep=.012f-Vector3.Dot(hand.position+Vector3.up*down+tips-floor,normal);
             if(deep>0) Point(HollowMesh.Hand+o,Vector3.down,tips+normal*deep);
+        }
+        if(rag.Asleep) return;
+        for(int i=0;i<Points;i++)
+        {
+            var joint=J(HollowMesh.FleshAt[i]);
+            astray[i]=At(i)-(i==Head?joint.TransformPoint(0,.075f,.02f):joint.position);
         }
     }
     // Turns a joint the shortest way, so that it keeps the twist it had.
