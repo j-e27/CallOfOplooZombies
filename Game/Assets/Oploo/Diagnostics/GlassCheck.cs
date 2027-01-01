@@ -84,7 +84,7 @@ public partial class VillageWalk
         // Views that stand in front of a real window there.
         for(int i=0;i<spots.Length;i++)
         {
-            Vector3 about=spots[i].name switch{"Street"=>new(4,1.8f,10),"Practice"=>On(134,8,2),"Vloetweg"=>On(40,-9,2),_=>Vector3.zero};
+            Vector3 about=spots[i].name switch{"Street"=>new(4,1.8f,10),"StreetNear"=>new(10,2,-46),"Practice"=>On(134,8,2),"Vloetweg"=>On(40,-9,2),_=>Vector3.zero};
             if(about==Vector3.zero) continue;
             bool found=Glazing.Near(about,4.5f,out var at,out var normal);
             ok &= found;
