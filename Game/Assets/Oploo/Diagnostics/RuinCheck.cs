@@ -73,6 +73,8 @@ public partial class VillageWalk
             Look("Pumps",On(101,1.5f,1.8f),On(104.5f,6.4f,.6f));
             Look("Shelter",new Vector3(-216,1.9f,-210.5f)+WatchView.SchoolRoute.Offset,new Vector3(-211,.5f,-217.5f)+WatchView.SchoolRoute.Offset);
             Look("Vigil",On(33,-3,1.9f),On(31,-7.2f,.7f));
+            Look("WielertroonTop",On(34.5f,-2.2f,1.7f),On(31,-7.8f,4.1f));
+            Look("WielertroonFull",On(37,-1,1.7f),On(31,-7.8f,3.3f));
             Look("Belongings",new(1.2f,1.8f,-31.5f),new(4.5f,.2f,-26));
             Look("Horizon",new(0,30,-20),new(60,42,60));
             Look("Above",new(12,46,-78),new(4,0,-28));

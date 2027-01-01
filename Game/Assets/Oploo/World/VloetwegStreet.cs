@@ -114,7 +114,7 @@ public sealed partial class WatchView
             {
                 float z=-3.48f+i*.91f;
                 float bend=.38f*Mathf.Sin(i*.86f);
-                float inner=i<2||i>6?1.06f:1.75f;
+                const float inner=2.28f;
                 for(int s=-1;s<=1;s+=2)
                 {
                     float edge=inner+s*bend;
@@ -123,13 +123,17 @@ public sealed partial class WatchView
             }
             Tree(-3.04f,1.82f,.92f);
             Tree(2.96f,2.49f,.92f);
-            Lamp(new(.65f,.4f,-1.31f),4);
-            Frame("Wielertroon steelwork",Monument-Offset,-36.87f);
-            frame.localScale=Vector3.one*.64f;
-            Block(stone,new(0,.21f,0),new(4.35f,.22f,3.59f));
-            Block(slate,new(0,.46f,-1.8f),new(1.75f,.5f,.14f));
-            Name("DE WIELERTROON",0,.54f,-1.88f,.029f);
-            Name("JAN, PIET EN FONS VAN KATWIJK",0,.35f,-1.88f,.0155f);
+            Lamp(new(.55f,.75f,-2.05f),6);
+            // Round lights in the pavement.
+            foreach(var (x,z) in new[]{(-1.75f,-1.3f),(1.75f,-1.3f),(0,2.1f)})
+            {
+                Batch(iron).Tube(new(x,.076f,z),new(x,.083f,z),.12f,.12f,16);
+                Batch(stone).Tube(new(x,.083f,z),new(x,.086f,z),.088f,.088f,16);
+            }
+            // The name stands beside the step, so that the throne itself stays in view.
+            Block(slate,new(-1.24f,.235f,-1.82f),new(1.06f,.32f,.07f));
+            Name("DE WIELERTROON",-1.24f,.29f,-1.858f,.018f);
+            Name("JAN, PIET EN FONS VAN KATWIJK",-1.24f,.165f,-1.858f,.0096f);
         }
 
         void Drain(float x,float z,float y)
