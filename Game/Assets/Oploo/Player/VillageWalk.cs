@@ -851,7 +851,8 @@ public partial class VillageWalk : MonoBehaviour
         float sparrowNext=Mathf.MoveTowards(sparrowBlend,sparrowTarget,Time.deltaTime/1.1f);
         if(sparrowNext!=sparrowBlend){sparrowBlend=sparrowNext;ApplySparrowAtmosphere();}
         reflections?.Tick(aftermath.Dusk,mode==Mode.Survive);
-        if(grade!=null) grade.Tick(view.transform,mode==Mode.Survive && watch!=null?watch.Hurt:0f,Time.deltaTime,sparrowBlend);
+        TrackDanger(Time.deltaTime);
+        if(grade!=null) grade.Tick(view.transform,mode==Mode.Survive && watch!=null?watch.Hurt:0f,Time.deltaTime,sparrowBlend,danger);
         if(mode==Mode.Menu && (enabled || menuPreview))
         {
             float drift=Mathf.Sin(Time.unscaledTime*.16f);
