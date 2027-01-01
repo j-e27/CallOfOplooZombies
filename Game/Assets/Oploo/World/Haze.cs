@@ -186,7 +186,7 @@ internal sealed class Haze
         var inside=church.InverseTransformPoint(eye);
         float outside=Mathf.Max(Mathf.Abs(inside.x-18)-24,Mathf.Abs(inside.z)-14);
         float beamFade=Mathf.SmoothStep(1,0,Mathf.InverseLerp(6,22,outside));
-        var pour=Color.Lerp(new(1.5f,1.5f,1.5f),new(1,.96f,1.04f),dusk);
+        var pour=Color.Lerp(new(1.5f,1.5f,1.5f),new(.85f,.55f,.42f),dusk);
         beamVolume.SetActive(level.Beams && beamFade>0);
         beams.SetColor("_Glow",pour*beamFade);
 

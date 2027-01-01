@@ -108,8 +108,8 @@ Shader "Oploo/Defence" {
                     half runs=SAMPLE_TEXTURE2D(_Grain,sampler_Grain,plane*float2(1.1,.06)).r;
                     half mould=SAMPLE_TEXTURE2D(_Grain,sampler_Grain,plane*.29+.37).r;
                     half filth=saturate((runs+mould-.40)*3.4);
-                    tint=lerp(tint,dot(tint,half3(.3,.59,.11))*half3(1.02,.93,.78),.36);
-                    tint*=lerp(half3(.90,.88,.84),half3(.30,.255,.19),filth);
+                    tint=lerp(tint,dot(tint,half3(.3,.59,.11))*half3(1.02,.93,.78),.20);
+                    tint*=lerp(half3(.90,.88,.84),half3(.60,.53,.44),filth);
                 }
                 half3 baseCol=tint*(.54+1.85*grain);
                 half dirt=saturate(1.0-i.world.y*1.35+streak*.56)*(1-.55*_Cabin);

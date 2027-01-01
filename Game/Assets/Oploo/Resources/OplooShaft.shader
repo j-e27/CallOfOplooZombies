@@ -37,7 +37,7 @@ Shader "Oploo/Shaft"
                 float2 at=float2(dot(i.world.xz,float2(.31,-.27)),i.world.y*.16);
                 half dust=SAMPLE_TEXTURE2D(_Clouds,sampler_Clouds,at+_Time.y*float2(.006,.011)).r;
                 dust=lerp(.55,1.35,dust);
-                half3 light=lerp(half3(.20,.13,.085),half3(.115,.125,.135),_OplooDusk);
+                half3 light=lerp(half3(.20,.13,.085),half3(.15,.085,.055),_OplooDusk);
                 return half4(light*(body*dust*smoothstep(.6,3.2,away)),0);
             }
             ENDHLSL

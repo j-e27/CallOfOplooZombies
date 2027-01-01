@@ -100,8 +100,8 @@ internal sealed class Reflections
                 else
                 {
                     sky=Color.Lerp(Color.Lerp(new(.27f,.030f,.030f),new(.80f,.125f,.035f),side),
-                        Color.Lerp(new(.080f,.011f,.034f),new(.25f,.018f,.022f),side),Step(.10f,.45f,h));
-                    sky=Color.Lerp(sky,new(.026f,.010f,.052f),Step(.36f,.92f,h));
+                        Color.Lerp(new(.085f,.010f,.012f),new(.25f,.018f,.014f),side),Step(.10f,.45f,h));
+                    sky=Color.Lerp(sky,new(.020f,.009f,.010f),Step(.36f,.92f,h));
                     ground=new(.075f,.045f,.032f);
                 }
                 var c=Color.Lerp(ground,sky,Step(-.06f,.08f,ray.y));

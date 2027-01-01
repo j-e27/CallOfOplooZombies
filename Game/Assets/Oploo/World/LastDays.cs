@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using Opening = System.ValueTuple<UnityEngine.Vector3,UnityEngine.Vector3,float,float,int>;
 
 // What people left behind in the last days: looted shops, luggage at the bus stop, calls for help and
 // the dead in front of the practice. Nothing here has a collider, so nobody trips over it.
@@ -445,6 +446,20 @@ public sealed partial class WatchView
             scene.Candles(2.1f,G,-3.6f,1.3f,9).Shoes(4.9f,G,-1.5f,24).Carton(6.4f,G,-1.1f,-12).Carton(6.9f,G,-1.5f,28,.34f)
                 .Message("GEEN PLAATS\nMEER",-1.55f,G,-.95f,1.05f,.72f,.018f,12).Finish();
 
+            // They were carried in from the street.
+            var blood=new Ruins(new List<Opening>(),VillageSurface("Rose"));
+            void Stain(Vector3 corner,float yaw,float x,float z,float length,float width,float turn,float seed)
+                =>blood.Blood(district,corner+Quaternion.Euler(0,yaw,0)*new Vector3(x,0,z)+Vector3.up*(G+.003f-corner.y),length,width,turn-yaw,seed);
+            var practice=LocalAlong(135,15);
+            for(int i=0;i<4;i++) Stain(practice,Left,.65f+i*1.0f,-2.95f-.2f*(i%2),.55f+.12f*(i%3),.42f,i*40,i*3.7f+1);
+            Stain(practice,Left,1.7f,-4.6f,.38f,1.35f,8,21);
+            Stain(practice,Left,2.3f,-7.2f,.30f,1.20f,-12,27);
+            Stain(practice,Left,-.9f,-2.1f,.5f,.4f,30,33);
+            Stain(LocalAlong(68,-9),Right,3.4f,-2.3f,.8f,.55f,20,38);
+            Stain(LocalAlong(Shuttle.Vloetweg,4.75f),Left,.4f,-.7f,.6f,.42f,-25,44);
+            Stain(LocalAlong(104.85f,7),Left,2.5f,.2f,.7f,.45f,15,49);
+            blood.Finish("Vloetweg blood");
+
             // Last bus. The luggage stayed.
             scene=At("Left at the bus stop",LocalAlong(Shuttle.Vloetweg,4.75f),Left,16);
             scene.Suitcase(-1.35f,G,.1f,14,0).Suitcase(-.85f,G,.28f,-22,3,.5f).Spilled(.35f,G,-.2f,30,1).Suitcase(1.15f,G,.42f,8,4,.68f)
@@ -487,6 +502,7 @@ public sealed partial class WatchView
     {
         Physics.SyncTransforms();
         int placed=0,skipped=0,seed=300;
+        var blood=new Ruins(new List<Opening>(),VillageSurface("Rose"));
         foreach(var (z,side,what) in new[]{(-49f,1,"packing"),(-27f,-1,"luggage"),(-13f,1,"packing"),(14f,1,"luggage"),(41f,-1,"family"),
             (57f,1,"fuel"),(92f,-1,"fuel"),(113f,1,"luggage"),(126f,1,"family"),(141f,1,"dead"),(146f,1,"dead")})
         {
@@ -501,7 +517,9 @@ public sealed partial class WatchView
                 if(!Physics.Raycast(p+Vector3.up*1.5f,Vector3.down,out var ground,2,1) || ground.point.y>.2f) continue;
                 found=true;
                 p.y=Mathf.Max(ground.point.y,.03f)+.004f;
-                var scene=new Scene(z<-3?lookRoot:z<107?middleWindows:northWindows,"Left behind",p,side>0?90:-90,seed);
+                var parent=z<-3?lookRoot:z<107?middleWindows:northWindows;
+                var scene=new Scene(parent,"Left behind",p,side>0?90:-90,seed);
+                if(what is "dead" or "luggage" or "family") blood.Blood(parent,p+new Vector3(-side*.55f,.002f,.35f),.7f,.5f,seed*47,seed*.37f);
                 switch(what)
                 {
                     case "packing": scene.Carton(-.5f,0,.2f,14,.5f,false).Carton(.15f,0,.3f,-20).Backpack(.62f,0,.1f,-12,seed).Clothes(0,0,-.4f,.4f,5); break;
@@ -515,6 +533,15 @@ public sealed partial class WatchView
             if(found) placed++; else skipped++;
             seed++;
         }
+        // The last steps to the church, and the aisle where the dead were dragged through the doors.
+        foreach(var (u,w,length,width,yaw) in new[]{(-5.2f,.5f,.85f,.55f,10f),(-7.4f,-.9f,.6f,.5f,70),(-9.8f,.3f,1.2f,.32f,20),(5.6f,.3f,1.3f,.34f,20),(8.8f,-.4f,.8f,.5f,50),(20.5f,.5f,.75f,.5f,-15)})
+        {
+            var p=NightWatch.SurveyChurch+NightWatch.Nave*u+NightWatch.Aisle*w;
+            if(Physics.Raycast(p+Vector3.up*1.6f,Vector3.down,out var ground,2.4f,1) && ground.normal.y>.98f && ground.point.y<.5f)
+                blood.Blood(northWindows,ground.point+Vector3.up*.004f,length,width,yaw,u*3+40);
+            else Debug.Log($"No floor for blood at {u} {w}");
+        }
+        blood.Finish("blood");
         Debug.Log($"Belongings placed={placed} skipped={skipped}");
     }
 }

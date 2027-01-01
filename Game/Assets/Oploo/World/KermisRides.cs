@@ -138,7 +138,7 @@ public sealed partial class WatchView
         var wood=new RootMesh();
         void Grow(float thick,float thin,float seed,params Vector3[] nodes)=>
             wood.Sweep(Ruins.Curve(new System.Collections.Generic.List<Vector3>(nodes),.16f),t=>Mathf.Lerp(thick,thin,t),seed,11);
-        Grow(.25f,.07f,2.2f,V(.5f,-.4f,.3f),V(.52f,.3f,.14f),V(.66f,1.05f,-.1f),V(.95f,1.9f,.1f),V(1.15f,2.7f,.5f),V(1.35f,3.5f,.55f),V(1.75f,4.35f,.2f),
+        Grow(.25f,.015f,2.2f,V(.5f,-.4f,.3f),V(.52f,.3f,.14f),V(.66f,1.05f,-.1f),V(.95f,1.9f,.1f),V(1.15f,2.7f,.5f),V(1.35f,3.5f,.55f),V(1.75f,4.35f,.2f),
             V(2.35f,4.42f,-.75f),V(2.8f,4.05f,-1.75f),V(3.05f,3.4f,-2.45f),V(3.02f,2.75f,-2.5f));
         Grow(.12f,.02f,4.8f,V(.7f,1.2f,-.08f),V(.1f,1.75f,.2f),V(-.7f,2.2f,.15f),V(-1.4f,2.62f,-.3f),V(-1.9f,2.78f,-1.1f),V(-2.3f,2.55f,-1.75f));
         Grow(.10f,.015f,7.4f,V(1.5f,4,.4f),V(.6f,4.15f,.8f),V(-.5f,3.98f,.5f),V(-1.5f,4.05f,-.2f),V(-2.4f,3.95f,-.1f));

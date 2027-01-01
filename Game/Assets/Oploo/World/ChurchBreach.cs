@@ -226,7 +226,7 @@ public sealed partial class WatchView
         lamp.range=17;
         lamp.spotAngle=34;
         lamp.innerSpotAngle=16;
-        lamp.color=new(.84f,.90f,1);
+        lamp.color=new(1,.56f,.34f);
         lamp.intensity=85;
 
         // Some of the windows did not survive either. They are open from the start of every match.

@@ -136,7 +136,7 @@ public sealed partial class WatchView
         Material Surface(string name) => detail.Find(name).GetComponent<MeshRenderer>().sharedMaterial;
         var grey=Tint(Surface("Ivory"),new Color(.17f,.175f,.19f));
         grey.SetFloat("_Smoothness",.5f);
-        var white=Tint(Surface("Ivory"),new Color(.76f,.74f,.67f));
+        var white=Tint(Surface("Ivory"),new Color(.60f,.56f,.48f));
         var pane=new HouseMesh();
         var leaf=new HouseMesh();
         var fittings=new HouseMesh();
