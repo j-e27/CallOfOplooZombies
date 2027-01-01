@@ -38,12 +38,13 @@ public sealed partial class WatchView
         }
         // The built-in font atlas can be rebuilt as glyphs are added, so refresh the shared
         // lookup texture on every dress call (build time only, never per frame).
+        var face=label.font && label.font==NightOverlay.Lettering?LetterFace(label.font):signFace;
         if(label.font!=null && label.font.material!=null)
-            signFace.SetTexture("_MainTex",label.font.material.mainTexture);
+            face.SetTexture("_MainTex",label.font.material.mainTexture);
         var painter=label.GetComponent<MeshRenderer>();
         if(painter!=null)
         {
-            painter.sharedMaterial=signFace;
+            painter.sharedMaterial=face;
             painter.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
             painter.receiveShadows=true;
         }

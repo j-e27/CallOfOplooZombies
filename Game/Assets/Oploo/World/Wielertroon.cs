@@ -6,8 +6,8 @@ public sealed partial class WatchView
 {
     internal sealed partial class SchoolRoute
     {
-        readonly Material brushed=Finish(new(.66f,.67f,.68f),"Graphite",.05f), burnished=Finish(new(.60f,.61f,.62f),"Graphite",.04f),
-            glare=Finish(new(.73f,.74f,.755f),"Graphite",.07f), brass=Finish(new(.66f,.47f,.15f),"Graphite",.12f),
+        readonly Material brushed=Finish(new(.66f,.67f,.68f),"Graphite",.05f), burnished=Finish(new(.635f,.645f,.655f),"Graphite",.05f),
+            glare=Finish(new(.69f,.70f,.712f),"Graphite",.05f), brass=Finish(new(.66f,.47f,.15f),"Graphite",.12f),
             padding=Finish(new(.045f,.042f,.04f),"Graphite"), tape=Finish(new(.86f,.83f,.75f),"Render"),
             oldTape=Finish(new(.60f,.47f,.29f),"Render"), weathered=Finish(new(.33f,.19f,.13f),"Graphite");
 
@@ -83,9 +83,9 @@ public sealed partial class WatchView
             Plate(brushed,0,0,0,.66f,1.2f,.022f,0);
             var random=new System.Random(74);
             float Range(float a,float b)=>Mathf.Lerp(a,b,(float)random.NextDouble());
-            for(int i=0;i<36;i++)
-                Plate(random.Next(3) switch{0=>glare,1=>burnished,_=>brushed},(i*5%4-1.5f)*.135f+Range(-.03f,.03f),-.47f+i/4*.117f+Range(-.03f,.03f),
-                    -.0125f-i*.0002f,Range(.07f,.16f),Range(.12f,.25f),.002f,Range(-14,14));
+            for(int i=0;i<60;i++)
+                Plate(random.Next(3) switch{0=>glare,1=>burnished,_=>brushed},(i*5%6-2.5f)*.08f+Range(-.03f,.03f),-.45f+i/6*.1f+Range(-.02f,.02f),
+                    -.0125f-i*.0002f,Range(.025f,.06f),Range(.12f,.22f),.002f,Range(-35,35));
             Solid(middle,new(.66f,1.2f,.1f));
         }
 

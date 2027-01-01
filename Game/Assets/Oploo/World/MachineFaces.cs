@@ -15,11 +15,21 @@ public sealed partial class WatchView
         var font=NightOverlay.Lettering;
         if(!font || !signFace) return label;
         label.font=font;
-        if(!letterFaces.TryGetValue(font,out var face) || !face) letterFaces[font]=face=new Material(signFace);
         font.RequestCharactersInTexture(text,64);
-        face.SetTexture("_MainTex",font.material.mainTexture);
-        label.GetComponent<MeshRenderer>().sharedMaterial=face;
+        Drape(label);
         return label;
+    }
+    // Each font has an atlas of its own, and the screen uses this one too: it is replaced when it gets full.
+    static Material LetterFace(Font font)
+    {
+        if(letterFaces.TryGetValue(font,out var face) && face) return face;
+        Font.textureRebuilt-=NewAtlas;
+        Font.textureRebuilt+=NewAtlas;
+        return letterFaces[font]=new Material(signFace);
+    }
+    static void NewAtlas(Font font)
+    {
+        if(letterFaces.TryGetValue(font,out var face) && face) face.SetTexture("_MainTex",font.material.mainTexture);
     }
 
     static (int emblem,string name,float size,Color board) Face(string brand)=>brand switch

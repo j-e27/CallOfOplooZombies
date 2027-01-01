@@ -28,7 +28,7 @@ public sealed partial class WatchView
     // The baked front spans all seven bays. Clear both entrances and the old door hardware.
     internal static int StripHall(string batch,Vector3[] points,int[] indices,int count)
     {
-        if(batch is not ("Brass" or "Ink" or "MillBase" or "Sill" or "Frame" or "Glass" or "Plinth" or "MillRed")) return count;
+        if(batch is not ("Brass" or "Ink" or "SlateTrim" or "MillBase" or "Sill" or "Frame" or "Glass" or "Plinth" or "MillRed")) return count;
         var along=Vector3.Cross(Vector3.up,HallFront);
         bool Old(Vector3 point)
         {
@@ -36,7 +36,8 @@ public sealed partial class WatchView
             float x=Vector3.Dot(p,along),z=Vector3.Dot(p,HallFront);
             int bay=Mathf.RoundToInt(x/2.05f);
             // Loose brick blocks stuck through both ends of the roof.
-            if(batch is "MillBase" or "Plinth" && Mathf.Abs(x)>6.6f && Mathf.Abs(x)<8.2f && z> -4.6f && z<.4f && p.y>4.6f && p.y<6.4f) return true;
+            if(batch is "MillBase" or "Plinth" or "SlateTrim" && Mathf.Abs(x)>6.6f && Mathf.Abs(x)<8.2f && z> -4.6f && z<.4f && p.y>4.6f && p.y<6.4f) return true;
+            if(batch=="SlateTrim") return false;
             // The skirting of the old front runs on across both doorways.
             if(batch=="Plinth") return Mathf.Abs(x)<7.9f && z> -.1f && z<.05f && p.y> -.1f && p.y<.36f;
             // Thin red strokes on red brick: nobody could read the name from the square.
