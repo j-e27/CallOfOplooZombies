@@ -104,7 +104,7 @@ public static class VillageBenchmark
 
     // Seconds, east, north, camera heading and pitch. Follow the measured road
     // bends while using the walker's collision, animation and camera code.
-    static readonly (float time,float x,float z,float yaw,float pitch)[] Route =
+    static readonly (float time,float x,float z,float yaw,float pitch)[] Survey =
     {
         (0,14,-18.5f,90,9), (4,27.8f,-18.5f,90,6), (7.5f,39.46f,-18.5f,90,6),
         (8.5f,39.46f,-18.5f,180,7), (13.5f,39.46f,-35.7f,180,5),
@@ -115,6 +115,20 @@ public static class VillageBenchmark
         (78,16.3f,143,12,-8), (83,19.2f,160,1,-5), (85,18.3f,161,-77,-5),
         (86,18.3f,161,-77,-5), (88,18.3f,154,177,-8), (90,17.4f,147,114,-17)
     };
+    // The same pace along the Vloetweg to its far end and back, past the garage and the café terrace.
+    static readonly bool Vloetweg=System.Array.IndexOf(Args,"-oplooVloetweg")>=0;
+    static (float time,float x,float z,float yaw,float pitch) On(float time,float along,float side,float turn,float pitch)
+    {
+        var p=WatchView.SchoolRoute.Along(along,side);
+        return (time,p.x,p.z,143.13f+turn,pitch);
+    }
+    static readonly (float time,float x,float z,float yaw,float pitch)[] Route = !Vloetweg?Survey:new[]
+    {
+        On(0,8,0,90,0), On(40,146,0,90,0), On(42,146,0,180,0), On(44,146,0,270,0),
+        On(58,103,0,270,0), On(60,101,0,360,0), On(62,101,0,360,0), On(64,99,0,270,0),
+        On(72,73,0,300,0), On(74,71,0,360,0), On(77,71,0,360,0), On(79,69,0,270,0),
+        On(88,38,0,270,0), On(90,34,0,200,0)
+    };
 
     static float Follow(VillageWalk walk,float seconds,float dt)
     {
@@ -124,6 +138,17 @@ public static class VillageBenchmark
         var b=Route[i];
         float u=Mathf.InverseLerp(a.time,b.time,seconds);
         var target=new Vector3(Mathf.Lerp(a.x,b.x,u),0,Mathf.Lerp(a.z,b.z,u));
+        if(Vloetweg)
+        {
+            // The bus and the barricades close this street, so pass through them.
+            var body=walk.GetComponent<CharacterController>();
+            body.enabled=false;
+            walk.transform.position=new Vector3(target.x,.15f,target.z);
+            body.enabled=true;
+            walk.fallSpeed=0;
+            walk.FollowRoute(target,Mathf.LerpAngle(a.yaw,b.yaw,u),Mathf.Lerp(a.pitch,b.pitch,u),dt);
+            return 0;
+        }
         return walk.FollowRoute(target,Mathf.LerpAngle(a.yaw,b.yaw,u),Mathf.Lerp(a.pitch,b.pitch,u),dt);
     }
 
@@ -140,14 +165,14 @@ public static class VillageBenchmark
         var trial=CompareSill?new SillTrial():null;
         var trees=CompareTrees?new TreeTrial():null;
         int runs=CompareSill || CompareTrees?(quick?2:6):quick?1:3;
-        bool counters=CompareSill || CompareGPU || CompareTrees;
+        bool counters=CompareSill || CompareGPU || CompareTrees || System.Array.IndexOf(Args,"-oplooCounts")>=0;
         Application.targetFrameRate=-1;
         Application.runInBackground=true;
         var camera=walk.view;
         var target=RenderTexture.GetTemporary(2560,1440,24,RenderTextureFormat.ARGB32);
         var probe=new Texture2D(16,16,TextureFormat.RGB24,false);
         var samples=new List<double>(100000);
-        var initial=walk.transform.position;
+        var initial=Vloetweg?new Vector3(Route[0].x,.15f,Route[0].z):walk.transform.position;
         camera.enabled=false;
         camera.targetTexture=target;
         var timer=new Stopwatch();
@@ -167,7 +192,7 @@ public static class VillageBenchmark
             RenderTexture.active=old;
             return probe.GetPixel(8,8);
         }
-        Debug.Log($"OPLOO benchmark | {GraphicsLevel.Current.Name} | {SystemInfo.graphicsDeviceName} | {target.width}x{target.height} scale={scale} offscreen, no VSync, daylight, solo");
+        Debug.Log($"OPLOO benchmark | {GraphicsLevel.Current.Name} | {SystemInfo.graphicsDeviceName} | {target.width}x{target.height} scale={scale} offscreen, no VSync, daylight, solo, {(Vloetweg?"Vloetweg":"Grotestraat")}");
         for(int run=1;run<=runs;run++)
         {
             bool alternate=run is 2 or 3 or 6;
@@ -250,7 +275,7 @@ public static class VillageBenchmark
             for(int j=0;j<slowCount;j++) slowMs+=samples[samples.Count-1-j];
             if(counters)
             {
-                string label=CompareSill?$"Sill split={alternate}":CompareTrees?$"Tree cards={alternate}":"GPU test";
+                string label=CompareSill?$"Sill split={alternate}":CompareTrees?$"Tree cards={alternate}":CompareGPU?"GPU test":"Route";
                 if(recorded!=samples.Count)
                 {
                     Debug.LogError($"Incomplete {label} counters samples={recorded}/{samples.Count} triangles={tris}");

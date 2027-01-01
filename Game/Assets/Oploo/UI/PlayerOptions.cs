@@ -126,8 +126,19 @@ public partial class VillageWalk
         PlayerPrefs.Save();
     }
     // Approximate the first preset from memory, CPU threads and display load.
-    static int InitialQuality(int video,int ram,int threads,int pixels)
+    // Graphics inside the processor count the computer's own memory as theirs, so their name decides.
+    // 0 is a weak one, 1 one of the strong recent ones, -1 a card of its own.
+    static int Integrated(string card)
     {
+        bool Named(string pattern)=>System.Text.RegularExpressions.Regex.IsMatch(card,pattern,System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        if(Named(@"Arc.*\b[AB]\d{2,3}M?\b")) return -1;
+        if(Named(@"Iris.*Xe|Intel.*Arc|Radeon.*\b[6-9][4-9]0M\b")) return 1;
+        return Named(@"Intel|Adreno|Basic Render|Basic Display|Radeon.*\b\d{3}M\b|Radeon.*(Vega|R[2-7]).*Graphics|Radeon(\(TM\))? Graphics")?0:-1;
+    }
+    static int InitialQuality(int video,int ram,int threads,int pixels,string card="")
+    {
+        int inside=Integrated(card);
+        if(inside>=0) return inside==1 && ram>=10000?1:0;
         if(video<=0 || ram<=0 || threads<=0) return 2;
         if(video<1500 || ram<6000) return 0;
         if(video<3500 || ram<10000 || threads<4) return 1;
@@ -140,7 +151,7 @@ public partial class VillageWalk
     float matchTime;
     bool performancePending;
     static bool RecommendLower(int quality,int frames,float seconds)=>
-        quality>1 && seconds>=10 && frames<40*seconds;
+        quality>0 && seconds>=10 && frames<40*seconds;
 
     void FinishPerformance()
     {
@@ -170,7 +181,7 @@ public partial class VillageWalk
         if(mode==Mode.Survive && matchFrames>0) FinishPerformance();
         if(!performancePending || chatting || party.Migrating || party.busy || page!=Page.Home && page!=Page.Party) return;
         performancePending=false;
-        if(Value(Pref.Quality)>1 && Value(Pref.Quality)!=CustomQuality) Ask(Item.LowerQuality);
+        if(Value(Pref.Quality)>0 && Value(Pref.Quality)!=CustomQuality) Ask(Item.LowerQuality);
     }
 
     void LoadOptions()
@@ -185,7 +196,7 @@ public partial class VillageWalk
         else if(!OplooSave.Scripted && !PlayerPrefs.HasKey("Oploo.UI.Quality"))
         {
             int preset=System.IO.File.Exists(OplooSave.RealPath)?options[(int)Pref.Quality].initial:
-                InitialQuality(SystemInfo.graphicsMemorySize,SystemInfo.systemMemorySize,SystemInfo.processorCount,Screen.width*Screen.height);
+                InitialQuality(SystemInfo.graphicsMemorySize,SystemInfo.systemMemorySize,SystemInfo.processorCount,Screen.width*Screen.height,SystemInfo.graphicsDeviceName);
             values[(int)Pref.Quality]=preset;
             PlayerPrefs.SetInt("Oploo.UI.Quality",preset);
             PlayerPrefs.Save();

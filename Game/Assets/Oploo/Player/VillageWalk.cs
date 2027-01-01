@@ -72,7 +72,7 @@ public partial class VillageWalk : MonoBehaviour
         else if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-oplooBenchmark") >= 0)
         {
             enabled = false;
-            StartCoroutine(VillageBenchmark.Run(this,body));
+            StartCoroutine(AskCosts?Costs():VillageBenchmark.Run(this,body));
         }
         else if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-oplooSurvivalTest") >= 0)
         {
@@ -762,7 +762,7 @@ public partial class VillageWalk : MonoBehaviour
 
     // Metres per second. Ground adhesion is separate from free fall.
     const float Gravity=15f, TerminalSpeed=45f;
-    float fallSpeed;
+    internal float fallSpeed;
 
     void Move(Vector3 step,float motion,float dt)
     {

@@ -68,6 +68,16 @@ Shader "Oploo/Street glazing"
                 float day=lerp(1,.065,_OplooDusk);
                 // One lamp in nine still burns at night.
                 float3 lamp=habit.y<.11*(1-.26*_OplooFall)?float3(1.15,.62,.25)*_OplooDusk:0;
+                // Without a graphics card: curtains or a dark room, and the colour of the sky on the glass.
+                UNITY_BRANCH
+                if(_OplooPlain>1.5) {
+                    float2 rim=min(uv,1-uv)*size;
+                    float3 behind=_Blinds>.5?float3(.19,.15,.095)*day:lerp(float3(.012,.017,.02)*day+lamp*.3,linen*fold*day+lamp*linen,furnished || i.room.x==0?curtain:0);
+                    behind*=lerp(.3,1,smoothstep(.06,.18,min(rim.x,rim.y)));
+                    float3 up=reflect(-eye,i.normal);
+                    float3 glass=unity_FogColor.rgb*smoothstep(-.05,.3,up.y);
+                    return half4(BlendDistanceFog(lerp(behind,glass,.19+.76*pow(1-facing,5)),i.position),1);
+                }
                 float3 inside=float3(.009,.015,.018)*day;
                 // Curtains hide the room behind them.
                 if(furnished && curtain<1) {

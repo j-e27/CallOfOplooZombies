@@ -633,7 +633,10 @@ public partial class VillageWalk
             Capture("Bindings.png",1600,900);
             custom &= InitialQuality(1024,8000,4,2073600)==0 && InitialQuality(4096,16000,8,2073600)==2 &&
                 InitialQuality(12000,32000,16,2073600)==4 && RecommendLower(2,399,10) &&
-                !RecommendLower(1,300,10) && !RecommendLower(4,400,10);
+                InitialQuality(8100,16000,8,2073600,"Intel(R) UHD Graphics 620")==0 && InitialQuality(8100,16000,8,2073600,"AMD Radeon(TM) Graphics")==0 &&
+                InitialQuality(8100,16000,8,2073600,"Intel(R) Iris(R) Xe Graphics")==1 && InitialQuality(8100,16000,12,2073600,"Intel(R) Arc(TM) A750 Graphics")==3 &&
+                InitialQuality(16300,32000,16,2073600,"AMD Radeon RX 6900 XT")==4 && InitialQuality(6000,16000,12,2073600,"NVIDIA GeForce RTX 3060 Laptop GPU")==2 &&
+                RecommendLower(1,300,10) && !RecommendLower(0,300,10) && !RecommendLower(4,400,10);
             int original=bindings[0];
             Activate(Item.Binding,0);
             custom &= !Assign((int)Key.Escape,false) && Assign(bindings[1],false) && SharedBinding(0) && SharedBinding(1);

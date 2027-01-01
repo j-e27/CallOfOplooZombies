@@ -23,7 +23,7 @@ Shader "Oploo/Haze"
             HLSLPROGRAM
             #pragma vertex Vert
             #pragma fragment Frag
-            #pragma target 3.5
+            #pragma target 5.0
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Random.hlsl"
@@ -87,7 +87,7 @@ Shader "Oploo/Haze"
             float _OplooLightSteps;
             half3 Sun(float3 eye,float3 ray,float limit,float jitter)
             {
-                int steps=_OplooLightSteps>0?(int)_OplooLightSteps:14;
+                int steps=_OplooLightSteps>0?(int)_OplooLightSteps:7;
                 const float g=.62;
                 float toward=dot(ray,_MainLightPosition.xyz);
                 float phase=(1-g*g)/(12.566*pow(abs(1+g*g-2*g*toward),1.5));
@@ -162,6 +162,9 @@ Shader "Oploo/Haze"
                 // Metres along the ray to whatever stands in the way.
                 float limit=LinearEyeDepth(SampleSceneDepth(screen),_ZBufferParams)/max(.05,-dot(ray,UNITY_MATRIX_V[2].xyz));
                 float jitter=InterleavedGradientNoise(i.position.xy,0);
+                // Each block of two by two pixels shares its samples, so half as many give the same soft light.
+                float2 odd=fmod(floor(i.position.xy),2);
+                if(_Kind>.5 && _Kind<1.5) jitter=frac(InterleavedGradientNoise(floor(i.position.xy*.5),0)+odd.x*.5+odd.y*.25);
                 // The surface behind the air, taken here because every pixel has to do this.
                 float3 surface=ray*limit,across=cross(ddy(surface),ddx(surface));
                 if(_Kind>2.5) return Mist(eye,ray,limit,jitter);
@@ -170,6 +173,15 @@ Shader "Oploo/Haze"
                 if(_Kind<.5) light=Around(eye,ray,limit,jitter);
                 else if(_Kind<1.5) light=Sun(eye,ray,limit,jitter);
                 else light=Church(eye,ray,limit,jitter,screen,across);
+                if(_Kind>.5 && _Kind<1.5)
+                {
+                    // Not across the outline of something nearby, where the air ends much sooner.
+                    float2 jump=float2(ddx_fine(limit),ddy_fine(limit));
+                    float same=saturate(2-(abs(jump.x)+abs(jump.y))/(.05*min(limit,_Lamp.w)+.1));
+                    float2 side=(.5-odd)*same;
+                    light+=ddx_fine(light)*side.x;
+                    light+=ddy_fine(light)*side.y;
+                }
                 return half4(min(light,2),0);
             }
             ENDHLSL
