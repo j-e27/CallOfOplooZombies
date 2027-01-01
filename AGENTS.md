@@ -10,3 +10,10 @@
 ## Unity
 
 Follow the [build and test guide](Game/README.md). Keep one Windows player in `Build/Windows` and refresh it in place. Preserve Unity asset GUIDs and their `.meta` files.
+
+## Where files go
+
+- `Game/` is the Unity project. `Survey/` holds the village data, the scripts that turn it into the scene, and the two map pages. Run those scripts from the repository root.
+- `tools/` holds the asset generators. Everything for packaging and releasing is in `tools/installer/`.
+- `docs/` holds guides, screenshots, open points and ideas. `Design/Proposals/` is the gallery of menu designs.
+- Put builds, captures, logs and other scratch output in `Build/`, which Git ignores. Keep the repository root for the readme, the survival guide and agent instructions.

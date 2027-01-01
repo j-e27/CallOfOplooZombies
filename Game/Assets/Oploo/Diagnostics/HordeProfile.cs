@@ -82,7 +82,8 @@ public partial class VillageWalk
         body.enabled=true;
         yaw=90;
         pitch=6;
-        Application.targetFrameRate=144;
+        Application.targetFrameRate=Spent.Ask?-1:144;
+        if(Spent.Ask) StartCoroutine(Spent.List("horde"));
         QualitySettings.vSyncCount=0;
         var samples=new List<double>(4096);
         var timing=new FrameTiming[1];
@@ -100,7 +101,7 @@ public partial class VillageWalk
         double previous=0;
         float debt=0;
         bool warm=true;
-        while(warm || previous<20)
+        while(warm || previous<20 || Spent.Busy)
         {
             double now=timer.Elapsed.TotalSeconds;
             float dt=(float)(now-previous);
@@ -111,11 +112,11 @@ public partial class VillageWalk
             {
                 watch.HoldHorde();
                 var aim=Quaternion.Euler(pitch,yaw,0)*Vector3.forward;
-                watch.Tick(TickTime,transform.position,aim,true,watch.Ammo==0,false,false,true);
+                using(Spent.Match.Auto()) watch.Tick(TickTime,transform.position,aim,true,watch.Ammo==0,false,false,true);
                 debt-=TickTime;
             }
             GraphicsLevel.Adapt(view);
-            watchView.Draw(watch);
+            using(Spent.Actors.Auto()) watchView.Draw(watch);
             LateUpdate();
             FrameTimingManager.CaptureFrameTimings();
             if(warm && now>=3)

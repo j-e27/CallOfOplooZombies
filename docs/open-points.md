@@ -1,15 +1,16 @@
 # Open points
 
-Reviewed 29 December 2026 against the published releases and [changes on main since 0.1.24](https://github.com/j-e27/CallOfOplooZombies/compare/v0.1.24...main).
+Reviewed 1 January 2027 against the [published releases](https://github.com/j-e27/CallOfOplooZombies/releases) and [changes on main since 0.2.1](https://github.com/j-e27/CallOfOplooZombies/compare/v0.2.1...main). Ideas for later are in [improvement ideas](game-ideas.md).
 
 ## Release status
 
-| Version | Changes relevant to this list |
-| --- | --- |
-| [0.1.22](https://github.com/j-e27/CallOfOplooZombies/releases/tag/v0.1.22) | Added planned host transfers, team pings, rematch voting, changing weather and saved Custom graphics. |
-| [0.1.23](https://github.com/j-e27/CallOfOplooZombies/releases/tag/v0.1.23) | Added recovery after unexpected host loss, including the giant encounter and Team Deathmatch loadouts. Improved LAN retries and Display controls. Distant tree cards are opt-in. |
-| [0.1.24](https://github.com/j-e27/CallOfOplooZombies/releases/tag/v0.1.24) | Closed the gap behind the church loft wall. The launcher now removes old update installers at startup. |
-| Unreleased on main | Updated late-join routes, bus pursuit, survival balance, team cues and the PvP killer view. Added a dark startup background and enabled Minimal managed stripping. |
+The latest release is [0.2.1](https://github.com/j-e27/CallOfOplooZombies/releases/tag/v0.2.1) (31 December 2026). Main is ahead of it with:
+
+- Giant roots, fissures, broken buildings, looted shops and a fairground in ruins. Zombies climb out of cracks in the streets and the meadow.
+- A blood red, smoky sky by day and smoke with a red moon by night. Oploo falls further from rounds 5, 10 and 15.
+- Windows that break when shot, and blood, bullet marks and bodies that stay until the next round.
+- A rebuilt Wielertroon, more weapon box places and lighter graphics levels.
+- Online profiles, messages and room invites, 30 camos per weapon and a fresh start for every career.
 
 ## Multiplayer
 
@@ -44,13 +45,7 @@ The [performance checks](../Game/Testing.md#performance-checks) use the Unity 60
 
 ## Windows distribution
 
-The 0.1.24 launcher verifies a signed update manifest. The installer still lacks a Windows publisher signature.
+The launcher verifies a signed update manifest. The installer still lacks a Windows publisher signature.
 
 - [ ] Test [release signing](../tools/installer/README.md#release-signing) with a trusted publisher certificate, timestamp service and Windows SDK signing tools.
 - [ ] Verify a fresh install and an update on a separate Smart App Control machine.
-
-### Future work
-
-- [ ] Add opt-in crash reporting.
-- [ ] Add translations.
-- [ ] Prepare a Steam page.

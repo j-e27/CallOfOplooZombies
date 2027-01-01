@@ -20,7 +20,7 @@ On 64-bit Windows, run `Oploo-Setup-<version>.exe` and choose **Play** in the la
 | Work on the game | [Unity project](Game/README.md) and [test guide](Game/Testing.md) |
 | Rebuild the village or check asset sources | [Survey and credits](Survey/README.md) |
 | Package a release | [Windows installer and updates](tools/installer/README.md) |
-| Check outstanding work or past decisions | [Open points](docs/open-points.md) and [project history](Game/README.md#project-history) |
+| Check outstanding work, ideas or past decisions | [Open points](docs/open-points.md), [improvement ideas](docs/game-ideas.md) and [project history](Game/README.md#project-history) |
 
 ## Landmarks of Oploo
 

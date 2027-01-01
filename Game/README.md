@@ -22,7 +22,7 @@ The runtime lives in [Assets/Oploo](Assets/Oploo). Several classes use partial d
 | [Diagnostics](Assets/Oploo/Diagnostics) | Multiplayer tests, fuzzing, timing, audio and world checks. |
 | [Editor](Assets/Oploo/Editor) | Scene generation, asset import and Windows builds. |
 
-Known problems, missing checks and ideas are in [the open points](../docs/open-points.md).
+Known problems and missing checks are in [the open points](../docs/open-points.md), and later plans in [improvement ideas](../docs/game-ideas.md).
 
 Keep each Unity asset with its matching `.meta` file. Folder moves preserve scene references when the GUID stays the same.
 
@@ -64,7 +64,7 @@ Test runs are muted. The game still plays every sound, but at zero volume. Only 
 
 | Check | What to verify |
 | --- | --- |
-| `-oplooTest` | `OPLOO smoke passed=True` covers movement, doors, map zones, mill stairs and lighting. Open [the preview](../Oploo-preview.html) locally to inspect landmarks. |
+| `-oplooTest` | `OPLOO smoke passed=True` covers movement, doors, map zones, mill stairs and lighting. Open [the preview](../Survey/Oploo-preview.html) locally to inspect landmarks. |
 | `-oplooSurvivalTest` | Look for `Survival passed=True`, and `Guide passed=True` for the tips. See [survival captures](Testing.md#survival-captures) for the detailed checklist. |
 | [Cadence model](../tools/audit_cadence.py) | Compare automatic fire rates at 30, 45, 60 and 144 FPS. This is a separate model of the firing loop. |
 | [Managed stripping](Testing.md#managed-code-stripping) | Compare the game and networking assemblies with the inputs from the same Unity build and check the lighting getter used through reflection. |
@@ -73,7 +73,7 @@ For targeted checks, see [scene and weapon captures](Testing.md#visual-checks), 
 
 ## Package for distribution
 
-Run `python package_windows.py` to create `Build/Call of Oploo Zombies.zip` from the Windows player. The packager includes the runtime, player notes, survival guide and font licences. It checks the archive before replacing the previous ZIP. See [installer and update instructions](../tools/installer/README.md) for signing, release versions and upgrade tests.
+Run `python tools/installer/package_windows.py` to create `Build/Call of Oploo Zombies.zip` from the Windows player. The packager includes the runtime, player notes, survival guide and font licences. It checks the archive before replacing the previous ZIP. See [installer and update instructions](../tools/installer/README.md) for signing, release versions and upgrade tests.
 
 ## Project history
 
