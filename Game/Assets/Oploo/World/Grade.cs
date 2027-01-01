@@ -97,7 +97,7 @@ internal sealed class Grade
         grain.active=level.Bloom;
         // Mirrors need the direction of every surface beforehand, which means drawing the scene once more. Without
         // them the shade can wait for the finished picture. It then also covers sunlit spots, so it is lighter.
-        bool late=level.Renderer==1 && !GraphicsLevel.Bounces;
+        bool late=GraphicsLevel.Drawn==1;
         corners.afterOpaque=late;
         corners.depthSource=late?ScreenSpaceAmbientOcclusionDepthSource.Depth:ScreenSpaceAmbientOcclusionDepthSource.DepthNormals;
         corners.blurQuality=late?ScreenSpaceAmbientOcclusionBlurQuality.Medium:ScreenSpaceAmbientOcclusionBlurQuality.High;
@@ -108,13 +108,14 @@ internal sealed class Grade
         if(GraphicsLevel.Rays>0) bounce.ApplyPreset((SurfaceCacheGIVolumeOverride.PresetQuality)(GraphicsLevel.Rays-1));
         // Without this everything far away would lie in the dark.
         bounce.volumeDistanceFallback.Override(true);
-        mirror.mode.Override(level.Reflections && level.ScreenReflections && !GraphicsLevel.Without("mirrors")?ScreenSpaceReflectionVolumeSettings.ReflectionMode.OpaquesOnly:ScreenSpaceReflectionVolumeSettings.ReflectionMode.Disabled);
+        mirror.mode.Override(GraphicsLevel.Traced?ScreenSpaceReflectionVolumeSettings.ReflectionMode.OpaquesOnly:ScreenSpaceReflectionVolumeSettings.ReflectionMode.Disabled);
     }
 
     // Called whenever the time-of-day blend changes (ApplyLight). dawn/dusk are the same curve.
     public void Apply(float value)
     {
         dusk=Mathf.Clamp01(value);
+        if(GraphicsLevel.Dampen(dusk>.04f)) Level();
         Push();
     }
 
