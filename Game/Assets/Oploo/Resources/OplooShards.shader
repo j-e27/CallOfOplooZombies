@@ -40,7 +40,11 @@ Shader "Oploo/Shot glazing"
             {
                 Varyings o;
                 o.world=TransformObjectToWorld(p);
+                // Far away the gap to the pane behind it is too small for the depth buffer, so that grows with the distance.
+                // Pieces on the ground lie on paving that is higher than what they fell on.
                 o.position=TransformWorldToHClip(o.world);
+                float4 front=TransformWorldToHClip(kind.x>1.5?o.world+float3(0,.09,0):lerp(o.world,_WorldSpaceCameraPos,.0009));
+                o.position.z=front.z/max(1e-4,front.w)*o.position.w;
                 o.normal=TransformObjectToWorldNormal(n);
                 o.pane=pane;
                 o.room=room;
@@ -50,16 +54,29 @@ Shader "Oploo/Shot glazing"
             }
             float3 Mirror(float3 ray)
             {
-                float3 sky=lerp(float3(.045,.032,.024),OplooDaySky(float3(ray.x,max(ray.y,.02),ray.z),float3(.31,.080,.050)),smoothstep(-.02,.09,ray.y));
-                return lerp(sky,float3(.010,.014,.022)+.02*saturate(ray.y),_OplooDusk);
+                float3 up=float3(ray.x,max(ray.y,.02),ray.z);
+                float3 sky=lerp(OplooDaySky(up,float3(.31,.080,.050)),OplooNightSky(up,float3(.050,.054,.048)),_OplooDusk);
+                return lerp(float3(.045,.032,.024)*(1-.85*_OplooDusk),sky,smoothstep(-.02,.09,ray.y));
             }
-            // From inside a building: sky over dark hedges and roofs.
+            // Roofs and treetops all around, as an angle above the ground.
+            float Skyline(float turn,float seed)
+            {
+                float cell=turn*8+seed*3,part=frac(cell);
+                float4 house=RoomHash(frac(floor(cell)*.1371+seed)+.13);
+                float trees=.022+.010*house.w+.006*sin(turn*57+seed)+.004*sin(turn*139+2)+.003*sin(turn*331)+.002*sin(turn*787);
+                float wide=.27+.2*house.y,side=abs(part-.5);
+                float roof=.024+.010*house.z+.021*saturate(1-side/wide)*(house.y<.75?1:.25);
+                return house.x<.62 && side<wide?max(trees,roof):trees;
+            }
+            // From inside a building: the sky over dark roofs and trees, with paler ones behind them.
             float3 Outdoors(float3 ray)
             {
-                float turn=atan2(ray.z,ray.x);
-                float skyline=.05+.022*sin(turn*9)+.016*sin(turn*23+1)+.008*sin(turn*71);
-                float3 ground=lerp(float3(.050,.034,.020),float3(.085,.052,.026),saturate(-ray.y*3))*lerp(1,.08,_OplooDusk);
-                return lerp(ground,Mirror(float3(ray.x,max(ray.y,.05),ray.z)),saturate((ray.y-skyline)*90+.5));
+                float turn=atan2(ray.z,ray.x),soft=max(.0008,fwidth(ray.y));
+                float3 sky=Mirror(float3(ray.x,max(ray.y,.05),ray.z));
+                float3 ground=lerp(float3(.040,.026,.019),float3(.085,.052,.026),saturate(-ray.y*3))*lerp(1,.08,_OplooDusk);
+                float3 behind=lerp(ground,Mirror(float3(ray.x,.05,ray.z)),.42);
+                float3 view=lerp(behind,sky,saturate((ray.y-Skyline(turn*1.7+.4,.37)*.8-.014)/soft+.5));
+                return lerp(ground,view,saturate((ray.y-Skyline(turn,.71))/soft+.5));
             }
             half4 Frag(Varyings i):SV_Target
             {

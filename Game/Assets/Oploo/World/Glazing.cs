@@ -675,7 +675,7 @@ public sealed partial class WatchView
         for(int i=0;i<12;i++)
         {
             float side=i%2==0?-1:1;
-            Glazing.Add(northWindows,NightWatch.SurveyChurch+NightWatch.Nave*(5.8f+i/2*4.8f)+Vector3.up*3.86f+NightWatch.Aisle*(side*5.012f),
+            Glazing.Add(northWindows,NightWatch.SurveyChurch+NightWatch.Nave*(5.8f+i/2*4.8f)+Vector3.up*3.86f+NightWatch.Aisle*(side*4.998f),
                 -NightWatch.Aisle*side,2.59f,3.94f,Glazing.Sky);
         }
         // You can look through the window to the garden, so it gets a mesh that can change.
