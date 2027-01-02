@@ -11,14 +11,36 @@ public sealed partial class WatchView
         var action=actions[gun];
         float reload=state.Reload>0?1-state.Reload/state.ReloadDuration:-1;
         action.Evaluate(reload,state.Ammo==0,fired,state.Shots,dt);
-        if(ads>0 && reload<0)
+        if(reload<0)
         {
-            // Tuck the thumb below the sight line while keeping the trigger finger anchored.
+            // Millimetres at the grip, independent of the sights and ballistic axis.
             var grip=action.right;
-            grip.turn*=Quaternion.Euler(3*ads,0,-4*ads);
-            grip.at+=new Vector3(.003f,-.006f,0)*ads;
-            for(int i=1;i<=2;i++)
-                grip.fingers[i]=Quaternion.Slerp(grip.fingers[i],grip.fingers[i]*grip.fingers[i],.14f*ads);
+            var (outward,drop,roll,curl)=state.Current.Key switch
+            {
+                "op12"=>(4f,3f,-3f,.11f), "k12"=>(7f,3f,-2f,.19f),
+                "wolf"=>(5f,4f,-3f,.14f), "vijf"=>(6f,3f,-2f,.16f),
+                "zak"=>(8f,2f,-1f,.21f), "straal"=>(5f,3f,-2f,.16f),
+                "haak"=>(3f,3f,-3f,.10f), "eclipse"=>(6f,2f,-1f,.18f),
+                "kort" or "msmc"=>(6f,3f,-2f,.16f),
+                "hamer" or "schar" or "zaag"=>(5f,4f,-3f,.13f),
+                "spark" or "duin" or "prik" or "pijp"=>(4f,3f,-2f,.12f),
+                "trom" or "oud" or "valk" or "galm"=>(5f,3f,-2f,.14f),
+                "brak" or "peel" or "donder" or "storm" or "vespers"=>(4f,4f,-3f,.12f),
+                "cinder" or "dubbel"=>(2f,2f,2f,.07f),
+                "eik" or "boer" or "licht"=>(2f,3f,1f,.08f),
+                "kanon" or "reiger" or "sperwer"=>(4f,2f,-1f,.14f),
+                "buis" or "boog" or "haan" or "zwerm" or "wiek"=>(2f,2f,-1f,.07f),
+                _=>(3f,3f,-2f,.1f)
+            };
+            float blend=.35f+.65f*ads;
+            grip.turn*=Quaternion.Euler((action.wrist?-2:3)*blend,0,roll*blend);
+            grip.at+=new Vector3(outward,-drop,0)*(.001f*blend);
+            for(int i=1;i<15;i++)
+            {
+                if(i is >=3 and <=5) continue; // preserve the firing animation
+                var q=grip.fingers[i];
+                grip.fingers[i]=Quaternion.Slerp(q,q*q,curl*blend*(i<3?1:.6f));
+            }
         }
         var pieces=moving[gun];
         foreach(var move in action.parts)

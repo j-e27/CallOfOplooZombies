@@ -69,7 +69,7 @@ public partial class VillageWalk
         PlayerPrefs.Save();
     }
 
-    enum Item { None, ProfilePlayer, ProfilePage, CamoMode, WeaponType, WeaponGroup, Closest, RoomMode, Joinable, Reward, Primary, Secondary, Custom, Settings, Stats, Fullscreen, Quit, Back, Previous, Next, Start,
+    enum Item { None, NewCamo, ContinueRun, NewRun, BoardSort, BoardPage, ProfilePlayer, ProfilePage, CamoMode, WeaponType, WeaponGroup, Closest, RoomMode, Joinable, Reward, Primary, Secondary, Custom, Settings, Stats, Fullscreen, Quit, Back, Previous, Next, Start,
         Slider, Reset, Tab0, Tab1, Tab2, Tab3, Tab4, Customize, ResetGraphics, Binding, ResetRecords, Report, RewardPage, ShowFps, Party, RoomPage, RefreshRooms, HostRoom, Nick, Ready, Rejoin, UpdateGame, PassHost, Rematch, Career, CamoGun, CamoPage, Paint, WeaponPage, LowerQuality, Confirm, Cancel, Option, Solo, NetworkLan, NetworkOnline, Room, Rule, Sparrows, Level, RoundTrack, Chat, Contest, Team, Area, MatchHealth,
         Players, Profile, Invite, JoinInvite, Direct, SendDirect, Mute, Proceed, CancelInvite, Dismiss,
         AddBot, DropBot, BotSkill, BotTeam,
@@ -113,6 +113,7 @@ public partial class VillageWalk
         if(over) Selected(x,y,124,42);
         else if(item!=Item.Quit) overlay.Board(x,y,124,42,Theme.Fade(Theme.Slate,.64f));
         Caption(x,y-1,124,42,title,19,over?Theme.Coal:item==Item.Quit?Theme.Haze:Theme.Chalk,true);
+        if(item==Item.Stats && OplooSave.Current.NewGun>=0) UnlockDot(x+114,y+8);
     }
     // Buttons inside a page. Danger is for the ones that destroy something.
     void Choice(Item item,float x,float y,float w,float h,string title,bool primary=false,bool danger=false,int index=-1)
@@ -214,6 +215,8 @@ public partial class VillageWalk
             else Restore(Item.Career,5);
             return;
         }
+        if(item==Item.BoardSort){boardCategory=index;boardPage=0;return;}
+        if(item==Item.BoardPage){boardPage+=index;return;}
         if(item==Item.ProfilePlayer)
         {
             profilePeer=index<0?null:profileRows[index];
@@ -235,6 +238,12 @@ public partial class VillageWalk
             return;
         }
         if(item==Item.WeaponPage){weaponPage=(weaponPage+index+WeaponPages)%WeaponPages;return;}
+        if(item==Item.NewCamo)
+        {
+            int gun=OplooSave.Current.NewGun;
+            if(gun>=0){weaponType=0;closestFirst=false;weaponPage=gun/RowsPerPage;Activate(Item.CamoGun,gun);}
+            return;
+        }
         if(item==Item.CamoGun)
         {
             camoGun=index;
@@ -246,7 +255,13 @@ public partial class VillageWalk
                 int goal=NextPattern(index).goal;
                 if(goal>=0){camoPage=goal/6;finish=goal+4;}
             }
-            Restore(Item.Paint,finish);
+            int fresh=OplooSave.Current.progress[index].FirstNew;
+            if(fresh>0)
+            {
+                camoPage=fresh<4?0:(fresh-4)/6;
+                Restore(Item.CamoMode,camoPage<4?0:camoPage);
+            }
+            else Restore(Item.Paint,finish);
             return;
         }
         if(item==Item.CamoMode){camoPage=index;Restore(Item.CamoMode,index);return;}
@@ -286,11 +301,20 @@ public partial class VillageWalk
         switch(item)
         {
             case Item.Solo:
-                page=focusPage=Page.Solo;soloPreview=Item.Primary;
+                ReadSolo();
+                page=focusPage=Page.Solo;soloPreview=checkpoint!=null?Item.ContinueRun:Item.Primary;
                 ResetFocus();
                 focus=0;
                 break;
+            case Item.ContinueRun:
+                if(checkpoint==null) return;
+                resuming=checkpoint;
+                customRun=false;startingRound=1;preRound=false;rules=PlainRules(checkpoint.level);
+                Switch(Mode.Survive);
+                break;
+            case Item.NewRun: Ask(Item.NewRun);break;
             case Item.Primary:
+                if(mode==Mode.Menu && page==Page.Solo && checkpoint!=null){Ask(Item.NewRun);return;}
                 if(squadMenu) CloseSquadMenu();
                 else if(party.playing){if(watch.Finished) party.Reopen();}
                 else if(paused) SetPaused(false);
@@ -425,7 +449,7 @@ public partial class VillageWalk
         if(key.escapeKey.wasPressedThisFrame){Activate(Item.Back);return;}
         if(page==Page.Report) return;
         if(page==Page.Solo){
-            if(enter) Activate(Item.Primary);
+            if(enter) Activate(checkpoint!=null?Item.ContinueRun:Item.Primary);
             else if(key.cKey.wasPressedThisFrame) Activate(Item.Custom);
             return;
         }
@@ -496,19 +520,24 @@ public partial class VillageWalk
             MenuButton(item,x,y+row*70,title,row==0);
             if(targets.Count>0 && (focus>=0?focus==targets.Count-1:targets[^1].bounds.Contains(pointer))) soloPreview=item;
         }
-        Way(Item.Primary,"Play survival",0);
-        Way(Item.Custom,"Custom Game",1);
+        bool saved=checkpoint!=null;
+        if(saved) Way(Item.ContinueRun,"Continue",0);
+        Way(saved?Item.NewRun:Item.Primary,saved?"New Game":"Play survival",saved?1:0);
+        Way(Item.Custom,"Custom Game",saved?2:1);
+        bool resume=saved && soloPreview==Item.ContinueRun;
         float rx=x+MenuWidth+36,rw=pw-MenuWidth-36;
         bool customMode=soloPreview==Item.Custom;
         if(!housePhoto) housePhoto=Resources.Load<Texture2D>("HouseAtNight");
         if(!duskPhoto) duskPhoto=Resources.Load<Texture2D>("MenuDusk");
         overlay.Board(rx,y,rw,392,Theme.Coal);
         overlay.Photo(customMode?duskPhoto:housePhoto,rx+10,y+10,rw-20,250);
-        Caption(rx+24,y+273,rw-48,36,customMode?"Custom Game":"Survival",26,Theme.Chalk);
+        Caption(rx+24,y+273,rw-48,36,customMode?"Custom Game":resume?$"Continue   /   Round {checkpoint.match.round}":"Survival",26,Theme.Chalk);
         overlay.Paragraph(rx+24,y+317,rw-48,64,customMode?"Choose your starting round and customize the rules.":
+            resume?$"{NightWatch.LevelNames[(int)checkpoint.level+1]}   /   {checkpoint.match.seats[0].kills:N0} kills   /   {checkpoint.match.seats[0].points:N0} points":
             $"Survive as long as you can. Start round 1 in the house with a pistol and {NightWatch.StartingPoints(1):N0} points.",19,Theme.Haze);
+        if(saved) y+=70;
         Fill(x,y+164,MenuWidth,1,Theme.Line);
-        Caption(x,y+184,MenuWidth,32,"Survival difficulty",21,Theme.Chalk);
+        Caption(x,y+184,MenuWidth,32,saved?"New game difficulty":"Survival difficulty",21,Theme.Chalk);
         Options(Item.Level,x,y+228,MenuWidth,NightWatch.LevelNames,(int)difficulty+1);
         Caption(x,y+286,MenuWidth,44,NightWatch.LevelNotes[(int)difficulty+1],18,Theme.Haze);
     }
