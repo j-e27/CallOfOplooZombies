@@ -23,9 +23,10 @@ Shader "Oploo/Ruin" {
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include_with_pragmas "Assets/Oploo/OplooShade.hlsl"
+            #include "Assets/Oploo/OplooLamps.hlsl"
 
             TEXTURE2D(_Noise); SAMPLER(sampler_Noise);
-            float _OplooDusk,_OplooFall;
+            float _OplooDusk,_OplooFall,_OplooPlain;
 
             // uv: metres along and across the patch. shape: half width, half height or depth, seed, kind.
             // The kinds are 0 a fissure, 1 one that still glows, 2 a wall, 3 a roof, 4 a crack in a wall, 5 soot and 6 old blood.
@@ -60,6 +61,8 @@ Shader "Oploo/Ruin" {
             half3 Lamps(float3 p,half3 n,float2 screen)
             {
                 half3 sum=0;
+                UNITY_BRANCH
+                if(_OplooPlain>1.5) return OplooLamps(p,n,.25);
                 #if defined(_ADDITIONAL_LIGHTS)
                 InputData inputData=(InputData)0;
                 inputData.positionWS=p;

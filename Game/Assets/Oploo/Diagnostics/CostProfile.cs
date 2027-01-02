@@ -120,6 +120,8 @@ public partial class VillageWalk
             bool shadows=data.renderShadows,post=data.renderPostProcessing;
             trials.Add(("all shadows",()=>data.renderShadows=false,()=>data.renderShadows=shadows));
             trials.Add(("all afterwork",()=>data.renderPostProcessing=false,()=>data.renderPostProcessing=post));
+            int table=pipeline.colorGradingLutSize;
+            trials.Add(("large table of colours",()=>pipeline.colorGradingLutSize=16,()=>pipeline.colorGradingLutSize=table));
             var smooth=data.antialiasing;
             trials.Add(("smoothed picture",()=>data.antialiasing=AntialiasingMode.None,()=>data.antialiasing=smooth));
             trials.Add(("shade in corners and mirrors",()=>data.SetRenderer(2),()=>data.SetRenderer(GraphicsLevel.Drawn)));

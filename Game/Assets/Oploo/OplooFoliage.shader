@@ -112,6 +112,7 @@ Shader "Oploo/Village foliage"
             TEXTURE2D(_LeafNormals);
             SAMPLER(sampler_LeafNormals);
             float _OplooCoverage, _OplooPlain, _OplooDusk;
+            #include "Assets/Oploo/OplooLamps.hlsl"
 
             struct Varyings
             {
@@ -204,7 +205,11 @@ Shader "Oploo/Village foliage"
                 // Street lamps and fires reach the leaves around them.
                 #if defined(_ADDITIONAL_LIGHTS)
                 UNITY_BRANCH
-                if (!plain || _OplooDusk > 0.02)
+                if (plain)
+                {
+                    if (_OplooDusk > 0.02) direct += OplooLamps(input.positionWS, normalWS, 0.3) * open;
+                }
+                else
                 {
                 InputData inputData = (InputData)0;
                 inputData.positionWS = input.positionWS;

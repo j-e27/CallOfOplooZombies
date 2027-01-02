@@ -117,9 +117,10 @@ internal sealed class GraphicsLevel
         selected=null;
         Shader.SetGlobalFloat("_OplooLightSteps",level.SunSteps);
         seen=camera;
-        if(last==null && !Application.isEditor && !Without("small"))
+        if(last==null && !Application.isEditor)
         {
             last=new Last();
+            nearest=new Nearest();
             RenderPipelineManager.beginCameraRendering+=Finish;
         }
         Shader.SetGlobalFloat("_OplooPlain",level.Plain?2:level.Mirrors?0:1);
@@ -173,10 +174,61 @@ internal sealed class GraphicsLevel
         public override void RecordRenderGraph(RenderGraph graph,ContextContainer frame){}
     }
     static Last last;
+
+    // Hands the lamps nearest to the player to OplooLamps.hlsl. A lamp fades out before it loses its place to another.
+    sealed class Nearest : ScriptableRenderPass
+    {
+        const int Most=8;
+        static readonly int places=Shader.PropertyToID("_OplooLampAt"),tones=Shader.PropertyToID("_OplooLampTone"),
+            ways=Shader.PropertyToID("_OplooLampWay"),amount=Shader.PropertyToID("_OplooLampCount");
+        readonly Vector4[] at=new Vector4[Most],tone=new Vector4[Most],way=new Vector4[Most];
+        readonly System.Collections.Generic.List<(float rank,int index)> order=new();
+        internal Nearest()=>renderPassEvent=RenderPassEvent.BeforeRenderingOpaques;
+        public override void RecordRenderGraph(RenderGraph graph,ContextContainer frame)
+        {
+            var lamps=frame.Get<UniversalLightData>().visibleLights;
+            var eye=frame.Get<UniversalCameraData>().camera.transform.position;
+            order.Clear();
+            for(int i=0;i<lamps.Length;i++)
+            {
+                var lamp=lamps[i];
+                if(lamp.lightType!=LightType.Point && lamp.lightType!=LightType.Spot || lamp.finalColor.maxColorComponent<.004f) continue;
+                Vector3 place=lamp.localToWorldMatrix.GetColumn(3);
+                order.Add(((place-eye).sqrMagnitude/(lamp.range*lamp.range),i));
+            }
+            order.Sort((a,b)=>a.rank.CompareTo(b.rank));
+            int count=Mathf.Min(Most,order.Count);
+            float last=order.Count>Most?order[Most].rank:float.MaxValue;
+            for(int i=0;i<count;i++)
+            {
+                var lamp=lamps[order[i].index];
+                Vector3 place=lamp.localToWorldMatrix.GetColumn(3),forward=lamp.localToWorldMatrix.GetColumn(2);
+                float share=last==float.MaxValue?1:Mathf.Clamp01((last-order[i].rank)/(.25f*last));
+                float scale=0,offset=1;
+                if(lamp.lightType==LightType.Spot)
+                {
+                    // The same cone as URP makes.
+                    float outer=Mathf.Cos(lamp.spotAngle*.5f*Mathf.Deg2Rad),inner=Mathf.Cos(lamp.light.innerSpotAngle*.5f*Mathf.Deg2Rad);
+                    scale=1/Mathf.Max(.001f,inner-outer);
+                    offset=-outer*scale;
+                }
+                at[i]=new(place.x,place.y,place.z,1/(lamp.range*lamp.range));
+                tone[i]=new(lamp.finalColor.r*share,lamp.finalColor.g*share,lamp.finalColor.b*share,offset);
+                way[i]=new(-forward.x,-forward.y,-forward.z,scale);
+            }
+            Shader.SetGlobalVectorArray(places,at);
+            Shader.SetGlobalVectorArray(tones,tone);
+            Shader.SetGlobalVectorArray(ways,way);
+            Shader.SetGlobalFloat(amount,count);
+        }
+    }
+    static Nearest nearest;
     static void Finish(ScriptableRenderContext context,Camera camera)
     {
-        if(camera!=seen || !Current.Plain || UniversalRenderPipeline.asset.renderScale>.95f) return;
-        camera.GetUniversalAdditionalCameraData().scriptableRenderer.EnqueuePass(last);
+        if(!Current.Plain) return;
+        var renderer=camera.GetUniversalAdditionalCameraData().scriptableRenderer;
+        renderer.EnqueuePass(nearest);
+        if(camera==seen && !Without("small") && UniversalRenderPipeline.asset.renderScale<.95f) renderer.EnqueuePass(last);
     }
 
     // A camera for small pictures in the menus: the plain renderer, no shadows, and always sharp.

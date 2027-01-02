@@ -50,6 +50,7 @@ Shader "Oploo/Defence" {
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include_with_pragmas "Assets/Oploo/OplooShade.hlsl"
+            #include "Assets/Oploo/OplooLamps.hlsl"
             TEXTURE2D(_Grain); SAMPLER(sampler_Grain);
             TEXTURE2D(_Print); SAMPLER(sampler_Print);
             float _OplooPlain;
@@ -97,7 +98,7 @@ Shader "Oploo/Defence" {
                     half soiled=saturate(1.12-i.world.y*1.35)*(1-.55*_Cabin);
                     half3 old=lerp(half3(1,1,1),half3(.51,.43,.32),soiled)*saturate(.64+.6*grain.g+.05*_Grit);
                     half3 shine=max(SampleSH(n),half3(.24,.25,.3))*(.82+.18*n.y)
-                        +sun.color*(.7*saturate(dot(n,sun.direction))*sun.distanceAttenuation)+Lamps(i.world,n,screen);
+                        +sun.color*(.7*saturate(dot(n,sun.direction))*sun.distanceAttenuation)+OplooLamps(i.world,n,0);
                     plain=(plain*(.54+1.85*grain)*shine+plain*i.coat.a)*lerp(old,half3(1,1,1),saturate(i.coat.a-.7));
                     half cover=1;
                     if(_Approach>.5) cover=smoothstep(-45.0,-34.0,i.uv.x*2);

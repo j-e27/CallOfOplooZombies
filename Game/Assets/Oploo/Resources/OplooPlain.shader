@@ -66,10 +66,9 @@ Shader "Oploo/Plain" {
             #pragma fragment Frag
             #pragma target 3.0
             #pragma multi_compile_local_fragment _ _EMISSION
-            #pragma multi_compile_fragment _ _ADDITIONAL_LIGHTS
-            #pragma multi_compile_fragment _ _CLUSTER_LIGHT_LOOP
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Fog.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "Assets/Oploo/OplooLamps.hlsl"
             TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
             TEXTURE2D(_EmissionMap); SAMPLER(sampler_EmissionMap);
             struct V { float4 clip:SV_POSITION; float2 uv:TEXCOORD0; float3 world:TEXCOORD1; half4 normal:TEXCOORD2; half4 light:TEXCOORD3; };
@@ -143,20 +142,9 @@ Shader "Oploo/Plain" {
                 }
                 // Outside, a little extra from the sky makes up for the reflections.
                 half3 light=room>0?i.light.rgb*lerp(lerp(room,.75,saturate(_OplooDusk)),1.1,ruin.y)+_MainLightColor.rgb*(i.light.w*ruin.x):i.light.rgb*1.1+_MainLightColor.rgb*i.light.w;
-                #if defined(_ADDITIONAL_LIGHTS)
                 // By day a lamp makes no difference outdoors.
                 UNITY_BRANCH
-                if(room>0 || _OplooDusk>.02) {
-                InputData inputData=(InputData)0;
-                inputData.positionWS=i.world;
-                inputData.normalizedScreenSpaceUV=GetNormalizedScreenSpaceUV(i.clip);
-                uint count=GetAdditionalLightsCount();
-                LIGHT_LOOP_BEGIN(count)
-                    Light lamp=GetAdditionalPerObjectLight(lightIndex,i.world);
-                    light+=lamp.color*(lamp.distanceAttenuation*saturate(dot(n,lamp.direction)));
-                LIGHT_LOOP_END
-                }
-                #endif
+                if(room>0 || _OplooDusk>.02) light+=OplooLamps(i.world,n,0);
                 half3 rgb=SAMPLE_TEXTURE2D(_BaseMap,sampler_BaseMap,i.uv).rgb*_BaseColor.rgb*light;
                 #if defined(_EMISSION)
                 rgb+=SAMPLE_TEXTURE2D(_EmissionMap,sampler_EmissionMap,i.uv).rgb*_EmissionColor.rgb;
