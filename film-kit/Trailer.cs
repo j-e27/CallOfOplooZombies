@@ -105,7 +105,7 @@ public partial class VillageWalk
         var list=new (string name,Func<IEnumerator> make)[]{
             ("street",NewStreet),("junction",NewJunction),("shops",NewShops),("troon",NewTroon),("dusk2",NewDusk),
             ("bike",NewBike),("super",NewSuper),("waard",NewWaard),("snack",NewSnack),("avia",NewAvia),("hall",NewHall),("hall2",NewHall2),("waard2",NewWaard2),("snack2",NewSnack2),("truck",NewTruck),
-            ("rise",NewRise),("graves",NewGraves),("fence",NewFence),("sill",NewSill),("vloet",NewVloet),("glass",NewGlass),("camo",NewCamo),
+            ("rise",NewRise),("graves",NewGraves),("fence",NewFence),("sill",NewSill),("vloet",NewVloet),("glass",NewGlass),("camo",NewCamo),("camos",CamoStills),
             ("busv",NewBus),("darkfair",NewFair),("wounded",NewWounded),("finale",NewFinale),
             ("fall5",NewFall5),("fall10",NewFall10),("fall10b",NewFall10B),("fall15",NewFall15),
             ("mill",FilmMill),("church",FilmChurch),("water",FilmWater),("dusk",FilmDusk),("horde",FilmHorde),

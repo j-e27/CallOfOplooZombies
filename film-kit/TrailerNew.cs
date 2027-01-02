@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Collections;
 using UnityEngine;
 using Random=UnityEngine.Random;
@@ -215,6 +216,32 @@ public partial class VillageWalk
             yield return null;
         }
         OplooSave.Current.progress[gun].paint=before;
+    }
+    // Studio pictures of camos for the GitHub page, large, one png for each gun and finish.
+    IEnumerator CamoStills()
+    {
+        string dir=Path.Combine(filmOut,"camos");
+        Directory.CreateDirectory(dir);
+        var studio=new GunStage(sun){Hurry=true};
+        GunStage.Film=1080;
+        foreach(string item in "vespers:40,brak:40,galm:39,storm:39,schar:38,zaag:38,peel:36,haan:37,spark:35,zwerm:32,msmc:33,valk:15,eclipse:21,hamer:3,reiger:3,sperwer:2,donder:14,op12:34".Split(','))
+        {
+            var q=item.Split(':');int finish=int.Parse(q[1]);
+            int gun=Array.FindIndex(NightWatch.Catalogue,g=>g.Key==q[0]);
+            yield return null;
+            var picture=(RenderTexture)studio.Gun(gun,NightWatch.Mod.None,16/9f,finish);
+            var old=RenderTexture.active;
+            RenderTexture.active=picture;
+            var still=new Texture2D(picture.width,picture.height,TextureFormat.RGB24,false);
+            still.ReadPixels(new Rect(0,0,picture.width,picture.height),0,0,false);
+            RenderTexture.active=old;
+            string file=NightWatch.Catalogue[gun].Key+"-"+SaveData.FinishLabel(finish).Replace(" ","")+".png";
+            File.WriteAllBytes(Path.Combine(dir,file),still.EncodeToPNG());
+            Destroy(still);
+            Debug.Log("Film camo "+file+" "+picture.width+"x"+picture.height);
+        }
+        GunStage.Film=0;
+        studio.Clear();
     }
     // Hit, hit again, almost gone, and then the gun talks back.
     IEnumerator NewWounded()

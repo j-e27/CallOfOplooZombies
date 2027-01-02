@@ -11,3 +11,5 @@ Films the update video. It lives on this branch only and is never merged into ma
 `edit2/` is the cut of the whole-game video (same steps as `edit/`).
 
 Encode with ONE Blender at a time and never while the game films. Several at once used up the memory and very likely crashed the PC three times.
+
+Camo pictures: `pc/film.ps1 -Shots camos -Out camos1` saves 1920x1080 png files of guns with a camo in `camos1/camos` (list in `CamoStills`, TrailerNew.cs). It takes about a minute and needs no Blender.
