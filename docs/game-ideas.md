@@ -19,16 +19,14 @@ These are candidates for future updates. Reviewed 1 January 2027; finished ideas
 ## Zombies
 
 - Playtest the late-round health curve in full squads. Track ammo use between drops and compare long-range kills with close-range kills.
-- Add breakable doors and street props. Hide optional side quests around the village.
+- Add breakable doors and street props.
 - Give Pack-a-Punch more attachment choices and distinctive effects for individual guns.
-- Show accuracy, damage, kills, survival time and favourite weapons after a run.
 - Offer an option to shuffle perk machine locations each match.
 
 ## Progression
 
 - Keep unlocks cosmetic so experience gives no combat advantage.
-- Add character customisation and optional prestige ranks.
-- Save match history.
+- Let players choose the clothes of their survivor, once the new player models are in.
 
 ## Sound
 

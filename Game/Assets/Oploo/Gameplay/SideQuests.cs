@@ -90,6 +90,9 @@ public sealed partial class NightWatch
                 under.normal.y<.9f || Mathf.Abs(under.point.y-feet.y)>.25f) continue;
             at.y=under.point.y;
             if(ShotCast(feet+Vector3.up*1.5f,at+Vector3.up*.28f-feet-Vector3.up*1.5f,out _,Vector3.Distance(at+Vector3.up*.28f,feet+Vector3.up*1.5f)-.06f)) continue;
+            // You can walk up to it: no low fence or hedge in between that only the eye gets over.
+            var walk=at+out_*.6f-feet;walk.y=0;
+            if(walk.magnitude>.05f && Physics.CapsuleCast(feet+Vector3.up*.6f,feet+Vector3.up*1.4f,.25f,walk.normalized,walk.magnitude,1|1<<3,QueryTriggerInteraction.Ignore)) continue;
             nearest=wall.distance;
             found=new Hideout{at=at,yaw=Mathf.Atan2(out_.x,out_.z)*Mathf.Rad2Deg};
         }
@@ -224,7 +227,7 @@ public sealed partial class NightWatch
     }
     internal bool NearSiren(Vector3 p)=>new Vector2(p.x-Siren.x,p.z-Siren.z).sqrMagnitude<WailReach*WailReach;
     // The siren counts while somebody alive stays close to it, during a round.
-    void TickQuests(float dt)
+    internal void TickQuests(float dt)
     {
         if(!questsDealt && ownsWorld)
         {
