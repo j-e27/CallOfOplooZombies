@@ -101,6 +101,8 @@ public partial class VillageWalk
         ("sparrows",NightWatch.VerifySparrows),
         ("farmer",NightWatch.VerifyFarmer),
         ("timing",NightWatch.VerifySquadTiming),
+        ("foresight",NightWatch.VerifyForesight),
+        ("footwork",VerifyFootwork),
         ("versus",NightWatch.VerifyVersus),
         ("bots",()=>NightWatch.VerifyBots(start)),
         ("upstairs",()=>NightWatch.VerifyUpstairs(watchView,watch)),

@@ -410,6 +410,8 @@ internal static class Glazing
         foreach(var (pane,hit,radius) in before) if(radius>pane.radius) Change(pane,hit,radius);
         before.Clear();
     }
+    // Any other match starts without the windows of an earlier one.
+    internal static void Forget()=>before.Clear();
     static void Restore()
     {
         falling?.Clear();

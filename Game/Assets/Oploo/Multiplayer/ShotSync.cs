@@ -11,17 +11,41 @@ public partial class VillageWalk
         public byte slot,flags;
         public Vector3 point,normal;
     }
-    // Low two bits hold the Fx surface id of a wall impact.
+    // The Fx surface id of a wall impact sits in the low two bits and in the two that only blood uses.
     const int WallMark=4,FleshMark=8,HeadMark=16,KillMark=32,MeleeMark=64,BronzeMark=128;
     // Keeps a packet under 900 bytes, inside one datagram. Effects past that are dropped.
     const int MarkCap=64;
     readonly List<ShotMark> shotMarks=new(MarkCap);
 
     void Mark(ShotMark mark){if(shotMarks.Count<MarkCap) shotMarks.Add(mark);}
-    void MarkBlood(Vector3 point,bool head,bool killed,bool melee)
+    static int PackSurface(int surface)=>surface&3|(surface>>2)*HeadMark;
+    static int SurfaceOf(int flags)=>flags&3|(flags/HeadMark&3)<<2;
+    // Whoever fired hears and sees that it was their shot. A body that is hit flinches.
+    void TellHit(OplooParty.Member shooter,Vector3 point,bool head,bool killed)
+    {
+        if(shooter==null) return;
+        if(shooter==party.Local) NoteHit(head,killed);
+        if(!watch.Versus) return;
+        OplooParty.Member struck=null;
+        float best=1.4f;
+        foreach(var p in party.people)
+        {
+            if(p==party.Local || p==shooter || p.outOfPlay || p.model==null) continue;
+            var d=point-p.model.position;
+            if(d.y<-.5f || d.y>2.3f) continue;
+            d.y=0;
+            if(d.sqrMagnitude>=best) continue;
+            best=d.sqrMagnitude;struck=p;
+        }
+        if(struck!=null) struck.rig?.Flinch(shooter.position,head);
+    }
+    void MarkBlood(OplooParty.Member shooter,Vector3 point,bool head,bool killed,bool melee)
     {
         watchView.BloodAt(point,head,killed,melee);
-        if(party.playing) Mark(new ShotMark{point=point,
+        // Someone who has just come back is not hurt, so nobody is told they hit them.
+        bool counts=killed || shooter.survivor.Hit>0;
+        if(counts) TellHit(shooter,point,head,killed);
+        if(party.playing) Mark(new ShotMark{slot=(byte)(counts?shooter.slot:NightWatch.Nobody),point=point,
             flags=(byte)(FleshMark|(head?HeadMark:0)|(killed?KillMark:0)|(melee?MeleeMark:0))});
     }
     void MarkBronze(Vector3 point,bool weak)
@@ -40,7 +64,7 @@ public partial class VillageWalk
         {
             int surface=WatchView.TraceSurface(trace);
             Mark(new ShotMark{slot=(byte)p.slot,point=trace.end,normal=trace.normal,
-                flags=(byte)(surface<0?0:WallMark|surface)});
+                flags=(byte)(surface<0?0:WallMark|PackSurface(surface))});
             // The host's own gun draws its trails from the view model.
             if(p==party.Local || p.rig==null) continue;
             watchView.DrawTrace(p.rig.Muzzle,trace.end,trace.normal,shooter.GunSlot,shooter.Packed,surface,audible);
@@ -74,7 +98,9 @@ public partial class VillageWalk
             if((flags&BronzeMark)!=0){watchView.StrikeBronze(point,(flags&HeadMark)!=0);continue;}
             if((flags&FleshMark)!=0)
             {
-                watchView.BloodAt(watch.OnScreen(point),(flags&HeadMark)!=0,(flags&KillMark)!=0,(flags&MeleeMark)!=0);
+                var seen=watch.OnScreen(point);
+                watchView.BloodAt(seen,(flags&HeadMark)!=0,(flags&KillMark)!=0,(flags&MeleeMark)!=0);
+                TellHit(party.people.Find(m=>m.slot==slot),seen,(flags&HeadMark)!=0,(flags&KillMark)!=0);
                 continue;
             }
             var p=party.people.Find(m=>m.slot==slot);
@@ -88,7 +114,7 @@ public partial class VillageWalk
             if(NightWatch.Catalogue[own?watch.GunSlot:p.gun].Class==NightWatch.WeaponClass.Wind)
                 watch.NoteGale(p.position+Vector3.up*1.5f,point,own?watch.Packed:p.packed);
             watchView.DrawTrace(own?watchView.MuzzleWorld:p.rig.Muzzle,point,normal,
-                own?watch.GunSlot:p.gun,own?watch.Packed:p.packed,wall?flags&3:-1,audible);
+                own?watch.GunSlot:p.gun,own?watch.Packed:p.packed,wall?SurfaceOf(flags):-1,audible);
         }
     }
 }

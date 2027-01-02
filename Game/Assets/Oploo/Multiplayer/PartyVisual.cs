@@ -26,6 +26,18 @@ public sealed partial class WatchView
         Vector3 impact;
         float force,impactUntil;
         bool headshot;
+        // How far the head looks down, smoothed.
+        internal float Tilt=>tilt;
+        Vector3 blowAxis;
+        float blow;
+        // A shot that does not kill still throws the shoulders back.
+        internal void Flinch(Vector3 from,bool head)
+        {
+            var way=Vector3.ProjectOnPlane(root.position-from,Vector3.up).normalized;
+            if(way==Vector3.zero) way=-root.forward;
+            blowAxis=Vector3.Cross(Vector3.up,way);
+            blow=Mathf.Min(1,blow*.5f+(head?.95f:.65f));
+        }
         internal bool Fallen=>corpse && body.gameObject.activeInHierarchy && j[HollowMesh.Head].position.y<root.position.y+.65f;
 
         internal Vector3 Muzzle=>weapon.TransformPoint(v.muzzles[Mathf.Max(0,gun)]);
@@ -171,6 +183,7 @@ public sealed partial class WatchView
             tilt=Blend(tilt,p.pitch,18);
             stab=Blend(stab,Mathf.Sin(Mathf.PI*Mathf.Clamp01(p.melee)),24);
             kick=Mathf.Max(0,kick-dt*9);
+            blow=Mathf.Max(0,blow-dt*4.2f);
             bool fired=shots!=p.shots;
             if(fired){shots=p.shots;kick=1;}
 
@@ -297,11 +310,13 @@ public sealed partial class WatchView
             var facing=root.rotation;
             float bow=Mathf.Lerp(7+4*moving+13*crouch+12*sprint,62,crawl)+tilt*.28f*(1-crawl);
             var chest=facing*Quaternion.Euler(bow,Mathf.Lerp(28,8,Mathf.Max(crawl,sprint)),0);
+            var jolt=Quaternion.AngleAxis(17*Mathf.SmoothStep(0,1,blow),blowAxis);
+            if(blow>0) chest=jolt*chest;
             for(int k=HollowMesh.Waist;k<=HollowMesh.Chest;k++)
                 j[k].rotation=Quaternion.Slerp(j[HollowMesh.Pelvis].rotation,chest,k/3f);
             var eyes=facing*Quaternion.Euler(tilt*.85f,2,-9*raise);
             j[HollowMesh.Neck].rotation=Quaternion.Slerp(j[HollowMesh.Chest].rotation,eyes,.5f);
-            j[HollowMesh.Head].rotation=eyes;
+            j[HollowMesh.Head].rotation=blow>0?jolt*eyes:eyes;
         }
 
         void Hold(OplooParty.Member p,float dt,bool fired)

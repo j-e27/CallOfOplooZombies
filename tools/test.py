@@ -3,9 +3,12 @@
 python tools/test.py                 the standard check before a merge
 python tools/test.py bus giant       only these parts of the Survival test
 python tools/test.py lan             every test with more than one player on this PC
+python tools/test.py bad             the same with slow connections that lose packets
+python tools/test.py online          the same through the internet service
 python tools/test.py --list          all names
 """
 import argparse
+import contextlib
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import re
@@ -43,14 +46,45 @@ LAN = {
     "lobby": (3, "-oplooTransferTest", "Transfer seat=", 150),
     "handover": (3, "-oplooLiveTransfer", "Live transfer seat=", 180),
     "host-loss": (3, "-oplooHostLoss", "Live transfer seat=", 210),
+    "host-return": (3, "-oplooHostReturn", "Live transfer seat=", 210),
     "handover-giant": (3, "-oplooBossTransfer", "Live transfer seat=", 180),
     "handover-teams": (3, "-oplooTeamTransfer", "Live transfer seat=", 180),
 }
-TESTS = {**SOLO, **MAP, **LAN}
-GROUPS = {"standard": list(SOLO), "map": list(MAP), "lan": list(LAN), "all": list(TESTS)}
+# The same tests with a bad connection for every guest, made by lan_loss.py.
+FAR = "--loss 2 --delay 60 --jitter 40"
+POOR = "--loss 8 --delay 90 --jitter 80 --burst 6 400"
+BAD = {
+    "squad-far": ("squad", FAR),
+    "squad-poor": ("squad", POOR),
+    "versus-far": ("versus-lan", FAR),
+    "join-poor": ("join", POOR),
+    "handover-poor": ("handover", POOR),
+    "host-loss-poor": ("host-loss", POOR),
+    "host-return-poor": ("host-return", POOR),
+    "handover-giant-poor": ("handover-giant", POOR),
+    "handover-teams-poor": ("handover-teams", POOR),
+}
+# Through the real room service and relay. They need internet and share one room name, so they take turns.
+ONLINE = {
+    "squad-online": ("squad", ""),
+    "join-online": ("join", ""),
+    "handover-online": ("handover", ""),
+    "host-loss-online": ("host-loss", ""),
+    "host-return-online": ("host-return", ""),
+}
+for group in (BAD, ONLINE):
+    for name, (base, line) in group.items():
+        players, flags, marker, limit = LAN[base]
+        if group is ONLINE:
+            flags += " -oplooOnline"
+        group[name] = (players, flags, marker, limit + 60, line)
+TESTS = {**SOLO, **MAP, **LAN, **BAD, **ONLINE}
+GROUPS = {"standard": list(SOLO), "map": list(MAP), "lan": list(LAN), "bad": list(BAD), "online": list(ONLINE),
+          "all": [*SOLO, *MAP, *LAN]}
 
 started = []
 lock = threading.Lock()
+turn = threading.Lock()
 
 
 def launch(player, arguments, log):
@@ -72,16 +106,25 @@ def read(log):
 
 def play(name, test, player, folder, lane, pictures, extra):
     """One test with all its players. Returns the problems it found."""
-    size, flags, marker, limit = test
+    size, flags, marker, limit, *bad = test
+    line = bad[0] if bad else ""
     flags = flags.split()
     began = time.monotonic()
     end = began + limit
-    team = name in LAN
+    team = name not in SOLO and name not in MAP and name != "parts"
     logs = [folder / (f"{name}-{seat}.log" if size > 1 else f"{name}.log") for seat in range(size)]
-    run = []
+    run, forwarders = [], []
     for seat, log in enumerate(logs):
         if team:
             arguments = ["-oplooSquadTest", str(seat), str(size), "-oplooLane", str(lane), *flags]
+            if line and seat:
+                port = 29800 + 10 * lane + seat
+                with lock:
+                    forwarder = subprocess.Popen([sys.executable, str(ROOT / "tools/lan_loss.py"), str(port), "--host-port",
+                                                  str(28964 + 2 * lane), "--seconds", str(limit), *line.split()], stdout=subprocess.DEVNULL)
+                    started.append(forwarder)
+                forwarders.append(forwarder)
+                arguments += ["-oplooTestProxy", str(port)]
             if pictures:
                 arguments.append("-oplooSquadCapture")
         else:
@@ -106,6 +149,9 @@ def play(name, test, player, folder, lane, pictures, extra):
             lines = [line.strip() for line in text.splitlines()
                      if re.search(r"=False\b|Exception\b|blocked at", line)]
             problems += ["    " + line[:300] for line in lines[:12]]
+    for forwarder in forwarders:
+        forwarder.kill()
+        forwarder.wait()
     with lock:
         print(f"{'FAILED' if problems else 'passed'}  {name}  {time.monotonic() - began:.0f} s", flush=True)
     return problems
@@ -155,7 +201,8 @@ def main():
             free.wait_for(lambda: seats >= need)
             seats -= need
         try:
-            found = play(name, test, args.player, folder, lane, args.pictures, args.flags.split())
+            with turn if name in ONLINE else contextlib.nullcontext():
+                found = play(name, test, args.player, folder, 0 if name in ONLINE else lane, args.pictures, args.flags.split())
         except Exception as error:
             found = [f"{name}: {error}"]
         finally:

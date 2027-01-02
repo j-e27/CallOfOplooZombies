@@ -33,8 +33,10 @@ public partial class VillageWalk
         float zoom=hands?.Current==null?0:hands.Magnification;
         view.fieldOfView=Mathf.Lerp(normalFov+kick,
             zoom>0?2*Mathf.Rad2Deg*Mathf.Atan(Mathf.Tan(normalFov*Mathf.Deg2Rad*.5f)/zoom):normalFov*.68f,ads);
+        float punch=1+wide/60;
+        view.fieldOfView*=punch;
         // Only the world comes closer through a scope. The gun itself keeps its size.
-        watchView.FitView(view.fieldOfView,Mathf.Lerp(WatchView.StandardFov+kick,WatchView.StandardFov*.68f,ads));
+        watchView.FitView(view.fieldOfView,Mathf.Lerp(WatchView.StandardFov+kick,WatchView.StandardFov*.68f,ads)*punch);
     }
     // With a variable scope at the eye the scroll wheel zooms. Otherwise it changes weapons.
     bool Zooming=>mode==Mode.Survive && watch.Fitted==NightWatch.Mod.Zoom && watch.Scoped(AimBlend);
@@ -113,8 +115,8 @@ public partial class VillageWalk
         hidePlayer=hideLabels=paused=false;
         fireRequested=reloadRequested=meleeRequested=false;
         accumulated=0;
-        stepVelocity=Vector3.zero;
         ResetFlight();
+        StandStill();
         view.nearClipPlane=.02f;
         pitch=mode==Mode.Survive?3:9;
         yaw=mode==Mode.Survive?-90:90;
@@ -158,6 +160,7 @@ public partial class VillageWalk
                 transform.SetPositionAndRotation(saved.match.seats[0].at,Quaternion.Euler(0,yaw,0));
                 body.enabled=true;
                 fallSpeed=0;
+                StandStill();
                 savedBreak=watch.Round;
             }
             watchView.Draw(watch);
@@ -300,6 +303,7 @@ public partial class VillageWalk
                 transform.position=start;
                 body.enabled=true;
                 fallSpeed=0;
+                StandStill();
                 watch.RespawnPending=false;
             }
             fireRequested=reloadRequested=meleeRequested=false;
@@ -650,7 +654,7 @@ public partial class VillageWalk
         gunChecks &= movement;
         bool payouts=Trial.Check("bodies",supply.VerifyBodyBlock) & gunChecks & Trial.Check("bonuses",()=>supply.VerifyBonuses(start));
         Trial.Mark("save and guns",payouts && saveOk);
-        payouts &= RunParts("tally","feed","spread","sparrows","farmer","timing","versus","bots","upstairs");
+        payouts &= RunParts("tally","feed","spread","sparrows","farmer","timing","foresight","footwork","versus","bots","upstairs");
         Trial.Mark("rules",payouts && saveOk);
         for(int i=0;i<5;i++) supply.Tick(TickTime,start,Vector3.up,false);
         supply.Tick(TickTime,start,Vector3.up,true);
