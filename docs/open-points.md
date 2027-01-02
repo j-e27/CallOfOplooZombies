@@ -14,12 +14,11 @@ The latest release is [0.2.1](https://github.com/j-e27/CallOfOplooZombies/releas
 
 ## Multiplayer
 
-The [latest Windows test run](../Game/Testing.md#managed-code-stripping) passed two online reconnects with both clients on one PC, three-player LAN host loss and planned LAN transfers during the giant fight and Team Deathmatch. Earlier [local packet loss checks](../Game/Testing.md#packet-loss-on-one-pc) passed at 5% loss during reconnects and 10% during forced host loss.
+The multiplayer tests passed on one PC before release 0.2.3 (2 January 2027): on the local network, with [delay, jitter and packet loss](../Game/Testing.md#packet-loss-on-one-pc), and through the online service. They cover reconnects, joining during a wave, planned and sudden host changes, a host that loses its connection and returns, and broken windows. Host changes in the giant fight and Team Deathmatch were tested on the local network only.
 
-Use separate internet connections and the same build on every machine for the remaining Relay checks.
+What is left needs friends on separate internet connections, all with the same release.
 
-- [ ] Repeat [planned transfers and forced exits](../Game/Testing.md#host-transfer) in the giant fight and Team Deathmatch. Verify one successor, boss health, bots, doors, wave, scores and loadouts. Recovery can roll back a few seconds.
-- [ ] Vary latency and introduce bursts of packet loss. Interrupt the backup host briefly and check that everyone returns to one match. Losing both hosts can still end the session.
+- [ ] Change hosts in the giant fight and Team Deathmatch, once by leaving and once by cutting the internet of the host. Everyone should end up in one match, with the same boss health, bots, doors, wave, scores and weapons. Recovery can roll back a few seconds. Losing the host and the next host together still ends the match.
 - [ ] Have a fourth player join round 24. Check that enemies keep spawning and moving, the garden path stays clear and the joining player sees the same horde as the host.
 - [ ] Compare weather, dismemberment and score records across machines. Check that teammates see the same ping location and hear the chime.
 - [ ] Test [PvP health settings](../Game/Testing.md#pvp) through death, respawn and a rematch with humans and bots. Check that the death screen shows the correct killer and weapon.
