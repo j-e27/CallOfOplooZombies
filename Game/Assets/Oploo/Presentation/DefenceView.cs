@@ -58,20 +58,24 @@ public sealed partial class WatchView
             }
             var frame=Group(district,w.area+" breach",w.point);
             frame.rotation=Quaternion.LookRotation(w.normal);
-            Shape(frame,"Recess",new(0,1.31f,.012f),new(1.46f,1.62f,.035f),steel);
+            // The wall of the windmill has real holes, see BreachWalls. The frame there runs back into the wall.
+            bool open=w.area=="Mill";
+            float deep=open?.38f:.24f,into=open?.03f:.11f;
+            if(!open) Shape(frame,"Recess",new(0,1.31f,.012f),new(1.46f,1.62f,.035f),steel);
             foreach(float side in new[]{-1f,1f})
             {
-                Shape(frame,"Jamb",new(.74f*side,1.3f,.11f),new(.11f,1.75f,.24f),oak);
-                Shape(frame,"Sill",new(0,1.31f+side*.82f,.12f),new(1.6f,.11f,.28f),oak);
+                Shape(frame,"Jamb",new(.74f*side,1.3f,into),new(.11f,1.75f,deep),oak);
+                Shape(frame,"Sill",new(0,1.31f+side*.82f,into+.01f),new(1.6f,.11f,deep+.04f),oak);
             }
             for(int j=0;j<3;j++)
             {
-                var plank=battens[i,j]=Group(frame,"Repair board",new(0,.82f+j*.48f,.64f));
+                var plank=battens[i,j]=Group(frame,"Repair board",new(0,.82f+j*.48f,open?.27f:.64f));
                 restAngle[i,j]=Quaternion.Euler(0,0,j==1?-8:5);
                 Shape(plank,"Oak",Vector3.zero,new(1.74f,.193f,.082f),oak);
                 foreach(float side in new[]{-1f,1f})
                     Shape(plank,"Bolt",new(.72f*side,0,.048f),Vector3.one*.034f,brass);
             }
+            if(open) continue;
             foreach(float side in new[]{-1f,1f})
                 Shape(frame,"Brace",new(.74f*side,1.32f,.4f),new(.088f,1.7f,.44f),oak);
         }

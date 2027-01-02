@@ -139,6 +139,7 @@ internal static class ChurchExterior
     }
 
     static readonly Dictionary<string,Material> finishes=new();
+    internal static Material Finished(string name)=>finishes[name];
 
     static List<Renderer> Load(string file,Transform parent,Transform detail)
     {
@@ -165,6 +166,14 @@ internal static class ChurchExterior
                 List<Vector3> spots=new(at),facing=new(normals);
                 var grain=new List<Vector2>(uv);
                 triangles=ChurchHole.Cut(new(triangles),spots,facing,grain,new(),p=>Local(p+NightWatch.SurveyChurch),8.9f).ToArray();
+                at=spots.ToArray();normals=facing.ToArray();uv=grain.ToArray();points=at.Length;
+            }
+            // The root around the tower broke a corner off the parapet, see BuildBrokenParapet.
+            if(file=="church" && name is "TowerBrick" or "TowerStone" or "DarkBrick" or "WarmBrick")
+            {
+                List<Vector3> spots=new(at),facing=new(normals);
+                var grain=new List<Vector2>(uv);
+                triangles=ChurchParapet.Cut(triangles,spots,facing,grain,p=>Local(p+NightWatch.SurveyChurch));
                 at=spots.ToArray();normals=facing.ToArray();uv=grain.ToArray();points=at.Length;
             }
             var mesh=new Mesh{name=file+" "+name,indexFormat=points>65535?IndexFormat.UInt32:IndexFormat.UInt16};

@@ -4,6 +4,8 @@ using System.Collections.Generic;
 public sealed partial class WatchView
 {
     readonly List<Light> signals=new();
+    // Well above the pavements, which lie at .10 m. A thinner film of water broke up into specks there.
+    const float FloodLevel=.135f;
     static void FloodSurface(Transform parent,string name,Vector2[] outline,float height,Material material)
     {
         var surface=Group(parent,name,Vector3.zero).gameObject;
@@ -34,6 +36,7 @@ public sealed partial class WatchView
         }
         // Concrete traffic barriers with round posts and wire mesh on top.
         HouseMesh concrete=new(),stripes=new(),posts=new(),lamps=new();
+        var halos=new LampHalos();
         // Half the thickness of a barrier at each height.
         var profile=new (float y,float z)[]{(0,.255f),(.10f,.255f),(.34f,.15f),(.885f,.105f),(.915f,.08f)};
         void Barrier(Vector3 at,Quaternion turn,float length)
@@ -74,6 +77,7 @@ public sealed partial class WatchView
             beacon.range=5;
             beacon.color=new Color(1,.17f,.028f);
             beacon.shadows=LightShadows.None;
+            halos.Add(foot+Vector3.up*.02f,signals.Count,Blinks(signals.Count));
             signals.Add(beacon);
         }
         // Stops players all the way up, whatever it looks like. Zombies keep their distance by themselves.
@@ -212,6 +216,8 @@ public sealed partial class WatchView
             stripes.Attach(anchor,"Barrier stripes",warning);
             posts.Attach(anchor,"Barrier posts",metal);
             lamps.Attach(anchor,"Warning lamps",amber);
+            halos.Attach(anchor);
+            halos=new();
             foreach(var pair in batches)
             {
                 if(pair.Value.Count==0) continue;
@@ -228,11 +234,11 @@ public sealed partial class WatchView
         var west=outside.GetRange(0,outside.IndexOf(VillageBoundary.West[0])+1);
         outside.RemoveRange(0,outside.IndexOf(VillageBoundary.East[0]));
         west.AddRange(new Vector2[]{VillageBoundary.West[1],new(-79,-78.5f),new(-79,-38),new(-12,-38)});
-        FloodSurface(anchor,"West floodplain",west.ToArray(),.105f,water);
+        FloodSurface(anchor,"West floodplain",west.ToArray(),FloodLevel,water);
         outside.AddRange(new Vector2[]{new(6,-40),new(8,-53),new(51,-57),new(51,-175),new(-26,-175),
             VillageBoundary.East[2],VillageBoundary.East[1]});
         foreach(var outline in Wading.SquarePools) FloodSurface(anchor,"Square water",outline,.19f,water);
-        FloodSurface(anchor,"Floodplain",outside.ToArray(),.105f,water);
+        FloodSurface(anchor,"Floodplain",outside.ToArray(),FloodLevel,water);
         Dike(anchor);
         foreach(var bag in bags) Object.Destroy(bag);
         // The same barriers close off the areas for matches between players.

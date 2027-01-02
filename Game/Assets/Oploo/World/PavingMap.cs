@@ -21,11 +21,13 @@ internal sealed class PavingMap
         }
     }
     // The highest surface under this point, or null where nothing is paved.
-    internal string At(Vector3 p)
+    internal string At(Vector3 p)=>At(p,out _);
+    // `top` is how high it is drawn. The ground that things stand on lies lower.
+    internal string At(Vector3 p,out float top)
     {
+        top=float.MinValue;
         if(!cells.TryGetValue((Mathf.FloorToInt(p.x/Cell),Mathf.FloorToInt(p.z/Cell)),out var list)) return null;
         string found=null;
-        float top=float.MinValue;
         foreach(var (name,a,b,c) in list)
         {
             float y=(a.y+b.y+c.y)/3;

@@ -33,7 +33,7 @@ public sealed partial class WatchView
 
     // Looping sources: rain on the listener; fires, generator and the nearest power-up in the world.
     readonly AudioSource[] fireSound=new AudioSource[BurningCars.Length];
-    AudioSource rainSound,generatorSound,pumpSound,prizeSound;
+    AudioSource rainSound,generatorSound,pumpSound,snackSound,prizeSound;
     float rainGain,generatorGain;
     const float RainLevel=.3f,FireLevel=.42f,GeneratorLevel=.34f,PrizeLevel=.42f;
 
@@ -292,9 +292,14 @@ public sealed partial class WatchView
             pumpSound=Loop(root,"generator_loop",12);
             pumpSound.transform.position=NightWatch.Pump;
             pumpSound.gameObject.AddComponent<AudioLowPassFilter>().cutoffFrequency=1850;
+            // Kom Thai still has light, because its own small generator runs.
+            snackSound=Loop(truckRoot,"generator_loop",13);
+            snackSound.transform.localPosition=new(0,.6f,-TruckDepth);
+            snackSound.pitch=1.32f;
             prizeSound=Loop(root,"prize_loop",11);
             for(int i=0;i<fireSound.Length;i++) fireSound[i]=Loop(fires[i],"fire_loop",13);
         }
+        Run(snackSound,truckRoot.gameObject.activeInHierarchy?.085f*effectsGain:0);
         // Rain falls on the street and the garden (Rainfall.cs) and only shows after dusk.
         var p=actor.position;
         float street=new Vector2(Mathf.Max(0,Mathf.Abs(p.x-1.7f)-4.4f),Mathf.Max(0,Mathf.Abs(p.z+15.5f)-23.5f)).magnitude;

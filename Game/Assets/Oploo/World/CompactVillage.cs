@@ -35,7 +35,7 @@ internal sealed class CompactVillage
     internal static bool Replaced(Vector3 p)=>p.x< -22 && p.z< -76 || p.x< -55 && p.z< -74;
 
     // What the streets are paved with, in the whole village and in the shortened one. Free them after use.
-    internal PavingMap FullPaving=new(),ShortPaving=new();
+    internal PavingMap FullPaving=new(),ShortPaving=new(),Turf=new();
     readonly StreetShade fullShade=new("Street shade"),shortShade=new("Street shade, short map");
     bool compact;
     public CompactVillage()
@@ -118,6 +118,7 @@ internal sealed class CompactVillage
                 if(!WatchView.BoxCar(f.name,(a+b+c)/3) && !WatchView.OldBarrier(f.name,(a+b+c)/3)) stays.Add(i);
             }
             bool paved=PavingMap.Covers(f.name);
+            if(f.name=="Grass") foreach(int i in stays) Turf.Add(f.name,vertices[triangles[i]],vertices[triangles[i+1]],vertices[triangles[i+2]]);
             if(paved) foreach(int i in stays) FullPaving.Add(f.name,vertices[triangles[i]],vertices[triangles[i+1]],vertices[triangles[i+2]]);
             if(f.name is "Glass" or "Pane")
             {

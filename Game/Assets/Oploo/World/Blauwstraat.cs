@@ -73,6 +73,10 @@ public sealed partial class WatchView
                     new(.18f*Mathf.Cos(a),0,.18f*Mathf.Sin(a)),Vector3.up*.005f,
                     new(-.086f*Mathf.Sin(a),0,.086f*Mathf.Cos(a)));
             }
+            // Halfway down the bare lane, as cover. Both sides stay wide enough to pass.
+            Frame("Blauwstraat wreck",new(-246.6f,0,-232));
+            frame.SetParent(evacuation,true);
+            Park(0,0,163,new(.36f,.41f,.45f),abandoned:true);
             Frame("Deken upheaval",LocalAlong(46.67f,-17),180);
             frame.SetParent(evacuation,true);
             Faults(new (int,int)[]{(7,1),(16,-1),(25,1),(34,-1),(43,1),(52,-1),(62,1),(72,-1)});

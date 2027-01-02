@@ -96,6 +96,15 @@ public partial class VillageWalk
         Look("Window",On(36,2,1.8f),On(38,11,2.4f)); yield return null;
         Look("FieldsWest",new(-12,9,-44),new(-150,6,0)); yield return null;
         Look("FieldsNorth",new(4,9,20),new(-60,8,180)); yield return null;
+        Look("PondRoad",new(27,2.2f,-100),new(35,0,-108)); yield return null;
+        Look("MillWindowEast",Mill(6.4f,1.8f,-6.4f),Mill(2.8f,1.4f,-2.8f)); yield return null;
+        Look("MillWindowWest",Mill(-6.4f,1.8f,-6.4f),Mill(-2.8f,1.4f,-2.8f)); yield return null;
+        Look("MillWindowInside",Mill(0,1.7f,0),Mill(2.8f,1.4f,-2.8f)); yield return null;
+        Look("TowerCorner",Church(-20,2,-15),Church(-3,17,-3)); yield return null;
+        Look("TowerRubble",Church(-9.5f,1.8f,-8),Church(-4.8f,.2f,-4.8f)); yield return null;
+        Look("ThickRoot",new(-22,2.5f,-88),new(-30,3,-96)); yield return null;
+        Look("BrokenArch",new(33,7,14),new(37,2,22)); yield return null;
+        Look("BlauwstraatWreck",Local(-250,2,-222),Local(-246.6f,.8f,-232)); yield return null;
         foreach(var (name,from,to) in new[]{
             // The starting house and its garden.
             ("LivingHoles",new Vector3(18.4f,1.7f,-28.05f),new Vector3(12,1.4f,-27.7f)),("LivingInside",new(14.2f,1.7f,-22.2f),new(12.2f,1.3f,-27.4f)),

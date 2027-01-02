@@ -349,6 +349,9 @@ public sealed partial class WatchView
         ruins.Giant(south,.8f,.4f,9.4f,new(-21,Dive,-96),new(-21.5f,5,-103),new(-23,Dive,-110),new(-23.5f,6.2f,-119),new(-24,Dive,-128),new(-21.5f,5.2f,-136),new(-18,Dive,-146));
         ruins.Giant(south,.8f,.4f,10.7f,new(36,Dive,-114),new(38.4f,5.2f,-120),new(39.4f,Dive,-127),new(36.5f,5.4f,-140.5f),new(23,Dive,-149));
 
+        // The oldest of them all arches over the road where it turns to the Vloetweg.
+        ruins.Giant(south,1.5f,.95f,20.3f,new(-38.4f,Dive,-92.3f),new(-35.6f,4.4f,-93.4f),new(-30.5f,6.9f,-95.8f),new(-25.9f,4.6f,-98),new(-23.6f,Dive,-99.2f));
+
         // Around the church. It starts beside the lawn and climbs the tower against the clock.
         Vector3 Church(float along,float height,float side)=>NightWatch.SurveyChurch+NightWatch.Nave*along+NightWatch.Aisle*side+Vector3.up*height;
         ruins.Coil(north,Church(1,0,-10.5f),Church(0,0,0),NightWatch.Nave,NightWatch.Aisle,790,28,.95f,.3f,11.9f);
@@ -362,6 +365,9 @@ public sealed partial class WatchView
         ruins.Giant(north,.95f,.5f,14.6f,new(-9,Dive,179),new(-4,Rest,171),new(4,10.6f,172.5f),new(14,11.8f,174),new(23,9,176),new(30,Dive,178));
         ruins.Giant(north,.8f,.45f,15.9f,new(94,Dive,140),new(95.5f,5.4f,147),new(94,Dive,155),new(93,6.2f,164),new(90,Dive,173),new(82,5.8f,178.5f),new(73,Dive,180),new(65,5,180.5f),new(57,Dive,178.5f));
         ruins.Giant(north,.6f,.3f,16.2f,new(29,Dive,128),new(33,Rest,121),new(39,Rest,117.5f),new(46,9.8f,114),new(52,Rest,112),new(58,Rest,110),new(64,Dive,109));
+        // An arch that broke, in the yard across from the church: a stump, and the rest of it on the ground.
+        ruins.Giant(north,.7f,.5f,18.8f,new(48.6f,Dive,130.6f),new(48,1.5f,131.6f),new(47.1f,2.6f,132.4f),new(46.1f,3.1f,133));
+        ruins.Giant(north,.55f,.3f,19.1f,new(45,.62f,133.6f),new(42,.50f,134.1f),new(38.6f,.42f,133.4f),new(35.4f,.30f,132.4f));
 
         ruins.Giant(middle,1,.5f,17.7f,new(-25,Dive,29),new(-14,Rest,33),new(-6,Rest,36),new(2,12.4f,39),new(8,12.2f,41),new(15,Rest,44),new(24,Rest,42),new(33,Rest,38),new(41,Dive,34));
 

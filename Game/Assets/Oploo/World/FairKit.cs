@@ -312,8 +312,13 @@ sealed class FairKit
     }
 
     // ---- Bulbs.
+    int bulbs;
     internal void Bulb(Hue hue,Vector3 at,float size,bool second=false)
-        =>Ball(hue,at,Vector3.one*(size*.5f),second?Coat.LampsB:Coat.LampsA,6,size<.1f?3:4);
+    {
+        // One in six has burnt out. A step of seven spreads them over both groups.
+        bool burnt=++bulbs*7%43%6==0;
+        Ball(burnt?Hue.Dark:hue,at,Vector3.one*(size*.5f),burnt?Coat.Painted:second?Coat.LampsB:Coat.LampsA,6,size<.1f?3:4);
+    }
     // A row of bulbs that take turns.
     internal void Bulbs(Hue hue,Vector3 a,Vector3 b,float gap,float size,Hue? other=null)
     {

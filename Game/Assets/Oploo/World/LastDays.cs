@@ -521,6 +521,48 @@ public sealed partial class WatchView
         }
     }
 
+    // What fell from the bare trees lies under them, flat on whatever is drawn there.
+    void FallenLeaves(PavingMap paving,PavingMap turf)
+    {
+        Physics.SyncTransforms();
+        var rng=new System.Random(4021);
+        float Any(float a,float b)=>Mathf.Lerp(a,b,(float)rng.NextDouble());
+        var brown=HouseVerge.LeafMaterial(VillageSurface("OplooFoliageHedge"),1,new(.74f,.60f,.46f));
+        var plots=new Dictionary<(Transform parent,int x,int z),HouseVerge.Batch>();
+        int count=0;
+        // Unity lists them in any order, while the order decides where the leaves lie.
+        var trees=System.Array.FindAll(Object.FindObjectsByType<LODGroup>(),t=>t.name.StartsWith("Village tree"));
+        System.Array.Sort(trees,(a,b)=>(a.transform.position.x,a.transform.position.z).CompareTo((b.transform.position.x,b.transform.position.z)));
+        foreach(var tree in trees)
+        {
+            var foot=tree.transform.position;
+            for(int i=0;i<16;i++)
+            {
+                float angle=Any(0,6.28f),reach=Mathf.Sqrt(Any(.03f,1))*2.1f*tree.transform.localScale.x,size=Any(.13f,.27f);
+                var from=foot+new Vector3(Mathf.Cos(angle)*reach,1.3f,Mathf.Sin(angle)*reach);
+                if(!Physics.Raycast(from,Vector3.down,out var ground,1.6f,1,QueryTriggerInteraction.Ignore) || ground.point.y>.25f || ground.normal.y<.97f) continue;
+                // Paving and turf lie a little above the ground they stand for.
+                var place=ground.point;
+                foreach(var map in new[]{paving,turf}) if(map.At(place,out float top)!=null) place.y=Mathf.Max(place.y,top);
+                var parent=from.z<-3?lookRoot:from.z<107?middleWindows:northWindows;
+                var key=(parent,Mathf.FloorToInt(from.x/24),Mathf.FloorToInt(from.z/24));
+                if(!plots.TryGetValue(key,out var plot)) plots[key]=plot=new();
+                var turn=Quaternion.AngleAxis(Any(0,360),ground.normal);
+                plot.Card(place+ground.normal*Any(.022f,.045f),turn*Vector3.right*size,turn*Vector3.forward*size,ground.normal,Any(.7f,1),Any(.3f,1));
+                count++;
+            }
+        }
+        foreach(var (key,plot) in plots)
+        {
+            var leaves=plot.Attach(key.parent,"Fallen leaves",brown);
+            leaves.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+            var group=leaves.gameObject.AddComponent<LODGroup>();
+            group.SetLODs(new[]{new LOD(.22f,new Renderer[]{leaves})});
+            group.RecalculateBounds();
+        }
+        Debug.Log($"Fallen leaves={count} plots={plots.Count}");
+    }
+
     // Things people dropped on their way to the church, the last safe place. Boxes stand where they packed,
     // luggage lies where it became too heavy, and the dead lie near the church. Survey metres, like the roots.
     void LeaveBelongings()

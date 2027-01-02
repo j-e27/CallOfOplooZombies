@@ -123,11 +123,13 @@ public sealed partial class WatchView
         GlazeVillage(village,detail.transform);
         // Needs the windows, because some of them start broken.
         BuildChurchBreach();
+        BuildBrokenParapet();
         // The front of the starting house: the last window, and the side of the bay nearest to it.
         Glazing.Preset(new(8.95f,1.5f,-25.2f),.42f);
         Glazing.Preset(new(8.68f,1.9f,-22.95f),.3f);
         BuildCracks(village.ShortPaving);
-        village.FullPaving=village.ShortPaving=null;
+        FallenLeaves(village.FullPaving,village.Turf);
+        village.FullPaving=village.ShortPaving=village.Turf=null;
         BuildHorizon(lookRoot);
         LeaveBelongings();
         BuildFarmLife();

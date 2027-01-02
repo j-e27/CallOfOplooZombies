@@ -15,10 +15,13 @@ public sealed partial class NightWatch
         }
     }
     public static Breach[] Windows=>Layout.All;
-    // The windows of the house are open holes, so there they come from outside. Elsewhere the wall is closed.
-    static bool Outside(int i)=>Windows[i].area is "Kitchen" or "House";
+    // The windows of the house and the windmill are open holes, so there they come from outside. Elsewhere the wall is closed.
+    static bool Outside(int i)=>Windows[i].area is "Kitchen" or "House" or "Mill";
+    // How far outside the anchor the middle of the wall lies, and the height of the sill.
+    static float WallBack(Breach b)=>b.area=="Mill"?.24f:.18f;
+    static float SillOf(Breach b)=>b.area=="Mill"?.525f:.735f;
     // Beside the living room there is only a strip between the wall and the hedge.
-    static float GardenSide(Breach b)=>b.area=="House"?-.795f:-.82f;
+    static float GardenSide(Breach b)=>b.area switch {"House"=>-.795f,"Mill"=>-.88f,_=>-.82f};
     const float ClimbEnd=1.24f;
     static Vector3 EntryAt(int i)=>Windows[i].point+Windows[i].normal*(Outside(i)?GardenSide(Windows[i]):.39f);
     static class Layout
@@ -302,10 +305,9 @@ public sealed partial class NightWatch
         w.swing=0;
         w.entryTime=Mathf.Min(1,w.entryTime+dt*(w.runner?.9f:.55f));
         float along=Mathf.Lerp(GardenSide(b),ClimbEnd,w.entryTime);
-        // The middle of the wall lies .18 m outside the anchor.
-        float lift=Mathf.Clamp01(1-Mathf.Abs(along+.18f)/.85f);
+        float lift=Mathf.Clamp01(1-Mathf.Abs(along+WallBack(b))/.85f);
         w.vault=lift*(2-lift);
-        w.gateLift=w.vault*.8f;
+        w.gateLift=w.vault*(SillOf(b)+.065f);
         w.gait=1;
         w.travel+=dt*1.6f;
         w.position=b.point+b.normal*along;

@@ -12,6 +12,7 @@ public sealed partial class WatchView
     // The sails hang on a pivot of their own in the head of the mill, and turn once the power is on.
     static readonly Vector3 SailHub=new(4.62f,13.05f,0),SailAxis=Quaternion.AngleAxis(10,Vector3.forward)*Vector3.right;
     Transform sailcross;
+    GameObject ridgeLamp;
     float sailAngle,sailSpeed;
     static readonly Quaternion BackTurn=Quaternion.Euler(0,315,0);
 
@@ -22,6 +23,17 @@ public sealed partial class WatchView
         if(p.y<.7f && barrelX*barrelX+barrelZ*barrelZ<.08f) return true;
         float outward=(p.z-p.x)*.7071f,along=(p.x+p.z)*.7071f;
         return outward>3.72f && outward<4.1f && Mathf.Abs(along)<1.6f;
+    }
+
+    // The two walls beside the entrance, which have a window now: see BreachWalls.
+    static bool BreachWall(Vector3 p)
+    {
+        foreach(float side in new[]{-1f,1f})
+        {
+            float outward=(side*p.x-p.z)*.7071f,along=(p.x+side*p.z)*.7071f;
+            if(outward>3.72f && outward<4.1f && Mathf.Abs(along)<1.6f) return true;
+        }
+        return false;
     }
 
     // Box sacks, mint green blocks on the benches and a square hoist rope: MillLife puts other things there.
@@ -63,7 +75,7 @@ public sealed partial class WatchView
                 // A lintel and a strip of the old door, which was wider than the one that hangs there now.
                 else if(p.x>4.04f && p.x<4.26f && Mathf.Abs(p.z)<.95f) continue;
                 else if(p.y>2.56f || p.x< -4.3f && p.x> -11.5f && Mathf.Abs(p.z)<1.3f) continue;
-                else if(BackDoor(p)) continue;
+                else if(BackDoor(p) || BreachWall(p)) continue;
             }
             if(kept!=i)
                 for(int j=0;j<3;j++) indices[kept+j]=indices[i+j];
@@ -103,7 +115,7 @@ public sealed partial class WatchView
         }
         shape.ink.Attach(mill,"Painted lettering",Surface("Ink"));
         shape.plaster.Attach(mill,"Back wall",Surface("Ivory"));
-        OpenBackWall();
+        OpenMillWalls();
         var tints=new[]{new Color(.56f,.41f,.32f),new Color(.45f,.33f,.26f),new Color(.66f,.50f,.38f)};
         for(int i=0;i<tints.Length;i++)
         {
@@ -111,6 +123,8 @@ public sealed partial class WatchView
             // Moss has settled on the low roof.
             shape.mossy[i].Attach(mill,"Mossy shingles",Tint(roof,Color.Lerp(tints[i],new Color(.62f,.64f,.36f),.4f)));
         }
+        Shape(mill,"Ridge lamp foot",new(0,15.77f,0),new(.16f,.14f,.16f),Surface("Ink"));
+        ridgeLamp=Shape(mill,"Ridge lamp",new(0,15.9f,0),new(.19f,.22f,.19f),Finish(new(1,.05f,.03f),"Graphite",2.2f),PrimitiveType.Sphere).gameObject;
         MillLife(mill);
         BuildMillGreen(detail);
     }
@@ -119,10 +133,14 @@ public sealed partial class WatchView
     void TurnSails(bool powered,float dt)
     {
         if(sailcross==null) return;
+        // The old wood groans when the cross comes loose.
+        if(powered && sailSpeed==0 && dt>0 && bank!=null) Carry(bank.Pick("wood_creak"),sailcross.position,.9f,.5f,75);
         sailSpeed=Mathf.MoveTowards(sailSpeed,powered?18:0,dt*3);
         sailAngle=(sailAngle+sailSpeed*dt)%360;
         float rock=Mathf.Sin(Time.unscaledTime*.43f)*1.1f*(1-sailSpeed/18);
         sailcross.localRotation=Quaternion.AngleAxis(rock-sailAngle,SailAxis);
+        // On the last of its battery, until the generator runs.
+        ridgeLamp.SetActive(powered || Mathf.PerlinNoise(Time.unscaledTime*2.3f,5.1f)>.47f);
     }
 
     // What is left of the work, and the last stand of the miller on the gallery.
@@ -275,7 +293,7 @@ public sealed partial class WatchView
             Block(oak,0,2.245f,0,.3f,.24f,7.4f);
         }
 
-        // Outside of the two boarded openings: a dark hole with the shutter beside it, half torn off.
+        // The two boarded windows: what is left of the wall around the hole, and the shutter beside it, half torn off.
         public void Breaches()
         {
             foreach(float angle in new[]{135f,225})
@@ -284,7 +302,13 @@ public sealed partial class WatchView
                 var x=Vector3.Cross(up,n);
                 float away=angle==135?-1:1;
                 var at=n*4.034f;
-                Box(ink,at+up*1.31f,x*1.46f,up*1.62f,n*.012f);
+                // Like the other walls: a dark foot, plaster and a strip of oak under the ceiling.
+                var wall=n*3.93f;
+                Box(ink,wall+up*.24f,x*3.35f,up*.48f,n*.2f);
+                Box(plaster,wall+up*.49f,x*BreachWide,up*.02f,n*.2f);
+                Box(plaster,wall+up*(BreachHigh+2.52f)*.5f,x*BreachWide,up*(2.52f-BreachHigh),n*.2f);
+                foreach(float s in new[]{-1f,1f}) Box(plaster,wall+x*(s*BreachSide)+up*1.5f,x*(3.35f-BreachWide)*.5f,up*2.04f,n*.2f);
+                Box(oak,wall+up*2.36f-n*.13f,x*3.35f,up*.18f,n*.1f);
                 foreach(float s in new[]{-1f,1f})
                 {
                     Box(oak,at+x*(s*.76f)+up*1.31f+n*.03f,x*.11f,up*1.76f,n*.09f);
@@ -293,7 +317,7 @@ public sealed partial class WatchView
                 // Broken boards, still nailed on one side.
                 for(int i=0;i<3;i++)
                 {
-                    float s=i==1?away:-away,length=.55f+.17f*i;
+                    float s=i==1?away:-away,length=.24f+.07f*i;
                     var lean=Quaternion.AngleAxis(s*(i==1?-13:9),n);
                     Box(oak,at+x*(s*(.80f-length*.5f))+up*(.82f+i*.47f)+n*.09f,lean*x*length,lean*up*.19f,n*.045f);
                 }
@@ -674,23 +698,32 @@ public sealed partial class WatchView
     }
 
     // The baked wall is one box over its full width. Two short ones take its place.
-    static void OpenBackWall()
+    const float BreachWide=1.46f,BreachLow=.5f,BreachHigh=2.12f,BreachSide=(3.35f+BreachWide)*.25f;
+    static void OpenMillWalls()
     {
-        var middle=NightWatch.MillPoint(0,1.26f,0)+NightWatch.MillBackDoor*Vector3.forward*3.93f;
-        foreach(var wall in Object.FindObjectsByType<BoxCollider>())
+        var walls=System.Array.FindAll(Object.FindObjectsByType<BoxCollider>(),w=>w.name=="Mill wall");
+        // Takes one of the eight walls away. Each part that stays has a middle and a size, seen from the middle of that wall.
+        void Cut(Quaternion turn,params (float x,float y,float wide,float high,int layer)[] parts)
         {
-            if(wall.name!="Mill wall" || (wall.bounds.center-middle).sqrMagnitude>.04f) continue;
+            var middle=NightWatch.MillPoint(0,1.26f,0)+turn*Vector3.forward*3.93f;
+            var wall=System.Array.Find(walls,w=>(w.bounds.center-middle).sqrMagnitude<.04f);
+            if(!wall){Debug.LogError("A wall of De Korenbloem was not found");return;}
             wall.enabled=false;
-            foreach(float sign in new[]{-1f,1f})
+            foreach(var part in parts)
             {
                 var rest=Group(wall.transform.parent,"Mill wall",Vector3.zero);
-                rest.gameObject.layer=wall.gameObject.layer;
-                rest.SetPositionAndRotation(middle+NightWatch.MillBackDoor*Vector3.right*(sign*1.33f),NightWatch.MillBackDoor);
-                rest.gameObject.AddComponent<BoxCollider>().size=new(.72f,2.52f,.2f);
+                rest.gameObject.layer=part.layer<0?wall.gameObject.layer:part.layer;
+                rest.SetPositionAndRotation(middle+turn*new Vector3(part.x,part.y,0),turn);
+                rest.gameObject.AddComponent<BoxCollider>().size=new(part.wide,part.high,.2f);
             }
-            return;
         }
-        Debug.LogError("The back wall of De Korenbloem was not found");
+        Cut(NightWatch.MillBackDoor,(-1.33f,0,.72f,2.52f,-1),(1.33f,0,.72f,2.52f,-1));
+        // Players stay on their side of a window. Shots and walkers pass.
+        const float side=(3.35f-BreachWide)*.5f,centre=(BreachLow+BreachHigh)*.5f-1.26f;
+        foreach(float angle in new[]{135f,225})
+            Cut(NightWatch.MillRotation*Quaternion.Euler(0,angle,0),(-BreachSide,0,side,2.52f,-1),(BreachSide,0,side,2.52f,-1),
+                (0,BreachLow*.5f-1.26f,BreachWide,BreachLow,-1),(0,(BreachHigh+2.52f)*.5f-1.26f,BreachWide,2.52f-BreachHigh,-1),
+                (0,centre,BreachWide,BreachHigh-BreachLow,3));
     }
 
     // Clip the green into short beds. Keep the two mill doors, flood crossing
@@ -707,7 +740,7 @@ public sealed partial class WatchView
         foreach(var (a,b) in new[]{(new Vector3(-27.6f,0,-46.3f),new Vector3(-17.4f,0,-46.7f)),
             (new Vector3(-49,0,-43.1f),new Vector3(-39,0,-42.7f)),(new Vector3(-50.6f,0,-75.6f),new Vector3(-41,0,-74.6f)),
             // Along the outside of the round path.
-            (new Vector3(-26.4f,0,-55.3f),new Vector3(-27.1f,0,-52.5f)),(new Vector3(-27.1f,0,-52.5f),new Vector3(-28.3f,0,-50)),
+            (new Vector3(-26.4f,0,-55.3f),new Vector3(-27.1f,0,-52.5f)),
             (new Vector3(-26.6f,0,-62),new Vector3(-27.5f,0,-64.7f)),(new Vector3(-27.5f,0,-64.7f),new Vector3(-28.9f,0,-67.2f)),
             (new Vector3(-32.5f,0,-64.8f),new Vector3(-32.3f,0,-66.5f))})
         {
@@ -737,6 +770,24 @@ public sealed partial class WatchView
             leaves.Attach(row,"Beech leaves",beech);
         }
 
+        // The last of that row is a wall of sandbags, from which somebody defended the generator.
+        {
+            Vector3 a=new(-27.15f,0,-52.3f),b=new(-28.3f,0,-50),middle=(a+b)*.5f;
+            var turn=Quaternion.LookRotation(Vector3.Cross(up,(b-a).normalized));
+            var burlap=new Material(Resources.Load<Shader>("OplooBurlap")){name="Mill sandbags"};
+            burlap.SetFloat("_Wet",.3f);
+            burlap.SetTexture("_Clouds",LookClouds());
+            AddSandbagPile(green,middle,turn.eulerAngles.y,new[]{4,4,4,3,2},burlap,new[]{BagGeometry(0),BagGeometry(1),BagGeometry(2)},new System.Random(1807));
+            // It stands there in every mode, because the collision does too.
+            survivalCover.RemoveAt(survivalCover.Count-1);
+            var wall=Group(green,"Mill sandbags",middle);
+            wall.localRotation=turn;
+            var box=wall.gameObject.AddComponent<BoxCollider>();
+            box.center=up*.49f;
+            box.size=new((b-a).magnitude,.98f,.5f);
+            // Nobody gets on top, out of reach of the dead.
+            PlayerBlock(wall,up*1.99f,new((b-a).magnitude,2,.5f));
+        }
         var yellow=new HouseVerge.Batch();
         var ivory=new HouseVerge.Batch();
         var blades=new HouseVerge.Batch();

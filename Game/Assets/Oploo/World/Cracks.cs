@@ -34,6 +34,9 @@ public sealed partial class WatchView
             var right=new Vector3(Mathf.Cos(a),0,Mathf.Sin(a));
             At(parent,p).holes.Patch(p,up,right,Vector3.Cross(right,up),new(length*1.35f,width*1.35f),seed,RuinMesh.Kind.Blood);
         }
+        // Soot on a wall, from the top of a window upwards.
+        public void Soot(Transform parent,Vector3 top,Vector3 n,Vector2 half,float seed)
+            =>At(parent,top).holes.Patch(top,n,Vector3.Cross(up,n),up,half,seed,RuinMesh.Kind.Soot);
         // A star of cracks around a hole that is just wide enough for shoulders.
         public void Mouth(Transform parent,Vector3 p,bool soft,int seed)
         {

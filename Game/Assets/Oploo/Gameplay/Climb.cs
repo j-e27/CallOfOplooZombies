@@ -74,8 +74,7 @@ public sealed partial class NightWatch
             var b=Windows[i];
             var d=p-b.point;
             if(!Outside(i) || d.sqrMagnitude>1.8f || Mathf.Abs(Vector3.Dot(d,Vector3.Cross(Vector3.up,b.normal)))>.06f) continue;
-            // The middle of the wall lies .18 m outside the anchor.
-            Over(b.point-b.normal*.18f,b.normal,.735f);
+            Over(b.point-b.normal*WallBack(b),b.normal,SillOf(b));
             return c;
         }
         var seat=bus.Now.Local(p);

@@ -175,7 +175,7 @@ public sealed partial class WatchView
     Material wetMud;
     Material WetMud()=>wetMud??=Tint(VillageSurface("Soil"),new Color(.50f,.51f,.54f));
 
-    // The flood around the sandbags stands .105 m high. Where it stops, it stops against a dike.
+    // The flood around the sandbags stands at FloodLevel. Where it stops, it stops against a dike.
     void Dike(Transform parent)
     {
         var detail=GameObject.Find("Village street detail").transform;
@@ -189,7 +189,7 @@ public sealed partial class WatchView
             if(p.x>=-47 && p.x<=-26 && p.y>=-85 && p.y<=-78.5f) return 0;
             return .375f*Mathf.SmoothStep(.05f,1,Mathf.Min((p-edge[0]).magnitude,(p-edge[^1]).magnitude)/4.5f);
         }
-        // Keep the shoreline above the .105 m water and ease the dry side into
+        // Keep the shoreline above the water and ease the dry side into
         // the village over five metres. Both strips use the same boundary row.
         Ridge(mud,edge,false,new[]{(-1.65f,-.03f),(-1.2f,.04f),(-.8f,.14f),(-.4f,.255f),
             (0f,.345f),(.28f,.373f)},.85f,.18f,Taper,true);

@@ -239,11 +239,12 @@ public sealed partial class WatchView
         DrawDrops(state,spectated!=null);
         bool fired=DrawHooks(state);
         root.gameObject.SetActive(true);
+        Shader.SetGlobalFloat("_OplooClock",Time.time);
         for(int i=0;i<signals.Count;i++)
         {
             var lamp=signals[i];
             lamp.enabled=(lamp.transform.position-actor.position).sqrMagnitude<225;
-            if(lamp.enabled) lamp.intensity=Mathf.Sin(Time.time*5+i)>.54f?6:.35f;
+            if(lamp.enabled) lamp.intensity=!Blinks(i)?1.7f:Mathf.Sin(Time.time*5+i)>.54f?6:.35f;
         }
         DrawSites(state,spectated??state);
         DrawDefences(state);

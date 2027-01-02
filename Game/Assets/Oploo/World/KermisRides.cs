@@ -374,6 +374,24 @@ public sealed partial class WatchView
         }
         fair.Root=home;
         fair.Place();
+        // Crowd barriers. Nobody put them up again.
+        void Barrier(Vector3 at,Quaternion lie)
+        {
+            fair.Place(at,lie);
+            foreach(int s in new[]{-1,1})
+            {
+                fair.Rod(Hue.Steel,V(s*1.05f,.06f,0),V(s*1.05f,1.06f,0),.019f);
+                fair.Rod(Hue.Steel,V(s*.72f,.03f,-.24f),V(s*.72f,.03f,.24f),.016f,-1,6);
+                fair.Rod(Hue.Steel,V(s*.72f,.03f,0),V(s*.72f,.16f,0),.016f,-1,6);
+            }
+            foreach(float y in new[]{.16f,1.06f}) fair.Rod(Hue.Steel,V(-1.05f,y,0),V(1.05f,y,0),.019f);
+            for(int i=-8;i<=8;i++) fair.Rod(Hue.Silver,V(i*.117f,.16f,0),V(i*.117f,1.06f,0),.008f,-1,5,Coat.Painted,false);
+            fair.Box(Hue.Maroon,V(0,.64f,-.016f),V(.62f,.26f,.012f));
+            fair.Place();
+        }
+        Barrier(V(-.9f,.06f,-3.55f),Quaternion.Euler(0,14,0)*Quaternion.Euler(89,0,0));
+        Barrier(V(1.35f,.07f,-3.9f),Quaternion.Euler(0,-31,0)*Quaternion.Euler(88,0,0));
+        Barrier(V(2.5f,.02f,-2.02f),Quaternion.Euler(0,-52,0)*Quaternion.Euler(34,0,0));
         FairLamp("Carousel lamp",V(0,2.3f,-2.75f),new Color(1,.78f,.5f),6.5f,2.8f);
     }
 

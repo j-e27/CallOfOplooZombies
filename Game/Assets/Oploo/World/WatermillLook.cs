@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
+using Opening = System.ValueTuple<UnityEngine.Vector3,UnityEngine.Vector3,float,float,int>;
 
 public sealed partial class WatchView
 {
@@ -79,6 +80,9 @@ public sealed partial class WatchView
             if(name.StartsWith("Bench")) statue.Add(root.GetChild(root.childCount-1).gameObject);
             triangles+=part.triangles.Count/3;
         }
+        var scorched=new Ruins(new List<Opening>(),VillageSurface("Rose"));
+        for(int i=0;i<mill.Burnt.Count;i++) scorched.Soot(root,mill.Burnt[i].at,mill.Burnt[i].normal,mill.Burnt[i].half,11+i*7);
+        scorched.Finish("watermill");
         foreach(var (name,centre,size,forward) in mill.Solids)
         {
             var solid=Group(root,name,centre);

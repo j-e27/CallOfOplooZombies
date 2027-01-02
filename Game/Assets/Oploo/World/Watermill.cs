@@ -103,6 +103,7 @@ internal sealed class Watermill
     internal IReadOnlyDictionary<string,Part> Parts=>parts;
     // Solid parts the player walks into: centre, size and forward axis.
     internal readonly List<(string name,Vector3 centre,Vector3 size,Vector3 forward)> Solids=new();
+    internal readonly List<(Vector3 at,Vector3 normal,Vector2 half)> Burnt=new();
 
     Part this[string name]
     {
@@ -402,7 +403,15 @@ internal sealed class Watermill
         {
             Window(front,o,false);
             // One red shutter is folded back on the side of the wheel. One of the three came down.
-            if(o.x!=upper[1].x) Boards("Red",front,o.Right+.05f,o.Right+.53f,o.low,o.high,.05f);
+            if(o.x==upper[0].x) Boards("Red",front,o.Right+.05f,o.Right+.53f,o.low,o.high,.05f);
+        }
+        // The third lost its upper hinge and sags away from the window.
+        const float sag=.2f;
+        Vector2 foot=new(upper[2].Right+.06f,upper[2].low+.03f),rise=new(Mathf.Sin(sag),Mathf.Cos(sag)),aside=new(rise.y,-rise.x);
+        for(int i=0;i<3;i++)
+        {
+            var plank=foot+aside*(.16f*(i+.5f));
+            Bar("Red",front,plank,plank+rise*(upper[2].high-upper[2].low),.148f,.01f,.05f);
         }
         foreach(var o in shutters)
         {
@@ -429,8 +438,17 @@ internal sealed class Watermill
             var p=hoist.Arc(a,-.05f);
             Bar("White",front,new(hoist.x,head+.05f),p,.035f,-.1f,-.05f);
         }
-        Boards("Red",front,hoist.Left+.06f,hoist.Right-.06f,.06f,head-.05f,-.06f);
-        foreach(float side in new[]{-1f,1f}) Hourglass(front,hoist.x+side*.29f,.12f,head-.1f,.5f,-.054f);
+        Boards("Red",front,hoist.x+.005f,hoist.Right-.06f,.06f,head-.05f,-.06f);
+        Hourglass(front,hoist.x+.29f,.12f,head-.1f,.5f,-.054f);
+        // The left leaf stands ajar, with the dark mill behind it.
+        const float ajar=.3f;
+        float leaf=hoist.width/2-.07f;
+        var swung=new Wall(front.At(hoist.Left+.06f,0,-.06f),front.right*Mathf.Cos(ajar)+front.normal*Mathf.Sin(ajar),front.normal*Mathf.Cos(ajar)-front.right*Mathf.Sin(ajar));
+        Boards("Red",swung,0,leaf,.06f,head-.05f,0);
+        Hourglass(swung,leaf/2,.12f,head-.1f,.5f,.006f);
+        this["Dark"].Face(front.normal,front.right,up,front.At(hoist.Left,.02f,-Reveal),front.At(hoist.x+.02f,.02f,-Reveal),front.At(hoist.x+.02f,head,-Reveal),front.At(hoist.Left,head,-Reveal));
+        // Soot above the two round windows beside the mill wheel.
+        foreach(var o in new[]{arched[0],arched[1]}) Burnt.Add((front.At(o.x,o.high,.045f),front.normal,new(o.width*.62f,o.x==arched[0].x?.9f:.34f)));
         this["Dark"].Box(front.At(hoist.x,(head+.06f)/2,-.06f),up*(head-.1f),N*.02f,-U*.02f);
 
         foreach(var (s,y) in new[]{(.62f,2.7f),(2.45f,2.72f),(4.75f,2.72f),(7.1f,2.75f),(9.98f,2.75f),(11.7f,2.75f),(14.4f,2.75f)}) Anchor(front,X(s),y);

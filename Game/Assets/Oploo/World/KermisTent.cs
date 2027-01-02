@@ -22,6 +22,9 @@ public sealed partial class WatchView
         fair.Box(Hue.Brown,V(0,.055f,0),V(10,.11f,5));
         for(int i=0;i<20;i++) fair.Box(i%3==0?Hue.Wood:Hue.Plank,V(-4.75f+i*.5f,.112f,0),V(.48f,.028f,4.96f));
 
+        // A plate to walk up, from the grass to the boards.
+        fair.Tiles(FairKit.Tread,V(-.96f,.02f,-2.86f),V(1.92f,0,0),V(0,.105f,.37f),.32f);
+
         // Walls of white canvas between aluminium posts.
         void Wall(float x,float z,float w,float d)=>fair.Box(Hue.White,V(x,1.35f,z),V(w,2.7f,d),Coat.Cloth);
         BackWall();

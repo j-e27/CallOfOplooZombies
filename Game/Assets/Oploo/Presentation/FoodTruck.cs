@@ -234,6 +234,14 @@ public sealed partial class WatchView
         for(int i=1;i<=2;i++) Tube(black,new(i*.65f,4.325f-.10f*(2-i),-.03f),new(i*.65f,4.42f,-.05f),.012f);
         foreach(float x in new[]{-.65f,-1.3f}) Tube(black,new(x,4.42f,-.02f),new(x+.05f,4.20f,0),.012f);
 
+        // A steel shutter beside the window hangs from the one hinge that held.
+        var hinge=new Vector3(1.36f,2.84f,.06f);
+        fallen=Matrix4x4.TRS(hinge,Quaternion.Euler(-4,0,17),Vector3.one)*Matrix4x4.Translate(-hinge);
+        Box(steel,1.62f,2.36f,.06f,.56f,1,.025f);
+        for(int i=0;i<9;i++) Box(silver,1.62f,1.94f+i*.105f,.078f,.5f,.02f,.014f);
+        fallen=Matrix4x4.identity;
+        Box(black,hinge.x,hinge.y,.05f,.07f,.1f,.05f);
+
         // Festoon lights over the window and past the shelf.
         void Strand(Vector3 a,Vector3 b,float sag,int bulbs)
         {
