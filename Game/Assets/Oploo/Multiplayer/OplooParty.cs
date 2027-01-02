@@ -518,8 +518,16 @@ internal sealed partial class OplooParty
         {
             transfer=key;
             resume=continuation;
-            Connect(true,online);
-            while(busy) await Task.Yield();
+            // The old host may still hold the port for a few seconds when it runs on the same PC.
+            float giveUp=Time.realtimeSinceStartup+8;
+            do
+            {
+                Connect(true,online);
+                while(busy) await Task.Yield();
+                if(live || online) break;
+                await Task.Delay(500);
+            }
+            while(Time.realtimeSinceStartup<giveUp && !Application.exitCancellationToken.IsCancellationRequested);
             if(live)
             {
                 Local.team=team;
