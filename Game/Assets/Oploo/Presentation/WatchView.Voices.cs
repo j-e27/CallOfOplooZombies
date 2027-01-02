@@ -137,7 +137,7 @@ public sealed partial class WatchView
         Stream(outside,dt);
 
         float dusk=Shader.GetGlobalFloat("_OplooDusk"),rain=Shader.GetGlobalFloat("_OplooRain");
-        cricketGain=Mathf.MoveTowards(cricketGain,space==Space.Field?dusk*(1-rain):space==Space.Street?dusk*(1-rain)*.35f:0,dt*.25f);
+        cricketGain=Mathf.MoveTowards(cricketGain,space==EchoSpace.Field?dusk*(1-rain):space==EchoSpace.Street?dusk*(1-rain)*.35f:0,dt*.25f);
         if(crickets==null && cricketGain>0 && bank.Has("night_loop")) crickets=Loop(root,"night_loop",0);
         if(crickets!=null) Run(crickets,cricketGain*.075f*windVolume);
 

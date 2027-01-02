@@ -5,9 +5,9 @@ using UnityEngine;
 // and how much of the village comes in from outside.
 public sealed partial class WatchView
 {
-    internal enum Space { Field, Street, Room, Hall, Church }
+    internal enum EchoSpace { Field, Street, Room, Hall, Church }
     enum Weight { Light, Mid, Heavy }
-    Space space=Space.Street;
+    EchoSpace space=EchoSpace.Street;
 
     // Reverb of a space, in the units of AudioReverbFilter: millibels, seconds and percent.
     struct Echo
@@ -29,7 +29,7 @@ public sealed partial class WatchView
         new(){hf=-400,decay=1.15f,hfRatio=.7f,early=-1250,earlyDelay=.008f,late=100,lateDelay=.012f,diffusion=100},
         new(){hf=-350,decay=3.1f,hfRatio=.68f,early=-1150,earlyDelay=.016f,late=250,lateDelay=.026f,diffusion=100}
     };
-    Echo echo=echoes[(int)Space.Street];
+    Echo echo=echoes[(int)EchoSpace.Street];
     bool echoSettled;
     float probeAt;
 
@@ -78,7 +78,7 @@ public sealed partial class WatchView
 
     void ResetAcoustics()
     {
-        space=Space.Street;
+        space=EchoSpace.Street;
         echo=echoes[(int)space];
         SetEcho(echo);
         echoSettled=true;
@@ -103,13 +103,13 @@ public sealed partial class WatchView
     }
 
     // Eight rays around the ear and one up. Solid walls only: layer 0, without triggers.
-    internal static Space SpaceAt(Vector3 feet)
+    internal static EchoSpace SpaceAt(Vector3 feet)
     {
         bool known=Indoors(feet);
         if(known)
         {
-            if(feet.y<NaveTrusses && InChurch(feet)) return Space.Church;
-            return NightWatch.InsideHall(feet)?Space.Hall:Space.Room;
+            if(feet.y<NaveTrusses && InChurch(feet)) return EchoSpace.Church;
+            return NightWatch.InsideHall(feet)?EchoSpace.Hall:EchoSpace.Room;
         }
         var ear=feet+Vector3.up*1.52f;
         bool roof=Physics.Raycast(ear,Vector3.up,5.5f,1,QueryTriggerInteraction.Ignore);
@@ -122,8 +122,8 @@ public sealed partial class WatchView
             walls++;
             if(hit.distance<11){near++;sum+=hit.distance;}
         }
-        if(roof && near>=6) return sum/near>4.2f?Space.Hall:Space.Room;
-        return walls>=3?Space.Street:Space.Field;
+        if(roof && near>=6) return sum/near>4.2f?EchoSpace.Hall:EchoSpace.Room;
+        return walls>=3?EchoSpace.Street:EchoSpace.Field;
     }
 
     void Acoustics(float dt)
@@ -148,7 +148,7 @@ public sealed partial class WatchView
         shockFilter.enabled=deafened>0;
         shockFilter.cutoffFrequency=22000*Mathf.Pow(.03f,Mathf.SmoothStep(0,1,deafened));
     }
-    bool Enclosed=>space>=Space.Room;
+    bool Enclosed=>space>=EchoSpace.Room;
 
     // An explosion close by leaves everything dull for a moment, with a ring in the ears.
     void ShockBy(Vector3 point)
@@ -253,18 +253,18 @@ public sealed partial class WatchView
     internal bool VerifyAcoustics()
     {
         bool ok=bank!=null;
-        void Expect(string name,Vector3 at,params Space[] allowed)
+        void Expect(string name,Vector3 at,params EchoSpace[] allowed)
         {
             var found=SpaceAt(at);
             bool fits=System.Array.IndexOf(allowed,found)>=0;
             ok&=fits;
             Debug.Log($"Acoustics {name}={found} surface={(SoundBank.Surface)SurfaceIndex(at)} passed={fits}");
         }
-        Expect("living room",new(14,.08f,-21),Space.Room);
-        Expect("church",NightWatch.ChurchPoint(15,.08f,0),Space.Church);
-        Expect("hall",NightWatch.HallPoint(0,.08f,-2.5f),Space.Hall);
-        Expect("meadow",new(-6,.08f,-125),Space.Field,Space.Street);
-        Expect("street",new(2,.08f,-20),Space.Street,Space.Field);
+        Expect("living room",new(14,.08f,-21),EchoSpace.Room);
+        Expect("church",NightWatch.ChurchPoint(15,.08f,0),EchoSpace.Church);
+        Expect("hall",NightWatch.HallPoint(0,.08f,-2.5f),EchoSpace.Hall);
+        Expect("meadow",new(-6,.08f,-125),EchoSpace.Field,EchoSpace.Street);
+        Expect("street",new(2,.08f,-20),EchoSpace.Street,EchoSpace.Field);
         int missing=0;
         void Need(string role){if(!bank.Has(role)){missing++;Debug.Log("Acoustics missing "+role);}}
         foreach(string role in tailRoles) Need(role);
