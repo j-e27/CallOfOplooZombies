@@ -30,7 +30,7 @@ GAITS = [("walk", "120_22", 962, 1114, 16, .35), ("walk", "105_16", 485, 605, 8,
          ("walk", "105_24", 2975, 3170, 14, .35), ("walk", "105_26", 353, 539, 12, .35), ("walk", "137_12", 306, 525, 8, .35),
          ("walk", "104_42", 1833, 2007, 6, .35), ("walk", "104_03", 848, 1117, 10, .35),
          ("sprint", "127_07", 32, 111, 6, .3), ("sprint", "09_01", 33, 122, 20, .3), ("sprint", "104_53", 187, 262, 2, .3)]
-KINDS = ["walk", "jog", "sprint", "fall", "idle", "swipe", "grab", "lunge", "hit"]
+KINDS = ["walk", "jog", "sprint", "fall", "idle", "swipe", "grab", "lunge", "hit", "reload"]
 
 # An attack runs on the clock of the game: the blow lands CONTACT seconds after it begins. The four frames of the
 # recording are where the arm is furthest back, where it lands, where it ends up and where the body is at rest again.
@@ -276,11 +276,11 @@ def attack(name, first, back, lands, through, last, lean, both):
     return pack(rot, at, ATTACK_FRAMES), ATTACK, reach
 
 
-def hit(name):
-    """What a blow adds to a pose: every joint seen from where it comes back to."""
+def hit(name, count=16):
+    """What a blow or a reload adds to a pose: every joint seen from where it comes back to."""
     clip = load(name)
-    rot, at = at_times(clip, np.linspace(0, clip.count - 1, 16))
-    data = pack(rot, {n: x * 0 for n, x in at.items()}, 16)
+    rot, at = at_times(clip, np.linspace(0, clip.count - 1, count))
+    data = pack(rot, {n: x * 0 for n, x in at.items()}, count)
     for k in range(9, data.shape[1], 4):
         m = matrix(data[:, k:k + 4])
         data[:, k:k + 4] = quaternion(m[-1].T @ m)
@@ -308,6 +308,7 @@ def main():
         add(kind, data, seconds, f"{name} arm at the blow {reach.round(2)}, hips {data[:, 1].min():.2f} {data[:, 2].max():.2f}")
     for name in ("Hit_Chest", "Hit_Head"):
         add("hit", *hit(name), name)
+    add("reload", *hit("Pistol_Reload", 40), "Pistol_Reload")
     with open(OUT, "wb") as f:
         f.write(b"OPM1" + struct.pack("<ii", len(BONES), len(clips)))
         f.write(np.array([skeleton.BONES.index(b) for b in BONES], "<i4").tobytes())

@@ -6,8 +6,8 @@ using UnityEngine;
 internal sealed class HollowMotion
 {
     // The order of KINDS in build_motion.py. Swipes are made with the right hand, mirrored with the left.
-    internal enum Kind { Walk,Jog,Sprint,Fall,Idle,Swipe,Grab,Lunge,Hit }
-    const int Kinds=9;
+    internal enum Kind { Walk,Jog,Sprint,Fall,Idle,Swipe,Grab,Lunge,Hit,Reload }
+    const int Kinds=10;
     // The first falls go over backwards, the others forwards.
     internal const int Backwards=3;
     const int Tracks=20,Stride=9+Tracks*4;

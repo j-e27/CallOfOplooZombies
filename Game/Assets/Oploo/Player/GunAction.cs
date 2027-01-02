@@ -81,6 +81,8 @@ internal sealed class GunAction
     readonly bool locks;        // stays open on an empty magazine
     float since=9,loading,spin,turned;
     bool wound;
+    // Where the weight of the weapon is during a reload, and how fast it moves.
+    Vector3 heftShift,heftTilt,driftShift,driftTilt;
 
     internal GunAction(string name,Dictionary<string,Vector3> anchors)
     {
@@ -108,7 +110,7 @@ internal sealed class GunAction
     void Swing(string part,Vector3 pivot,Quaternion turn,Vector3 slide=default,bool hidden=false)=>
         Put(part,pivot-turn*pivot+slide,turn,hidden);
 
-    internal void Reset(){since=9;loading=0;StopSails();}
+    internal void Reset(){since=9;loading=0;heftShift=heftTilt=driftShift=driftTilt=Vector3.zero;StopSails();}
     internal void StopSails(){spin=turned=0;wound=false;}
 
     // reload: 0 to 1 while reloading, below 0 otherwise. empty: nothing in the weapon.
@@ -150,6 +152,33 @@ internal sealed class GunAction
         }
         else if(!bolted) Put("bolt",back);
         if(knobbed) Put("handle",back);
+        Heft(busy,dt);
+    }
+
+    // A weapon has weight: it lags behind the wrists, swings a little too far and rocks after a knock.
+    // Only part of the pose follows the spring, so a slap on the magazine stays sharp.
+    void Heft(bool busy,float dt)
+    {
+        if(!busy && loading<=0 || dt>.2f)
+        {
+            heftShift=shift;heftTilt=tilt;
+            driftShift=driftTilt=Vector3.zero;
+            return;
+        }
+        float rate=pistol?25:key is "zaag" or "donder" or "eclipse" or "trom" or "kanon" or "hamer"?15:19;
+        // Small steps, so that it moves the same at every frame rate.
+        int steps=Mathf.CeilToInt(dt*240);
+        float step=dt/Mathf.Max(1,steps);
+        for(int i=0;i<steps;i++)
+        {
+            driftShift+=((shift-heftShift)*(rate*rate)-driftShift*(1.1f*rate))*step;
+            driftTilt+=((tilt-heftTilt)*(rate*rate)-driftTilt*(1.1f*rate))*step;
+            heftShift+=driftShift*step;
+            heftTilt+=driftTilt*step;
+        }
+        float share=.65f*loading;
+        shift=Vector3.LerpUnclamped(shift,heftShift,share);
+        tilt=Vector3.LerpUnclamped(tilt,heftTilt,share);
     }
 
     // The Luger opens like a knee: the rear link swings up, and the front one follows it down to the bolt.
