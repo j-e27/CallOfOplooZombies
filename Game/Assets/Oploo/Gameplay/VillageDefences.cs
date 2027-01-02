@@ -15,10 +15,12 @@ public sealed partial class NightWatch
         }
     }
     public static Breach[] Windows=>Layout.All;
-    // Behind the kitchen windows is open garden, so there they come from outside. Elsewhere the wall is closed.
-    static bool Outside(int i)=>Windows[i].area=="Kitchen";
-    const float GardenSide=-.82f,ClimbEnd=1.24f;
-    static Vector3 EntryAt(int i)=>Windows[i].point+Windows[i].normal*(Outside(i)?GardenSide:.39f);
+    // The windows of the house are open holes, so there they come from outside. Elsewhere the wall is closed.
+    static bool Outside(int i)=>Windows[i].area is "Kitchen" or "House";
+    // Beside the living room there is only a strip between the wall and the hedge.
+    static float GardenSide(Breach b)=>b.area=="House"?-.795f:-.82f;
+    const float ClimbEnd=1.24f;
+    static Vector3 EntryAt(int i)=>Windows[i].point+Windows[i].normal*(Outside(i)?GardenSide(Windows[i]):.39f);
     static class Layout
     {
     internal static readonly Breach[] All={
@@ -299,7 +301,7 @@ public sealed partial class NightWatch
         }
         w.swing=0;
         w.entryTime=Mathf.Min(1,w.entryTime+dt*(w.runner?.9f:.55f));
-        float along=Mathf.Lerp(GardenSide,ClimbEnd,w.entryTime);
+        float along=Mathf.Lerp(GardenSide(b),ClimbEnd,w.entryTime);
         // The middle of the wall lies .18 m outside the anchor.
         float lift=Mathf.Clamp01(1-Mathf.Abs(along+.18f)/.85f);
         w.vault=lift*(2-lift);

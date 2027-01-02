@@ -220,6 +220,17 @@ public sealed partial class WatchView
         s[f.kerb].Box(at+Vector3.up*.35f,new(.36f,.06f,.36f));
         s[steel].Tube(at+Vector3.up*.3f,at+Vector3.up*high,.085f,.085f,12);
         s[steel].Tube(at+Vector3.up*high,at+Vector3.up*(high+.05f),.12f,.11f,12);
+        // A dark collar, and bars that guard the glass.
+        s[steel].Tube(at+Vector3.up*(high+.05f),at+Vector3.up*(high+.075f),.105f,.105f,12);
+        foreach(float turn in new[]{20f,110f})
+        {
+            var side=Quaternion.Euler(0,turn,0)*Vector3.right*.1f;
+            s[steel].Tube(at+side+Vector3.up*(high+.07f),at+side+Vector3.up*(high+.19f),.007f,.007f,4);
+            s[steel].Tube(at-side+Vector3.up*(high+.07f),at-side+Vector3.up*(high+.19f),.007f,.007f,4);
+            s[steel].Tube(at+side+Vector3.up*(high+.19f),at+Vector3.up*(high+.235f),.007f,.007f,4);
+            s[steel].Tube(at-side+Vector3.up*(high+.19f),at+Vector3.up*(high+.235f),.007f,.007f,4);
+        }
+        lamp=f.lamp;
         s[lamp].Tube(at+Vector3.up*(high+.05f),at+Vector3.up*(high+.17f),.09f,.085f,12);
         s[lamp].Tube(at+Vector3.up*(high+.17f),at+Vector3.up*(high+.22f),.085f,.04f,12);
     }

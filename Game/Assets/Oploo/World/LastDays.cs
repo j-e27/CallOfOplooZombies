@@ -10,7 +10,7 @@ public sealed partial class WatchView
     {
         static Material Of(float r,float g,float b,string surface,float glow=0)=>Finish(new Color(r,g,b),surface,glow);
         public static readonly Material card=Of(.53f,.39f,.25f,"Board"),cardDark=Of(.36f,.26f,.165f,"Board"),
-            sheet=Of(.80f,.77f,.70f,"Linen"),stained=Of(.60f,.50f,.42f,"Linen"),bag=Of(.075f,.08f,.09f,"Couch"),
+            sheet=Of(.80f,.77f,.70f,"Linen"),shroud=Of(.56f,.56f,.54f,"Linen"),stained=Of(.27f,.15f,.12f,"Linen"),bag=Of(.075f,.08f,.09f,"Couch"),
             wax=Of(.86f,.80f,.66f,"Render"),flame=Of(1,.56f,.16f,"Graphite",1.6f),wire=Of(.55f,.56f,.56f,"Graphite"),
             dark=Of(.10f,.10f,.11f,"Graphite"),paper=Of(.90f,.88f,.81f,"Render"),glass=Of(.42f,.53f,.55f,"Graphite",.05f),
             wood=Of(.42f,.31f,.21f,"Timber"),stone=Of(.47f,.45f,.40f,"Limestone"),plush=Of(.50f,.33f,.18f,"Couch"),muzzle=Of(.78f,.62f,.42f,"Couch");
@@ -239,17 +239,39 @@ public sealed partial class WatchView
         public Scene Body(float x,float y,float z,float yaw,bool covered=false)
         {
             Set(new(x,y-.03f,z),yaw);
-            var skin=covered?Leftover.stained:Leftover.bag;
+            var skin=Leftover.bag;
             // Head, shoulders, waist, hips, knees and feet: place, height of the middle and radius.
             (float z,float y,float r)[] rings={(.93f,.08f,.04f),(.88f,.10f,.115f),(.72f,.10f,.135f),(.60f,.09f,.17f),(.44f,.09f,.235f),(.12f,.08f,.205f),
                 (-.10f,.08f,.215f),(-.48f,.07f,.165f),(-.78f,.08f,.13f),(-.90f,.12f,.125f),(-.97f,.10f,.03f)};
-            for(int i=1;i<rings.Length;i++)
-                Rod(skin,new(0,rings[i-1].y,rings[i-1].z),new(0,rings[i].y,rings[i].z),rings[i-1].r,rings[i].r,14);
             if(covered)
             {
-                foreach(int s in new[]{-1,1}) Box(skin,s*.27f,.045f,-.02f,.24f,.015f,1.62f,Quaternion.Euler(0,0,-s*9));
+                // One sheet over all of it: as high as what lies under it, and down to the ground at both sides.
+                const int Across=12,Down=26;
+                float seed=Range(0,9);
+                Vector3 Cloth(int i,int k)
+                {
+                    float u=i/(float)Across*2-1,z=Mathf.Lerp(1.02f,-.94f,k/(float)Down);
+                    float side=u*(.40f+.05f*Mathf.Sin(z*7+seed)+.03f*Mathf.Sin(z*19+seed)),high=0;
+                    for(int r=1;r<rings.Length;r++)
+                    {
+                        if(z>rings[r-1].z || z<rings[r].z) continue;
+                        float t=Mathf.InverseLerp(rings[r-1].z,rings[r].z,z);
+                        float radius=Mathf.Lerp(rings[r-1].r,rings[r].r,t),middle=Mathf.Lerp(rings[r-1].y,rings[r].y,t);
+                        // Flatter than a tube, and hanging in a slope beside it.
+                        high=Mathf.Max(high,middle+radius*.9f-Mathf.Pow(Mathf.Abs(side)/Mathf.Max(radius,.12f),2)*radius*.55f);
+                    }
+                    float fold=.012f*Mathf.Sin(side*23+z*9+seed)+.009f*Mathf.Sin(z*31+side*11);
+                    return P(side,Mathf.Max(.035f+Mathf.Max(0,fold),high+fold),z);
+                }
+                for(int i=0;i<Across;i++)
+                for(int k=0;k<Down;k++)
+                    On((i-7)*(i-7)+(k-9)*(k-9)*.6f<5?Leftover.stained:Leftover.shroud).Face(Cloth(i,k),Cloth(i+1,k),Cloth(i+1,k+1),Cloth(i,k+1),up);
+                foreach(int s in new[]{-1,1})
+                    Rod(Leftover.dark,new(s*.085f,.05f,-.90f),new(s*.12f,.14f,-1.03f),.05f,.035f,9);
                 return this;
             }
+            for(int i=1;i<rings.Length;i++)
+                Rod(skin,new(0,rings[i-1].y,rings[i-1].z),new(0,rings[i].y,rings[i].z),rings[i-1].r,rings[i].r,14);
             Box(Leftover.wire,0,.31f,.24f,.016f,.012f,.62f,Quaternion.Euler(3,0,0));
             Box(Leftover.paper,.11f,.20f,-.93f,.07f,.11f,.006f,Quaternion.Euler(0,20,14));
             return this;
@@ -443,7 +465,7 @@ public sealed partial class WatchView
 
             // The practice ran out of beds.
             scene=At("Triage",LocalAlong(135,15),Left,15);
-            for(int i=0;i<5;i++) scene.Body(.4f+i*.86f,G,-2.25f+.13f*(i%2),4-3*i,i==3);
+            for(int i=0;i<5;i++) scene.Body(.4f+i*.86f,G,-2.25f+.13f*(i%2),4-3*i,i%2==1);
             scene.Candles(2.1f,G,-3.6f,1.3f,9).Shoes(4.9f,G,-1.5f,24).Carton(6.4f,G,-1.1f,-12).Carton(6.9f,G,-1.5f,28,.34f)
                 .Message("GEEN PLAATS\nMEER",-1.55f,G,-.95f,1.05f,.72f,.018f,12).Finish();
 

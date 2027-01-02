@@ -81,6 +81,48 @@ internal sealed class GunMesh
         }
     }
 
+    // The side view of a gun as a grid: one cell per step along the barrel and upwards, true where there is metal.
+    internal static bool[,] Side(string key,Bounds bounds,float step,int margin)
+    {
+        int wide=Mathf.CeilToInt(bounds.size.z/step)+2*margin,high=Mathf.CeilToInt(bounds.size.y/step)+2*margin;
+        var grid=new bool[wide,high];
+        using var file=new BinaryReader(new MemoryStream(Resources.Load<TextAsset>("Arms/"+key).bytes));
+        file.ReadChars(4);
+        for(int n=file.ReadInt32();n>0;n--)
+        {
+            string name=file.ReadString();
+            int count=file.ReadInt32();
+            var index=new int[file.ReadInt32()];
+            var at=new Vector2[count];
+            for(int i=0;i<count;i++)
+            {
+                file.ReadSingle();
+                float y=file.ReadSingle(),z=file.ReadSingle();
+                at[i]=new((z-bounds.min.z)/step+margin,(y-bounds.min.y)/step+margin);
+                file.BaseStream.Position+=20;
+            }
+            for(int i=0;i<index.Length;i++) index[i]=file.ReadUInt16();
+            if(name.Contains("shell") || Glows(name)) continue;
+            for(int i=0;i<index.Length;i+=3)
+            {
+                Vector2 a=at[index[i]],b=at[index[i+1]],c=at[index[i+2]];
+                float area=(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);
+                if(Mathf.Abs(area)<1e-5f) continue;
+                int x0=Mathf.Max(0,(int)Mathf.Min(a.x,b.x,c.x)),x1=Mathf.Min(wide-1,(int)Mathf.Max(a.x,b.x,c.x));
+                int y0=Mathf.Max(0,(int)Mathf.Min(a.y,b.y,c.y)),y1=Mathf.Min(high-1,(int)Mathf.Max(a.y,b.y,c.y));
+                for(int x=x0;x<=x1;x++) for(int y=y0;y<=y1;y++)
+                {
+                    if(grid[x,y]) continue;
+                    float px=x+.5f,py=y+.5f;
+                    float u=((b.x-px)*(c.y-py)-(b.y-py)*(c.x-px))/area,v=((c.x-px)*(a.y-py)-(c.y-py)*(a.x-px))/area;
+                    // A little wide, so that thin parts do not fall between the cells.
+                    grid[x,y]=u> -.05f && v> -.05f && u+v<1.05f;
+                }
+            }
+        }
+        return grid;
+    }
+
     internal Vector3 At(string anchor,Vector3 otherwise=default)=>anchors.TryGetValue(anchor,out var p)?p:otherwise;
 
     internal Transform Part(Transform parent,string name)

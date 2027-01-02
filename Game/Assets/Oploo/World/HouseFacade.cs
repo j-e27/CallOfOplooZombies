@@ -326,6 +326,27 @@ public sealed partial class WatchView
         Old("Brass",23.45f,.68f,-22.46f,25.95f,2.64f,-21.9f),
         Old("Fabric",20.35f,.68f,-22.46f,22.85f,2.64f,-21.9f),
         Old("Fabric",23.45f,.68f,-22.46f,25.95f,2.64f,-21.9f),
+        Old("House",9.2f,0,-27.6f,19.27f,3.2f,-27.5f),         // the same for the living room
+        Old("Render",9.2f,0,-27.6f,19.27f,3.13f,-27.25f),
+        Old("Frame",10.35f,.68f,-27.35f,12.55f,2.64f,-27.1f),
+        Old("Frame",16,.68f,-27.35f,18.2f,2.64f,-27.1f),
+        Old("Glass",10.35f,.68f,-27.35f,12.55f,2.64f,-27.1f),
+        Old("Glass",16,.68f,-27.35f,18.2f,2.64f,-27.1f),
+        Old("Frame",10.1f,.7f,-27.95f,11.6f,2.85f,-27.6f),     // old windows beside them, outside
+        Old("Frame",16.6f,.7f,-27.95f,18.2f,2.85f,-27.6f),
+        Old("Pane",10.1f,.7f,-27.95f,11.6f,2.85f,-27.6f),
+        Old("Pane",16.6f,.7f,-27.95f,18.2f,2.85f,-27.6f),
+        Old("Linen",10.1f,.7f,-27.95f,11.6f,2.85f,-27.6f),
+        Old("Linen",16.6f,.7f,-27.95f,18.2f,2.85f,-27.6f),
+        Old("Sill",10.1f,.7f,-27.95f,11.6f,2.85f,-27.6f),
+        Old("Sill",16.6f,.7f,-27.95f,18.2f,2.85f,-27.6f),
+        Old("*",9.42f,.7f,-17.15f,9.8f,2.1f,-16.1f),           // coats and pictures where the front windows are, see HouseRooms
+        Old("*",9.405f,2.02f,-23.4f,9.52f,2.8f,-22.2f),
+        Old("*",9.405f,1.47f,-21.2f,9.52f,2.15f,-20.5f),
+        Old("Frame",8.9f,2.15f,-19.5f,9.1f,2.7f,-18.05f),      // light above the front door
+        Old("Pane",8.9f,2.25f,-19.4f,8.99f,2.65f,-18.1f),
+        Old("Timber",11.2f,.09f,-25.1f,11.4f,.12f,-20.9f),     // strips that lay on the rug
+        Old("Timber",16.6f,.09f,-25.1f,16.8f,.12f,-20.9f),
         Old("Amber",31.4f,.86f,-22.3f,31.6f,.98f,-19.7f)       // yellow caps on the hurdle at the patio
     };
     static (string,Bounds) Old(string batch,float x0,float y0,float z0,float x1,float y1,float z1)
@@ -349,7 +370,7 @@ public sealed partial class WatchView
                 if(!BookGone(tier,i) || batch!=bindings[(i*5+tier)%6] && batch!="Linen") continue;
                 boxes.Add(Old(batch,9.95f,y+.02f,z-.076f,10.12f,y+.49f,z+.076f).Item2);
             }
-        foreach(var (name,box) in replaced) if(name==batch) boxes.Add(box);
+        foreach(var (name,box) in replaced) if(name==batch || name=="*") boxes.Add(box);
         if(boxes.Count==0) return count;
         int kept=0;
         for(int i=0;i<count;i+=3)

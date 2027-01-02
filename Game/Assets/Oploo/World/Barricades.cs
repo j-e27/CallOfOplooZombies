@@ -37,12 +37,33 @@ public sealed partial class WatchView
         Jersey(s,f,new(-.92f,0,.03f),s.Range(1,4),1.72f);
         Jersey(s,f,new(.92f,0,-.05f),-s.Range(3,6),1.72f);
         foreach(float y in new[]{.3f,.7f}) s[f.iron].Loop(new(0,y,0),Vector3.right,Vector3.forward,.07f,.012f);
+        s[f.iron].Tube(new(-1.3f,1.055f,.03f),new(-1.3f,1.085f,.03f),.092f,.088f,12);
+        foreach(float turn in new[]{20f,110f})
+        foreach(float side in new[]{-1f,1f})
+        {
+            var bar=new Vector3(-1.3f,0,.03f)+Quaternion.Euler(0,turn,0)*Vector3.right*(.082f*side);
+            s[f.iron].Tube(bar+Vector3.up*1.07f,bar+Vector3.up*1.17f,.006f,.006f,4);
+            s[f.iron].Tube(bar+Vector3.up*1.17f,new(-1.3f,1.215f,.03f),.006f,.006f,4);
+        }
         s.Finish("Roadblock",cover:true);
         // One lamp on each, so that it is seen in the dark.
         var lamp=new HouseMesh();
         lamp.Tube(new(-1.3f,1.06f,.03f),new(-1.3f,1.16f,.03f),.075f,.07f,12);
         lamp.Tube(new(-1.3f,1.16f,.03f),new(-1.3f,1.2f,.03f),.07f,.03f,12);
         lamp.Attach(frame,"Roadblock lamp",f.lamp,cover:true);
+    }
+
+    // Cover along the whole Grotestraat, which the short village leaves out. Every group takes half of the road.
+    void BuildStreetCover()
+    {
+        foreach(var (z,side,yaw) in new[]{(15f,-1,17f),(36f,1,-21f),(75f,-1,-14f)})
+        {
+            var frame=Group(middleWindows,"Street cover",new(GrotestraatX(z)+side*1.35f,0,z));
+            frame.localRotation=Quaternion.Euler(0,yaw,0);
+            var block=frame.gameObject.AddComponent<BoxCollider>();
+            block.center=new(0,.55f,0);block.size=new(3.6f,1.1f,.62f);
+            BuildRoadblock(Group(frame,"Barrier",new(0,.06f,0)),yaw+z);
+        }
     }
 
     static void Jersey(Stretch s,EdgeFinish f,Vector3 at,float yaw,float length)

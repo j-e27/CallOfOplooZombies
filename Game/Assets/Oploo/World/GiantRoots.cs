@@ -19,6 +19,10 @@ public sealed partial class WatchView
                 var size=tops[i].collider.bounds.size;
                 if(size.x*size.z>22 && size.y<45) top=Mathf.Max(top,tops[i].point.y);
             }
+            // The tiles of the church lie above what the survey measured, see BuildChurchRoof.
+            p-=NightWatch.SurveyChurch;
+            float along=Vector3.Dot(p,NightWatch.Nave),side=Mathf.Abs(Vector3.Dot(p,NightWatch.Aisle));
+            if(along>2.95f && along<35 && side<ChurchHalf) top=Mathf.Max(top,Mathf.Lerp(ChurchRidge,ChurchEave,side/ChurchHalf));
             return top;
         }
         static List<Vector3> Evenly(List<Vector3> path,float step)
@@ -96,8 +100,11 @@ public sealed partial class WatchView
             path=Evenly(path,.5f);
             for(int pass=0;pass<5;pass++)
                 for(int i=1;i<path.Count-1;i++) path[i]=(path[i-1]+path[i]*2+path[i+1])*.25f;
+            for(int i=0;i<path.Count;i+=2) spines.Add((path[i],Mathf.Lerp(radius,tip,i/(path.Count-1f))));
             Grow(parent,path,radius,tip,seed);
         }
+        // The middle of every giant, for the roofs that gave way below them.
+        readonly List<(Vector3 at,float radius)> spines=new();
 
         // Around the church tower: from the ground at `foot`, past the front and then over the nave.
         // The tower that shows has no colliders above the doors, so its measurements are given here.
@@ -328,8 +335,6 @@ public sealed partial class WatchView
         ruins.Fissure(north,.13f,7.9f,false,true,true,new(17,Road,132),new(26,Road,131.4f),new(36,Road,128.6f),new(46,Road,127.6f),new(58,Road,124),new(70,Road,122.6f),new(84,Road,119.4f));
 
         // Across the Grotestraat, from roof to roof.
-        ruins.Giant(south,.85f,.42f,1.3f,new(-13,Dive,-10),new(-10,5.5f,-9.6f),new(-3,9.6f,-8.6f),new(5,10.4f,-7.6f),
-            new(11,Rest,-6.6f),new(20,Rest,-6),new(28,Rest,-5.6f),new(33.5f,Dive,-5));
         ruins.Giant(south,1,.5f,2.1f,new(-17,Dive,-32),new(-13.5f,5.6f,-34.5f),new(-5,10.8f,-40),new(4,10.6f,-46),
             new(12,Rest,-51),new(19,Rest,-56),new(27,Rest,-61),new(33,Dive,-70));
         ruins.Giant(south,.8f,.34f,3.3f,new(33,Dive,-62),new(36,Rest,-55),new(40,Rest,-50),new(43,9.8f,-42),new(47,11.2f,-32),
@@ -342,7 +347,7 @@ public sealed partial class WatchView
         ruins.Giant(south,.9f,.5f,7.1f,new(-61,Dive,-40),new(-60.5f,4.8f,-46),new(-61.5f,Dive,-53),new(-61,6,-60),new(-60,Dive,-67),new(-57,4.4f,-72),new(-54,Dive,-77));
         ruins.Giant(south,.75f,.4f,8.2f,new(-19,Dive,-44),new(-25.5f,4.6f,-44),new(-33,Dive,-42.6f),new(-41,5.4f,-41.6f),new(-50,Dive,-42.5f));
         ruins.Giant(south,.8f,.4f,9.4f,new(-21,Dive,-96),new(-21.5f,5,-103),new(-23,Dive,-110),new(-23.5f,6.2f,-119),new(-24,Dive,-128),new(-21.5f,5.2f,-136),new(-18,Dive,-146));
-        ruins.Giant(south,.8f,.4f,10.7f,new(36,Dive,-114),new(37,5.2f,-122),new(36,Dive,-131),new(31,5.4f,-141),new(23,Dive,-149));
+        ruins.Giant(south,.8f,.4f,10.7f,new(36,Dive,-114),new(38.4f,5.2f,-120),new(39.4f,Dive,-127),new(36.5f,5.4f,-140.5f),new(23,Dive,-149));
 
         // Around the church. It starts beside the lawn and climbs the tower against the clock.
         Vector3 Church(float along,float height,float side)=>NightWatch.SurveyChurch+NightWatch.Nave*along+NightWatch.Aisle*side+Vector3.up*height;
@@ -354,14 +359,11 @@ public sealed partial class WatchView
             nave.Add(new(p.x,height,p.z));
         }
         ruins.Giant(north,.8f,.3f,12.4f,nave.ToArray());
-        ruins.Giant(north,.8f,.4f,13.8f,new(-10,Dive,108.4f),new(-4,Rest,112),new(4,9.8f,114.2f),new(13,11.4f,116),new(20,10,117),new(26,Rest,118),new(34,Rest,120.5f),new(44.5f,Dive,119));
         ruins.Giant(north,.95f,.5f,14.6f,new(-9,Dive,179),new(-4,Rest,171),new(4,10.6f,172.5f),new(14,11.8f,174),new(23,9,176),new(30,Dive,178));
         ruins.Giant(north,.8f,.45f,15.9f,new(94,Dive,140),new(95.5f,5.4f,147),new(94,Dive,155),new(93,6.2f,164),new(90,Dive,173),new(82,5.8f,178.5f),new(73,Dive,180),new(65,5,180.5f),new(57,Dive,178.5f));
         ruins.Giant(north,.6f,.3f,16.2f,new(29,Dive,128),new(33,Rest,121),new(39,Rest,117.5f),new(46,9.8f,114),new(52,Rest,112),new(58,Rest,110),new(64,Dive,109));
 
         ruins.Giant(middle,1,.5f,17.7f,new(-25,Dive,29),new(-14,Rest,33),new(-6,Rest,36),new(2,12.4f,39),new(8,12.2f,41),new(15,Rest,44),new(24,Rest,42),new(33,Rest,38),new(41,Dive,34));
-        ruins.Giant(middle,.8f,.4f,18.1f,new(-32,Dive,83),new(-21,Rest,80),new(-8,Rest,78),new(2,12,77.4f),new(11,11,76.4f),new(20,Rest,76),new(30,Rest,74.6f),new(38,Dive,73));
-        ruins.Giant(middle,.75f,.35f,19.5f,new(-20,Dive,69),new(-12,Rest,62),new(-4,Rest,60),new(4,11,61),new(12,8,63),new(20,Dive,66));
 
         foreach(float z in new[]{-68f,-54,-33,-21,-9,8,22,36,50,64,78,92,113,124,139,151,166})
         {
@@ -431,12 +433,11 @@ public sealed partial class WatchView
             ruins.Giant(root,.9f,.5f,41.2f,On(9,-17,Dive),On(9.6f,-11,5.4f),On(10.6f,-3,9.4f),On(11.6f,5,9.2f),On(12.4f,12,5.2f),On(13,17,Dive));
             ruins.Giant(root,.95f,.42f,42.7f,On(26,21,Dive),On(29,16,Rest),On(32,11.5f,Rest),On(37,3,11),On(42,-3.6f,9.4f),On(46,-9,Rest),On(50,-11,Rest),On(54,-16,Dive));
             ruins.Giant(root,1,.46f,43.5f,On(61,29,Dive),On(65,21,Rest),On(69,16,Rest),On(70,12,Rest),On(70.4f,3,12.6f),On(69,-4.6f,9.6f),On(66.4f,-10,Rest),On(62,-14.6f,Rest),On(57.6f,-19.4f,Dive));
-            ruins.Giant(root,.9f,.3f,44.9f,On(121,25.6f,Dive),On(118.4f,18,Rest),On(116.4f,13,Rest),On(113,4.4f,11.4f),On(109,-4,10.4f),On(105.4f,-12,Rest),On(102.4f,-15,Rest));
-            ruins.Giant(root,.95f,.3f,45.4f,On(138,30,Dive),On(136,23,Rest),On(135,18,Rest),On(134,10,10.6f),On(131.4f,0,11.4f),On(128.4f,-10.6f,Rest),On(126,-15,Rest),On(123.6f,-17,Rest));
+            // One that broke: it reaches over the gutter, and the rest of the arch is gone.
+            ruins.Giant(root,.9f,.34f,44.9f,On(121,25.6f,Dive),On(118.4f,18,Rest),On(116.4f,13,Rest),On(114.8f,8.6f,9),On(114,6.4f,7.7f));
             // Over the whole row of houses, and from there to the school.
             ruins.Giant(root,.8f,.45f,46.8f,World(-160,Dive,-187),World(-169,Rest,-189),World(-184,Rest,-190),World(-199,Rest,-188.6f),World(-214,Rest,-190),World(-229,Rest,-189),World(-239,Dive,-187));
             ruins.Giant(root,.8f,.25f,47.6f,World(-207,Dive,-181),World(-212,Rest,-187),World(-216,10.4f,-197),World(-220,10.8f,-207),World(-225,Rest,-220),World(-228,Rest,-225),World(-231,Rest,-228));
-            ruins.Giant(root,.85f,.28f,48.3f,World(-277,Dive,-235),World(-267,Rest,-237),World(-258,10.4f,-238.4f),World(-249,10.6f,-240),World(-240,8.4f,-241),World(-232,Rest,-241),World(-227,Rest,-238));
 
             // Damage to everything that is a building and not only a wall or a shelf.
             var spots=new List<Vector3>();

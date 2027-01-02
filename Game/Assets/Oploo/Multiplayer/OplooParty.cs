@@ -141,6 +141,9 @@ internal sealed partial class OplooParty
     // Protocol 71: the attacks and the ring of the giant run faster, which guests work out themselves.
     // Protocol 72: numbered input, snapshots that name their match and large ones in pieces.
     // Protocol 73: blood names the shooter, and wall marks carry more kinds of surface.
+    // Protocol 74: side quests, player cards and gloves.
+    // Protocol 75: the garage holds a place for the weapon box and the church a bell rope, which shifts the site indices.
+    // It is also the first version with all of the work above together.
     // Protocol 69 shifts supply site indices for the garage and hall wall buys.
     // Change the release independently so incompatible players can still receive
     // a human-readable refusal.
@@ -249,7 +252,7 @@ internal sealed partial class OplooParty
             net=go.AddComponent<NetworkManager>();
             var transport=go.AddComponent<UnityTransport>();
             net.NetworkConfig=new NetworkConfig{NetworkTransport=transport,EnableSceneManagement=false,
-                AutoSpawnPlayerPrefabClientSide=false,TickRate=30,ProtocolVersion=74,ConnectionApproval=!online};
+                AutoSpawnPlayerPrefabClientSide=false,TickRate=30,ProtocolVersion=75,ConnectionApproval=!online};
             if(!online)
             {
                 if(host) net.ConnectionApprovalCallback=(request,response)=>{

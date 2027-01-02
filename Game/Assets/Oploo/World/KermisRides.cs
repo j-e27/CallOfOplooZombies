@@ -67,6 +67,11 @@ public sealed partial class WatchView
         CanopyBand(FairKit.CarsCrown,x1,z1,y1+.06f,x2,z2,y2);
         fair.Box(Hue.Dark,V(0,y1+.03f,0),V(2*x1+.02f,.06f,2*z1+.02f));
         fair.Box(Hue.Grey,V(0,y2+.02f,0),V(2*x2,.05f,2*z2));
+        // Corrugated sheets, seen from the stairs of the mill. The wind bent one corner up.
+        fair.Tiles(FairKit.Shutter,V(-x2+.05f,y2+.052f,-z2+.05f),V(2*x2-1.3f,0,0),V(0,0,2*z2-.1f),.66f);
+        fair.Tiles(FairKit.Shutter,V(x2-1.25f,y2+.052f,-z2+.05f),V(1.2f,0,0),V(0,0,2*z2-1.5f),.66f);
+        fair.Box(Hue.Steel,V(x2-.66f,y2+.25f,z2-.72f),V(1.28f,.018f,1.42f),Quaternion.Euler(-17,0,5));
+        fair.Box(Hue.Dark,V(-.4f,y2+.056f,.3f),V(1.9f,.006f,.9f),Quaternion.Euler(0,12,0));
         fair.Box(Hue.Silver,V(0,y0-.02f,-z0),V(2*x0,.07f,.06f));
         foreach(int s in new[]{-1,1})
         {
@@ -301,7 +306,7 @@ public sealed partial class WatchView
         }
         fair.Root=home;
         fair.Place();
-        FairLamp("Cycloon lamp",V(0,2.4f,-1.3f),new Color(1,.72f,.5f),5,2.6f);
+        FairLamp("Cycloon lamp",V(0,2.4f,-2.6f),new Color(1,.72f,.5f),7,3);
     }
 
     void BuildCarousel()
@@ -340,7 +345,8 @@ public sealed partial class WatchView
                 fair.Cloth(j%2==0?Hue.Red:Hue.Cream,Vector3.Lerp(p,q,.25f)+V(0,-.13f,0),Vector3.Lerp(p,q,.75f)+V(0,-.13f,0),q,p,Coat.Backlit);
             }
             fair.Bulbs(Hue.Amber,Round(a-15,rim+.08f,2.9f),Round(a+15,rim+.08f,2.9f),.15f,.06f,Hue.RedLamp);
-            fair.Ball(Hue.Gold,Round(a-15,rim+.05f,2.96f),V(.035f,.06f,.035f));
+            fair.Rod(Hue.Gold,Round(a-15,rim+.02f,2.84f),Round(a-15,rim+.04f,2.9f),.022f,.014f,8);
+            fair.Ball(Hue.Gold,Round(a-15,rim+.05f,2.94f),V(.035f,.055f,.035f));
             for(int j=0;j<2;j++)
             {
                 float from=a-15+15*j,to=from+15;
@@ -348,7 +354,7 @@ public sealed partial class WatchView
                 for(int k=0;k<5;k++)
                     fair.Cloth((2*i+j)%2==0?Hue.Red:Hue.Cream,Slope(from,k*.2f),Slope(to,k*.2f),Slope(to,(k+1)*.2f),Slope(from,(k+1)*.2f));
             }
-            fair.Rod(Hue.Gold,Round(a,rim,2.5f),Round(a,.6f,2.52f),.018f,-1,5);
+            fair.Rod(Hue.Gold,Round(a,rim-.11f,2.5f),Round(a,.6f,2.52f),.018f,-1,5);
         }
         fair.Lathe(Hue.Gold,V(0,3.95f,0),10,Coat.Painted,new(.12f,0),new(.14f,.08f),new(.04f,.16f),new(.07f,.24f),new(.012f,.34f),new(.01f,.7f));
         fair.Cloth(Hue.Red,V(0,4.42f,0),V(.42f,4.5f,.03f),V(.42f,4.54f,.03f),V(0,4.64f,0));
@@ -368,7 +374,7 @@ public sealed partial class WatchView
         }
         fair.Root=home;
         fair.Place();
-        FairLamp("Carousel lamp",V(0,2.35f,-1.4f),new Color(1,.78f,.5f),4.5f,2.2f);
+        FairLamp("Carousel lamp",V(0,2.3f,-2.75f),new Color(1,.78f,.5f),6.5f,2.8f);
     }
 
     // A galloping horse around its pole. The nose looks to the front.

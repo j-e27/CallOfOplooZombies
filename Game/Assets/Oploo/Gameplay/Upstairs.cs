@@ -22,6 +22,9 @@ internal static class Upstairs
     // The wall on the south side is still as high as this, too high to jump over.
     internal const float Stub=4.32f;
     internal const int Steps=17;
+    // A child's cot on its side.
+    internal static readonly Vector3 Cot=new(16.9f,Floor+.006f,-25.4f);
+    internal const float CotYaw=24;
 
     // Everything solid up here. Layer 3 only stops players: nobody can jump from the corner onto the
     // hedge, the bay or Juggernog, where no walker could follow.
@@ -57,8 +60,10 @@ internal static class Upstairs
         yield return ("Timber",new Vector3(middle.x,middle.y+.45f,WellSouth+.02f),new(slope.magnitude-.3f,.8f,.06f),tilt,0);
         yield return Block("Timber",WellWest-.08f,WellEast,Floor,Floor+1,WellSouth-.08f,WellSouth);
         yield return Block("Timber",WellWest-.08f,WellWest,Floor,Floor+1,WellSouth,North);
-        // What is left of a partition, a bed and a wardrobe.
+        // What is left of a partition, a cot, a bed and a wardrobe.
         yield return Block("Render",West,12.7f,Floor,Ceiling,-22.72f,-22.58f);
+        yield return Block("Render",16,East,Floor,Ceiling,-22.72f,-22.58f);
+        yield return ("Timber",Cot+new Vector3(.04f,.31f,.1f),new(1.24f,.62f,.7f),Quaternion.Euler(0,CotYaw,0),0);
         yield return Block("Couch",9.5f,11.6f,Floor,Floor+.5f,-21.3f,-19.8f);
         yield return Block("Timber",17.3f,18.8f,Floor,Floor+2.05f,-15.72f,-15.1f);
         yield return Block("Player stop",6.8f,9.02f,2.1f,8,-24.3f,-24.1f,3);

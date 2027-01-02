@@ -2,7 +2,7 @@ using UnityEngine;
 
 public sealed partial class NightWatch
 {
-    public enum Site { Porch, Gate, Cabinet, Mill, Power, Church, Shortcut, Shrine, HouseWall, MillWall, ChoirWall, UpperWall, BikeShopWall, HallWall, GardenBox, GraveBox, StreetBox, MillBox, SchoolBox, MeadowBox, Oranje, Mout, DoubleTap, Deadshot, Pack, Stairs, None }
+    public enum Site { Porch, Gate, Cabinet, Mill, Power, Church, Shortcut, Shrine, HouseWall, MillWall, ChoirWall, UpperWall, BikeShopWall, HallWall, GardenBox, GraveBox, StreetBox, MillBox, SchoolBox, MeadowBox, GarageBox, Oranje, Mout, DoubleTap, Deadshot, Pack, Stairs, Bell, None }
     public static readonly Vector3 SurveyChurch=new(29.9f,0,143.02f);
     public static readonly Vector3 ChurchOrigin=SurveyChurch+CompactVillage.Shift;
     public static readonly Vector3 Nave=new Vector3(.936f,0,.352f).normalized;
@@ -34,18 +34,23 @@ public sealed partial class NightWatch
         new(9.43f,1.35f,-18.77f),new(39.4f,1.35f,-27.48f),
         new(9.08f,1.26f,-13.75f),new(1,1.25f,-37.15f),MillPoint(0,1.35f,3.2f),
         new(1,1.3f,-12.85f),new(54,1.25f,48.5f),WatchView.SchoolRoute.Along(131.65f,14.03f)+Vector3.up*1.25f,
-        new(18.86f,1.55f,-22.9f),MillPoint(3.43f,1.56f,0),ChurchPoint(9,1.38f,4.78f),new(10.7f,4.68f,-22.85f),
+        new(18.86f,1.55f,-22.9f),MillPoint(3.43f,1.56f,0),ChurchPoint(9.2f,1.38f,4.78f),new(10.7f,4.68f,-22.85f),
         WatchView.SchoolRoute.Along(36.85f,-7.35f)+Vector3.up*1.55f,HallPoint(4.3f,1.70f,-5.34f),
         new(35.6f,1.18f,-16),new(74.3f,1.18f,43),new(6.6f,1.18f,-13.6f),new(-24,1.18f,-49),
         new(-141.4f,1.18f,-109.9f),new(12.2f,1.18f,-144.3f),
+        // In the back corner of the garage on the Vloetweg, beside the work bench.
+        WatchView.SchoolRoute.Along(101,17)+Quaternion.Euler(0,GarageYaw,0)*new Vector3(-3.5f,1.15f,8.27f),
         new(18.32f,4.39f,-19.6f),MillPoint(2.12f,1.26f,2.12f),
         new(-3.05f,1.26f,-30),new(5.5f,1.26f,8),HallPoint(0,1.35f,-4.75f),
-        new(Upstairs.StairFoot,1.22f,Upstairs.StairZ)
+        new(Upstairs.StairFoot,1.22f,Upstairs.StairZ),
+        // The rope of the bell in the choir loft.
+        ChurchPoint(-.8f,6.75f,-.35f)
     };
-    public const Site LastBox=Site.MeadowBox;
+    public const Site LastBox=Site.GarageBox;
     public static bool IsBox(Site site)=>site>=Site.GardenBox && site<=LastBox;
     // The side of a weapon box that opens: south, unless there is a wall or a slope behind you then.
-    public static float BoxYaw(Site site)=>site switch {Site.GraveBox=>90,Site.SchoolBox or Site.MeadowBox=>180,_=>0};
+    public static float BoxYaw(Site site)=>site switch {Site.GraveBox=>90,Site.SchoolBox or Site.MeadowBox=>180,Site.GarageBox=>GarageYaw,_=>0};
+    const float GarageYaw=143.13f;
     public static readonly Quaternion MillRotation=Quaternion.Euler(0,-71,0);
     public static readonly Quaternion PackRotation=Quaternion.LookRotation(-HallFront);
     // The back door of the mill, seen from the middle of its floor.
@@ -64,12 +69,36 @@ public sealed partial class NightWatch
     };
     public static Vector3 MachineApproach(Site site)=>Sites[(int)site]-MachineBack(site)*1.5f-Vector3.up*1.18f;
     // Where a buyer stands: on the ground, or on the second floor of the house.
-    internal static float FloorAt(Site site)=>Sites[(int)site].y>3?Upstairs.Level:.08f;
+    internal static float FloorAt(Site site)=>site==Site.Bell?5.46f:Sites[(int)site].y>3?Upstairs.Level:.08f;
     public const int MillCost=1000;
     public bool MillOpen {get;private set;}
     public bool Powered {get;private set;}
     public const int StreetCost=750, CabinetCost=2500, FieldKitHealth=250;
     public const int StairCost=750;
+    // One pull at the rope calls everything that walks to the nave for ten seconds. Then the bell hangs still for three rounds.
+    public const int BellCost=500,BellRest=3;
+    const float BellTime=10;
+    static readonly Vector3 BellCall=ChurchPoint(10.4f,.15f,0);
+    internal static bool AtBell(Vector3 point)=>(point-BellCall).sqrMagnitude<.3f;
+    int bellRound;
+    internal int BellRound=>dropHost==null?bellRound:dropHost.bellRound;
+    bool RingBell()
+    {
+        var home=dropHost??this;
+        if(Round<home.bellRound) return Notify($"The bell rests until round {home.bellRound}");
+        if(lure.active) return Notify("The mussenvoer still lies there");
+        if(Points<BellCost) return Notify($"Need {BellCost-Points} more points");
+        Points-=BellCost;
+        home.bellRound=Round+BellRest;
+        // It works like mussenvoer: the whole squad and every guest already know how to follow that.
+        lure.active=lure.landed=true;
+        lure.eaten=false;
+        lure.food=1;
+        lure.fuse=BellTime;
+        lure.position=BellCall;
+        lure.velocity=Vector3.zero;
+        return Notify("The bell calls them to the church",true);
+    }
     public bool StairsOpen {get;private set;}
     public bool StreetOpen {get;private set;}
     public int MaxHealth {get;private set;}
@@ -86,7 +115,7 @@ public sealed partial class NightWatch
     {
         StairsOpen=StreetOpen=MillOpen=Powered=false;
         ChurchOpen=ShortcutOpen=false;
-        RevivePurchases=Revives=0;
+        RevivePurchases=Revives=bellRound=0;
         MaxHealth=PlayerHealth;
         ReloadDuration=Current.ReloadTime(Packed);
         elapsed=repairAt=MessageLeft=0;
@@ -135,7 +164,7 @@ public sealed partial class NightWatch
             if(i==(int)Site.Shortcut && (!ChurchOpen || ShortcutOpen)) continue;
             if(i==(int)Site.Shrine && !StreetOpen) continue;
             if(i>=(int)Site.HouseWall && i<=(int)Site.HallWall && !WallOpen((Site)i)) continue;
-            if(i==(int)Site.GraveBox && !ChurchOpen) continue;
+            if((i==(int)Site.GraveBox || i==(int)Site.Bell) && !ChurchOpen) continue;
             if(i>=(int)Site.GardenBox && i<=(int)LastBox && i!=(int)ActiveBox) continue;
             if(i==(int)Site.Mout && !MillOpen) continue;
             if(i==(int)Site.Deadshot && !ChurchOpen) continue;
@@ -170,6 +199,7 @@ public sealed partial class NightWatch
         if(Finished || site==Site.None || Nearby(player,direction)!=site) return false;
         if(repair && site!=Site.Porch && site!=Site.Gate) return false;
         if(site==Site.Pack) return BuyPack();
+        if(site==Site.Bell) return RingBell();
         if(site>=Site.Oranje && site<=Site.Deadshot) return BuyPerk(site);
         if(site>=Site.HouseWall && site<=LastBox) return BuyGear(site);
         int cost;

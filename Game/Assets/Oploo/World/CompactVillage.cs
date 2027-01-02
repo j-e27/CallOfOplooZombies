@@ -98,6 +98,7 @@ internal sealed class CompactVillage
             bool graded=f.name is "Footway" or "Kerb";
             if(graded) WatchView.SchoolRoute.GradeApproach(vertices);
             graded|=WatchView.WidenPlaques(f.name,vertices,triangles);
+            graded|=WatchView.BendStones(f.name,vertices);
             int pruned=count;
             count=WatchView.PruneMill(f.name,vertices,triangles,count);
             count=WatchView.StripHouse(f.name,vertices,triangles,count);

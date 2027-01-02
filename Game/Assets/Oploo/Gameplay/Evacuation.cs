@@ -135,16 +135,6 @@ public sealed partial class WatchView
             var beer=new Vector3(R(1.9f,3.9f),.176f,R(-1.4f,0));
             Box(i%2==0?yellow:paper,beer,new(.08f,.082f,.16f),0,R(-85,85));
         }
-        // Sagging bunting strung between the tent supports.
-        for(int i=0;i<38;i++)
-        {
-            static float Sag(float x)=>2.61f-.22f*Mathf.Abs(Mathf.Cos(x*.96f));
-            float x=-4.81f+i*.26f,y=Sag(x);
-            // Each piece of the line follows the curve.
-            float left=Sag(x-.13f),right=Sag(x+.13f);
-            Box(dark,new(x,(left+right)*.5f,-2.8f),new(new Vector2(.26f,right-left).magnitude+.006f,.012f,.02f),Mathf.Atan2(right-left,.26f)*Mathf.Rad2Deg);
-            if(Mathf.Abs(x)>1.65f) Box(i%3==0?red:i%3==1?navy:paper,new(x,y-.105f,-2.8f),new(.15f,.15f,.018f),45);
-        }
         AttachDetails(tentRoot);
         // Logs and snapped limbs outside the sandbags carry the silhouettes
         // over the boundary without adding invisible obstacles to the street.

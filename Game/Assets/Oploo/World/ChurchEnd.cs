@@ -136,5 +136,6 @@ public sealed partial class WatchView
         oak.Attach(end,"Window boards",Leftover.wood);
         var nave=GameObject.Find("BAG 1702100000004500").GetComponent<MeshRenderer>().sharedMaterials;
         roof.Attach(end,"Choir roof",nave[nave.Length-1]);
+        BuildChurchRoof(nave[nave.Length-1],nave[0],Tint(Surface("Render"),new Color(.98f,.94f,.86f)),Tint(Surface("Render"),new Color(.42f,.43f,.43f)));
     }
 }

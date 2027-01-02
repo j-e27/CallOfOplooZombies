@@ -24,7 +24,7 @@ public sealed partial class WatchView
 
         // Walls of white canvas between aluminium posts.
         void Wall(float x,float z,float w,float d)=>fair.Box(Hue.White,V(x,1.35f,z),V(w,2.7f,d),Coat.Cloth);
-        Wall(0,2.45f,10,.1f);
+        BackWall();
         Wall(4.95f,0,.1f,5);
         foreach(int s in new[]{-1,1})
         {
@@ -125,6 +125,31 @@ public sealed partial class WatchView
             fair.Festoon(V(s*4.8f,2.72f,1.3f),V(0,3.45f,0),.25f,10,Hue.RedLamp);
         }
 
+        // The banner over the entrance. One of its ropes gave way a little.
+        fair.Place(V(0,2.97f,-2.84f),Quaternion.Euler(4,0,-5));
+        fair.Print(FairKit.TentSign,0,0,0,3.3f,.438f);
+        fair.Cloth(Hue.Brown,V(1.66f,-.225f,.008f),V(-1.66f,-.225f,.008f),V(-1.66f,.225f,.008f),V(1.66f,.225f,.008f));
+        foreach(int s in new[]{-1,1}) fair.Rod(Hue.Brown,V(s*1.64f,.2f,0),V(s*1.9f,.43f+s*.10f,.62f),.012f,-1,5);
+        fair.Place();
+        // Small flags on a cord along the gutter. The last stretch came down and lies on the grass.
+        var flags=new[]{Hue.Red,Hue.White,Hue.Navy};
+        void Flags(Vector3 a,Vector3 b,float sag,int count,Vector3 hang)
+        {
+            Vector3 At(float t)=>Vector3.Lerp(a,b,t)+Vector3.down*(4*sag*t*(1-t));
+            for(int i=0;i<12;i++) fair.Rod(Hue.Brown,At(i/12f),At((i+1)/12f),.008f,-1,4,Coat.Painted,false);
+            for(int i=0;i<count;i++)
+            {
+                if(i%7==4) continue;
+                Vector3 p=At((i+.16f)/count),q=At((i+.84f)/count),tip=(p+q)*.5f+hang*(.17f+.02f*(i%3));
+                fair.Cloth(flags[i%3],p,q,tip,tip);
+            }
+        }
+        foreach(int s in new[]{-1,1}) Flags(V(s*1.75f,2.63f,-2.8f),V(s*3.4f,2.63f,-2.8f),.14f,8,V(.04f*s,-1,-.06f).normalized);
+        Flags(V(-3.4f,2.63f,-2.8f),V(-5,2.63f,-2.8f),.17f,8,V(.05f,-1,-.05f).normalized);
+        Flags(V(3.4f,2.63f,-2.8f),V(3.75f,.12f,-3.05f),-.05f,9,V(.5f,-.85f,-.05f).normalized);
+        Flags(V(3.75f,.125f,-3.05f),V(5.3f,.125f,-3.45f),0,7,V(.1f,-.02f,-1).normalized);
+
+        Stage();
         // Bar: panelled front, steel top, a tap column and the price board.
         FairBlock(3.35f,.51f,.7f,1.64f,1.02f,.88f);
         FairBlock(0,.55f,1.7f,4,1.1f,.68f);
@@ -185,5 +210,77 @@ public sealed partial class WatchView
             fair.Root=home;
         }
         FairLamp("Tent lamp",V(0,2.75f,.4f),new Color(1,.8f,.55f),7,2.6f);
+    }
+
+    // The back of the tent hangs in five bays with folds. Beside the bar one came loose from the gutter.
+    void BackWall()
+    {
+        const int columns=12,rows=5;
+        for(int bay=0;bay<5;bay++)
+        {
+            bool torn=bay==4;
+            Vector3 At(int i,int j)
+            {
+                float u=(float)i/columns,v=(float)j/rows,free=Mathf.Sin(u*Mathf.PI);
+                float fold=(.030f*Mathf.Sin(u*25+bay*2)+.016f*Mathf.Sin(u*47+bay))*(1-.5f*v);
+                // Slack in the middle of the bay, and the wind in its foot.
+                float y=2.7f*v-.03f*free*v,z=2.45f+(.05f*Mathf.Sin(v*Mathf.PI)+fold)*free;
+                if(torn)
+                {
+                    // The corner fell in a straight line from the next post, towards the inside.
+                    float drop=Mathf.Max(0,u-.34f)*1.9f*v*v;
+                    y-=drop;z-=drop*(.24f+.05f*Mathf.Sin(u*31));
+                }
+                return V(-5+2*(bay+u),Mathf.Max(.03f,y),z);
+            }
+            for(int i=0;i<columns;i++) for(int j=0;j<rows;j++) fair.Cloth(Hue.White,At(i,j),At(i+1,j),At(i+1,j+1),At(i,j+1));
+        }
+    }
+
+    // What the disc jockey left behind in the corner beside the bar, clear of the way through the tent.
+    void Stage()
+    {
+        const float Floor=.126f;
+        FairBlock(-3.55f,.62f,2.02f,2.5f,1.24f,.74f);
+        foreach(int s in new[]{-1,1})
+        {
+            // Speaker boxes. The upper one of the left pair lies on the floor.
+            for(int j=0;j<2;j++)
+            {
+                bool fell=s==-1 && j==1;
+                fair.Place(fell?V(-4.42f,Floor+.25f,1.42f):V(-3.55f+s*.95f,Floor+.31f+j*.62f,2.06f),fell?Quaternion.Euler(90,24,0):Quaternion.Euler(0,-s*(4+j*5),0));
+                fair.Box(Hue.Black,Vector3.zero,V(.54f,.6f,.5f));
+                fair.Box(Hue.Dark,V(0,0,-.255f),V(.48f,.54f,.02f));
+                fair.Disc(Hue.Grey,V(0,-.07f,-.268f),V(0,0,-1),.17f,16);
+                fair.Disc(Hue.Black,V(0,-.07f,-.271f),V(0,0,-1),.14f,16);
+                fair.Ball(Hue.Steel,V(0,-.07f,-.268f),V(.05f,.05f,.025f));
+                fair.Disc(Hue.Grey,V(0,.18f,-.268f),V(0,0,-1),.05f,12);
+            }
+        }
+        fair.Place(V(-3.55f,Floor,1.95f),3);
+        // Table with a cloth, two players and a mixer.
+        fair.Box(Hue.Dark,V(0,.84f,0),V(1.24f,.05f,.58f));
+        for(int i=0;i<8;i++) fair.Cloth(Hue.Navy,V(-.62f+i*.155f,.06f+.02f*(i%3),-.3f+(i%2)*.03f),V(-.465f+i*.155f,.06f+.02f*((i+1)%3),-.3f+((i+1)%2)*.03f),
+            V(-.465f+i*.155f,.86f,-.295f),V(-.62f+i*.155f,.86f,-.295f),Coat.Painted);
+        foreach(int s in new[]{-1,1})
+        {
+            fair.Box(Hue.Grey,V(s*.38f,.91f,.02f),V(.4f,.09f,.36f));
+            fair.Disc(Hue.Black,V(s*.4f,.958f,.02f),Vector3.up,.15f,18);
+            fair.Disc(Hue.Red,V(s*.4f,.960f,.02f),Vector3.up,.045f,10);
+            fair.Rod(Hue.Silver,V(s*.4f+.17f,.97f,.15f),V(s*.4f+.1f,.97f,-.04f),.008f,-1,5);
+        }
+        fair.Box(Hue.Black,V(0,.90f,.02f),V(.26f,.07f,.34f));
+        for(int i=0;i<4;i++) fair.Box(Hue.Silver,V(-.09f+i*.06f,.942f,-.08f+.05f*(i*3%4)),V(.03f,.015f,.02f));
+        fair.Place();
+        // The lighting bar came down on the boards in front of it.
+        Vector3 a=V(-4.86f,Floor+.02f,1.16f),b=V(-2.35f,Floor+.52f,1.50f);
+        fair.Rod(Hue.Steel,a,b,.028f,-1,8);
+        for(int i=0;i<4;i++)
+        {
+            var p=Vector3.Lerp(a,b,.16f+i*.23f);
+            var aim=V(.3f-.2f*i,.35f,-1).normalized;
+            fair.Rod(Hue.Black,p+V(0,.10f,0),p+V(0,.10f,0)+aim*.24f,.085f,.10f,10);
+            fair.Disc(i%2==0?Hue.RedLamp:Hue.BlueLamp,p+V(0,.10f,0)+aim*.243f,aim,.085f,10);
+        }
     }
 }

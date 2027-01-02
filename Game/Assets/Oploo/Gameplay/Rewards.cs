@@ -92,7 +92,7 @@ public sealed partial class NightWatch
     // that starts at 2500 per player and grows 14% with every drop.
     public int Total {get;private set;}
     public Site ActiveBox {get;private set;}
-    public string BoxName=>ActiveBox switch {Site.GardenBox=>"Garden",Site.GraveBox=>"Graveyard",Site.StreetBox=>"Grotestraat",Site.SchoolBox=>"School yard",Site.MeadowBox=>"Meadow",_=>"De Korenbloem"};
+    public string BoxName=>ActiveBox switch {Site.GardenBox=>"Garden",Site.GraveBox=>"Graveyard",Site.StreetBox=>"Grotestraat",Site.SchoolBox=>"School yard",Site.MeadowBox=>"Meadow",Site.GarageBox=>"Garage Joosten",_=>"De Korenbloem"};
     void ResetRewards()
     {
         pickups.Clear();
@@ -134,7 +134,7 @@ public sealed partial class NightWatch
         {
             options.Add(Site.MillBox);
             // Far out, by bus or on foot, so only once the village itself is known.
-            if(Round>=5 && WatchView.SchoolRoute.Ready) options.Add(Site.SchoolBox);
+            if(Round>=5 && WatchView.SchoolRoute.Ready){options.Add(Site.SchoolBox);options.Add(Site.GarageBox);}
         }
         if(giant.Open) options.Add(Site.MeadowBox);
         options.Remove(ActiveBox);

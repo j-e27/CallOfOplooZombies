@@ -24,6 +24,15 @@ internal static class ChurchExterior
     {
         var q=(a+b+c)/3;
         float side=Mathf.Abs(q.z),reach=Mathf.Max(Mathf.Abs(q.x),side);
+        // The rail of the choir loft, which has a gap now: see BuildLoft.
+        if(batch=="Oak" && Mathf.Abs(q.x-1)<.09f && q.y>5.4f && q.y<6.6f && q.z> -1.02f && q.z<2.62f) return true;
+        if(q.x>3 && q.x<33)
+        {
+            // The coloured blocks inside the nave, see BuildChurchGlass.
+            if(side>4.94f && side<5.25f && q.y>1.95f && q.y<7.8f && batch is "Gold" or "MillRed" or "Pane" or "Ink") return true;
+            // Outside, a second sheet hid the lower half of each window, so it had another colour than its arch.
+            if(batch=="Pane" && side>3.3f && Mathf.Max(a.y,b.y,c.y)-Mathf.Min(a.y,b.y,c.y)>1.45f) return true;
+        }
         if(q.x*q.x+q.z*q.z>196 && batch!="Timber") return false;
         bool Around(float u,float w,float r)=>(q.x-u)*(q.x-u)+(q.z-w)*(q.z-w)<r*r;
         switch(batch)
@@ -84,6 +93,8 @@ internal static class ChurchExterior
             {
                 var q=Local((points[all[i]]+points[all[i+1]]+points[all[i+2]])/3);
                 if(q.x<2.95f && (part==1 || Mathf.Abs(q.z)>2.5f)) continue;
+                // BuildChurchRoof covers the walls with tiles of its own. Only the low flat roofs stay.
+                if(q.x>=2.95f && q.y>(part==1?5.2f:9.5f)) continue;
                 for(int j=0;j<3;j++) kept.Add(all[i+j]);
             }
             parts[part]=ChurchHole.Cut(kept,spots,facing,grain,tangents,Local,8.9f);
@@ -95,12 +106,18 @@ internal static class ChurchExterior
         for(int part=0;part<parts.Length;part++) mesh.SetTriangles(parts[part],part);
         mesh.UploadMeshData(true);
         filter.sharedMesh=mesh;
+        // The laser survey has no colours. Duller brick, so that nave and tower are one church.
+        var wall=new Material(filter.GetComponent<MeshRenderer>().sharedMaterials[0]){name="Nave brick"};
+        wall.color*=new Color(.78f,.74f,.68f);
+        var looks=filter.GetComponent<MeshRenderer>().sharedMaterials;
+        looks[0]=wall;
+        filter.GetComponent<MeshRenderer>().sharedMaterials=looks;
     }
 
     static Material Finish(Transform detail,string name)
     {
         (string source,Color tint,float smoothness) look=name switch {
-            "TowerBrick"=>("MillBase",new(.66f,.68f,.62f),-1),
+            "TowerBrick"=>("MillBase",new(.74f,.72f,.66f),-1),
             "DarkBrick"=>("MillBase",new(.48f,.44f,.42f),-1),
             "WarmBrick"=>("MillBase",new(.92f,.84f,.70f),-1),
             // The plaster and oak textures are dark, so these tints go above one.

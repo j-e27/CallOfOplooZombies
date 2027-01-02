@@ -54,7 +54,10 @@ public sealed partial class WatchView
         (new Vector3(27.4f,0,-36.35f),0,new[]{3,2,1},false),
         (new Vector3(-12,0,-39.2f),90,new[]{4,3},true),
         (new Vector3(-12.7f,0,-42.4f),90,new[]{3,2,1},true),
-        (new Vector3(-14.3f,0,-45.9f),90,new[]{4,3},true)
+        (new Vector3(-14.3f,0,-45.9f),90,new[]{4,3},true),
+        // Where the footpath disappears under the dike.
+        (new Vector3(12.1f,.06f,-42.5f),84,new[]{3,2},false),
+        (new Vector3(11.7f,.06f,-45.1f),72,new[]{2,1},false)
     };
 
     Transform lookRoot;
@@ -92,6 +95,7 @@ public sealed partial class WatchView
             lookProbeMesh=lookProbe!=null?lookProbe.sharedMesh:null;
         }
         NightWatch.WalkingCover.Clear();
+        Lawn.Trampled.Clear();
         BuildWreckLook(detail.transform);
         WeatherStreets(detail.transform);
         BuildWindows(detail.transform,village);
@@ -101,9 +105,13 @@ public sealed partial class WatchView
         BuildFacade(detail.transform);
         BuildKitchenBreach(detail.transform);
         BuildStreetPoles(detail.transform);
+        BuildStreetCover();
+        StreamBank(middleWindows);
         BuildSurroundings(detail.transform);
+        WearLawns(detail.transform);
         BuildUpstairs(detail.transform);
         BuildInterior(detail.transform);
+        BuildRooms(detail.transform);
         HouseVerge.Build(lookRoot,detail.transform,northWindows);
         BuildChurchyard(detail.transform,northWindows);
         DressStreets(detail.transform);
@@ -115,10 +123,14 @@ public sealed partial class WatchView
         GlazeVillage(village,detail.transform);
         // Needs the windows, because some of them start broken.
         BuildChurchBreach();
+        // The front of the starting house: the last window, and the side of the bay nearest to it.
+        Glazing.Preset(new(8.95f,1.5f,-25.2f),.42f);
+        Glazing.Preset(new(8.68f,1.9f,-22.95f),.3f);
         BuildCracks(village.ShortPaving);
         village.FullPaving=village.ShortPaving=null;
         BuildHorizon(lookRoot);
         LeaveBelongings();
+        BuildFarmLife();
         Glazing.Broke=GlassBroke;
         lawn=new Lawn(lookRoot,detail.transform);
         haze=new Haze(lookRoot,northWindows);
@@ -323,10 +335,54 @@ public sealed partial class WatchView
             wreckDropped.Add(z>-3f&&z<107f);
             wreckOffsets.Add(z>=107f?CompactVillage.Shift:Vector3.zero);
         }
+        DrownedCar(shader,noise,car,carFar);
         carFar.UploadMeshData(true);
         vanFar.UploadMeshData(true);
         car.UploadMeshData(true);
         van.UploadMeshData(true);
+    }
+
+    // The gap in the hedge along the mill pond, in the middle of its fifth stretch.
+    internal static readonly Vector3 PondGap=new(33.3f,0,-108.5f);
+    // Someone missed the bend: nose down in the pond, with the roof and the tail above the water.
+    void DrownedCar(Shader shader,Texture noise,Mesh car,Mesh far)
+    {
+        var way=new Vector3(-.75f,0,-.66f).normalized;
+        var body=Group(lookRoot,"Car in the pond",PondGap+way*3.3f+Vector3.down*.62f);
+        body.localRotation=Quaternion.LookRotation(way)*Quaternion.Euler(17,0,-9);
+        var finish=new Material(shader){name="Drowned car"};
+        finish.SetColor("_Colour",new Color(.34f,.09f,.07f));
+        finish.SetFloat("_Rust",.72f);
+        finish.SetFloat("_Burnt",0);
+        finish.SetFloat("_Seed",61.3f);
+        if(noise) finish.SetTexture("_Clouds",noise);
+        Renderer Model(string name,Mesh mesh)
+        {
+            var node=Group(body,name,Vector3.zero).gameObject;
+            node.AddComponent<MeshFilter>().sharedMesh=mesh;
+            var painter=node.AddComponent<MeshRenderer>();
+            painter.sharedMaterial=finish;
+            painter.shadowCastingMode=ShadowCastingMode.Off;
+            return painter;
+        }
+        ShotSurface(body.gameObject,car);
+        var levels=body.gameObject.AddComponent<LODGroup>();
+        levels.SetLODs(new[]{new LOD(.4f,new[]{Model("Near",car)}),new LOD(.012f,new[]{Model("Far",far)})});
+        levels.RecalculateBounds();
+        // Its tracks, from the road through the hedge to the water.
+        var mud=new HouseMesh();
+        var side=Vector3.Cross(Vector3.up,way);
+        foreach(float s in new[]{-.72f,.72f})
+            for(int i=0;i<9;i++)
+            {
+                float t=-5.4f+i*.72f,next=t+.72f;
+                Vector3 Bend(float u,float off)=>PondGap+way*u+side*(s+off+.05f*Mathf.Pow(Mathf.Max(0,-u),1.7f))+Vector3.up*.028f;
+                float a=.11f+.03f*Mathf.Sin(i*2.3f),b=.11f+.03f*Mathf.Sin((i+1)*2.3f);
+                Vector3 p=Bend(t,-a),q=Bend(t,a),r=Bend(next,b),v=Bend(next,-b);
+                mud.Face(p,q,r,v,Vector3.up);
+                foreach(var corner in new[]{p,q,r,p,r,v}) Lawn.Trampled.Add(corner);
+            }
+        mud.Attach(lookRoot,"Tracks to the pond",WetMud(),false);
     }
 
     internal bool CheckCover()

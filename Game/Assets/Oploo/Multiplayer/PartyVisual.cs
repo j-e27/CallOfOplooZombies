@@ -177,7 +177,7 @@ public sealed partial class WatchView
         {
             Tumble(previous,p.previousThrown,p.previousPos,ref previousAt);
             Tumble(frag,p.thrown,p.fragPos,ref fragAt);
-            feed.Draw(p.decoy,p.lurePos,p.food);
+            feed.Draw(p.decoy && !NightWatch.AtBell(p.lurePos),p.lurePos,p.food);
             // A player shot by another lies there until they are back in the match.
             bool lies=v.Contest && p.outOfPlay;
             if(corpse && !lies){crawl=crouch=0;last=root.position;velocity=Vector3.zero;}

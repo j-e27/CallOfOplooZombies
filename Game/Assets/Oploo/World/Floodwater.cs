@@ -87,6 +87,7 @@ public sealed partial class WatchView
 
     sealed partial class HouseMesh
     {
+        internal void Corners(List<Vector3> list){foreach(int i in triangles) list.Add(vertices[i]);}
         // Share vertices along and across the slope for continuous lighting.
         public void Slope(Vector3[][] rows)
         {
@@ -197,6 +198,15 @@ public sealed partial class WatchView
             (4.8f,.105f),(5.4f,.066f),(6f,.035f),(6.6f,.014f),(7.2f,.004f),(7.8f,-.006f)},.85f,.18f,Taper,true);
         mud.Attach(parent,"Dike mud",WetMud());
         turf.Attach(parent,"Dike turf",Surface("Grass"));
+        Lawn.Dike.Clear();
+        turf.Corners(Lawn.Dike);
+        Lawn.DikeRoot=parent.gameObject;
+        StreamBank(parent);
+    }
+
+    // Explore and matches between players get it as well.
+    void StreamBank(Transform parent)
+    {
         // A low bank along the stream, so that its water lies in a bed and not on the lawn.
         var bank=new HouseMesh();
         var shore=Rounded(Rounded(Wading.Stream));

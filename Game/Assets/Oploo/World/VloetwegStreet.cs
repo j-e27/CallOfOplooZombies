@@ -110,7 +110,8 @@ public sealed partial class WatchView
         {
             Batch(pave).Box(new(0,.049f,0),new(7.6f,.054f,7.77f));
             // Follow the curved walk with a pair of planted borders.
-            for(int i=0;i<8;i++)
+            // Nothing grows in front, so that the monument can be seen from the road.
+            for(int i=2;i<8;i++)
             {
                 float z=-3.48f+i*.91f;
                 float bend=.38f*Mathf.Sin(i*.86f);
@@ -121,9 +122,9 @@ public sealed partial class WatchView
                     Planting(new(s*(3.52f+edge)*.5f,.088f,z),3.52f-edge,.916f,123+2*i+s);
                 }
             }
-            Tree(-3.04f,1.82f,.92f);
-            Tree(2.96f,2.49f,.92f);
-            Lamp(new(.55f,.75f,-2.05f),6);
+            Tree(-3.3f,3.3f,.92f);
+            Tree(3.3f,3.3f,.92f);
+            Lamp(new(.55f,.75f,-2.05f),9.5f);
             // Round lights in the pavement.
             foreach(var (x,z) in new[]{(-1.75f,-1.3f),(1.75f,-1.3f),(0,2.1f)})
             {

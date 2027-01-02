@@ -184,7 +184,7 @@ public sealed partial class WatchView
     {
         Tumble(previousGrenade,state.previousFrag.active,state.previousFrag.position,ref previousAt);
         Tumble(grenade,state.frag.active && !state.Cooking,state.frag.position,ref grenadeAt);
-        feed.Draw(state.lure.active,state.lure.position,state.lure.landed?Mathf.Max(.01f,state.lure.food):0);
+        feed.Draw(state.lure.active && !NightWatch.AtBell(state.lure.position),state.lure.position,state.lure.landed?Mathf.Max(.01f,state.lure.food):0);
         for(int i=0;i<NightWatch.Windows.Length;i++)
         for(int j=0;j<3;j++)
         {
