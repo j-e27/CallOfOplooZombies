@@ -19,7 +19,7 @@ public sealed partial class WatchView
         Transform model,mod;
         GunAction action;
         int gun=-1,fitting=-1,shots;
-        float stepDistance,phase,shotHold,kick,crouch,crawl,sprint,raise,tilt,stab,moving,course;
+        float stepDistance,phase,shotHold,kick,crouch,crawl,sprint,raise,tilt,stab,moving,course,attention,reloaded;
         bool packed,corpse;
         Vector3 last,velocity;
         Corpse fall;
@@ -206,6 +206,7 @@ public sealed partial class WatchView
             body.localPosition=Vector3.down*Wading.Depth(root.position);
             Legs(dt,pace,reverse);
             Torso();
+            Reloading(p,dt);
             Hold(p,dt,fired);
             if(!fired || replay) return;
             var muzzle=Muzzle;
@@ -302,6 +303,25 @@ public sealed partial class WatchView
             var eyes=facing*Quaternion.Euler(tilt*.85f,2,-9*raise);
             j[HollowMesh.Neck].rotation=Quaternion.Slerp(j[HollowMesh.Chest].rotation,eyes,.5f);
             j[HollowMesh.Head].rotation=eyes;
+        }
+
+        // Shoulders and eyes go along with the hands, from a recorded reload: down to the pouch and back to the weapon.
+        void Reloading(OplooParty.Member p,float dt)
+        {
+            bool busy=p.reload>0;
+            attention=Mathf.MoveTowards(attention,busy?1:0,dt*4.5f);
+            if(attention<=0) return;
+            if(busy) reloaded=1-Mathf.Clamp01(p.reload);
+            float w=Mathf.SmoothStep(0,1,attention)*(1-.6f*crawl);
+            var pose=anim.pose;
+            HollowMotion.Of(HollowMotion.Kind.Reload)[0].Sample(reloaded,false,pose);
+            // A tube takes one shell at a time. Turning away for each of them would be nodding.
+            float share=action.feed==GunAction.Feed.Tube?0:w;
+            j[HollowMesh.Chest].localRotation*=Quaternion.Slerp(Quaternion.identity,pose.turn[HollowMesh.Chest],share);
+            // The game holds the weapon nearer to the middle than the actor did, so the head turns less far.
+            float back=share>0?1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.8f,1,reloaded)):1;
+            j[HollowMesh.Neck].rotation*=Quaternion.Euler(7*w*back,0,0);
+            j[HollowMesh.Head].rotation*=Quaternion.Slerp(Quaternion.identity,pose.turn[HollowMesh.Head],.45f*share)*Quaternion.Euler(17*w*back,0,0);
         }
 
         void Hold(OplooParty.Member p,float dt,bool fired)

@@ -5,11 +5,13 @@
 Gait clips hold one stride (right heel strike to right heel strike) as seen from a frame that moves at
 constant speed, so a planted foot travels back in a straight line and never slides in the game.
 Lengths are in leg lengths, which lets one clip fit every body. Rotations are local to the parent and
-relative to the rest pose of skeleton.py. The data comes from mocap.cs.cmu.edu (see mocap.py).
+relative to the rest pose of skeleton.py. Most data comes from mocap.cs.cmu.edu (see mocap.py). A few
+clips come from the Universal Animation Library (see library.py), because nobody recorded a zombie attack.
 """
 import os
 import struct
 import numpy as np
+import library
 import mocap
 import skeleton
 from unity_meta import write_meta
@@ -25,8 +27,31 @@ PARENT = {b: skeleton.PARENT[b] for b in BONES}
 GAITS = [("walk", "120_22", 962, 1114, 16, .35), ("walk", "105_16", 485, 605, 8, .35),
          ("walk", "104_41", 1084, 1267, 0, .35), ("walk", "105_09", 1789, 2039, 12, .35),
          ("walk", "104_57", 92, 188, 10, .35), ("jog", "104_53", 187, 262, 0, .3), ("jog", "16_35", 45, 141, 16, .3),
+         ("walk", "105_24", 2975, 3170, 14, .35), ("walk", "105_26", 353, 539, 12, .35), ("walk", "137_12", 306, 525, 8, .35),
+         ("walk", "104_42", 1833, 2007, 6, .35), ("walk", "104_03", 848, 1117, 10, .35),
          ("sprint", "127_07", 32, 111, 6, .3), ("sprint", "09_01", 33, 122, 20, .3), ("sprint", "104_53", 187, 262, 2, .3)]
-KINDS = ["walk", "jog", "sprint", "fall"]
+KINDS = ["walk", "jog", "sprint", "fall", "idle", "swipe", "grab", "lunge", "hit", "reload"]
+
+# An attack runs on the clock of the game: the blow lands CONTACT seconds after it begins. The four frames of the
+# recording are where the arm is furthest back, where it lands, where it ends up and where the body is at rest again.
+ATTACK, WINDUP, CONTACT, FOLLOW = .84, .21, .39, .54
+ATTACK_FRAMES = 43
+# These stay down for a while after the blow. That part is skipped: clip, where they start to come up.
+RISE = {"Zombie_Scratch": 56, "OverhandThrow": 56, "Sword_Attack": 50}
+# kind, clip, first, furthest back, lands, through, last, forward bend, both arms alike
+ATTACKS = [("swipe", "Zombie_Scratch", 4, 27, 35, 41, 88, 0, False), ("swipe", "113_13", 560, 604, 645, 690, 755, 14, False),
+           ("swipe", "111_19", 40, 110, 156, 205, 270, 14, False), ("swipe", "02_05", 765, 812, 860, 882, 935, 4, False),
+           ("swipe", "OverhandThrow", 2, 16, 23, 27, 76, 0, False),
+           ("swipe", "Sword_Attack", 2, 18, 25, 31, 76, 0, False),
+           ("grab", "02_05", 765, 812, 860, 882, 935, 2, True), ("lunge", "OverhandThrow", 2, 16, 24, 33, 76, 0, True),
+           ("lunge", "113_13", 560, 612, 645, 690, 755, 18, True)]
+# clip, first, last, forward bend. Somebody who waits and does not stand still.
+IDLES = [("Zombie_Idle_Loop", 0, 80, 0), ("137_15", 20, 330, 14), ("137_15", 3830, 4110, 18), ("139_02", 250, 930, 16)]
+IDLE_FRAMES = 48
+# clip, first, last, seconds, how much it speeds up. Those who stood up in front of the cameras go down here,
+# by playing that backwards. The first three go over backwards, the others forwards.
+FALLS = [("90_18", 72, 200, 1.07, 1), ("Death01", 20, 82, .95, 1), ("113_08", 112, 490, 1, 1.25),
+         ("77_16", 420, 210, .9, 1.25), ("139_18", 560, 160, 1, 1.25)]
 
 
 def quaternion(m):
@@ -146,90 +171,133 @@ def gait(name, a, b, lean, head):
 def pack(rot, at, count):
     """Per frame: hips, left ankle, right ankle, then a local quaternion per bone."""
     m = {b: matrix(q) for b, q in rot.items()}
-    local = [m[b] if not PARENT[b] else m[PARENT[b]].transpose(0, 2, 1) @ m[b] for b in BONES]
-    return np.concatenate([at["hips"][:count], at["foot_l"][:count], at["foot_r"][:count]] +
-                          [quaternion(x)[:count] for x in local], 1)
+    local = [quaternion(m[b] if not PARENT[b] else m[PARENT[b]].transpose(0, 2, 1) @ m[b]) for b in BONES]
+    for i, b in enumerate(BONES):
+        if b.startswith("lowerarm"):
+            local[i] = unwring(local[i])
+    return np.concatenate([at["hips"][:count], at["foot_l"][:count], at["foot_r"][:count]] + [x[:count] for x in local], 1)
 
 
-def keyframes(poses, count):
-    """poses: (time 0..1, rot dict of single quaternions, hips, foot_l, foot_r) with ease in between."""
-    times = np.array([p[0] for p in poses])
-    rot = {b: np.empty((count, 4)) for b in BONES}
-    at = {n: np.empty((count, 3)) for n in ("hips", "foot_l", "foot_r")}
-    for i, t in enumerate(np.linspace(0, 1, count)):
-        k = min(np.searchsorted(times, t, "right") - 1, len(poses) - 2)
-        f = (t - times[k]) / (times[k + 1] - times[k])
-        # Falling speeds up until something hits the floor.
-        f = f ** 1.8 if poses[k + 1][5] else 1 - (1 - f) ** 2
-        for b in BONES:
-            rot[b][i] = nlerp(poses[k][1][b][None], poses[k + 1][1][b][None], [f])[0]
-        for j, n in enumerate(at):
-            at[n][i] = poses[k][2 + j] * (1 - f) + poses[k + 1][2 + j] * f
-    return rot, at
+def unwring(q):
+    """An animator turns a fist at the elbow. This skin has one joint there and would wring like a cloth,
+    so the forearm turns around its own length by half a right angle at most. Its direction stays."""
+    turn = np.unwrap(2 * np.arctan2(q[:, 1], q[:, 3]))
+    turn -= 2 * np.pi * np.round(turn[0] / (2 * np.pi))
+    less = (np.pi / 4 * np.tanh(turn / (np.pi / 4)) - turn) / 2
+    twist = np.zeros((len(q), 4))
+    twist[:, 1], twist[:, 3] = np.sin(less), np.cos(less)
+    return quaternion(matrix(q) @ matrix(twist))
 
 
-def single(rot, at, i):
-    return {b: q[i] for b, q in rot.items()}, at["hips"][i], at["foot_l"][i], at["foot_r"][i]
+def load(name):
+    return mocap.Clip(name) if name[0].isdigit() else library.Take(name)
 
 
-def turned(pose, r):
-    rot, *at = pose
-    return ({b: quaternion((r @ matrix(q[None])))[0] for b, q in rot.items()}, *(r @ x for x in at))
+def at_times(clip, times):
+    """Like frames, but at any list of frame numbers."""
+    times = np.clip(times, 0, clip.count - 1)
+    i = np.minimum(times.astype(int), clip.count - 2)
+    f = times - i
+    rot = {b: nlerp(quaternion(clip.rot[b][i]), quaternion(clip.rot[b][i + 1]), f) for b in BONES}
+    rot = {b: quaternion(matrix(q)) for b, q in rot.items()}
+    at = {"hips": (clip.at["thigh_l"] + clip.at["thigh_r"]) / 2, "foot_l": clip.at["foot_l"], "foot_r": clip.at["foot_r"]}
+    return rot, {n: (x[i] + (x[i + 1] - x[i]) * f[:, None]) / LEG for n, x in at.items()}
 
 
-def falls():
+def face(clip, f):
+    """Turn the clip so that the body looks along +z in frame f."""
+    way = clip.rot["pelvis"][f] @ [0, 0, 1]
+    clip.turned(-np.degrees(np.arctan2(way[0], way[2])))
+
+
+def fall(name, first, last, seconds, power):
     count = 40
-    clip = mocap.Clip("90_18")
-    face = clip.rot["pelvis"][70] @ [0, 0, 1]
-    clip.turned(-np.degrees(np.arctan2(face[0], face[2])))
-    back, at = frames(clip, 72, 200, count)
+    clip = load(name)
+    face(clip, first)
+    u = np.linspace(0, 1, count) ** power
+    rot, at = at_times(clip, first + (last - first) * u)
     base = at["hips"][0].copy()
     floor = min(at["foot_l"][:3, 1].min(), at["foot_r"][:3, 1].min())
     for x in at.values():
         x -= [base[0], floor, base[2]]
-    out = [(pack(back, at, count), 1.07)]
+    return pack(rot, at, count), seconds
 
-    down = mocap.Clip("90_16")
-    face = down.rot["spine_03"][480] @ [0, 1, 0]
-    down.turned(-np.degrees(np.arctan2(face[0], face[2])))
-    prone, where = frames(down, 440, 480, 2)
-    low = where["hips"][1].copy()
-    for x in where.values():
-        x -= [low[0], low[1] - .17, low[2] - .55]
-    lying = single(prone, where, 1)
 
-    def authored(spine, neck, thigh, calf, arm, fore, hip, sole=0, pelvis=0, roll=0):
-        rot = {}
-        base = pitch(pelvis) @ skeleton.axis_angle(np.array([0, 0, 1.]), roll)
-        for i, b in enumerate(("spine_01", "spine_02", "spine_03")):
-            rot[b] = base @ pitch(spine * (i + 1) / 3)
-        rot["pelvis"], rot["neck_01"] = base, base @ pitch(spine + neck / 2)
-        rot["head"] = base @ pitch(spine + neck)
-        feet = []
-        for s, side in (("l", -1), ("r", 1)):
-            rot["clavicle_" + s] = rot["spine_03"]
-            rot["upperarm_" + s] = rot["spine_03"] @ skeleton.axis_angle(np.array([0, 0, 1.]), side * 14) @ pitch(-arm)
-            rot["lowerarm_" + s] = rot["upperarm_" + s] @ pitch(-fore)
-            rot["hand_" + s] = rot["lowerarm_" + s] @ pitch(20)
-            rot["thigh_" + s] = base @ skeleton.axis_angle(np.array([0, 0, 1.]), side * 9) @ pitch(-thigh)
-            rot["calf_" + s] = rot["thigh_" + s] @ pitch(calf)
-            rot["foot_" + s] = pitch(sole)
-            feet.append(np.array(hip) + base @ [side * .11, 0, 0] + rot["thigh_" + s] @ [0, -.5, 0] + rot["calf_" + s] @ [0, -.5, 0])
-        return ({b: quaternion(m[None])[0] for b, m in rot.items()}, np.array(hip, float), *feet)
-    stand = authored(12, 0, 6, 14, 20, 25, (0, .985, 0))
-    buckle = authored(26, 24, 40, 82, 8, 20, (0, .80, -.02), sole=34)
-    kneel = authored(22, 30, 6, 100, 5, 14, (0, .57, .06), sole=138, pelvis=6)
-    plan = [(0, *stand, 1), (.24, *buckle, 1), (.42, *kneel, 1), (.80, *lying, 1), (1, *lying, 0)]
-    out.append((pack(*keyframes(plan, count), count), 1.25))
+def idle(name, first, last, lean):
+    clip = load(name)
+    face(clip, (first + last) // 2)
+    n = IDLE_FRAMES
+    # The last quarter fades into what came before the start, so that the loop closes.
+    span = (last - first) / 1.25
+    rot, at = at_times(clip, first + span * .25 + np.arange(n) * span / n)
+    lead, before = at_times(clip, first + span * .25 + (np.arange(n) - n) * span / n)
+    w = np.clip((np.arange(n) / n - .75) * 4, 0, 1)
+    w = w * w * (3 - 2 * w)
+    for b in BONES:
+        rot[b] = quaternion(matrix(nlerp(rot[b], lead[b], w)))
+    for k in at:
+        at[k] = at[k] * (1 - w[:, None]) + before[k] * w[:, None]
+    level_feet(rot, at)
+    floor = (at["foot_l"][:, 1].mean() + at["foot_r"][:, 1].mean()) / 2
+    middle = at["hips"].mean(0)
+    for s in "lr":
+        # Feet that stand, stand still.
+        at["foot_" + s][:] = at["foot_" + s].mean(0) * [1, 0, 1] - middle * [1, 0, 1]
+    at["hips"] -= [middle[0], floor, middle[2]]
+    bend(rot, lean)
+    return pack(rot, at, n), (last - first) / 1.25 / clip.fps
 
-    # Spun round by the shot, down on one side.
-    side = single(back, at, count - 1)
-    middle = authored(18, 26, 34, 88, 10, 35, (.05, .69, -.05), sole=48, pelvis=-4, roll=16)
-    lie = turned(side, skeleton.axis_angle(np.array([0, 1., 0]), 62))
-    lie = turned(lie, skeleton.axis_angle(np.array([0, 1., 0]), 0))
-    plan = [(0, *stand, 1), (.30, *middle, 1), (.74, *lie, 1), (1, *lie, 0)]
-    out.append((pack(*keyframes(plan, count), count), 1.15))
-    return out
+
+def alike(rot):
+    """Both arms do what the right one does, and the trunk no longer turns or leans aside."""
+    flip = np.diag([-1., 1, 1])
+    out = {}
+    for b in ("pelvis", "spine_01", "spine_02", "spine_03", "neck_01", "head"):
+        m = matrix(rot[b])
+        pitch_ = np.degrees(np.arctan2(m[:, 2, 1], np.hypot(m[:, 0, 1], m[:, 1, 1])))
+        out[b] = quaternion(np.array([pitch(x) for x in pitch_]))
+    trunk = matrix(out["spine_03"]) @ matrix(rot["spine_03"]).transpose(0, 2, 1)
+    for b in ("clavicle", "upperarm", "lowerarm", "hand"):
+        m = trunk @ matrix(rot[b + "_r"])
+        out[b + "_r"], out[b + "_l"] = quaternion(m), quaternion(flip @ m @ flip)
+    return {**rot, **out}
+
+
+def attack(name, first, back, lands, through, last, lean, both):
+    clip = load(name)
+    # The chest and the hand agree on what is in front of it at the moment of the blow.
+    hand = clip.at["hand_r"][lands] - (clip.at["upperarm_r"][lands] + clip.at["upperarm_l"][lands]) / 2
+    clip.turned(-np.degrees(np.arctan2(hand[0], hand[2])))
+    clock = np.linspace(0, ATTACK, ATTACK_FRAMES)
+    from scipy.interpolate import PchipInterpolator
+    keys = [(0, first), (WINDUP, back), (CONTACT, lands), (FOLLOW - .04 * (name in RISE), through), (ATTACK - .06, last), (ATTACK, last)]
+    if name in RISE:
+        keys.insert(4, (FOLLOW + .03, RISE[name]))
+    rot, at = at_times(clip, PchipInterpolator(*zip(*keys))(clock))
+    if both:
+        rot = alike(rot)
+    bend(rot, lean)
+    # Only how far the hips sink and lean counts. Where the feet are is up to the walk.
+    feet = (at["foot_l"] + at["foot_r"]) / 2
+    at["hips"] = np.stack([np.zeros(len(feet)), at["hips"][:, 1] - at["hips"][:, 1].max(), (at["hips"] - feet)[:, 2]], 1)
+    at["hips"][:, 2] -= at["hips"][0, 2]
+    at["hips"][:, 1:] = np.clip(at["hips"][:, 1:], [-.16, -.10], [0, .18])
+    at["foot_l"] = at["foot_r"] = np.zeros((len(feet), 3))
+    i = np.argmin(abs(clock - CONTACT))
+    m = {b: matrix(rot[b][i:i + 1])[0] for b in ("upperarm_r", "lowerarm_r")}
+    reach = m["upperarm_r"] @ [0, -.28, 0] + m["lowerarm_r"] @ [0, -.25, 0]
+    return pack(rot, at, ATTACK_FRAMES), ATTACK, reach
+
+
+def hit(name, count=16):
+    """What a blow or a reload adds to a pose: every joint seen from where it comes back to."""
+    clip = load(name)
+    rot, at = at_times(clip, np.linspace(0, clip.count - 1, count))
+    data = pack(rot, {n: x * 0 for n, x in at.items()}, count)
+    for k in range(9, data.shape[1], 4):
+        m = matrix(data[:, k:k + 4])
+        data[:, k:k + 4] = quaternion(m[-1].T @ m)
+    return data, clip.count / clip.fps
 
 
 def main():
@@ -239,9 +307,21 @@ def main():
         clips.append((KINDS.index(kind), stride, data))
         print(f"{kind:7}{name:8} stride {stride:.2f} legs, reach {reach:.3f}, hips {data[:, 1].min():.3f}..{data[:, 1].max():.3f}, "
               f"feet up {data[:, 4].max():.2f} {data[:, 7].max():.2f}")
-    for data, seconds in falls():
-        clips.append((KINDS.index("fall"), seconds, data))
-        print(f"fall    {seconds}s hips end {data[-1, :3].round(2)}")
+    def add(kind, data, value, note=""):
+        clips.append((KINDS.index(kind), value, data))
+        print(f"{kind:7}{value:.2f} s {note}")
+    for name, *rest in FALLS:
+        data, seconds = fall(name, *rest)
+        add("fall", data, seconds, f"{name} hips end {data[-1, :3].round(2)}")
+    for name, *rest in IDLES:
+        data, seconds = idle(name, *rest)
+        add("idle", data, seconds, f"{name} hips {data[:, 1].min():.3f}..{data[:, 1].max():.3f} feet {data[0, 3:9].round(2)}")
+    for kind, name, *rest in ATTACKS:
+        data, seconds, reach = attack(name, *rest)
+        add(kind, data, seconds, f"{name} arm at the blow {reach.round(2)}, hips {data[:, 1].min():.2f} {data[:, 2].max():.2f}")
+    for name in ("Hit_Chest", "Hit_Head"):
+        add("hit", *hit(name), name)
+    add("reload", *hit("Pistol_Reload", 40), "Pistol_Reload")
     with open(OUT, "wb") as f:
         f.write(b"OPM1" + struct.pack("<ii", len(BONES), len(clips)))
         f.write(np.array([skeleton.BONES.index(b) for b in BONES], "<i4").tobytes())

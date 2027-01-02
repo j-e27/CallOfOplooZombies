@@ -1,15 +1,10 @@
-// Light from the sky and off nearby walls. On the levels that follow bounced light it stands ready
-// for every pixel on the screen. Include after Lighting.hlsl, with #include_with_pragmas.
+// The even light from the sky. Include after Lighting.hlsl. Light that bounces off the street and
+// off walls comes on top of it later, for the whole screen at once: see OplooBounce.shader.
 #ifndef OPLOO_SHADE_INCLUDED
 #define OPLOO_SHADE_INCLUDED
-#pragma multi_compile_fragment _ _SCREEN_SPACE_IRRADIANCE
 
 half3 OplooShade(half3 normal,float2 pixel)
 {
-    #if defined(_SCREEN_SPACE_IRRADIANCE)
-        return SampleScreenSpaceGI(pixel,GetInvPreExposureMultiplier());
-    #else
-        return SampleSH(normal);
-    #endif
+    return SampleSH(normal);
 }
 #endif

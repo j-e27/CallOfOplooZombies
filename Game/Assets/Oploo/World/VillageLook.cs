@@ -62,6 +62,7 @@ public sealed partial class WatchView
     Material streamLook;
     Lawn lawn;
     Haze haze;
+    Bounce bounce;
     MeshFilter lookProbe;
     Mesh lookProbeMesh;
     bool lookCompact;
@@ -121,6 +122,7 @@ public sealed partial class WatchView
         Glazing.Broke=GlassBroke;
         lawn=new Lawn(lookRoot,detail.transform);
         haze=new Haze(lookRoot,northWindows);
+        bounce=new Bounce(lookRoot);
         DrawVillageLook(Time.time);
     }
 
@@ -147,11 +149,13 @@ public sealed partial class WatchView
             }
             UpdateWeathering();
             Physics.SyncTransforms();
+            bounce.Restart();
         }
         if(lens)
         {
             lawn.Tick(lens.transform.position,allGrass);
             haze.Draw(lens.transform.position);
+            bounce.Draw(lens);
         }
         if(streamLook!=null)
         {

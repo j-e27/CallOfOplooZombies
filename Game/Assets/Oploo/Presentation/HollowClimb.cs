@@ -162,7 +162,9 @@ internal sealed partial class HollowAnim
         var a=thigh.position;
         float upper=look.local[Calf+i*Side].magnitude*size,lower=look.local[Foot+i*Side].magnitude*size;
         var line=goal-a;
-        float reach=Mathf.Clamp(line.magnitude,.3f*size,(upper+lower)*.998f);
+        // The table knows legs of 82 cm. A longer one trails further behind, or its bent knee would sink into the fence.
+        float longer=lead==1?Mathf.Lerp(1,Mathf.Max(1,(upper+lower)/.82f),y*6):1;
+        float reach=Mathf.Clamp(line.magnitude*longer,.3f*size,(upper+lower)*.998f);
         line.Normalize();
         // The knee points ahead, or outwards while the leg still trails behind.
         float turned=apart*Mathf.Clamp01(-1.4f*Vector3.Dot(line,face*Vector3.forward));

@@ -1,7 +1,7 @@
 using UnityEngine;
 
-// Moves one infected. Motion capture carries the walk, run and fall. On top of that sit the things
-// the game decides: planted feet at the simulated speed, turning, reaching, attacks, hits, climbing
+// Moves one infected. Motion capture carries the walk, the run, standing, attacks, hits and the fall. On top
+// of that sit the things the game decides: planted feet at the simulated speed, turning, reaching, climbing
 // and crawling. The hit zones are read back from the finished pose, so what you see is what you hit.
 internal sealed partial class HollowAnim
 {
@@ -17,7 +17,12 @@ internal sealed partial class HollowAnim
     int lastSlot=-1,lastStep;
     float lastYaw,turnRate,lastAge,pace,eating;
     HollowMotion clip,previous;
-    float blend,collapse;
+    float blend,collapse,lastSwing;
+    int blows;
+    // The pose it was last alive in. A fall starts from there.
+    readonly Quaternion[] living=new Quaternion[HollowMesh.Count];
+    Vector3 livingHips;
+    bool lived;
     readonly Quaternion[] upright=new Quaternion[HollowMesh.Count];
     Vector3 standingHips;
     public bool Stepped {get;private set;}
@@ -97,7 +102,7 @@ internal sealed partial class HollowAnim
         if(slot!=lastSlot || age<lastAge)
         {
             collapse=e.crawler?1:0;
-            lastSlot=slot;lastYaw=yaw;turnRate=eating=climbing=0;pace=e.gait;
+            lastSlot=slot;blows=0;lastSwing=0;lived=false;lastYaw=yaw;turnRate=eating=climbing=0;pace=e.gait;
             clip=previous=wanted;blend=1;
         }
         lastAge=age;
@@ -136,15 +141,10 @@ internal sealed partial class HollowAnim
         pose.hips.y-=.055f*Mathf.Max(0,stretch-1);
         if(gait<1)
         {
-            // Standing still: hold one moment of the walk, swaying, with both feet down.
-            clip.Sample(slot*.37f+.035f*Mathf.Sin(age*.9f+slot),mirrored,other);
-            other.hips=new(.018f*Mathf.Sin(age*1.1f+slot*1.3f),.965f+.006f*Mathf.Sin(age*2.1f+slot),0);
-            for(int i=0;i<2;i++)
-            {
-                float s=i*2-1;
-                other.foot[i]=new(s*.15f,0,s*side*.09f);
-                other.turn[Foot+i*Side]=Quaternion.identity;
-            }
+            // Standing still is a recording as well: somebody who cannot find their balance.
+            var waits=HollowMotion.Of(HollowMotion.Kind.Idle);
+            var rest=waits[(slot+slot/4)%waits.Count];
+            rest.Sample(age*(.82f+.06f*(slot%5))/rest.length+slot*.37f,mirrored,other);
             pose.Toward(other,1-gait);
         }
         pose.hips.y-=.40f*feast;
@@ -194,6 +194,13 @@ internal sealed partial class HollowAnim
         collapse=0;
         if(!alive) Fall(e,fall);
 
+        // ---- Blows, given and taken ----
+        if(e.swing>lastSwing) blows++;
+        lastSwing=e.swing;
+        float act=alive && !e.farmer?Blow(e,hand<0)*(1-feast)*(1-climb):0;
+        if(act>0) Overlay(other,act,gait);
+        if(alive) Jolt(e);
+
         bool standing=alive || fall<.2f || climb>0;
         ClimbHips(climb,scale);
         for(int i=0;i<HollowMesh.Count;i++) j[i].localRotation=pose.turn[i];
@@ -206,8 +213,8 @@ internal sealed partial class HollowAnim
             float lean=Mathf.Clamp(-turnRate/130,-1,1)*(5+6*effort)*gait;
             float hunch=2+2.5f*(slot/5%4)+5*effort*gait;
             // The left shoulder goes first when he carries the pitchfork.
-            float twist=e.farmer?(24+8*windup-30*hold*strike*(1-.6f*through))*(1-feast):hand*(-24*windup+34*hold*strike*(1-.5f*through))*(grab || rush?0:1);
-            float push=-9*windup+(grab?18:rush?26:15)*hold*strike;
+            float twist=e.farmer?(24+8*windup-30*hold*strike*(1-.6f*through))*(1-feast):0;
+            float push=e.farmer?-9*windup+15*hold*strike:0;
             float bow=(hunch+push+(44+5*Mathf.Sin(age*4.4f+slot))*feast)/3;
             for(int k=Waist;k<=Chest;k++)
                 Rotate(k,face*Quaternion.Euler(bow,twist/3,lean/3)*Quaternion.Inverse(face));
@@ -226,18 +233,18 @@ internal sealed partial class HollowAnim
             j[Jaw].localRotation=Quaternion.Euler(5+7*snarl+7*effort+22*hold*(1-through)+9*feast*(.5f+.5f*Mathf.Sin(age*13+slot)),0,2*Mathf.Sin(age*1.7f+slot));
 
             // ---- Arms ----
-            float reach=near*(1-hold)*(1-feast);
+            float reach=near*(1-act)*(1-feast);
             int style=(slot+slot/3)%3;
             for(int i=0;i<2;i++)
             {
                 float s=i*2-1;
                 int o=i*Side;
                 if(e.runner && !e.farmer)
-                    RunnerArm(i,face,phase,near,gait,hand,grab,rush,hold,strike,through);
+                    RunnerArm(i,face,phase,near,gait,hand,(1-act)*Mathf.Max(gait,near));
                 else
                 {
                     bool raised=style==2 || style==1 && s==side;
-                    float grope=(raised?.94f*Ease(0,.5f,effort):.12f*effort)*gait*(1-hold);
+                    float grope=(raised?.94f*Ease(0,.5f,effort):.12f*effort)*gait*(1-act);
                     float beat=Mathf.Sin((phase+(i==0?.5f:0))*6.2831853f);
                     Aim(Upper+o,face,-58-15*beat+6*Mathf.Sin(age*2.1f+i*2+slot),0,s*14,grope);
                     Bend(Fore+o,-34+14*beat,0,0,grope);
@@ -246,35 +253,6 @@ internal sealed partial class HollowAnim
                         s*(11+4*Mathf.Sin(age*3.1f+i)),reach*.9f);
                     Bend(Fore+o,-20+9*Mathf.Sin(age*2.7f+slot+i),0,0,reach*.9f);
                     Bend(Hand+o,-24+10*Mathf.Sin(age*3.7f+i*2+slot),0,0,Mathf.Max(reach,grope)*.8f);
-
-                    float x,y,z,f,w;
-                    if(grab)
-                    {
-                        x=Mathf.Lerp(-50,-92,strike)+through*26;z=s*Mathf.Lerp(58,7,strike);
-                        y=-s*14*strike;f=Mathf.Lerp(-70,-14,strike)-through*62;w=Mathf.Lerp(-35,20,strike);
-                    }
-                    else if(rush)
-                    {
-                        x=Mathf.Lerp(28,s==hand?-104:-76,strike)+through*34;z=s*Mathf.Lerp(34,9,strike);
-                        y=0;f=Mathf.Lerp(-88,-12,strike)-through*32;w=Mathf.Lerp(-30,24,strike);
-                    }
-                    else if(s==hand)
-                    {
-                        // Up and back over the shoulder, then raked down across the target.
-                        x=Mathf.Lerp(Mathf.Lerp(-138,-82,strike),-26,through);
-                        z=s*Mathf.Lerp(Mathf.Lerp(44,2,strike),-26,through);
-                        y=-s*Mathf.Lerp(10,26,strike);
-                        f=Mathf.Lerp(Mathf.Lerp(-96,-16,strike),-44,through);
-                        w=Mathf.Lerp(-42,30,strike);
-                    }
-                    else
-                    {
-                        x=Mathf.Lerp(-58,-24,strike);z=s*Mathf.Lerp(18,34,strike);
-                        y=0;f=Mathf.Lerp(-62,-78,strike);w=-15;
-                    }
-                    Aim(Upper+o,face,x,y,z,hold);
-                    Bend(Fore+o,f,0,0,hold);
-                    Bend(Hand+o,w,0,0,hold);
                 }
 
                 // From the ground to the mouth, left and right in turn.
@@ -285,7 +263,7 @@ internal sealed partial class HollowAnim
                 Bend(Hand+o,Mathf.Lerp(24,-34,bite),0,0,feast);
 
                 // Both fists of the farmer are on his fork.
-                if(!e.farmer) ClimbArm(i,face,climb*(1-hold),side,age,slot,scale);
+                if(!e.farmer) ClimbArm(i,face,climb,side,age,slot,scale);
             }
             Flinch(e,face,right);
             if(e.farmer) Fork(face,age,phase,gait,hold,strike,through,feast,1);
@@ -322,8 +300,23 @@ internal sealed partial class HollowAnim
                 ClimbLeg(i,face,climb,side);
             }
         }
-        if(alive) Zones(e);
-        else RestOnFloor();
+        if(alive)
+        {
+            Zones(e);
+            for(int i=0;i<j.Length;i++) living[i]=j[i].localRotation;
+            livingHips=j[Pelvis].localPosition;
+            lived=true;
+        }
+        else
+        {
+            if(lived && fall<.18f)
+            {
+                float let=Ease(0,.18f,fall);
+                for(int i=0;i<j.Length;i++) j[i].localRotation=Quaternion.Slerp(living[i],j[i].localRotation,let);
+                j[Pelvis].localPosition=Vector3.Lerp(livingHips,j[Pelvis].localPosition,let);
+            }
+            RestOnFloor();
+        }
         Save();
     }
 
@@ -378,6 +371,58 @@ internal sealed partial class HollowAnim
         toes.localRotation=Quaternion.Euler(-Mathf.Clamp(pitch,0,48)*Mathf.Clamp01(2-target.y/look.leg*7),0,0);
     }
 
+    // The recorded attack, on the clock of the game: the blow lands with .45 left. Fills `other`, returns its weight.
+    float Blow(NightWatch.Walker e,bool left)
+    {
+        if(e.swing<=0 || e.swing>=.84f || e.attack is not (NightWatch.Attack.Left or NightWatch.Attack.Right or NightWatch.Attack.Grab or NightWatch.Attack.Lunge)) return 0;
+        var kind=e.attack==NightWatch.Attack.Grab?HollowMotion.Kind.Grab:
+            e.attack==NightWatch.Attack.Lunge?HollowMotion.Kind.Lunge:HollowMotion.Kind.Swipe;
+        var set=HollowMotion.Of(kind);
+        set[(e.slot+e.slot/7+blows)%set.Count].Sample((.84f-e.swing)/.84f,left,other);
+        return Mathf.SmoothStep(0,1,Mathf.Clamp01((.84f-e.swing)/.15f)*Mathf.Clamp01(e.swing/.16f));
+    }
+
+    // Lays a recorded blow over the gait: the trunk and the arms follow it, the legs go on walking.
+    void Overlay(HollowPose blow,float weight,float gait)
+    {
+        static Quaternion Back(Quaternion q)=>new(-q.x,-q.y,-q.z,q.w);
+        float still=1-.6f*gait;
+        pose.hips.y+=blow.hips.y*weight*still;
+        pose.hips.z+=blow.hips.z*weight*still;
+        var before=pose.turn[Pelvis];
+        var pelvis=Quaternion.Slerp(before,blow.turn[Pelvis],weight*still);
+        // What the hips do not follow while it walks, the waist makes up for.
+        var made=Back(pelvis)*blow.turn[Pelvis]*blow.turn[Waist];
+        pose.turn[Pelvis]=pelvis;
+        for(int i=0;i<2;i++) pose.turn[Thigh+i*Side]=Back(pelvis)*before*pose.turn[Thigh+i*Side];
+        pose.turn[Waist]=Quaternion.Slerp(pose.turn[Waist],made,weight);
+        for(int i=Belly;i<=Head;i++) pose.turn[i]=Quaternion.Slerp(pose.turn[i],blow.turn[i],weight);
+        for(int o=0;o<=Side;o+=Side)
+            for(int i=Collar;i<=Hand;i++) pose.turn[i+o]=Quaternion.Slerp(pose.turn[i+o],blow.turn[i+o],weight);
+    }
+
+    // The recorded part of being hit: shoulders, arms and neck jerk loose. Flinch adds where it came from.
+    void Jolt(NightWatch.Walker e)
+    {
+        float since=Time.time-e.LastHitTime;
+        if(e.LastHitTime<=0 || e.LastHitKilled || since<0) return;
+        var clip=HollowMotion.Of(HollowMotion.Kind.Hit)[e.LastHitHead?1:0];
+        if(since>=clip.length) return;
+        clip.Sample(since/clip.length,e.LastHitPoint.x<e.PoseOrigin.x,other);
+        float sharp=Mathf.Clamp01(since/.04f);
+        bool behind=Vector3.Dot(e.LastHitPoint-e.PoseOrigin,e.Flat)<-.04f;
+        for(int i=Waist;i<Thigh+Side;i++)
+        {
+            if(i==Jaw || i>=Thigh && i<Collar+Side) continue;
+            // Twice as strong as the actor played it: that one was not really shot.
+            var q=Quaternion.Slerp(Quaternion.identity,other.turn[i],sharp);
+            // Struck from behind, everything goes the other way.
+            if(behind) q=Quaternion.Inverse(q);
+            pose.turn[i]=pose.turn[i]*q*q;
+        }
+        pose.hips.y-=.045f*sharp*(1-since/clip.length);
+    }
+
     void Flinch(NightWatch.Walker e,Quaternion face,Vector3 right)
     {
         float since=Time.time-e.LastHitTime;
@@ -395,9 +440,8 @@ internal sealed partial class HollowAnim
         for(int i=0;i<2;i++) Rotate(Upper+i*Side,Quaternion.AngleAxis(12*amount,-axis));
     }
 
-    // A single wrist path keeps the elbow outside when a sprint stops mid-swipe.
-    void RunnerArm(int i,Quaternion face,float phase,float near,float gait,float hand,
-        bool grab,bool rush,float hold,float strike,float through)
+    // The arms of a runner: pumping along, or out in front for someone close by.
+    void RunnerArm(int i,Quaternion face,float phase,float near,float gait,float hand,float weight)
     {
         float s=i*2-1;
         int offset=i*Side;
@@ -407,31 +451,10 @@ internal sealed partial class HollowAnim
         var stride=new Vector3(s*.23f,-.79f+.19f*gait+.19f*beat,.22f+.24f*gait+.31f*beat);
         var ready=new Vector3(s*.14f,-.34f+.12f*lead+.08f*beat,.73f+.10f*lead+.05f*beat);
         var wrist=Vector3.Lerp(stride,ready,near);
-        Vector3 back,contact,finish;
-        if(grab || rush)
-        {
-            back=new(s*.46f,-.31f,.42f);
-            contact=new(-s*.09f,-.04f-.13f*(1-lead),.97f);
-            finish=new(-s*.19f,-.44f,.67f);
-        }
-        else if(s==hand)
-        {
-            back=new(s*.46f,.34f,.44f);
-            contact=new(-s*.24f,-.05f,.95f);
-            finish=new(-s*.52f,-.52f,.47f);
-        }
-        else
-        {
-            back=new(-s*.10f,-.29f,.71f);
-            contact=new(s*.35f,-.55f,.37f);
-            finish=ready;
-        }
-        var swipe=Vector3.Lerp(Vector3.Lerp(back,contact,strike),finish,through);
-        wrist=Vector3.Lerp(wrist,swipe,hold);
         var shoulder=j[Upper+offset].position;
         var goal=shoulder+face*(wrist*(length*body.size));
-        var grip=face*Quaternion.Euler(-53-22*near-10*beat-16*hold*strike,-s*12,s*9);
-        Hold(i,goal,grip,face,1);
+        var grip=face*Quaternion.Euler(-53-22*near-10*beat,-s*12,s*9);
+        Hold(i,goal,grip,face,weight);
     }
 
     // Both hands on the pitchfork, which is part of his right one: held along his side while he walks,
@@ -488,8 +511,15 @@ internal sealed partial class HollowAnim
     void Fall(NightWatch.Walker e,float fall)
     {
         var falls=HollowMotion.Of(HollowMotion.Kind.Fall);
-        // Shots from the front throw some of them back. The others crumple or spin.
-        var chosen=falls[(e.slot*5+e.strikes)%falls.Count];
+        // Shot from the front it goes over backwards, from behind on its face. Without a shot it may go either way.
+        bool back=(e.slot*5+e.strikes)%falls.Count<HollowMotion.Backwards;
+        if(e.LastHitTime>0 && Time.time-e.LastHitTime<fall+.5f)
+        {
+            float ahead=Vector3.Dot(e.LastHitPoint-e.PoseOrigin,e.Flat);
+            if(Mathf.Abs(ahead)>.04f) back=ahead>0;
+        }
+        int pick=e.slot+e.slot/7+e.strikes;
+        var chosen=falls[back?pick%HollowMotion.Backwards:HollowMotion.Backwards+pick%(falls.Count-HollowMotion.Backwards)];
         chosen.Sample(fall/chosen.length,e.slot%2==1,other);
         pose.Toward(other,Ease(0,e.crawler?.5f:.22f,fall));
         if(e.crawler) pose.hips.y=Mathf.Min(pose.hips.y,Mathf.Lerp(.25f,.12f,fall*2));
@@ -514,11 +544,12 @@ internal sealed partial class HollowAnim
             {
                 // Slides down over the edge head first, and draws the legs after it before it lies flat.
                 slide=.5f*Ease(0,.5f,c.along);
-                float past=c.along+slide,drop=c.high-c.step;
-                tilt=Mathf.Min(50*Ease(0,.35f,past),Mathf.Atan2(drop,past)*Mathf.Rad2Deg);
-                float y=c.root.y+c.step+Mathf.Max(0,drop+.03f-past*Mathf.Tan(tilt*Mathf.Deg2Rad));
+                // Over the far side of the edge, which can be a third of a metre thick.
+                float past=c.along+slide,drop=c.high-c.step,beyond=Mathf.Max(0,past-.16f);
+                tilt=Mathf.Min(50*Ease(0,.35f,past),Mathf.Atan2(drop,beyond)*Mathf.Rad2Deg);
+                float y=c.root.y+c.step+Mathf.Max(0,drop+.05f-beyond*Mathf.Tan(tilt*Mathf.Deg2Rad));
                 hoist=(y-origin.y)*Ease(0,.15f,c.along);
-                tilt*=1-Ease(1.15f,1.55f,past);
+                tilt*=1-Ease(1.25f,1.6f,past);
             }
             slideWay=c.way;
         }
