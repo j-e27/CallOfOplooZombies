@@ -241,9 +241,8 @@ public partial class VillageWalk
         ActionBar(x+10,row+62,width,"MULTIPLAYER",multi,Theme.Bone);
         ActionBar(x+2,row+124,width,"EXPLORE OPLOO",walk,Theme.Bone);
         ActionBar(x-6,row+186,width,"PROFILE",stats,Theme.Bone);
-        overlay.Slant(x+width-172,row+198,112,34,5,Theme.Coal);
-        Caption(x+width-172,row+198,112,34,$"LEVEL {OplooSave.Current.Rank}",17,Gold,true);
-        if(OplooSave.Current.NewGun>=0) UnlockDot(x+width-64,row+199);
+        overlay.LevelShield(x+width-112,row+190,OplooSave.Current.Rank);
+        if(OplooSave.Current.NewGun>=0) UnlockDot(x+width-66,row+196);
         if(retry) ActionBar(x-14,row+248,width,"REJOIN LAST MATCH",rejoin,Gold);
         if(quit) overlay.Slant(x+157,extras,112,44,6,Theme.Red);
         Caption(x+160,extras,112,44,"Quit game",18,quit?Theme.Bone:Theme.Haze,true);

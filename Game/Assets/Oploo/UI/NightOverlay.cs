@@ -1325,6 +1325,35 @@ internal sealed partial class NightOverlay
         image.uvRect=new Rect(.5f-width*centre,.5f-height*.5f,width,height);
     }
 
+    static Texture2D shield;
+    public void LevelShield(float x,float y,long rank)
+    {
+        if(!shield)
+        {
+            const int w=176,h=200;
+            shield=new Texture2D(w,h,TextureFormat.RGBA32,true){name="Level shield",wrapMode=TextureWrapMode.Clamp};
+            var pixels=new Color32[w*h];
+            for(int j=0;j<h;j++)
+            for(int i=0;i<w;i++)
+            {
+                float u=(i+.5f)/w,v=(j+.5f)/h;
+                Color gold=Color.Lerp(new Color32(255,228,185,255),new Color32(184,120,66,255),(u+1-v)*.5f);
+                gold.a=Mathf.Clamp01((v-.52f*Mathf.Abs(u-.5f))*h+.5f);
+                pixels[j*w+i]=gold;
+            }
+            shield.SetPixels32(pixels);
+            shield.Apply(true,true);
+        }
+        Stamp(shield,x,y,44,50,0,Color.white);
+        Color ink=new Color32(33,25,18,255);
+        var label=Glyph(x+3,y+3,38,12,"LEVEL",16,ink,TextAnchor.MiddleCenter,new Vector2(0,1),false);
+        if(head) label.font=head;
+        label.resizeTextMinSize=7;
+        label.resizeTextMaxSize=10;
+        var value=Glyph(x+1,y+12,42,27,rank.ToString(),26,ink,TextAnchor.MiddleCenter,new Vector2(0,1),false);
+        value.resizeTextMinSize=8;
+    }
+
     public void MenuLabel(float x,float y,float w,float h,string title,int size,Color ink)
     {
         var text=Glyph(x,y,w,h,title,size,ink,TextAnchor.MiddleLeft,new Vector2(0,1),false);

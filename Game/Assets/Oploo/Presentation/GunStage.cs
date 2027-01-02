@@ -34,7 +34,7 @@ internal sealed class GunStage
             lastPreview=subject;
             lastWidth=Mathf.RoundToInt(shape*384);
         }
-        return Take(subject,shape,thumbnail?96:preview<0?256:384,Side,parent=>BuildGun(parent,index,mod,finish));
+        return Take(subject,shape,thumbnail?96:preview<0?256:384,Side,parent=>BuildGun(parent,index,mod,finish),preview>=0 && GunMesh.Glitters(finish));
     }
     int lastPreview=-100,lastWidth;
     static void BuildGun(Transform parent,int index,NightWatch.Mod mod,int finish)
@@ -54,25 +54,49 @@ internal sealed class GunStage
         if(riser) riser.gameObject.SetActive(false);
     });
 
-    Texture Take(int subjectName,float shape,int height,Vector3 from,System.Action<Transform> build)
+    Transform inspection;
+    int inspectionId;
+    float refreshAt;
+
+    Texture Take(int subjectName,float shape,int height,Vector3 from,System.Action<Transform> build,bool animate=false)
     {
         int width=Mathf.Clamp(Mathf.RoundToInt(height*shape),height/2,height*8);
         var name=(subjectName,width);
         // The graphics card can lose a picture, for instance when the window changes.
         if(pictures.TryGetValue(name,out var known))
         {
-            if(known && known.IsCreated()) return known;
-            Drop(known);
-            pictures.Remove(name);
+            if(known && known.IsCreated())
+            {
+                if(!animate || Time.unscaledTime<refreshAt || taken==Time.frameCount) return known;
+            }
+            else
+            {
+                Drop(known);
+                pictures.Remove(name);
+                known=null;
+            }
         }
         if(!Hurry && taken==Time.frameCount) return null;
         taken=Time.frameCount;
         if(!root) Build();
-        var subject=new GameObject("Subject").transform;
-        subject.SetParent(root,false);
-        build(subject);
+        // Keep one inspection model and redraw its existing texture at 24 Hz.
+        if(inspection && inspectionId!=subjectName && animate)
+        {
+            Object.Destroy(inspection.gameObject);
+            inspection=null;
+        }
+        var subject=animate?inspection:null;
+        if(!subject)
+        {
+            subject=new GameObject("Subject").transform;
+            subject.SetParent(root,false);
+            build(subject);
+            if(animate){inspection=subject;inspectionId=subjectName;}
+        }
+        if(animate) refreshAt=Time.unscaledTime+1f/24;
+        subject.gameObject.SetActive(true);
         var sheet=RenderTexture.GetTemporary(width,height,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.sRGB,4);
-        var picture=new RenderTexture(width,height,0,RenderTextureFormat.ARGB32,RenderTextureReadWrite.sRGB)
+        var picture=known?known:new RenderTexture(width,height,0,RenderTextureFormat.ARGB32,RenderTextureReadWrite.sRGB)
             {name="Gun picture",useMipMap=true,autoGenerateMips=true,filterMode=FilterMode.Trilinear,wrapMode=TextureWrapMode.Clamp};
         // The light of the village is borrowed for a moment, because every graphics level has a sun.
         var previousTarget=RenderTexture.active;
@@ -96,7 +120,7 @@ internal sealed class GunStage
             sun.transform.rotation=turned;
             sun.color=tint;sun.intensity=strength;sun.shadows=shade;
             subject.gameObject.SetActive(false);
-            Object.Destroy(subject.gameObject);
+            if(!animate) Object.Destroy(subject.gameObject);
             root.gameObject.SetActive(false);
             RenderTexture.ReleaseTemporary(sheet);
         }
@@ -164,6 +188,8 @@ internal sealed class GunStage
     {
         foreach(var picture in pictures.Values) Drop(picture);
         pictures.Clear();
+        if(inspection) Object.Destroy(inspection.gameObject);
+        inspection=null;
     }
     static void Drop(RenderTexture picture)
     {
