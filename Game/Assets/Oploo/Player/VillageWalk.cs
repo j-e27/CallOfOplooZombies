@@ -788,7 +788,9 @@ public partial class VillageWalk : MonoBehaviour
         if(party.playing && watch.Down) speed=.82f;
         if(aiming) speed*=Mathf.Lerp(1f,watch.AimedSpeed,AimBlend);
         var goal=transform.TransformDirection(input.normalized)*speed;
+        if(eased && party.playing && (watch.Out || watch.Waiting)) goal=stride=Vector3.zero;
         var step=eased?Glide(goal,dt):goal*dt;
+        if(eased) watchView?.Strafe(Vector3.Dot(stride,transform.right)/7f);
         if(mode==Mode.Survive && watch!=null) step=watch.TakeKnock(step+watch.KnifeStep(dt),dt);
         if(mode==Mode.Survive && watch!=null && step.sqrMagnitude>0)
             step=watch.LimitPlayerStep(transform.position,step);

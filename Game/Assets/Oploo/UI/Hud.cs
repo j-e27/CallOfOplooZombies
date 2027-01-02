@@ -257,6 +257,7 @@ public partial class VillageWalk
         ActionBar(x-6,row+186,width,"PROFILE",stats,Theme.Bone);
         overlay.Slant(x+width-172,row+198,112,34,5,Theme.Coal);
         Caption(x+width-172,row+198,112,34,$"LEVEL {OplooSave.Current.Rank}",17,Gold,true);
+        if(OplooSave.Current.NewGun>=0) UnlockDot(x+width-64,row+199);
         if(retry) ActionBar(x-14,row+248,width,"REJOIN LAST MATCH",rejoin,Gold);
         if(quit) overlay.Slant(x+157,extras,112,44,6,Theme.Red);
         Caption(x+160,extras,112,44,"Quit game",18,quit?Theme.Bone:Theme.Haze,true);
@@ -298,7 +299,7 @@ public partial class VillageWalk
             ("Difficulty",NightWatch.LevelName(watch.Level)));
         float row=y+278;
         MenuButton(Item.Primary,x,row,"Resume",true);
-        MenuButton(Item.Secondary,x,row+66,walk?"Main menu":"End run and leave",false);
+        MenuButton(Item.Secondary,x,row+66,walk?"Main menu":SavingSolo?"Save and leave":"End run and leave",false);
         SmallButton(Item.Settings,x,row+144,"Settings");
         SmallButton(Item.Stats,x+134,row+144,"Profile");
         SmallButton(Item.Quit,x+268,row+144,"Quit game");
@@ -357,14 +358,16 @@ public partial class VillageWalk
     {
         if(!RecordNoticeActive)
         {
-            float span=(pw-132)/4;
+            float span=(pw-132)/5;
             int selected=careerTab switch{4=>2,5=>0,_=>careerTab};
-            for(int i=0;i<4;i++)
+            for(int i=0;i<5;i++)
             {
-                int tab=(i+3)%4;
+                int tab=i switch{0=>3,1=>0,2=>6,3=>1,_=>2};
                 Choice(Item.Career,x+132+i*span,footer,span-7,46,
-                    tab switch{3=>"Overview",0=>"Stats & Records",1=>"Challenges",_=>"Weapons & Camos"},tab==selected,index:tab);
+                    tab switch{3=>"Overview",0=>"Stats & Records",6=>"Leaderboards",1=>"Challenges",_=>"Weapons & Camos"},tab==selected,index:tab);
+                if(tab==2 && OplooSave.Current.NewGun>=0) UnlockDot(x+132+(i+1)*span-12,footer+5);
             }
+            if(careerTab==6){Leaderboards(x,y,pw);return;}
             if(careerTab==3){ProfileOverview(x,y,pw);return;}
         }
         if(careerTab!=0 && !RecordNoticeActive){CareerPanel(x,y,pw);return;}

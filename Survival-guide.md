@@ -6,7 +6,9 @@
 
 New players get short tips in the top left corner during their first matches. Each tip appears when it is useful and is shown once. Players who already reached round eight start with the tips off. **Settings → HUD → Tips for new players** turns them off, or shows them all again when you turn it back on.
 
-Choose **Singleplayer → Start Match** to begin at the House on round one. **Custom Match** lets you start on any round up to 100 and has these options:
+Choose **Singleplayer** and **Play survival** to begin at the House on round one. Pause and choose **Save and leave** to keep one Survival run on this PC. The game also saves between rounds and on normal exit. Choose **Continue** to pick it up at the saved difficulty or **New Game** to replace it after confirmation. Losing the run clears its slot. Custom games and multiplayer leave the slot alone.
+
+**Custom Game** lets you start on any round up to 100 and has these options:
 
 - **Hell mussen:** off, normal, or a flock every round.
 - **Unlimited money** and **Unlimited health.**
@@ -56,15 +58,21 @@ Switching to a built-in preset keeps your edits. Choose **Use saved Custom** to 
 
 ## Career and combat
 
-Open **Profile** and choose **Challenges** for your level, title, challenges and achievements. Kills earn 10 XP, headshots add 5, co-op revives earn 50 and PvP wins earn 100. Every 1,000 XP adds a level. Updating keeps your existing career. Older combined multiplayer weapon totals count toward mastery. Only mode-specific kills count toward the new patterns.
+Open **Profile** and choose **Challenges** for your level, title, challenges and achievements. Kills earn 10 XP, headshots add 5, co-op revives earn 50 and PvP wins earn 100. Every 1,000 XP adds a level. Updating keeps your existing career. Older combined multiplayer weapon totals count toward mastery. The Zombies and Versus collections use their own mode-specific stats.
 
 Open **After-action** from the game-over screen or scoreboard to see XP by source, new unlocks and nearby rewards. **Profile → Last match report** reopens the latest completed match for the rest of the session. Practice matches leave this report unchanged.
 
 Earn 250 bonus XP for 50 kills a day and 750 XP for 100 headshots a week. Days reset at midnight UTC and weeks start on Monday. Solo kills count when the standard run is recorded, co-op during the match and PvP at the end. Custom solo matches are excluded. Your career is stored locally. Resetting stats clears it too.
 
-Open **Profile → Weapons** and select a gun to see its **Camos**. Choose **Equip** on an unlocked pattern, or **Standard** to remove it. **Change gun** returns to the list. Each weapon earns and saves its own finishes. Wonder weapons and Pack-a-Punch keep their special looks.
+**Leaderboards** compare your best Zombies round, total kills, level, Zombie kills, Versus kills and Versus KDA with the last public scores seen on this PC. Scores refresh when players appear online. KDA uses kills plus assists divided by deaths, with one as the minimum divisor. Older matches without recorded deaths and assists stay out of KDA.
 
-Hover over a pattern or focus it with the controller to see it on your weapon, even while locked. In **Classes**, select **Camo** under the primary or secondary gun. The choice follows that gun across classes and modes. **Reset this class** changes to **Undo reset** so you can restore the previous loadout before making another equipment change.
+**Weapon mastery** has 50 levels per weapon. Each Zombie kill earns 10 weapon XP, a Zombie headshot adds 5 and a Versus kill earns 50. Existing credited kills count. The six mastery finishes unlock at levels 5, 10, 20, 30, 40 and 50. Custom Games award no weapon XP.
+
+Open **Profile**, choose **Weapons & Camos** and select a gun. Choose **Equip** on an unlocked pattern, or **Standard** to remove it. **Change gun** returns to the list. Each weapon earns and saves its own finishes. Wonder weapons and Pack-a-Punch keep their special looks.
+
+Follow the dots from **Profile** to a new finish or choose **View new camo** in the weapon list. Hover over the pattern or focus it with a controller to clear its dot. You can preview locked patterns too.
+
+In **Classes**, select **Camo** under the primary or secondary gun. The choice follows that gun across classes and modes. **Reset this class** changes to **Undo reset** so you can restore the previous loadout before making another equipment change.
 
 Each ordinary gun has 24 Zombies patterns and six multiplayer patterns. Only kills made with that gun count.
 

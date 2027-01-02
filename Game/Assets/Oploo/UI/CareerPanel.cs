@@ -2,6 +2,65 @@ using UnityEngine;
 
 public partial class VillageWalk
 {
+    static readonly string[] BoardNames={"Best round","Total kills","Level","Zombie kills","Versus kills","Versus KDA"};
+    int boardCategory,boardPage;
+    readonly System.Collections.Generic.List<OplooParty.Score> standings=new();
+    readonly OplooParty.Score personal=new(){id="",combat=true};
+    void Leaderboards(float x,float y,float width)
+    {
+        var d=OplooSave.Current;
+        personal.name=party.nickname+"   (You)";
+        personal.round=d.BestRound;personal.kills=d.Kills;personal.level=d.Rank;
+        personal.zombies=d.ZombieKills;personal.versus=d.versusKills;
+        personal.kdaKills=d.kdaKills;personal.deaths=d.versusDeaths;personal.assists=d.versusAssists;
+        standings.Clear();
+        standings.Add(personal);
+        foreach(var row in party.Standings) if(row.Value(boardCategory)>=0) standings.Add(row);
+        standings.Sort((a,b)=>{
+            int order=b.Value(boardCategory).CompareTo(a.Value(boardCategory));
+            return order!=0?order:string.CompareOrdinal(a.id,b.id);
+        });
+        int RankAt(int i)
+        {
+            double value=standings[i].Value(boardCategory);
+            if(value<0) return 0;
+            while(i>0 && standings[i-1].Value(boardCategory)==value) i--;
+            return i+1;
+        }
+        int rank=RankAt(standings.IndexOf(personal));
+        Fitted(x,y,width*.46f,48,"Leaderboards",30,Theme.Chalk);
+        overlay.Right(x+width,y,48,rank==0?"Play Versus to rank":$"Your rank   #{rank}",22,Gold);
+        float tab=(width+6)/BoardNames.Length;
+        for(int i=0;i<BoardNames.Length;i++)
+            Choice(Item.BoardSort,x+i*tab,y+57,tab-6,43,BoardNames[i],i==boardCategory,index:i);
+        const int rows=6;
+        int pages=(standings.Count+rows-1)/rows;
+        boardPage=Mathf.Clamp(boardPage,0,pages-1);
+        for(int n=0;n<rows;n++)
+        {
+            int i=boardPage*rows+n;
+            if(i>=standings.Count) break;
+            var row=standings[i];
+            float top=y+112+n*52;
+            int place=RankAt(i);
+            bool mine=row==personal;
+            overlay.Board(x,top,width,47,mine?Theme.Slate:Theme.Coal);
+            if(mine) Fill(x,top,5,47,Theme.Red);
+            Caption(x+14,top,72,47,place>0?$"#{place}":"-",20,place<=3?Gold:Theme.Haze);
+            Fitted(x+92,top,width*.45f,47,row.name,21,Theme.Chalk);
+            double value=row.Value(boardCategory);
+            overlay.Right(x+width-18,top,47,value<0?"-":value.ToString(boardCategory==5?"N2":"N0"),23,mine?Gold:Theme.Chalk);
+        }
+        if(standings.Count==1)
+            Caption(x,y+224,width,45,"Other players appear as you see them online.",20,Theme.Haze,true);
+        if(pages>1)
+        {
+            Choice(Item.BoardPage,x,y+456,88,45,"Prev",index:-1);
+            Choice(Item.BoardPage,x+width-88,y+456,88,45,"Next",index:1);
+        }
+        Fitted(x+102,y+454,width-204,47,$"{boardPage+1} / {pages}    Last known scores from players seen online",17,Theme.Haze);
+    }
+
     OplooParty.Peer profilePeer;
     readonly OplooParty.Peer[] profileRows=new OplooParty.Peer[6];
     int profilePage;
@@ -57,6 +116,12 @@ public partial class VillageWalk
             !available?"Update needed":$"{k:N0} K   /   {deaths:N0} D   /   {assists:N0} A"+(k<kills?"   since update":""));
     }
 
+    void UnlockDot(float x,float y)
+    {
+        overlay.Round(x-8,y-8,16,16,8,Theme.Coal);
+        overlay.Round(x-5,y-5,10,10,5,new Color(1,.73f,.16f));
+    }
+
     int careerTab,weaponPage;
     const int RowsPerPage=6;
     readonly System.Collections.Generic.List<(int gun,int goal,float fraction)> arsenal=new();
@@ -101,7 +166,7 @@ public partial class VillageWalk
             for(int i=0;i<SaveData.Camos.Length;i++)
             {
                 var c=SaveData.Camos[i];
-                float f=(float)c.Count(progress)/c.Target;
+                float f=i>=30?(float)progress.XP/SaveData.WeaponProgress.Threshold(c.Target):(float)c.Count(progress)/c.Target;
                 if(f>=1 || f<=best) continue;
                 goal=i;
                 best=f;
@@ -113,6 +178,7 @@ public partial class VillageWalk
     {
         var c=SaveData.Camos[i];
         long count=c.Count(progress),left=c.Target-count;
+        if(i>=30) return $"Reach weapon level {c.Target}";
         if(i/6==2) return $"Get {c.Target:N0} kills in one run   /   Best {count:N0}";
         string unit=i/6==3?(left==1?"run with 10+ kills":c.Goal):left==1?c.Goal.TrimEnd('s'):c.Goal;
         return $"{left:N0} more {unit}";
@@ -140,7 +206,12 @@ public partial class VillageWalk
         WeaponFilter(x,y+114,filterWidth);
         Choice(Item.Closest,x+filterWidth+8,y+114,168,39,"Closest unlock",closestFirst);
         float goalX=x+width*.47f,finishX=x+width*.81f;
-        Caption(goalX,y+114,width*.32f,39,"Next pattern",18,Theme.Haze);
+        if(d.NewGun>=0)
+        {
+            Choice(Item.NewCamo,goalX,y+114,width*.29f,39,"View new camo");
+            UnlockDot(goalX+width*.29f-13,y+124);
+        }
+        else Caption(goalX,y+114,width*.32f,39,"Next pattern",18,Theme.Haze);
         Caption(finishX,y+114,width*.18f,39,"Equipped",18,Theme.Haze);
         stage.Hurry=menuPreview;
         for(int i=0;i<RowsPerPage;i++)
@@ -156,12 +227,13 @@ public partial class VillageWalk
             overlay.Board(x+inset,top,width-inset,46,over?Theme.Slate:Theme.Coal);
             if(over) overlay.Frame(x,top,width,46,2,Theme.Chalk);
             if(!weaponFilterOpen) Portrait(stage.Gun(n,NightWatch.Mod.None,3,thumbnail:true),x+5,top+3,120,40);
+            if(!weaponFilterOpen && d.progress[n].unseen!=0) UnlockDot(x+116,top+11);
             float nameX=x+(weaponFilterOpen?filterWidth+14:138);
             Fitted(nameX,top,goalX-nameX-8,25,gun.Name,18,Theme.Chalk);
-            Fitted(nameX,top+22,goalX-nameX-8,21,$"Lv {1+kills/25}    /    {kills:N0} kills",15,Theme.Haze);
+            Fitted(nameX,top+22,goalX-nameX-8,21,$"Level {d.progress[n].Level}    /    {kills:N0} kills",15,Theme.Haze);
             if(goal>=0)
             {
-                Caption(goalX,top,width*.32f,24,(goal>=24?"MP":"Zombies")+"   /   "+SaveData.Camos[goal].Name,16,Gold);
+                Caption(goalX,top,width*.32f,24,(goal>=30?"Mastery":goal>=24?"MP":"Zombies")+"   /   "+SaveData.Camos[goal].Name,16,Gold);
                 Fitted(goalX,top+21,width*.32f,22,GoalText(goal,d.progress[n]),16,Theme.Haze);
                 Fill(goalX,top+44,width*.30f*fraction,2,Gold);
             }
@@ -192,12 +264,20 @@ public partial class VillageWalk
         overlay.Board(x,y,panel,511,Theme.Coal);
         Fitted(x+16,y+5,panel-32,40,NightWatch.Catalogue[camoGun].Name,24,Theme.Chalk);
         bool inClass=page==Page.Classes;
-        Choice(Item.CamoMode,x,y-86,panel*.5f-4,56,"Zombies",camoPage<4,index:0);
-        Choice(Item.CamoMode,x+panel*.5f+4,y-86,panel*.5f-4,56,"Multiplayer",camoPage==4,index:4);
-        if(camoPage==4) Caption(grid+14,y-86,space-28,56,"Multiplayer   /   Player kills",22,Gold);
+        float tab=(panel+6)/3;
+        Choice(Item.CamoMode,x,y-86,tab-6,56,"Zombies",camoPage<4,index:0);
+        Choice(Item.CamoMode,x+tab,y-86,tab-6,56,"Versus",camoPage==4,index:4);
+        Choice(Item.CamoMode,x+2*tab,y-86,tab-6,56,"Mastery",camoPage==5,index:5);
+        if(camoPage==5) Fitted(grid+10,y-86,space-20,56,"Weapon XP     +10 Zombie     +5 Headshot     +50 Versus kill",18,Gold);
+        else if(camoPage==4) Caption(grid+14,y-86,space-28,56,"Multiplayer   /   Player kills",22,Gold);
         else for(int i=0;i<4;i++)
             Choice(Item.CamoPage,grid+i*(space+8)/4,y-86,(space+8)/4-8,56,Collections[i],camoPage==i,index:i);
 
+        if((progress.unseen&0xffffff0L)!=0) UnlockDot(x+tab-16,y-76);
+        if(progress.NewPage(4)) UnlockDot(x+2*tab-16,y-76);
+        if(progress.NewPage(5)) UnlockDot(x+3*tab-16,y-76);
+        if(camoPage<4) for(int i=0;i<4;i++)
+            if(progress.NewPage(i)) UnlockDot(grid+(i+1)*(space+8)/4-19,y-76);
         float cell=(space-12)/2;
         for(int i=0;i<6;i++)
         {
@@ -207,12 +287,13 @@ public partial class VillageWalk
             bool ready=count>=camo.Target,equipped=progress.paint==id+4;
             float left=grid+i%2*(cell+12),top=y+i/2*174;
             bool hover=Hot(Item.Paint,left,top,cell,162,id+4);
-            if(hover) preview=id+4;
+            if(hover){preview=id+4;d.Seen(camoGun,preview);}
 
             var accent=equipped?Gold:ready?Theme.Good:Theme.Red;
             if(hover || equipped) Fill(left-3,top-3,cell+6,168,hover?Theme.Chalk:Gold);
             overlay.Board(left,top,cell,162,hover?Theme.Slate:Theme.Coal);
-            overlay.Photo(camo.Pattern,left+5,top+5,cell-10,81);
+            overlay.Photo(camo.Pattern,left+3,top+3,cell-6,85);
+            if(!hover && progress.New(id+4)) UnlockDot(left+cell-18,top+18);
             if(equipped)
             {
                 Fill(left+9,top+9,28,26,Theme.Coal);
@@ -220,9 +301,10 @@ public partial class VillageWalk
             }
             Fitted(left+12,top+87,cell-103,38,camo.Name,21,Theme.Chalk);
             overlay.Right(left+cell-12,top+88,36,equipped?"Equipped":ready?"Equip":"Locked",16,ready?accent:Theme.Haze);
-            Fitted(left+12,top+122,cell-24,32,$"{count:N0} / {camo.Target:N0}   {camo.Goal}",17,Theme.Haze);
+            Fitted(left+12,top+122,cell-24,32,camoPage==5?$"Level {camo.Target}   /   "+(ready?"Earned":$"{SaveData.WeaponProgress.Threshold(camo.Target)-progress.XP:N0} XP left"):$"{count:N0} / {camo.Target:N0}   {camo.Goal}",17,Theme.Haze);
             Fill(left,top+158,cell,4,Theme.Line);
-            Fill(left,top+158,cell*count/camo.Target,4,accent);
+            float progress01=camoPage==5?Mathf.Clamp01((float)progress.XP/SaveData.WeaponProgress.Threshold(camo.Target)):(float)count/camo.Target;
+            Fill(left,top+158,cell*progress01,4,accent);
         }
 
         float part=(panel-24)/2;
@@ -231,7 +313,8 @@ public partial class VillageWalk
             float left=x+10+i%2*(part+4),top=y+341+i/2*48;
             bool earned=d.CanEquip(camoGun,i);
             var tint=Cell(Item.Paint,left,top,part,43,i,progress.paint==i,out bool hover,false);
-            if(hover) preview=i;
+            if(hover){preview=i;d.Seen(camoGun,i);}
+            else if(progress.New(i)) UnlockDot(left+part-12,top+10);
             if(progress.paint==i) CheckMark(left+part-25,top+14,hover?Theme.Coal:Theme.Chalk);
             string label=SaveData.Finishes[i]+(earned?"":i==1?" / 100":i==2?" / 500":" / 1,000");
             Fitted(left+12,top,part-(progress.paint==i?42:20),43,label+(earned?"":" kills"),17,hover || earned?tint:Theme.Haze);
@@ -242,9 +325,12 @@ public partial class VillageWalk
         string name=preview<4?SaveData.Finishes[preview]:SaveData.Camos[preview-4].Name;
         Fitted(x+16,y+225,panel-32,34,"Equipped   /   "+d.FinishName(camoGun),20,Gold);
         Fitted(x+16,y+260,panel-32,32,preview==progress.paint?$"{total} / {SaveData.Camos.Length} patterns unlocked":"Trying   /   "+name,18,Theme.Chalk);
+        int level=progress.Level;
+        bool maxed=level==SaveData.WeaponProgress.MaxLevel;
+        int from=SaveData.WeaponProgress.Threshold(level),next=SaveData.WeaponProgress.Threshold(level+1);
         Fill(x+16,y+299,panel-32,4,Theme.Line);
-        Fill(x+16,y+299,(panel-32)*total/SaveData.Camos.Length,4,Gold);
-        Caption(x+16,y+307,panel-32,32,$"Mastery   /   {d.WeaponKills(camoGun):N0} kills",17,Theme.Haze);
+        Fill(x+16,y+299,(panel-32)*(maxed?1:(float)(progress.XP-from)/(next-from)),4,Gold);
+        Fitted(x+16,y+307,panel-32,32,$"LEVEL {level}   /   "+(maxed?"Mastered":$"{next-progress.XP:N0} XP to level {level+1}"),17,Gold);
         if(inClass) Choice(Item.ClassCamo,x+10,y+451,panel-20,46,classCamo==1?"View secondary":"View primary",index:3-classCamo);
         else Choice(Item.Career,x+10,y+451,panel-20,46,page==Page.Report?"Return to report":"Change gun",index:2);
     }

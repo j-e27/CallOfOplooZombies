@@ -102,6 +102,13 @@ public sealed partial class NightWatch
         if(squad!=null) foreach(var m in squad) if(!m.survivor.Down) return Stand(m.position,out m.survivor.Perch);
         return fallback;
     }
+    Vector3 chasePoint;
+    void PrepareTargets()
+    {
+        if(squad==null) return;
+        foreach(var m in squad)
+            if(!m.survivor.Down) m.survivor.chasePoint=Stand(m.position,out m.survivor.Perch);
+    }
     NightWatch Victim(Walker walker,Vector3 lead,ref Vector3 target)
     {
         if(squad==null) return this;
@@ -111,7 +118,7 @@ public sealed partial class NightWatch
         foreach(var m in squad)
         {
             if(m.survivor.Down) continue;
-            var point=Stand(m.position,out m.survivor.Perch);
+            var point=m.survivor.chasePoint;
             float d=(walker.position-point).sqrMagnitude;
             if(d>=best ||
                 HousePaths.AtSchool(lead)==HousePaths.AtSchool(point) && (m.position-lead).sqrMagnitude>.04f && (d>196 || !(m.survivor.Perch>0?paths.CanReach(walker.position,point):paths.CanPass(walker.position,point)))) continue;
@@ -354,7 +361,61 @@ public sealed partial class NightWatch
         r.ReadValueSafe(out short x);r.ReadValueSafe(out short y);r.ReadValueSafe(out short z);
         return new Vector3(x,y,z)*.01f;
     }
-    internal void Frame(FastBufferWriter w,NightWatch self)
+    internal static bool VerifyCrowdFrame()
+    {
+        var host=new NightWatch(new HousePaths());
+        host.StageResidents(ActiveCap);
+        host.squad=new();
+        for(int i=0;i<4;i++) host.squad.Add(new OplooParty.Member{slot=i,position=new Vector3(i,0,i),survivor=host});
+        using var shared=new FastBufferWriter(1024,Unity.Collections.Allocator.Temp);
+        using var guest=new FastBufferWriter(1024,Unity.Collections.Allocator.Temp);
+        host.CrowdFrame(shared);
+        bool ok=guest.TryBeginWrite(shared.Length);
+        if(!ok) return false;
+        shared.CopyTo(guest);
+        ok &= System.Collections.StructuralComparisons.StructuralEqualityComparer.Equals(shared.ToArray(),guest.ToArray());
+        var timer=System.Diagnostics.Stopwatch.StartNew();
+        for(int i=0;i<900;i++){guest.Seek(0);host.CrowdFrame(guest);}
+        var old=timer.Elapsed.TotalMilliseconds;
+        timer.Restart();
+        for(int i=0;i<300;i++)
+        {
+            shared.Seek(0);host.CrowdFrame(shared);
+            for(int j=0;j<3;j++)
+            {
+                guest.Seek(0);
+                if(!guest.TryBeginWrite(shared.Length)) return false;
+                shared.CopyTo(guest);
+            }
+        }
+        Debug.Log($"Round 20 four players {ActiveCap} enemies 300 broadcasts: separate={old:F2}ms shared={timer.Elapsed.TotalMilliseconds:F2}ms identical={ok}");
+        return ok;
+    }
+
+    // Encode the identical player and enemy rows only once per host broadcast.
+    internal void CrowdFrame(FastBufferWriter w)
+    {
+        w.WriteValueSafe((byte)squad.Count);
+        foreach(var p in squad)
+        {
+            var s=p.survivor;
+            w.WriteValueSafe((byte)p.slot);Put(w,p.position);w.WriteValueSafe((short)(p.yaw%360*80));
+            w.WriteValueSafe((short)s.Health);w.WriteValueSafe(s.Points);w.WriteValueSafe(s.Cleared);
+            w.WriteValueSafe(s.Shots);w.WriteValueSafe((byte)(p.revive*100));
+            w.WriteValueSafe((ushort)(s.Bleed*100));w.WriteValueSafe(s.Out);w.WriteValueSafe((ushort)p.respawns);
+        }
+        w.WriteValueSafe((byte)active.Count);
+        foreach(var e in active)
+        {
+            w.WriteValueSafe(e.slot);Put(w,e.position);
+            w.WriteValueSafe((short)(Mathf.Atan2(e.heading.x,e.heading.z)*10000));
+            w.WriteValueSafe((byte)((e.runner?1:0)|(e.crawler?2:0)|((int)e.attack<<2)|(e.sparrow?32:0)|(e.farmer?64:0)|(e.pig?128:0)));
+            w.WriteValueSafe((byte)(e.swing*100));w.WriteValueSafe((byte)Mathf.Min(255,e.age*100));
+            w.WriteValueSafe((short)(e.gateLift*100));w.WriteValueSafe((byte)(e.vault*100));
+            w.WriteValueSafe(e.travel);w.WriteValueSafe((byte)(e.gait*100));
+        }
+    }
+    internal void Frame(FastBufferWriter w,NightWatch self,FastBufferWriter? shared=null)
     {
         w.WriteValueSafe(Round);w.WriteValueSafe((byte)State);w.WriteValueSafe(Timer);w.WriteValueSafe(pending+partyLeft);
         w.WriteValueSafe((byte)((StreetOpen?1:0)|(MillOpen?2:0)|(ChurchOpen?4:0)|(Powered?8:0)|(ShortcutOpen?16:0)|(Drained?32:0)|(StairsOpen?64:0)|(SparrowRound?128:0)));
@@ -394,25 +455,8 @@ public sealed partial class NightWatch
         w.WriteValueSafe((byte)self.GunIndex);w.WriteValueSafe(self.Packed);w.WriteValueSafe((byte)self.Fitted);
         w.WriteValueSafe(self.MaxHealth);w.WriteValueSafe(self.Revives);
         foreach(bool owned in self.perks) w.WriteValueSafe(owned);
-        w.WriteValueSafe((byte)squad.Count);
-        foreach(var p in squad)
-        {
-            var s=p.survivor;
-            w.WriteValueSafe((byte)p.slot);Put(w,p.position);w.WriteValueSafe((short)(p.yaw%360*80));
-            w.WriteValueSafe((short)s.Health);w.WriteValueSafe(s.Points);w.WriteValueSafe(s.Cleared);
-            w.WriteValueSafe(s.Shots);w.WriteValueSafe((byte)(p.revive*100));
-            w.WriteValueSafe((ushort)(s.Bleed*100));w.WriteValueSafe(s.Out);w.WriteValueSafe((ushort)p.respawns);
-        }
-        w.WriteValueSafe((byte)active.Count);
-        foreach(var e in active)
-        {
-            w.WriteValueSafe(e.slot);Put(w,e.position);
-            w.WriteValueSafe((short)(Mathf.Atan2(e.heading.x,e.heading.z)*10000));
-            w.WriteValueSafe((byte)((e.runner?1:0)|(e.crawler?2:0)|((int)e.attack<<2)|(e.sparrow?32:0)|(e.farmer?64:0)|(e.pig?128:0)));
-            w.WriteValueSafe((byte)(e.swing*100));w.WriteValueSafe((byte)Mathf.Min(255,e.age*100));
-            w.WriteValueSafe((short)(e.gateLift*100));w.WriteValueSafe((byte)(e.vault*100));
-            w.WriteValueSafe(e.travel);w.WriteValueSafe((byte)(e.gait*100));
-        }
+        if(shared.HasValue && w.TryBeginWrite(shared.Value.Length)) shared.Value.CopyTo(w);
+        else CrowdFrame(w);
         // Optional snapshot tail. Replacing the list avoids replaying points after a lost frame.
         w.WriteValueSafe((byte)self.awards.Count);
         foreach(var note in self.awards)
@@ -458,6 +502,7 @@ public sealed partial class NightWatch
                 }
         }
     }
+    readonly Dictionary<int,Walker> previousWalkers=new(ActiveCap);
     readonly List<Walker> incoming=new(ActiveCap);
     readonly List<Sample> latest=new(ActiveCap);
     internal float sharedCone;
@@ -534,12 +579,13 @@ public sealed partial class NightWatch
         }
         Settle(fired,kick);
         incoming.Clear();latest.Clear();
+        previousWalkers.Clear();
+        foreach(var old in active) previousWalkers[old.slot]=old;
         r.ReadValueSafe(out byte n);
         for(int i=0;i<n;i++)
         {
             r.ReadValueSafe(out int id);
-            Walker e=null;
-            foreach(var old in active) if(old.slot==id){e=old;break;}
+            previousWalkers.Remove(id,out var e);
             e??=new Walker{slot=id,hp=1,level=Level};
             incoming.Add(e);
             var s=new Sample{position=Get(r)};
@@ -550,7 +596,7 @@ public sealed partial class NightWatch
             r.ReadValueSafe(out s.travel);r.ReadValueSafe(out byte gait);s.gait=gait*.01f;
             latest.Add(s);
         }
-        foreach(var old in active) if(!incoming.Contains(old)){old.hp=0;fallen.Add(old);}
+        foreach(var old in active) if(previousWalkers.ContainsKey(old.slot)){old.hp=0;fallen.Add(old);}
         active.Clear();active.AddRange(incoming);
         if(r.Position<r.Length)
         {

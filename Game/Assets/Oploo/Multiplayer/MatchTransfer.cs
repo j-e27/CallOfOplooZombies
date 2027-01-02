@@ -76,7 +76,7 @@ public sealed partial class NightWatch
         public GunCopy held,second,third,before;
     }
     // A host who leaves on purpose needs no seat. One who loses the connection comes back.
-    internal MatchCopy CopyMatch(string id,bool everyone=false)
+    internal MatchCopy CopyMatch(string id,bool everyone=false,OplooParty.Member solo=null)
     {
         var c=new MatchCopy{match=id,round=Round,pending=pending+partyLeft,serial=serial,limit=Limit,next=NextSparrowRound,
             weapons=new(drops),field=(int)Field,box=(int)ActiveBox,spawned=spawned,teams=TeamScore,boards=boards,fitted=fitted,
@@ -91,7 +91,7 @@ public sealed partial class NightWatch
             c.enemies.Add(new EnemyCopy{slot=e.slot,hp=e.hp,at=e.position,heading=e.heading,age=e.age,
                 runner=e.runner,crawler=e.crawler,sparrow=e.sparrow,farmer=e.farmer,pig=e.pig,lift=e.gateLift});
         }
-        foreach(var m in squad)
+        foreach(var m in solo==null?squad:new List<OplooParty.Member>{solo})
         {
             if(m.id==0 && !everyone) continue;
             var s=m.survivor;
@@ -114,7 +114,7 @@ public sealed partial class NightWatch
         return c;
     }
 
-    internal void ResumeMatch(MatchCopy c)
+    internal void ResumeMatch(MatchCopy c,OplooParty.Member solo=null)
     {
         Round=c.round;pending=c.pending;serial=c.serial;Limit=c.limit;NextSparrowRound=c.next;spawned=c.spawned;
         rolls=c.rolls;boxUse=c.boxUse;firstBox=c.firstBox;pickups.Clear();if(c.pickups!=null) pickups.AddRange(c.pickups);
@@ -145,7 +145,7 @@ public sealed partial class NightWatch
         active.Clear();
         foreach(var e in c.enemies) active.Add(new Walker{level=Level,slot=e.slot,hp=e.hp,position=e.at,heading=e.heading,
             age=e.age,runner=e.runner,crawler=e.crawler,sparrow=e.sparrow,farmer=e.farmer,pig=e.pig,gateLift=e.lift});
-        foreach(var m in squad)
+        foreach(var m in solo==null?squad:new List<OplooParty.Member>{solo})
         {
             var a=c.seats.Find(p=>p.slot==m.slot);
             var s=m.survivor;

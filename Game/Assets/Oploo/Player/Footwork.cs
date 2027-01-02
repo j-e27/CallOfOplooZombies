@@ -5,8 +5,8 @@ using UnityEngine;
 // widens the view. The middle of the screen stays where the bullets go.
 public partial class VillageWalk
 {
-    // Metres per second, per second. From standing to walking takes a tenth of a second.
-    const float GroundPush=38,GroundStop=52,AirPush=15;
+    // Metres per second, per second. Walking is at speed within a tenth of a second.
+    const float WalkPush=52,RunPush=37,Brake=65,TurnBack=85,AirPush=15;
     // A jump counts this long after the last step on the ground, and this long before landing.
     const float LateJump=.09f,EarlyJump=.13f;
     Vector3 stride;
@@ -15,7 +15,17 @@ public partial class VillageWalk
     internal static Vector3 Ease(Vector3 speed,Vector3 goal,bool grounded,float dt)
     {
         // Letting go or turning back bites harder than setting off.
-        float push=!grounded?AirPush:Vector3.Dot(goal-speed,speed)<0?GroundStop:GroundPush;
+        float push=!grounded?AirPush:goal==Vector3.zero?Brake:goal.sqrMagnitude>25?RunPush:WalkPush;
+        float against=-Vector3.Dot(speed,goal);
+        if(grounded && against>0)
+        {
+            // Only until the old way is gone, however long the frame.
+            var change=goal-speed;
+            float turned=against*change.magnitude/(TurnBack*Vector3.Dot(change,goal));
+            if(turned>=dt) return Vector3.MoveTowards(speed,goal,TurnBack*dt);
+            speed=Vector3.MoveTowards(speed,goal,TurnBack*turned);
+            dt-=turned;
+        }
         return Vector3.MoveTowards(speed,goal,push*dt);
     }
     // The distance of this frame on the way to that speed, the same at every frame rate.

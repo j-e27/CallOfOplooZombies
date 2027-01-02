@@ -221,6 +221,8 @@ public partial class VillageWalk
                 watch.WriteDetails(details);
                 watchView.WriteFair(details);
                 SendMarks();
+                using var shared=new Unity.Netcode.FastBufferWriter(1024,Unity.Collections.Allocator.Temp,8192);
+                watch.CrowdFrame(shared);
                 foreach(var m in party.people)
                 {
                     if(m==local || m.Bot) continue;
@@ -228,7 +230,7 @@ public partial class VillageWalk
                     party.Send(m.id,details,!watch.Finished);
                     using var frame=OplooParty.Packet(5);
                     frame.WriteValueSafe(party.MatchTag);frame.WriteValueSafe(frameSequence);
-                    watch.Frame(frame,m.survivor);
+                    watch.Frame(frame,m.survivor,shared);
                     party.Send(m.id,frame,!watch.Finished);
                 }
             }

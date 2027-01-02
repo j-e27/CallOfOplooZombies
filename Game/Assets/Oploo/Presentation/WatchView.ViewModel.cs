@@ -6,7 +6,7 @@ using UnityEngine;
 // PlayerView.cs the gloved hands.
 public sealed partial class WatchView
 {
-    const float SwitchTime=.18f,FlashTime=.055f;
+    const float SwitchTime=.24f,FlashTime=.055f;
     // Per-gun view-model data, indexed like NightWatch.Catalogue.
     // Recoil: peak travel (blaster units) and peak muzzle rise / yaw (degrees).
     static readonly float[] RecoilTravel={.048f,.030f,.115f,.030f,.036f,.055f,.040f,.060f,.040f,.105f,.085f,.120f,.034f,.050f,.130f,.052f,.034f,.034f,.075f,.085f,.090f,.036f,.125f,.034f,.026f,.120f,.036f,.055f,.030f,.034f,.100f,.050f,.042f,.036f,.026f,.058f,.100f,.095f,.035f};
@@ -23,6 +23,8 @@ public sealed partial class WatchView
     // runSprint are fed each frame from VillageWalk.Walk via SetMoving.
     float runBlend,runInput;
     bool runSprint;
+    float strafe,strafeTarget;
+    internal void Strafe(float amount)=>strafeTarget=amount;
     // Current weapon cone (degrees) mirrored from NightWatch each frame; the view
     // model breathing sway and the crosshair both read the same spread value.
     public float CurrentSpread {get;private set;}
@@ -76,7 +78,7 @@ public sealed partial class WatchView
         switchTimer=flashTimer=breath=stowed=0f;
         foreach(var action in actions) action.Reset();
         pendingCase=-1;
-        runBlend=runInput=0f;runSprint=false;
+        runBlend=runInput=strafe=strafeTarget=0f;runSprint=false;
         poseGear=-1;poseShots=0;hasPose=false;
         if(flash!=null) flash.SetActive(false);
         if(muzzleLight!=null) muzzleLight.enabled=false;
@@ -199,24 +201,24 @@ public sealed partial class WatchView
             else stock.gameObject.SetActive(eased<.4f);
         }
 
-        // Switch: drop out of frame in the first 40%, then snap back up over the rest.
+        // Ease the new weapon into view from a low carry.
         Vector3 switchPos=Vector3.zero,switchRot=Vector3.zero;
         if(switchTimer>0f)
         {
             switchTimer=Mathf.Max(0f,switchTimer-dt);
             float t=1f-switchTimer/SwitchTime;
-            float down=t<.4f?Mathf.SmoothStep(0f,1f,t/.4f):Mathf.SmoothStep(0f,1f,(1f-t)/.6f);
+            float down=1-Mathf.SmoothStep(0,1,t);
             switchPos=new Vector3(.05f,-.34f,-.10f)*down;
             switchRot=new Vector3(24f,8f,10f)*down;
         }
 
         // Running carry: while sprinting a pistol drops and rolls inward with the muzzle
         // down-left. A long gun is carried across the chest, muzzle up. Any aim, shot,
-        // reload, melee or weapon switch cancels it on that frame.
+        // reload, melee or weapon switch quickly settles the carry.
         bool runBlocked=aim>.05f || kick>0f || flashTimer>0f || state.Reload>.02f || state.MeleeTime>0f || switchTimer>0f;
         if(runSprint && runInput>.05f && !runBlocked) runBlend=Mathf.MoveTowards(runBlend,1f,dt/.18f);
-        else runBlend=runBlocked?0f:Mathf.MoveTowards(runBlend,0f,dt/.14f);
-        float run=Mathf.SmoothStep(0f,1f,Mathf.Max(runBlend,Mathf.Clamp01(state.ReadyIn*5)*(1-eased)));
+        else runBlend=Mathf.MoveTowards(runBlend,0f,dt/(runBlocked?.075f:.14f));
+        float run=Mathf.SmoothStep(0f,1f,Mathf.Max(runBlend*(1-eased),runSprint || runBlocked?0:Mathf.Clamp01(state.ReadyIn*5)*(1-eased)));
         Vector3 runPos=(action.pistol?new Vector3(-.02f,-.035f,-.02f):new Vector3(-.045f,-.035f,.02f))*run;
         Vector3 runRot=(action.pistol?new Vector3(24f,-24f,16f):new Vector3(-22f,-30f,10f))*run;
 
@@ -228,6 +230,10 @@ public sealed partial class WatchView
         sway+=new Vector3(.012f*Mathf.Sin(phase),.009f*Mathf.Sin(2f*phase),0f)*bob*bobScale;
         sway+=new Vector3(.018f*Mathf.Sin(phase+.35f),.013f*Mathf.Sin(2f*phase),0f)*run;
 
+        strafe=Mathf.Lerp(strafe,strafeTarget,1-Mathf.Exp(-14*dt));
+        float lean=strafe*(1-eased)*(1-run);
+        sway.x-=lean*.014f;
+        runRot.z-=lean*3.2f;
         // Everything turns about the wrist, not about the camera.
         Vector3 units=target+sway+springPos+switchPos+runPos+action.shift*GunScale;
         Vector3 turn=new Vector3(0f,-5f*(1f-eased),0f)+springRot+lagRot+switchRot+action.tilt+runRot;
