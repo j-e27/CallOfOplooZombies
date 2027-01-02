@@ -80,12 +80,12 @@ public sealed partial class NightWatch
     }
 
     // The same with a full pack of 24 on the street, which bumps, flanks and waits its turn. The player backs
-    // off in a straight line from the bend by the house. A hit gives 1.1 s of safety, so 9 in 10 s is the most.
+    // off in a straight line from the bend by the house, past the tree at the end. A hit gives 1.1 s of safety, so 9 in 10 s is the most.
     static bool VerifyPack()
     {
         const float dt=1f/60,street=22;
         var m=new NightWatch(new HousePaths());
-        var from=new Vector3(3,.08f,-36);
+        var from=new Vector3(3.7f,.08f,-36);
         bool clear=true;
         float Hits(float speed,float tap)
         {
