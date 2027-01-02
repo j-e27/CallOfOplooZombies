@@ -74,8 +74,10 @@ internal sealed partial class OplooParty
         {
             await EnsureOnline();
             queryAfter=Time.realtimeSinceStartup+1.2f;
+            // The full one-seat entries of the players online must not fill the list. The session package
+            // refuses a filter on MaxPlayers, so this asks for rooms with a free seat.
             var result=await MultiplayerService.Instance.QuerySessionsAsync(new QuerySessionsOptions{Count=100,
-                FilterOptions=new(){new(FilterField.MaxPlayers,"8",FilterOperation.Equal)}});
+                FilterOptions=new(){new(FilterField.AvailableSlots,"0",FilterOperation.Greater)}});
             // The player may have hosted, joined or switched lists while this was on its way.
             if(!busy && !live && listOnline)
             {
