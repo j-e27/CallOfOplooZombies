@@ -5,7 +5,7 @@ using UnityEngine;
 internal static class Smalls
 {
     // Layers without a name, that nothing else uses. Largest half size in metres, and how far their shadows are drawn.
-    const int First=28;
+    internal const int First=28;
     static readonly float[] sizes={.28f,.6f,1.2f},shadows={13,24,38};
 
     internal static void Sort()
@@ -30,7 +30,7 @@ internal static class Smalls
     internal static void Fit(Camera camera,float detail)
     {
         var reach=new float[32];
-        reach[First]=30+20*detail;
+        reach[First]=Thin.On?Thin.Reach:30+20*detail;
         reach[First+1]=45+32*detail;
         camera.layerCullDistances=reach;
         camera.layerCullSpherical=true;

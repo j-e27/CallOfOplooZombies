@@ -47,7 +47,12 @@ public sealed partial class WatchView
 
     void UpdateWeathering()
     {
-        foreach(var pair in weathered) pair.overlay.sharedMesh=pair.source.sharedMesh;
+        foreach(var pair in weathered)
+        {
+            if(pair.overlay.sharedMesh==pair.source.sharedMesh) continue;
+            pair.overlay.sharedMesh=pair.source.sharedMesh;
+            if(Thin.On) Thin.Show(pair.overlay,pair.overlay.sharedMesh,true);
+        }
         var pixels=contact.GetPixelData<byte>(0);
         for(int i=0;i<pixels.Length;i++) pixels[i]=0;
         for(int wreck=0;wreck<wreckRoots.Count;wreck++)

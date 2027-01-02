@@ -231,6 +231,8 @@ public partial class VillageWalk
         Application.targetFrameRate=new[]{-1,30,60,120,144,240}[Value(Pref.Limit)];
         if(Value(Pref.Quality)==CustomQuality) GraphicsLevel.Use(customGraphics??=CustomGraphics(),view);
         else GraphicsLevel.Use(Value(Pref.Quality),view);
+        // The size of the picture depends on the level, without a graphics card.
+        if(GraphicsLevel.Software && Screen.fullScreen) OpenDisplay();
         // The levels differ in how far one can see.
         if(baseFogEnd>0) ApplySparrowAtmosphere();
         AudioListener.volume=OplooSave.Silent?0:Value(Pref.Master)*.01f;

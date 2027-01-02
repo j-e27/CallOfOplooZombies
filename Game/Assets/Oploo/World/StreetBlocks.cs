@@ -16,7 +16,8 @@ internal sealed class StreetBlocks
         public readonly List<Vector4> coats=new();
         public readonly List<int> triangles=new();
     }
-    readonly Dictionary<(Vector2Int cell,Material look),Part> parts=new();
+    // Without a graphics card whatever is too narrow to see from afar lies apart. See Thin.
+    readonly Dictionary<(Vector2Int cell,Material look,bool slim),Part> parts=new();
     readonly Dictionary<(Texture grain,float grit),Material> shared=new();
     readonly HashSet<Material> apart=new();
     static readonly int tint=Shader.PropertyToID("_Tint"),glow=Shader.PropertyToID("_Glow"),grit=Shader.PropertyToID("_Grit"),
@@ -47,8 +48,10 @@ internal sealed class StreetBlocks
         var known=new Dictionary<(Part,int),int>();
         for(int i=0;i+2<triangles.Count;i+=3)
         {
-            var centre=place.MultiplyPoint3x4((points[triangles[i]]+points[triangles[i+1]]+points[triangles[i+2]])/3);
-            var key=(new Vector2Int(Mathf.FloorToInt(centre.x/Side),Mathf.FloorToInt(centre.z/Side)),look);
+            Vector3 a=points[triangles[i]],b=points[triangles[i+1]],c=points[triangles[i+2]];
+            var centre=place.MultiplyPoint3x4((a+b+c)/3);
+            bool slim=Thin.On && Thin.Slim(place.MultiplyPoint3x4(a),place.MultiplyPoint3x4(b),place.MultiplyPoint3x4(c));
+            var key=(new Vector2Int(Mathf.FloorToInt(centre.x/Side),Mathf.FloorToInt(centre.z/Side)),look,slim);
             if(!parts.TryGetValue(key,out var part)) parts[key]=part=new Part();
             for(int j=0;j<3;j++)
             {
@@ -86,6 +89,7 @@ internal sealed class StreetBlocks
             count+=part.triangles.Count/3;
             var node=new GameObject(mesh.name);
             node.transform.SetParent(root,false);
+            if(pair.Key.slim) node.layer=Smalls.First;
             node.AddComponent<MeshFilter>().sharedMesh=mesh;
             node.AddComponent<MeshRenderer>().sharedMaterial=pair.Key.look;
         }

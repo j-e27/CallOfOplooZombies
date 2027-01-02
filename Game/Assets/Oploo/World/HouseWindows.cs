@@ -280,10 +280,12 @@ public sealed partial class WatchView
         void Attach(Mesh mesh,Material material)
         {
             var node=Group(root,mesh.name,Vector3.zero);
-            node.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;
+            var filter=node.gameObject.AddComponent<MeshFilter>();
+            filter.sharedMesh=mesh;
             var painter=node.gameObject.AddComponent<MeshRenderer>();
             painter.sharedMaterial=material;
             if(distant) painter.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+            if(Thin.On && material==enamel) Thin.Show(filter,mesh);
             mesh.UploadMeshData(true);
         }
         if(rails.Count>0)

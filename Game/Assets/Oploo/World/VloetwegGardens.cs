@@ -11,13 +11,27 @@ public sealed partial class WatchView
             body.localRotation=Quaternion.Euler(0,yaw,0);
             body.localScale=Vector3.one*scale;
             var model=WreckModel(van?"van":"car",seed);
-            body.gameObject.AddComponent<MeshFilter>().sharedMesh=model;
             var finish=new Material(Resources.Load<Shader>("OplooWreck"));
             finish.SetColor("_Colour",paint);
             finish.SetFloat("_Rust",abandoned?.9f:.35f+.07f*(seed%4));
             finish.SetFloat("_Seed",x+z);
             finish.SetTexture("_Clouds",LookClouds());
-            body.gameObject.AddComponent<MeshRenderer>().sharedMaterial=finish;
+            Renderer Model(string name,Mesh mesh,UnityEngine.Rendering.ShadowCastingMode shadows)
+            {
+                var node=Group(body,name,Vector3.zero).gameObject;
+                node.AddComponent<MeshFilter>().sharedMesh=mesh;
+                var painter=node.AddComponent<MeshRenderer>();
+                painter.sharedMaterial=finish;
+                painter.shadowCastingMode=shadows;
+                return painter;
+            }
+            // The same as the wrecks in the village: a simple model from a distance, which also casts the shadow.
+            var simple=WreckModel(van?"van_far":"car_far",seed);
+            var levels=body.gameObject.AddComponent<LODGroup>();
+            levels.SetLODs(new[]{new LOD(.4f,new[]{Model("Near",model,UnityEngine.Rendering.ShadowCastingMode.Off)}),
+                new LOD(.012f,new[]{Model("Far",simple,UnityEngine.Rendering.ShadowCastingMode.Off)})});
+            Model("Shadow",simple,UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly);
+            levels.RecalculateBounds();
             var box=body.gameObject.AddComponent<BoxCollider>();
             box.center=model.bounds.center;
             box.size=Vector3.Scale(model.bounds.size,new(.86f,.94f,.97f));

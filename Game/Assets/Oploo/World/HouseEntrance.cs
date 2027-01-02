@@ -87,12 +87,13 @@ public sealed partial class WatchView
             mesh.RecalculateTangents();
             var node=Group(parent,name,Vector3.zero);
             if(cover) ShotSurface(node.gameObject,mesh);
-            mesh.UploadMeshData(true);
             var filter=node.gameObject.AddComponent<MeshFilter>();
             filter.sharedMesh=mesh;
             var renderer=node.gameObject.AddComponent<MeshRenderer>();
             renderer.sharedMaterial=finish;
             if(!shadow) renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+            if(Thin.On && name is "Soldier bands" or "Wrought iron") Thin.Show(filter,mesh);
+            mesh.UploadMeshData(true);
             return filter;
         }
     }

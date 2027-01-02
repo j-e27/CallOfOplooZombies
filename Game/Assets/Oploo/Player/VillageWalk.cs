@@ -152,9 +152,16 @@ public partial class VillageWalk : MonoBehaviour
 
     static void SetDisplay(bool full)
     {
-        var desktop=Screen.currentResolution;
+        var desktop=Screen.mainWindowDisplayInfo;
         int width=full?desktop.width:desktop.width*3/4;
         int height=full?desktop.height:desktop.height*3/4;
+        // Without a graphics card every pixel of the window costs time, also where nothing happens.
+        // Windows enlarges the picture to the whole screen, in the same shape.
+        if(full && GraphicsLevel.Current.Plain && GraphicsLevel.Software && height>720)
+        {
+            width=Mathf.RoundToInt(width*360f/height)*2;
+            height=720;
+        }
         var mode=full?FullScreenMode.FullScreenWindow:FullScreenMode.Windowed;
         // The startup screen usually did this already.
         if(Screen.width==width && Screen.height==height && Screen.fullScreenMode==mode) return;

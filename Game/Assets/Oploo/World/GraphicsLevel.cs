@@ -71,6 +71,8 @@ internal sealed class GraphicsLevel
     internal static int Highest=>All.Length-1;
     internal static GraphicsLevel Current{get;private set;}=All[^1];
     static Camera seen;
+    // Windows draws with the processor: there is no graphics card at all, or no driver for it.
+    internal static readonly bool Software=SystemInfo.graphicsDeviceName.Contains("Basic Render") || SystemInfo.graphicsDeviceName.Contains("Basic Display");
     internal static bool Bounces=>Current.Bounce && Current.Shadows>0 && !Without("light");
 
     // Tests skip the player's options and run at the highest level, unless -oplooQuality 1 to 5 is given.

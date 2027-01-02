@@ -126,7 +126,9 @@ internal sealed class NightFinish
                 item.evening.SetFloat("_Smoothness",Mathf.Lerp(item.day.GetFloat("_Smoothness"),item.wet,dusk));
             }
             var material=dusk>0?item.evening:item.day;
-            if(item.renderer.sharedMaterial!=material) item.renderer.sharedMaterial=material;
+            if(item.renderer.sharedMaterial==material) continue;
+            item.renderer.sharedMaterial=material;
+            if(Thin.On) Thin.Dress(item.renderer);
         }
     }
 }

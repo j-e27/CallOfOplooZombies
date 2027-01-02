@@ -142,7 +142,7 @@ internal sealed class CompactVillage
                 var full=new int[stays.Count*3];
                 for(int i=0;i<full.Length;i++) full[i]=triangles[stays[i/3]+i%3];
                 original.SetTriangles(full,0,false);
-                if(closed && !replaced && f.name!="Sill") original.UploadMeshData(true);
+                if(closed && !replaced && f.name!="Sill" && !Thin.On) original.UploadMeshData(true);
             }
             var renderer=f.GetComponent<MeshRenderer>();
             bool shades=f.name is not ("Glass" or "Pane") && StreetShade.Takes(renderer);
@@ -182,7 +182,7 @@ internal sealed class CompactVillage
                 copy.SetTriangles(kept,0);
             }
             copy.RecalculateBounds();
-            if(closed && !(f.name=="Sill" && VillageBenchmark.CompareSill)) copy.UploadMeshData(true);
+            if(closed && !Thin.On && !(f.name=="Sill" && VillageBenchmark.CompareSill)) copy.UploadMeshData(true);
             batches.Add((f,original,copy));
         }
         fullShade.Finish(shadeSurface);
@@ -261,6 +261,7 @@ internal sealed class CompactVillage
             b.filter.sharedMesh=mesh;
             // Keep frustum culling aligned with the shifted village even on the first frame.
             b.filter.GetComponent<MeshRenderer>().localBounds=mesh.bounds;
+            if(Thin.On) Thin.Show(b.filter,mesh);
         }
         foreach(var t in moved) t.Key.position=t.Value+(compact?Shift:Vector3.zero);
         foreach(var obj in omitted) obj.SetActive(!compact);
