@@ -96,12 +96,35 @@ public partial class VillageWalk
         Look("Window",On(36,2,1.8f),On(38,11,2.4f)); yield return null;
         Look("FieldsWest",new(-12,9,-44),new(-150,6,0)); yield return null;
         Look("FieldsNorth",new(4,9,20),new(-60,8,180)); yield return null;
+        foreach(var (name,from,to) in new[]{
+            // The starting house and its garden.
+            ("LivingHoles",new Vector3(18.4f,1.7f,-28.05f),new Vector3(12,1.4f,-27.7f)),("LivingInside",new(14.2f,1.7f,-22.2f),new(12.2f,1.3f,-27.4f)),
+            ("FrontWindows",new(13.6f,1.7f,-19.4f),new(9.4f,1.7f,-23.2f)),("FrontStreet",new(.5f,1.7f,-25),new(9,1.9f,-22.6f)),
+            ("UpperRoom",new(13.4f,4.9f,-18.2f),new(13,4.3f,-25.5f)),("Cot",new(14.4f,4.9f,-24.2f),new(17,3.6f,-25.4f)),
+            ("Barricade",new(35.4f,1.8f,-18.4f),new(31.4f,.5f,-22.8f)),("Lawn",new(43,1.7f,-16),new(34,0,-24)),
+            // Streets and roads.
+            ("FrontPaths",new(59.5f,2.6f,-32.5f),new(59.5f,.4f,-21)),("WestPaths",new(-50,2.6f,-31.5f),new(-54,.3f,-20)),
+            ("Scorched",new(18.6f,2.6f,-35.6f),new(14,.2f,-32)),("DikePath",new(15,1.8f,-41),new(10.5f,.4f,-45)),
+            ("HallSquare",new(15,2.6f,46),new(7,0,49)),("FenceSheets",new(37,1.8f,-35),new(46,1.2f,-28.4f)),
+            // The mill, the pond and the meadow.
+            ("MillSouthWest",Mill(-7,1.7f,-7),Mill(-2.9f,1.4f,-2.9f)),("Tally",Mill(-5.1f,7.4f,.5f),Mill(-3,7,0)),
+            ("PondCar",new(37.5f,2.2f,-105.2f),new(31,0,-110.6f)),("MillRoot",new(46,2.4f,-118),new(35,2.6f,-130)),
+            // The church.
+            ("ChurchRoofs",Church(27,9,26),Church(20,10,0)),("ChurchSouth",Church(22,1.8f,-21),Church(18,7,0)),("ChurchGlass",Church(9,1.7f,0),Church(33,4.5f,0)),
+            ("Loft",Church(7.5f,1.7f,.6f),Church(-.6f,6.4f,0)),("LoftEdge",Church(-2,7.2f,-1.6f),Church(2,5.6f,1.2f)),("TowerCrack",Church(-19,2,-9),Church(0,14,0)),
+            // Vloetweg and the school end.
+            ("Monument",On(31,2.4f,1.8f),On(31,-7.8f,2.2f)),("BrokenRoot",On(104,-1.5f,1.8f),On(115,9,6.5f)),
+            ("Triage",On(133.5f,2.5f,1.8f),On(133,12.5f,.5f)),("RoofHoles",On(70,-3,22),On(92,10,5))})
+        {
+            Look(name,from,to); yield return null;
+        }
         Switch(Mode.Walk);
         SetLight(false);
         for(int i=0;i<5;i++) yield return null;
         Look("ExploreWest",new(-30,3,40),new(-150,8,60)); yield return null;
         Look("ExploreStreet",new(1.6f,2,18),new(4,6,42)); yield return null;
         Look("ExploreAbove",new(15,70,-30),new(-120,0,120)); yield return null;
+        Look("ExplorePond",new(27,2,-95),new(37,0,-108)); yield return null;
         Debug.Log($"Map pictures passed={ok}");
         Application.Quit(ok?0:1);
     }
