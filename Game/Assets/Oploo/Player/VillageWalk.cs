@@ -916,11 +916,13 @@ public partial class VillageWalk : MonoBehaviour
             else FollowPartner(ref pivot,ref offset,ref look);
         }
         float tremor=mode==Mode.Survive?watchView.Tremor*watchView.Tremor:0;
-        if(tremor>0)
+        float impactPitch=mode==Mode.Survive?watchView.GiantPitch:0;
+        if(tremor>0 || impactPitch!=0)
         {
             // Heavy blows shake the head, never the aim: shots follow the yaw and pitch.
             float t=Time.time*17;
-            look*=Quaternion.Euler((Mathf.PerlinNoise(t,.3f)-.5f)*3.4f*tremor,(Mathf.PerlinNoise(.7f,t)-.5f)*2.4f*tremor,(Mathf.PerlinNoise(t,5.1f)-.5f)*3*tremor);
+            look*=Quaternion.Euler(impactPitch+(Mathf.PerlinNoise(t,.3f)-.5f)*3.4f*tremor,
+                (Mathf.PerlinNoise(.7f,t)-.5f)*2.4f*tremor,(Mathf.PerlinNoise(t,5.1f)-.5f)*3*tremor);
         }
         view.transform.SetPositionAndRotation(pivot+offset,look);
         using(Spent.Fires.Auto()) aftermath.Animate(view.transform,Time.time);
