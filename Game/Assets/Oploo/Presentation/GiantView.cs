@@ -21,6 +21,24 @@ public sealed partial class WatchView
     bool giantCracked;
     // How far the ground shakes the picture, 0 to 1.
     internal float Tremor {get;private set;}
+    GiantImpact giantImpact;
+    internal float GiantPitch => giantImpact.Pitch;
+
+    // A definite first kick even when the background rumble happens to be quiet.
+    internal struct GiantImpact
+    {
+        float power,age;
+        float Envelope => power*Mathf.Clamp01(1-age/(.14f+.26f*power));
+        internal float Pitch => -1.65f*Envelope*Mathf.Cos(age*42);
+        internal void Advance(float dt) => age+=dt;
+        internal static float Strength(float power,float distance) => power*Mathf.InverseLerp(27,3,distance);
+        internal void Hit(float next)
+        {
+            if(next<=Envelope) return;
+            power=next;
+            age=0;
+        }
+    }
 
     void BuildGiant()
     {
@@ -225,6 +243,7 @@ public sealed partial class WatchView
         DrawShock(giant);
         DrawRubble(dt);
         Tremor=Mathf.MoveTowards(Tremor,0,dt*1.1f);
+        giantImpact.Advance(dt);
         if(!gone)
         {
             giant.Shape(now);
@@ -263,10 +282,11 @@ public sealed partial class WatchView
     // True in the one frame in which his action passes this moment.
     bool Passed(in Giant.Moment now,Giant.Act act,float at)=>
         now.act==act && now.age>=at && now.age<at+.7f && (giantWas!=act || giantAge<at || giantAge>now.age);
-    void Shake(Vector3 at,float strength)
+    void Shake(Vector3 at,float strength,bool impact=true)
     {
-        float near=1-Mathf.Clamp01((Vector3.Distance(actor.position,at)-3)/24);
-        Tremor=Mathf.Clamp01(Mathf.Max(Tremor,strength*near));
+        float local=GiantImpact.Strength(strength,Vector3.Distance(actor.position,at));
+        if(impact) giantImpact.Hit(local);
+        Tremor=Mathf.Clamp01(Mathf.Max(Tremor,local));
     }
     void Growl(Vector3 at,float volume,float pitch)
     {
@@ -317,7 +337,7 @@ public sealed partial class WatchView
                 giantSmoke=now.act==Giant.Act.Waking?.07f:.16f;
                 fx.Ember(chest+Random.insideUnitSphere*(.9f*Giant.Growth(now)),Vector3.up*Random.Range(.6f,1.6f)+Random.insideUnitSphere*.6f,.05f,.9f);
             }
-            if(now.act==Giant.Act.Waking) Shake(now.position,.35f);
+            if(now.act==Giant.Act.Waking) Shake(now.position,.35f,impact:false);
         }
         if(Passed(now,Giant.Act.Waking,GiantPose.GrownAt-.2f)){fx.GroundBlow(now.position,1.4f);Carry(bank.Pick("explosion"),now.position,.6f,.55f,90);Shake(now.position,.8f);}
         if(Passed(now,Giant.Act.Waking,GiantPose.TearAt)){Carry(bank.Pick("board_break"),Giant.Plate,1,.6f,70);fx.GroundBlow(Giant.Plate,.8f);Crumble(Giant.Plate,4);}

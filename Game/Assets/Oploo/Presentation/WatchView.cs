@@ -197,6 +197,7 @@ public sealed partial class WatchView
         // Outside a match he sits on his bench.
         foreach(var part in statue) part.SetActive(true);
         Tremor=0;
+        giantImpact=default;
         knocks=-1;
     }
 

@@ -738,6 +738,11 @@ public partial class VillageWalk
                                 watchView.Draw(showcase);
                                 custom &= Capture($"Finish{id:00}.png",1280,720);
                                 yield return null;
+                                if(id==SaveData.Camos.Length-1)
+                                {
+                                    yield return new WaitForSecondsRealtime(.42f);
+                                    custom &= Capture("GlintLater.png",1280,720);
+                                }
                             }
                         }
                         finally {progress[index].paint=originalPaint;}

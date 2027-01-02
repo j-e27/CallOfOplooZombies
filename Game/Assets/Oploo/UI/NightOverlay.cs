@@ -246,21 +246,15 @@ internal sealed partial class NightOverlay
         Stroke(x,y+r*.72f,hair,r*.5f,0,Color.black);
     }
 
-    // The mark over the sights while you aim: red in a reflex sight, and a pale pip on the front
-    // post of any other gun, because a black post is lost against the night.
-    public void SightDot(float x,float y,bool reflex,float alpha,float flash)
+    // The projected dot stays on the firing axis as the housing moves around it.
+    public void ReflexDot(float x,float y,float alpha)
     {
         if(alpha<=.01f) return;
         void Spot(float size,Color c)=>Round(x-size*.5f,y-size*.5f,size,size,size*.5f,c);
-        if(reflex)
-        {
-            Spot(17,Theme.Fade(Ember,.16f*alpha));
-            Spot(10,Theme.Fade(Ember,.30f*alpha));
-            Spot(5.5f,Theme.Fade(Color.Lerp(new Color(1,.25f,.16f),Color.white,flash*.6f),alpha));
-            return;
-        }
-        Spot(5.5f,new Color(0,0,0,.5f*alpha));
-        Spot(3.2f,Theme.Fade(Color.Lerp(Color.white,Theme.Danger,flash),.8f*alpha));
+        Spot(12,new Color(1,.01f,0,.09f*alpha));
+        Spot(7,new Color(1,.01f,0,.26f*alpha));
+        Spot(4,new Color(1,.035f,.015f,alpha));
+        Spot(2,new Color(1,.42f,.25f,alpha));
     }
 
     public NightOverlay()
@@ -1323,6 +1317,35 @@ internal sealed partial class NightOverlay
         float width=Mathf.Min(1.18f,aspect*.84f),height=width/aspect;
         float centre=Mathf.Lerp(.66f,.59f,Mathf.InverseLerp(1080,1422,w));
         image.uvRect=new Rect(.5f-width*centre,.5f-height*.5f,width,height);
+    }
+
+    static Texture2D shield;
+    public void LevelShield(float x,float y,long rank)
+    {
+        if(!shield)
+        {
+            const int w=176,h=200;
+            shield=new Texture2D(w,h,TextureFormat.RGBA32,true){name="Level shield",wrapMode=TextureWrapMode.Clamp};
+            var pixels=new Color32[w*h];
+            for(int j=0;j<h;j++)
+            for(int i=0;i<w;i++)
+            {
+                float u=(i+.5f)/w,v=(j+.5f)/h;
+                Color gold=Color.Lerp(new Color32(255,228,185,255),new Color32(184,120,66,255),(u+1-v)*.5f);
+                gold.a=Mathf.Clamp01((v-.52f*Mathf.Abs(u-.5f))*h+.5f);
+                pixels[j*w+i]=gold;
+            }
+            shield.SetPixels32(pixels);
+            shield.Apply(true,true);
+        }
+        Stamp(shield,x,y,44,50,0,Color.white);
+        Color ink=new Color32(33,25,18,255);
+        var label=Glyph(x+3,y+3,38,12,"LEVEL",16,ink,TextAnchor.MiddleCenter,new Vector2(0,1),false);
+        if(head) label.font=head;
+        label.resizeTextMinSize=7;
+        label.resizeTextMaxSize=10;
+        var value=Glyph(x+1,y+12,42,27,rank.ToString(),26,ink,TextAnchor.MiddleCenter,new Vector2(0,1),false);
+        value.resizeTextMinSize=8;
     }
 
     public void MenuLabel(float x,float y,float w,float h,string title,int size,Color ink)

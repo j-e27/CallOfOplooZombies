@@ -113,6 +113,20 @@ internal sealed class GunMesh
         return dyed;
     }
 
+    // Gold, the last two challenges on each page, and the mastery collection.
+    internal static bool Glitters(int id)=>id==3 || id>=34 || id>=4 && (id-4)%6>=4;
+
+    Material[] FinishLayers(int id)
+    {
+        var baseCoat=Finish(id);
+        if(!Glitters(id)) return new[]{baseCoat};
+        var shine=new Material(Resources.Load<Shader>("OplooGlint"));
+        Color tint=id==3?SaveData.Colours[id]:SaveData.Camos[id-4].light;
+        shine.SetColor("_Tint",Color.Lerp(tint,Color.white,.32f));
+        shine.SetFloat("_Strength",id>=38?1.35f:id>=34?1f:.72f);
+        return new[]{baseCoat,shine};
+    }
+
     Material Finish(int id)
     {
         if(id<4) return Dyed(SaveData.Colours[id]);
@@ -142,7 +156,7 @@ internal sealed class GunMesh
             if(!parts.ContainsKey(part.name) || !part.TryGetComponent<MeshRenderer>(out var skin)) continue;
             if(Glows(part.name)) skin.sharedMaterial=Charge(part.name,packed);
             else if(!wonder && skin.sharedMaterial!=glass) skin.sharedMaterials=packed?packedSkin:finish==0?plainSkin:
-                (unlocks[finish]??=new[]{Finish(finish)});
+                (unlocks[finish]??=FinishLayers(finish));
         }
     }
 

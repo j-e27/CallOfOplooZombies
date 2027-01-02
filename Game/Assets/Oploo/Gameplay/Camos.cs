@@ -128,7 +128,8 @@ public sealed partial class SaveData
         internal readonly int Target;
         internal readonly Func<WeaponProgress,long> Count;
         readonly int style;
-        readonly Color dark,mid,light;
+        readonly Color dark,mid;
+        internal readonly Color light;
         Texture2D texture;
         internal Camo(string name,string goal,int target,Func<WeaponProgress,long> count,int style,int a,int b,int c)
         {

@@ -222,11 +222,30 @@ public partial class VillageWalk
         Debug.Log($"Giant end froze={froze} prize={prize} packs={watch.FreePacks} rests={rests} round={watch.Round}");
         bool sync=VerifyGiantSync() & watch.VerifyGiantPacket() & VerifyGiantScale();
         bool ok=shut && gate && walked && entries==11 && reached==11 && fee && cells>500 && woke && lived && used && hits>0 && worst<=Giant.BenchHurt &&
-            strayed<.5f && wounds && froze && prize && rests && sync;
+            strayed<.5f && wounds && froze && prize && rests && sync && VerifyGiantImpact();
         Debug.Log($"Giant passed={ok}");
         menuPreview=graphics;
         watch.Reset();
         Switch(Mode.Survive);
+        return ok;
+    }
+
+    static bool VerifyGiantImpact()
+    {
+        var impact=new WatchView.GiantImpact();
+        impact.Hit(WatchView.GiantImpact.Strength(1,30));
+        bool quiet=impact.Pitch==0;
+        impact.Hit(WatchView.GiantImpact.Strength(1,15));
+        float halfway=impact.Pitch;
+        impact.Hit(WatchView.GiantImpact.Strength(1,2));
+        float slam=impact.Pitch;
+        impact.Advance(.075f);
+        float rebound=impact.Pitch;
+        impact.Hit(.2f);
+        bool uninterrupted=impact.Pitch==rebound;
+        impact.Advance(.35f);
+        bool ok=quiet && halfway<0 && Mathf.Approximately(halfway*2,slam) && rebound>0 && uninterrupted && impact.Pitch==0;
+        Debug.Log($"Giant impact pitch={slam} rebound={rebound} passed={ok}");
         return ok;
     }
 

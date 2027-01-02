@@ -170,7 +170,7 @@ public partial class VillageWalk
         if(spectatorGun.Scoped(AimBlend))
             overlay.Scope(w,h,spectatorGun.Current.Class==NightWatch.WeaponClass.Sniper,Mathf.InverseLerp(.8f,1,AimBlend));
         else if(spectatorGun.Fitted==NightWatch.Mod.Reflex)
-            overlay.SightDot(w*.5f,h*.5f,true,Mathf.InverseLerp(.6f,1,AimBlend),0);
+            overlay.ReflexDot(w*.5f,h*.5f,watchView.ReflexAlpha(AimBlend));
         float x=w*.5f-210;
         overlay.Board(x,26,420,76,Theme.Panel);
         Caption(x,29,420,36,watch.Finished?"FINAL KILLCAM":"KILLCAM",26,Gold,true);
