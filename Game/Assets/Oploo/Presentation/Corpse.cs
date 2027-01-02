@@ -1,13 +1,13 @@
 using UnityEngine;
 
-// A villager from the moment it dies. The captured fall leads for a third of a second, and then the
+// A villager from the moment it dies. The captured fall leads for half a second, and then the
 // body is left to gravity: it folds over walls, slides down stairs and is thrown by what killed it.
 // Only the view knows about it. The simulation forgets the same villager after two seconds.
 internal sealed class Corpse
 {
     const int HipL=0,HipR=1,Belly=2,ShoulderL=3,ShoulderR=4,Neck=5,Head=6,ElbowL=7,ElbowR=8,WristL=9,WristR=10,
         KneeL=11,KneeR=12,AnkleL=13,AnkleR=14,ToeL=15,ToeR=16,Points=17;
-    const float Tension=.34f;
+    const float Tension=.5f;
 
     internal Hollow actor {get;private set;}
     internal NightWatch.Walker walker {get;private set;}
