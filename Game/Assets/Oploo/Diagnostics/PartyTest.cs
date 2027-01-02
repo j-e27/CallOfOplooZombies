@@ -266,19 +266,20 @@ public partial class VillageWalk
             else if(server && party.testHostLoss) party.Leave();
             else if(server) party.LeaveRoom();
             deadline=Time.realtimeSinceStartup+85;
-            bool resumed=false;
+            bool resumed=false,moved=false;
             int previousFrames=framesReceived;
             float lastUpdate=frameAt;
             while(Time.realtimeSinceStartup<deadline)
             {
                 party.Pump();
+                moved|=party.Migrating;
                 if(!server && !party.Migrating && party.playing && party.people.Count==size && framesReceived!=previousFrames)
                 {
                     previousFrames=framesReceived;
                     lastUpdate=frameAt;
                 }
                 if(!party.Migrating && !party.busy && (comeback?party.playing && party.people.Count==size && party.matchId==original && party.Local!=null &&
-                    (server?!party.host:framesReceived!=previousFrames || party.host):server?!party.live:
+                    (server?!party.host:moved):server?!party.live:
                     party.playing && party.people.Count==size-1 && party.matchId==original && party.Local!=null))
                 {
                     if(!server || comeback)
