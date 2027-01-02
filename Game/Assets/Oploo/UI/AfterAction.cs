@@ -56,9 +56,15 @@ public partial class VillageWalk
                 string gun=NightWatch.Catalogue[i].Name;
                 if(now.Level>old.Level) Unlocks.Add(($"{gun}   /   Level {now.Level}",$"+{now.XP-old.XP:N0} weapon XP",now.Level,-1));
                 if(NightWatch.Catalogue[i].Wonder) continue;
-                for(int tier=1;tier<=3;tier++)
-                    if(SaveData.Tier((long)old.kills+old.versus+old.legacy)<tier && d.CanEquip(i,tier))
-                        Unlocks.Add((SaveData.Finishes[tier],gun,tier,i));
+                long kills=d.WeaponKills(i);
+                int earned=SaveData.Tier(kills);
+                for(int tier=SaveData.Tier((long)old.kills+old.versus+old.legacy)+1;tier<=earned;tier++)
+                    Unlocks.Add((SaveData.Finishes[tier],gun,SaveData.TierFinish(tier),i));
+                if(earned+1<SaveData.KillTargets.Length)
+                {
+                    int target=SaveData.KillTargets[earned+1];
+                    Next.Add((SaveData.Finishes[earned+1],$"{gun}   /   {target-kills:N0} kills left",(float)kills/target));
+                }
                 for(int j=0;j<SaveData.Camos.Length;j++)
                 {
                     var camo=SaveData.Camos[j];

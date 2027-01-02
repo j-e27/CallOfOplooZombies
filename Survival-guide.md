@@ -88,7 +88,9 @@ Each ordinary gun has 24 Zombies patterns and six multiplayer patterns. Only kil
 | Zombies | Runs with 10 or more kills | 1, 2, 3, 5, 10, 20 |
 | Multiplayer | Versus kills | 10, 25, 50, 100, 250, 500 |
 
-Each weapon gains a level every 25 kills across modes. Copper unlocks at 100 kills, Cobalt at 500 and Gold at 1,000. **Records** lists best rounds by difficulty and best PvP kills by mode and area.
+Zombies and Versus kills count together for each weapon's **Copper** (1,000), **Cobalt** (2,500), **Gold** (5,000) and **Diamond** (10,000) finishes. Custom Games don't count. Existing kills carry over. If an equipped finish falls below its new requirement, the weapon returns to Standard until you unlock and equip the finish again.
+
+**Stats & Records** lists best rounds by difficulty and best PvP kills by mode and area.
 
 White markers indicate hits, gold indicates a headshot and red indicates a regular kill. Listen for a short confirmation sound. Compare close damage per shot, magazine capacity and rounds per minute before swapping weapons. After one minute with only one enemy left, follow the marker.
 

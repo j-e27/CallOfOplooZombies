@@ -75,7 +75,7 @@ public sealed partial class SaveData
         {
             get
             {
-                for(int id=4;id<4+Camos.Length;id++) if(New(id)) return id;
+                for(int id=4;id<=Diamond;id++) if(New(id)) return id;
                 for(int id=1;id<=3;id++) if(New(id)) return id;
                 return -1;
             }
@@ -103,7 +103,7 @@ public sealed partial class SaveData
         for(int i=0;i<Camos.Length;i++)
             if(!Camos[i].Unlocked(before) && Camos[i].Unlocked(entry)) entry.unseen|=1L<<(4+i);
         for(int i=Tier((long)before.legacy+before.kills+before.versus)+1;i<=Tier(WeaponKills(gun));i++)
-            entry.unseen|=1L<<i;
+            entry.unseen|=1L<<TierFinish(i);
     }
 
     internal int NewGun
@@ -127,7 +127,7 @@ public sealed partial class SaveData
         internal readonly string Name,Goal;
         internal readonly int Target;
         internal readonly Func<WeaponProgress,long> Count;
-        readonly int style;
+        internal readonly int style;
         readonly Color dark,mid;
         internal readonly Color light;
         Texture2D texture;
@@ -160,11 +160,28 @@ public sealed partial class SaveData
             return Mathf.Lerp(Mathf.Lerp(Grain(x,y,seed),Grain(a,y,seed),u),
                 Mathf.Lerp(Grain(x,b,seed),Grain(a,b,seed),u),v);
         }
+        // Distance to a pair of neighbouring rock faces. Wrap the sample cells for seamless tiling.
+        static float Crack(float x,float y,int seed)
+        {
+            int col=(int)x,row=(int)y;
+            float first=10,second=10;
+            for(int j=row-1;j<=row+1;j++)
+            for(int i=col-1;i<=col+1;i++)
+            {
+                float dx=i+.5f+.38f*Grain(i&7,j&7,seed)-x;
+                float dy=j+.5f+.38f*Grain(i&7,j&7,seed+1)-y;
+                float d=dx*dx+dy*dy;
+                if(d<first){second=first;first=d;}
+                else if(d<second) second=d;
+            }
+            return Mathf.Sqrt(second)-Mathf.Sqrt(first);
+        }
         Texture2D Bake()
         {
             const int size=512;
             var map=new Texture2D(size,size,TextureFormat.RGBA32,true){name=Name,filterMode=FilterMode.Trilinear,anisoLevel=4};
             var pixels=new Color32[size*size];
+            bool cobra=Name=="King Cobra",solar=Name=="Solar Rift",horizon=Name=="Event Horizon";
             int seed=Name[0]*137+Name[1]*31+Name.Length;
             for(int j=0;j<size;j++)
             for(int i=0;i<size;i++)
@@ -195,8 +212,84 @@ public sealed partial class SaveData
                 Color ink=Color.Lerp(dark,mid,Mathf.Clamp01((value+.22f)*(style>=6?1.7f:5f)));
                 float edge=Mathf.Abs(value-highlight);
                 ink=Color.Lerp(ink,light,Mathf.Clamp01((value-highlight)*9+.5f));
-                if(style==9 && vein<.065f || style==8 && Mathf.Abs(value)<.11f) ink=light;
-                if(style==11 && fleck>.984f) ink=Color.white;
+                // Finer details use integer periods so the pattern still tiles on every UV island.
+                float ripple=Mathf.Sin(21*x-13*y+field*9);
+                switch(style)
+                {
+                    case 0: // Topographic contour lines.
+                        float line=Mathf.Abs(Mathf.Sin(field*17));
+                        ink=Color.Lerp(ink,light,.4f*Mathf.Clamp01(1-line*4));
+                        break;
+                    case 1: // Fine cuts along the larger stripes.
+                        if(Mathf.Abs(value+.19f)<.052f) ink=light;
+                        if(ripple>.87f && value<-.3f) ink=Color.Lerp(dark,mid,.52f);
+                        break;
+                    case 2: // Recessed overlapping scales.
+                        float scale=Mathf.Cos(24*x)+Mathf.Cos(32*y+1.6f*Mathf.Sin(24*x));
+                        ink*=.9f+.1f*scale;
+                        if(scale>1.82f && value>.05f) ink=light;
+                        break;
+                    case 3: // Small digital chips and stitched block edges.
+                        if(Grain(i/4,j/4,seed)>.87f) ink=Color.Lerp(ink,light,.63f);
+                        if((i%16==0 || j%16==0) && fleck>.05f) ink*=.54f;
+                        break;
+                    case 4: // Flowing bands of layered enamel.
+                        ink=Color.Lerp(ink,light,.45f*Mathf.Pow(.5f+.5f*ripple,8));
+                        if(Mathf.Abs(value+.36f)<.037f) ink=light;
+                        break;
+                    case 5: // Electric veins with a second, thinner fork.
+                        ink=Color.Lerp(ink,light,.85f*Mathf.Clamp01(1-23*Mathf.Abs(field+.21f*fine-.18f)));
+                        break;
+                    case 6: // Copperhead, dark chevrons with engraved copper scales.
+                        float lattice=Mathf.Abs(Mathf.Cos(27*x+18*y)+Mathf.Cos(27*x-18*y));
+                        ink=Color.Lerp(ink,light,lattice<.13f?.42f:0);
+                        break;
+                    case 7: // Glacier, translucent ice with hairline fractures.
+                        ink=Color.Lerp(ink,mid,.26f+.21f*fine);
+                        if(Mathf.Abs(field+.28f*fine)<.024f) ink=light;
+                        break;
+                    case 8: // Royal Guard, double gilt outlines.
+                        if(Mathf.Abs(value)<.09f || Mathf.Abs(value-.29f)<.035f) ink=light;
+                        break;
+                    case 9: // White Gold, marble with branching gold inlay.
+                        if(vein<.066f || Mathf.Abs(field+.24f*fine)<.026f) ink=light;
+                        else ink=Color.Lerp(ink,Color.white,.18f);
+                        break;
+                    case 10: // Dark basalt plates with a narrow incandescent core.
+                        float fault=Crack(i/64f+.12f*field+8,j/64f+.08f*fine+8,seed);
+                        float heat=Mathf.Exp(-11*fault);
+                        ink=Color.Lerp(dark,mid,.06f+.05f*fine+.86f*heat);
+                        ink=Color.Lerp(ink,light,heat*heat);
+                        if(fault<.009f || fleck>.997f) ink=Color.white;
+                        break;
+                    case 11: // Thin blue filaments and star clusters crossing a dark sky.
+                        float swirl=Mathf.Sin(2*x+3*y+field*3+.6f*Mathf.Cos(5*x-2*y));
+                        float cloud=Mathf.Clamp01(.53f+.52f*field+.24f*fine);
+                        float ribbon=Mathf.Exp(-Mathf.Abs(swirl)*4);
+                        ink=Color.Lerp(dark,mid,cloud*cloud*(.5f+.5f*wave));
+                        ink=Color.Lerp(ink,light,ribbon*(.18f+.82f*cloud));
+                        if(fleck>1-.042f*cloud*cloud || fleck>.998f) ink=Color.white;
+                        break;
+                }
+                if(cobra)
+                {
+                    float scaleY=10*y+1.4f*Mathf.Cos(13*x);
+                    float ridge=Mathf.Cos(scaleY);
+                    ink=Color.Lerp(dark,mid,.45f+.35f*Mathf.Sin(scaleY)+.18f*field);
+                    if(ridge>.9f || Mathf.Cos(13*x)>.94f && ridge>.05f) ink=light;
+                }
+                if(solar)
+                {
+                    float flare=Mathf.Abs(Mathf.Sin(x+5*y+3*field));
+                    ink=Color.Lerp(dark,mid,Mathf.Clamp01(.58f+wave*.52f));
+                    ink=Color.Lerp(ink,light,Mathf.Exp(-6*flare));
+                }
+                if(horizon)
+                {
+                    float rings=Mathf.Cos(14*x+12*y+6*field);
+                    ink=Color.Lerp(dark,mid,.52f+.42f*wave);
+                    ink=Color.Lerp(ink,light,Mathf.Clamp01((rings-.76f)*4.2f));
+                }
                 float glint=style>=6?.09f*Mathf.Sin(2*x+3*y+field)+.12f*Mathf.Clamp01(1-10*edge):0;
                 ink*=.96f+.065f*fine+.052f*fleck+glint;
                 ink.a=1;
