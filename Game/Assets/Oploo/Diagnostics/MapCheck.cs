@@ -57,7 +57,7 @@ public partial class VillageWalk
         for(int i=0;i<5;i++){watchView.Draw(watch);yield return null;}
         yield return Reflect();
         Look("HayTrailer",new(13.6f,2.2f,-91.5f),new(9,1.2f,-87)); yield return null;
-        Look("KitchenScarecrow",Local(-144.5f,1.7f,-261),Local(-146.5f,1,-271.6f)); yield return null;
+        Look("KitchenScarecrow",Local(-140.2f,1.7f,-274.5f),Local(-145,1,-280.2f)); yield return null;
         Look("MillBack",Mill(11,2,5),Mill(3,2,0)); yield return null;
         Look("MillWindow",Mill(7,1.7f,-7),Mill(2.9f,1.4f,-2.9f)); yield return null;
         Look("WaterWheel",new(40.5f,2,-123.5f),new(34.8f,2.2f,-131)); yield return null;
