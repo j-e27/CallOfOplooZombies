@@ -1,4 +1,7 @@
-"""Builds the six infected: mesh, skin weights and textures, into Resources/Hollow.
+"""Builds the first set of infected out of MakeHuman. Only the farmer still uses one of them (number 1).
+
+build_people.py made the villagers and survivors in the game now, with the painting tools in this file.
+The result goes to Build/Characters.
 
     python tools/characters/build_zombies.py [variant ...]      (needs bpy, numpy, pillow)
 
@@ -15,7 +18,7 @@ import skeleton
 from unity_meta import write_meta
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "../.."))
-OUT = os.path.join(ROOT, "Game/Assets/Oploo/Resources/Hollow")
+OUT = os.path.join(ROOT, "Build/Characters")
 SIZE = 2048
 
 M = "macrodetails/"

@@ -29,12 +29,12 @@ public sealed partial class WatchView
         internal bool Fallen=>corpse && body.gameObject.activeInHierarchy && j[HollowMesh.Head].position.y<root.position.y+.65f;
 
         internal Vector3 Muzzle=>weapon.TransformPoint(v.muzzles[Mathf.Max(0,gun)]);
-        internal PartnerRig(WatchView view,Transform root,Color colour,bool local=false)
+        internal PartnerRig(WatchView view,Transform root,Color colour,int slot,bool local=false)
         {
             v=view;
             this.root=root;
             last=root.position;
-            look=HollowMesh.Survivor;
+            look=HollowMesh.Survivor(slot);
             body=Group(root,"Survivor",Vector3.zero);
             for(int i=0;i<j.Length;i++)
                 j[i]=Group(look.parent[i]<0?body:j[look.parent[i]],Hollow.Names[i],look.local[i]);
@@ -119,7 +119,7 @@ public sealed partial class WatchView
                     Torso();
                 }
                 fall??=new Corpse();
-                fall.BeginPlayer(body,j,velocity,depth);
+                fall.BeginPlayer(body,j,look,velocity,depth);
                 corpse=true;
                 ApplyHit();
             }

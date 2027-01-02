@@ -68,9 +68,9 @@ internal sealed class Corpse
     }
 
     // A survivor already has a posed skeleton. Keep it separate from the infected actor pool.
-    internal void BeginPlayer(Transform body,Transform[] bones,Vector3 velocity,float depth)
+    internal void BeginPlayer(Transform body,Transform[] bones,HollowMesh look,Vector3 velocity,float depth)
     {
-        root=body;joints=bones;Look=HollowMesh.Survivor;
+        root=body;joints=bones;Look=look;
         scale=root.localScale.y;
         rag.Clear();
         Read(rag.p);

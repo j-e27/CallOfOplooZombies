@@ -148,7 +148,7 @@ public partial class VillageWalk
                 actor.slot=p.slot;
                 actor.model=new GameObject("Replay "+p.slot).transform;
                 actor.model.position=actor.position;
-                actor.rig=new WatchView.PartnerRig(watchView,actor.model,Tint(p));
+                actor.rig=new WatchView.PartnerRig(watchView,actor.model,Tint(p),p.slot);
             }
             actor.model.gameObject.SetActive(true);
             actor.model.SetPositionAndRotation(actor.position,Quaternion.Euler(0,actor.yaw,0));

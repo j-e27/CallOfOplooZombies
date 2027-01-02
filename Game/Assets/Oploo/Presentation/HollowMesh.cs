@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
 
-// The infected as built by tools/characters/build_zombies.py and build_motion.py.
+// The infected and the survivors as built by tools/characters/build_people.py and build_motion.py.
 // Every body shares one skeleton layout but has its own joint positions, so a pooled actor can
 // change into another villager by swapping the mesh and moving its joints.
 internal sealed class HollowMesh
@@ -22,23 +22,30 @@ internal sealed class HollowMesh
     internal readonly float leg,ankle,ball,hipWidth,top;
     internal readonly Vector3 hips; // hip centre seen from the pelvis joint
 
-    // Six villagers, and after them the farmer from build_farmer.py with the pitchfork in his right hand.
-    internal const int Farmer=6;
+    // Twelve villagers, and after them the farmer from build_farmer.py with the pitchfork in his right hand.
+    internal const int Farmer=12;
     static HollowMesh[] all;
     internal static HollowMesh[] All(Material eyes)
     {
         if(all!=null && all[0].detail[0]) return all;
         all=new HollowMesh[Farmer+1];
         for(int i=0;i<Farmer;i++) all[i]=new HollowMesh("Hollow/infected"+i,eyes);
-        all[Farmer]=new HollowMesh("Hollow/farmer",eyes,"Hollow/infected1");
+        all[Farmer]=new HollowMesh("Hollow/farmer",eyes);
         return all;
     }
 
-    // The body team mates see. It has no shining eyes: draw it with the first two materials only.
-    static HollowMesh survivor;
-    internal static HollowMesh Survivor=>survivor!=null && survivor.detail[0]?survivor:survivor=new HollowMesh("Hollow/survivor",null);
+    // The bodies team mates see, one for each place in the squad and loaded when somebody has it.
+    // They have no shining eyes: draw them with the first two materials only.
+    const int Survivors=4;
+    static readonly HollowMesh[] survivors=new HollowMesh[Survivors];
+    internal static HollowMesh Survivor(int slot)
+    {
+        slot=(slot%Survivors+Survivors)%Survivors;
+        ref var one=ref survivors[slot];
+        return one!=null && one.detail[0]?one:one=new HollowMesh("Hollow/survivor"+slot,null);
+    }
 
-    HollowMesh(string path,Material glow,string hairOf=null)
+    HollowMesh(string path,Material glow)
     {
         using var file=new BinaryReader(new MemoryStream(Resources.Load<TextAsset>(path).bytes));
         Vector3 V()=>new(file.ReadSingle(),file.ReadSingle(),file.ReadSingle());
@@ -73,7 +80,7 @@ internal sealed class HollowMesh
         skin.SetTexture("_MetallicGlossMap",mask);
         skin.SetTexture("_OcclusionMap",mask);
         var hair=new Material(Resources.Load<Material>("Hollow/InfectedHair"));
-        hair.SetTexture("_BaseMap",Resources.Load<Texture2D>((hairOf??path)+"_hair"));
+        hair.SetTexture("_BaseMap",Resources.Load<Texture2D>(path+"_hair"));
         materials=new[]{skin,hair,glow};
         lifeless=new[]{skin,hair};
     }

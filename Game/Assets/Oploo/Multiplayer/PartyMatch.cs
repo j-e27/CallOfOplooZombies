@@ -66,7 +66,7 @@ public partial class VillageWalk
     {
         p.model=new GameObject("Partner "+p.slot).transform;
         p.model.position=p.position;
-        p.rig=new WatchView.PartnerRig(watchView,p.model,Tint(p),p==party.Local);
+        p.rig=new WatchView.PartnerRig(watchView,p.model,Tint(p),p.slot,p==party.Local);
     }
     void RejoinPartner(OplooParty.Member p)
     {

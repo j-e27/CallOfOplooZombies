@@ -28,6 +28,7 @@ def package():
         fonts = root / 'Game/Assets/Oploo/Resources'
         archive.write(fonts / 'OFL.txt', 'Barlow-License.txt')
         archive.write(fonts / 'SignLettering-OFL.txt', 'SignLettering-OFL.txt')
+        archive.write(fonts / 'Hollow/Rocketbox-LICENSE.txt', 'Rocketbox-License.txt')
         count = len(archive.namelist())
     with ZipFile(pending) as archive:
         bad = archive.testzip()

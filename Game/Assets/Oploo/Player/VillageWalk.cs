@@ -41,7 +41,7 @@ public partial class VillageWalk : MonoBehaviour
         watchView=new WatchView(this,aftermath);
         finish.Match("Forecourt klinkers","Pavers");
         foreach(var stones in watchView.LiftedStones) finish.Match(stones);
-        explorer=new WatchView.PartnerRig(watchView,transform,new Color(.12f,.34f,.32f),true);
+        explorer=new WatchView.PartnerRig(watchView,transform,new Color(.12f,.34f,.32f),0,true);
         avatar=transform.Find("Survivor").GetComponentsInChildren<Renderer>();
         lamps=System.Array.FindAll(FindObjectsByType<Light>(),lamp=>lamp.name=="Porch light");
         start = transform.position;

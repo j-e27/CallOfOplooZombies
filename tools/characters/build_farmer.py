@@ -2,10 +2,10 @@
 
     python tools/characters/build_farmer.py      (needs bpy, numpy, scipy, pillow, scikit-image)
 
-It reads infected1 as build_zombies.py left it, so run that first when the bodies change. The farmer gets a belly, a checked
+It reads the infected1 that build_zombies.py puts in Build/Characters, so run `build_zombies.py 1` first. The farmer gets a belly, a checked
 shirt, darker dungarees, wooden shoes, a cap, a red neckerchief and a pitchfork in his right hand. The new parts use the empty
-corner of the texture. Units are metres; Presentation/HollowMesh.cs reads the result as body 6,
-with the hair of infected1.
+corner of the texture. Units are metres; Presentation/HollowMesh.cs reads the result after the villagers,
+with farmer_hair.png, a copy of the hair of that infected1.
 """
 import math
 import os
@@ -22,7 +22,7 @@ import geometry
 from build_sparrow import ROOT, ball, chunks, cone, noise, smin, step
 
 HERE = os.path.join(ROOT, "Game/Assets/Oploo/Resources/Hollow")
-SOURCE = os.path.join(HERE, "infected1")
+SOURCE = os.path.join(ROOT, "Build/Characters/infected1")
 base.OUT = HERE
 base.BODY_HIGH = 1.
 FOOT, HEAD, CHEST, HAND = (13, 21), 5, 3, 18

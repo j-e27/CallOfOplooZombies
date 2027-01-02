@@ -54,3 +54,4 @@ Dusk adds animated fire and smoke, patio lights, mist and stylised wet patches w
 - The [roof tiles](../tools/make_house_tiles.py) of the starting house are drawn by a script.
 - [Audio credits](../Game/Assets/Oploo/Resources/Audio/CREDITS.md) accompany the source assets.
 - The UI uses Barlow and Barlow Condensed under the [SIL Open Font License](../Game/Assets/Oploo/Resources/OFL.txt). The place-name signs use a modified Overpass Bold under the [same licence](../Game/Assets/Oploo/Resources/SignLettering-OFL.txt).
+- The villagers and survivors are changed [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) avatars under the [MIT licence](../Game/Assets/Oploo/Resources/Hollow/Rocketbox-LICENSE.txt). See [character sources](../tools/characters/README.md).
