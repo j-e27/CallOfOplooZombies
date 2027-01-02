@@ -1,0 +1,3 @@
+# Unity writes these on every build with Unix line endings. A release stops when they look changed.
+Game/Assets/Settings/PC_RPAsset.asset text eol=lf
+Game/Assets/Settings/UniversalRenderPipelineGlobalSettings.asset text eol=lf
