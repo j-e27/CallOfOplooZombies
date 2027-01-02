@@ -81,8 +81,8 @@ public sealed partial class WatchView
         HayTrailer(farm,finish,hitch);
         TractorMud(farm);
         Scarecrow(farm,finish,new(12.6f,0,-83.6f),62,1);
-        // At the far end of the middle kitchen garden, on the grass between the beds.
-        Scarecrow(farm,finish,new Vector3(-146.5f,0,-271.6f)+SchoolRoute.Offset,172,2);
+        // On the grass behind the last cabbages of the middle kitchen garden, looking towards the shed.
+        Scarecrow(farm,finish,new Vector3(-145,0,-280.2f)+SchoolRoute.Offset,172,2);
     }
 
     Transform StuckTractor(Transform farm)
