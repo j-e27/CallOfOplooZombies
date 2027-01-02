@@ -56,8 +56,11 @@ sealed class FairKit
     internal void Place(Vector3 at,Quaternion rotation){origin=at;turn=rotation;}
     internal void Place(){origin=Vector3.zero;turn=Quaternion.identity;}
 
+    // Without power for good: nothing of this attraction lights up with the rest.
+    internal bool Dead;
     Batch In(Coat coat)
     {
+        if(Dead && coat is (Coat.Backlit or Coat.LampsA or Coat.LampsB)) coat=Coat.Painted;
         if(!batches.TryGetValue((Root,coat),out var batch)) batches[(Root,coat)]=batch=new();
         return batch;
     }

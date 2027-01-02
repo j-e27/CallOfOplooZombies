@@ -100,6 +100,7 @@ public sealed partial class WatchView
         BuildFacade(detail.transform);
         BuildKitchenBreach(detail.transform);
         BuildStreetPoles(detail.transform);
+        BuildStreetCover();
         BuildSurroundings(detail.transform);
         BuildUpstairs(detail.transform);
         BuildInterior(detail.transform);

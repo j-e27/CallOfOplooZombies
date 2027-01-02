@@ -32,9 +32,16 @@ public sealed partial class WatchView
         Attraction("SNOEP",-48.8f,-51.15f,-42);
         Stall(Hue.Pink,Hue.Rose,FairKit.Snoep,FairKit.Counter,true);
         SweetStall();
-        Attraction("VISKRAAM",-14.8f,-43.6f,-95);
+        // The flood lifted this one over the dike, which explains why it stands outside. It is dark and empty.
+        var drowned=Attraction("VISKRAAM",-14.8f,-43.6f,-95);
+        drowned.localPosition+=V(0,-.16f,0);
+        drowned.localRotation*=Quaternion.Euler(5,0,-7);
+        fair.Dead=true;
         Stall(Hue.Sky,Hue.White,FairKit.Vis,FairKit.FishMenu);
+        fairLamps.RemoveAt(fairLamps.Count-1);
+        UnityEngine.Object.Destroy(drowned.GetComponentInChildren<Light>().gameObject);
         FishStall();
+        fair.Dead=false;
     }
 
     // A trailer with a painted front: counter, posts, lit soffit and a tilted name board.
@@ -102,6 +109,14 @@ public sealed partial class WatchView
     {
         const float half=1.62f,front=-.98f;
         fair.Box(body,V(0,y+.23f,.02f),V(3.15f,.42f,1.86f));
+        // A tarpaulin under battens, with its folds over the edge at the back.
+        for(int j=0;j<8;j++)
+        {
+            float x=-1.56f+j*.39f,sink=.012f*(j%3);
+            fair.Cloth(Hue.Grey,V(x,y+.447f,-.9f),V(x+.39f,y+.447f,-.9f),V(x+.39f,y+.452f,.97f),V(x,y+.452f,.97f),Coat.Painted);
+            fair.Cloth(Hue.Grey,V(x,y+.452f,.97f),V(x+.39f,y+.452f,.97f),V(x+.38f,y+.16f-sink,1.0f),V(x+.01f,y+.13f+sink,1.02f),Coat.Painted);
+        }
+        for(int j=0;j<3;j++) fair.Box(Hue.Wood,V(0,y+.47f,-.68f+j*.7f),V(3.2f,.04f,.07f),Quaternion.Euler(0,j==1?3:0,0));
         fair.Box(Hue.Cream,V(0,y,-.2f),V(3.12f,.03f,1.46f),Coat.Backlit);
         Vector3 On(float u,float v)=>V(-half+2*half*u,y-.02f+height*v,front-.14f*v);
         fair.Board(name,skyline==null?1:64,skyline,On,Coat.Backlit,Hue.Dark);
@@ -115,7 +130,8 @@ public sealed partial class WatchView
         fair.Bulbs(first,V(-1.45f,y-.04f,-.72f),V(1.45f,y-.04f,-.72f),.2f,.07f,second);
         if(skyline==null) fair.Bulbs(first,V(-half,y+height,front-.14f),V(half,y+height,front-.14f),.145f,.06f);
         else fair.Outline(second,u=>On(u,skyline(u))+V(0,.025f,0),.12f,.055f);
-        FairLamp("Stall lamp",V(0,2.02f,-.3f),new Color(1,.78f,.5f),3.4f,2.2f);
+        // In front of the counter, so that it also lights the ground where the public stood.
+        FairLamp("Stall lamp",V(0,2.15f,-1.5f),new Color(1,.78f,.5f),6.5f,3);
     }
 
     // The Wild West gallery. The lane between the counter and the targets stays open for shots.
@@ -237,7 +253,8 @@ public sealed partial class WatchView
         }
         fair.Place();
         fair.Box(Hue.Grey,V(0,2.54f,0),V(3.05f,.05f,2.2f));
-        FairLamp("Stall lamp",V(0,2.05f,-1.05f),new Color(1,.42f,.32f),3.6f,2.2f);
+        fair.Tiles(FairKit.Shutter,V(-1.5f,2.567f,-1.08f),V(3,0,0),V(0,0,2.16f),.6f);
+        FairLamp("Stall lamp",V(0,2.1f,-1.75f),new Color(1,.48f,.36f),6,2.6f);
     }
     void ClawCase(float x,int seed)
     {
@@ -383,23 +400,27 @@ public sealed partial class WatchView
         Awning(Hue.Blue);
         // A sloping bed of ice with rows of fish, lemons and a dish of herring.
         fair.Box(Hue.Silver,V(0,1.07f,-.42f),V(2.8f,.07f,.62f));
-        fair.Tiles(FairKit.Pellets,V(-1.36f,1.1f,-.71f),V(2.72f,0,0),V(0,.13f,.58f),.3f,Coat.Backlit);
+        // The trays slid to the low end. Two crates and the lifebuoy drifted off.
+        foreach(var (x,turn) in new[]{(1.05f,14f),(.78f,-31f),(1.12f,62f)})
+            fair.Box(Hue.Steel,V(x,1.13f+.03f*(turn>50?1:0),-.45f),V(.5f,.05f,.34f),Quaternion.Euler(0,turn,0));
+        foreach(var (x,z,turn,tip) in new[]{(-2.3f,-.5f,31f,9f),(2.5f,-2.1f,-52f,-14f),(2.3f,1.4f,12f,7f)})
+        {
+            fair.Place(V(x,.20f,z),Quaternion.Euler(tip,turn,tip*.6f));
+            for(int s=-1;s<=1;s+=2)
+            {
+                fair.Box(Hue.Blue,V(s*.29f,0,0),V(.03f,.24f,.4f));
+                fair.Box(Hue.Blue,V(0,0,s*.19f),V(.58f,.24f,.03f));
+            }
+            fair.Box(Hue.Navy,V(0,-.1f,0),V(.56f,.03f,.38f));
+        }
+        fair.Place(V(3.1f,.24f,-1.5f),Quaternion.Euler(6,0,-4));
         for(int j=0;j<16;j++)
         {
-            float x=-1.22f+j*.135f;
-            if(x>.9f) break;
-            for(int k=0;k<2;k++)
-            {
-                fair.Place(V(x,1.16f+k*.06f,-.58f+k*.28f),Quaternion.Euler(-12,8*(j%3-1),0));
-                var skin=j%5==4?Hue.Rose:k==0?Hue.Silver:Hue.Steel;
-                fair.Ball(skin,Vector3.zero,V(.038f,.03f,.12f),Coat.Backlit,8,6);
-                fair.Ball(skin,V(0,0,.135f),V(.04f,.008f,.035f),Coat.Backlit,6,4);
-                foreach(int s in new[]{-1,1}) fair.Ball(Hue.Black,V(s*.03f,.012f,-.08f),V(.008f,.008f,.008f),Coat.Painted,4,3);
-            }
+            float a=j*Mathf.PI/8,b=a+Mathf.PI/8;
+            Vector3 Floats(float t)=>V(.26f*Mathf.Cos(t),0,.26f*Mathf.Sin(t));
+            fair.Rod(j/2%4==0?Hue.Red:Hue.White,Floats(a),Floats(b),.06f,-1,8);
         }
         fair.Place();
-        for(int j=0;j<6;j++) fair.Ball(Hue.Yellow,V(1+.09f*(j%3),1.17f+.035f*(j/3),-.55f+.15f*(j/3)),V(.045f,.035f,.036f),Coat.Backlit,8,6);
-        fair.Box(Hue.White,V(1.12f,1.17f,-.25f),V(.36f,.05f,.2f),Coat.Backlit);
         // Fryer, paper cones, and a net with floats and a lifebuoy on the wall.
         fair.Box(Hue.Silver,V(-.95f,1.3f,.45f),V(.85f,.55f,.42f));
         fair.Box(Hue.Black,V(-.95f,1.58f,.45f),V(.7f,.012f,.3f));
@@ -408,12 +429,6 @@ public sealed partial class WatchView
         {
             fair.Rod(Hue.Tan,V(.1f+j*.09f,2.15f,.68f),V(.32f+j*.075f,1.55f,.67f),.004f,-1,3,Coat.Painted,false);
             fair.Rod(Hue.Tan,V(.1f+j*.09f,2.15f,.68f),V(-.02f+j*.09f,1.6f,.67f),.004f,-1,3,Coat.Painted,false);
-        }
-        for(int j=0;j<16;j++)
-        {
-            float a=j*Mathf.PI/8,b=a+Mathf.PI/8;
-            Vector3 On(float t)=>V(.8f+.2f*Mathf.Cos(t),1.78f+.2f*Mathf.Sin(t),.62f);
-            fair.Rod(j/2%4==0?Hue.Red:Hue.White,On(a),On(b),.05f,-1,8,Coat.Backlit);
         }
         for(int j=0;j<5;j++) fair.Ball(j%2==0?Hue.Orange:Hue.White,V(.2f+j*.27f,2.12f-.05f*(j%2),.62f),V(.05f,.05f,.05f),Coat.Backlit,8,6);
     }

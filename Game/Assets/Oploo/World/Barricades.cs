@@ -45,6 +45,19 @@ public sealed partial class WatchView
         lamp.Attach(frame,"Roadblock lamp",f.lamp,cover:true);
     }
 
+    // Cover along the whole Grotestraat, which the short village leaves out. Every group takes half of the road.
+    void BuildStreetCover()
+    {
+        foreach(var (z,side,yaw) in new[]{(15f,-1,17f),(36f,1,-21f),(75f,-1,-14f)})
+        {
+            var frame=Group(middleWindows,"Street cover",new(GrotestraatX(z)+side*1.35f,0,z));
+            frame.localRotation=Quaternion.Euler(0,yaw,0);
+            var block=frame.gameObject.AddComponent<BoxCollider>();
+            block.center=new(0,.55f,0);block.size=new(3.6f,1.1f,.62f);
+            BuildRoadblock(Group(frame,"Barrier",new(0,.06f,0)),yaw+z);
+        }
+    }
+
     static void Jersey(Stretch s,EdgeFinish f,Vector3 at,float yaw,float length)
     {
         var profile=new (float y,float z)[]{(0,.31f),(.09f,.31f),(.36f,.17f),(1.03f,.1f),(1.07f,.075f)};

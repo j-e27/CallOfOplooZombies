@@ -38,6 +38,7 @@ public sealed partial class WatchView
         lamp.color=color;
         lamp.intensity=0;
         fairLamps.Add((lamp,power,color));
+        if(fair.Root.name=="TOUWTREKKEN") flickering=lamp;
     }
 
     void BuildFair(Material wood,Material rail)
@@ -119,7 +120,7 @@ public sealed partial class WatchView
     // Without any power the children's carousel starts by itself now and then, with its organ.
     AudioSource organ;
     static readonly Color Ember=new(1,.42f,.14f);
-    Light carouselLamp;
+    Light carouselLamp,flickering;
     void HauntCarousel(bool dead,double time)
     {
         const float Pause=95,Ride=18;
@@ -152,8 +153,8 @@ public sealed partial class WatchView
         bool on=state.Powered && !Blackout;
         // The two groups of bulbs take turns, without ever going fully dark.
         float beat=.4f*Mathf.Sin(Time.time*4.5f);
-        fairCoats[(int)Coat.LampsA].SetFloat("_Glow",on?1.25f+beat:0);
-        fairCoats[(int)Coat.LampsB].SetFloat("_Glow",on?1.25f-beat:0);
+        fairCoats[(int)Coat.LampsA].SetFloat("_Glow",on?2+beat:0);
+        fairCoats[(int)Coat.LampsB].SetFloat("_Glow",on?2-beat:0);
         fairCoats[(int)Coat.Backlit].SetFloat("_Glow",on?.42f:.10f);
         fairCoats[(int)Coat.Cloth].SetFloat("_Glow",on?.1f:.05f);
         // Only enough light to find the seats at night. More would wash out the dirt.
@@ -164,6 +165,8 @@ public sealed partial class WatchView
             light.intensity=on?power:Blackout?0:Mathf.Min(.14f,power*.08f);
             light.color=on?colour:Ember;
         }
+        // The string game has a bad contact.
+        if(on && flickering) flickering.intensity*=Mathf.PerlinNoise(Time.time*7.3f,.4f)<.34f?.18f:1;
         if(on){
             whirl.Rotate(0,Time.deltaTime*55,0);
             carousel.Rotate(0,-Time.deltaTime*22,0);

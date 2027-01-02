@@ -142,7 +142,7 @@ internal sealed class Haze
                 "Warm lamp"=>(.010f,3f,.28f),
                 "Porch light"=>(.007f,3f,-2f),
                 "Dusk • spill"=>(.005f,5f,-2f),
-                "Stall lamp"=>(.005f,2.4f,-2f),
+                "Stall lamp"=>(.0025f,2.4f,-2f),
                 "Serving light"=>(.0035f,3f,-2f),
                 "Firelight"=>(.004f,4f,-2f),
                 // Candles beside the altar. The other lights in the nave have no flame.

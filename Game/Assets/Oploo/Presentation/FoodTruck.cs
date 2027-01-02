@@ -54,10 +54,12 @@ public sealed partial class WatchView
         var cube=Template(PrimitiveType.Cube);
         var drum=Template(PrimitiveType.Cylinder);
         var ball=Template(PrimitiveType.Sphere);
+        // Everything that is built while this is set lies or hangs crooked.
+        var fallen=Matrix4x4.identity;
         void Put(Material m,Mesh mesh,Matrix4x4 at)
         {
             if(!pieces.TryGetValue(m,out var list)) pieces[m]=list=new();
-            list.Add(new CombineInstance{mesh=mesh,transform=at});
+            list.Add(new CombineInstance{mesh=mesh,transform=fallen*at});
         }
         void Box(Material m,float x,float y,float z,float w,float h,float d,float roll=0,float pitch=0,float yaw=0)
             =>Put(m,cube,Matrix4x4.TRS(new(x,y,z),Quaternion.Euler(pitch,yaw,roll),new(w,h,d)));
@@ -223,10 +225,14 @@ public sealed partial class WatchView
             foreach(float y in new[]{low,high}) Ball(steel,s*reach,y,-.05f,.085f,.085f);
         }
         for(int i=-7;i<=7;i++) foreach(float y in new[]{low,high}) Box(black,i*.29f,y,-.05f,.016f,.066f,.066f,9);
+        // The ties at one end let go, so the banner hangs at a slant from the other.
+        var hook=new Vector3(1.3f,4.34f,-.02f);
+        fallen=Matrix4x4.TRS(hook,Quaternion.Euler(0,0,9),Vector3.one)*Matrix4x4.Translate(-hook);
         Printed(BannerArt,new(0,3.985f,-.02f),2.74f,.713f,Quaternion.identity);
         Box(red,0,3.985f,-.034f,2.74f,.713f,.015f);
-        for(int i=-2;i<=2;i++) foreach(int s in new[]{-1,1})
-            Tube(black,new(i*.65f,3.985f+s*.34f,-.03f),new(i*.65f,3.985f+s*.435f,-.05f),.012f);
+        fallen=Matrix4x4.identity;
+        for(int i=1;i<=2;i++) Tube(black,new(i*.65f,4.325f-.10f*(2-i),-.03f),new(i*.65f,4.42f,-.05f),.012f);
+        foreach(float x in new[]{-.65f,-1.3f}) Tube(black,new(x,4.42f,-.02f),new(x+.05f,4.20f,0),.012f);
 
         // Festoon lights over the window and past the shelf.
         void Strand(Vector3 a,Vector3 b,float sag,int bulbs)
@@ -238,7 +244,7 @@ public sealed partial class WatchView
             {
                 var p=At((i+.5f)/bulbs);
                 Drum(black,p.x,p.y-.03f,p.z,.032f,.05f);
-                Ball(lamp,p.x,p.y-.085f,p.z,.06f,.075f);
+                Ball(i%2==0?lamp:steel,p.x,p.y-.085f,p.z,.06f,.075f);
             }
         }
         Strand(new(1.45f,3.12f,.2f),new(-1.45f,3.08f,.2f),.14f,5);
@@ -348,14 +354,22 @@ public sealed partial class WatchView
         // Standing tables, menu board, chalkboard and the wrapped bin.
         foreach(var p in new[]{new Vector2(1.15f,1.95f),new Vector2(-2.3f,1.95f)})
         {
+            // One was kicked over. Nobody can stand in it, just as before.
+            bool over=p.x<0;
+            if(over) fallen=Matrix4x4.TRS(new(p.x+.42f,.50f,p.y),Quaternion.Euler(0,24,0)*Quaternion.Euler(0,0,91),Vector3.one)*Matrix4x4.Translate(new(-p.x,0,-p.y));
             Drum(black,p.x,1.055f,p.y,1.06f,.035f);
             Drum(steel,p.x,1.035f,p.y,1.03f,.02f);
             foreach(int s in new[]{-1,1}) foreach(int side in new[]{-1,1})
                 Tube(steel,new(p.x-s*.36f,1.04f,p.y+side*.17f),new(p.x+s*.36f,0,p.y+side*.17f),.028f);
             foreach(int side in new[]{-1,1})
                 Tube(steel,new(p.x+side*.35f,.03f,p.y-.17f),new(p.x+side*.35f,.03f,p.y+.17f),.026f);
-            Box(black,p.x+.12f,1.115f,p.y-.12f,.22f,.09f,.13f);
-            for(int i=0;i<4;i++) Box(white,p.x+.12f,1.17f+i*.004f,p.y-.12f,.17f,.004f,.1f,0,0,i*9);
+            fallen=Matrix4x4.identity;
+            if(over) for(int i=0;i<7;i++) Box(white,p.x-.5f+.17f*i,.012f+.001f*i,p.y+.45f+.13f*(i*5%4),.17f,.004f,.1f,0,0,i*47);
+            else
+            {
+                Box(black,p.x+.12f,1.115f,p.y-.12f,.22f,.09f,.13f);
+                for(int i=0;i<4;i++) Box(white,p.x+.12f,1.17f+i*.004f,p.y-.12f,.17f,.004f,.1f,0,0,i*9);
+            }
             var table=Group(truck,"Table",new(p.x,.53f,p.y)).gameObject.AddComponent<CapsuleCollider>();
             table.height=1.07f;table.radius=.51f;
         }
@@ -408,7 +422,6 @@ public sealed partial class WatchView
             var light=Group(truck,name,at).gameObject.AddComponent<Light>();
             light.color=new Color(1,.68f,.4f);light.range=range;light.intensity=power;
         }
-        Lamp("Kitchen light",new(0,3,-.8f),4,3);
         Lamp("Serving light",new(0,2.7f,1.3f),8,6);
     }
 

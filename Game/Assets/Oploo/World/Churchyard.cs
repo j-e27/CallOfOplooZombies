@@ -53,11 +53,56 @@ public sealed partial class WatchView
         }
         return done.Count>0;
     }
+    // What time and the infected did to the rows. Some stones lean, some broke off, and two beds burst open from below.
+    static readonly int[] leaning={3,12,19,27},snapped={5,17,24,33},cracked={2,9,14,23,30},burst={6,26};
+    const float StoneFoot=.46f,Break=.33f;
+    static float LeanOf(int grave)=>8+grave%3*2;
+    static bool GraveAt(Vector3 p,out int grave)
+    {
+        grave=-1;
+        int row=Mathf.RoundToInt((p.x-69.8f)/2.62f);
+        if(row<0 || row>4 || Mathf.Abs(p.x-69.8f-row*2.62f)>.22f) return false;
+        float along=(p.z-147+row*.15f)/1.7f;
+        int j=Mathf.RoundToInt(along);
+        if(j<0 || j>6 || Mathf.Abs(along-j)*1.7f>.46f) return false;
+        grave=row*7+j;
+        return true;
+    }
+    internal static bool BendStones(string batch,Vector3[] points)
+    {
+        if(batch is not ("Limestone" or "Sill")) return false;
+        bool any=false;
+        for(int i=0;i<points.Length;i++)
+        {
+            var p=points[i];
+            if(p.y<StoneFoot+.03f || p.y>1.9f || !GraveAt(p,out int grave)) continue;
+            float up=p.y-StoneFoot;
+            if(System.Array.IndexOf(leaning,grave)>=0)
+            {
+                float a=LeanOf(grave)*Mathf.Deg2Rad,middle=69.8f+grave/7*2.62f,x=p.x-middle;
+                points[i]=new(middle+x*Mathf.Cos(a)-up*Mathf.Sin(a),StoneFoot+up*Mathf.Cos(a)+x*Mathf.Sin(a),p.z);
+                any=true;
+            }
+            // Everything above the break sinks to its ragged edge.
+            else if(up>Break && System.Array.IndexOf(snapped,grave)>=0)
+            {
+                points[i].y=StoneFoot+Break+.05f*Mathf.Sin(p.z*23+grave)+.02f*Mathf.Sin(p.z*61);
+                any=true;
+            }
+        }
+        return any;
+    }
     // The longest names ran past the edge of their plaque.
     internal static void FitNames(Transform names)
     {
         foreach(var label in names.GetComponentsInChildren<TextMesh>(true))
         {
+            if(GraveAt(label.transform.position,out int grave))
+            {
+                if(System.Array.IndexOf(snapped,grave)>=0) label.gameObject.SetActive(false);
+                if(System.Array.IndexOf(leaning,grave)>=0)
+                    label.transform.RotateAround(new(69.8f+grave/7*2.62f,StoneFoot,label.transform.position.z),Vector3.forward,LeanOf(grave));
+            }
             var lines=label.text.Split('\n');
             int gap=lines[0].IndexOf(' ');
             if(lines.Length!=2 || lines[0].Length<13 || gap<0) continue;
@@ -206,6 +251,7 @@ public sealed partial class WatchView
         float Range(float a,float b)=>Mathf.Lerp(a,b,(float)random.NextDouble());
         var stones=new HouseMesh[graveStone.Length];
         for(int i=0;i<stones.Length;i++) stones[i]=new HouseMesh();
+        HouseMesh pit=new(),clods=new();
         var soil=new Mounds();
         var gravel=new Mounds();
         var grass=new HouseVerge.Batch();
@@ -237,8 +283,47 @@ public sealed partial class WatchView
             int index=row*7+j,kind=index*11%7;
             var stone=stones[index*5%stones.Length];
             var bed=new Vector3(69+row*2.62f-.15f,BedTop-.004f,147+j*1.7f-row*.15f);
-            Edge(stone,bed,1.56f,.82f,true);
             var inside=bed+new Vector3(.045f,.004f,0);
+            if(System.Array.IndexOf(burst,index)>=0)
+            {
+                // Pushed open from below: a black pit, its edging aside and the soil thrown over it.
+                for(int k=0;k<9;k++)
+                {
+                    Vector3 Rim(int n){float a=n*Mathf.PI*2/9;return inside+new Vector3(Mathf.Cos(a)*(.58f+.07f*Mathf.Sin(n*7)),.012f,Mathf.Sin(a)*(.27f+.03f*Mathf.Sin(n*5)));}
+                    pit.Face(inside+Vector3.up*.012f,Rim(k),Rim(k+1),Rim(k+1),Vector3.up);
+                }
+                for(int k=0;k<46;k++)
+                {
+                    float a=Range(0,6.283f),out_=Range(.9f,1.9f);
+                    var p=inside+new Vector3(Mathf.Cos(a)*.62f*out_,0,Mathf.Sin(a)*.31f*out_);
+                    bool over=Mathf.Abs(p.z-bed.z)>.41f || Mathf.Abs(p.x-bed.x)>.93f;
+                    clods.Rock(new(p.x,over?.10f:BedTop+.02f,p.z),Quaternion.Euler(Range(0,360),Range(0,360),0),new(Range(.05f,.17f),Range(.04f,.09f),Range(.05f,.14f)),random);
+                }
+                foreach(int s in new[]{-1,1})
+                {
+                    soil.Add(new(bed.x+s*.25f,.05f,bed.z+s*.66f),.95f,.55f,.17f,index+s*9);
+                    var turn=Quaternion.Euler(s*9,s*17+4,s*5);
+                    stone.Box(bed+new Vector3(s*.12f,.05f,s*.42f),turn*Vector3.right*1.25f,turn*Vector3.up*.075f,turn*Vector3.forward*.09f);
+                }
+                continue;
+            }
+            Edge(stone,bed,1.56f,.82f,true);
+            if(System.Array.IndexOf(snapped,index)>=0)
+            {
+                // The top half lies face down on the bed.
+                var turn=Quaternion.Euler(0,Range(-24,24),Range(-4,4));
+                stone.Box(inside+new Vector3(.16f,.15f,Range(-.08f,.08f)),turn*Vector3.right*.52f,turn*Vector3.up*.13f,turn*Vector3.forward*.58f);
+            }
+            if(System.Array.IndexOf(cracked,index)>=0)
+            {
+                // The slab broke in two. One half was pushed aside.
+                var slab=stones[(index+1)%stones.Length];
+                Vector3 a=inside+new Vector3(-.36f,.05f,.02f),b=inside+new Vector3(.37f,.075f,-.13f);
+                slab.Box(a,Quaternion.Euler(1,2,2)*Vector3.right*.62f,Vector3.up*.1f,Quaternion.Euler(1,2,0)*Vector3.forward*.6f);
+                var turn=Quaternion.Euler(-9,index%2==0?19:-16,3);
+                slab.Box(b,turn*Vector3.right*.66f,turn*Vector3.up*.1f,turn*Vector3.forward*.6f);
+                continue;
+            }
             if(kind<2)
             {
                 // A closed grave with a slab that has sunk a little to one side.
@@ -275,6 +360,8 @@ public sealed partial class WatchView
 
         for(int i=0;i<stones.Length;i++) stones[i].Attach(yard,"Grave stone",Tint(Surface("Limestone"),graveStone[i]));
         soil.Attach(yard,"Grave soil",Surface("Soil"));
+        pit.Attach(yard,"Open graves",Tint(Surface("Soil"),new Color(.05f,.045f,.04f)),false);
+        clods.Attach(yard,"Grave clods",Tint(Surface("Soil"),new Color(.72f,.68f,.64f)));
         gravel.Attach(yard,"Grave gravel",Tint(Surface("Soil"),new Color(.80f,.79f,.75f)));
         grass.Attach(yard,"Grave grass",Surface("OplooFoliageGrass"));
         for(int i=0;i<flowers.Length;i++)

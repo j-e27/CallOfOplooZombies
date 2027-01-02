@@ -117,15 +117,18 @@ public sealed partial class WatchView
                 NightWatch.Site.HallWall=>-NightWatch.HallFront,
                 _=>Vector3.forward
             };
-            var tint=light[1+i%(light.Length-1)];
             var board=Group(root,"Wall • "+NightWatch.Catalogue[gun].Name,p);
             board.rotation=Quaternion.LookRotation(n);
-            Shape(board,"Panel",new(0,0,.064f),new(1.63f,.73f,.088f),iron);
-            foreach(int s in new[]{-1,1})
+            // Old planks against the wall, with the gun drawn around in chalk.
+            var planks=new HouseMesh();
+            for(int j=0;j<4;j++)
             {
-                Shape(board,"Edge",new(0,.326f*s,0),new(1.57f,.017f,.02f),brass);
-                Shape(board,"Clip",new(s*.75f,0,0),new(.022f,.59f,.025f),tint);
+                float width=1.58f+.05f*((i*3+j*5)%4),lean=.5f*((i+j*2)%3-1);
+                var turn=Quaternion.Euler(0,0,lean);
+                planks.Box(new(.02f*((i+j)%3-1),-.285f+.19f*j,.082f-.004f*(j%2)),turn*Vector3.right*width,turn*Vector3.up*.182f,Vector3.forward*.03f);
             }
+            foreach(int s in new[]{-1,1}) planks.Box(new(s*.62f,0,.103f),new(.09f,.74f,.03f));
+            planks.Attach(board,"Planks",Finish(new Color(.42f,.33f,.24f),"Timber"));
             var spot=new GameObject("Display light").AddComponent<Light>();
             spot.transform.SetParent(board,false);
             spot.transform.localPosition=new(0,.5f,-.62f);
@@ -142,8 +145,10 @@ public sealed partial class WatchView
             display.localScale=Vector3.one*size;
             display.localRotation=facing;
             display.localPosition=new Vector3(0,.045f,-.062f)-facing*bounds.center*size;
-            Shape(board,"Backlight",new(0,.263f,.012f),new(1.37f,.022f,.018f),tint);
-            for(int j=0;j<=i;j++) Shape(board,"Pip",new(.15f+.09f*j,-.18f,0),new(.05f,.05f,.04f),tint);
+            // Two nails carry it. The price stands below.
+            foreach(int s in new[]{-1,1}) Shape(board,"Nail",new(s*.24f,.045f+bounds.size.y*size*.1f,.02f),new(.012f,.012f,.11f),iron);
+            Chalk(board,NightWatch.Catalogue[gun].Key,bounds,size,new(0,.045f,.061f));
+            Sign(board,new(0,-.30f,.058f),NightWatch.Catalogue[gun].Price.ToString(),.0155f,ChalkWhite);
         }
         var crate=GunMesh.Get("crate");
         for(int i=0;i<BoxPlaces;i++)
@@ -186,6 +191,41 @@ public sealed partial class WatchView
                 previews[i,j]=preview;
             }
         }
+    }
+
+    static readonly Color ChalkWhite=new(.70f,.69f,.64f);
+    Material chalk;
+    // A crumbly line around the side view of a gun, which looks to the right like the gun in front of it.
+    void Chalk(Transform board,string key,Bounds bounds,float size,Vector3 centre)
+    {
+        const float Step=.0085f;
+        const int Inner=2,Outer=4,Margin=Outer+1;
+        var metal=GunMesh.Side(key,bounds,Step/size,Margin);
+        int wide=metal.GetLength(0),high=metal.GetLength(1);
+        var random=new System.Random(key.Length*31+key[0]);
+        var line=new HouseMesh();
+        for(int y=0;y<high;y++)
+        {
+            int start=-1;
+            for(int x=0;x<=wide;x++)
+            {
+                bool drawn=false;
+                if(x<wide && !metal[x,y] && random.Next(9)>0)
+                {
+                    int nearest=99;
+                    for(int a=-Outer;a<=Outer;a++) for(int b=-Outer;b<=Outer;b++)
+                        if(x+a>=0 && x+a<wide && y+b>=0 && y+b<high && metal[x+a,y+b]) nearest=Mathf.Min(nearest,a*a+b*b);
+                    drawn=nearest>Inner*Inner && nearest<=Outer*Outer;
+                }
+                if(drawn && start<0) start=x;
+                if(drawn || start<0) continue;
+                float x0=(start-wide*.5f)*Step,x1=(x-wide*.5f)*Step,y0=(y-high*.5f)*Step;
+                line.Face(centre+new Vector3(x0,y0,0),centre+new Vector3(x1,y0,0),centre+new Vector3(x1,y0+Step,0),centre+new Vector3(x0,y0+Step,0),Vector3.back);
+                start=-1;
+            }
+        }
+        if(!chalk) chalk=Finish(ChalkWhite,"Render");
+        line.Attach(board,"Chalk",chalk,false);
     }
 
     readonly Transform[] fittings=new Transform[(int)NightWatch.LastMod+1];
