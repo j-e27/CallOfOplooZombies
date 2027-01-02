@@ -137,7 +137,7 @@ internal sealed class Corpse
         var p=rag.p;
         float D(int a,int b)=>(p[a]-p[b]).magnitude;
         void Bone(int a,int b){float d=D(a,b);rag.Tie(a,b,d,d);}
-        void Range(int a,int b,float rest,float min,float max)=>rag.Tie(a,b,rest*min,rest*max);
+        void Range(int a,int b,float rest,float min,float max)=>rag.Tie(a,b,rest*min,rest*max,rest*.96f);
         void Apart(int a,int b,float min,float slack=0)=>rag.Tie(a,b,min*scale,99,slack);
         // No two end up alike, and the two sides of one body differ as well.
         float Vary(int salt,float from,float to)
@@ -150,7 +150,10 @@ internal sealed class Corpse
         float upper=l[HollowMesh.Fore].magnitude*scale,fore=l[HollowMesh.Hand].magnitude*scale;
         float thigh=l[HollowMesh.Calf].magnitude*scale,calf=l[HollowMesh.Foot].magnitude*scale;
         float foot=l[HollowMesh.Ball].magnitude*scale;
-        float trunk=.48f*scale,cross=.56f*scale;
+        // Long and short backs differ by eight centimetres. One that is taken too short stays bent for good.
+        var back=l[HollowMesh.Waist]+l[HollowMesh.Belly]+l[HollowMesh.Chest]+l[HollowMesh.Collar]+l[HollowMesh.Upper]-l[HollowMesh.Thigh];
+        float trunk=back.magnitude*scale;
+        float cross=(back+l[HollowMesh.Thigh]-l[HollowMesh.Thigh+HollowMesh.Side]).magnitude*scale;
         Bone(HipL,HipR);Bone(HipL,Belly);Bone(HipR,Belly);
         Bone(ShoulderL,ShoulderR);Bone(ShoulderL,Belly);Bone(ShoulderR,Belly);
         Bone(Neck,ShoulderL);Bone(Neck,ShoulderR);Bone(Neck,Belly);Bone(Neck,Head);
@@ -171,7 +174,7 @@ internal sealed class Corpse
             rag.Tie(KneeL+s,ToeL+s,calf*.98f,(calf+foot)*.975f,(calf+foot)*.93f);
             Apart(ElbowL+s,ShoulderL+t,.27f);Apart(ElbowL+s,Belly,.17f);
             Apart(WristL+s,Belly,.17f);Apart(WristL+s,HipL+s,.12f);Apart(WristL+s,HipL+t,.12f);Apart(WristL+s,Neck,.13f);
-            Apart(KneeL+s,HipL+t,.26f);Apart(KneeL+s,Belly,.2f);Apart(ShoulderL+s,KneeL+s,.56f,(trunk+thigh)*Vary(5+s,.86f,.97f));
+            Apart(KneeL+s,HipL+t,.26f);Apart(KneeL+s,Belly,.2f);Apart(ShoulderL+s,KneeL+s,.62f*(trunk+thigh)/scale,(trunk+thigh)*Vary(5+s,.86f,.97f));
             Apart(KneeL+s,AnkleL+t,.12f);
         }
         Apart(Head,Belly,.42f);
@@ -359,6 +362,8 @@ internal sealed class Corpse
         for(int i=0;i<=Head;i++) leans|=rag.Leans(i);
         rag.Easing=rag.Down || !leans;
         if(rag.Easing && rag.Age>(rag.Down?.55f:1)) rag.Slack=Mathf.Min(1,rag.Slack+dt*.6f);
+        rag.Bridged=rag.Easing && rag.Slack>.15f && rag.Age<5 && rag.Hangs(HipL) && rag.Hangs(HipR);
+        rag.Middle=(rag.p[HipL]+rag.p[HipR])*.5f;
         ease=1-Mathf.Exp(-4*dt);
         rag.Advance(dt,target,.3f*grip*grip);
         Write();

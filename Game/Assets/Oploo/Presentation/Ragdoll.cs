@@ -10,6 +10,8 @@ internal sealed class Ragdoll
     const int Passes=9;
     // Metres per pass that a slack joint opens at most.
     const float Sag=.0025f;
+    // Metres per step that a kneeling body slides open.
+    const float Spread=.004f;
 
     // `rest` is how far apart two points drift once the body goes slack, or 0.
     // `start` is the distance when it died.
@@ -48,6 +50,10 @@ internal sealed class Ragdoll
     // and with Easing on the body does not go to rest before that is done.
     internal float Slack;
     internal bool Easing;
+    // Set by the owner while the body kneels with its middle in the air. Everything slides away from
+    // under that middle then, until it lies flat.
+    internal bool Bridged;
+    internal Vector3 Middle;
     // The point that each point hangs from, to find limbs that stick through a step or a wall.
     internal int[] Chain;
     // Extra rules of the owner, applied together with the links.
@@ -62,7 +68,7 @@ internal sealed class Ragdoll
 
     internal void Clear()
     {
-        used=0;energy=float.PositiveInfinity;carry=calm=Age=Thud=Sunk=Slack=0;ticks=0;Asleep=Easing=false;
+        used=0;energy=float.PositiveInfinity;carry=calm=Age=Thud=Sunk=Slack=0;ticks=0;Asleep=Easing=Bridged=false;
         System.Array.Clear(planes,0,planes.Length);
         System.Array.Clear(gone,0,count);
     }
@@ -112,6 +118,12 @@ internal sealed class Ragdoll
             var move=Vector3.ClampMagnitude((p[i]-old[i])*keep,Fastest*Step);
             old[i]=p[i];
             p[i]+=move+fall;
+            if(Bridged)
+            {
+                var away=p[i]-Middle;
+                away.y=0;
+                if(away.sqrMagnitude>.01f) p[i]+=away.normalized*Spread;
+            }
             if(grip>0 && target!=null && !gone[i]) p[i]=Vector3.Lerp(p[i],target[i],grip);
         }
         for(int i=0;i<count && Flesh!=null;i++)
@@ -132,7 +144,9 @@ internal sealed class Ragdoll
                 // Whoever died bent over opens up in half a second, without a jolt.
                 float least=link.rest>0?Mathf.Min(link.min,link.start+Age*.8f):link.min;
                 // A limb that still hangs in the air after that just drops.
-                bool hangs=link.rest>0 && Slack>.4f && !planes[link.b*2].on && !planes[link.b*2+1].on;
+                // Limbs that are jammed under a raised body give way.
+                if(Bridged && link.max>50) least*=.8f;
+                bool hangs=link.rest>0 && Chain[link.b]>=0 && Slack>.4f && !planes[link.b*2].on && !planes[link.b*2+1].on;
                 if(hangs) least*=Mathf.Lerp(1,.6f,(Slack-.4f)*3);
                 float want=Mathf.Clamp(length,least,link.max);
                 // Slack joints open by their own weight: slowly, and not against a wall.
@@ -147,7 +161,7 @@ internal sealed class Ragdoll
                 Shift(link.a,d,link.min==link.max?dull:Soft);
                 Shift(link.b,-d,link.min==link.max?dull:Soft);
             }
-            Limits?.Invoke();
+            if(!Bridged) Limits?.Invoke();
             for(int i=0;i<count;i++) Rest(i);
         }
         float quick=0;
@@ -167,7 +181,7 @@ internal sealed class Ragdoll
         Spend(grip>0);
         // Lying still for a third of a second, or fidgeting for too long.
         float still=Mathf.Lerp(.0025f,.006f,(Age-1.2f)/2);
-        calm=quick<still*still && (!Easing || Slack>=1)?calm+Step:0;
+        calm=quick<still*still && !Bridged && (!Easing || Slack>=1)?calm+Step:0;
         if(calm>.33f || Age>7){Asleep=true;for(int i=0;i<count;i++) shown[i]=p[i];}
     }
 
@@ -267,11 +281,11 @@ internal sealed class Ragdoll
             // What it was doing before the surface stopped it.
             Thud=Mathf.Max(Thud,-Vector3.Dot(way,n)/Step);
             var slide=move-n*into;
-            float drag=slide.sqrMagnitude<.0012f*.0012f?1:n.y>.5f?.26f:.1f;
+            float drag=Bridged?.04f:slide.sqrMagnitude<.0012f*.0012f?1:n.y>.5f?.26f:.1f;
             // What lies on the ground sticks to it, or the pull of the joints would slowly drag the body along.
             var crept=p[i]-from[i];
             crept-=n*Vector3.Dot(crept,n);
-            float hold=n.y>.5f && (Down || Age>4) && (!Easing || Slack>=1)?Mathf.Lerp(0,.005f,Age-.6f):0;
+            float hold=n.y>.5f && !Bridged && (Down || Age>4) && (!Easing || Slack>=1)?Mathf.Lerp(0,.005f,Age-.6f):0;
             if(crept.sqrMagnitude<hold*hold){p[i]-=crept;drag=1;}
             old[i]=p[i]-slide*(1-drag)-n*(Mathf.Max(0,into)*.5f);
         }
@@ -293,6 +307,13 @@ internal sealed class Ragdoll
     {
         for(int k=i*2;k<i*2+2;k++) if(planes[k].on && Mathf.Abs(planes[k].normal.y)<.5f) return true;
         return false;
+    }
+    // Whether nothing carries a point.
+    internal bool Hangs(int i)
+    {
+        for(int k=i*2;k<i*2+2;k++)
+            if(planes[k].on && Vector3.Dot(p[i]-planes[k].point,planes[k].normal)<planes[k].reach+.03f) return false;
+        return p[i].y>bottom+lowest[i]+.03f;
     }
     // The surface under a point that lies on something.
     internal bool Lies(int i,out Vector3 point,out Vector3 normal)
