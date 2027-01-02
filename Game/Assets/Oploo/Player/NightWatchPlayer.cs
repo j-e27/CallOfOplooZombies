@@ -732,6 +732,31 @@ public partial class VillageWalk
                 watchView.Draw(showcase);
                 // Let D3D12 submit the previous views before queuing more captures.
                 yield return null;
+                if((gun.Key=="op12" || gun.Key=="vespers") &&
+                    System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-oplooCamoReview")>=0)
+                {
+                    int slot=System.Array.IndexOf(NightWatch.Catalogue,gun);
+                    var rows=OplooSave.Current.progress;
+                    int saved=rows[slot].paint;
+                    try
+                    {
+                        foreach(int paint in new[]{3,SaveData.Diamond,38,39})
+                        {
+                            rows[slot].paint=paint;
+                            watchView.Draw(showcase,1);
+                            string label=gun.Key+SaveData.FinishLabel(paint);
+                            custom &= Capture(label+"Sight.png",1600,900);
+                            var rotation=view.transform.rotation;
+                            try
+                            {
+                                view.transform.rotation=rotation*Quaternion.Euler(-16,62,0);
+                                custom &= Capture(label+"Shade.png",1600,900);
+                            }
+                            finally {view.transform.rotation=rotation;}
+                        }
+                    }
+                    finally {rows[slot].paint=saved;watchView.Draw(showcase);}
+                }
                 if(gun.Key=="op12") yield return PistolViews(showcase,start,result=>custom &= result);
                 else
                 {

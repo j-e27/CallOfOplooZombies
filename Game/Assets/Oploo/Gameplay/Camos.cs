@@ -160,11 +160,28 @@ public sealed partial class SaveData
             return Mathf.Lerp(Mathf.Lerp(Grain(x,y,seed),Grain(a,y,seed),u),
                 Mathf.Lerp(Grain(x,b,seed),Grain(a,b,seed),u),v);
         }
+        // Distance to a pair of neighbouring rock faces. Wrap the sample cells for seamless tiling.
+        static float Crack(float x,float y,int seed)
+        {
+            int col=(int)x,row=(int)y;
+            float first=10,second=10;
+            for(int j=row-1;j<=row+1;j++)
+            for(int i=col-1;i<=col+1;i++)
+            {
+                float dx=i+.5f+.38f*Grain(i&7,j&7,seed)-x;
+                float dy=j+.5f+.38f*Grain(i&7,j&7,seed+1)-y;
+                float d=dx*dx+dy*dy;
+                if(d<first){second=first;first=d;}
+                else if(d<second) second=d;
+            }
+            return Mathf.Sqrt(second)-Mathf.Sqrt(first);
+        }
         Texture2D Bake()
         {
             const int size=512;
             var map=new Texture2D(size,size,TextureFormat.RGBA32,true){name=Name,filterMode=FilterMode.Trilinear,anisoLevel=4};
             var pixels=new Color32[size*size];
+            bool cobra=Name=="King Cobra",solar=Name=="Solar Rift",horizon=Name=="Event Horizon";
             int seed=Name[0]*137+Name[1]*31+Name.Length;
             for(int j=0;j<size;j++)
             for(int i=0;i<size;i++)
@@ -238,14 +255,40 @@ public sealed partial class SaveData
                         if(vein<.066f || Mathf.Abs(field+.24f*fine)<.026f) ink=light;
                         else ink=Color.Lerp(ink,Color.white,.18f);
                         break;
-                    case 10: // Inferno, glowing cracks through a darker crust.
-                        if(vein>.5f) ink=Color.Lerp(dark,mid,.17f*(fine+1));
-                        if(vein<.032f || fleck>.993f) ink=Color.white;
+                    case 10: // Dark basalt plates with a narrow incandescent core.
+                        float fault=Crack(i/64f+.12f*field+8,j/64f+.08f*fine+8,seed);
+                        float heat=Mathf.Exp(-11*fault);
+                        ink=Color.Lerp(dark,mid,.06f+.05f*fine+.86f*heat);
+                        ink=Color.Lerp(ink,light,heat*heat);
+                        if(fault<.009f || fleck>.997f) ink=Color.white;
                         break;
-                    case 11: // Singularity, star dust and a luminous nebula.
-                        ink=Color.Lerp(ink,light,.42f*Mathf.Clamp01(.55f+field+.4f*fine));
-                        if(fleck>.973f) ink=Color.Lerp(light,Color.white,.78f);
+                    case 11: // Thin blue filaments and star clusters crossing a dark sky.
+                        float swirl=Mathf.Sin(2*x+3*y+field*3+.6f*Mathf.Cos(5*x-2*y));
+                        float cloud=Mathf.Clamp01(.53f+.52f*field+.24f*fine);
+                        float ribbon=Mathf.Exp(-Mathf.Abs(swirl)*4);
+                        ink=Color.Lerp(dark,mid,cloud*cloud*(.5f+.5f*wave));
+                        ink=Color.Lerp(ink,light,ribbon*(.18f+.82f*cloud));
+                        if(fleck>1-.042f*cloud*cloud || fleck>.998f) ink=Color.white;
                         break;
+                }
+                if(cobra)
+                {
+                    float scaleY=10*y+1.4f*Mathf.Cos(13*x);
+                    float ridge=Mathf.Cos(scaleY);
+                    ink=Color.Lerp(dark,mid,.45f+.35f*Mathf.Sin(scaleY)+.18f*field);
+                    if(ridge>.9f || Mathf.Cos(13*x)>.94f && ridge>.05f) ink=light;
+                }
+                if(solar)
+                {
+                    float flare=Mathf.Abs(Mathf.Sin(x+5*y+3*field));
+                    ink=Color.Lerp(dark,mid,Mathf.Clamp01(.58f+wave*.52f));
+                    ink=Color.Lerp(ink,light,Mathf.Exp(-6*flare));
+                }
+                if(horizon)
+                {
+                    float rings=Mathf.Cos(14*x+12*y+6*field);
+                    ink=Color.Lerp(dark,mid,.52f+.42f*wave);
+                    ink=Color.Lerp(ink,light,Mathf.Clamp01((rings-.76f)*4.2f));
                 }
                 float glint=style>=6?.09f*Mathf.Sin(2*x+3*y+field)+.12f*Mathf.Clamp01(1-10*edge):0;
                 ink*=.96f+.065f*fine+.052f*fleck+glint;

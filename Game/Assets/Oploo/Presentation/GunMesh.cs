@@ -152,6 +152,9 @@ internal sealed class GunMesh
     Material[] FinishLayers(int id)
     {
         var baseCoat=Finish(id);
+        var rear=At("rear",Vector3.up);
+        var front=At("front",rear);
+        var sights=new Vector4(rear.y,rear.z,front.y,front.z);
         if(id>=4 && !Glitters(id)) return new[]{baseCoat};
         if(id is 1 or 2 or 3 or SaveData.Diamond)
         {
@@ -159,6 +162,12 @@ internal sealed class GunMesh
             polish.SetTexture("_BumpMap",material.GetTexture("_BumpMap"));
             polish.SetTexture("_Mask",material.GetTexture("_OcclusionMap"));
             polish.SetFloat("_Diamond",id==SaveData.Diamond?1:0);
+            polish.SetFloat("_Gold",id==3?1:0);
+            polish.SetVector("_Sights",sights);
+            var grip=At("grip",Vector3.down);
+            float slope=Mathf.Tan(At("gripangle").y*1000*Mathf.Deg2Rad);
+            polish.SetVector("_Grip",new Vector4(grip.y,grip.z,slope,At("gripsize").y+.007f));
+            polish.SetFloat("_Butt",bounds.min.z+.008f);
             polish.SetColor("_Metal",id switch{
                 1=>new Color(.94f,.52f,.33f),
                 2=>new Color(.23f,.47f,.92f),
@@ -173,6 +182,7 @@ internal sealed class GunMesh
         var pattern=SaveData.Camos[id-4];
         shine.SetTexture("_Pattern",pattern.Pattern);
         shine.SetFloat("_Style",pattern.style);
+        shine.SetVector("_Sights",sights);
         Color tint=pattern.light;
         shine.SetColor("_Tint",Color.Lerp(tint,Color.white,.32f));
         shine.SetFloat("_Strength",id>=38?1.35f:id>=34?1f:.72f);
