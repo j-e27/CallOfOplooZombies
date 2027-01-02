@@ -193,7 +193,8 @@ public partial class VillageWalk
                 foreach(var m in party.people)
                 {
                     if(m==local) continue;
-                    if(!m.Bot && now-m.inputAt>.4f) m.buttons=0;
+                    // Nobody keeps firing through a gap in the connection, but a revive goes on a little longer.
+                    if(!m.Bot && now-m.inputAt>.4f) m.buttons=now-m.inputAt>1.5f?0:m.buttons&64;
                     if(!m.Bot && !watch.Versus && now<m.arriving) m.survivor.Shelter();
                     if(!watch.Versus) watch.GuestStep(m,TickTime);
                 }
@@ -255,13 +256,11 @@ public partial class VillageWalk
             // Letting go of the trigger or the sights goes out at once too, so the host stops when the player does.
             if(framesReceived>0 && (now>=nextInput || (squadButtons&OplooParty.Edges)!=0 || ((squadButtons^sentButtons)&(16|32))!=0))
             {
-                using var msg=OplooParty.Packet(4);
-                msg.WriteValueSafe(++inputSequence);
-                msg.WriteValueSafe(transform.position);msg.WriteValueSafe(yaw);msg.WriteValueSafe(pitch);msg.WriteValueSafe(squadButtons);msg.WriteValueSafe((ushort)local.respawns);
-                msg.WriteValueSafe(watch.ViewTime);
-                msg.WriteValueSafe(riding);
-                if(riding) msg.WriteValueSafe(seat);
-                party.Send(0,msg,(squadButtons&OplooParty.Edges)==0);
+                inputSequence++;
+                // Movement and held buttons never wait for a lost packet. A click is sent again until it
+                // arrives, under the same number, so the host adds it to what it already knows.
+                ReportInput(squadButtons&~OplooParty.Edges,true);
+                if((squadButtons&OplooParty.Edges)!=0) ReportInput(squadButtons,false);
                 sentButtons=squadButtons;
                 squadButtons&=~OplooParty.Edges;nextInput=now+1f/30;
             }
@@ -318,6 +317,16 @@ public partial class VillageWalk
         watchView.Draw(watch,AimBlend,spectatorGun);
         if(watch.Out && (killer==null || killer.unarmed)) watchView.HideHands();
         if(watch.Finished) Cursor.lockState=CursorLockMode.None;
+    }
+    void ReportInput(int keys,bool loose)
+    {
+        using var msg=OplooParty.Packet(4);
+        msg.WriteValueSafe(inputSequence);
+        msg.WriteValueSafe(transform.position);msg.WriteValueSafe(yaw);msg.WriteValueSafe(pitch);msg.WriteValueSafe(keys);msg.WriteValueSafe((ushort)party.Local.respawns);
+        msg.WriteValueSafe(watch.ViewTime);
+        msg.WriteValueSafe(riding);
+        if(riding) msg.WriteValueSafe(seat);
+        party.Send(0,msg,loose);
     }
     static Color[] Colours=>Theme.Team;
     OplooParty.Member Followed()

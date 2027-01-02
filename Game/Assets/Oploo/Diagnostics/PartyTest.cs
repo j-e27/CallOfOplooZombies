@@ -399,7 +399,10 @@ public partial class VillageWalk
         party.pingSound=()=>{cues++;cue?.Invoke();};
         var wall=NightWatch.Sites[(int)NightWatch.Site.HouseWall];
         var machine=NightWatch.Sites[(int)NightWatch.Site.Cabinet];
-        float duration=server?77:seat==7?22:75;
+        float roundTwoAt=0,partnerAt=0,hostUpAt=0;
+        bool partnerFell=false;
+        // Most runs are done long before this. A bad connection can take all of it.
+        float duration=server?107:seat==7?22:105;
         while(party.playing && Time.realtimeSinceStartup-began<duration)
         {
             bool fire=!sent && Time.realtimeSinceStartup-began>1;
@@ -417,6 +420,22 @@ public partial class VillageWalk
             receivedBus|=party.people.Exists(m=>m.tagPoint==BusMarker && m.tagType==3);
             if(server && !down && Time.realtimeSinceStartup-began>2) watch.TestDown();
             float elapsed=Time.realtimeSinceStartup-began;
+            if(server && size==2)
+            {
+                // The match is over when both are down, so nothing may hurt seat 1 before the host is up.
+                var mate=party.people.Find(m=>m.slot==1);
+                if(mate!=null && !revived) mate.survivor.Shelter();
+                if(revived && hostUpAt==0)
+                {
+                    hostUpAt=elapsed;
+                    Debug.Log($"Host up again at {elapsed:F2}s");
+                }
+                if(mate!=null && mate.down && !partnerFell)
+                {
+                    partnerFell=true;
+                    Debug.Log($"Seat 1 down at {elapsed:F2}s host up={revived}");
+                }
+            }
             if(!glassShot && elapsed>4){glassShot=true;BreakTestGlass();}
             if(lateDrop && server && !dropArmed && elapsed>6){dropArmed=true;party.missNextDrop=true;}
             if(interrupt && server && !kicked && elapsed>9.2f)
@@ -477,12 +496,14 @@ public partial class VillageWalk
                 watch.TestRoundClear();
                 advanced=true;
             }
-            roundTwo|=watch.Round==2;
+            if(watch.Round==2 && !roundTwo){roundTwo=true;roundTwoAt=elapsed;}
             if(server && roundTwo)
             {
                 watch.TestGuard();
                 var partner=party.people.Find(m=>m.slot==1);
-                if(sparrowStage==0 && elapsed>22.5f)
+                // On a bad connection seat 1 can take long to come back. It has to see this round too.
+                if(partner==null) partnerAt=elapsed;
+                if(sparrowStage==0 && elapsed>22.5f && elapsed-Mathf.Max(roundTwoAt,partnerAt)>5)
                 {
                     watch.TestSparrowBreak();
                     sparrowStage=1;
@@ -517,9 +538,9 @@ public partial class VillageWalk
                 observed=true;
                 watchView.TestExitHit(party.people.Find(m=>m.slot==1).survivor);
             }
-            // Leaving the last client resets the district. Check persistence during round two, and give a
-            // guest who just came back a second to receive it: on a bad connection those updates get lost.
-            if(watch.Round==2 && (server || framesReceived>20)) exitDamaged=watchView.TestExitDamaged;
+            // Leaving resets the district of that guest. Check that it is damaged again in every later round,
+            // and give a guest who just came back a second to receive it.
+            if(watch.Round>=2 && (server || framesReceived>20)) exitDamaged=watchView.TestExitDamaged;
             if(capture && !photo && (server?watch.Round==2 && party.people.Exists(m=>m.slot==1):watch.Out))
             {
                 photo=true;
