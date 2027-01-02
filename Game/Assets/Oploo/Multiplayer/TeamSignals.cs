@@ -127,6 +127,7 @@ public partial class VillageWalk
             if(site>=NightWatch.Site.GardenBox && site<=NightWatch.LastBox) return "Mystery Box";
             if(site==NightWatch.Site.Power) return "Power";
             if(site==NightWatch.Site.Pack) return "Pack-a-Punch";
+            if(site==NightWatch.Site.Bell) return "Church bell";
         }
         return SignalNames[type];
     }

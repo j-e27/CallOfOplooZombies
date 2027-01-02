@@ -9,6 +9,7 @@ public sealed partial class WatchView
     {
         BuildChurchGates(brass,amber);
         BuildChurchEnd();
+        BuildLoft(brass);
         // Stagger the road barricades to leave several routes through the square.
         void Barricade(float x,float z,float yaw)
         {

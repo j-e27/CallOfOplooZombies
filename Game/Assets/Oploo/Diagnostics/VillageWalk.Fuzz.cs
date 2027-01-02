@@ -346,6 +346,7 @@ public partial class VillageWalk
         {
             if(NightWatch.FloorAt((NightWatch.Site)j)>.3f) continue;
             var delta=p-NightWatch.Sites[j];
+            if(j==(int)NightWatch.Site.GarageBox) delta=Quaternion.Euler(0,-NightWatch.BoxYaw(NightWatch.Site.GarageBox),0)*delta;
             bool side=j==(int)NightWatch.Site.GraveBox;
             if(Mathf.Abs(delta.x)<(side?.65f:1.08f) && Mathf.Abs(delta.z)<(side?1.08f:.68f))
                 return ((NightWatch.Site)j).ToString();

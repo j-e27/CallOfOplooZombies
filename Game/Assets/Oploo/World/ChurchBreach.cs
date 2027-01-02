@@ -78,6 +78,7 @@ public sealed partial class WatchView
     // The root, what came down with it, and the pews that people pushed together afterwards.
     void BuildChurchBreach()
     {
+        BuildChurchGlass();
         var frame=Group(northWindows,"Church breach",NightWatch.SurveyChurch);
         frame.localRotation=Quaternion.LookRotation(NightWatch.Aisle);
         var random=new System.Random(1512);

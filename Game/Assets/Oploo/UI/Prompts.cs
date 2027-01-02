@@ -59,6 +59,9 @@ public partial class VillageWalk
                 if(watch.Ward) return new Prompt{title="Quick Revive",detail=watch.InSquad?"Active":"Ready"};
                 if(watch.ReviveSoldOut) return new Prompt{title="Quick Revive",detail="Sold out"};
                 return PerkOffer(key,"Quick Revive",watch.InSquad?"Revive teammates faster":"Get back up once",NightWatch.ShrineCost);
+            case NightWatch.Site.Bell:
+                return watch.Round<watch.BellRound?new Prompt{title="Church bell",detail="Rests until round "+watch.BellRound}:
+                    new Prompt{key=key,title="Ring the bell",detail="Calls the infected to the nave",cost=NightWatch.BellCost};
             case NightWatch.Site.Stairs: return new Prompt{key=key,title="Open upstairs",cost=NightWatch.StairCost};
             case NightWatch.Site.Cabinet:
                 return watch.MaxHealth>NightWatch.PlayerHealth?new Prompt{title="Juggernog",detail="Active"}:

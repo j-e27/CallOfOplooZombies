@@ -79,6 +79,8 @@ public partial class VillageWalk
         }
         yield return Box(NightWatch.Site.SchoolBox);
         Look("SchoolBox",Site(NightWatch.Site.SchoolBox)+new Vector3(2,1,2.6f),Site(NightWatch.Site.SchoolBox)); yield return null;
+        yield return Box(NightWatch.Site.GarageBox);
+        Look("GarageBox",Site(NightWatch.Site.GarageBox)+Quaternion.Euler(0,143.13f,0)*new Vector3(2.9f,.6f,-2.6f),Site(NightWatch.Site.GarageBox)); yield return null;
         yield return Box(NightWatch.Site.MeadowBox);
         Look("MeadowBox",Site(NightWatch.Site.MeadowBox)+new Vector3(-1.2f,1,-2.8f),Site(NightWatch.Site.MeadowBox)); yield return null;
         Look("MillRoof",Mill(5.5f,5,-7.5f),Mill(1.2f,4.2f,-2));

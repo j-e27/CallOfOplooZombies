@@ -206,12 +206,22 @@ public sealed partial class WatchView
     }
 
     bool spilled;
+    int bellStrokes;
+    float bellNext;
     void EquipmentAudio(NightWatch state)
     {
         Toss(0,state.frag,state.frag.active && !state.Cooking);
         Toss(1,state.lure,state.lure.active);
         // The bag bursts where it comes to rest.
-        if(state.LureActive && !spilled) Near("feed_spill",state.DecoyPosition,.8f,Random.Range(.95f,1.05f));
+        bool bell=state.LureActive && NightWatch.AtBell(state.DecoyPosition);
+        if(bell)
+        {
+            // Four strokes, heard all over the village.
+            if(!spilled){bellStrokes=4;bellNext=0;}
+            if(bellStrokes>0 && Time.time>=bellNext){bellStrokes--;bellNext=Time.time+1.9f;PlayFlat(bank.Bell,.62f,1,12000);}
+        }
+        else bellStrokes=0;
+        if(state.LureActive && !spilled && !bell) Near("feed_spill",state.DecoyPosition,.8f,Random.Range(.95f,1.05f));
         spilled=state.LureActive;
         if(!heardReady) return;
         if(state.Cooking && !heard.cooking) Flat("nade_pin",.6f);

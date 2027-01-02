@@ -19,6 +19,10 @@ public sealed partial class WatchView
                 var size=tops[i].collider.bounds.size;
                 if(size.x*size.z>22 && size.y<45) top=Mathf.Max(top,tops[i].point.y);
             }
+            // The tiles of the church lie above what the survey measured, see BuildChurchRoof.
+            p-=NightWatch.SurveyChurch;
+            float along=Vector3.Dot(p,NightWatch.Nave),side=Mathf.Abs(Vector3.Dot(p,NightWatch.Aisle));
+            if(along>2.95f && along<35 && side<ChurchHalf) top=Mathf.Max(top,Mathf.Lerp(ChurchRidge,ChurchEave,side/ChurchHalf));
             return top;
         }
         static List<Vector3> Evenly(List<Vector3> path,float step)
