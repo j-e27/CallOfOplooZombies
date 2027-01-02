@@ -78,11 +78,19 @@ internal sealed class Aftermath
         var place=new Vector4[7];
         var size=new Vector4[7];
         var day=new float[7];
+        Vector4[] x=new Vector4[2],z=new Vector4[2],wide=new Vector4[2],deep=new Vector4[2];
+        wide[1].w=deep[1].w=-1e6f;
         int used=0;
         void Room(Vector3 centre,Vector3 along,float length,float width,float height,float corner=999,float light=.75f)
         {
             place[used]=new(centre.x,centre.z,along.x,along.z);
             day[used]=light;
+            // The same room in a box that is not turned.
+            float a=Mathf.Abs(along.x),b=Mathf.Abs(along.z);
+            x[used/4][used%4]=centre.x;
+            z[used/4][used%4]=centre.z;
+            wide[used/4][used%4]=a*length+b*width;
+            deep[used/4][used%4]=b*length+a*width;
             size[used++]=new(length,width,height,corner);
         }
         void Box(float west,float east,float south,float north,float height=HouseEave)
@@ -97,6 +105,10 @@ internal sealed class Aftermath
         Shader.SetGlobalVectorArray("_OplooRoomPlace",place);
         Shader.SetGlobalVectorArray("_OplooRoomSize",size);
         Shader.SetGlobalFloatArray("_OplooRoomDay",day);
+        Shader.SetGlobalVectorArray("_OplooRoomsX",x);
+        Shader.SetGlobalVectorArray("_OplooRoomsZ",z);
+        Shader.SetGlobalVectorArray("_OplooRoomsWide",wide);
+        Shader.SetGlobalVectorArray("_OplooRoomsDeep",deep);
         // The sun does shine through the broken corner of the second floor.
         Shader.SetGlobalVector("_OplooRuin",new(Upstairs.West,Upstairs.South,Upstairs.East,Upstairs.North));
         Shader.SetGlobalVector("_OplooRuinRise",new(Upstairs.Floor,Upstairs.Stub,Upstairs.Ceiling,Upstairs.Slant));

@@ -124,6 +124,13 @@ public partial class VillageWalk
             trials.Add(("smoothed picture",()=>data.antialiasing=AntialiasingMode.None,()=>data.antialiasing=smooth));
             trials.Add(("shade in corners and mirrors",()=>data.SetRenderer(2),()=>data.SetRenderer(GraphicsLevel.Drawn)));
             trials.Add(("lamps",()=>{foreach(var l in lamps) l.enabled=false;},()=>{foreach(var l in lamps) l.enabled=true;}));
+            var eye=view.transform.position;
+            var distant=lamps.OrderBy(l=>(l.transform.position-eye).sqrMagnitude/(l.range*l.range)).Skip(8).ToArray();
+            trials.Add(("all but the 8 nearest lamps",()=>{foreach(var l in distant) l.enabled=false;},()=>{foreach(var l in distant) l.enabled=true;}));
+            var clear=view.clearFlags;
+            trials.Add(("sky",()=>view.clearFlags=CameraClearFlags.SolidColor,()=>view.clearFlags=clear));
+            var screens=Object.FindObjectsByType<Canvas>(FindObjectsInactive.Exclude).Where(c=>c.enabled && c.isRootCanvas).ToArray();
+            trials.Add(("interface",()=>{foreach(var c in screens) c.enabled=false;},()=>{foreach(var c in screens) c.enabled=true;}));
             trials.Add(("far half",()=>view.farClipPlane=far*.5f,()=>view.farClipPlane=far));
             int mask=view.cullingMask;
             trials.Add(("every object",()=>view.cullingMask=0,()=>view.cullingMask=mask));

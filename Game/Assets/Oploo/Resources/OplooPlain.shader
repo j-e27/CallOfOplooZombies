@@ -72,20 +72,30 @@ Shader "Oploo/Plain" {
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
             TEXTURE2D(_EmissionMap); SAMPLER(sampler_EmissionMap);
-            struct V { float4 clip:SV_POSITION; float2 uv:TEXCOORD0; float3 world:TEXCOORD1; half3 normal:TEXCOORD2; half4 light:TEXCOORD3; };
+            struct V { float4 clip:SV_POSITION; float2 uv:TEXCOORD0; float3 world:TEXCOORD1; half4 normal:TEXCOORD2; half4 light:TEXCOORD3; };
             float4 _OplooRoomPlace[7],_OplooRoomSize[7];
             float _OplooRoomDay[7],_OplooDusk,_OplooRuinBreak;
+            // Around the seven rooms, straight to the compass: their middles and half their sizes. The eighth is nowhere.
+            float4 _OplooRoomsX[2],_OplooRoomsZ[2],_OplooRoomsWide[2],_OplooRoomsDeep[2];
             // West, south, east and north of the second floor. Floor, height of the wall stub, ceiling, slant of the break.
             float4 _OplooRuin,_OplooRuinRise;
             V Vert(float3 p:POSITION,float3 n:NORMAL,float2 uv:TEXCOORD0) {
                 V o;
                 o.world=TransformObjectToWorld(p);
                 o.clip=TransformWorldToHClip(o.world);
-                o.normal=TransformObjectToWorldNormal(n);
+                o.normal.xyz=TransformObjectToWorldNormal(n);
+                // Whether any part of this object is in or against a room. Nearly everything is not, and then
+                // no pixel has to look for one.
+                float3 middle=(unity_RendererBounds_Min.xyz+unity_RendererBounds_Max.xyz)*.5;
+                float3 reach=(unity_RendererBounds_Max.xyz-unity_RendererBounds_Min.xyz)*.5+.2;
+                bool close=false;
+                UNITY_UNROLL
+                for(int r=0;r<2;r++) close=close||any(abs(middle.x-_OplooRoomsX[r])<_OplooRoomsWide[r]+reach.x&&abs(middle.z-_OplooRoomsZ[r])<_OplooRoomsDeep[r]+reach.z);
+                o.normal.w=close?1:0;
                 o.uv=TRANSFORM_TEX(uv,_BaseMap);
                 Light sun=GetMainLight();
                 // The sky, and how much a face turns to the sun.
-                o.light=half4(SampleSH(o.normal),sun.distanceAttenuation*saturate(dot(o.normal,sun.direction)));
+                o.light=half4(SampleSH(o.normal.xyz),sun.distanceAttenuation*saturate(dot(o.normal.xyz,sun.direction)));
                 return o;
             }
             // Measured just in front of the surface: both sides of a wall lie in the same place.
@@ -117,10 +127,20 @@ Shader "Oploo/Plain" {
                 return half2(open,saturate(1+(-p.x-p.z*_OplooRuinRise.w-_OplooRuinBreak)/7));
             }
             half4 Frag(V i):SV_Target {
-                half3 n=normalize(i.normal);
-                float3 front=i.world+n*.12;
-                half room=Indoors(front);
-                half2 ruin=room>0?Ruin(front):0;
+                half3 n=normalize(i.normal.xyz);
+                half room=0;
+                half2 ruin=0;
+                UNITY_BRANCH
+                if(i.normal.w>.5) {
+                    float3 front=i.world+n*.12;
+                    bool close=any(abs(front.x-_OplooRoomsX[0])<_OplooRoomsWide[0]&&abs(front.z-_OplooRoomsZ[0])<_OplooRoomsDeep[0])
+                        ||any(abs(front.x-_OplooRoomsX[1])<_OplooRoomsWide[1]&&abs(front.z-_OplooRoomsZ[1])<_OplooRoomsDeep[1]);
+                    UNITY_BRANCH
+                    if(close) {
+                        room=Indoors(front);
+                        if(room>0) ruin=Ruin(front);
+                    }
+                }
                 // Outside, a little extra from the sky makes up for the reflections.
                 half3 light=room>0?i.light.rgb*lerp(lerp(room,.75,saturate(_OplooDusk)),1.1,ruin.y)+_MainLightColor.rgb*(i.light.w*ruin.x):i.light.rgb*1.1+_MainLightColor.rgb*i.light.w;
                 #if defined(_ADDITIONAL_LIGHTS)

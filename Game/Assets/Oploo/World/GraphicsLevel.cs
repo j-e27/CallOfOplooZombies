@@ -1,4 +1,6 @@
 using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.RenderGraphModule;
 using UnityEngine.Rendering.Universal;
 
 // Built-in presets. PlayerOptions applies overrides to a copy for Custom.
@@ -85,7 +87,7 @@ internal sealed class GraphicsLevel
     }
 
     // Finds which effect causes a problem: -oplooWithout light,mirrors leaves those out of any level.
-    // The names are light, mirrors, probes, smooth and samples.
+    // The names are light, mirrors, probes, smooth, samples and small (colours worked out per pixel of the window).
     static string[] without;
     internal static bool Without(string effect)
     {
@@ -113,6 +115,11 @@ internal sealed class GraphicsLevel
         selected=null;
         Shader.SetGlobalFloat("_OplooLightSteps",level.SunSteps);
         seen=camera;
+        if(last==null && !Application.isEditor && !Without("small"))
+        {
+            last=new Last();
+            RenderPipelineManager.beginCameraRendering+=Finish;
+        }
         Shader.SetGlobalFloat("_OplooPlain",level.Plain?2:level.Mirrors?0:1);
         // In the editor these would be saved into the project.
         if(Application.isEditor) return;
@@ -153,6 +160,21 @@ internal sealed class GraphicsLevel
         wet=on;
         if(seen && !Application.isEditor) seen.GetUniversalAdditionalCameraData().SetRenderer(Drawn);
         return true;
+    }
+
+    // URP works out the colours, the vignette and the like while it enlarges the picture, so for every pixel of
+    // the window. With any pass after that step it does so at the size of the scene, and enlarges the picture
+    // in a simple step of its own. Without a graphics card that saves a large part of the frame.
+    sealed class Last : ScriptableRenderPass
+    {
+        internal Last()=>renderPassEvent=RenderPassEvent.AfterRenderingPostProcessing;
+        public override void RecordRenderGraph(RenderGraph graph,ContextContainer frame){}
+    }
+    static Last last;
+    static void Finish(ScriptableRenderContext context,Camera camera)
+    {
+        if(camera!=seen || !Current.Plain || UniversalRenderPipeline.asset.renderScale>.95f) return;
+        camera.GetUniversalAdditionalCameraData().scriptableRenderer.EnqueuePass(last);
     }
 
     // A camera for small pictures in the menus: the plain renderer, no shadows, and always sharp.

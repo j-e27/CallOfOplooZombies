@@ -27,6 +27,7 @@ internal sealed class Haze
     readonly MeshFilter dustFilter;
     readonly Mesh few=Dots(Specks/2),many=Dots(Specks);
     readonly Mesh cube;
+    readonly List<GameObject> banks=new();
     readonly List<Lamp> lamps=new();
     readonly Vector4[] near=new Vector4[4],lit=new Vector4[4];
     bool found;
@@ -44,6 +45,7 @@ internal sealed class Haze
             volume.transform.localPosition=centre;
             volume.transform.localScale=new(width,2.35f,depth);
             volume.SetActive(true);
+            banks.Add(volume);
         }
         for(int i=0;i<5;i++) Bank(root,new(2+i*1.1f,.5f,-40+15*i),10,22);
         Bank(root,new(38,.5f,-22),11,9);
@@ -165,14 +167,17 @@ internal sealed class Haze
         var level=GraphicsLevel.Current;
         if(!level.Beams && !level.Dust)
         {
-            if(sleeping) return;
+            if(sleeping && banks[0].activeSelf!=level.Plain) return;
             sunVolume.SetActive(false);
             beamVolume.SetActive(false);
             dustVolume.SetActive(false);
             foreach(var lamp in lamps) lamp.volume.SetActive(false);
+            // The shader leaves the mist out as well, but only after work for every pixel behind it.
+            foreach(var bank in banks) bank.SetActive(!level.Plain);
             sleeping=true;
             return;
         }
+        if(sleeping) foreach(var bank in banks) bank.SetActive(true);
         sleeping=false;
         float dusk=Shader.GetGlobalFloat("_OplooDusk");
         bool specks=level.Dust;
