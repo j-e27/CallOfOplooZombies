@@ -1,14 +1,14 @@
-"""Builds the zombie farmer out of the infected in dungarees, into Resources/Hollow.
+"""Finishes the zombie farmer and puts him in Resources/Hollow.
 
     python tools/characters/build_farmer.py      (needs bpy, numpy, scipy, pillow, scikit-image)
 
-It reads the infected1 that build_zombies.py puts in Build/Characters, so run `build_zombies.py 1` first. The farmer gets a belly, a checked
-shirt, darker dungarees, wooden shoes, a cap, a red neckerchief and a pitchfork in his right hand. The new parts use the empty
-corner of the texture. Units are metres; Presentation/HollowMesh.cs reads the result after the villagers,
-with farmer_hair.png, a copy of the hair of that infected1.
+Run `build_people.py farmer` first: that puts a man in dungarees in Build/Characters. Here he gets a belly, wooden shoes, a cap,
+a red neckerchief and a pitchfork in his right hand. The new parts use an empty corner of the texture.
+Units are metres; Presentation/HollowMesh.cs reads the result after the villagers.
 """
 import math
 import os
+import shutil
 import struct
 
 import bpy  # first: it makes mathutils available
@@ -22,14 +22,16 @@ import geometry
 from build_sparrow import ROOT, ball, chunks, cone, noise, smin, step
 
 HERE = os.path.join(ROOT, "Game/Assets/Oploo/Resources/Hollow")
-SOURCE = os.path.join(ROOT, "Build/Characters/infected1")
+SOURCE = os.path.join(ROOT, "Build/Characters/farmer")
 base.OUT = HERE
 base.BODY_HIGH = 1.
 FOOT, HEAD, CHEST, HAND = (13, 21), 5, 3, 18
 # The empty corner of the texture: x, y and size of the square for the new parts, and two strips beside it.
-FREE = (.630, .640, .318)
-base.STRIP = dict(wood=(.955, .64, .018, .35), steel=(.978, .64, .018, .35))
+FREE = (.629, .7393, .256)
+base.STRIP = dict(wood=(.893, .7393, .018, .25), steel=(.917, .7393, .018, .25))
 base.BONES = [(str(i), 0, None) for i in range(23)]
+# How far the cap and the neckerchief moved since they were drawn.
+CAP, SCARF = np.array([0, -.040, -.037], np.float32), (0, .018, -.026)
 # Where the shaft runs through the fist, seen from the wrist: fingers down, thumb forward. HollowAnim.cs knows it too.
 GRIP = np.array([-.042, -.092, 0])
 
@@ -70,9 +72,16 @@ def write(path, head, levels):
 
 
 # ---- new parts, in the space of the body ----
+def shoe(p):
+    """A point in the space of the right wooden shoe, whose heel is at zero and whose nose turns out a little."""
+    a = math.radians(12)
+    x, z = p[..., 0] - .121, p[..., 2] + .012
+    return np.stack([x * math.cos(a) - z * math.sin(a), p[..., 1], x * math.sin(a) + z * math.cos(a) - .012], -1)
+
+
 def clog(p):
     """The right wooden shoe. The left one is its mirror image."""
-    p = p - np.array([.190, 0, 0], np.float32)
+    p = shoe(p)
     d = ball(p, (0, .046, -.022), (.054, .052, .062))
     d = smin(d, ball(p, (0, .046, .110), (.060, .054, .100)), .03)
     d = smin(d, cone(p, (0, .046, .175), (-.004, .098, .262), .034, .010), .035)       # the nose curls up
@@ -86,6 +95,7 @@ def clog(p):
 
 def cap(p):
     # Dished, and pulled down at the back.
+    p = (p - CAP) / 1.05
     rim = 1.688 + .16 * (p[..., 2] - .046)
     d = ball(p, (0, 1.716, .036), (.121, .052, .138), 5)
     d = smin(d, ball(p, (0, 1.700, .046), (.096, .050, .114)), .012)
@@ -99,6 +109,7 @@ def cap(p):
 
 
 def scarf(p):
+    p = p - np.array(SCARF, np.float32)
     q = p.copy()
     q[..., 1] -= 1.512 - .26 * (p[..., 2] - .030)
     ring = np.hypot(q[..., 0] / .078, (q[..., 2] - .030) / .074)
@@ -132,8 +143,8 @@ def slope(f, p, h=.0012):
     return g / np.maximum(np.linalg.norm(g, axis=1, keepdims=True), 1e-9)
 
 
-PARTS = [(clog, (.120, -.004, -.095), (.260, .130, .285), 1500, 300), (cap, (-.130, 1.64, -.115), (.130, 1.785, .235), 1500, 300),
-         (scarf, (-.100, 1.37, -.065), (.100, 1.57, .150), 1500, 260)]
+PARTS = [(clog, (.050, -.004, -.105), (.250, .130, .285), 1500, 300), (cap, (-.140, 1.67, -.165), (.140, 1.845, .215), 1500, 300),
+         (scarf, (-.110, 1.38, -.100), (.110, 1.59, .130), 1500, 260)]
 
 
 def new_parts():
@@ -214,29 +225,6 @@ def load(name):
     return np.asarray(Image.open(SOURCE + name)).astype(np.float32)[::-1] / 255
 
 
-def dress(albedo):
-    """A red checked shirt instead of the white one, and dungarees that have seen a stable."""
-    size = len(albedo)
-    v, u = np.mgrid[0:size, 0:size] / size
-    light = albedo.mean(2)
-    grey = 1 - np.clip((albedo.max(2) - albedo.min(2)) / .16, 0, 1)
-    shirt = (u > .196) & (u < .430) & (v > .410) & (v < .600)
-    white = shirt * grey * step(.30, .44, light)
-    band = lambda q: step(.42, .50, np.abs((q / .0150) % 2 - 1))
-    thin = lambda q: step(.86, .92, np.abs((q / .0150 + .5) % 2 - 1))
-    dark = (band(u) + band(v)) / 2
-    check = np.array([.52, .085, .065]) * (1 - dark)[..., None] + np.array([.075, .035, .04]) * dark[..., None]
-    lines = np.maximum(thin(u), thin(v))[..., None] * .30
-    check = check * (1 - lines) + np.array([.62, .50, .34]) * lines
-    weave = .92 + .08 * np.sin(u * size * 1.6) * np.sin(v * size * 1.6)
-    worn = check * (np.clip(light, .35, 1) ** 1.3 * 1.05 * weave)[..., None]
-    albedo[:] = albedo * (1 - white[..., None]) + worn * white[..., None]
-    denim = ((u < .64) & (v < .62) & ~shirt) * step(.015, .07, albedo[..., 2] - albedo[..., 0])
-    grime = step(.34, .06, v) * .55
-    work = albedo * np.array([.60, .66, .74]) * (1 - grime[..., None] * .35)
-    albedo[:] = albedo * (1 - denim[..., None]) + work * denim[..., None]
-
-
 def paint(parts, albedo, normal, mask):
     """The clogs, the cap and the neckerchief, in their own corner."""
     size = len(albedo)
@@ -257,18 +245,19 @@ def paint(parts, albedo, normal, mask):
 
     # Clogs: yellow paint with a red line and black brows, worn to the wood, dirty at the sole.
     on = kind == 0
-    grain = noise(p * [1, 1, .10], 170, 34, 2)
+    x, _, z = shoe(p).T
+    grain = noise(shoe(p) * [1, 1, .10], 170, 34, 2)
     paintwork = np.broadcast_to(np.array([.560, .300, .040]), p.shape).copy()
-    line = step(.0042, .0026, np.abs(z - .118 + 18 * (x - .190) ** 2)) * step(.050, .062, y)
+    line = step(.0042, .0026, np.abs(z - .118 + 18 * x ** 2)) * step(.050, .062, y)
     paintwork = paintwork * (1 - line[:, None]) + np.array([.30, .025, .015]) * line[:, None]
-    brow = step(.0055, .0035, np.abs(np.hypot((x - .190) * 1.1, (z - .012)) - .062)) * step(.075, .085, y)
+    brow = step(.0055, .0035, np.abs(np.hypot(x * 1.1, (z - .012)) - .062)) * step(.075, .085, y)
     paintwork = paintwork * (1 - brow[:, None]) + np.array([.02, .017, .015]) * brow[:, None]
     chipped = step(.57, .63, mid * .6 + broad * .3 + .16 * step(.20, .26, z) + .10 * step(.03, .0, y))
     wood = np.array([.270, .165, .085]) * (.6 + .8 * grain)[:, None]
     c = paintwork * (.8 + .3 * grain)[:, None] * (1 - chipped[:, None]) + wood * chipped[:, None]
     dirt = np.clip(step(.055, .012, y + (mid - .5) * .05) + .55 * step(.52, .70, broad), 0, 1)
     c = c * (1 - .85 * dirt[:, None]) + np.array([.050, .034, .021]) * .85 * dirt[:, None]
-    inner = step(.054, .040, np.hypot(x - .190, (z + .004) * .72)) * step(.030, .050, y) * step(.96, .80, low[:, 1]) * step(.108, .100, y)
+    inner = step(.054, .040, np.hypot(x, (z + .004) * .72)) * step(.030, .050, y) * step(.96, .80, low[:, 1]) * step(.108, .100, y)
     c *= (1 - .8 * inner)[:, None]
     blood = step(.60, .66, noise(p, 28, 35))
     c = c * (1 - .8 * blood[:, None]) + np.array([.10, .008, .006]) * .8 * blood[:, None]
@@ -276,12 +265,13 @@ def paint(parts, albedo, normal, mask):
 
     # Cap: black wool, greasy at the peak.
     on = kind == 1
+    x, y, z = p.T
     thread = np.sin(x * 2400) * np.sin(z * 2400) * .5 + .5
-    c = np.array([.030, .028, .030]) * (.6 + .5 * fine + .35 * thread)[:, None]
+    c = np.array([.020, .019, .021]) * (.6 + .5 * fine + .35 * thread)[:, None]
     dust = step(.50, .72, broad * .6 + mid * .4)[:, None] * .5
     c = c * (1 - dust) + np.array([.085, .070, .050]) * dust
-    seam = step(.0022, .0010, np.abs(x)) * step(1.72, 1.73, y)
-    colour[on], height[on], gloss[on] = (c * (1 - .5 * seam)[:, None])[on], (thread * .0004 + mid * .0012 - seam * .001)[on], (.16 + .16 * step(.155, .175, z))[on]
+    seam = step(.0022, .0010, np.abs(x)) * step(1.76, 1.77, y)
+    colour[on], height[on], gloss[on] = (c * (1 - .5 * seam)[:, None])[on], (thread * .0004 + mid * .0012 - seam * .001)[on], (.16 + .16 * step(.125, .145, z))[on]
 
     # Neckerchief: red with white dots.
     on = kind == 2
@@ -357,13 +347,14 @@ def main():
         dense = np.zeros((len(v), 23))
         np.add.at(dense, (np.arange(len(v))[:, None], w[:, :4]), w[:, 4:] / 255)
         belly(v, dense[:, [0, 1, 2, 3]].sum(1).clip(0, 1))
-        middle, bones = v[skin][..., :3].mean(1), dense[skin].mean(1)
-        # The old shoes and the hair under the cap go.
-        shoe = (middle[:, 1] < .115) & (np.abs(v[skin][..., 6].mean(1) - .425) < .11) & (v[skin][..., 7].mean(1) > .775) & (bones[:, [13, 14, 21, 22]].sum(1) > .3)
-        sock = (v[skin][..., 6].min(1) > .475) & (v[skin][..., 7].max(1) < .815) & (middle[:, 1] < .24)
-        skin = skin[~shoe | sock]
-        top = v[hair][..., 1].max(1) > 1.693 + .16 * (v[hair][..., 2].mean(1) - .046)
-        hair = hair[~top]
+        # The old shoes go, and so does all that is under the cap.
+        skin = skin[(v[skin][..., 1].mean(1) > .2) | (v[skin][..., 7].mean(1) > .25)]
+        p = (v[:, :3] - CAP) / 1.05
+        over = p[:, 1] - 1.688 - .16 * (p[:, 2] - .046)
+        skin, hair = skin[over[skin].min(1) < .012], hair[over[hair].max(1) < .004]
+        for _ in range(4):
+            deep = np.where(over > 0, np.maximum(cap(v[:, :3]) * 1.05 + .005, 0), 0)
+            v[:, :3] -= slope(cap, v[:, :3]) * deep[:, None]
         points, weights, tris = [v], [w], [skin]
         count = len(v)
 
@@ -391,7 +382,7 @@ def main():
 
     albedo, normal, mask = (load(k) for k in ("_albedo.jpg", "_normal.jpg", "_mask.png"))
     albedo, normal = albedo[..., :3].copy(), normal[..., :3].copy()
-    dress(albedo)
+    shutil.copyfile(SOURCE + "_hair.png", os.path.join(HERE, "farmer_hair.png"))
     paint(parts[0], albedo, normal, mask)
     base.save(albedo, "farmer_albedo.jpg", False)
     base.save(normal, "farmer_normal.jpg", True)

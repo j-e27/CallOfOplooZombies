@@ -104,9 +104,29 @@ class Person:
         self.tris, self.sheet = inverse.reshape(-1, 3), sheet
         self.v = v
 
+    def wear(self, other, drop=()):
+        """Take the head and hair of somebody else. All men share one skeleton, and so do all women."""
+        mine, theirs = np.isin(self.sheet, (1, 2, *drop), invert=True), np.isin(other.sheet, (1, 2))
+        self.heads = other.textures
+        self.spot = other.spot
+        for bone in ("head", "jaw"):
+            self.head[bone] = other.head[bone]
+        corners, points = len(self.source), len(self.v)
+        self.v, self.w = np.concatenate([self.v, other.v]), np.concatenate([self.w, other.w])
+        self.source = np.concatenate([self.source, other.source + points])
+        self.uv, self.kind = np.concatenate([self.uv, other.uv]), np.concatenate([self.kind, other.kind])
+        self.tris = np.concatenate([self.tris[mine], other.tris[theirs] + corners])
+        self.sheet = np.concatenate([self.sheet[mine], other.sheet[theirs]])
+        # Only what is still used.
+        used, tris = np.unique(self.tris, return_inverse=True)
+        self.tris, self.uv, self.kind = tris.reshape(-1, 3), self.uv[used], self.kind[used]
+        kept, self.source = np.unique(self.source[used], return_inverse=True)
+        self.v, self.w = self.v[kept], self.w[kept]
+
     def image(self, sheet, what, size=None):
         """A texture as floats, bottom row first. Alpha is kept."""
-        found = [p for p in glob.glob(os.path.join(self.textures, "*.tga"))
+        folder = getattr(self, "heads", self.textures) if sheet in ("head", "opacity") else self.textures
+        found = [p for p in glob.glob(os.path.join(folder, "*.tga"))
                  if f"_{sheet}_{what}" in p.lower() and " - " not in os.path.basename(p)
                  and "wrinkle" not in p.lower()]
         if not found:

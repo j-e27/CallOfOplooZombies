@@ -1,6 +1,6 @@
 """Builds the twelve infected and the four survivors out of photographed people, into Resources/Hollow.
 
-    python tools/characters/build_people.py [0-11 | survivor0-3 ...] [--draft | --shape]      (needs bpy, numpy, pillow)
+    python tools/characters/build_people.py [0-11 | survivor0-3 | farmer ...] [--draft | --shape]      (needs bpy, numpy, pillow)
 
 The people are Microsoft Rocketbox avatars, see README.md beside this file. Each gets a dead face out of the
 facial shapes, wounds, blood and dirt painted in the space of the body, and one texture for everything but loose hair.
@@ -44,6 +44,10 @@ VARIANTS = [
     dict(body="Medical_Male_02", face=CROOKED, gaunt=.9, tint=(.80, .84, .76), cloth=(.55, .52), cheek=0, gash=(.6, -1., 1.1), ribs=True),
     dict(body="Male_Adult_02", face=GROAN, gaunt=1., tint=(.72, .80, .72), cloth=(.7, .55), cheek=-1, gash=(-.3, -.1, 1.2)),
 ]
+# The farmer with the pitchfork, for build_farmer.py to finish: dungarees, and the face of an older man.
+FARMER = dict(body="Construction_Male_04", head="Male_Adult_05", drop=(3, 4), check=True, fist=True,
+              face={"AU_10_UpperLipRaiser": .6, "AU_09_NoseWrinkler": .7, "AU_04_BrowLowerer": 1., "AU_25_LipsPart": .8, "AU_26_JawDrop": .25},
+              gaunt=.45, tint=(.80, .80, .68), cloth=(.50, .42), cheek=0, gash=(-.9, -.4, .7), eye=1, arm=-1, bare=True)
 LIVING = dict(face={"AU_04_BrowLowerer": .35, "AU_23_LipTightener": .3}, gaunt=.1, tint=(1, .96, .90), cloth=(.85, .80), clean=True)
 SURVIVORS = [dict(LIVING, body=b, bare=False) for b in ("Delivery_Male_01", "Female_Adult_04", "Male_Adult_07", "Male_Adult_05")]
 
@@ -114,6 +118,21 @@ def sink(person, amount):
     v[:, [0, 2]] = (v[:, [0, 2]] - middle[[0, 2]]) * thin[:, None] + middle[[0, 2]]
 
 
+def checked(picture):
+    """A red checked shirt instead of the white one."""
+    h, w = picture.shape[:2]
+    v, u = (np.mgrid[0:h, 0:w] / np.array([h, w])[:, None, None]).astype(np.float32)
+    light = picture.mean(2)
+    white = step(.30, .45, light) * step(.20, .11, picture.max(2) - picture.min(2))
+    def band(q, a, b):
+        return step(a, b, np.abs((q / .0105) % 2 - 1))
+    dark = ((band(u, .42, .52) + band(v, .42, .52)) / 2)[..., None]
+    cloth = np.array([.62, .11, .085], np.float32) * (1 - dark) + np.array([.13, .065, .075], np.float32) * dark
+    line = np.maximum(band(u + .0105, .86, .93), band(v + .0105, .86, .93))[..., None] * .35
+    cloth = cloth * (1 - line) + np.array([.70, .58, .40], np.float32) * line
+    return mix(picture, cloth * (light[..., None] / .80) ** 1.5, white)
+
+
 def stains(p, look, seed, at):
     """Blood in the space of the body, so it runs on over skin and cloth."""
     speck, fine = noise(p, 70, seed + 2, 3), noise(p, 230, seed + 1, 2)
@@ -178,7 +197,10 @@ def paint(person, look, uv, inner, at, shade, normal, seed):
             continue
         size = tuple(int(s * half) for s in size)
         name = rocketbox.SHEETS[sheet]
-        c[k] = sample(person.image(name, "color", size)[..., :3], source[k]) ** 2.2
+        picture = person.image(name, "color", size)[..., :3]
+        if sheet == 0 and look.get("check"):
+            picture = checked(picture)
+        c[k] = sample(picture, source[k]) ** 2.2
         bump = sample(person.image(name, "normal", size)[..., :3], source[k]) * 2 - 1
         n[k] = bump[:, :2] / np.maximum(bump[:, 2:], .3)
         gloss[k] = grey(sample(person.image(name, "specular", size)[..., :3], source[k]))
@@ -344,7 +366,7 @@ def dress(person, look, living, uv, inner, at, normal, seed, path):
     """Paints and saves the textures."""
     shade = geometry.occlusion(person.v, person.source[person.tris[person.sheet != 2]], normal)
     colour, bump, ao, smooth = paint(person, look, uv, inner, at, shade, normal, seed)
-    os.makedirs(OUT, exist_ok=True)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
     save(colour ** (1 / 2.2), path + "_albedo.jpg", False, quality=90, subsampling=0)
     save(bump, path + "_normal.jpg", True, quality=88, subsampling=0)
     # URP Lit reads metalness from red, occlusion from green and smoothness from alpha.
@@ -361,11 +383,14 @@ def dress(person, look, living, uv, inner, at, normal, seed, path):
 
 def build(name):
     living = name.startswith("survivor")
-    look = SURVIVORS[int(name[8:])] if living else VARIANTS[int(name)]
-    seed = 400 + 10 * int(name[8:]) if living else 50 * (int(name) + 1)
+    farmer = name == "farmer"
+    look = SURVIVORS[int(name[8:])] if living else FARMER if farmer else VARIANTS[int(name)]
+    seed = 400 + 10 * int(name[8:]) if living else 900 if farmer else 50 * (int(name) + 1)
     person = rocketbox.Person(look["body"], look["face"])
+    if look.get("head"):
+        person.wear(rocketbox.Person(look["head"], look["face"]), look["drop"])
     skeleton.curl_fingers(person, dict(index=(34, 52, 32), middle=(44, 62, 38), ring=(48, 64, 40), pinky=(50, 64, 40), thumb=(6, 18, 22))
-                          if living else
+                          if living or look.get("fist") else
                           dict(index=(6, 24, 18), middle=(14, 32, 22), ring=(22, 36, 26), pinky=(26, 40, 28), thumb=(0, 8, 14)))
     sink(person, look["gaunt"])
     ground = person.v[:, 1].min()
@@ -403,6 +428,8 @@ def build(name):
         s = "lr"[look["arm"] > 0]
         at["arm"] = joints["lowerarm_" + s] * .5 + joints["hand_" + s] * .5
     path = os.path.join(OUT, name if living else "infected" + name)
+    if farmer:
+        path = os.path.join(ROOT, "Build/Characters/farmer")
     if "--shape" not in sys.argv:
         dress(person, look, living, uv, inner, at, normal, seed, path)
     levels = [level(person, points, weights, uv, normal, *most) for most in ((None, None), (2300, 220))]
@@ -429,6 +456,11 @@ def level(person, points, weights, uv, normal, solid, loose):
         part.w, part.n, part.tris = weights[person.source[used]], normal[person.source[used]], t.reshape(-1, 3)
         if budget:
             geometry.decimate(part, budget)
+        # Locks of hair have a front and a back on the same points, which leaves them without a direction. They face away from the head.
+        size = np.linalg.norm(part.n, axis=1)
+        away = part.v - np.where(part.v[:, 1:2] > 1.5, [0, 1.68, .02], part.v * [0, 1, 0])
+        n = np.where(size[:, None] < .5, away, part.n)
+        part.n = n / np.linalg.norm(n, axis=1, keepdims=True)
         out.append((part.v, part.n, part.uv, *skeleton.top_four(part.w)))
         sets.append(part.tris.reshape(-1) + base)
         base += len(part.v)
