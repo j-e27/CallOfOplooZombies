@@ -37,8 +37,8 @@ public partial class VillageWalk
                 else Fill(cx+12,cy+14,36,36,GloveInk(i));
                 inset=60;
             }
-            Fitted(cx+inset,cy+7,cell-inset-(worn?34:10),28,reward.Name,19,earned?Theme.Chalk:Theme.Haze);
-            if(worn) CheckMark(cx+cell-26,cy+14,Gold);
+            Fitted(cx+inset,cy+7,cell-inset-10,28,reward.Name,19,earned?Theme.Chalk:Theme.Haze);
+            if(worn) CheckMark(cx+cell-26,cy+High-30,Gold);
             overlay.Paragraph(cx+inset,cy+35,cell-inset-8,44,worn?"In use":earned?"Unlocked":reward.Goal,15,worn?Gold:earned?Theme.Good:Theme.Haze);
             if(earned) continue;
             Fill(cx,cy+High-4,cell,4,Theme.Line);

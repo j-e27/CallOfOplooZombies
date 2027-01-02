@@ -121,39 +121,128 @@ public partial class VillageWalk
         ("quests",VerifyQuests),
     };
 
-    // The quests themselves, and what they look like: a gnome, the siren, a part and a page of the diary.
+    // The quests themselves, and whether you can see each thing from the spot where you walk. Leaves have no
+    // collider, so only a picture with and one without it can tell. All places are together in QuestSpots.png.
+    // `-oplooSpots "18.4,-30;25,31"` tries a gnome in other places as well, without a new build.
+    const int SeenPixels=100;
     bool VerifyQuests()
     {
         bool ok=NightWatch.VerifyQuests();
         if(!menuPreview) return ok;
+        const int Wide=640,High=360,Columns=7;
         var save=OplooSave.Current;
         int pages=save.pages;
         save.pages=0;
         Switch(Mode.Survive);
         watch.TickQuests(0);
-        void Look(Vector3 at,Vector3 side,string name)
+        // Nothing of the match itself may stand in the picture.
+        for(int i=0;i<NightWatch.GnomeCount;i++) watch.quests.gnomes[i].at=Vector3.down*50;
+        for(int i=0;i<NightWatch.PartCount;i++) watch.quests.parts[i].at=Vector3.down*50;
+
+        var places=new System.Collections.Generic.List<(string name,int kind,int thing,Vector2 spot,float clear)>();
+        for(int k=0;k<NightWatch.GnomeSpots.Length;k++)
+            foreach(var spot in NightWatch.GnomeSpots[k]) places.Add(("gnome",0,0,spot,NightWatch.GnomeClear));
+        for(int k=0;k<NightWatch.PartSpots.Length;k++)
+            foreach(var spot in NightWatch.PartSpots[k]) places.Add(("part",1,k,spot,NightWatch.PartClear));
+        for(int i=0;i<Diary.Count;i++) places.Add(("page",2,i,NightWatch.PageSpots[i],NightWatch.PageClear));
+        var args=System.Environment.GetCommandLineArgs();
+        int given=System.Array.IndexOf(args,"-oplooSpots");
+        if(given>=0 && given+1<args.Length)
+            foreach(string pair in args[given+1].Split(';'))
+            {
+                var xz=System.Array.ConvertAll(pair.Split(','),t=>float.Parse(t,System.Globalization.CultureInfo.InvariantCulture));
+                places.Add(("extra",0,0,new(xz[0],xz[1]),NightWatch.GnomeClear));
+            }
+
+        void Stand(Vector3 feet,Vector3 target)
         {
             body.enabled=false;
-            transform.position=at+side;
+            transform.position=feet+Vector3.up*.05f;
             body.enabled=true;
-            yaw=Mathf.Atan2(-side.x,-side.z)*Mathf.Rad2Deg;
-            pitch=name=="QuestSiren"?-8:38;
             watchView.DiaryShown=(1<<Diary.Count)-1;
             watchView.Draw(watch);
             LateUpdate();
+            var way=target-view.transform.position;
+            yaw=Mathf.Atan2(way.x,way.z)*Mathf.Rad2Deg;
+            pitch=-Mathf.Atan2(way.y,new Vector2(way.x,way.z).magnitude)*Mathf.Rad2Deg;
             watchView.Draw(watch);
             LateUpdate();
-            ok&=Capture(name+".png",1600,900);
         }
-        void Hidden(NightWatch.Hideout place,string name)=>Look(place.at,Quaternion.Euler(0,place.yaw,0)*new Vector3(.5f,.05f,1.7f),name);
-        for(int i=0;i<NightWatch.GnomeCount;i+=3) Hidden(watch.quests.gnomes[i],"QuestGnome"+i);
-        for(int i=0;i<NightWatch.PartCount;i++) Hidden(watch.quests.parts[i],"QuestPart"+i);
-        Hidden(WatchView.PageSpots[0],"QuestPage0");
-        Hidden(WatchView.PageSpots[8],"QuestPage8");
-        Look(NightWatch.Siren,new Vector3(4,.08f,-5),"QuestSiren");
+        // The village without the text on the screen.
+        RenderTexture Shot(int wide,int high)
+        {
+            var target=RenderTexture.GetTemporary(wide,high,24);
+            view.targetTexture=target;
+            GraphicsLevel.Fit(view);
+            view.Render();
+            view.targetTexture=null;
+            return target;
+        }
+        int rows=(places.Count+Columns-1)/Columns;
+        var sheet=new Texture2D(Columns*Wide/2,rows*High/2,TextureFormat.RGB24,false);
+        var frame=new Texture2D(Wide,High,TextureFormat.RGB24,false);
+        Color32[] Pixels(int tile)
+        {
+            var shot=Shot(Wide,High);
+            var before=RenderTexture.active;
+            RenderTexture.active=shot;
+            frame.ReadPixels(new Rect(0,0,Wide,High),0,0);
+            if(tile>=0)
+            {
+                var half=RenderTexture.GetTemporary(Wide/2,High/2,0);
+                Graphics.Blit(shot,half);
+                RenderTexture.active=half;
+                sheet.ReadPixels(new Rect(0,0,Wide/2,High/2),tile%Columns*Wide/2,(rows-1-tile/Columns)*High/2);
+                RenderTexture.ReleaseTemporary(half);
+            }
+            RenderTexture.active=before==shot?null:before;
+            RenderTexture.ReleaseTemporary(shot);
+            return frame.GetPixels32();
+        }
+        int Different(Color32[] a,Color32[] b)
+        {
+            int n=0;
+            for(int i=0;i<a.Length;i++)
+                if(Mathf.Abs(a[i].r-b[i].r)+Mathf.Abs(a[i].g-b[i].g)+Mathf.Abs(a[i].b-b[i].b)>18) n++;
+            return n;
+        }
+        int unseen=0;
+        for(int n=0;n<places.Count;n++)
+        {
+            var (name,kind,thing,spot,clear)=places[n];
+            if(!NightWatch.Hide(spot,clear,out var place)){Debug.Log($"Quest spot {n} {name} {spot} no ground");unseen++;continue;}
+            var feet=new Vector3(spot.x,place.at.y,spot.y);
+            // Right on top of it you would only see your feet.
+            if((feet-place.at).magnitude<.9f) feet=place.at+Quaternion.Euler(0,place.yaw,0)*Vector3.forward*.9f;
+            Stand(feet,place.at+Vector3.up*(kind==2?.05f:.2f));
+            var shown=watchView.QuestThing(kind,thing,place).gameObject;
+            var with=Pixels(n);
+            int noise=Different(with,Pixels(-1));
+            shown.SetActive(false);
+            int seen=Different(with,Pixels(-1))-noise;
+            shown.SetActive(true);
+            if(seen<SeenPixels && name!="extra") unseen++;
+            Debug.Log($"Quest spot {n} {name} {spot} at={place.at} distance={(feet-place.at).magnitude:F1} pixels={seen} noise={noise} seen={seen>=SeenPixels}");
+            if(name!="extra" && (n==0 || places[n-1].name!=name)) ok&=SaveCapture("Quest"+char.ToUpperInvariant(name[0])+name.Substring(1)+".png",Shot(1600,900));
+            if(kind==2) watchView.QuestThing(2,thing,WatchView.PageSpots[thing]);
+        }
+        sheet.Apply();
+        string file="QuestSpots.png";
+        if(System.IO.Directory.Exists("Game/Assets/Oploo"))
+        {
+            System.IO.Directory.CreateDirectory("Build/Captures");
+            file=System.IO.Path.Combine("Build/Captures",file);
+        }
+        Trial.Write(file,sheet);
+        Destroy(sheet);
+        Destroy(frame);
+        // From the street, where the box and the notice on the mast face.
+        Stand(NightWatch.Siren+new Vector3(-5.5f,.03f,1.5f),NightWatch.Siren+Vector3.up*2.6f);
+        ok&=SaveCapture("QuestSiren.png",Shot(1600,900));
         save.pages=pages;
         Switch(Mode.Survive);
-        return ok;
+        Debug.Log($"Quest spots={places.Count} unseen={unseen} passed={unseen==0}");
+        return ok && unseen==0;
     }
 
     // Runs every named part, also after one has failed.
