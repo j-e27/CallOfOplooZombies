@@ -517,8 +517,9 @@ public partial class VillageWalk
                 observed=true;
                 watchView.TestExitHit(party.people.Find(m=>m.slot==1).survivor);
             }
-            // Leaving the last client resets the district. Check persistence during round two.
-            if(watch.Round==2) exitDamaged=watchView.TestExitDamaged;
+            // Leaving the last client resets the district. Check persistence during round two, and give a
+            // guest who just came back a second to receive it: on a bad connection those updates get lost.
+            if(watch.Round==2 && (server || framesReceived>20)) exitDamaged=watchView.TestExitDamaged;
             if(capture && !photo && (server?watch.Round==2 && party.people.Exists(m=>m.slot==1):watch.Out))
             {
                 photo=true;
