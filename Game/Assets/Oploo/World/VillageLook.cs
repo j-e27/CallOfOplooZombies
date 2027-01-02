@@ -107,6 +107,7 @@ public sealed partial class WatchView
         BuildStreetCover();
         StreamBank(middleWindows);
         BuildSurroundings(detail.transform);
+        WearLawns(detail.transform);
         BuildUpstairs(detail.transform);
         BuildInterior(detail.transform);
         BuildRooms(detail.transform);

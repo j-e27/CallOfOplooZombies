@@ -37,6 +37,14 @@ public sealed partial class WatchView
         Jersey(s,f,new(-.92f,0,.03f),s.Range(1,4),1.72f);
         Jersey(s,f,new(.92f,0,-.05f),-s.Range(3,6),1.72f);
         foreach(float y in new[]{.3f,.7f}) s[f.iron].Loop(new(0,y,0),Vector3.right,Vector3.forward,.07f,.012f);
+        s[f.iron].Tube(new(-1.3f,1.055f,.03f),new(-1.3f,1.085f,.03f),.092f,.088f,12);
+        foreach(float turn in new[]{20f,110f})
+        foreach(float side in new[]{-1f,1f})
+        {
+            var bar=new Vector3(-1.3f,0,.03f)+Quaternion.Euler(0,turn,0)*Vector3.right*(.082f*side);
+            s[f.iron].Tube(bar+Vector3.up*1.07f,bar+Vector3.up*1.17f,.006f,.006f,4);
+            s[f.iron].Tube(bar+Vector3.up*1.17f,new(-1.3f,1.215f,.03f),.006f,.006f,4);
+        }
         s.Finish("Roadblock",cover:true);
         // One lamp on each, so that it is seen in the dark.
         var lamp=new HouseMesh();

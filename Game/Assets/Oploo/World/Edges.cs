@@ -53,7 +53,7 @@ public sealed partial class WatchView
             return m;
         }
         return edgeFinish=new EdgeFinish{
-            red=Tint(boots,new Color(.56f,.12f,.09f)),lamp=Tint(boots,new Color(1,.4f,.125f),1.6f),
+            red=Tint(boots,new Color(.56f,.12f,.09f)),lamp=Tint(boots,new Color(1,.30f,.05f),.5f),
             plastic=new[]{Tint(boots,new Color(.68f,.19f,.105f)),Tint(boots,new Color(.76f,.735f,.66f))},
             tin=new[]{Wear("Copper",.62f,.45f,.36f),Tint(boots,new Color(.44f,.47f,.48f)),Tint(boots,new Color(.20f,.29f,.25f)),Tint(boots,new Color(.36f,.38f,.38f))},
             yard=Wear("MillBase",.64f,.56f,.47f),verdigris=Tint(boots,new Color(.07f,.105f,.09f)),
@@ -490,7 +490,7 @@ public sealed partial class WatchView
             for(int k=1;k<wires;k++) zinc.Box(new(a+k*(b-a)/wires,(Low+High)*.5f,0),new(.008f,High-Low,.008f));
             for(int k=1;k<8;k++) zinc.Box(new(middle,Low+k*(High-Low)/8,.007f),new(b-a,.008f,.008f));
             int dressed=(seed*3+i*2)%5;
-            if(dressed<3) Sheet(s,f.sheet[(seed+i)%f.sheet.Length],a+.05f,b-.05f,High-.03f,dressed==1);
+            if(dressed<2) Sheet(s,f.sheet[(seed+i)%f.sheet.Length],a+.05f,b-.05f,High-.03f,dressed==1);
             else if(dressed==3)
             {
                 s[f.sheet[1]].Box(new(middle,1.42f,.03f),new(.86f,.58f,.008f));
@@ -500,22 +500,33 @@ public sealed partial class WatchView
         }
     }
     // Cloth tied to a panel. The wind has torn it from below, and sometimes from one corner.
+    static readonly System.Collections.Generic.Dictionary<Material,Material> soiled=new();
+    static Material Muddy(Material cloth)
+    {
+        var dirty=new Material(cloth){name=cloth.name+" muddy"};
+        dirty.SetColor("_BaseColor",cloth.GetColor("_BaseColor")*new Color(.58f,.54f,.48f));
+        return dirty;
+    }
     static void Sheet(Stretch s,Material cloth,float a,float b,float top,bool loose)
     {
-        const int Across=18,Down=7;
-        float seed=s.Range(0,9);
+        const int Across=24,Down=9;
+        float seed=s.Range(0,9),folds=s.Range(2.1f,3.3f);
         Vector3 P(int i,int j)
         {
             float u=i/(float)Across,v=j/(float)Down;
-            float hem=.38f+.16f*Mathf.Sin(u*9+seed)+.12f*Mathf.Sin(u*31+seed*3);
-            float droop=loose?Mathf.Pow(Mathf.Max(0,u-.55f)/.45f,1.7f)*.85f:0;
+            float hem=.38f+.08f*Mathf.Sin(u*9+seed)+.06f*Mathf.Sin(u*31+seed*3);
+            // From the last tie the loose corner hangs in a straight line.
+            float droop=loose?Mathf.Max(0,u-.52f)/.48f*.85f:0;
             float y=Mathf.Lerp(top-droop+.018f*Mathf.Cos(u*Mathf.PI*10),hem,v);
-            return new(Mathf.Lerp(a,b,u)-droop*.12f,y,.03f+v*(.035f+.035f*Mathf.Sin(u*13+v*2+seed))+droop*.06f);
+            float fold=.1f*Mathf.Sin(u*Mathf.PI*2*folds+seed+v*.7f)*(.25f+.75f*v)+.02f*Mathf.Sin(u*41+seed);
+            return new(Mathf.Lerp(a,b,u)-droop*.2f,y,.115f+fold+droop*.07f);
         }
-        var mesh=s[cloth];
+        // Mud splashed up against the lowest part.
+        if(!soiled.TryGetValue(cloth,out var dirty) || !dirty) soiled[cloth]=dirty=Muddy(cloth);
         for(int i=0;i<Across;i++)
         for(int j=0;j<Down;j++)
         {
+            var mesh=s[j+.9f*Mathf.Sin(i*.8f+seed)>Down*.64f?dirty:cloth];
             Vector3 p=P(i,j),q=P(i+1,j),r=P(i+1,j+1),t=P(i,j+1);
             mesh.Face(p,q,r,t,Vector3.forward);
             var back=Vector3.back*.006f;

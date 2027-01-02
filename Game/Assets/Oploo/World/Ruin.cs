@@ -369,7 +369,21 @@ public sealed partial class WatchView
             if(n.y<0) n=-n;
             float room=plane.half-half.x*1.2f-.6f;
             if(room<0) return;
-            Rafters(parent,Vector3.Lerp(plane.eave,plane.ridge,Range(.42f,.6f))+plane.right*Range(-room,room),n,plane.right,slope.normalized,half);
+            float along=Range(-room,room),rise=Range(.42f,.6f);
+            // Where a giant root lies on this roof, it gave way beside it and half below it.
+            float nearest=float.MaxValue;
+            foreach(var (p,radius) in spines)
+            {
+                var d=p-plane.eave;
+                float side=Vector3.Dot(d,plane.right),over=Vector3.Dot(d,n),t=Vector3.Dot(d,slope)/slope.sqrMagnitude;
+                if(over<-.4f || over>radius*2.2f || t<.1f || t>.95f || Mathf.Abs(side)>plane.half) continue;
+                float off=Mathf.Abs(t-.5f)+Mathf.Abs(side)*.05f;
+                if(off>=nearest) continue;
+                nearest=off;
+                along=Mathf.Clamp(side-Mathf.Sign(side)*(radius*.6f+half.x*.45f),-room,room);
+                rise=Mathf.Clamp(t,.42f,.6f);
+            }
+            Rafters(parent,Vector3.Lerp(plane.eave,plane.ridge,rise)+plane.right*along,n,plane.right,slope.normalized,half);
         }
         void Rafters(Transform parent,Vector3 p,Vector3 n,Vector3 right,Vector3 rise,Vector2 half)
         {

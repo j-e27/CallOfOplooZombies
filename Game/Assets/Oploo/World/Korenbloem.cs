@@ -370,6 +370,14 @@ public sealed partial class WatchView
             }
             Block(green,-HalfX-.03f,Foot+.06f,0,.17f,.2f,HalfZ*2);
             Hourglass(new(-HalfX-.06f,6.96f,0),-ahead,1.12f,2.06f);
+            // The miller scratched a stroke into the door for every day, five to a group. He got to eleven.
+            for(int i=0;i<11;i++)
+            {
+                bool slash=i%5==4;
+                float z=.34f-.17f*(i/5)-(slash?.05f:.032f*(i%5));
+                Box(pale,new(-HalfX-.143f,7.12f+.01f*Mathf.Sin(i*3),z),ahead*.006f,
+                    Quaternion.Euler(slash?58:4*Mathf.Sin(i*5),0,0)*up*(slash?.19f:.13f),Quaternion.Euler(slash?58:0,0,0)*side*.009f);
+            }
             foreach(float sign in new[]{-1f,1f}) Block(white,-HalfX-.1f,6.98f,sign*.63f,.12f,2.16f,.12f);
             Block(white,-HalfX-.1f,8.08f,0,.12f,.12f,1.4f);
         }

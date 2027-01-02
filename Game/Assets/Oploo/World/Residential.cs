@@ -63,6 +63,18 @@ internal sealed partial class HouseVerge
             var start=a+dir*Vector3.Dot(new Vector3(x,0,z)-a,dir);
             Strip(paving,start+edge*.8f,new(x,0,z),1.14f,.087f);
         }
+        // The front doors on the other side of the road and in the west, from the door to the road.
+        foreach(var (door,corner,road) in new[]{(new Vector2(53.9f,-19.2f),new Vector2(52.8f,-19.1f),-30.05f),
+            (new Vector2(64.95f,-13.7f),new Vector2(66.1f,-13.85f),-30.05f),(new Vector2(-58.5f,-17),new Vector2(-57,-16.75f),-25.3f)})
+        {
+            Strip(paving,new(door.x,0,door.y),new(corner.x+.57f*Mathf.Sign(corner.x-door.x),0,corner.y),1.14f,.086f);
+            Strip(paving,new(corner.x,0,corner.y),new(corner.x,0,road),1.14f,.087f);
+        }
+        Border(new(54.1f,0,-28.4f),new(58.8f,0,-28.2f));
+        Border(new(60.8f,0,-28.5f),new(64.9f,0,-28.3f));
+        Border(new(67.3f,0,-28.2f),new(72,0,-27.8f));
+        Border(new(-62.4f,0,-24.4f),new(-58.3f,0,-24.4f));
+        Border(new(-55.7f,0,-24.4f),new(-51.6f,0,-24.4f));
         Border(new(30,0,-43.1f),new(40,0,-42.1f));
         Border(new(54,0,-40.7f),new(64,0,-39.7f));
         Border(new(-38,0,-27),new(-32,0,-26.4f));

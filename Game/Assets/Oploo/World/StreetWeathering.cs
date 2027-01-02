@@ -50,9 +50,12 @@ public sealed partial class WatchView
         foreach(var pair in weathered) pair.overlay.sharedMesh=pair.source.sharedMesh;
         var pixels=contact.GetPixelData<byte>(0);
         for(int i=0;i<pixels.Length;i++) pixels[i]=0;
-        foreach(var shell in wreckRoots)
+        for(int wreck=0;wreck<wreckRoots.Count;wreck++)
         {
-            if(!shell.gameObject.activeInHierarchy) continue;
+            var shell=wreckRoots[wreck];
+            if(!shell || !shell.gameObject.activeInHierarchy) continue;
+            // The heat of a burning car blackened the ground around it in an uneven ring.
+            bool burnt=System.Array.IndexOf(BurningCars,wreck)>=0;
             var car=shell.GetComponentInChildren<MeshCollider>().transform;
             var p=car.position;
             int x0=Mathf.RoundToInt((p.x+48)*Density),z0=Mathf.RoundToInt((p.z+80)*Density);
@@ -66,6 +69,11 @@ public sealed partial class WatchView
                 float shade=.74f*Mathf.Exp(-3.2f*(body*body+end*end));
                 float side=a-.8f,axle=b-1.38f;
                 shade+=.36f*Mathf.Exp(-19*(side*side+axle*axle));
+                if(burnt)
+                {
+                    float way=Mathf.Atan2(local.z*.6f,local.x),reach=1.15f+.28f*Mathf.Sin(way*3+wreck)+.17f*Mathf.Sin(way*7+wreck*2.3f);
+                    shade+=.62f*(1-Mathf.SmoothStep(.35f,1,Mathf.Sqrt(body*body+end*end)/reach));
+                }
                 int index=z*Width+x;
                 pixels[index]=(byte)Mathf.Max(pixels[index],Mathf.Min(255,255*shade));
             }

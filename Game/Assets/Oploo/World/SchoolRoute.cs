@@ -735,7 +735,8 @@ public sealed partial class WatchView
             }
             Building(17,10,3.25f,tan,true);
             WaitingRoom();
-            Park(-1.9f,-6.6f,0,new(.46f,.48f,.5f));
+            // Low over the bodies and candles in front of the door, so that they can be seen from the road.
+            Lamp(new(2.1f,1.35f,-3.5f),5.5f);
             Park(4.7f,-6.6f,180,new(.22f,.23f,.25f));
             Batch(pave).Box(new(0,.045f,-5),new(20,.055f,10));
             Block(cream,new(1.5f,5,4.8f),new(14,3.7f,10.65f));
