@@ -399,7 +399,9 @@ public partial class VillageWalk
         party.pingSound=()=>{cues++;cue?.Invoke();};
         var wall=NightWatch.Sites[(int)NightWatch.Site.HouseWall];
         var machine=NightWatch.Sites[(int)NightWatch.Site.Cabinet];
-        float duration=server?77:seat==7?22:75;
+        float roundTwoAt=0;
+        // Most runs are done long before this. A bad connection can take all of it.
+        float duration=server?107:seat==7?22:105;
         while(party.playing && Time.realtimeSinceStartup-began<duration)
         {
             bool fire=!sent && Time.realtimeSinceStartup-began>1;
@@ -477,12 +479,12 @@ public partial class VillageWalk
                 watch.TestRoundClear();
                 advanced=true;
             }
-            roundTwo|=watch.Round==2;
+            if(watch.Round==2 && !roundTwo){roundTwo=true;roundTwoAt=elapsed;}
             if(server && roundTwo)
             {
                 watch.TestGuard();
                 var partner=party.people.Find(m=>m.slot==1);
-                if(sparrowStage==0 && elapsed>22.5f)
+                if(sparrowStage==0 && elapsed>22.5f && elapsed-roundTwoAt>4)
                 {
                     watch.TestSparrowBreak();
                     sparrowStage=1;
@@ -517,9 +519,9 @@ public partial class VillageWalk
                 observed=true;
                 watchView.TestExitHit(party.people.Find(m=>m.slot==1).survivor);
             }
-            // Leaving the last client resets the district. Check persistence during round two, and give a
-            // guest who just came back a second to receive it: on a bad connection those updates get lost.
-            if(watch.Round==2 && (server || framesReceived>20)) exitDamaged=watchView.TestExitDamaged;
+            // Leaving resets the district of that guest. Check that it is damaged again in every later round,
+            // and give a guest who just came back a second to receive it.
+            if(watch.Round>=2 && (server || framesReceived>20)) exitDamaged=watchView.TestExitDamaged;
             if(capture && !photo && (server?watch.Round==2 && party.people.Exists(m=>m.slot==1):watch.Out))
             {
                 photo=true;
