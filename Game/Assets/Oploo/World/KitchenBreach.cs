@@ -1,45 +1,51 @@
 using UnityEngine;
 
-// The two windows of the kitchen are real holes. Walkers stand in the garden, pull the boards off and climb in.
+// The two windows of the kitchen and two of the living room are real holes. Walkers stand outside, pull the
+// boards off and climb in.
 public sealed partial class WatchView
 {
-    static readonly float[] kitchenWindows={21.6f,24.7f};
-    const float HoleLow=.73f,HoleHigh=2.53f,HoleHalf=1.04f,KitchenWall=-22.23f;
+    static readonly float[] kitchenWindows={21.6f,24.7f},livingWindows={11.45f,17.1f};
+    const float HoleLow=.73f,HoleHigh=2.53f,HoleHalf=1.04f,KitchenWall=-22.23f,LivingWall=-27.42f;
 
     // The baked wall is one box of brick and plaster. Only its collider is cut here, StripHouse takes the faces out.
     internal static void OpenKitchen()
     {
         var rooms=GameObject.Find("House \u2022 living room and kitchen");
         if(!rooms) return;
-        BoxCollider wall=null;
-        foreach(var box in rooms.GetComponentsInChildren<BoxCollider>())
-            if(Mathf.Abs(box.center.z-KitchenWall)<.02f && Mathf.Abs(box.center.x-23.25f)<.02f && box.size.x>8) wall=box;
-        if(!wall) return;
-        var home=wall.gameObject;
+        var home=CutWall(rooms,KitchenWall,23.25f,19.08f,27.42f,kitchenWindows);
+        CutWall(rooms,LivingWall,14.25f,9.25f,19.25f,livingWindows);
+        if(!home) return;
         // Match the movement-only layer of the kitchen window. Fire can pass over the counters.
         void Counter(float x,float z,float width,float depth)
         {
             var guard=new GameObject("Kitchen worktop"){layer=3}.AddComponent<BoxCollider>();
-            guard.transform.SetParent(home.transform.parent,false);
+            guard.transform.SetParent(home,false);
             guard.center=new(x,1.15f,z);
             guard.size=new(width,2.3f,depth);
         }
         Counter(23.25f,-14.25f,6.72f,.97f);
         Counter(23,-16.3f,3.8f,1.14f);
+    }
+    static Transform CutWall(GameObject rooms,float z,float middle,float west,float east,float[] windows)
+    {
+        BoxCollider wall=null;
+        foreach(var box in rooms.GetComponentsInChildren<BoxCollider>())
+            if(Mathf.Abs(box.center.z-z)<.02f && Mathf.Abs(box.center.x-middle)<.02f && box.size.x>8 && box.size.y>3) wall=box;
+        if(!wall) return null;
+        var home=wall.transform.parent;
         Object.DestroyImmediate(wall);
         void Part(float x0,float x1,float y0,float y1,int layer=0)
         {
-            var piece=new GameObject(layer==3?"Kitchen window":"Render").AddComponent<BoxCollider>();
-            piece.transform.SetParent(home.transform.parent,false);
-            piece.center=new((x0+x1)*.5f,(y0+y1)*.5f,KitchenWall);
+            var piece=new GameObject(layer==3?"Window hole":"Render").AddComponent<BoxCollider>();
+            piece.transform.SetParent(home,false);
+            piece.center=new((x0+x1)*.5f,(y0+y1)*.5f,z);
             piece.size=new(x1-x0,y1-y0,.25f);
             piece.gameObject.layer=layer;
         }
-        const float west=19.08f,east=27.42f;
         Part(west,east,0,HoleLow);
         Part(west,east,HoleHigh,3.12f);
         float from=west;
-        foreach(float x in kitchenWindows)
+        foreach(float x in windows)
         {
             Part(from,x-HoleHalf,HoleLow,HoleHigh);
             // Players stay inside. Shots and walkers pass.
@@ -47,12 +53,17 @@ public sealed partial class WatchView
             from=x+HoleHalf;
         }
         Part(from,east,HoleLow,HoleHigh);
+        return home;
     }
 
     void BuildKitchenBreach(Transform detail)
     {
+        BuildBreach(detail,"Kitchen",19.08f,27.42f,-22.36f,-22.105f,kitchenWindows);
+        BuildBreach(detail,"Living room",9.25f,19.25f,-27.66f,-27.295f,livingWindows);
+    }
+    void BuildBreach(Transform detail,string room,float west,float east,float outside,float inside,float[] windows)
+    {
         Material Surface(string name)=>detail.Find(name).GetComponent<MeshRenderer>().sharedMaterial;
-        const float west=19.08f,east=27.42f,outside=-22.36f,inside=-22.105f;
         HouseMesh brick=new(),plaster=new(),frame=new(),glass=new(),sill=new();
         void Wall(float x0,float x1,float y0,float y1)
         {
@@ -62,9 +73,9 @@ public sealed partial class WatchView
         Wall(west,east,0,HoleLow);
         Wall(west,east,HoleHigh,3.12f);
         float from=west;
-        var random=new System.Random(41);
+        var random=new System.Random(windows==kitchenWindows?41:57);
         float R(float a,float b)=>Mathf.Lerp(a,b,(float)random.NextDouble());
-        foreach(float x in kitchenWindows)
+        foreach(float x in windows)
         {
             float x0=x-HoleHalf,x1=x+HoleHalf;
             Wall(from,x0,HoleLow,HoleHigh);
@@ -100,15 +111,15 @@ public sealed partial class WatchView
             }
         }
         Wall(from,east,HoleLow,HoleHigh);
-        brick.Attach(lookRoot,"Kitchen wall",Surface("House"));
-        plaster.Attach(lookRoot,"Kitchen plaster",Surface("Render"));
-        frame.Attach(lookRoot,"Kitchen casings",Surface("Frame"));
-        sill.Attach(lookRoot,"Kitchen rebates",Surface("Sill"));
-        glass.Attach(lookRoot,"Kitchen splinters",Leftover.glass,false);
+        brick.Attach(lookRoot,room+" wall",Surface("House"));
+        plaster.Attach(lookRoot,room+" plaster",Surface("Render"));
+        frame.Attach(lookRoot,room+" casings",Surface("Frame"));
+        sill.Attach(lookRoot,room+" rebates",Surface("Sill"));
+        glass.Attach(lookRoot,room+" splinters",Leftover.glass,false);
         // The glass fell inwards, on the sill and the floor below it.
-        var scene=new Scene(lookRoot,"Kitchen glass",new(0,0,0),180,42);
-        foreach(float x in kitchenWindows)
-            scene.Shards(-x,.735f,21.98f,.95f,.16f,16).Shards(-x,.078f,21.7f,1.1f,1.1f,34);
+        var scene=new Scene(lookRoot,room+" glass",new(0,0,0),180,42);
+        foreach(float x in windows)
+            scene.Shards(-x,.735f,-inside-.125f,.95f,.16f,16).Shards(-x,.078f,-inside-.405f,1.1f,1.1f,34);
         scene.Finish(.05f);
     }
 }

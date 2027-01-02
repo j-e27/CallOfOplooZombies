@@ -13,8 +13,8 @@ public static class HouseWindows
         foreach(float x in new[]{14.4f,17.42f})
             yield return (new(x,4.9f,-27.68f),Vector3.back,1.08f,1.72f,2);
         yield return (new(19.29f,4.9f,-24.9f),Vector3.right,1.08f,1.72f,2);
-        foreach(float x in new[]{10.83f,14.4f,17.38f})
-            yield return (new(x,1.78f,-27.72f),Vector3.back,1.17f,1.93f,2);
+        // Left and right of this one the walkers climb in.
+        yield return (new(14.4f,1.78f,-27.72f),Vector3.back,1.17f,1.93f,2);
         yield return (new(8.95f,1.82f,-16.53f),Vector3.left,1.98f,1.96f,3);
         yield return (new(8.95f,1.82f,-25.15f),Vector3.left,1.09f,1.96f,2);
         yield return (new(8.34f,1.83f,-21.66f),Vector3.left,1.23f,2.02f,2);

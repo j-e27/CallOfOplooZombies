@@ -49,7 +49,7 @@ public sealed partial class WatchView
             block.gameObject.layer=layer;
             block.gameObject.AddComponent<BoxCollider>().size=size;
         }
-        HouseMesh brick=new(),plaster=new(),boards=new(),beams=new(),white=new(),glass=new(),paper=new(),slate=new(),cloth=new(),rug=new(),brass=new();
+        HouseMesh brick=new(),plaster=new(),boards=new(),soaked=new(),leaf=new(),beams=new(),white=new(),glass=new(),paper=new(),slate=new(),cloth=new(),rug=new(),brass=new();
         void Slab(HouseMesh mesh,float x0,float x1,float y0,float y1,float z0,float z1)
             =>mesh.Box(new((x0+x1)/2,(y0+y1)/2,(z0+z1)/2),new Vector3(x1-x0,y1-y0,z1-z0));
         void Beam(HouseMesh mesh,Vector3 a,Vector3 b,float width,float depth)
@@ -62,7 +62,9 @@ public sealed partial class WatchView
         // ---------- Outer walls, one course of bricks at a time ----------
         const float course=.0675f;
         const float outer=-27.66f,garden=Upstairs.OuterEast,front=Upstairs.OuterWest;
-        Slab(brick,9.04f,garden+.06f,0,3.12f,outer,-27.56f);
+        // The two windows of the living room are left open, see KitchenBreach.
+        Slab(brick,9.04f,9.25f,0,3.12f,outer,-27.56f);
+        Slab(brick,19.25f,garden+.06f,0,3.12f,outer,-27.56f);
         int count=Mathf.RoundToInt((6.1f-3.12f)/course);
         for(int i=0;i<count;i++)
         {
@@ -93,7 +95,13 @@ public sealed partial class WatchView
             float next=Mathf.Min(z+.2f,back);
             float start=z<FrontWall(floor)?front+.42f-.5f*Rubble(plank+200):west;
             float lift=.004f*Rubble(plank);
-            if(next<=Upstairs.WellSouth+.05f) Slab(boards,start,east0,floor-.03f,floor+lift,z,next);
+            if(next<=Upstairs.WellSouth+.05f)
+            {
+                // Rain came in through the hole for days.
+                float dry=z<-22.9f?Mathf.Max(start,Mathf.Lerp(14.2f,west,(z-south)/4.4f)+.8f*(Rubble(plank+240)-.3f)):start;
+                if(dry>start) Slab(soaked,start,dry,floor-.03f,floor+lift,z,next);
+                Slab(boards,dry,east0,floor-.03f,floor+lift,z,next);
+            }
             else
             {
                 Slab(boards,start,Upstairs.WellWest,floor-.03f,floor+lift,z,next);
@@ -117,7 +125,10 @@ public sealed partial class WatchView
         {
             float z0=south+i*.2f,z1=Mathf.Min(z0+.2f,back);
             float start=z0<-23.4f?Mathf.Lerp(13.16f,west,(z0-south)/3.9f)+.35f*Rubble(i+300):west;
-            Slab(plaster,start,east0,ceiling,ceiling+.03f,z0,z1);
+            // Behind the hole the plaster came down and only the laths are left.
+            float whole=z0<-21.4f?Mathf.Max(start,Mathf.Lerp(15.1f,west,(z0-south)/5.9f)+.5f*(Rubble(i/2+360)-.4f)):start;
+            Slab(plaster,whole,east0,ceiling,ceiling+.03f,z0,z1);
+            if(whole>start) foreach(float lath in new[]{.02f,.12f}) Slab(beams,start,whole+.04f,ceiling+.01f,ceiling+.022f,z0+lath,z0+lath+.045f);
             // Laths stick out past the plaster.
             if(z0<-23.4f) Slab(beams,start-.1f-.4f*Rubble(i+340),start+.3f,ceiling+.035f,ceiling+.05f,z0+.06f,z0+.11f);
         }
@@ -228,7 +239,17 @@ public sealed partial class WatchView
         }
         for(int i=0;i<6;i++) Slab(beams,west+.3f+i*.56f,west+.37f+i*.56f,floor,i<5?ceiling:floor+1.9f,-22.7f,-22.6f);
         Slab(beams,west,12.9f,ceiling-.08f,ceiling,-22.7f,-22.6f);
-        // Bed, wardrobe and a tipped chair.
+        // The other half of it, on the garden side, lost nearly all its paper.
+        for(int i=0;i<30;i++)
+        {
+            float y0=floor+i*.09f,from=16.9f+Mathf.Max(0,i-5)*.07f+.2f*Rubble(i+560);
+            if(from<east0) Slab(paper,from,east0,y0,y0+.09f,-22.60f,-22.58f);
+            if(i<11) Slab(paper,17.6f+.05f*i+.2f*Rubble(i+590),east0,y0,y0+.09f,-22.72f,-22.70f);
+        }
+        for(int i=0;i<6;i++) Slab(beams,16+i*.596f,16.07f+i*.596f,floor,i==1?floor+1.6f:ceiling,-22.7f,-22.6f);
+        Slab(beams,16,east0,ceiling-.08f,ceiling,-22.7f,-22.6f);
+        Slab(beams,16,east0,floor,floor+.07f,-22.7f,-22.6f);
+        // Bed, wardrobe and a child's cot on its side.
         Slab(beams,9.5f,11.6f,floor+.12f,floor+.3f,-21.3f,-19.8f);
         Slab(beams,9.45f,9.53f,floor,floor+1.05f,-21.34f,-19.76f);
         Slab(beams,11.55f,11.62f,floor,floor+.55f,-21.34f,-19.76f);
@@ -245,12 +266,20 @@ public sealed partial class WatchView
         Slab(rug,12.3f,15.9f,floor+.006f,floor+.014f,-20.7f,-18.2f);
         for(int i=0;i<4;i++)
         {
-            var turn=Quaternion.Euler(86,24,0);
-            var at=new Vector3(16.9f,floor+.24f,-25.4f);
-            beams.Box(at+turn*new Vector3(i%2*.36f-.18f,-.22f,i/2*.36f-.18f),turn*east*.04f,turn*up*.45f,turn*north*.04f);
+            // Its legs point at the wall: along is 1.2 m, and the two barred sides lie flat.
+            var turn=Quaternion.Euler(0,Upstairs.CotYaw,0);
+            Vector3 At(float x,float y,float z)=>Upstairs.Cot+turn*new Vector3(x,y,z);
+            float end=i%2==0?-.6f:.6f,level=i<2?.03f:.6f;
+            white.Box(At(end,level,.02f),turn*east*.045f,up*.045f,turn*north*.86f);
+            if(i>=2) continue;
+            level=i==0?.03f:.6f;
+            white.Box(At(0,level,.43f),turn*east*1.2f,up*.045f,turn*north*.04f);
+            white.Box(At(0,level,-.1f),turn*east*1.2f,up*.045f,turn*north*.04f);
+            for(int bar=-5;bar<=5;bar++) white.Box(At(bar*.1f,level,.17f),turn*east*.02f,up*.02f,turn*north*.52f);
+            white.Box(At(i==0?-.6f:.6f,.315f,.17f),turn*east*.022f,up*.55f,turn*north*.5f);
             if(i>0) continue;
-            boards.Box(at,turn*east*.44f,turn*up*.04f,turn*north*.44f);
-            boards.Box(at+turn*new Vector3(0,.42f,-.2f),turn*east*.42f,turn*up*.3f,turn*north*.03f);
+            boards.Box(At(0,.315f,-.13f),turn*east*1.16f,up*.54f,turn*north*.018f);
+            Cushion(cloth,At(.05f,.17f,.1f),new(1.05f,.12f,.5f),turn*Quaternion.Euler(-28,0,4));
         }
 
         // ---------- Rubble on the floor and under the hole ----------
@@ -275,6 +304,24 @@ public sealed partial class WatchView
         Beam(beams,new(8.5f,.2f,-27.3f),new(6.4f,.2f,-27.9f),.08f,.15f);
         Beam(beams,new(6.9f,.16f,-24.9f),new(5.2f,.18f,-25.8f),.07f,.13f);
 
+        // The plaster that fell from the ceiling, and leaves that blew in.
+        for(int i=0;i<90;i++)
+        {
+            float z=Mathf.Lerp(south+.2f,-22.9f,Rubble(i+7000)),edge=Mathf.Lerp(13.16f,west,(z-south)/3.9f);
+            float x=edge+2.1f*Rubble(i+7100);
+            float size=.06f+.2f*Rubble(i+7200)*Rubble(i+7300);
+            if(x<west+.2f) continue;
+            plaster.Box(new(x,floor+.02f,z),Quaternion.Euler(8*(Rubble(i+7400)-.5f),360*Rubble(i+7500),9*(Rubble(i+7600)-.5f))*east*size,up*.016f,
+                Quaternion.Euler(0,360*Rubble(i+7500),0)*north*size*.7f);
+        }
+        for(int i=0;i<130;i++)
+        {
+            float far_=Rubble(i+8000);
+            var turn=Quaternion.Euler(24*(Rubble(i+8300)-.5f),360*Rubble(i+8200),0);
+            leaf.Box(new(Mathf.Lerp(west+.2f,14.6f,far_*far_),floor+.014f,Mathf.Lerp(south+.1f,-22.9f,Rubble(i+8100))),turn*east*.075f,turn*up*.002f,turn*north*.05f);
+        }
+        soaked.Attach(lookRoot,"Soaked boards",Tint(Surface("Oak"),new Color(.36f,.33f,.31f)));
+        leaf.Attach(lookRoot,"Leaves upstairs",Tint(Surface("Timber"),new Color(.52f,.30f,.16f)),false);
         brick.Attach(lookRoot,"Broken outer walls",Surface("Rose"));
         plaster.Attach(lookRoot,"Second floor plaster",Surface("Render"));
         boards.Attach(lookRoot,"Second floor boards and steps",Surface("Oak"));

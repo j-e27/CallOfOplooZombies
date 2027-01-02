@@ -109,6 +109,7 @@ public sealed partial class WatchView
         BuildSurroundings(detail.transform);
         BuildUpstairs(detail.transform);
         BuildInterior(detail.transform);
+        BuildRooms(detail.transform);
         HouseVerge.Build(lookRoot,detail.transform,northWindows);
         BuildChurchyard(detail.transform,northWindows);
         DressStreets(detail.transform);
@@ -120,6 +121,9 @@ public sealed partial class WatchView
         GlazeVillage(village,detail.transform);
         // Needs the windows, because some of them start broken.
         BuildChurchBreach();
+        // The front of the starting house: the last window, and the side of the bay nearest to it.
+        Glazing.Preset(new(8.95f,1.5f,-25.2f),.42f);
+        Glazing.Preset(new(8.68f,1.9f,-22.95f),.3f);
         BuildCracks(village.ShortPaving);
         village.FullPaving=village.ShortPaving=null;
         BuildHorizon(lookRoot);
