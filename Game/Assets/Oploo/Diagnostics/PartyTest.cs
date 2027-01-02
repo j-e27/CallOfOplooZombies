@@ -399,7 +399,8 @@ public partial class VillageWalk
         party.pingSound=()=>{cues++;cue?.Invoke();};
         var wall=NightWatch.Sites[(int)NightWatch.Site.HouseWall];
         var machine=NightWatch.Sites[(int)NightWatch.Site.Cabinet];
-        float roundTwoAt=0;
+        float roundTwoAt=0,partnerAt=0,hostUpAt=0;
+        bool partnerFell=false;
         // Most runs are done long before this. A bad connection can take all of it.
         float duration=server?107:seat==7?22:105;
         while(party.playing && Time.realtimeSinceStartup-began<duration)
@@ -419,6 +420,22 @@ public partial class VillageWalk
             receivedBus|=party.people.Exists(m=>m.tagPoint==BusMarker && m.tagType==3);
             if(server && !down && Time.realtimeSinceStartup-began>2) watch.TestDown();
             float elapsed=Time.realtimeSinceStartup-began;
+            if(server && size==2)
+            {
+                // The match is over when both are down, so nothing may hurt seat 1 before the host is up.
+                var mate=party.people.Find(m=>m.slot==1);
+                if(mate!=null && !revived) mate.survivor.Shelter();
+                if(revived && hostUpAt==0)
+                {
+                    hostUpAt=elapsed;
+                    Debug.Log($"Host up again at {elapsed:F2}s");
+                }
+                if(mate!=null && mate.down && !partnerFell)
+                {
+                    partnerFell=true;
+                    Debug.Log($"Seat 1 down at {elapsed:F2}s host up={revived}");
+                }
+            }
             if(!glassShot && elapsed>4){glassShot=true;BreakTestGlass();}
             if(lateDrop && server && !dropArmed && elapsed>6){dropArmed=true;party.missNextDrop=true;}
             if(interrupt && server && !kicked && elapsed>9.2f)
@@ -484,7 +501,9 @@ public partial class VillageWalk
             {
                 watch.TestGuard();
                 var partner=party.people.Find(m=>m.slot==1);
-                if(sparrowStage==0 && elapsed>22.5f && elapsed-roundTwoAt>4)
+                // On a bad connection seat 1 can take long to come back. It has to see this round too.
+                if(partner==null) partnerAt=elapsed;
+                if(sparrowStage==0 && elapsed>22.5f && elapsed-Mathf.Max(roundTwoAt,partnerAt)>5)
                 {
                     watch.TestSparrowBreak();
                     sparrowStage=1;
