@@ -401,6 +401,7 @@ public partial class VillageWalk
         var machine=NightWatch.Sites[(int)NightWatch.Site.Cabinet];
         float roundTwoAt=0,partnerAt=0,hostUpAt=0;
         bool partnerFell=false;
+        int takeovers=party.takeovers;
         // Most runs are done long before this. A bad connection can take all of it.
         float duration=server?107:seat==7?22:105;
         while(party.playing && Time.realtimeSinceStartup-began<duration)
@@ -502,7 +503,10 @@ public partial class VillageWalk
                 watch.TestGuard();
                 var partner=party.people.Find(m=>m.slot==1);
                 // On a bad connection seat 1 can take long to come back. It has to see this round too.
-                if(partner==null) partnerAt=elapsed;
+                // It can also be back before the host noticed that it was gone. Then it takes over its own seat.
+                bool gone=partner==null || party.takeovers>takeovers;
+                takeovers=party.takeovers;
+                if(gone) partnerAt=elapsed;
                 if(sparrowStage==0 && elapsed>22.5f && elapsed-Mathf.Max(roundTwoAt,partnerAt)>5)
                 {
                     watch.TestSparrowBreak();
@@ -511,7 +515,7 @@ public partial class VillageWalk
                 else if(sparrowStage==1 && watch.SparrowRound)
                 {
                     // Hold the pack until seat 1 has left, returned and had time to see it.
-                    partnerLeft|=partner==null;
+                    partnerLeft|=gone;
                     if(!partnerLeft || partner==null || watch.Enemies.Count==0) sparrowStageAt=elapsed;
                     else if(elapsed-sparrowStageAt>1.5f)
                     {
