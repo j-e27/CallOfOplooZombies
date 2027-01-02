@@ -26,7 +26,7 @@ public sealed partial class WatchView
             for(int i=0;i<pageSpots.Length;i++)
             {
                 var spot=NightWatch.PageSpots[i];
-                if(!NightWatch.Hide(spot,.22f,out pageSpots[i])) pageSpots[i]=new NightWatch.Hideout{at=new Vector3(spot.x,.08f,spot.y)};
+                if(!NightWatch.Hide(spot,NightWatch.PageClear,out pageSpots[i])) pageSpots[i]=new NightWatch.Hideout{at=new Vector3(spot.x,.08f,spot.y)};
             }
             return pageSpots;
         }
@@ -199,6 +199,14 @@ public sealed partial class WatchView
         }
         if(bank!=null) sirenVoice=Loop(mast,"siren_close",95);
         if(sirenVoice) sirenVoice.transform.localPosition=Vector3.up*5;
+    }
+    // For the test: a gnome, siren part or page of the diary in a place of your choice.
+    internal Transform QuestThing(int kind,int i,NightWatch.Hideout at)
+    {
+        var thing=kind==0?gnomes[i]:kind==1?sirenParts[i]:diary[i];
+        Show(thing,true);
+        Lay(thing,at);
+        return thing;
     }
     static void Lay(Transform t,NightWatch.Hideout h)=>t.SetPositionAndRotation(h.at,Quaternion.Euler(0,h.yaw,0));
 

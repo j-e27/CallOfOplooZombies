@@ -67,6 +67,8 @@ public sealed partial class NightWatch
         new(20,33),new(58,41.2f),new(28.8f,32.4f),new(47.6f,48.8f),new(60,57)
     };
 
+    // How far they stand from the wall. A hedge has leaves well outside its solid core.
+    internal const float GnomeClear=.34f,PartClear=.38f,PageClear=.36f;
     // Against the nearest wall within four metres, facing away from it. Without a wall it stands in the open.
     internal static bool Hide(Vector2 spot,float clear,out Hideout found)
     {
@@ -121,9 +123,9 @@ public sealed partial class NightWatch
             return count==0;
         }
         bool ok=true;
-        for(int k=0;k<GnomeSpots.Length;k++) ok&=Pick(GnomeSpots[k],GnomesIn[k],.2f,quests.gnomes,ref n);
+        for(int k=0;k<GnomeSpots.Length;k++) ok&=Pick(GnomeSpots[k],GnomesIn[k],GnomeClear,quests.gnomes,ref n);
         n=0;
-        for(int k=0;k<PartCount;k++) ok&=Pick(PartSpots[k],1,.3f,quests.parts,ref n);
+        for(int k=0;k<PartCount;k++) ok&=Pick(PartSpots[k],1,PartClear,quests.parts,ref n);
         quests.placed=ok;
     }
 
@@ -326,9 +328,9 @@ public sealed partial class NightWatch
                 used.Add(h.at);
             }
         }
-        foreach(var spots in GnomeSpots) Look("gnome",spots,.2f);
-        foreach(var spots in PartSpots) Look("part",spots,.3f);
-        Look("page",PageSpots,.22f);
+        foreach(var spots in GnomeSpots) Look("gnome",spots,GnomeClear);
+        foreach(var spots in PartSpots) Look("part",spots,PartClear);
+        Look("page",PageSpots,PageClear);
         bool pole=Physics.Raycast(Siren+Vector3.up*3,Vector3.down,out var foot,4,1,QueryTriggerInteraction.Ignore) && Mathf.Abs(foot.point.y)<.4f;
         if(!pole || !HousePaths.WalkerClear(Siren+new Vector3(1.2f,.08f,0))) bad.Add("siren");
         foreach(string text in bad) Debug.Log("Side quest place "+text);

@@ -63,7 +63,7 @@ Inspect `Nightfall.png`, `Singleplayer.png`, `MenuCompact.png`, `MenuWide.png`, 
 
 ### Statistics, side quests and the player card
 
-`python tools/test.py stats history quests` runs only these parts. Look for `Side quests places=… wrong=0` with `passed=True`. It checks that every hiding place can be reached, that the gnomes and the siren pay once, and what a guest receives. Inspect `QuestGnome*.png`, `QuestPart*.png`, `QuestPage*.png` and `QuestSiren.png`. Each object should stand on the ground with its back to a wall. The survival test saves `ReportStatistics.png`, `History.png`, `HistoryMatch.png`, `PlayerCard.png`, `PlayerGloves.png` and `Diary.png`, most of them also in a compact size. Check for cut-off text.
+`python tools/test.py stats history quests` runs only these parts. Look for `Side quests places=… wrong=0` with `passed=True`. It checks that every hiding place can be reached, that the gnomes and the siren pay once, and what a guest receives. It also takes each thing away from its place and compares the two pictures, because leaves have no collider. Look for `Quest spots=… unseen=0`. `QuestSpots.png` shows every place in the order of the log. To try other places without a new build, start the game with `-oplooSurvivalTest -oplooOnly quests -oplooSpots "18.4,-30;25,31"`. The survival test saves `ReportStatistics.png`, `History.png`, `HistoryMatch.png`, `PlayerCard.png`, `PlayerGloves.png` and `Diary.png`, most of them also in a compact size. Check for cut-off text.
 
 ### Weapons and gameplay
 

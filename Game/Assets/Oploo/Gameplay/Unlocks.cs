@@ -80,9 +80,9 @@ public sealed partial class SaveData
         new("Runner","Walk 25 kilometres",d=>d.metresWalked,25000),
         new("Gravestone","Play 50 matches",d=>d.matchesRecorded,50),
         AtLevel("Fallout",20),
-        new("Garden gnome","Finish the gnome side quest",d=>d.gnomeQuests,1),
-        new("Air-raid siren","Finish the siren side quest",d=>d.sirenQuests,1),
-        new("Diary","Find every page of the diary",d=>d.Pages,Diary.Count),
+        new("Garden gnome","Finish the gnome quest",d=>d.gnomeQuests,1),
+        new("Air-raid siren","Finish the siren quest",d=>d.sirenQuests,1),
+        new("Diary","Find the whole diary",d=>d.Pages,Diary.Count),
         AtPrestige("Star",1)
     };
     internal static readonly Reward[] Titles={
@@ -90,9 +90,9 @@ public sealed partial class SaveData
         new("Night owl","Reach round 10",d=>d.BestRound,10),
         new("Sharpshooter","60% accuracy in a match with 100 shots",d=>d.bestAccuracy,.6),
         new("Untouchable","50 kills in a row without injury",d=>d.bestStreak,50),
-        new("Gnome hunter","Finish the gnome side quest",d=>d.gnomeQuests,1),
-        new("Air-raid warden","Finish the siren side quest",d=>d.sirenQuests,1),
-        new("Keeper of the keys","Find every page of the diary",d=>d.Pages,Diary.Count),
+        new("Gnome hunter","Finish the gnome quest",d=>d.gnomeQuests,1),
+        new("Air-raid warden","Finish the siren quest",d=>d.sirenQuests,1),
+        new("Keeper of the keys","Find the whole diary",d=>d.Pages,Diary.Count),
         new("Village doctor","Revive 25 teammates",d=>d.coopRevives,25),
         new("Pigeon problem","Take down 250 mussen",d=>d.birds,250),
         new("Four Days marcher","Walk 160 kilometres",d=>d.metresWalked,160000),
@@ -107,8 +107,8 @@ public sealed partial class SaveData
         AtLevel("Canal",15,0x0f2b35,0x1f5361),
         AtLevel("Peel forest",25,0x17291b,0x30502e),
         new("Road closed","Play 50 matches",d=>d.matchesRecorded,50,0x5d120e,0x8e8a80),
-        new("Pointed hat","Finish the gnome side quest",d=>d.gnomeQuests,1,0x651310,0x1c3a5e),
-        new("All clear","Finish the siren side quest",d=>d.sirenQuests,1,0x5b4a12,0x2a2f33),
+        new("Pointed hat","Finish the gnome quest",d=>d.gnomeQuests,1,0x651310,0x1c3a5e),
+        new("All clear","Finish the siren quest",d=>d.sirenQuests,1,0x5b4a12,0x2a2f33),
         AtPrestige("Brass",1,0x4d3814,0x9a7427),AtPrestige("Black tulip",3,0x0e0a10,0x3a2243)
     };
     internal static readonly Reward[] Gloves={
@@ -118,8 +118,8 @@ public sealed partial class SaveData
         AtLevel("Moss",15,0x3b4a2c),
         AtLevel("Overall blue",20,0x2b4160),
         AtLevel("Oxblood",30,0x551f1a),
-        new("Gnome red","Finish the gnome side quest",d=>d.gnomeQuests,1,0x7a1c14),
-        new("Warden grey","Finish the siren side quest",d=>d.sirenQuests,1,0x565b5e),
+        new("Gnome red","Finish the gnome quest",d=>d.gnomeQuests,1,0x7a1c14),
+        new("Warden grey","Finish the siren quest",d=>d.sirenQuests,1,0x565b5e),
         AtPrestige("Brass",1,0x86632a)
     };
     internal static readonly Reward[][] Rewards={Emblems,Titles,Backgrounds,Gloves};

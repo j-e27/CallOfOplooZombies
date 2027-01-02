@@ -46,7 +46,7 @@ public partial class VillageWalk
         Fill(x,y,7,510,!r.Versus?Theme.Red:r.result>0?Theme.Good:r.result<0?Theme.Red:Theme.Haze);
         Fitted(x+24,y+12,left-44,34,r.ModeName+"   /   "+Place(r),20,Theme.Haze);
         Fitted(x+23,y+46,left-44,70,r.Result,48,!r.Versus?Theme.Chalk:r.result>0?Theme.Good:r.result<0?Theme.Danger:Theme.Chalk);
-        Fitted(x+24,y+114,left-44,30,$"{r.Local:d MMM yyyy, HH:mm}   /   {LengthOf(r.seconds)}"+(r.players>1?$"   /   {r.players} players":""),17,Theme.Haze);
+        Fitted(x+24,y+114,left-44,30,$"{r.Local:d MMM, HH:mm}   /   {LengthOf(r.seconds)}"+(r.players>1?$"   /   {r.players} players":""),17,Theme.Haze);
         int row=0;
         void Line(string title,string value,bool gold=false)
         {
@@ -78,10 +78,10 @@ public partial class VillageWalk
         }
         Tile(0,"Accuracy",s.fired>0?Percent(s.Accuracy):"-",s.fired>0?$"{s.landed:N0} of {s.fired:N0} shots hit":"No shots fired",s.Accuracy);
         Tile(1,"Damage dealt",s.dealt.ToString("N0"),r.seconds>=60?$"{s.dealt/(r.seconds/60):N0} a minute":"");
-        Tile(2,"Damage taken",s.taken.ToString("N0"),s.taken==0?"Not a scratch":$"{r.kills/Mathf.Max(1,s.taken/100f):0.#} kills per 100 damage");
+        Tile(2,"Damage taken",s.taken.ToString("N0"),s.taken==0?"Not a scratch":$"{r.kills/Mathf.Max(1,s.taken/100f):0.#} kills per 100 HP");
         Tile(3,"Best weapon",r.gun==""?"-":r.gun,r.gunKills>0?$"{r.gunKills:N0} kills":"");
         Tile(4,"Longest kill",s.farthest>0?$"{s.farthest:0.0} m":"-","With a bullet");
-        Tile(5,"Kills without injury",s.streak.ToString("N0"),"Best streak");
+        Tile(5,"Best streak",s.streak.ToString("N0"),"Kills without injury");
         Tile(6,"Knife kills",s.knives.ToString("N0"),r.kills>0?$"{100f*s.knives/r.kills:0.#}% of your kills":"");
         Tile(7,"Explosive kills",s.blasts.ToString("N0"),r.kills>0?$"{100f*s.blasts/r.kills:0.#}% of your kills":"");
         Tile(8,"Distance on foot",Metres(s.metres),r.seconds>=60?$"{s.metres/(r.seconds/60):N0} m a minute":"");
@@ -131,11 +131,11 @@ public partial class VillageWalk
             Fill(x,top,6,48,!r.Versus?Theme.Red:r.result>0?Theme.Good:r.result<0?Theme.Red:Theme.Haze);
             Fitted(x+20,top,width*.13f,48,$"{r.Local:d MMM, HH:mm}",17,Theme.Haze);
             Fitted(x+width*.155f,top,width*.17f,48,r.ModeName,19,Theme.Chalk);
-            Fitted(x+width*.335f,top,width*.16f,48,Place(r),17,Theme.Haze);
-            Fitted(x+width*.50f,top,width*.11f,48,r.Result,21,r.Versus && r.result>0?Theme.Good:Theme.Chalk);
-            overlay.Right(x+width*.71f,top,48,$"{r.kills:N0} kills",18,Theme.Chalk);
-            overlay.Right(x+width*.80f,top,48,r.stats.fired>0?Percent(r.stats.Accuracy):"-",18,Theme.Haze);
-            overlay.Right(x+width*.88f,top,48,LengthOf(r.seconds),18,Theme.Haze);
+            Fitted(x+width*.325f,top,width*.14f,48,Place(r),17,Theme.Haze);
+            Fitted(x+width*.47f,top,width*.11f,48,r.Result,21,r.Versus && r.result>0?Theme.Good:Theme.Chalk);
+            overlay.Right(x+width*.67f,top,48,$"{r.kills:N0} kills",18,Theme.Chalk);
+            overlay.Right(x+width*.755f,top,48,r.stats.fired>0?Percent(r.stats.Accuracy):"-",18,Theme.Haze);
+            overlay.Right(x+width*.835f,top,48,LengthOf(r.seconds),18,Theme.Haze);
             overlay.Right(x+width-34,top,48,$"+{r.xp:N0} XP",18,Gold);
             overlay.Arrow(x+width-16,top+24,12,Theme.Haze);
         }
