@@ -509,7 +509,9 @@ public partial class VillageWalk
             tossed|=toss;
             if(watch.Down && !watch.Out && party.Local.slot==1) fire=true;
             bool helping=seat==1 && party.Find(0)?.revive>.05f && party.Find(0)?.revive<.7f;
-            SquadFrame(fire,false,false,(fire?1:0)|(helping?17:0)|(elapsed<5?64:0)|(toss?4096:0)|(launch?1024:0));
+            // A burst of lost packets starts a revive over, so seat 1 holds on until the host is up.
+            bool holding=elapsed<5 || seat==1 && party.Find(0)?.down==true;
+            SquadFrame(fire,false,false,(fire?1:0)|(helping?17:0)|(holding?64:0)|(toss?4096:0)|(launch?1024:0));
             if(server && elapsed>2 && !observed)
             {
                 observed=true;
