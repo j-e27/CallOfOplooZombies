@@ -500,7 +500,7 @@ public sealed partial class NightWatch
         r.ReadValueSafe(out int ammo);Ammo=ammo;r.ReadValueSafe(out int reserve);Reserve=reserve;
         r.ReadValueSafe(out float reload);Reload=reload;r.ReadValueSafe(out float duration);ReloadDuration=duration;
         r.ReadValueSafe(out float hit);Hit=hit;r.ReadValueSafe(out float hurt);Hurt=hurt;
-        r.ReadValueSafe(out Vector2 kick);Kick=kick;r.ReadValueSafe(out float grab);GrabTime=grab;
+        r.ReadValueSafe(out Vector2 kick);r.ReadValueSafe(out float grab);GrabTime=grab;
         r.ReadValueSafe(out byte knocks);KnockCount=knocks;
         r.ReadValueSafe(out sbyte knockX);r.ReadValueSafe(out sbyte knockZ);Knock=new Vector3(knockX,0,knockZ)/12f;
         r.ReadValueSafe(out sharedCone);
@@ -516,6 +516,7 @@ public sealed partial class NightWatch
             perkPaid=paidForPerk;
         }
         else if(perkPaid>0){MessageLeft=0;perkPaid=0;}
+        int fired=counted;
         r.ReadValueSafe(out byte count);
         for(int i=0;i<count;i++)
         {
@@ -528,9 +529,10 @@ public sealed partial class NightWatch
                 if(p.slot!=slot) continue;
                 p.position=pos;p.yaw=angle/80f;p.health=hp;p.down=hp<=0;p.score=score;p.kills=kills;p.shots=shots;p.revive=revive*.01f;
                 p.outOfPlay=spectator;p.bleed=bleed*.01f;p.respawns=respawns;
-                if(p==party.Local){Out=spectator;Bleed=p.bleed;Health=hp;Down=p.down;Points=score;Cleared=kills;Shots=shots;}
+                if(p==party.Local){Out=spectator;Bleed=p.bleed;Health=hp;Down=p.down;Points=score;Cleared=kills;fired=shots;}
             }
         }
+        Settle(fired,kick);
         incoming.Clear();latest.Clear();
         r.ReadValueSafe(out byte n);
         for(int i=0;i<n;i++)

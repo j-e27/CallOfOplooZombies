@@ -13,7 +13,7 @@ public sealed class Fx
 {
     public const int MaxLiveParticles=320;
     // Surface ids shared with WatchView.Fx.cs.
-    public const int Masonry=0,Wood=1,Foliage=2,Ground=3;
+    public const int Masonry=0,Wood=1,Foliage=2,Ground=3,Metal=4,Water=5,Hull=6;
 
     const int FlashMuzzle=0,FlashRing=1,MaxDelayed=8;
 
@@ -51,7 +51,7 @@ public sealed class Fx
     float camRetry;
 
     readonly Shader sparkShader,puffShader;
-    readonly Texture2D texPuff,texSpark,texStar,texTracer,texRing,texChip,texPool,texScorch;
+    readonly Texture2D texPuff,texSpark,texStar,texTracer,texRing,texChip,texCrater,texSplinter,texDent,texPool,texScorch;
     readonly Material sparkMat,puffMat,dropMat,fireMat;
 
     readonly ParticleSystem sparks,puffs,drops,fire;
@@ -102,6 +102,9 @@ public sealed class Fx
         texTracer=MakeTracer(64,16);
         texRing=MakeRing(128);
         texChip=MakeChip(64);
+        texCrater=MakeMark(64,Masonry);
+        texSplinter=MakeMark(64,Wood);
+        texDent=MakeMark(64,Metal);
         texPool=MakePool(128);
         texScorch=MakeScorch(128);
 
@@ -740,42 +743,81 @@ public sealed class Fx
         }
     }
 
-    // T7.3: sparks + surface-tinted dust + a small chip decal aligned to the hit normal.
+    // What a bullet throws up: every material breaks in its own way, and leaves its own mark.
     public void Impact(Vector3 point,Vector3 normal,int surface,float scale)
     {
         Vector3 n=normal.sqrMagnitude>.001f?normal.normalized:Vector3.up;
-        if(surface==Masonry && live<MaxLiveParticles)
+        // One pellet of a shell throws up less, because there are eight of them.
+        bool pellet=scale>1.1f;
+        float share=pellet?.5f:1;
+        // From far away the cloud is a little larger, so that you still see where you hit.
+        float far=cam!=null?Mathf.Clamp(1+((cam.transform.position-point).magnitude-12)/45,1,1.9f):1;
+        // Nothing here is lit by the sun, so it takes the brightness of the hour.
+        float light=Mathf.Lerp(1,.34f,Shader.GetGlobalFloat("_OplooDusk"));
+        Color Shade(float r,float g,float b,float a)=>new(r*light,g*light,b*light,a);
+        int Some(float count)=>Mathf.Max(1,Mathf.RoundToInt(count*share));
+        void Dust(float count,Color colour,float size,float speed,float life,float rise)
         {
-            int count=4;
-            count=Mathf.RoundToInt(count*Mathf.Clamp(scale,.6f,1.6f));
-            for(int i=0;i<count && live<MaxLiveParticles;i++)
+            for(int i=Some(count);i>0 && live<MaxLiveParticles;i--)
+                EmitPuff(point+n*.05f,(n*.8f+Random.insideUnitSphere*.55f)*(speed*Random.Range(.5f,1.2f))+Vector3.up*(rise*Random.value),
+                    size*far*Random.Range(.75f,1.3f),life*Random.Range(.7f,1.2f),colour);
+        }
+        void Bits(float count,Color colour,float size,float speed)
+        {
+            for(int i=Some(count);i>0 && live<MaxLiveParticles;i--)
+                EmitDrop(point+n*.03f,(n+Random.insideUnitSphere*.8f)*(speed*Random.Range(.5f,1.2f))+Vector3.up*(.9f*Random.value),
+                    size*far*Random.Range(.6f,1.4f),Random.Range(.35f,.65f),colour*Random.Range(.75f,1.15f));
+        }
+        void Glow(float count,float speed,float life)
+        {
+            for(int i=Some(count);i>0 && live<MaxLiveParticles;i--)
             {
                 Vector3 d=(n*.75f+Random.insideUnitSphere).normalized;
                 if(d.y<0f) d.y*=.4f;
-                EmitSpark(point+n*.03f,d*(1.6f+Random.value*3.4f),.009f+Random.value*.013f,
-                    .06f+Random.value*.10f,new Color(1f,.72f,.34f,1f));
+                EmitSpark(point+n*.03f,d*(speed*Random.Range(.35f,1.1f)),.009f+Random.value*.013f,life*Random.Range(.5f,1.3f),new Color(1f,.74f,.36f,1f));
             }
         }
-        if(live<MaxLiveParticles)
+        void Mark(Texture tex,float size,bool passing=false)=>
+            SpawnDecal(decalChip,ref nextChip,point,n,tex,Shade(1,1,1,.9f),size,size,0f,20f,3f,passing);
+        switch(surface)
         {
-            Color dust=surface==Masonry?new Color(.54f,.52f,.48f,.42f):
-                surface==Wood?new Color(.40f,.30f,.19f,.44f):
-                surface==Foliage?new Color(.27f,.33f,.19f,.40f):
-                new Color(.44f,.38f,.30f,.36f);
-            int puffsN=surface==Masonry?3:2;
-            for(int i=0;i<puffsN && live<MaxLiveParticles;i++)
-            {
-                Vector3 d=n*.6f+Random.insideUnitSphere*.7f+Vector3.up*.22f;
-                EmitPuff(point+n*.05f,d*(.7f+Random.value*1.2f),.08f+Random.value*.10f,
-                    .24f+Random.value*.23f,dust);
-            }
-        }
-        if(surface!=Foliage)
-        {
-            float s=.045f*scale;
-            // Boards break off and the bus drives on, so those marks may not stay.
-            bool passing=surface==Wood;
-            SpawnDecal(decalChip,ref nextChip,point,n,texChip,new Color(.06f,.055f,.05f,.85f),s,s,0f,20f,3f,passing);
+            case Metal:
+            case Hull:
+                Glow(8,6.5f,.20f);
+                Dust(1,Shade(.5f,.5f,.5f,.2f),.07f,.6f,.3f,.2f);
+                if(!pellet) LightFlash(point+n*.12f,new Color(1f,.72f,.38f),1.8f,.7f,.05f);
+                if(surface==Metal) Mark(texDent,.042f*scale);
+                break;
+            case Wood:
+                Bits(6,Shade(.62f,.46f,.28f,.95f),.020f,2.6f);
+                Dust(2,Shade(.52f,.41f,.28f,.42f),.10f,1.1f,.4f,.2f);
+                // Boards break off, so those marks may not stay.
+                Mark(texSplinter,.075f*scale,true);
+                break;
+            case Foliage:
+                Bits(7,Shade(.25f,.34f,.14f,.95f),.026f,1.7f);
+                Dust(1,Shade(.27f,.33f,.19f,.3f),.10f,.8f,.3f,.2f);
+                break;
+            case Water:
+                for(int i=Some(9);i>0 && live<MaxLiveParticles;i--)
+                {
+                    var d=Random.insideUnitCircle;
+                    EmitDrop(point+Vector3.up*.06f,new Vector3(d.x*.8f,Random.Range(1.6f,3.8f),d.y*.8f),Random.Range(.025f,.055f)*far,Random.Range(.4f,.65f),Shade(.5f,.55f,.54f,.55f));
+                }
+                Dust(1,Shade(.6f,.64f,.66f,.25f),.13f,.4f,.4f,1.2f);
+                break;
+            case Ground:
+                // Soil goes up, not along the surface.
+                Bits(5,Shade(.20f,.15f,.10f,.95f),.022f,2.1f);
+                Dust(3,Shade(.44f,.37f,.28f,.42f),.12f,1.3f,.55f,1.1f);
+                Mark(texChip,.05f*scale);
+                break;
+            default:
+                Glow(2,4f,.10f);
+                Bits(5,Shade(.50f,.40f,.33f,.95f),.018f,2.8f);
+                Dust(3,Shade(.58f,.53f,.47f,.46f),.13f,1.4f,.6f,.15f);
+                Mark(texCrater,.07f*scale);
+                break;
         }
     }
 
@@ -1334,6 +1376,30 @@ public sealed class Fx
             px[y*n+x]=new Color32(255,255,255,b);
         }
         return Finish(px,n,n,"Fx chip");
+    }
+
+    // A bullet hole in colour: a dark middle and the broken material round it.
+    static Texture2D MakeMark(int n,int surface)
+    {
+        var px=new Color32[n*n];
+        for(int y=0;y<n;y++)
+        for(int x=0;x<n;x++)
+        {
+            float u=(x+.5f)/n*2f-1f,v=(y+.5f)/n*2f-1f;
+            // Wood splits along the grain.
+            if(surface==Wood) v*=2.3f;
+            float r=Mathf.Sqrt(u*u+v*v),ang=Mathf.Atan2(v,u);
+            float rough=Hash(x/4+3,y/4+9)*.5f+Hash(x/9+1,y/9+4)*.5f;
+            float edge=surface==Metal?.62f+.05f*rough:.62f+.26f*rough+.07f*Mathf.Sin(ang*5f+rough*5f);
+            float hole=surface==Metal?.34f:surface==Wood?.24f:.20f+.08f*rough;
+            float body=Mathf.SmoothStep(0f,1f,Mathf.Clamp01((edge-r)/(surface==Metal?.10f:.16f)));
+            float dark=Mathf.SmoothStep(0f,1f,Mathf.Clamp01((hole-r)/.14f+.5f));
+            Color rim=surface==Metal?new Color(.60f,.60f,.58f):surface==Wood?new Color(.66f,.50f,.31f):new Color(.60f,.47f,.38f);
+            var c=Color.Lerp(rim*(.72f+.4f*rough),new Color(.03f,.028f,.025f),dark);
+            c.a=body*Mathf.Lerp(.62f,1f,dark);
+            px[y*n+x]=c;
+        }
+        return Finish(px,n,n,"Fx mark "+surface);
     }
 
     static Texture2D MakePool(int n)

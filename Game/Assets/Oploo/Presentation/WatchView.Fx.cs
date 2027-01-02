@@ -112,7 +112,8 @@ public sealed partial class WatchView
 
     // Surface id of the wall a bullet struck, or -1 for flesh, open air and explosive rounds.
     internal static int TraceSurface(in NightWatch.Trace trace)=>
-        trace.wall==null || !trace.wall.enabled || !trace.wall.gameObject.activeInHierarchy || trace.explosive?-1:FxSurface(trace.wall,trace.normal);
+        trace.wall==null || !trace.wall.enabled || !trace.wall.gameObject.activeInHierarchy || trace.explosive?-1:
+        trace.normal.y>.5f && trace.end.y<.3f && Wading.Wet(trace.end)?Fx.Water:FxSurface(trace.wall,trace.normal);
 
     // One bullet's trail and wall impact, for the local gun and for shots reported by the host.
     internal void DrawTrace(Vector3 muzzle,Vector3 end,Vector3 normal,int gun,bool packed,int surface,bool audible)
@@ -136,7 +137,7 @@ public sealed partial class WatchView
         fx.Tracer(muzzle,end,pellet?.03f:NightWatch.Catalogue[gun].Class==NightWatch.WeaponClass.Sniper?.04f:.02f,packed?PackTint:null);
         if(surface<0) return;
         fx.Impact(end,normal,surface,pellet?1.2f:1);
-        if(audible) AudioImpact(end,surface==Fx.Masonry);
+        if(audible) AudioImpact(end,surface is Fx.Masonry or Fx.Metal or Fx.Hull);
     }
 
     void FxHitEvent(bool head,bool killed)
@@ -332,14 +333,24 @@ public sealed partial class WatchView
 
     // ------------------------------------------------------------------ aim helpers
 
+    // What the colliders of the village are made of, by a part of their name.
+    static readonly string[] MetalNames={"Hatchback","Van","Abandoned vehicle","Iron fence","Lamp post","Pack-a-Punch","Juggernog","Side passage post",
+        "Hall bells","Truck","Bin","Container","OPLOO ORANJE","MULE KICK","DOUBLE TAP","DEADSHOT","Bus pole","Pump"};
+    static readonly string[] WoodNames={"Trunk","Door","Pew","Oak","Timber","Picket","Picnic","Mill bench","Stair rail","Handrail","Coffee table","Table","Menu board","Notice","Roadblock"};
+    static bool Named(string name,string[] parts)
+    {
+        foreach(string part in parts) if(name.IndexOf(part,System.StringComparison.Ordinal)>=0) return true;
+        return false;
+    }
     static int FxSurface(Collider c,Vector3 normal)
     {
         string n=c!=null?c.name:"";
-        // Chips would stay behind in the air when the bus drives off.
-        if(n=="Bus") return Fx.Foliage;
+        // A mark would stay behind in the air when the bus drives off.
+        if(n=="Bus") return Fx.Hull;
+        if(Named(n,MetalNames)) return Fx.Metal;
         if(n.StartsWith("BAG ") || n=="House" || n.IndexOf("Sint Matthias",System.StringComparison.Ordinal)>=0
             || n.IndexOf("Korenbloem",System.StringComparison.Ordinal)>=0) return Fx.Masonry;
-        if(n=="Trunk" || n.IndexOf("Door",System.StringComparison.Ordinal)>=0) return Fx.Wood;
+        if(Named(n,WoodNames)) return Fx.Wood;
         if(n.IndexOf("Foliage",System.StringComparison.Ordinal)>=0 || n.IndexOf("Hedge",System.StringComparison.Ordinal)>=0
             || n=="Grass") return Fx.Foliage;
         if(n.StartsWith("PDOK") || normal.y>.6f) return Fx.Ground;

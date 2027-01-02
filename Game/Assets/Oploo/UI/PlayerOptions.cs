@@ -2,7 +2,7 @@ using UnityEngine;
 
 public partial class VillageWalk
 {
-    enum Pref { Fov, Ads, Invert, Aim, Sprint, Sync, Limit, Quality, Master, Music, Effects, Wind, Menu, Scale, Hits, Tips, Base, Resolution, Filter, Dynamic, Floor, Shadows, Grass, Reflections, Edges, Textures, Crowd, Contrast }
+    enum Pref { Fov, Ads, Invert, Aim, Sprint, Sync, Limit, Quality, Master, Music, Effects, Wind, Menu, Scale, Hits, Tips, Base, Resolution, Filter, Dynamic, Floor, Shadows, Grass, Reflections, Edges, Textures, Crowd, Contrast, Motion }
     readonly int[] values=new int[options.Length];
     static int CustomQuality=>GraphicsLevel.All.Length;
     static readonly string[] presets=System.Array.ConvertAll(GraphicsLevel.All,level=>level.Name);
@@ -38,7 +38,8 @@ public partial class VillageWalk
         ("Edge smoothing",0,4,1,0,new[]{"Inherit","Off","2x MSAA","2x + SMAA","4x + SMAA"},"Smooth fine outlines and leaves. More samples cost GPU time."),
         ("Textures",0,2,1,0,new[]{"Inherit","Half","Full"},"Full textures show more detail up close and use more graphics memory."),
         ("Zombie detail",0,4,1,0,new[]{"Inherit","4 m","8 m","10 m","13 m"},"Distance for full model detail. Movement and hit detection stay the same."),
-        ("High contrast HUD",0,1,1,0,null,"Darken the background behind ammo, points and the round tally in bright areas.")
+        ("High contrast HUD",0,1,1,0,null,"Darken the background behind ammo, points and the round tally in bright areas."),
+        ("Camera movement",0,1,1,1,null,"Your view moves with your steps, landings, shots and hits. Turn this off if it makes you dizzy. Recoil stays the same.")
     };
     // Rows on each settings page. Mouse sensitivity, window mode and FPS have their own storage.
     const int LookRow=-1,WindowRow=-2,FpsRow=-3;
@@ -47,7 +48,7 @@ public partial class VillageWalk
         new int[0],
         new[]{WindowRow,(int)Pref.Quality,(int)Pref.Limit,(int)Pref.Sync,FpsRow},
         new[]{(int)Pref.Master,(int)Pref.Music,(int)Pref.Effects,(int)Pref.Wind,(int)Pref.Menu},
-        new[]{(int)Pref.Scale,(int)Pref.Hits,(int)Pref.Tips,(int)Pref.Contrast},
+        new[]{(int)Pref.Scale,(int)Pref.Hits,(int)Pref.Tips,(int)Pref.Contrast,(int)Pref.Motion},
     };
     static readonly int[] graphicsRows={(int)Pref.Base,(int)Pref.Resolution,(int)Pref.Filter,(int)Pref.Dynamic,(int)Pref.Floor,(int)Pref.Shadows,
             (int)Pref.Reflections,(int)Pref.Grass,(int)Pref.Edges,(int)Pref.Textures,(int)Pref.Crowd};

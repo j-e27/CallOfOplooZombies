@@ -270,12 +270,15 @@ public sealed partial class WatchView
         if(state.Cleared>cleared && cleared>=0 && state.Cleared-cleared<=24)
             PlayFlat(bank.Chime,.19f,state.KillLabel=="HEADSHOT"?1.9f:1.55f,13500);
         // --- weapon: layered gunshot, meaty hit or kill crack ---
-        if(fired)
+        // Online the gun sounds at once and the hit follows when the host has seen it.
+        if(fired){AudioShot(state.Packed);sinceShot=0;}
+        else sinceShot+=dt;
+        if(sinceShot<.6f && state.MeleeTime<=0)
         {
-            bool killed=state.Cleared>cleared;
-            AudioShot(killed,state.Packed);
-            if(!killed && state.Hit>0) Flat("hit_flesh",.42f);
+            if(state.Cleared>cleared && cleared>=0) AudioKill();
+            else if(state.Hit>heardHit) Flat("hit_flesh",.42f);
         }
+        heardHit=state.Hit;
 
         // --- reload foley: magazine out on start, magazine in + bolt as it finishes ---
         if(state.Reload>lastReload) AudioReload(false);
@@ -496,7 +499,14 @@ public sealed partial class WatchView
     // de-duplicated, so wiring both is harmless).
     // An upgraded gun sounds clearly higher.
     const float PackedPitch=1.22f;
-    void AudioShot(bool killed,bool packed)
+    float sinceShot=9,heardHit;
+    void AudioKill()
+    {
+        Flat("hit_flesh",.5f);
+        // A guest only receives the award, and 100 (200 doubled) is always a headshot.
+        if(LastHitHead || fxState!=null && (fxState.Award==100 || fxState.Award==200)) Flat("headshot",.42f);
+    }
+    void AudioShot(bool packed)
     {
         if(bank==null || shotFrame==Time.frameCount) return;
         shotFrame=Time.frameCount;
@@ -520,12 +530,6 @@ public sealed partial class WatchView
                 NightWatch.WeaponClass.Sniper or NightWatch.WeaponClass.Shotgun=>.78f,
                 NightWatch.WeaponClass.Smg or NightWatch.WeaponClass.Pistol=>1.2f,_=>1f};
             PlayFlat(bank.Pick("gun_packed"),GunLevel*.78f,accent*Random.Range(.97f,1.04f),indoors?9000f:16000f);
-        }
-        if(killed)
-        {
-            Flat("hit_flesh",.5f);
-            // A guest only receives the award, and 100 (200 doubled) is always a headshot.
-            if(LastHitHead || fxState!=null && (fxState.Award==100 || fxState.Award==200)) Flat("headshot",.42f);
         }
         // Outdoor slap-back / diffuse tail only outside: delay grows, level and
         // brightness fall as the shooter gets farther from nearby reflecting walls.

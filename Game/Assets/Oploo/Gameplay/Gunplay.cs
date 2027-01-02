@@ -84,6 +84,7 @@ public sealed partial class NightWatch
         burst=series=0;
         Kick=Vector2.zero;
         Traces.Clear();
+        ResetForesight();
         ResetEquipment();
     }
     public Vector3 Recoiled(Vector3 direction)
@@ -240,7 +241,7 @@ public sealed partial class NightWatch
         float control=(1-.39f*aimHold)*(Fitted==Mod.Grip?.68f:Fitted==Mod.Scope?1-.2f*aimHold:1)*(Deadshot?.75f:1)*
             (Packed?.9f:1)*Mathf.Min(1,StanceSpread);
         float impulse=Rise[index]*(Current.Class==WeaponClass.Sniper?1.32f:1)*control*(series==1?1.12f:1+.025f*Mathf.Min(series,10));
-        float drift=.38f*Mathf.Sin(Shots*2.37f+index)+.16f*Mathf.Sin(series*.71f);
+        float drift=.38f*Mathf.Sin(TrueShots*2.37f+index)+.16f*Mathf.Sin(series*.71f);
         Kick=Vector2.ClampMagnitude(Kick+new Vector2(impulse*drift,impulse),11);
         bloom=Mathf.Min(.85f,bloom+.17f*control);
         quiet=0;
@@ -281,6 +282,12 @@ public sealed partial class NightWatch
         Cooldown=Mathf.Max(0,interval-overrun);
         Shots++;
         Ammo--;
+        if(foretelling)
+        {
+            Recoil(gun);
+            if(Ammo==0) burst=0;
+            return;
+        }
         FeedMagazine();
         if(Current.Class==WeaponClass.Energy || Current.LadderOnly) Launch(eye,Recoiled(direction));
         else if(Current.Class==WeaponClass.Wind) Gust(eye,Recoiled(direction));

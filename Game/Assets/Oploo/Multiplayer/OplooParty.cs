@@ -53,6 +53,9 @@ internal sealed partial class OplooParty
         public byte weaponFlags;
         public bool unarmed;
         public WatchView.PartnerRig rig;
+        // How fast the body on screen moves and turns.
+        internal Vector3 drift;
+        internal float spin;
         // Player against player: the side in a team match, the chosen weapons, the step in gun game.
         public int team,tier,bodyLife;
         internal NightWatch.Kit kit;
@@ -137,6 +140,7 @@ internal sealed partial class OplooParty
     // Protocol 70 carries the third stop and route distance.
     // Protocol 71: the attacks and the ring of the giant run faster, which guests work out themselves.
     // Protocol 72: numbered input, snapshots that name their match and large ones in pieces.
+    // Protocol 73: blood names the shooter, and wall marks carry more kinds of surface.
     // Protocol 69 shifts supply site indices for the garage and hall wall buys.
     // Change the release independently so incompatible players can still receive
     // a human-readable refusal.
@@ -245,7 +249,7 @@ internal sealed partial class OplooParty
             net=go.AddComponent<NetworkManager>();
             var transport=go.AddComponent<UnityTransport>();
             net.NetworkConfig=new NetworkConfig{NetworkTransport=transport,EnableSceneManagement=false,
-                AutoSpawnPlayerPrefabClientSide=false,TickRate=30,ProtocolVersion=72,ConnectionApproval=!online};
+                AutoSpawnPlayerPrefabClientSide=false,TickRate=30,ProtocolVersion=73,ConnectionApproval=!online};
             if(!online)
             {
                 if(host) net.ConnectionApprovalCallback=(request,response)=>{

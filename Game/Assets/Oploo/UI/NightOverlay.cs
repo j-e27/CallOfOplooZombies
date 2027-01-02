@@ -652,37 +652,50 @@ internal sealed partial class NightOverlay
         Stroke(cx,cy,dot,dot,0f,line);
     }
 
-    // Hit confirmation at the crosshair centre. Body hit: white ticks. Kill: red ticks,
-    // wider, longer-lived and snapping outward. Headshot adds gold tips beyond each tick.
-    public void Hitmarker(float cx,float cy,float age,bool head,bool kill)
+    // Hit confirmation around the crosshair: four strokes that jump outwards and close in. White for a
+    // hit, gold with a second stroke for the head, red and heavier for a kill, which also throws a ring of
+    // short ticks. `force` is how many hits came in a row, from 0 to 1.
+    internal const float HitTime=.26f,KillTime=.48f;
+    public void Hitmarker(float cx,float cy,float age,bool head,bool kill,float force=0)
     {
-        float life=kill?.40f:.22f;
+        float life=kill?KillTime:HitTime;
         if(age<0f || age>=life) return;
         float t=age/life;
-        float fade=1f-t*t;
-        float snap=kill?1f+.4f*(1f-Mathf.SmoothStep(0f,1f,Mathf.Clamp01(age/.06f))):1f;
-        var tint=head?new Color(1f,.77f,.18f):kill?Theme.Danger:Color.white;
-        tint.a=fade*(kill?.98f:.88f);
-        var ink=new Color(0f,0f,0f,tint.a*.6f);
-        float radius=(kill?13.5f:10.5f)*snap;
-        float length=(kill?9f:6.5f)*snap;
-        float thick=kill?3f:2f;
+        float fade=1f-t*t*t;
+        float snap=1f-Mathf.Clamp01(age/(kill?.11f:.07f));
+        snap*=snap;
+        float size=kill?1f:.86f+.24f*force;
+        var tint=kill?Theme.Danger:head?new Color(1f,.77f,.18f):Color.white;
+        tint.a=fade*(kill?1f:.94f);
+        var ink=new Color(0f,0f,0f,tint.a*.68f);
+        float radius=(kill?15f:12f)*size+(kill?11f:6f)*snap;
+        float length=(kill?12f:9f)*size*(1f+.35f*snap);
+        float thick=(kill?3.4f:2.4f)*(1f+.3f*snap);
         for(int i=0;i<4;i++)
         {
             float deg=45f+90f*i;
             float a=deg*Mathf.Deg2Rad;
-            float px=cx+Mathf.Cos(a)*radius,py=cy+Mathf.Sin(a)*radius;
-            float rot=-deg;
-            Stroke(px,py,length+2.4f,thick+2.4f,rot,ink);
-            Stroke(px,py,length,thick,rot,tint);
+            float ox=Mathf.Cos(a),oy=Mathf.Sin(a);
+            Stroke(cx+ox*radius,cy+oy*radius,length+2.6f,thick+2.6f,-deg,ink);
+            Stroke(cx+ox*radius,cy+oy*radius,length,thick,-deg,tint);
             if(head)
             {
-                var gold=new Color(1f,.88f,.5f,tint.a*.95f);
-                float tip=length*.52f;
-                float reach=radius+length*.5f+tip*.5f;
-                Stroke(cx+Mathf.Cos(a)*reach,cy+Mathf.Sin(a)*reach,tip+2f,thick*.55f+2f,rot,ink);
-                Stroke(cx+Mathf.Cos(a)*reach,cy+Mathf.Sin(a)*reach,tip,thick*.55f,rot,gold);
+                var gold=new Color(1f,.86f,.42f,tint.a);
+                float tip=length*.5f,reach=radius+length*.5f+tip*.5f+2.5f;
+                Stroke(cx+ox*reach,cy+oy*reach,tip+2.2f,thick*.7f+2.2f,-deg,ink);
+                Stroke(cx+ox*reach,cy+oy*reach,tip,thick*.7f,-deg,gold);
             }
+        }
+        if(!kill) return;
+        // The ring opens once and is gone before the strokes are.
+        float open=Mathf.Clamp01(age/.24f),seen=(1f-open)*(1f-open);
+        if(seen<=.01f) return;
+        var ring=Theme.Fade(head?new Color(1f,.86f,.42f):Color.white,seen*.9f);
+        float wide=22f+24f*(1f-(1f-open)*(1f-open));
+        for(int i=0;i<12;i++)
+        {
+            float a=i*30f*Mathf.Deg2Rad;
+            Stroke(cx+Mathf.Cos(a)*wide,cy+Mathf.Sin(a)*wide,7f*(1f-.5f*open),1.8f,-i*30f,ring);
         }
     }
 
