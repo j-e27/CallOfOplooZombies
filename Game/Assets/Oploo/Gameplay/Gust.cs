@@ -61,6 +61,8 @@ public sealed partial class NightWatch
                 e.swing=0;e.critical=false;
                 continue;
             }
+            stats.dealt=RunStats.Add(stats.dealt,e.hp);
+            stats.Kill();
             e.hp=0;e.swing=0;e.critical=false;
             e.MarkHit(centre,false,true);
             FleshHit?.Invoke(centre,false,true,false);

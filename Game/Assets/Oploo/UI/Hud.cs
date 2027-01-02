@@ -242,7 +242,7 @@ public partial class VillageWalk
         ActionBar(x+2,row+124,width,"EXPLORE OPLOO",walk,Theme.Bone);
         ActionBar(x-6,row+186,width,"PROFILE",stats,Theme.Bone);
         overlay.Slant(x+width-172,row+198,112,34,5,Theme.Coal);
-        Caption(x+width-172,row+198,112,34,$"LEVEL {OplooSave.Current.Rank}",17,Gold,true);
+        Caption(x+width-172,row+198,112,34,(OplooSave.Current.prestige>0?SaveData.Roman[OplooSave.Current.prestige]+"  /  ":"")+$"LEVEL {OplooSave.Current.Rank}",17,Gold,true);
         if(OplooSave.Current.NewGun>=0) UnlockDot(x+width-64,row+199);
         if(retry) ActionBar(x-14,row+248,width,"REJOIN LAST MATCH",rejoin,Gold);
         if(quit) overlay.Slant(x+157,extras,112,44,6,Theme.Red);
@@ -345,7 +345,7 @@ public partial class VillageWalk
         if(!RecordNoticeActive)
         {
             float span=(pw-132)/5;
-            int selected=careerTab switch{4=>2,5=>0,_=>careerTab};
+            int selected=careerTab switch{4=>2,5 or 7=>0,8=>3,9=>1,_=>careerTab};
             for(int i=0;i<5;i++)
             {
                 int tab=i switch{0=>3,1=>0,2=>6,3=>1,_=>2};
@@ -355,6 +355,9 @@ public partial class VillageWalk
             }
             if(careerTab==6){Leaderboards(x,y,pw);return;}
             if(careerTab==3){ProfileOverview(x,y,pw);return;}
+            if(careerTab==7){HistoryPage(x,y,pw);return;}
+            if(careerTab==8){CardPage(x,y,pw);return;}
+            if(careerTab==9){DiaryPage(x,y,pw);return;}
         }
         if(careerTab!=0 && !RecordNoticeActive){CareerPanel(x,y,pw);return;}
         var data=OplooSave.Current;

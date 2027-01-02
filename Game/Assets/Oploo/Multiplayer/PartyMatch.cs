@@ -277,6 +277,7 @@ public partial class VillageWalk
             }
             p.rig.Draw(p,Time.deltaTime,WatchingKiller(p),!Mate(p));
         }
+        TrackProgress(Time.deltaTime);
         if(now>=saveAt || watch.Finished){SaveSquad();saveAt=now+5;}
         runSeconds+=Time.deltaTime;
         FadeRoundLight(Time.deltaTime);

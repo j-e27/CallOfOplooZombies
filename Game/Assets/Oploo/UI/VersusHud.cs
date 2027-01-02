@@ -252,7 +252,12 @@ public partial class VillageWalk
             if(teams && p.team!=side){side=p.team;Side(side);}
             if(p==party.Local) overlay.Board(x+16,top,Width-32,Row-4,Theme.Fade(Theme.Sign,.75f));
             Fill(x+28,top+9,8,Row-22,Tint(p));
-            Caption(x+46,top,300,Row-4,p.name,20,p.outOfPlay && !over?Theme.Haze:Theme.Chalk);
+            if(!p.Bot)
+            {
+                var card=new SaveData.Card(p.card);
+                overlay.Emblem(card.Emblem,x+58,top+20,26,card.Prestige>0?Gold:Theme.Bone);
+            }
+            Fitted(x+80,top,266,Row-4,p.name,20,p.outOfPlay && !over?Theme.Haze:Theme.Chalk);
             overlay.Right(x+edge[0],top,Row-4,guns?$"{Score(p)} of {watch.Limit}":p.kills.ToString(),19,Gold);
             int[] stats={p.kills,p.downs,p.assists,p.heads};
             for(int k=0;k<stats.Length;k++) overlay.Right(x+edge[k+1],top,Row-4,stats[k].ToString("N0"),19,Theme.Chalk);

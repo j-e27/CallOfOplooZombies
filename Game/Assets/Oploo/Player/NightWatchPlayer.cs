@@ -72,6 +72,7 @@ public partial class VillageWalk
     void Switch(Mode destination)
     {
         supplyNotes.Clear();lastSupplyNote=null;supplyUntil=0;
+        seenBroken=-1;striding=false;
         ClearFilms();
         waitSprintRelease=false;
         if(mode==Mode.Survive && destination!=Mode.Survive) FinishPerformance();
@@ -307,6 +308,7 @@ public partial class VillageWalk
         MoveWithBus();
         if(!watch.Finished && !CustomMatch && !OplooSave.Scripted && watch.State==NightWatch.Phase.Break &&
             watch.Round!=savedBreak && SaveSolo()) savedBreak=watch.Round;
+        TrackProgress(Time.deltaTime);
         if(watch.Finished && !runRecorded)
         {
             runRecorded=true;

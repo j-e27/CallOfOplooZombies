@@ -251,6 +251,7 @@ public sealed partial class WatchView
         DrawMeadow(state);
         DrawGiant(state);
         DrawRewards(state);
+        DrawQuests(state);
         // Thrown back by a pig.
         if(state.KnockCount!=knocks)
         {

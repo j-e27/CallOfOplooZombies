@@ -26,6 +26,7 @@ public sealed partial class NightWatch
         public bool weir,broken;
         public Vector3 boss;
         public int stop;
+        public SideQuests quests;
         public Shuttle.Stage stage;
         public float wait,speed,z;
     }
@@ -64,6 +65,7 @@ public sealed partial class NightWatch
         public bool[] perks;
         public int[] weapons,weaponHeads;
         public GunCopy held,second,third,before;
+        public RunStats stats;
     }
     internal MatchCopy CopyMatch(string id,OplooParty.Member solo=null)
     {
@@ -73,7 +75,7 @@ public sealed partial class NightWatch
             power=Powered,shortcut=ShortcutOpen,stairs=StairsOpen,drained=Drained,sparrows=SparrowRound,
             weir=giant.Open,bossHp=giant.hp,bossMax=giant.max,bossNext=giant.nextRound,woken=giant.woken,
             bossAct=giant.now.act,bossAge=giant.now.age,bossYaw=giant.now.yaw,summoned=summoned,prized=prized,blooded=blooded,
-            boss=giant.now.position,broken=giant.now.broken,stop=bus.Target,stage=bus.State,wait=bus.Wait,speed=bus.Speed,z=bus.Now.Route};
+            quests=quests,boss=giant.now.position,broken=giant.now.broken,stop=bus.Target,stage=bus.State,wait=bus.Wait,speed=bus.Speed,z=bus.Now.Route};
         if(!Versus) foreach(var e in active)
         {
             if(e.nestOwner!=null) continue;
@@ -92,7 +94,7 @@ public sealed partial class NightWatch
                 extra=s.extraSlot,birds=s.birdKills,road=s.roadKills,down=s.Down,outOfPlay=s.Out,meal=s.MealPerk,
                 tomb=s.Tombstone,clean=s.cleanGiant,bleed=s.Bleed,yaw=m.yaw,at=m.position,perks=s.perks,
                 held=new(s.HeldGun),second=new(s.SecondGun),third=new(s.third),before=new(s.savedBeforeDown),
-                weaponHeads=s.weaponHeads,weapons=new int[Catalogue.Length]};
+                stats=s.stats,weaponHeads=s.weaponHeads,weapons=new int[Catalogue.Length]};
             foreach(var pair in s.runWeaponKills) copy.weapons[Array.IndexOf(Catalogue,pair.Key)]=pair.Value;
             c.seats.Add(copy);
         }
@@ -106,6 +108,7 @@ public sealed partial class NightWatch
         ActiveBox=(Site)c.box;c.teams.CopyTo(TeamScore,0);c.boards.CopyTo(boards,0);c.fitted.CopyTo(fitted,0);
         State=c.phase;Timer=c.time;Instant=c.instant;Double=c.twice;StreetOpen=c.street;MillOpen=c.mill;
         ChurchOpen=c.church;Powered=c.power;ShortcutOpen=c.shortcut;StairsOpen=c.stairs;Drained=c.drained;SparrowRound=c.sparrows;
+        CopyQuests(c.quests);
         bus.Receive(0,c.stage,c.stop,c.wait,c.speed,c.z);
         blooded=c.blooded;
         if(!Versus)
@@ -140,6 +143,7 @@ public sealed partial class NightWatch
             s.Tombstone=a.tomb;s.cleanGiant=a.clean;s.Bleed=a.bleed;a.perks.CopyTo(s.perks,0);
             s.HeldGun=a.held.Get();s.SecondGun=a.second.Get();s.third=a.third.Get();s.savedBeforeDown=a.before.Get();
             a.weaponHeads?.CopyTo(s.weaponHeads,0);
+            s.stats=a.stats??new();
             for(int i=0;i<a.weapons.Length;i++) if(a.weapons[i]>0) s.runWeaponKills[Catalogue[i]]=a.weapons[i];
             s.Shots=a.shots;s.giantHurt=a.giantHurt;
             if(Versus)

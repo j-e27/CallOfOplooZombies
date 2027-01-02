@@ -440,7 +440,13 @@ public partial class VillageWalk
             }
             else Fill(cx+14,cy+16,8,ch-32,c);
             float room=cx+cw-16-name-BotSeat(p,i,cx,cy,cw,ch);
-            float badge=p.Bot?0:Mathf.Min(room*.34f,74);
+            var card=new SaveData.Card(p.card);
+            float badge=p.Bot?0:Mathf.Min(room*.34f,card.Prestige>0?96:74);
+            if(!p.Bot)
+            {
+                overlay.Emblem(card.Emblem,name+15,cy+29,30,card.Prestige>0?Gold:Theme.Bone);
+                name+=38;room-=38;
+            }
             Fitted(name,cy+12,room-badge,34,p.name+(p==party.Local?" (you)":""),23,Theme.Chalk);
             if(!p.Bot)
             {
@@ -448,9 +454,9 @@ public partial class VillageWalk
                 float badgeLeft=name+room-badge;
                 overlay.Board(badgeLeft,cy+15,badge,27,Theme.Fade(Theme.Night,.8f));
                 Fill(badgeLeft,cy+15,3,27,shade);
-                Caption(badgeLeft+3,cy+15,badge-3,27,$"LV {p.rank}",16,shade,true);
+                Caption(badgeLeft+3,cy+15,badge-3,27,(card.Prestige>0?SaveData.Roman[card.Prestige]+" / ":"")+$"LV {p.rank}",16,shade,true);
             }
-            string state=p.afk?"AFK":SeatNote(p),full=teams?state+", "+NightWatch.TeamNames[p.team]:p.Bot?state:state+" · "+SaveData.RankName(p.rank);
+            string state=p.afk?"AFK":SeatNote(p),full=teams?state+", "+NightWatch.TeamNames[p.team]:p.Bot?state:state+" · "+SaveData.Titles[card.Title].Name;
             // Without room for both, the sign in front already tells the team.
             Caption(name,cy+44,room,26,overlay.Measure(full,18)>room-4?state:full,18,p.id==0 || p.Bot?Theme.Haze:p.ready?Theme.Good:Gold);
         }

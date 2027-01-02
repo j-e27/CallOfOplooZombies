@@ -22,7 +22,7 @@ internal sealed partial class OplooParty
         public float expires;
         public string name;
         public bool ready,afk,vote;
-        public int rank=1;
+        public int rank=1,card;
         public float taggedUntil;
         public Vector3 tagPoint;
         public byte tagType;
@@ -223,7 +223,7 @@ internal sealed partial class OplooParty
             net=go.AddComponent<NetworkManager>();
             var transport=go.AddComponent<UnityTransport>();
             net.NetworkConfig=new NetworkConfig{NetworkTransport=transport,EnableSceneManagement=false,
-                AutoSpawnPlayerPrefabClientSide=false,TickRate=30,ProtocolVersion=71,ConnectionApproval=!online};
+                AutoSpawnPlayerPrefabClientSide=false,TickRate=30,ProtocolVersion=73,ConnectionApproval=!online};
             if(!online)
             {
                 if(host) net.ConnectionApprovalCallback=(request,response)=>{
@@ -273,7 +273,7 @@ internal sealed partial class OplooParty
             float now=Time.realtimeSinceStartup;
             deadline=originalDeadline>0?originalDeadline:now+(fastRetry?5:15);
             restartAt=!online && !create && originalDeadline==0?now+(fastRetry?2.5f:6):0;
-            if(host) people.Add(new Member{id=0,name=nickname,ready=true,rank=(int)OplooSave.Current.Rank});
+            if(host) people.Add(new Member{id=0,name=nickname,ready=true,rank=(int)OplooSave.Current.Rank,card=OplooSave.Current.CardCode});
             status=host?"Waiting for teammates...":"Connecting to host...";
             busy=false;
         }
@@ -370,7 +370,7 @@ internal sealed partial class OplooParty
         using var w=Packet(8);
         w.WriteValueSafe(build.Major);w.WriteValueSafe(build.Minor);w.WriteValueSafe(build.Build);
         deadline=Time.realtimeSinceStartup+8;
-        w.WriteValueSafe(nickname);w.WriteValueSafe(ticket);w.WriteValueSafe((int)OplooSave.Current.Rank);
+        w.WriteValueSafe(nickname);w.WriteValueSafe(ticket);w.WriteValueSafe((int)OplooSave.Current.Rank);w.WriteValueSafe(OplooSave.Current.CardCode);
         Send(0,w);
     }
     // A lost connection approval can leave the transport exchanging
@@ -712,7 +712,7 @@ internal sealed partial class OplooParty
         w.WriteValueSafe(playing);w.WriteValueSafe(round);w.WriteValueSafe((sbyte)level);w.WriteValueSafe((byte)mode);w.WriteValueSafe((byte)area);w.WriteValueSafe((byte)ground);w.WriteValueSafe(matchId);w.WriteValueSafe(people.Count);
         foreach(var p in people)
         {
-            w.WriteValueSafe(p.id);w.WriteValueSafe(p.slot);w.WriteValueSafe(p.name);w.WriteValueSafe(p.ready);w.WriteValueSafe(p.position);w.WriteValueSafe(p.respawns);w.WriteValueSafe((byte)p.team);w.WriteValueSafe((byte)p.bot);w.WriteValueSafe(p.afk);w.WriteValueSafe(p.rank);
+            w.WriteValueSafe(p.id);w.WriteValueSafe(p.slot);w.WriteValueSafe(p.name);w.WriteValueSafe(p.ready);w.WriteValueSafe(p.position);w.WriteValueSafe(p.respawns);w.WriteValueSafe((byte)p.team);w.WriteValueSafe((byte)p.bot);w.WriteValueSafe(p.afk);w.WriteValueSafe(p.rank);w.WriteValueSafe(p.card);
         }
         w.WriteValueSafe((byte)pvpHealth);
         foreach(var p in people) if(p.id!=0) Send(p.id,w);
@@ -796,7 +796,7 @@ internal sealed partial class OplooParty
                 if(major!=build.Major || minor!=build.Minor || patch!=build.Build)
                 {RefuseVersion(sender);return;}
                 r.ReadValueSafe(out string title);r.ReadValueSafe(out string key);
-                r.ReadValueSafe(out int rank);rank=Mathf.Clamp(rank,1,99999);
+                r.ReadValueSafe(out int rank);rank=Mathf.Clamp(rank,1,99999);r.ReadValueSafe(out int card);
                 if(playing)
                 {
                     ExpireSeats();
@@ -816,7 +816,7 @@ internal sealed partial class OplooParty
                         seat=new Member{name=Clean(title),slot=FreeSlot(),ticket=key,ready=true};
                     if(seat==null || people[0].survivor.Finished){net.DisconnectClient(sender,"No reserved seat for this player.");return;}
                     reserved.Remove(seat);
-                    seat.rank=rank;seat.id=sender;seat.inputAt=Time.realtimeSinceStartup;
+                    seat.rank=rank;seat.card=card;seat.id=sender;seat.inputAt=Time.realtimeSinceStartup;
                     people.Add(seat);
                     returned(seat);
                     Roster();
@@ -827,14 +827,14 @@ internal sealed partial class OplooParty
                 {
                     var saved=resume.seats.Find(m=>m.token==key);
                     if(!known || saved==null || people.Exists(m=>m.slot==saved.slot)){net.DisconnectClient(sender);return;}
-                    people.Add(new Member{id=sender,rank=rank,name=Clean(title),slot=saved.slot,ticket=key,team=saved.team,ready=true});
+                    people.Add(new Member{id=sender,rank=rank,card=card,name=Clean(title),slot=saved.slot,ticket=key,team=saved.team,ready=true});
                     Roster();
                     return;
                 }
                 // A person goes before a bot.
                 if(known && people.Count>=8) people.Remove(people.FindLast(m=>m.Bot));
                 if(people.Count>=8 || !known){net.DisconnectClient(sender);return;}
-                people.Add(new Member{id=sender,rank=rank,name=Clean(title),slot=FreeSlot(),ticket=key,team=SmallTeam()});
+                people.Add(new Member{id=sender,rank=rank,card=card,name=Clean(title),slot=FreeSlot(),ticket=key,team=SmallTeam()});
                 Roster();
             }
             else if(kind==9 && p!=null)
@@ -951,7 +951,7 @@ internal sealed partial class OplooParty
             r.ReadValueSafe(out ulong id);
             var p=Find(id)??new Member{id=id};
             r.ReadValueSafe(out p.slot);r.ReadValueSafe(out p.name);r.ReadValueSafe(out p.ready);
-            r.ReadValueSafe(out Vector3 position);r.ReadValueSafe(out int life);r.ReadValueSafe(out byte side);p.team=side&1;r.ReadValueSafe(out byte bot);p.bot=bot;r.ReadValueSafe(out p.afk);r.ReadValueSafe(out p.rank);
+            r.ReadValueSafe(out Vector3 position);r.ReadValueSafe(out int life);r.ReadValueSafe(out byte side);p.team=side&1;r.ReadValueSafe(out byte bot);p.bot=bot;r.ReadValueSafe(out p.afk);r.ReadValueSafe(out p.rank);r.ReadValueSafe(out p.card);
             if(!playing || Find(id)==null){p.position=position;p.respawns=life;}
             members.Add(p);
         }

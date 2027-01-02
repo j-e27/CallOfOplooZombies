@@ -114,6 +114,7 @@ public sealed partial class NightWatch
             // Black Ops pays 10 points for every zombie a blast wounds.
             if(e.hp>0 && e.rival==null && e.nestOwner==null) Earn(Double>0?20:10,"HIT");
         }
+        BlastGnomes(point,shot.Splash);
         BlastSelf(point,shot.Splash,BoltSelfDamage);
     }
 

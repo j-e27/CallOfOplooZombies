@@ -181,6 +181,7 @@ public sealed partial class NightWatch
             if(strength>0) BlastWound(e,centre,Mathf.CeilToInt(strength*damage),strength,gun?Current:null);
         }
         BlastGiant(point,radius,damage);
+        BlastGnomes(point,radius);
         BlastSelf(point,radius,gun?110:160);
     }
     // One walker's share of a blast. `weapon` gets the kill, if a gun caused it.
@@ -194,6 +195,7 @@ public sealed partial class NightWatch
             FleshHit?.Invoke(centre,false,e.hp<=0,false);
             return;
         }
+        NoteDamage(damage,e.hp);
         e.hp-=Instant>0?e.hp:damage;
         e.Flinch(.32f);e.critical=false;
         e.MarkHit(centre,false,e.hp<=0);
@@ -202,6 +204,7 @@ public sealed partial class NightWatch
         if(e.hp>0){if(!e.sparrow && !e.Special && strength>.55f)e.crawler=true;return;}
         active.Remove(e);fallen.Add(e);Cleared++;
         if(weapon!=null) RecordKill(weapon,false);
+        stats.Kill();stats.blasts++;
         if(e.sparrow) SparrowDown(e); else if(!e.Special) Drop(e.position);
         if(e.nestOwner==null) Earn(Double>0?100:50,"EXPLOSIVE");
     }

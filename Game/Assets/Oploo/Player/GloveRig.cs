@@ -8,7 +8,17 @@ internal sealed class GloveRig
     const int Joints=17;
     static Mesh[] meshes;
     static Vector3[][] pivots;
-    static Material leather;
+    // The sleeve and the strap keep their own colour.
+    static Material leather,sleeve;
+    // The colour the player chose, in place of the average colour of the picture. Nobody else sees it.
+    internal static void Dress()
+    {
+        if(!leather) return;
+        var plain=SaveData.Gloves[0].A;
+        var ink=SaveData.Gloves[OplooSave.Current.gloves].A;
+        leather.SetColor(Ink,new Color(ink.r/plain.r,ink.g/plain.g,ink.b/plain.b));
+    }
+    static readonly int Ink=Shader.PropertyToID("_BaseColor");
 
     internal readonly Transform hand,forearm;
     readonly Transform[] fingers=new Transform[15];
@@ -31,7 +41,7 @@ internal sealed class GloveRig
         skin.sharedMesh=meshes[side];
         skin.bones=bones;
         skin.rootBone=hand;
-        skin.sharedMaterial=leather;
+        skin.sharedMaterials=new[]{leather,sleeve};
         skin.updateWhenOffscreen=true;
         // Pictures of several moments in one frame need the pose of each moment.
         skin.forceMatrixRecalculationPerRender=true;
@@ -62,6 +72,8 @@ internal sealed class GloveRig
     static void Load()
     {
         leather=GunMesh.Surface("glove");
+        sleeve=new Material(leather){name="sleeve"};
+        Dress();
         using var file=new BinaryReader(new MemoryStream(Resources.Load<TextAsset>("Arms/glove").bytes));
         Vector3 V()=>new(file.ReadSingle(),file.ReadSingle(),file.ReadSingle());
         if(new string(file.ReadChars(4))!="OPG1" || file.ReadInt32()!=Joints) throw new InvalidDataException("glove");
@@ -81,6 +93,10 @@ internal sealed class GloveRig
                 weight0=b[4]/255f,weight1=b[5]/255f,weight2=b[6]/255f,weight3=b[7]/255f};
         }
         for(int i=0;i<index.Length;i++) index[i]=file.ReadUInt16();
+        // The strap and the sleeve come last, and hang on the forearm alone.
+        bool OnArm(int i)=>weights[index[i]].boneIndex0==1 && weights[index[i]].weight0>.99f;
+        int glove=index.Length;
+        while(glove>0 && OnArm(glove-1) && OnArm(glove-2) && OnArm(glove-3)) glove-=3;
         meshes=new Mesh[2];
         pivots=new Vector3[2][];
         // The left hand is in the file. The right hand is its mirror image.
@@ -104,7 +120,9 @@ internal sealed class GloveRig
             mesh.SetUVs(0,uv);
             mesh.boneWeights=weights;
             mesh.bindposes=bind;
-            mesh.SetTriangles(index,0);
+            mesh.subMeshCount=2;
+            mesh.SetTriangles(index,0,glove,0);
+            mesh.SetTriangles(index,glove,index.Length-glove,1);
             mesh.RecalculateBounds();
             mesh.RecalculateTangents();
             mesh.UploadMeshData(true);

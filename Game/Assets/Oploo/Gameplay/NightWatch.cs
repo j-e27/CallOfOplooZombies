@@ -344,6 +344,8 @@ public sealed partial class NightWatch
             paths.SetSouth(false);
             paths.Park(null);
             ResetBus();
+            quests.Clear();
+            questsDealt=false;
         }
         ResetVersus();
         ResetGunplay();
@@ -387,6 +389,7 @@ public sealed partial class NightWatch
         Headshots=0;
         runWeaponKills.Clear();
         System.Array.Clear(weaponHeads,0,weaponHeads.Length);
+        stats=new();
         CareerReset();
     }
 
@@ -579,6 +582,7 @@ public sealed partial class NightWatch
     {
         if(target.rival!=null){Wound(target.rival,damage,critical,melee?KnifeKill:GunIndex);if(melee) FleshHit?.Invoke(BlastCentre(target)+Vector3.up*.3f,false,target.hp<=0,true);return;}
         Hit=.12f;
+        NoteDamage(damage,target.hp);
         target.hp-=Instant>0?target.hp:damage;
         target.Flinch(.19f);
         target.critical=critical;
@@ -595,6 +599,9 @@ public sealed partial class NightWatch
             award=melee?130:critical?100:60;
             label=melee?"MELEE":critical?"HEADSHOT":"KILL";
             if(!melee) RecordKill(Current,critical);
+            stats.Kill();
+            if(melee) stats.knives++;
+            else if(Current.Class!=WeaponClass.Energy) stats.farthest=Mathf.Max(stats.farthest,distance);
             fallen.Add(target);
         }
 
@@ -836,6 +843,7 @@ public sealed partial class NightWatch
         if(UnlimitedMoney && Points<UnlimitedPoints) Points=UnlimitedPoints;
         if(!Down) TickRecovery(dt,player);
         TickHazards(dt,player);
+        TickQuests(dt);
         // Walking up to the pump before mill power is on explains why it is dead.
         if(Drained || Powered) pumpNoticed=false;
         else if(!pumpNoticed && Vector3.Distance(player,Pump)<2.35f)

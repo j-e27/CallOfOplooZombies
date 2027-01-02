@@ -84,6 +84,7 @@ public partial class VillageWalk
                 var no=watch.GiantRefusal();
                 return no!=null?new Prompt{title="Tôntje d'n Dwerg",detail=no}:
                     new Prompt{key=key,title="Wake Tôntje d'n Dwerg",detail="He will not be happy",cost=Giant.Fee};
+            case >=NightWatch.PartAction and <=NightWatch.SirenAction: return QuestPrompt(action,key);
             default: return default;
         }
     }
@@ -176,6 +177,8 @@ public partial class VillageWalk
         }
         if(watch.Instant>0) Timed(NightWatch.Prize.InstaKill,"Insta-kill",watch.Instant);
         if(watch.Double>0) Timed(NightWatch.Prize.DoublePoints,"Double points",watch.Double);
+
+        QuestHud(w,chipTop+(running>0?60:0));
 
         if(watch.Powered && !watch.Drained && NightWatch.LivePool(transform.position))
             Caption(cx-260,h*.5f-150,520,40,"Live water! Get out",30,Theme.Danger,true);
