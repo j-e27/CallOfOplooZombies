@@ -118,7 +118,9 @@ internal sealed class GunMesh
         if(id<4) return Dyed(SaveData.Colours[id]);
         var skin=new Material(material);
         skin.SetTexture("_BaseMap",SaveData.Camos[id-4].Pattern);
-        skin.SetTextureScale("_BaseMap",new Vector2(4,4));
+        // Keep the authored normal, wear and metal masks aligned to the receiver.
+        skin.SetTextureScale("_BaseMap",Vector2.one);
+        skin.SetFloat("_Smoothness",id>=34?.93f:.74f);
         return skin;
     }
 

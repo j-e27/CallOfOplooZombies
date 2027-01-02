@@ -112,6 +112,7 @@ public partial class VillageWalk
         hidePlayer=hideLabels=paused=false;
         fireRequested=reloadRequested=meleeRequested=false;
         accumulated=0;
+        stepVelocity=Vector3.zero;
         ResetFlight();
         view.nearClipPlane=.02f;
         pitch=mode==Mode.Survive?3:9;
@@ -144,6 +145,20 @@ public partial class VillageWalk
             watch.RefreshRoutes();
             runSeconds=0;
             runRecorded=false;
+            savedBreak=-1;
+            if(resuming!=null)
+            {
+                var saved=resuming;
+                resuming=null;
+                watch.RestoreSolo(saved);
+                runSeconds=saved.seconds;
+                yaw=saved.match.seats[0].yaw;pitch=saved.pitch;
+                body.enabled=false;
+                transform.SetPositionAndRotation(saved.match.seats[0].at,Quaternion.Euler(0,yaw,0));
+                body.enabled=true;
+                fallSpeed=0;
+                savedBreak=watch.Round;
+            }
             watchView.Draw(watch);
         }
     }
@@ -166,6 +181,7 @@ public partial class VillageWalk
         lastRunHeadshots=watch.Headshots;
         lastRunSeconds=runSeconds;
         if(CustomMatch) return;
+        if(StandardSolo) ForgetSolo();
         var tallies=new System.Collections.Generic.List<System.Collections.Generic.KeyValuePair<NightWatch.Gear,int>>(watch.RunWeaponKills);
         tallies.Sort((a,b)=>a.Value!=b.Value?b.Value.CompareTo(a.Value):string.CompareOrdinal(a.Key.Key,b.Key.Key));
         string[] keys=new string[tallies.Count],names=new string[tallies.Count];
@@ -289,6 +305,8 @@ public partial class VillageWalk
         }
         watch.ShowRiders((float)accumulated);
         MoveWithBus();
+        if(!watch.Finished && !CustomMatch && !OplooSave.Scripted && watch.State==NightWatch.Phase.Break &&
+            watch.Round!=savedBreak && SaveSolo()) savedBreak=watch.Round;
         if(watch.Finished && !runRecorded)
         {
             runRecorded=true;
@@ -380,6 +398,8 @@ public partial class VillageWalk
             Capture("CustomCompact.png",1024,768);
             Activate(Item.Stats);
             Capture("ProfileOverview.png",1024,768);
+            Activate(Item.Career,6);
+            Capture("Leaderboard.png",1024,768);
             Activate(Item.Career,0);
             Capture("Stats.png",1600,900);
             Capture("StatsCompact.png",1024,768);
@@ -403,6 +423,9 @@ public partial class VillageWalk
             WatchHud();
             Activate(Item.CamoGun,0);
             Capture("Career4.png",1280,720);
+            Activate(Item.CamoMode,5);
+            Capture("Mastery.png",1024,768);
+            Activate(Item.CamoMode,0);
             Activate(Item.Back);
             Activate(Item.WeaponPage,1);
             WatchHud();
@@ -556,6 +579,21 @@ public partial class VillageWalk
         Switch(Mode.Menu);
         Activate(Item.Primary);
         saveOk &= !CustomMatch;
+        watch.StageResidents(24);
+        watch.SimulateLoadout(NightWatch.Catalogue[12],true,false,false);
+        int beforeResume=watch.Ammo;
+        bool continued=SaveSolo() && SaveSolo();
+        Switch(Mode.Menu);
+        Activate(Item.Solo);
+        if(menuPreview) Capture("Continue.png",1024,768);
+        continued &= checkpoint!=null;
+        Activate(Item.ContinueRun);
+        continued &= !CustomMatch && watch.Round==20 && watch.Enemies.Count==24 &&
+            watch.Current==NightWatch.Catalogue[12] && watch.Ammo==beforeResume && !watch.InSquad;
+        Debug.Log($"Solo checkpoint passed={continued}");
+        saveOk &= continued && ForgetSolo();
+        Switch(Mode.Menu);
+        Activate(Item.Primary);
         // Use an isolated simulation to exercise partial refills and exhaustion.
         var supply=new NightWatch(new HousePaths());
         bool gunChecks=supply.VerifyGunplay(start);
@@ -687,6 +725,23 @@ public partial class VillageWalk
                 else
                 {
                     custom &= Capture(gun.Key+".png",1600,900);
+                    // Optional inspection pass on the actual first-person model, isolated from the real save.
+                    if(gun.Key=="vespers" && System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-oplooCamoReview")>=0)
+                    {
+                        var progress=OplooSave.Current.progress;
+                        int index=System.Array.IndexOf(NightWatch.Catalogue,gun),originalPaint=progress[index].paint;
+                        try
+                        {
+                            for(int id=0;id<SaveData.Camos.Length;id++)
+                            {
+                                progress[index].paint=id+4;
+                                watchView.Draw(showcase);
+                                custom &= Capture($"Finish{id:00}.png",1280,720);
+                                yield return null;
+                            }
+                        }
+                        finally {progress[index].paint=originalPaint;}
+                    }
                     watchView.Draw(showcase,1);
                     if(gun.Class==NightWatch.WeaponClass.Sniper)
                     {

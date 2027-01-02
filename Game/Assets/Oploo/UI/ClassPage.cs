@@ -224,6 +224,7 @@ public partial class VillageWalk
             Swatch(OplooSave.Current.FinishFor(n),left+8,y+115,42,24);
             Fitted(left+61,y+109,half-92,36,"Camo   /   "+OplooSave.Current.FinishName(n),17,hovered?paint:Gold);
             overlay.Arrow(left+half-17,y+127,13,paint);
+            if(OplooSave.Current.progress[n].unseen!=0) UnlockDot(left+48,y+116);
             var fitting=new List<NightWatch.Mod>();
             for(var m=NightWatch.Mod.None;m<=NightWatch.LastMod;m++) if(NightWatch.Fits(gun,m)) fitting.Add(m);
             const int Across=4;

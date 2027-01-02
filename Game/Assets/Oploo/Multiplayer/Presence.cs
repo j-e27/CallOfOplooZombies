@@ -33,6 +33,60 @@ internal sealed partial class OplooParty
     }
 
     public readonly List<Peer> players=new();
+    // Only the latest public scores are cached. Never retain messages, invites or lobby keys.
+    [Serializable]
+    internal sealed class Score
+    {
+        public string id,name;
+        public long round,level,kills,zombies,versus,kdaKills,deaths,assists;
+        public bool combat;
+        internal double Value(int category)=>category switch {
+            0=>round,1=>kills,2=>level,3=>combat?zombies:-1,4=>combat?versus:-1,
+            _=>combat && (kdaKills>0 || assists>0 || deaths>0)?((double)kdaKills+assists)/Math.Max(1,deaths):-1
+        };
+    }
+    [Serializable] sealed class Scores {public List<Score> entries=new();}
+    Scores history;
+    const string ScoreKey="Oploo.PublicScores.1";
+    internal List<Score> Standings
+    {
+        get
+        {
+            if(history==null)
+            {
+                history=new Scores();
+                if(!OplooSave.Scripted && PlayerPrefs.HasKey(ScoreKey))
+                {
+                    try {JsonUtility.FromJsonOverwrite(PlayerPrefs.GetString(ScoreKey),history);}
+                    catch(ArgumentException){history=new Scores();}
+                }
+                history.entries??=new();
+                history.entries.RemoveAll(s=>s==null || string.IsNullOrEmpty(s.id) || string.IsNullOrEmpty(s.name));
+            }
+            return history.entries;
+        }
+    }
+    void RememberScores()
+    {
+        if(OplooSave.Scripted) return;
+        var entries=Standings;
+        bool changed=entries.RemoveAll(s=>s.id==MyId)>0;
+        foreach(var p in players)
+        {
+            int at=entries.FindIndex(s=>s.id==p.id);
+            var prior=at<0?null:entries[at];
+            if(prior!=null && prior.name==p.Tag && prior.round==p.round && prior.level==p.rank &&
+                prior.kills==p.kills && prior.combat==p.combatStats && prior.zombies==p.zombies &&
+                prior.versus==p.versus && prior.kdaKills==p.kdaKills && prior.deaths==p.deaths && prior.assists==p.assists) continue;
+            if(at>=0) entries.RemoveAt(at);
+            entries.Add(new Score{id=p.id,name=p.Tag,round=p.round,level=p.rank,kills=p.kills,
+                combat=p.combatStats,zombies=p.zombies,versus=p.versus,kdaKills=p.kdaKills,deaths=p.deaths,assists=p.assists});
+            changed=true;
+        }
+        if(!changed) return;
+        if(entries.Count>1000) entries.RemoveRange(0,entries.Count-1000);
+        PlayerPrefs.SetString(ScoreKey,JsonUtility.ToJson(history));
+    }
     readonly Dictionary<string,Peer> contacts=new();
     readonly HashSet<string> received=new();
     readonly float[] sentAt=new float[Slots];
@@ -154,6 +208,7 @@ internal sealed partial class OplooParty
             ClearPlayers();
             var active=new HashSet<string>();
             foreach(var entry in found.Values) ReadEntry(entry,active);
+            RememberScores();
             received.IntersectWith(active);
             players.Sort((a,b)=>string.CompareOrdinal(a.Tag,b.Tag));
             countAt=Time.realtimeSinceStartup+OnlineEvery;

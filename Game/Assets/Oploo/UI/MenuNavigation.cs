@@ -93,12 +93,15 @@ public partial class VillageWalk
                 SaveBindings();
                 notice="Default bindings restored";
                 break;
+            case Item.NewRun:
+                if(ForgetSolo()) Activate(Item.Primary);
+                break;
             case Item.PassHost: if(party.CanPass) party.LeaveRoom();break;
             case Item.Secondary:
                 if(party.playing && party.host) party.Reopen();
                 else if(party.playing) party.Leave("Left the match.");
                 else if(party.live) party.LeaveRoom();
-                else Switch(Mode.Menu);
+                else if(!SavingSolo || SaveSolo()) Switch(Mode.Menu);
                 break;
             case Item.Quit: Application.Quit();break;
         }
@@ -121,8 +124,11 @@ public partial class VillageWalk
         string action=pending switch {
             Item.ResetGraphics=>"Reset custom graphics",
             Item.ResetRecords=>"Reset career", Item.Reset=>tab==KeysTab?"Reset all keys":"Reset this page",
+            Item.NewRun=>"Replace saved run", Item.Secondary when SavingSolo=>"Save and leave",
             Item.PassHost=>"Transfer and leave", Item.Quit=>"Quit game", _=>party.live && !party.playing?"Leave room":party.playing && party.host?"End match":"Leave match"};
         string detail=pending switch {
+            Item.NewRun=>"Your saved Survival run will be replaced. Career progress will stay intact.",
+            Item.Secondary when SavingSolo=>"Continue this run from Singleplayer next time.",
             Item.PassHost=>"The other players reconnect to a new host and continue the match.",
             Item.ResetRecords=>"Permanently erase all XP, levels, stats, records, challenges, camo progress and finishes on this PC.",
             Item.ResetGraphics=>"Clear your overrides and use the "+presets[Value(Pref.Base)]+" preset as the base? Display settings stay the same.",
@@ -217,7 +223,7 @@ public partial class VillageWalk
         if((page==Page.Stats && careerTab==4 || page==Page.Classes && classCamo>0 || page==Page.Report && reportReward>=0)
             && (pad?.rightShoulder.wasPressedThisFrame==true || pad?.leftShoulder.wasPressedThisFrame==true))
         {
-            camoPage=(camoPage+(pad.rightShoulder.wasPressedThisFrame?1:4))%5;
+            camoPage=(camoPage+(pad.rightShoulder.wasPressedThisFrame?1:5))%6;
             Restore(Item.Paint,4+6*camoPage);
             return true;
         }

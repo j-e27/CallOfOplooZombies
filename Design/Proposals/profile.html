@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Oploo • Profile studies</title>
+<link rel="stylesheet" href="gallery.css">
+<style>
+body{padding:0 4vw 3vw;background:#121214;color:#ffefda}
+nav,.tabs,.meters,.identity,.games,.scores{display:flex;align-items:center}
+nav{max-width:1220px;margin:2.4em auto 1em;gap:.45em;flex-wrap:wrap}
+nav a{margin-right:auto;text-decoration:none;color:#dfcbb6;letter-spacing:2px;font-size:13px}
+nav button{padding:.75em 1em;background:#252426;color:#e5e0dc}
+nav button[aria-pressed=true]{color:#ffdc99;background:#3c3128;box-shadow:inset 0 -2px #ffc478}
+article{position:relative;max-width:1220px;margin:auto;aspect-ratio:16/9;container-type:inline-size;isolation:isolate;overflow:hidden}
+article:before,article:after{content:"";position:absolute;inset:0;z-index:-1}
+article:before{background:center/cover url(Windmill.jpg);filter:grayscale(100%)}
+article:after{background:linear-gradient(100deg,#151312fa 25%,#161413bc 74%,#210c0d80),repeating-linear-gradient(#0003 0 1px,transparent 1px 3px)}
+article section{position:static;padding:5cqw 7cqw;font-size:1.55cqw}
+h1,.identity strong,.score strong{font-family:Narrow;font-weight:400;line-height:1}
+h1{background:#c8271a;display:inline-block;transform:skew(-9deg);font-size:3.6cqw;padding:.45cqw 2.8cqw .65cqw 1.8cqw;margin:0 0 5cqw}
+.identity{gap:2cqw}.identity strong{font-size:4.7cqw}
+.badge{width:7.5cqw;height:8.5cqw;background:linear-gradient(135deg,#ffe4b9,#b87842);clip-path:polygon(0 0,100% 0,100% 74%,50% 100%,0 74%);text-align:center;padding-top:.85cqw;color:#211912;font:1.3cqw Narrow}
+.badge span{display:block;font:4.3cqw/.96 Narrow}
+article small{font:1.3cqw Sans;color:#eaba83;letter-spacing:.08em}
+.xp{margin-left:auto;width:31cqw;text-align:right}
+.track{margin:.8cqw 0;background:#ffffff30;height:.4cqw;transform:skew(-25deg)}
+.track:before{display:block;content:"";background:#ffcf80;width:68%;height:100%}
+.games{margin-top:5cqw;gap:4cqw}
+.game{flex:1}
+.game h3{margin:0;padding-bottom:1cqw;border-bottom:1px solid #fff4;color:#efbe84;font-size:1.45cqw;letter-spacing:.08em}
+.scores{margin-top:1.35cqw}
+.score{flex:1;color:#ebdecd}
+.score strong{display:block;color:#fff4db;font-size:4.9cqw;margin-bottom:.6cqw;font-variant-numeric:tabular-nums}
+.tabs{position:absolute;bottom:4cqw;left:7cqw;right:7cqw;justify-content:space-between;font-size:1.45cqw;color:#ebdbc7;border-top:1px solid #ffffff47}
+.tabs span{padding:1cqw .8cqw}.tabs .current{color:#ffdfb6;border-top:.32cqw solid #f2412b}
+[data-view="1"]:before{background-image:url(ChurchTower.jpg)}
+[data-view="1"] .identity{padding-left:2cqw;border-left:.46cqw solid #cf2b1d}
+[data-view="1"] .badge{clip-path:none;background:none;color:#ffc989;border-right:1px solid #fff4}
+[data-view="1"] .games{margin-top:3cqw;background:#140e0b99;transform:skew(-6deg);padding:1.6cqw 2cqw}
+[data-view="1"] .game{transform:skew(6deg)}
+[data-view="1"] .game h3{border:0;padding:0}
+[data-view="1"] .game+.game{border-left:1px solid #fff4;padding-left:4cqw}
+[data-view="2"]:before{background-image:url(Watermill.jpg)}
+[data-view="2"] .games{display:block;margin-top:3cqw}
+[data-view="2"] .game{display:flex;align-items:center;border-top:1px solid #fff4;padding:1.4cqw 0}
+[data-view="2"] h3{width:19%;border:0;padding:0}
+[data-view="2"] .scores{flex:1;margin:0;gap:4cqw}
+[data-view="2"] .score{display:flex;flex-direction:row-reverse;align-items:center;justify-content:space-between}
+[data-view="2"] .score strong{font-size:3.6cqw;margin:0}
+p{max-width:1220px;margin:1.2em auto;color:#d2c8bc}
+</style>
+<nav aria-label="Profile design"><a href="index.html">‹ OPLOO &nbsp; / &nbsp; DESIGN GALLERY</a>
+<button aria-pressed="true">01 &nbsp; Open layout</button><button>02 &nbsp; Angled strip</button><button>03 &nbsp; Compact rows</button></nav>
+<article data-view="0">
+<section>
+<h1>PROFILE</h1>
+<div class="identity"><div class="badge">LEVEL<span>24</span></div>
+<div><small>WATCH CAPTAIN</small><br><strong>Schjuult</strong></div>
+<div class="xp">680 / 1,000 XP<div class="track"></div><small>320 XP TO LEVEL 25</small></div></div>
+<div class="games">
+<div class="game"><h3>ZOMBIES</h3><div class="scores"><div class="score"><strong>31</strong>Best round</div><div class="score"><strong>1,764</strong>Total kills</div></div></div>
+<div class="game"><h3>VERSUS</h3><div class="scores"><div class="score"><strong>287</strong>Total kills</div><div class="score"><strong>1.82</strong>KDA</div></div></div>
+</div>
+<div class="tabs"><span>‹ Back</span><span class="current">Overview</span><span>Stats &amp; Records</span><span>Leaderboards</span><span>Challenges</span><span>Weapons &amp; Camos</span></div>
+</section>
+</article>
+<p aria-live="polite"></p>
+<script>
+const descriptions=[
+'Leave the village visible. Use one thin rule per mode and let the numbers carry the page.',
+'Group the four scores on one angled strip. Keep the red edge for the player’s identity and the active tab.',
+'Use two narrow rows on smaller screens. Right-aligned numbers make values easy to compare.'
+];
+const controls=document.querySelectorAll('nav button');
+controls.forEach((b,i)=>b.onclick=()=>{
+  controls.forEach(other=>other.setAttribute('aria-pressed',String(b===other)));
+  document.querySelector('article').dataset.view=i;
+  document.querySelector('p').textContent=descriptions[i]+'   •   Preview with sample scores';
+});
+controls[0].click();
+</script>
+</html>

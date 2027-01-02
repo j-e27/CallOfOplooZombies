@@ -38,11 +38,48 @@ public sealed partial class SaveData
         new("Dead Heat","kills",50,d=>d.versus,1,0x211428,0xe41e55,0xffc7cf),
         new("First Light","kills",100,d=>d.versus,4,0x223174,0xba57a2,0xffce88),
         new("King Cobra","kills",250,d=>d.versus,2,0x122f30,0x388b82,0xffdb66),
-        new("Overload","kills",500,d=>d.versus,5,0x171932,0x4255eb,0xff95fc)
+        new("Overload","kills",500,d=>d.versus,5,0x171932,0x4255eb,0xff95fc),
+
+        new("Copperhead","weapon level",5,d=>d.Level,6,0x211c22,0xb45635,0xffcb89),
+        new("Glacier","weapon level",10,d=>d.Level,7,0x102943,0x36879e,0xe5ffff),
+        new("Royal Guard","weapon level",20,d=>d.Level,8,0x12112a,0x482891,0xfddb76),
+        new("White Gold","weapon level",30,d=>d.Level,9,0x454451,0xf6f0dc,0xeeb83e),
+        new("Inferno","weapon level",40,d=>d.Level,10,0x130f1b,0xcd2a24,0xffda49),
+        new("Singularity","weapon level",50,d=>d.Level,11,0x08091d,0xbd32e1,0x42ffea)
     };
     [Serializable]
     public struct WeaponProgress
     {
+        // Derive mastery from credited stats so old saves and reconnects use the same totals.
+        internal const int MaxLevel=50;
+        internal long XP=>10L*(kills+(long)legacy)+5L*heads+50L*versus;
+        internal static int Threshold(int level)=>(level-1)*(150+15*(level-2));
+        internal int Level
+        {
+            get
+            {
+                int lo=1,hi=MaxLevel;
+                while(lo<hi)
+                {
+                    int mid=(lo+hi+1)/2;
+                    if(XP>=Threshold(mid)) lo=mid;
+                    else hi=mid-1;
+                }
+                return lo;
+            }
+        }
+        public long unseen;
+        internal bool New(int finish)=>(unseen&(1L<<finish))!=0;
+        internal bool NewPage(int page)=>(unseen&(63L<<(4+page*6)))!=0;
+        internal int FirstNew
+        {
+            get
+            {
+                for(int id=4;id<4+Camos.Length;id++) if(New(id)) return id;
+                for(int id=1;id<=3;id++) if(New(id)) return id;
+                return -1;
+            }
+        }
         public int paint,legacy,kills,heads,best,runs,versus,credited,creditedHeads;
     }
     public WeaponProgress[] progress=new WeaponProgress[NightWatch.Catalogue.Length];
@@ -50,6 +87,7 @@ public sealed partial class SaveData
     internal void CreditWeapon(int gun,bool versus,int count,int heads)
     {
         ref var entry=ref progress[gun];
+        var before=entry;
         int delta=Math.Max(0,count-entry.credited);
         if(versus) entry.versus+=delta;
         else
@@ -61,6 +99,27 @@ public sealed partial class SaveData
         }
         entry.credited=Math.Max(entry.credited,count);
         entry.creditedHeads=Math.Max(entry.creditedHeads,heads);
+        if(NightWatch.Catalogue[gun].Wonder) return;
+        for(int i=0;i<Camos.Length;i++)
+            if(!Camos[i].Unlocked(before) && Camos[i].Unlocked(entry)) entry.unseen|=1L<<(4+i);
+        for(int i=Tier((long)before.legacy+before.kills+before.versus)+1;i<=Tier(WeaponKills(gun));i++)
+            entry.unseen|=1L<<i;
+    }
+
+    internal int NewGun
+    {
+        get
+        {
+            for(int i=0;i<progress.Length;i++) if(progress[i].unseen!=0) return i;
+            return -1;
+        }
+    }
+
+    internal void Seen(int gun,int finish)
+    {
+        if(!progress[gun].New(finish)) return;
+        progress[gun].unseen &= ~(1L<<finish);
+        OplooSave.Save();
     }
 
     internal sealed class Camo
@@ -80,27 +139,66 @@ public sealed partial class SaveData
         internal bool Unlocked(WeaponProgress data)=>Count(data)>=Target;
         internal Texture2D Pattern=>texture?texture:texture=Bake();
 
-        // Periodic fields wrap at UV seams. Bake once for both the swatch and the weapon.
+        // Periodic noise tiles and ridges give the finish detail across UV seams.
+        static float Grain(int x,int y,int seed)
+        {
+            unchecked
+            {
+                uint h=(uint)(x*1836311903 ^ y*297121507 ^ seed*480752697);
+                h=(h^(h>>16))*0x7feb352d;
+                h=(h^(h>>15))*0x846ca68b;
+                return ((h^(h>>16))&65535)/32767.5f-1;
+            }
+        }
+        static float Noise(int i,int j,int scale,int seed)
+        {
+            int x=i/scale,y=j/scale,mask=512/scale-1;
+            float u=(i%scale)/(float)scale,v=(j%scale)/(float)scale;
+            u*=u*(3-2*u);v*=v*(3-2*v);
+            int a=(x+1)&mask,b=(y+1)&mask;
+            return Mathf.Lerp(Mathf.Lerp(Grain(x,y,seed),Grain(a,y,seed),u),
+                Mathf.Lerp(Grain(x,b,seed),Grain(a,b,seed),u),v);
+        }
         Texture2D Bake()
         {
             const int size=512;
-            var map=new Texture2D(size,size,TextureFormat.RGBA32,true){name=Name};
+            var map=new Texture2D(size,size,TextureFormat.RGBA32,true){name=Name,filterMode=FilterMode.Trilinear,anisoLevel=4};
             var pixels=new Color32[size*size];
+            int seed=Name[0]*137+Name[1]*31+Name.Length;
             for(int j=0;j<size;j++)
             for(int i=0;i<size;i++)
             {
                 float x=i*(2*Mathf.PI/size),y=j*(2*Mathf.PI/size);
-                float ripple=Mathf.Sin(3*x+2*y)+.55f*Mathf.Cos(5*y-x)+.27f*Mathf.Sin(9*x-7*y);
+                float fleck=Grain(i,j,seed);
+                float fine=Noise(i,j,8,seed+3);
+                float field=Noise(i,j,64,seed)+.48f*Noise(i,j,32,seed+1)+.21f*Noise(i,j,16,seed+2)+.09f*fine;
+                float vein=Mathf.Abs(field),wave=Mathf.Sin(3*x-5*y+field*3);
                 float value=style switch{
-                    0=>ripple+.6f*Mathf.Cos(4*x-3*y)+.23f*Mathf.Sin(14*x+12*y),
-                    1=>Mathf.Sin(7*x+3*y+2*ripple+.3f*Mathf.Sin(17*y)),
-                    2=>Mathf.Cos(8*x+Mathf.Sin(6*y))+Mathf.Cos(12*y),
-                    3=>Mathf.Sin(i/16*43+j/16*73)+.65f*Mathf.Cos(i/48*17+j/32*37),
-                    4=>Mathf.Sin(3*y+ripple*2+Mathf.Cos(x)),
-                    _=>1-4*Mathf.Abs(ripple)
+                    0=>field+.11f*wave,
+                    1=>Mathf.Sin(4*x+9*y+field*4)*.68f+field*.65f,
+                    2=>Mathf.Cos(6*x+field*2)+Mathf.Cos(9*y+wave)*.55f,
+                    3=>Grain(i/16,j/16,seed)*.72f+Noise(i/16*16,j/16*16,64,seed),
+                    4=>wave*.7f+Mathf.Sin(9*x+2*y+field)*.35f,
+                    5=>1-2.6f*vein+.17f*Mathf.Cos(18*field),
+                    6=>Mathf.Cos(9*x+3*Mathf.Abs(Mathf.Sin(6*y+field)))+.18f*wave,
+                    7=>1-3.1f*vein+.24f*wave,
+                    8=>Mathf.Cos(6*x+3*y)+Mathf.Cos(6*x-3*y)+field*.28f,
+                    9=>.46f+.42f*field+.21f*wave,
+                    10=>1-2.25f*vein+.25f*Mathf.Sin(7*y+field*5),
+                    _=>Mathf.Sin(4*y+5*field+1.4f*wave)*.59f+.38f*field
                 };
-                Color ink=style==4?Color.Lerp(dark,light,value*.5f+.5f):value<-.2f?dark:value>.75f?light:mid;
-                if(style==4 && Mathf.Abs(value)<.8f) ink=mid;
+                float highlight=style switch{
+                    0=>.66f,1=>.81f,2=>1.15f,3=>.62f,4=>.67f,5=>.9f,
+                    6=>.82f,7=>.86f,8=>1.42f,9=>.88f,10=>.74f,_=>.69f
+                };
+                Color ink=Color.Lerp(dark,mid,Mathf.Clamp01((value+.22f)*(style>=6?1.7f:5f)));
+                float edge=Mathf.Abs(value-highlight);
+                ink=Color.Lerp(ink,light,Mathf.Clamp01((value-highlight)*9+.5f));
+                if(style==9 && vein<.065f || style==8 && Mathf.Abs(value)<.11f) ink=light;
+                if(style==11 && fleck>.984f) ink=Color.white;
+                float glint=style>=6?.09f*Mathf.Sin(2*x+3*y+field)+.12f*Mathf.Clamp01(1-10*edge):0;
+                ink*=.96f+.065f*fine+.052f*fleck+glint;
+                ink.a=1;
                 pixels[j*size+i]=ink;
             }
             map.SetPixels32(pixels);
