@@ -15,6 +15,8 @@ public sealed partial class NightWatch
     bool foretelling;
     // What the host counts, for anything that depends on the number of a shot.
     int TrueShots=>Shots-phantom;
+    // On a guest, what the host has confirmed. The count on screen may hold shots it never fired.
+    internal int ConfirmedShots=>counted;
 
     void ResetForesight()
     {

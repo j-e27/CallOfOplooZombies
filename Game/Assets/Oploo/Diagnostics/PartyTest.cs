@@ -414,7 +414,7 @@ public partial class VillageWalk
             if(returning && !rejoined && elapsed>8 && expired || midSparrows)
             {
                 string match=party.matchId;
-                int kills=watch.Cleared,points=watch.Points,shots=watch.Shots;
+                int kills=watch.Cleared,points=watch.Points,shots=watch.ConfirmedShots;
                 if(interrupt && !midSparrows)
                 {
                     float waitUntil=Time.realtimeSinceStartup+5;
@@ -441,9 +441,9 @@ public partial class VillageWalk
                     yield return null;
                 }
                 bool restored=party.playing && party.Local?.slot==1 && party.matchId==match && framesReceived>0 &&
-                    watch.Cleared==kills && watch.Points==points && watch.Shots==shots;
+                    watch.Cleared==kills && watch.Points==points && watch.ConfirmedShots==shots;
                 if(midSparrows) sparrowReturn=restored;else rejoined=restored;
-                Debug.Log($"Rejoined seat={seat} sparrows={midSparrows} restored={restored} status={party.status}");
+                Debug.Log($"Rejoined seat={seat} sparrows={midSparrows} restored={restored} kills={kills}>{watch.Cleared} points={points}>{watch.Points} shots={shots}>{watch.ConfirmedShots} status={party.status}");
                 if(!restored) break;
             }
             if(!party.playing) break;
