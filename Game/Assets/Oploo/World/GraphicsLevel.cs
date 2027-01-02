@@ -175,14 +175,16 @@ internal sealed class GraphicsLevel
     }
     static Last last;
 
-    // Hands the lamps nearest to the player to OplooLamps.hlsl. A lamp fades out before it loses its place to another.
+    // Hands the lamps nearest to the player to OplooLamps.hlsl. A lamp that loses its place to another fades out first.
     sealed class Nearest : ScriptableRenderPass
     {
-        const int Most=8;
+        const int Most=8,Room=12;
         static readonly int places=Shader.PropertyToID("_OplooLampAt"),tones=Shader.PropertyToID("_OplooLampTone"),
             ways=Shader.PropertyToID("_OplooLampWay"),amount=Shader.PropertyToID("_OplooLampCount");
-        readonly Vector4[] at=new Vector4[Most],tone=new Vector4[Most],way=new Vector4[Most];
+        readonly Vector4[] at=new Vector4[Room],tone=new Vector4[Room],way=new Vector4[Room];
         readonly System.Collections.Generic.List<(float rank,int index)> order=new();
+        // How much every lamp in view shines, in this frame and the one before.
+        System.Collections.Generic.Dictionary<Light,float> shares=new(),before=new();
         internal Nearest()=>renderPassEvent=RenderPassEvent.BeforeRenderingOpaques;
         public override void RecordRenderGraph(RenderGraph graph,ContextContainer frame)
         {
@@ -197,13 +199,25 @@ internal sealed class GraphicsLevel
                 order.Add(((place-eye).sqrMagnitude/(lamp.range*lamp.range),i));
             }
             order.Sort((a,b)=>a.rank.CompareTo(b.rank));
-            int count=Mathf.Min(Most,order.Count);
-            float last=order.Count>Most?order[Most].rank:float.MaxValue;
-            for(int i=0;i<count;i++)
+            bool main=frame.Get<UniversalCameraData>().camera==seen;
+            if(main)
+            {
+                (shares,before)=(before,shares);
+                shares.Clear();
+            }
+            int count=0;
+            for(int i=0;i<order.Count;i++)
             {
                 var lamp=lamps[order[i].index];
+                float share=i<Most?1:0;
+                if(main)
+                {
+                    // One that has just come into view has nothing to fade from.
+                    if(before.TryGetValue(lamp.light,out float old)) share=Mathf.MoveTowards(old,share,Time.unscaledDeltaTime*3);
+                    shares[lamp.light]=share;
+                }
+                if(share<=0 || count==Room) continue;
                 Vector3 place=lamp.localToWorldMatrix.GetColumn(3),forward=lamp.localToWorldMatrix.GetColumn(2);
-                float share=last==float.MaxValue?1:Mathf.Clamp01((last-order[i].rank)/(.25f*last));
                 float scale=0,offset=1;
                 if(lamp.lightType==LightType.Spot)
                 {
@@ -212,9 +226,9 @@ internal sealed class GraphicsLevel
                     scale=1/Mathf.Max(.001f,inner-outer);
                     offset=-outer*scale;
                 }
-                at[i]=new(place.x,place.y,place.z,1/(lamp.range*lamp.range));
-                tone[i]=new(lamp.finalColor.r*share,lamp.finalColor.g*share,lamp.finalColor.b*share,offset);
-                way[i]=new(-forward.x,-forward.y,-forward.z,scale);
+                at[count]=new(place.x,place.y,place.z,1/(lamp.range*lamp.range));
+                tone[count]=new(lamp.finalColor.r*share,lamp.finalColor.g*share,lamp.finalColor.b*share,offset);
+                way[count++]=new(-forward.x,-forward.y,-forward.z,scale);
             }
             Shader.SetGlobalVectorArray(places,at);
             Shader.SetGlobalVectorArray(tones,tone);

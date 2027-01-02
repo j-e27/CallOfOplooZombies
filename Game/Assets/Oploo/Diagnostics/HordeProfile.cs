@@ -155,6 +155,7 @@ public partial class VillageWalk
         string Mean(double total,int count)=>count==0?"unavailable":(total/count).ToString("F2");
         Debug.Log($"Horde hardware={SystemInfo.graphicsDeviceName} cpu={SystemInfo.processorType} preset={GraphicsLevel.Current.Name} scale={UniversalRenderPipeline.asset.renderScale} resolution={Screen.width}x{Screen.height} batch={Application.isBatchMode} renders={rendered} presentTimings={presents}");
         Debug.Log($"Horde seconds={previous:F2} frames={samples.Count} fps={samples.Count/previous:F1} p99ms={p99:F2} maxms={samples[^1]:F2} overBudget={stalls} activeMin={minCount} shots={watch.Shots} mainMs={Mean(cpu,cpuCount)} gpuMs={Mean(gpu,gpuCount)} draws={Mean(draws,drawCount)} peakAllocatedMiB={peakMB:F1} passed={ok}");
+        if(AskCosts) yield return HordeCosts();
         Application.Quit(ok?0:1);
     }
 }

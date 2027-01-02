@@ -4,7 +4,8 @@
 #ifndef OPLOO_LAMPS
 #define OPLOO_LAMPS
 // Place and 1/reach^2, colour and the offset of the cone, direction and the scale of the cone.
-float4 _OplooLampAt[8],_OplooLampTone[8],_OplooLampWay[8];
+// Four more places are for lamps that are still fading out.
+float4 _OplooLampAt[12],_OplooLampTone[12],_OplooLampWay[12];
 float _OplooLampCount;
 // `wrap` is how much of the light also reaches the side that is turned away.
 half3 OplooLamps(float3 p,half3 n,half wrap) {

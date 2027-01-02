@@ -160,6 +160,51 @@ public partial class VillageWalk
         Application.Quit(0);
     }
 
+    // With -oplooHorde -oplooCosts: what each part of a full fight costs, on the real screen and with everybody standing still.
+    IEnumerator HordeCosts()
+    {
+        var shown=Object.FindObjectsByType<Renderer>(FindObjectsInactive.Exclude).Where(r=>r.enabled && r.isVisible && !r.forceRenderingOff).ToArray();
+        var screens=Object.FindObjectsByType<Canvas>(FindObjectsInactive.Exclude).Where(c=>c.enabled && c.isRootCanvas).ToArray();
+        var data=view.GetUniversalAdditionalCameraData();
+        var pipeline=UniversalRenderPipeline.asset;
+        double frame=0;
+        IEnumerator Measure()
+        {
+            for(int i=0;i<4;i++) yield return null;
+            var timer=System.Diagnostics.Stopwatch.StartNew();
+            int count=0;
+            while(count<8 || timer.Elapsed.TotalSeconds<1 && count<200){yield return null;count++;}
+            frame=timer.Elapsed.TotalMilliseconds/count;
+        }
+        yield return Measure();
+        double whole=frame;
+        Debug.Log($"Horde costs | everything | frame {whole:F2} | triangles {shown.Sum(Triangles)} | renderers {shown.Length} | scale {pipeline.renderScale:F3}");
+        var trials=new List<(string name,System.Action off,System.Action on)>();
+        void Leave(string name,Renderer[] these)=>trials.Add(($"{name} ({these.Length}, {these.Sum(Triangles)} triangles)",()=>{foreach(var r in these) if(r) r.forceRenderingOff=true;},()=>{foreach(var r in these) if(r) r.forceRenderingOff=false;}));
+        float scale=pipeline.renderScale;
+        int mask=view.cullingMask;
+        bool post=data.renderPostProcessing;
+        var clear=view.clearFlags;
+        trials.Add(("a third fewer lines",()=>pipeline.renderScale=scale*.667f,()=>pipeline.renderScale=scale));
+        trials.Add(("every object",()=>view.cullingMask=0,()=>view.cullingMask=mask));
+        trials.Add(("the whole camera",()=>view.enabled=false,()=>view.enabled=true));
+        trials.Add(("all afterwork",()=>data.renderPostProcessing=false,()=>data.renderPostProcessing=post));
+        trials.Add(("sky",()=>view.clearFlags=CameraClearFlags.SolidColor,()=>view.clearFlags=clear));
+        trials.Add(("interface",()=>{foreach(var c in screens) c.enabled=false;},()=>{foreach(var c in screens) c.enabled=true;}));
+        Leave("moving bodies",shown.Where(r=>r is SkinnedMeshRenderer).ToArray());
+        foreach(var group in shown.GroupBy(r=>r.sharedMaterial?r.sharedMaterial.shader.name:"none")) Leave("shader "+group.Key,group.ToArray());
+        foreach(var group in shown.GroupBy(Kind).OrderByDescending(g=>g.Sum(Triangles)).Take(15)) Leave("group "+group.Key,group.ToArray());
+        foreach(var (name,off,on) in trials)
+        {
+            off();
+            yield return Measure();
+            on();
+            Debug.Log($"Horde costs | {name} | frame {whole-frame:F2}");
+        }
+        yield return Measure();
+        Debug.Log($"Horde costs | nothing (drift) | frame {whole-frame:F2}");
+    }
+
     static System.Func<float,Vector3> SchoolStreet()=>along=>
     {
         var p=WatchView.SchoolRoute.Along(along);
