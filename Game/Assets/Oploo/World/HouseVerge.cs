@@ -404,14 +404,27 @@ internal sealed partial class HouseVerge
                 if(column%2==0) sparse.Clip(p+up*height,up,.45f,random);
             }
         }
-        // Fill the narrow alley between the south wall and the right-hand privet.
-        var infill=GameObject.CreatePrimitive(PrimitiveType.Cube);
-        infill.name="House side hedge";
-        infill.transform.SetParent(root,false);
-        infill.transform.localPosition=new(14.20f,1.065f,-28);
-        infill.transform.localScale=new(10.02f,2.13f,.96f);
-        infill.GetComponent<MeshRenderer>().sharedMaterial=Surface("Hedge");
-        Row(new(9.2f,0,-28),Vector3.right,10.02f,.96f);
+        // Fill the narrow alley between the south wall and the right-hand privet, except below the two broken
+        // windows of the living room: there the walkers stand before they climb in.
+        void Infill(float from,float to)
+        {
+            var infill=GameObject.CreatePrimitive(PrimitiveType.Cube);
+            infill.name="House side hedge";
+            infill.transform.SetParent(root,false);
+            infill.transform.localPosition=new((from+to)*.5f,1.065f,-28);
+            infill.transform.localScale=new(to-from,2.13f,.96f);
+            infill.GetComponent<MeshRenderer>().sharedMaterial=Surface("Hedge");
+            Row(new(from,0,-28),Vector3.right,to-from,.96f);
+        }
+        const float Room=.8f;
+        float west=9.2f;
+        foreach(var b in NightWatch.Windows)
+        {
+            if(b.area!="House") continue;
+            Infill(west,b.point.x-Room);
+            west=b.point.x+Room;
+        }
+        Infill(west,19.22f);
         Row(new(8.83f,0,-28.69f),Vector3.right,10.54f,.58f);
         Row(new(19.2f,0,-28.725f),Vector3.forward,1.15f,.47f);
         Leaves("House hedge",near,far,privet);

@@ -53,18 +53,18 @@ public sealed partial class NightWatch
     internal static readonly Vector2[][] GnomeSpots={
         // The mill, the fair and the meadow, the house and the street, and the road north with the church.
         new Vector2[]{new(-17.6f,-70),new(-49.6f,-69.2f),new(-43.6f,-67.6f),new(-52,-60.4f),new(-44.8f,-60.4f),new(1.2f,-60),new(-36.4f,-52),new(-50.8f,-52),new(-23.6f,-64.8f)},
-        new Vector2[]{new(13.6f,-33.6f),new(31.6f,-28.4f),new(18.4f,-28),new(8,-22.4f),new(30,-14.4f),new(26.4f,-21.6f)},
-        new Vector2[]{new(4,11.2f),new(6.8f,22.8f),new(20,29.2f),new(17.2f,36.8f),new(74,32),new(65.6f,46),new(16.4f,54),new(66.8f,54.8f),new(52.8f,58)}
+        new Vector2[]{new(13.6f,-33.6f),new(31.6f,-28.4f),new(18.4f,-30),new(8,-22.4f),new(30,-14.4f),new(26.4f,-21.6f)},
+        new Vector2[]{new(4,11.2f),new(6.8f,22.8f),new(25.2f,31.6f),new(17.2f,36.8f),new(74,32),new(65.6f,46),new(16.4f,54),new(66.8f,54.8f),new(52.8f,58)}
     };
     internal static readonly int[] GnomesIn={3,2,2};
     internal static readonly Vector2[][] PartSpots={
         new Vector2[]{new(-9.2f,-68.4f),new(-42.8f,-49.2f),new(-17.2f,-62.8f)},
-        new Vector2[]{new(23.2f,-32),new(10.4f,-28),new(23.6f,-15.2f)},
+        new Vector2[]{new(23.2f,-32),new(11.2f,-30),new(23.6f,-15.2f)},
         new Vector2[]{new(21.6f,41.2f),new(67.2f,39.2f),new(74,58)}
     };
     internal static readonly Vector2[] PageSpots={
         new(-.4f,-21.6f),new(23.5f,-25.5f),new(-23.6f,-53.6f),new(-7.6f,-46.8f),new(7.6f,16.4f),
-        new(20,33),new(58,41.2f),new(26,28.8f),new(47.6f,48.8f),new(60,57)
+        new(20,33),new(58,41.2f),new(28.8f,32.4f),new(47.6f,48.8f),new(60,57)
     };
 
     // Against the nearest wall within four metres, facing away from it. Without a wall it stands in the open.

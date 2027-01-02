@@ -482,7 +482,7 @@ public partial class VillageWalk
             Activate(Item.Back);
             Activate(Item.CamoPage,0);
             Activate(Item.Career,0);
-            SaveData.MatchRecord Played(int i)=>new(){match="demo"+i,when=1767225600+i*5400,round=4+i*3,players=1+i%4,level=i%3,kills=40+i*61,heads=12+i*20,
+            SaveData.MatchRecord Played(int i)=>new(){match="demo"+i,when=1767225600+i*5400,round=4+i*3,players=1+i%4,level=-(i%2),kills=40+i*61,heads=12+i*20,
                 points=900,seconds=420+i*260,gun="AK-47",gunKills=20+i*30,xp=500+i*700,quests=i%4,
                 stats=new NightWatch.RunStats{fired=300+i*90,landed=170+i*55,dealt=30000+i*52000,taken=i*120,blasts=i*4,knives=i*3,unhurt=3,streak=12+i*6,farthest=18+i*4.5f,earned=5200+i*6100,metres=600+i*410}};
             sample.Finish(OplooSave.Current,false,Played(5));
