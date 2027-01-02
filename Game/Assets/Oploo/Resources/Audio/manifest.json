@@ -40,43 +40,100 @@
       "zombie_voice_9.wav",
       "zombie_voice_10.wav",
       "zombie_voice_11.wav",
-      "zombie_voice_12.wav"
+      "zombie_voice_12.wav",
+      "zombie_voice_13.ogg",
+      "zombie_voice_14.ogg",
+      "zombie_voice_15.ogg",
+      "zombie_voice_16.ogg",
+      "zombie_voice_17.ogg",
+      "zombie_voice_18.ogg",
+      "zombie_voice_19.ogg",
+      "zombie_voice_20.ogg",
+      "zombie_voice_21.ogg",
+      "zombie_voice_22.ogg",
+      "zombie_voice_23.ogg",
+      "zombie_voice_24.ogg",
+      "zombie_voice_25.ogg",
+      "zombie_voice_26.ogg",
+      "zombie_voice_27.ogg",
+      "zombie_voice_28.ogg",
+      "zombie_voice_29.ogg",
+      "zombie_voice_30.ogg"
     ],
     "zombie_attack": [
       "zombie_attack_1.wav",
       "zombie_attack_2.wav",
-      "zombie_attack_3.wav"
+      "zombie_attack_3.wav",
+      "zombie_attack_4.ogg",
+      "zombie_attack_5.ogg",
+      "zombie_attack_6.ogg",
+      "zombie_attack_7.ogg",
+      "zombie_attack_8.ogg"
     ],
     "zombie_hurt": [
       "zombie_hurt_1.wav",
-      "zombie_hurt_2.wav"
+      "zombie_hurt_2.wav",
+      "zombie_hurt_3.ogg",
+      "zombie_hurt_4.ogg",
+      "zombie_hurt_5.ogg",
+      "zombie_hurt_6.ogg",
+      "zombie_hurt_7.ogg",
+      "zombie_hurt_8.ogg"
     ],
     "hurt_grunt": [
       "hurt_grunt_1.wav",
       "hurt_grunt_2.wav",
       "hurt_grunt_3.wav",
-      "hurt_grunt_4.wav"
+      "hurt_grunt_4.wav",
+      "hurt_grunt_5.ogg",
+      "hurt_grunt_6.ogg",
+      "hurt_grunt_7.ogg",
+      "hurt_grunt_8.ogg"
     ],
     "step_wood": [
       "step_wood_1.wav",
       "step_wood_2.wav",
       "step_wood_3.wav",
       "step_wood_4.wav",
-      "step_wood_7.wav"
+      "step_wood_7.wav",
+      "step_wood_8.ogg",
+      "step_wood_9.ogg",
+      "step_wood_10.ogg",
+      "step_wood_11.ogg",
+      "step_wood_12.ogg",
+      "step_wood_13.ogg",
+      "step_wood_14.ogg",
+      "step_wood_15.ogg"
     ],
     "step_paving": [
       "step_paving_1.wav",
       "step_paving_2.wav",
       "step_paving_3.wav",
       "step_paving_4.wav",
-      "step_paving_6.wav"
+      "step_paving_6.wav",
+      "step_paving_7.ogg",
+      "step_paving_8.ogg",
+      "step_paving_9.ogg",
+      "step_paving_10.ogg",
+      "step_paving_11.ogg",
+      "step_paving_12.ogg",
+      "step_paving_13.ogg",
+      "step_paving_14.ogg"
     ],
     "step_grass": [
       "step_grass_1.wav",
       "step_grass_2.wav",
       "step_grass_3.wav",
       "step_grass_4.wav",
-      "step_grass_5.wav"
+      "step_grass_5.wav",
+      "step_grass_6.ogg",
+      "step_grass_7.ogg",
+      "step_grass_8.ogg",
+      "step_grass_9.ogg",
+      "step_grass_10.ogg",
+      "step_grass_11.ogg",
+      "step_grass_12.ogg",
+      "step_grass_13.ogg"
     ],
     "step_gravel": [
       "step_gravel_1.wav",
@@ -142,69 +199,69 @@
       "bullet_whiz_2.wav"
     ],
     "gun_op12": [
-      "gun_op12_1.wav",
-      "gun_op12_2.wav",
-      "gun_op12_3.wav"
+      "gun_op12_1.ogg",
+      "gun_op12_2.ogg",
+      "gun_op12_3.ogg"
     ],
     "gun_spark": [
-      "gun_spark_1.wav",
-      "gun_spark_2.wav",
-      "gun_spark_3.wav"
+      "gun_spark_1.ogg",
+      "gun_spark_2.ogg",
+      "gun_spark_3.ogg"
     ],
     "gun_cinder": [
-      "gun_cinder_1.wav",
-      "gun_cinder_2.wav",
-      "gun_cinder_3.wav"
+      "gun_cinder_1.ogg",
+      "gun_cinder_2.ogg",
+      "gun_cinder_3.ogg"
     ],
     "gun_vespers": [
-      "gun_vespers_1.wav",
-      "gun_vespers_2.wav",
-      "gun_vespers_3.wav"
+      "gun_vespers_1.ogg",
+      "gun_vespers_2.ogg",
+      "gun_vespers_3.ogg"
     ],
     "gun_eclipse": [
-      "gun_eclipse_1.wav",
-      "gun_eclipse_2.wav",
-      "gun_eclipse_3.wav"
+      "gun_eclipse_1.ogg",
+      "gun_eclipse_2.ogg",
+      "gun_eclipse_3.ogg"
     ],
     "gun_k12": [
-      "gun_k12_1.wav",
-      "gun_k12_2.wav",
-      "gun_k12_3.wav"
+      "gun_k12_1.ogg",
+      "gun_k12_2.ogg",
+      "gun_k12_3.ogg"
     ],
     "gun_wolf": [
-      "gun_wolf_1.wav",
-      "gun_wolf_2.wav",
-      "gun_wolf_3.wav"
+      "gun_wolf_1.ogg",
+      "gun_wolf_2.ogg",
+      "gun_wolf_3.ogg"
     ],
     "gun_duin": [
-      "gun_duin_1.wav",
-      "gun_duin_2.wav",
-      "gun_duin_3.wav"
+      "gun_duin_1.ogg",
+      "gun_duin_2.ogg",
+      "gun_duin_3.ogg"
     ],
     "gun_brak": [
-      "gun_brak_1.wav",
-      "gun_brak_2.wav",
-      "gun_brak_3.wav"
+      "gun_brak_1.ogg",
+      "gun_brak_2.ogg",
+      "gun_brak_3.ogg"
     ],
     "gun_peel": [
-      "gun_peel_1.wav",
-      "gun_peel_2.wav",
-      "gun_peel_3.wav"
+      "gun_peel_1.ogg",
+      "gun_peel_2.ogg",
+      "gun_peel_3.ogg"
     ],
     "gun_donder": [
-      "gun_donder_1.wav",
-      "gun_donder_2.wav",
-      "gun_donder_3.wav"
+      "gun_donder_1.ogg",
+      "gun_donder_2.ogg",
+      "gun_donder_3.ogg"
     ],
     "gun_reiger": [
-      "gun_reiger_1.wav",
-      "gun_reiger_2.wav",
-      "gun_reiger_3.wav"
+      "gun_reiger_1.ogg",
+      "gun_reiger_2.ogg",
+      "gun_reiger_3.ogg"
     ],
     "gun_msmc": [
-      "gun_msmc_1.wav",
-      "gun_msmc_2.wav",
-      "gun_msmc_3.wav"
+      "gun_msmc_1.ogg",
+      "gun_msmc_2.ogg",
+      "gun_msmc_3.ogg"
     ],
     "gun_packed": [
       "gun_packed_1.wav"
@@ -359,12 +416,18 @@
       "zombie_death_1.wav",
       "zombie_death_2.wav",
       "zombie_death_3.wav",
-      "zombie_death_4.wav"
+      "zombie_death_4.wav",
+      "zombie_death_5.ogg",
+      "zombie_death_6.ogg",
+      "zombie_death_7.ogg"
     ],
     "zombie_sprint": [
       "zombie_sprint_1.wav",
       "zombie_sprint_2.wav",
-      "zombie_sprint_3.wav"
+      "zombie_sprint_3.wav",
+      "zombie_sprint_4.ogg",
+      "zombie_sprint_5.ogg",
+      "zombie_sprint_6.ogg"
     ],
     "ui_move": [
       "ui_move_1.wav"
@@ -394,114 +457,114 @@
       "wind_charge_1.wav"
     ],
     "gun_vijf": [
-      "gun_vijf_1.wav",
-      "gun_vijf_2.wav",
-      "gun_vijf_3.wav"
+      "gun_vijf_1.ogg",
+      "gun_vijf_2.ogg",
+      "gun_vijf_3.ogg"
     ],
     "gun_trom": [
-      "gun_trom_1.wav",
-      "gun_trom_2.wav",
-      "gun_trom_3.wav"
+      "gun_trom_1.ogg",
+      "gun_trom_2.ogg",
+      "gun_trom_3.ogg"
     ],
     "gun_galm": [
-      "gun_galm_1.wav",
-      "gun_galm_2.wav",
-      "gun_galm_3.wav"
+      "gun_galm_1.ogg",
+      "gun_galm_2.ogg",
+      "gun_galm_3.ogg"
     ],
     "gun_valk": [
-      "gun_valk_1.wav",
-      "gun_valk_2.wav",
-      "gun_valk_3.wav"
+      "gun_valk_1.ogg",
+      "gun_valk_2.ogg",
+      "gun_valk_3.ogg"
     ],
     "gun_eik": [
-      "gun_eik_1.wav",
-      "gun_eik_2.wav",
-      "gun_eik_3.wav"
+      "gun_eik_1.ogg",
+      "gun_eik_2.ogg",
+      "gun_eik_3.ogg"
     ],
     "gun_storm": [
-      "gun_storm_1.wav",
-      "gun_storm_2.wav",
-      "gun_storm_3.wav"
+      "gun_storm_1.ogg",
+      "gun_storm_2.ogg",
+      "gun_storm_3.ogg"
     ],
     "gun_hamer": [
-      "gun_hamer_1.wav",
-      "gun_hamer_2.wav",
-      "gun_hamer_3.wav"
+      "gun_hamer_1.ogg",
+      "gun_hamer_2.ogg",
+      "gun_hamer_3.ogg"
     ],
     "gun_kanon": [
-      "gun_kanon_1.wav",
-      "gun_kanon_2.wav",
-      "gun_kanon_3.wav"
+      "gun_kanon_1.ogg",
+      "gun_kanon_2.ogg",
+      "gun_kanon_3.ogg"
     ],
     "gun_kort": [
-      "gun_kort_1.wav",
-      "gun_kort_2.wav",
-      "gun_kort_3.wav"
+      "gun_kort_1.ogg",
+      "gun_kort_2.ogg",
+      "gun_kort_3.ogg"
     ],
     "gun_zwerm": [
-      "gun_zwerm_1.wav",
-      "gun_zwerm_2.wav",
-      "gun_zwerm_3.wav"
+      "gun_zwerm_1.ogg",
+      "gun_zwerm_2.ogg",
+      "gun_zwerm_3.ogg"
     ],
     "gun_dubbel": [
-      "gun_dubbel_1.wav",
-      "gun_dubbel_2.wav",
-      "gun_dubbel_3.wav"
+      "gun_dubbel_1.ogg",
+      "gun_dubbel_2.ogg",
+      "gun_dubbel_3.ogg"
     ],
     "gun_oud": [
-      "gun_oud_1.wav",
-      "gun_oud_2.wav",
-      "gun_oud_3.wav"
+      "gun_oud_1.ogg",
+      "gun_oud_2.ogg",
+      "gun_oud_3.ogg"
     ],
     "gun_schar": [
-      "gun_schar_1.wav",
-      "gun_schar_2.wav",
-      "gun_schar_3.wav"
+      "gun_schar_1.ogg",
+      "gun_schar_2.ogg",
+      "gun_schar_3.ogg"
     ],
     "gun_haan": [
-      "gun_haan_1.wav",
-      "gun_haan_2.wav",
-      "gun_haan_3.wav"
+      "gun_haan_1.ogg",
+      "gun_haan_2.ogg",
+      "gun_haan_3.ogg"
     ],
     "gun_zaag": [
-      "gun_zaag_1.wav",
-      "gun_zaag_2.wav",
-      "gun_zaag_3.wav"
+      "gun_zaag_1.ogg",
+      "gun_zaag_2.ogg",
+      "gun_zaag_3.ogg"
     ],
     "gun_sperwer": [
-      "gun_sperwer_1.wav",
-      "gun_sperwer_2.wav",
-      "gun_sperwer_3.wav"
+      "gun_sperwer_1.ogg",
+      "gun_sperwer_2.ogg",
+      "gun_sperwer_3.ogg"
     ],
     "gun_haak": [
-      "gun_haak_1.wav",
-      "gun_haak_2.wav",
-      "gun_haak_3.wav"
+      "gun_haak_1.ogg",
+      "gun_haak_2.ogg",
+      "gun_haak_3.ogg"
     ],
     "gun_zak": [
-      "gun_zak_1.wav",
-      "gun_zak_2.wav",
-      "gun_zak_3.wav"
+      "gun_zak_1.ogg",
+      "gun_zak_2.ogg",
+      "gun_zak_3.ogg"
     ],
     "gun_pijp": [
-      "gun_pijp_1.wav",
-      "gun_pijp_2.wav",
-      "gun_pijp_3.wav"
+      "gun_pijp_1.ogg",
+      "gun_pijp_2.ogg",
+      "gun_pijp_3.ogg"
     ],
     "gun_prik": [
-      "gun_prik_1.wav",
-      "gun_prik_2.wav",
-      "gun_prik_3.wav"
+      "gun_prik_1.ogg",
+      "gun_prik_2.ogg",
+      "gun_prik_3.ogg"
     ],
     "gun_licht": [
-      "gun_licht_1.wav",
-      "gun_licht_2.wav",
-      "gun_licht_3.wav"
+      "gun_licht_1.ogg",
+      "gun_licht_2.ogg",
+      "gun_licht_3.ogg"
     ],
     "gun_boer": [
-      "gun_boer_1.wav",
-      "gun_boer_2.wav",
-      "gun_boer_3.wav"
+      "gun_boer_1.ogg",
+      "gun_boer_2.ogg",
+      "gun_boer_3.ogg"
     ],
     "sparrow_chirp": [
       "sparrow_chirp_1.wav",
@@ -612,6 +675,242 @@
     ],
     "fair_organ": [
       "fair_organ_1.wav"
+    ],
+    "action_light": [
+      "action_light_1.ogg",
+      "action_light_2.ogg",
+      "action_light_3.ogg"
+    ],
+    "action_mid": [
+      "action_mid_1.ogg",
+      "action_mid_2.ogg",
+      "action_mid_3.ogg"
+    ],
+    "action_heavy": [
+      "action_heavy_1.ogg",
+      "action_heavy_2.ogg",
+      "action_heavy_3.ogg"
+    ],
+    "tail_field_light": [
+      "tail_field_light_1.ogg",
+      "tail_field_light_2.ogg",
+      "tail_field_light_3.ogg"
+    ],
+    "tail_street_light": [
+      "tail_street_light_1.ogg",
+      "tail_street_light_2.ogg",
+      "tail_street_light_3.ogg"
+    ],
+    "tail_room_light": [
+      "tail_room_light_1.ogg",
+      "tail_room_light_2.ogg",
+      "tail_room_light_3.ogg"
+    ],
+    "tail_hall_light": [
+      "tail_hall_light_1.ogg",
+      "tail_hall_light_2.ogg",
+      "tail_hall_light_3.ogg"
+    ],
+    "tail_church_light": [
+      "tail_church_light_1.ogg",
+      "tail_church_light_2.ogg",
+      "tail_church_light_3.ogg"
+    ],
+    "far_light": [
+      "far_light_1.ogg",
+      "far_light_2.ogg",
+      "far_light_3.ogg"
+    ],
+    "tail_field_mid": [
+      "tail_field_mid_1.ogg",
+      "tail_field_mid_2.ogg",
+      "tail_field_mid_3.ogg"
+    ],
+    "tail_street_mid": [
+      "tail_street_mid_1.ogg",
+      "tail_street_mid_2.ogg",
+      "tail_street_mid_3.ogg"
+    ],
+    "tail_room_mid": [
+      "tail_room_mid_1.ogg",
+      "tail_room_mid_2.ogg",
+      "tail_room_mid_3.ogg"
+    ],
+    "tail_hall_mid": [
+      "tail_hall_mid_1.ogg",
+      "tail_hall_mid_2.ogg",
+      "tail_hall_mid_3.ogg"
+    ],
+    "tail_church_mid": [
+      "tail_church_mid_1.ogg",
+      "tail_church_mid_2.ogg",
+      "tail_church_mid_3.ogg"
+    ],
+    "far_mid": [
+      "far_mid_1.ogg",
+      "far_mid_2.ogg",
+      "far_mid_3.ogg"
+    ],
+    "tail_field_heavy": [
+      "tail_field_heavy_1.ogg",
+      "tail_field_heavy_2.ogg",
+      "tail_field_heavy_3.ogg"
+    ],
+    "tail_street_heavy": [
+      "tail_street_heavy_1.ogg",
+      "tail_street_heavy_2.ogg",
+      "tail_street_heavy_3.ogg"
+    ],
+    "tail_room_heavy": [
+      "tail_room_heavy_1.ogg",
+      "tail_room_heavy_2.ogg",
+      "tail_room_heavy_3.ogg"
+    ],
+    "tail_hall_heavy": [
+      "tail_hall_heavy_1.ogg",
+      "tail_hall_heavy_2.ogg",
+      "tail_hall_heavy_3.ogg"
+    ],
+    "tail_church_heavy": [
+      "tail_church_heavy_1.ogg",
+      "tail_church_heavy_2.ogg",
+      "tail_church_heavy_3.ogg"
+    ],
+    "far_heavy": [
+      "far_heavy_1.ogg",
+      "far_heavy_2.ogg",
+      "far_heavy_3.ogg"
+    ],
+    "vo_reload": [
+      "vo_reload_1.ogg"
+    ],
+    "vo_medic": [
+      "vo_medic_1.ogg"
+    ],
+    "vo_grenade": [
+      "vo_grenade_1.ogg"
+    ],
+    "vo_cover": [
+      "vo_cover_1.ogg",
+      "vo_cover_2.ogg"
+    ],
+    "vo_danger": [
+      "vo_danger_1.ogg",
+      "vo_danger_2.ogg"
+    ],
+    "vo_go": [
+      "vo_go_1.ogg"
+    ],
+    "breath_loop": [
+      "breath_loop_1.ogg"
+    ],
+    "horde_loop": [
+      "horde_loop_1.ogg"
+    ],
+    "amb_scream": [
+      "amb_scream_1.ogg",
+      "amb_scream_2.ogg",
+      "amb_scream_3.ogg",
+      "amb_scream_4.ogg"
+    ],
+    "step_mud": [
+      "step_mud_1.ogg",
+      "step_mud_2.ogg",
+      "step_mud_3.ogg",
+      "step_mud_4.ogg",
+      "step_mud_5.ogg",
+      "step_mud_6.ogg",
+      "step_mud_7.ogg",
+      "step_mud_8.ogg"
+    ],
+    "step_stone": [
+      "step_stone_1.ogg",
+      "step_stone_2.ogg",
+      "step_stone_3.ogg",
+      "step_stone_4.ogg",
+      "step_stone_5.ogg",
+      "step_stone_6.ogg",
+      "step_stone_7.ogg",
+      "step_stone_8.ogg"
+    ],
+    "wood_creak": [
+      "wood_creak_1.ogg",
+      "wood_creak_2.ogg",
+      "wood_creak_3.ogg",
+      "wood_creak_4.ogg"
+    ],
+    "gear_move": [
+      "gear_move_1.ogg",
+      "gear_move_2.ogg",
+      "gear_move_3.ogg",
+      "gear_move_4.ogg",
+      "gear_move_5.ogg",
+      "gear_move_6.ogg",
+      "gear_move_7.ogg",
+      "gear_move_8.ogg",
+      "gear_move_9.ogg",
+      "gear_move_10.ogg"
+    ],
+    "gear_land": [
+      "gear_land_1.ogg",
+      "gear_land_2.ogg"
+    ],
+    "case_brass": [
+      "case_brass_1.ogg",
+      "case_brass_2.ogg",
+      "case_brass_3.ogg",
+      "case_brass_4.ogg",
+      "case_brass_5.ogg"
+    ],
+    "case_shell": [
+      "case_shell_1.ogg",
+      "case_shell_2.ogg",
+      "case_shell_3.ogg"
+    ],
+    "amb_cow": [
+      "amb_cow_1.ogg",
+      "amb_cow_2.ogg",
+      "amb_cow_3.ogg"
+    ],
+    "amb_owl": [
+      "amb_owl_1.ogg",
+      "amb_owl_2.ogg",
+      "amb_owl_3.ogg",
+      "amb_owl_4.ogg"
+    ],
+    "amb_rooster": [
+      "amb_rooster_1.ogg",
+      "amb_rooster_2.ogg"
+    ],
+    "amb_sheep": [
+      "amb_sheep_1.ogg",
+      "amb_sheep_2.ogg"
+    ],
+    "amb_clock": [
+      "amb_clock_1.ogg",
+      "amb_clock_2.ogg"
+    ],
+    "mill_loop": [
+      "mill_loop_1.ogg"
+    ],
+    "wheel_loop": [
+      "wheel_loop_1.ogg"
+    ],
+    "stream_loop": [
+      "stream_loop_1.ogg"
+    ],
+    "gate_loop": [
+      "gate_loop_1.ogg"
+    ],
+    "night_loop": [
+      "night_loop_1.ogg"
+    ],
+    "siren_close": [
+      "siren_close_1.wav"
+    ],
+    "gnome_break": [
+      "gnome_break_1.wav",
+      "gnome_break_2.wav"
     ]
   },
   "notes": "CC0 / public-domain recordings only. All files: mono, 44.1 kHz, PCM16 WAV, metadata stripped, DC removed, silence trimmed, short fades, peak-normalised (guns/voices -1 dBFS, hits/impacts/pickups -2 dBFS, reload/whiz -3 dBFS, footsteps/ambience -6 dBFS). Sliced clips are cut from longer free recordings (single footstep / single shot windows). Freesound sources were fetched as the public HQ preview MP3 (the original WAV download needs a login) and transcoded; Kenney sources are OGG Vorbis transcoded to PCM16 WAV. amb_wind_2.wav is a 20 s equal-power-crossfaded loop cut from a 43.5 s recording; amb_wind_1.wav is the author's 6 s loop untouched in length. Selection avoided low-frequency thump/drum-like material: each gunshot is a dry single shot, footsteps are short and non-tonal. Drum-like low tonal clips (step_wood_5/6 knock, step_gravel_2, gun_rifle_3 low hum, hit_flesh_4 punch) were dropped after RMS/spectral-centroid/tonality screening; zombie_attack_3 (CC0 pumpkins snarl) and zombie_hurt_1/2 (CC0 pain grunts) added for swing-start snarls and hit reactions."

@@ -318,6 +318,7 @@ public sealed partial class NightWatch
         Hit=.12f;
         v.HitFrom=me.slot;
         v.NoteHarm(me.slot,damage);
+        stats.dealt=RunStats.Add(stats.dealt,Mathf.Min(damage,v.Health));
         v.Damage(damage);
         target.body.hp=v.Health;
         if(v.Health<=0) match.Fell(v,this,weapon,head);
@@ -346,6 +347,10 @@ public sealed partial class NightWatch
         Honour(killer,v);
         if(killer==null) return;
         killer.Cleared++;
+        killer.stats.Kill();
+        if(weapon==KnifeKill) killer.stats.knives++;
+        else if(weapon==GrenadeKill) killer.stats.blasts++;
+        else killer.stats.farthest=Mathf.Max(killer.stats.farthest,Vector3.Distance(killer.lastPlayer,v.lastPlayer));
         if(weapon<Catalogue.Length) killer.RecordKill(Catalogue[weapon],head);
         else if(head) killer.Headshots++;
         killer.Points+=100;

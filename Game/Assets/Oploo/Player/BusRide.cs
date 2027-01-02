@@ -79,13 +79,14 @@ public partial class VillageWalk
         transform.position=place;
         body.enabled=true;
         fallSpeed=0;
+        StandStill();
     }
     // A team mate's body: smooth on foot, and fixed to the floor of the bus while riding.
     void MovePartner(OplooParty.Member p,Transform t)
     {
         var along=watch.bus.Along(t.position);
         p.rig.RideAlong(along-t.position);
-        t.position=Vector3.Lerp(along,watch.bus.OnScreen(p.position),1-Mathf.Exp(-18*Time.deltaTime));
+        Follow(p,t,along,watch.bus.OnScreen(p.position),Time.deltaTime);
     }
     // Let teammates approaching the open door see the same host countdown.
     bool BusNotice(out Prompt notice)

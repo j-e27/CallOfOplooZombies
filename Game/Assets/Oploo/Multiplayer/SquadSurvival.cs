@@ -57,6 +57,8 @@ public sealed partial class NightWatch
         Announce(member,text);
     }
 
+    // A player who is still loading cannot run away yet.
+    internal void Shelter()=>Hurt=Mathf.Max(Hurt,1);
     internal void JoinWave(NightWatch host,Vector3 position)
     {
         CopyWorld(host);
@@ -86,7 +88,7 @@ public sealed partial class NightWatch
     // Every survivor opens with the host's starting points and rules.
     internal NightWatch Partner()
     {
-        var mate=new NightWatch(paths,ownsWorld:false){Rules=Rules,Points=Points,bus=bus,attachmentSeed=attachmentSeed};
+        var mate=new NightWatch(paths,ownsWorld:false){Rules=Rules,Points=Points,bus=bus,quests=quests,attachmentSeed=attachmentSeed};
         mate.ShareGiant(this);
         return mate;
     }
@@ -230,7 +232,7 @@ public sealed partial class NightWatch
                 best=distance;
             }
             if(nearest!=null) ResolveHit(nearest,false,true,best,MeleeDamage);
-            else KnifeGiant(from,aim,best);
+            else if(!KnifeGnome(from,aim,best)) KnifeGiant(from,aim,best);
         }
     }
     internal int DefenceAt(Vector3 p)
@@ -242,7 +244,8 @@ public sealed partial class NightWatch
         // The truck itself keeps everyone on the serving side of the shelf.
         if(Vector3.Distance(p+Vector3.up*1.5f,NightWatch.Meal)<2.25f) return 3;
         if(ChurchOpen && Vector3.Distance(p,NightWatch.TombMachine)<2.3f) return 5;
-        return GiantAction(p);
+        int quest=QuestAction(p);
+        return quest>=0?quest:GiantAction(p);
     }
     internal NightWatch RollOwner
     {
@@ -476,6 +479,8 @@ public sealed partial class NightWatch
             w.WriteValueSafe((byte)System.Array.IndexOf(Catalogue,entry.Key));
             w.WriteValueSafe(entry.Value);
         }
+        self.stats.Write(w);
+        if(!Versus) WriteQuests(w,self);
         var presser=PressOwner;
         w.WriteValueSafe((byte)(presser.InPress==null?255:System.Array.IndexOf(Catalogue,presser.InPress)));
         if(presser.InPress!=null)
@@ -543,7 +548,7 @@ public sealed partial class NightWatch
         r.ReadValueSafe(out int ammo);Ammo=ammo;r.ReadValueSafe(out int reserve);Reserve=reserve;
         r.ReadValueSafe(out float reload);Reload=reload;r.ReadValueSafe(out float duration);ReloadDuration=duration;
         r.ReadValueSafe(out float hit);Hit=hit;r.ReadValueSafe(out float hurt);Hurt=hurt;
-        r.ReadValueSafe(out Vector2 kick);Kick=kick;r.ReadValueSafe(out float grab);GrabTime=grab;
+        r.ReadValueSafe(out Vector2 kick);r.ReadValueSafe(out float grab);GrabTime=grab;
         r.ReadValueSafe(out byte knocks);KnockCount=knocks;
         r.ReadValueSafe(out sbyte knockX);r.ReadValueSafe(out sbyte knockZ);Knock=new Vector3(knockX,0,knockZ)/12f;
         r.ReadValueSafe(out sharedCone);
@@ -559,6 +564,7 @@ public sealed partial class NightWatch
             perkPaid=paidForPerk;
         }
         else if(perkPaid>0){MessageLeft=0;perkPaid=0;}
+        int fired=counted;
         r.ReadValueSafe(out byte count);
         for(int i=0;i<count;i++)
         {
@@ -571,9 +577,10 @@ public sealed partial class NightWatch
                 if(p.slot!=slot) continue;
                 p.position=pos;p.yaw=angle/80f;p.health=hp;p.down=hp<=0;p.score=score;p.kills=kills;p.shots=shots;p.revive=revive*.01f;
                 p.outOfPlay=spectator;p.bleed=bleed*.01f;p.respawns=respawns;
-                if(p==party.Local){Out=spectator;Bleed=p.bleed;Health=hp;Down=p.down;Points=score;Cleared=kills;Shots=shots;}
+                if(p==party.Local){Out=spectator;Bleed=p.bleed;Health=hp;Down=p.down;Points=score;Cleared=kills;fired=shots;}
             }
         }
+        Settle(fired,kick);
         incoming.Clear();latest.Clear();
         previousWalkers.Clear();
         foreach(var old in active) previousWalkers[old.slot]=old;
@@ -628,6 +635,8 @@ public sealed partial class NightWatch
                 r.ReadValueSafe(out byte id);r.ReadValueSafe(out int total);
                 if(id<Catalogue.Length) runWeaponKills[Catalogue[id]]=total;
             }
+            stats.Read(r);
+            if(!Versus) ReadQuests(r);
         }
         if(r.Position<r.Length)
         {

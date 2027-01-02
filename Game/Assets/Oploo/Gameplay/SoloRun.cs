@@ -46,7 +46,7 @@ public sealed partial class NightWatch
     {
         var seat=new OplooParty.Member{id=1,survivor=this,position=RespawnPending?lastPlayer:position,yaw=yaw};
         var c=new SoloRun{
-            format=1,match=CopyMatch("solo",seat),level=Level,seconds=seconds,pitch=pitch,spawn=spawnTime,
+            format=1,match=CopyMatch("solo",solo:seat),level=Level,seconds=seconds,pitch=pitch,spawn=spawnTime,
             farmerRound=NextFarmerRound,remainingFarmers=partyLeft,farmerWave=partyOut,gate=partyGate,
             waveSize=waveSize,sparrowCount=SparrowCount,sparrowTotal=sparrowTotal,revivePurchases=RevivePurchases,
             total=Total,pistol=pistolOnly,first=firstBox,rolls=rolls,uses=boxUse,roundDrops=roundDrops,

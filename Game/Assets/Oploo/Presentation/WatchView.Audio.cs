@@ -9,8 +9,8 @@ public sealed partial class WatchView
     const float GunLevel=.60f;
     const float AmbienceLevel=GunLevel*.0794f;
     const int VoiceCount=24;
-    const int FlatCount=12;      // 2D one-shots: guns + scheduled outdoor slap-back taps
-    const int EchoCount=12;      // pending outdoor slap-back / tail taps
+    const int FlatCount=16;      // 2D one-shots: guns + sounds from far away
+    const int EchoCount=12;      // far shots that are still on their way
     const int SlotTable=64;      // per-walker ring keyed by slot (max active 24)
     // Only the nearest voices carry an AudioLowPassFilter; the rest play unfiltered so the
     // audio thread runs 6 filter chains instead of 24.
@@ -36,8 +36,8 @@ public sealed partial class WatchView
     // Variant histories: no immediate repeats (and avoid the previous pick too when
     // the role has 3+ recordings).
     readonly int[] gunLast=new int[NightWatch.Catalogue.Length],gunPrev=new int[NightWatch.Catalogue.Length];
-    readonly int[] stepLast=new int[4],stepPrev=new int[4];
-    readonly int[] zombieStepLast=new int[4],zombieStepPrev=new int[4];
+    readonly int[] stepLast=new int[SoundBank.SurfaceCount],stepPrev=new int[SoundBank.SurfaceCount];
+    readonly int[] zombieStepLast=new int[SoundBank.SurfaceCount],zombieStepPrev=new int[SoundBank.SurfaceCount];
     int voiceLast=-1,voicePrev=-1,attackLast=-1,attackPrev=-1;
     int zombieHurtLast=-1,zombieHurtPrev=-1,hurtLast=-1,hurtPrev=-1;
     int chimeLast=-1,chimePrev=-1,crowLast=-1,crowPrev=-1,dogLast=-1,dogPrev=-1;
@@ -48,10 +48,10 @@ public sealed partial class WatchView
     readonly int[] swingSlot=new int[SlotTable],staggerSlot=new int[SlotTable];
     readonly float[] swingPrev=new float[SlotTable],tuckPrev=new float[SlotTable],staggerPrev=new float[SlotTable],hurtCool=new float[SlotTable];
 
-    // Outdoor slap-back taps, played a frame-accurate delay after the shot.
+    // Far shots, played when their sound has crossed the distance.
     readonly AudioClip[] echoClip=new AudioClip[EchoCount];
     readonly float[] echoLeft=new float[EchoCount],echoGain=new float[EchoCount];
-    readonly float[] echoPitch=new float[EchoCount],echoCutoff=new float[EchoCount];
+    readonly float[] echoPitch=new float[EchoCount],echoCutoff=new float[EchoCount],echoPan=new float[EchoCount];
 
     // Called from the WatchView ctor where the Tone() clips and the 12-voice pool were
     // built. Everything here is once-per-startup; nothing allocates per frame later.
@@ -110,8 +110,8 @@ public sealed partial class WatchView
         if(player!=null && player.view!=null)
         {
             reverb=player.view.gameObject.AddComponent<AudioReverbFilter>();
-            reverb.reverbPreset=AudioReverbPreset.Alley;
         }
+        InitAcoustics();
         indoors=false;
         audioAt=actor.position;
         ResetVariantHistory();
@@ -126,7 +126,7 @@ public sealed partial class WatchView
     void ResetVariantHistory()
     {
         for(int i=0;i<gunLast.Length;i++) gunLast[i]=gunPrev[i]=-1;
-        for(int i=0;i<4;i++) stepLast[i]=stepPrev[i]=zombieStepLast[i]=zombieStepPrev[i]=-1;
+        for(int i=0;i<SoundBank.SurfaceCount;i++) stepLast[i]=stepPrev[i]=zombieStepLast[i]=zombieStepPrev[i]=-1;
         voiceLast=voicePrev=attackLast=attackPrev=-1;
         zombieHurtLast=zombieHurtPrev=hurtLast=hurtPrev=-1;
         chimeLast=chimePrev=crowLast=crowPrev=dogLast=dogPrev=-1;
@@ -163,7 +163,8 @@ public sealed partial class WatchView
         if(nearby!=null) foreach(var voice in nearby) if(voice!=null) voice.Stop();
         if(flat!=null) for(int i=0;i<flat.Length;i++) if(flat[i]!=null) flat[i].Stop();
         indoors=false;
-        if(reverb!=null) reverb.reverbPreset=AudioReverbPreset.Alley;
+        ResetAcoustics();
+        ResetVoices();
         if(ambienceMuffle!=null) ambienceMuffle.cutoffFrequency=22000f;
         boltDelay=threatDuck=0;
         if(ambience!=null) ambience.volume=windVolume*AmbienceLevel;
@@ -192,7 +193,7 @@ public sealed partial class WatchView
         if(bank!=null) PlayFlat(bank.Chime,.48f,1.12f,18000);
     }
 
-    void PlayFlat(AudioClip clip,float volume,float pitch,float cutoff)
+    void PlayFlat(AudioClip clip,float volume,float pitch,float cutoff,float pan=0)
     {
         if(clip==null || flat==null) return;
         for(int n=0;n<flat.Length;n++)
@@ -202,6 +203,7 @@ public sealed partial class WatchView
             flatNext=(i+1)%flat.Length;
             flat[i].clip=clip;
             flat[i].pitch=pitch;
+            flat[i].panStereo=pan;
             flat[i].volume=effectsGain*Mathf.Clamp01(volume);
             if(flatMuffle!=null) flatMuffle[i].cutoffFrequency=cutoff;
             flat[i].Play();
@@ -211,12 +213,13 @@ public sealed partial class WatchView
         flatNext=(flatNext+1)%flat.Length;
         flat[k].clip=clip;
         flat[k].pitch=pitch;
+        flat[k].panStereo=pan;
         flat[k].volume=effectsGain*Mathf.Clamp01(volume);
         if(flatMuffle!=null) flatMuffle[k].cutoffFrequency=cutoff;
         flat[k].Play();
     }
 
-    void ScheduleEcho(AudioClip clip,float delay,float gain,float pitch,float cutoff)
+    void ScheduleEcho(AudioClip clip,float delay,float gain,float pitch,float cutoff,float pan=0)
     {
         if(clip==null || delay<=0f) return;
         for(int i=0;i<EchoCount;i++)
@@ -227,6 +230,7 @@ public sealed partial class WatchView
             echoGain[i]=gain;
             echoPitch[i]=pitch;
             echoCutoff[i]=cutoff;
+            echoPan[i]=pan;
             return;
         }
     }
@@ -237,13 +241,10 @@ public sealed partial class WatchView
         if(!ambience.isPlaying && root.gameObject.activeInHierarchy) ambience.Play();
 
         // --- T8.3: indoor/outdoor reverb and muffled ambience; wind drops in lee/shelter ---
-        bool inside=Indoors(actor.position);
+        Acoustics(dt);
+        bool inside=Enclosed || Indoors(actor.position);
         bool sheltered=inside || Sheltered(actor.position);
         indoors=inside;
-        bool nave=inside && actor.position.y<NaveTrusses && InChurch(actor.position);
-        var space=!inside?AudioReverbPreset.Alley:nave?AudioReverbPreset.StoneCorridor:
-            NightWatch.InsideHall(actor.position)?AudioReverbPreset.Hallway:AudioReverbPreset.Room;
-        if(reverb!=null && reverb.reverbPreset!=space) reverb.reverbPreset=space;
         ambienceMuffle.cutoffFrequency=Mathf.Lerp(ambienceMuffle.cutoffFrequency,inside?1450f:21000f,1-Mathf.Exp(-8*dt));
         if(boltDelay>0 && (boltDelay-=dt)<=0)
             PlayFlat(bank.Bolt,.29f,ReloadPitch(gearIndex)*Random.Range(.97f,1.03f),16000);
@@ -255,7 +256,7 @@ public sealed partial class WatchView
             ambience.volume=windVolume*AmbienceLevel*windGain;
         }
 
-        // --- outdoor slap-back / reverb tail taps become due at their distance-scaled delay ---
+        // --- far shots arrive ---
         for(int i=0;i<EchoCount;i++)
         {
             if(echoLeft[i]<=0f) continue;
@@ -263,19 +264,22 @@ public sealed partial class WatchView
             if(echoLeft[i]>0f) continue;
             var clip=echoClip[i];
             echoClip[i]=null;
-            PlayFlat(clip,echoGain[i],echoPitch[i],echoCutoff[i]);
+            PlayFlat(clip,echoGain[i],echoPitch[i],echoCutoff[i],echoPan[i]);
         }
 
         // Count confirmed kills independently of trigger frames, including delayed guest hits.
         if(state.Cleared>cleared && cleared>=0 && state.Cleared-cleared<=24)
             PlayFlat(bank.Chime,.19f,state.KillLabel=="HEADSHOT"?1.9f:1.55f,13500);
         // --- weapon: layered gunshot, meaty hit or kill crack ---
-        if(fired)
+        // Online the gun sounds at once and the hit follows when the host has seen it.
+        if(fired){AudioShot(state.Packed);sinceShot=0;}
+        else sinceShot+=dt;
+        if(sinceShot<.6f && state.MeleeTime<=0)
         {
-            bool killed=state.Cleared>cleared;
-            AudioShot(killed,state.Packed);
-            if(!killed && state.Hit>0) Flat("hit_flesh",.42f);
+            if(state.Cleared>cleared && cleared>=0) AudioKill();
+            else if(state.Hit>heardHit) Flat("hit_flesh",.42f);
         }
+        heardHit=state.Hit;
 
         // --- reload foley: magazine out on start, magazine in + bolt as it finishes ---
         if(state.Reload>lastReload) AudioReload(false);
@@ -433,6 +437,9 @@ public sealed partial class WatchView
                 actor.position+actor.right*((step&1)==0?.14f:-.14f),
                 (wading?.29f:.145f)*(runSprint?1.35f:1)*Random.Range(.92f,1.04f),
                 (runSprint?1.03f:.96f)+.035f*(step&1)+Random.Range(-.025f,.025f));
+            // Straps and pouches move along with a run, and old boards complain now and then.
+            if(runSprint || Random.value<.3f) Near("gear_move",actor.position+Vector3.up,runSprint?.13f:.05f,Random.Range(.94f,1.06f));
+            if(!wading && sf==(int)SoundBank.Surface.Wood && Random.value<.14f) Near("wood_creak",actor.position,.16f,Random.Range(.9f,1.08f));
         }
         playerStep=step;
 
@@ -464,6 +471,8 @@ public sealed partial class WatchView
                     Random.Range(.035f,.065f)*(inside?.55f:1f),Random.Range(.90f,1.05f),inside?1500f:4500f);
         }
         FarSirens(dt,inside);
+        VoiceAudio(state,near,Mathf.Sqrt(nearSq),dt);
+        VillageAudio(state,inside,dt);
 
     }
 
@@ -496,23 +505,22 @@ public sealed partial class WatchView
     // de-duplicated, so wiring both is harmless).
     // An upgraded gun sounds clearly higher.
     const float PackedPitch=1.22f;
-    void AudioShot(bool killed,bool packed)
+    float sinceShot=9,heardHit;
+    void AudioKill()
+    {
+        Flat("hit_flesh",.5f);
+        // A guest only receives the award, and 100 (200 doubled) is always a headshot.
+        if(LastHitHead || fxState!=null && (fxState.Award==100 || fxState.Award==200)) Flat("headshot",.42f);
+    }
+    void AudioShot(bool packed)
     {
         if(bank==null || shotFrame==Time.frameCount) return;
         shotFrame=Time.frameCount;
         int gun=gearIndex>=0 && gearIndex<bank.Guns.Length?gearIndex:0;
         float pitch=SoundBank.GunPitch[gun]*(packed?PackedPitch:1f);
         var clip=PickSpread(bank.GunSets[gun],bank.Guns[gun],ref gunLast[gun],ref gunPrev[gun]);
-        // The sniper's own clip already carries a long tail; slap-back taps on top read as a second shot.
-        bool sniper=SoundBank.IsSniper(gun);
         PlayFlat(clip,GunLevel*SoundBank.GunGain[gun]*(indoors?.86f:1f),pitch+Random.Range(-.02f,.02f),indoors?14500f:22000f);
-        if(indoors && clip!=null && !sniper)
-        {
-            // In the nave the far wall answers later, with a much darker second return.
-            bool nave=actor.position.y<NaveTrusses && InChurch(actor.position);
-            ScheduleEcho(clip,nave?.063f:.032f,nave?.078f:.055f,pitch*.98f,nave?2900f:3800f);
-            if(nave) ScheduleEcho(clip,.138f,.032f,pitch*.94f,1450f);
-        }
+        ShotTail(gun);
         // Pack-a-Punched guns carry an electric discharge over the report.
         if(packed)
         {
@@ -520,24 +528,6 @@ public sealed partial class WatchView
                 NightWatch.WeaponClass.Sniper or NightWatch.WeaponClass.Shotgun=>.78f,
                 NightWatch.WeaponClass.Smg or NightWatch.WeaponClass.Pistol=>1.2f,_=>1f};
             PlayFlat(bank.Pick("gun_packed"),GunLevel*.78f,accent*Random.Range(.97f,1.04f),indoors?9000f:16000f);
-        }
-        if(killed)
-        {
-            Flat("hit_flesh",.5f);
-            // A guest only receives the award, and 100 (200 doubled) is always a headshot.
-            if(LastHitHead || fxState!=null && (fxState.Award==100 || fxState.Award==200)) Flat("headshot",.42f);
-        }
-        // Outdoor slap-back / diffuse tail only outside: delay grows, level and
-        // brightness fall as the shooter gets farther from nearby reflecting walls.
-        if(!indoors && clip!=null && !sniper)
-        {
-            float reach=ReflectorDistance(actor.position);
-            float far=Mathf.Clamp01((reach-2.5f)/22f);
-            float delay=Mathf.Lerp(.055f,.17f,far);
-            float tapGain=GunLevel*SoundBank.GunGain[gun]*Mathf.Lerp(.26f,.07f,far);
-            float cutoff=Mathf.Lerp(4200f,900f,far);
-            ScheduleEcho(clip,delay,tapGain,pitch*.97f,cutoff);
-            ScheduleEcho(clip,delay*2.15f+.025f,tapGain*.42f,pitch*.92f,cutoff*.65f);
         }
     }
 
@@ -568,14 +558,6 @@ public sealed partial class WatchView
         SoundBank.GunClass.Shotgun=>.94f, SoundBank.GunClass.Heavy=>.9f, SoundBank.GunClass.Sniper=>.88f, _=>1f
     };
 
-    // Another survivor's gun: spatial up close, a dull report across the village.
-    internal void PartnerShot(int gun,Vector3 muzzle,bool packed)
-    {
-        if(bank==null || gun<0 || gun>=bank.GunSets.Length) return;
-        var clip=PickSpread(bank.GunSets[gun],bank.Guns[gun],ref partnerLast,ref partnerPrev);
-        Carry(clip,muzzle,.55f*SoundBank.GunGain[gun],SoundBank.GunPitch[gun]*(packed?PackedPitch:1f)*Random.Range(.98f,1.02f),75);
-        if(packed) Near("gun_packed",muzzle,.4f);
-    }
     int partnerLast=-1,partnerPrev=-1;
 
     // T8.4: zombie footsteps from Hollow.Stepped (called in the Draw enemy loop where
@@ -719,35 +701,12 @@ public sealed partial class WatchView
         return false;
     }
 
-    // Distance to the nearest reflecting building surface (house, church, mill), clamped
-    // to an open-field 30 m; drives the outdoor slap-back delay/level/brightness.
-    static float ReflectorDistance(Vector3 p)
-    {
-        float dx=Mathf.Max(Mathf.Max(HouseWest-p.x,0f),p.x-HouseEast);
-        float dz=Mathf.Max(Mathf.Max(LivingSouth-p.z,0f),p.z-KitchenNorth);
-        float best=Mathf.Sqrt(dx*dx+dz*dz);
-        var d=p-NightWatch.ChurchOrigin;
-        float a=Vector3.Dot(d,NightWatch.Nave),c=Vector3.Dot(d,NightWatch.Aisle);
-        float da=Mathf.Max(Mathf.Max(NaveRear-a,0f),a-NaveFront);
-        float dc=Mathf.Max(Mathf.Max(-NaveHalfWidth-c,0f),c-NaveHalfWidth);
-        best=Mathf.Min(best,Mathf.Sqrt(da*da+dc*dc));
-        d=p-SurveyNaveOrigin;
-        a=Vector3.Dot(d,NightWatch.Nave);
-        c=Vector3.Dot(d,NightWatch.Aisle);
-        da=Mathf.Max(Mathf.Max(NaveRear-a,0f),a-NaveFront);
-        dc=Mathf.Max(Mathf.Max(-NaveHalfWidth-c,0f),c-NaveHalfWidth);
-        best=Mathf.Min(best,Mathf.Sqrt(da*da+dc*dc));
-        float mill=Vector3.Distance(new Vector3(p.x,0f,p.z),MillCentre)-MillRadius;
-        best=Mathf.Min(best,Mathf.Max(0f,mill));
-        return Mathf.Min(best,30f);
-    }
-
     // Footstep surface at p, indexed like SoundBank.Surface: timber floors in the house
     // and mill, flagstones in the church, gravel round the mill and in the churchyard,
-    // grass in the house gardens, cobbles/paving everywhere else.
+    // grass and mud where nothing covers the lawn, cobbles/paving everywhere else.
     static int SurfaceIndex(Vector3 p)
     {
-        if(Indoors(p)) return (int)(NightWatch.InsideHall(p) || p.y<NaveTrusses && InChurch(p)?SoundBank.Surface.Paving:SoundBank.Surface.Wood);
+        if(Indoors(p)) return (int)(NightWatch.InsideHall(p) || p.y<NaveTrusses && InChurch(p)?SoundBank.Surface.Stone:SoundBank.Surface.Wood);
         var m=Quaternion.Inverse(NightWatch.MillRotation)*(p-MillCentre);
         if(m.x*m.x+m.z*m.z<196f) return (int)SoundBank.Surface.Gravel;
         if((p.x>54f && p.x<75f && p.z>31f && p.z<59f) || (p.x>65f && p.x<86f && p.z>141f && p.z<169f))
@@ -755,6 +714,8 @@ public sealed partial class WatchView
         if((p.x>27.4f && p.x<45.5f && p.z>-27.5f && p.z<-13.25f)
             || (p.x>19.35f && p.x<27.35f && p.z>-27.4f && p.z<-22.4f))
             return (int)SoundBank.Surface.Grass;
+        // Grass wherever nothing was laid on the ground, and mud along the stream.
+        if(Lawn.Grows(p)) return (int)(Wading.Inward(Wading.Stream,p.x,p.z)>-1.6f?SoundBank.Surface.Mud:SoundBank.Surface.Grass);
         return (int)SoundBank.Surface.Paving;
     }
 }

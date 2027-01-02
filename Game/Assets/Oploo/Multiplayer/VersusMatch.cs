@@ -192,8 +192,7 @@ public partial class VillageWalk
             t.rotation=Quaternion.LookRotation(p.body.heading);
             return;
         }
-        if((t.position-p.position).sqrMagnitude>16) t.position=p.position;
-        t.position=Vector3.Lerp(t.position,p.position,1-Mathf.Exp(-18*Time.deltaTime));
-        t.rotation=Quaternion.Euler(0,p.yaw,0);
+        Follow(p,t,t.position,p.position,Time.deltaTime);
+        Turn(p,t,Time.deltaTime);
     }
 }

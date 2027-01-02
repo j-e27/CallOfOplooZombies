@@ -20,7 +20,7 @@ public sealed partial class WatchView
     }
 
     // Builds one small scene. Positions are in the frame of the scene, with the viewer on the side of -z.
-    sealed class Scene
+    sealed partial class Scene
     {
         readonly Dictionary<Material,HouseMesh> batches=new();
         readonly Transform root;

@@ -696,10 +696,7 @@ public partial class VillageWalk : MonoBehaviour
         {
             if(stamina>=.5f) exhausted=false;
             sprinting &= !exhausted && move.sqrMagnitude>.01f && !Held(Bind.Fire) && !watch.Cooking && watch.GrabTime<=0;
-            if(!watch.Down && !watch.Waiting && body.isGrounded && !low)
-            {
-                if(Control(Bind.Jump).wasPressedThisFrame) fallSpeed=-4.5f;
-            }
+            Jumping(Control(Bind.Jump).wasPressedThisFrame);
             Stance(watch.Down || Held(Bind.Crouch),Time.deltaTime);
             sprinting &= !low;
             if(sprinting) watch.CarryWeapon(.095f+watch.AimTime*.25f);
@@ -716,7 +713,8 @@ public partial class VillageWalk : MonoBehaviour
                 return;
             }
         }
-        if(party.playing && (watch.Out || watch.Waiting)) {move=Vector3.zero;sprinting=false;}
+        if(mode==Mode.Walk && body.isGrounded) groundAt=Time.time;
+        if(party.playing && (watch.Out || watch.Waiting)) {move=stride=Vector3.zero;sprinting=false;}
         forwardKnife=move.z>0;
         squadSprint=sprinting;
         if(mode==Mode.Survive) watch.Sprinting=sprinting;
@@ -771,8 +769,8 @@ public partial class VillageWalk : MonoBehaviour
 
     float stamina=1;
     bool exhausted;
-    Vector3 stepVelocity;
-    public void Walk(Vector3 input, bool sprint, float dt,bool liveInput=false)
+    // `eased` gives the steps weight. Scripted walks go without, so they cover exact distances.
+    public void Walk(Vector3 input, bool sprint, float dt, bool eased=false)
     {
         watchView?.SetMoving(input.magnitude, sprint && input.sqrMagnitude>.01f && (mode==Mode.Survive || mode==Mode.Walk));
         // BO2: while aiming the horizontal speed is the walk speed
@@ -789,17 +787,10 @@ public partial class VillageWalk : MonoBehaviour
         if(low) speed*=.54f;
         if(party.playing && watch.Down) speed=.82f;
         if(aiming) speed*=Mathf.Lerp(1f,watch.AimedSpeed,AimBlend);
-        var desired=transform.TransformDirection(input.normalized)*speed;
-        if(liveInput)
-        {
-            // Keep momentum in world space through turns, brake promptly on release.
-            bool stop=party.playing && (watch.Out || watch.Waiting);
-            float accel=input.sqrMagnitude<.001f?65:Vector3.Dot(stepVelocity,desired)<0?85:sprint?37:52;
-            stepVelocity=stop?Vector3.zero:Vector3.MoveTowards(stepVelocity,desired,dt*accel);
-            desired=stepVelocity;
-            watchView?.Strafe(Vector3.Dot(desired,transform.right)/7f);
-        }
-        var step=desired*dt;
+        var goal=transform.TransformDirection(input.normalized)*speed;
+        if(eased && party.playing && (watch.Out || watch.Waiting)) goal=stride=Vector3.zero;
+        var step=eased?Glide(goal,dt):goal*dt;
+        if(eased) watchView?.Strafe(Vector3.Dot(stride,transform.right)/7f);
         if(mode==Mode.Survive && watch!=null) step=watch.TakeKnock(step+watch.KnifeStep(dt),dt);
         if(mode==Mode.Survive && watch!=null && step.sqrMagnitude>0)
             step=watch.LimitPlayerStep(transform.position,step);
@@ -855,7 +846,11 @@ public partial class VillageWalk : MonoBehaviour
         var beforeMove=transform.position;
         var flags=body.Move(step+Vector3.down*drop);
         if(descending) body.stepOffset=offset;
-        if((flags & CollisionFlags.Below)!=0 && next>3.4f && mode==Mode.Survive) watchView.Landed(next);
+        if((flags & CollisionFlags.Below)!=0 && next>3.4f && mode==Mode.Survive)
+        {
+            watchView.Landed(next);
+            dipSpeed-=Mathf.Min(next,11)*.32f;
+        }
         fallSpeed=(flags & CollisionFlags.Below)!=0 || next<0 && (flags & CollisionFlags.Above)!=0?0:next;
         if(mode!=Mode.Survive) explorer.Explore(transform.position-beforeMove,dt,Mathf.Clamp01(motion));
     }
@@ -897,8 +892,18 @@ public partial class VillageWalk : MonoBehaviour
             return;
         }
         var pivot = transform.position + Vector3.up*(mode==Mode.Survive?watch.EyeHeight:1.52f);
-        Vector2 kick=mode==Mode.Survive?watch.Kick:Vector2.zero;
-        var look = Quaternion.Euler(pitch-kick.y,yaw+kick.x,0);
+        // Scripted pictures and spectators keep a steady head.
+        bool own=mode==Mode.Survive && enabled && replayEye==null && !watch.Out && !watch.Finished;
+        var sway=Vector3.zero;
+        float tilted=0;
+        if(own) Head(Time.deltaTime,out sway,out tilted);
+        else
+        {
+            HoldStill();
+            shownKick=mode==Mode.Survive?watch.Kick:Vector2.zero;
+        }
+        pivot+=sway;
+        var look=Quaternion.Euler(pitch-shownKick.y,yaw+shownKick.x,tilted);
         var offset = mode==Mode.Survive ? Vector3.zero : look*new Vector3(.88f,.15f,-4.75f);
         if (mode!=Mode.Survive && Physics.SphereCast(pivot,.18f,offset.normalized,out var hit,offset.magnitude,1))
             offset = offset.normalized * Mathf.Max(.04f,hit.distance-.06f);
@@ -915,8 +920,8 @@ public partial class VillageWalk : MonoBehaviour
             if(watch.Versus) KillerCamera(ref pivot,ref look);
             else FollowPartner(ref pivot,ref offset,ref look);
         }
-        float tremor=mode==Mode.Survive?watchView.Tremor*watchView.Tremor:0;
-        float impactPitch=mode==Mode.Survive?watchView.GiantPitch:0;
+        float tremor=mode==Mode.Survive?watchView.Tremor*watchView.Tremor*(Steady?.35f:1):0;
+        float impactPitch=mode==Mode.Survive?watchView.GiantPitch*(Steady?.35f:1):0;
         if(tremor>0 || impactPitch!=0)
         {
             // Heavy blows shake the head, never the aim: shots follow the yaw and pitch.

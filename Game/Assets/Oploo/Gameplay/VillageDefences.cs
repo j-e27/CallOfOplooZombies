@@ -96,6 +96,7 @@ public sealed partial class NightWatch
         if(id==BusAction) return CallBus();
         if(id==WeirAction) return OpenWeir();
         if(id==WakeAction) return WakeGiant();
+        if(id>=PartAction && id<=SirenAction) return UseQuest(id);
         if(id==0)
         {
             if(!Powered) return Notify("Pump needs mill power");

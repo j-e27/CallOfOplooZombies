@@ -73,7 +73,7 @@ public partial class VillageWalk
         p.unread=false;
         Caption(r,y+8,width-126,46,p.Tag,25,Theme.Chalk);
         Choice(Item.Mute,r+width-115,y+12,115,38,p.muted?"Unmute":"Mute");
-        Caption(r,y+52,width,28,p.here?$"Level {p.rank}  /  {SaveData.RankName(p.rank)}     ·     {p.activity}     ·     {p.version}":"Offline",17,Theme.Haze);
+        Caption(r,y+52,width,28,p.here?$"Level {SaveData.LevelOf(p.rank,p.card.Prestige)}  /  {SaveData.Titles[p.card.Title].Name}     ·     {p.activity}     ·     {p.version}":"Offline",17,Theme.Haze);
         Caption(r,y+86,width,30,$"Best round   {p.round}      Runs   {p.runs}      Kills   {p.kills:N0}      Headshots   {p.heads:N0}",17,Gold);
         if(!p.here || p.muted) confirmingRoom=false;
         if(confirmingRoom)

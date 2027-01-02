@@ -33,8 +33,10 @@ public partial class VillageWalk
         float zoom=hands?.Current==null?0:hands.Magnification;
         view.fieldOfView=Mathf.Lerp(normalFov+kick,
             zoom>0?2*Mathf.Rad2Deg*Mathf.Atan(Mathf.Tan(normalFov*Mathf.Deg2Rad*.5f)/zoom):normalFov*.68f,ads);
+        float punch=1+wide/60;
+        view.fieldOfView*=punch;
         // Only the world comes closer through a scope. The gun itself keeps its size.
-        watchView.FitView(view.fieldOfView,Mathf.Lerp(WatchView.StandardFov+kick,WatchView.StandardFov*.68f,ads));
+        watchView.FitView(view.fieldOfView,Mathf.Lerp(WatchView.StandardFov+kick,WatchView.StandardFov*.68f,ads)*punch);
     }
     // With a variable scope at the eye the scroll wheel zooms. Otherwise it changes weapons.
     bool Zooming=>mode==Mode.Survive && watch.Fitted==NightWatch.Mod.Zoom && watch.Scoped(AimBlend);
@@ -72,6 +74,7 @@ public partial class VillageWalk
     void Switch(Mode destination)
     {
         supplyNotes.Clear();lastSupplyNote=null;supplyUntil=0;
+        seenBroken=-1;striding=false;
         ClearFilms();
         waitSprintRelease=false;
         if(mode==Mode.Survive && destination!=Mode.Survive) FinishPerformance();
@@ -112,8 +115,8 @@ public partial class VillageWalk
         hidePlayer=hideLabels=paused=false;
         fireRequested=reloadRequested=meleeRequested=false;
         accumulated=0;
-        stepVelocity=Vector3.zero;
         ResetFlight();
+        StandStill();
         view.nearClipPlane=.02f;
         pitch=mode==Mode.Survive?3:9;
         yaw=mode==Mode.Survive?-90:90;
@@ -157,6 +160,7 @@ public partial class VillageWalk
                 transform.SetPositionAndRotation(saved.match.seats[0].at,Quaternion.Euler(0,yaw,0));
                 body.enabled=true;
                 fallSpeed=0;
+                StandStill();
                 savedBreak=watch.Round;
             }
             watchView.Draw(watch);
@@ -299,6 +303,7 @@ public partial class VillageWalk
                 transform.position=start;
                 body.enabled=true;
                 fallSpeed=0;
+                StandStill();
                 watch.RespawnPending=false;
             }
             fireRequested=reloadRequested=meleeRequested=false;
@@ -307,6 +312,7 @@ public partial class VillageWalk
         MoveWithBus();
         if(!watch.Finished && !CustomMatch && !OplooSave.Scripted && watch.State==NightWatch.Phase.Break &&
             watch.Round!=savedBreak && SaveSolo()) savedBreak=watch.Round;
+        TrackProgress(Time.deltaTime);
         if(watch.Finished && !runRecorded)
         {
             runRecorded=true;
@@ -465,7 +471,10 @@ public partial class VillageWalk
             Activate(Item.Back);
             Activate(Item.CamoPage,0);
             Activate(Item.Career,0);
-            sample.Finish(OplooSave.Current,false);
+            SaveData.MatchRecord Played(int i)=>new(){match="demo"+i,when=1767225600+i*5400,round=4+i*3,players=1+i%4,level=i%3,kills=40+i*61,heads=12+i*20,
+                points=900,seconds=420+i*260,gun="AK-47",gunKills=20+i*30,xp=500+i*700,quests=i%4,
+                stats=new NightWatch.RunStats{fired=300+i*90,landed=170+i*55,dealt=30000+i*52000,taken=i*120,blasts=i*4,knives=i*3,unhurt=3,streak=12+i*6,farthest=18+i*4.5f,earned=5200+i*6100,metres=600+i*410}};
+            sample.Finish(OplooSave.Current,false,Played(5));
             if(sample.xp!=2615 || sample.Unlocks.Count<5 || sample.Next.Count==0)
                 throw new System.InvalidOperationException("Solo after-action totals");
             foreach(int count in new[]{0,10})
@@ -484,6 +493,10 @@ public partial class VillageWalk
             lastReport=sample;
             Activate(Item.Report);
             Capture("AfterAction.png",1600,900);
+            Activate(Item.ReportTab,1);
+            Capture("ReportStatistics.png",1600,900);
+            Capture("ReportStatisticsCompact.png",1024,768);
+            Activate(Item.ReportTab,0);
             Activate(Item.RewardPage,1);
             Capture("AfterActionCompact.png",1024,768);
             Activate(Item.Reward,RewardRows);
@@ -495,6 +508,33 @@ public partial class VillageWalk
             Activate(Item.Back);
             Capture("ProfileReport.png",1024,768);
             lastReport=null;
+            // A full history, a card with something on it and two pages of the diary, without touching the save.
+            var mine=OplooSave.Current;
+            string untouched=JsonUtility.ToJson(mine);
+            for(int i=0;i<9;i++) mine.AddRecord(Played(i));
+            mine.pages=17;mine.gnomeQuests=1;
+            Activate(Item.Career,7);
+            Capture("History.png",1600,900);
+            Capture("HistoryCompact.png",1024,768);
+            Activate(Item.HistoryPick,2);
+            Capture("HistoryMatch.png",1600,900);
+            Activate(Item.Back);
+            WatchHud();
+            if(!targets.Exists(t=>t.item==Item.HistoryPick)) throw new System.InvalidOperationException("Match history lost its list");
+            Activate(Item.Career,8);
+            Activate(Item.RewardPick,11);
+            if(mine.emblem!=11) throw new System.InvalidOperationException("Emblem was not put on");
+            Capture("PlayerCard.png",1600,900);
+            Capture("PlayerCardCompact.png",1024,768);
+            Activate(Item.RewardKind,3);
+            Activate(Item.RewardPick,6);
+            Capture("PlayerGloves.png",1600,900);
+            Activate(Item.Career,9);
+            Capture("Diary.png",1600,900);
+            Capture("DiaryCompact.png",1024,768);
+            JsonUtility.FromJsonOverwrite(untouched,mine);
+            OplooSave.Save();
+            GloveRig.Dress();
             Activate(Item.Career,5);
             Capture("ManageProfile.png",1024,768);
             Activate(Item.ResetRecords);
@@ -614,7 +654,7 @@ public partial class VillageWalk
         gunChecks &= movement;
         bool payouts=Trial.Check("bodies",supply.VerifyBodyBlock) & gunChecks & Trial.Check("bonuses",()=>supply.VerifyBonuses(start));
         Trial.Mark("save and guns",payouts && saveOk);
-        payouts &= RunParts("tally","feed","spread","sparrows","farmer","timing","versus","bots","upstairs");
+        payouts &= RunParts("tally","feed","spread","sparrows","farmer","timing","foresight","footwork","versus","bots","upstairs");
         Trial.Mark("rules",payouts && saveOk);
         for(int i=0;i<5;i++) supply.Tick(TickTime,start,Vector3.up,false);
         supply.Tick(TickTime,start,Vector3.up,true);
@@ -1198,7 +1238,7 @@ public partial class VillageWalk
             else Debug.Log("Sparrow and farmer captures skipped: no clear lane");
         }
         Trial.Mark("animals",ok);
-        ok &= RunParts("supplies","bus","giant");
+        ok &= RunParts("supplies","bus","giant","stats","history","quests");
         Trial.Mark("supplies, bus and giant",ok);
         Switch(Mode.Walk);
         ok &= mode==Mode.Walk && (transform.position-start).sqrMagnitude<.01f;

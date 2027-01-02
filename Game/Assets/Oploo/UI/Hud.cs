@@ -15,6 +15,20 @@ public partial class VillageWalk
     float pointsPulseAt=-99f,bannerAt=-99f;
     float lastHudHit,hitAt=-99f,killAt=-99f;
     bool hitHead,killHead;
+    // Hits in quick succession make the mark bigger.
+    float hitHeat;
+    void NoteHit(bool head,bool killed)
+    {
+        float now=Time.unscaledTime,since=now-hitAt;
+        // The pellets of one shell, or the same hit told twice.
+        bool same=since<.045f;
+        hitHeat=Mathf.Clamp01(hitHeat-Mathf.Max(0,since-.1f)*1.6f);
+        if(!same) hitHeat=Mathf.Min(1,hitHeat+.22f);
+        hitHead=head || same && hitHead;
+        if(!same) hitAt=now;
+        if(!killed || now-killAt<.1f) return;
+        killAt=now;killHead=head;
+    }
     NightWatch.Phase hudPhase=NightWatch.Phase.Break;
 
     // Visual-only low-health heartbeat: a silent two-beat "lub-dub" at ~88 bpm. No audio.
@@ -241,6 +255,7 @@ public partial class VillageWalk
         ActionBar(x+10,row+62,width,"MULTIPLAYER",multi,Theme.Bone);
         ActionBar(x+2,row+124,width,"EXPLORE OPLOO",walk,Theme.Bone);
         ActionBar(x-6,row+186,width,"PROFILE",stats,Theme.Bone);
+        if(OplooSave.Current.prestige>0) Caption(x+width-176,row+198,56,34,SaveData.Roman[OplooSave.Current.prestige],20,Gold,true);
         overlay.LevelShield(x+width-112,row+190,OplooSave.Current.Rank);
         if(OplooSave.Current.NewGun>=0) UnlockDot(x+width-66,row+196);
         if(retry) ActionBar(x-14,row+248,width,"REJOIN LAST MATCH",rejoin,Gold);
@@ -344,7 +359,7 @@ public partial class VillageWalk
         if(!RecordNoticeActive)
         {
             float span=(pw-132)/5;
-            int selected=careerTab switch{4=>2,5=>0,_=>careerTab};
+            int selected=careerTab switch{4=>2,5 or 7=>0,8=>3,9=>1,_=>careerTab};
             for(int i=0;i<5;i++)
             {
                 int tab=i switch{0=>3,1=>0,2=>6,3=>1,_=>2};
@@ -354,6 +369,9 @@ public partial class VillageWalk
             }
             if(careerTab==6){Leaderboards(x,y,pw);return;}
             if(careerTab==3){ProfileOverview(x,y,pw);return;}
+            if(careerTab==7){HistoryPage(x,y,pw);return;}
+            if(careerTab==8){CardPage(x,y,pw);return;}
+            if(careerTab==9){DiaryPage(x,y,pw);return;}
         }
         if(careerTab!=0 && !RecordNoticeActive){CareerPanel(x,y,pw);return;}
         var data=OplooSave.Current;
@@ -413,6 +431,7 @@ public partial class VillageWalk
             {
                 if(wounds.Count>=4) wounds.RemoveAt(0);
                 wounds.Add((shooter.position,now));
+                FeelBlow(shooter.position,.65f);
             }
             // Zombies and hell mussen only hurt at arm's length: prefer the one mid-swing.
             float best=4.5f;
@@ -430,6 +449,7 @@ public partial class VillageWalk
             {
                 if(wounds.Count>=4) wounds.RemoveAt(0);
                 wounds.Add((from,now));
+                FeelBlow(from,.9f);
             }
         }
         if(hudHealth>=0 && watch.Health!=hudHealth) healthAt=now;
@@ -491,13 +511,13 @@ public partial class VillageWalk
         if(hudCleared<0) hudCleared=watch.Cleared;
         if(watch.Cleared!=hudCleared)
         {
-            if(watch.Cleared>hudCleared){killAt=now;killHead=watch.KillLabel=="HEADSHOT";}
+            // Online the blood may have told it already.
+            if(watch.Cleared>hudCleared && now-killAt>.15f){killAt=now;killHead=watch.KillLabel=="HEADSHOT";}
             hudCleared=watch.Cleared;
         }
         if(watch.Hit>lastHudHit)
         {
-            hitAt=now;
-            hitHead=(watchView!=null && watchView.LastHitHead) || watch.KillLabel=="HEADSHOT";
+            if(now-hitAt>.07f) NoteHit((watchView!=null && watchView.LastHitHead) || watch.KillLabel=="HEADSHOT",false);
         }
         lastHudHit=watch.Hit;
         if(hudPoints<0) hudPoints=watch.Points;
@@ -623,17 +643,17 @@ public partial class VillageWalk
         int gun=System.Array.IndexOf(NightWatch.Catalogue,watch.Current);
         if(gun<0) gun=0;
         float killAge=now-killAt,hitAge=now-hitAt;
-        bool showKill=killAge>=0f && killAge<.40f;
-        bool showHit=hitAge>=0f && hitAge<.22f;
+        bool showKill=killAge>=0f && killAge<NightOverlay.KillTime;
+        bool showHit=hitAge>=0f && hitAge<NightOverlay.HitTime;
         float flash=showKill?Mathf.Clamp01(1-killAge/.28f):showHit?Mathf.Clamp01(1-hitAge/.16f)*.6f:0f;
         float hip=1-AimBlend;
         if(watch.MeleeTime<=0f && !watch.Scoped(AimBlend))
         {
             if(watch.Fitted==NightWatch.Mod.Reflex) overlay.ReflexDot(x0,y0,watchView.ReflexAlpha(AimBlend));
-            overlay.Reticle(x0,y0,gun,AimBlend,Mathf.Tan((party.playing && !party.host?watch.sharedCone:watch.CurrentSpread)*Mathf.Deg2Rad)*h*.5f/Mathf.Tan(view.fieldOfView*Mathf.Deg2Rad*.5f),Mathf.Lerp(.86f,.5f,AimBlend)*hip,flash);
+            overlay.Reticle(x0,y0,gun,AimBlend,Mathf.Tan(watch.CurrentSpread*Mathf.Deg2Rad)*h*.5f/Mathf.Tan(view.fieldOfView*Mathf.Deg2Rad*.5f),Mathf.Lerp(.86f,.5f,AimBlend)*hip,flash);
         }
-        if(showKill) overlay.Hitmarker(x0,y0,killAge,killHead,true);
-        else if(showHit) overlay.Hitmarker(x0,y0,hitAge,hitHead,false);
+        if(showKill) overlay.Hitmarker(x0,y0,killAge,killHead,true,1);
+        else if(showHit) overlay.Hitmarker(x0,y0,hitAge,hitHead,false,hitHeat);
         // Ammo trouble is told where you are already looking.
         bool warnAmmo=!revivePrompt && watch.Reload<=0 && thin && !watch.Down;
         if(warnAmmo && watch.Reserve>0)

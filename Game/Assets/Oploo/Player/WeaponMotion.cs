@@ -59,6 +59,7 @@ public sealed partial class WatchView
         public Vector3 velocity;
         public float life,size;
         public int bounces;
+        public bool shell;
     }
     readonly Brass[] spent=new Brass[24];
     int nextBrass;
@@ -77,6 +78,7 @@ public sealed partial class WatchView
         bool shell=kind==NightWatch.WeaponClass.Shotgun;
         int slot=nextBrass++%spent.Length;
         var c=spent[slot]??=new Brass();
+        c.shell=shell;
         var kit=GunMesh.Get("kit");
         if(!c.part)
         {
@@ -110,6 +112,7 @@ public sealed partial class WatchView
             if(Physics.Raycast(c.part.position,step,out var hit,step.magnitude+.007f,1,QueryTriggerInteraction.Ignore))
             {
                 c.part.position=hit.point+hit.normal*.009f;
+                if(c.bounces<2) BrassLands(hit.point,c.shell,c.velocity.magnitude);
                 c.velocity=Vector3.Reflect(c.velocity,hit.normal)*.36f;
                 if(++c.bounces==3) c.part.rotation=Quaternion.Euler(90,nextBrass*43,0);
             }

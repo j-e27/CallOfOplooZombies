@@ -14,6 +14,9 @@ public partial class VillageWalk
         internal long[] earned;
         internal long xp,total,rank;
         internal string mode;
+        internal SaveData.MatchRecord record;
+        internal int prestige;
+        readonly bool[][] had;
         internal bool Complete=>earned!=null;
 
         static long[] Sources(SaveData d)=>new[]{d.KillXP,d.HeadXP,d.ReviveXP,d.WinXP,d.bonuses};
@@ -23,9 +26,10 @@ public partial class VillageWalk
             Match=match;
             before=(SaveData.WeaponProgress[])d.progress.Clone();
             start=Sources(d);
+            had=System.Array.ConvertAll(SaveData.Rewards,all=>System.Array.ConvertAll(all,r=>r.Earned(d)));
         }
 
-        internal void Finish(SaveData d,bool versus)
+        internal void Finish(SaveData d,bool versus,SaveData.MatchRecord played=null)
         {
             if(Complete) return;
             mode=versus?"Multiplayer":string.IsNullOrEmpty(Match)?"Solo Zombies":"Co-op Zombies";
@@ -37,15 +41,20 @@ public partial class VillageWalk
             }
             total=d.XP;
             rank=d.Rank;
-            long oldRank=1+(total-xp)/1000;
-            if(oldRank!=rank) Unlocks.Add(($"Level {rank}",d.Title,0,-1));
+            prestige=d.prestige;
+            record=played;
+            if(d.LevelAt(total-xp)!=rank) Unlocks.Add(($"Level {rank}",d.Title,(int)rank,-1));
+            for(int kind=0;kind<had.Length;kind++)
+                for(int i=0;i<had[kind].Length;i++)
+                    if(!had[kind][i] && SaveData.Rewards[kind][i].Earned(d))
+                        Unlocks.Add((SaveData.Rewards[kind][i].Name,SaveData.RewardNames[kind]+"   /   Player card",0,-2));
             for(int i=0;i<before.Length;i++)
             {
                 var old=before[i];
                 var now=d.progress[i];
                 if(now.kills==old.kills && now.versus==old.versus && now.heads==old.heads) continue;
                 string gun=NightWatch.Catalogue[i].Name;
-                if(now.Level>old.Level) Unlocks.Add(($"{gun}   /   Level {now.Level}",$"+{now.XP-old.XP:N0} weapon XP",0,-1));
+                if(now.Level>old.Level) Unlocks.Add(($"{gun}   /   Level {now.Level}",$"+{now.XP-old.XP:N0} weapon XP",now.Level,-1));
                 if(NightWatch.Catalogue[i].Wonder) continue;
                 for(int tier=1;tier<=3;tier++)
                     if(SaveData.Tier((long)old.kills+old.versus+old.legacy)<tier && d.CanEquip(i,tier))
@@ -81,8 +90,16 @@ public partial class VillageWalk
     void FinishReport()
     {
         if(currentReport==null || currentReport.Complete) return;
-        currentReport.Finish(OplooSave.Current,watch.Versus);
+        var save=OplooSave.Current;
+        var record=MakeRecord(new SaveData.MatchRecord());
+        // The record comes first: it can unlock something that belongs in the report.
+        save.AddRecord(record);
+        currentReport.Finish(save,watch.Versus,record);
+        record.xp=currentReport.xp;
+        OplooSave.Save();
         lastReport=currentReport;
+        reportTab=0;
+        historyPick=-1;
     }
 
     void ReportButton(float x,float y,float width,float height)
@@ -95,6 +112,7 @@ public partial class VillageWalk
     {
         var r=lastReport;
         if(r==null) return;
+        if(reportTab==1 && r.record!=null){StatsPanel(x,y,width,r.record);return;}
         float left=width*.39f,right=x+left+14,span=width-left-14;
         overlay.Board(x,y,left,510,Theme.Coal);
         Caption(x+22,y+13,left-44,34,r.mode,22,Theme.Haze);
@@ -106,7 +124,7 @@ public partial class VillageWalk
             Caption(x+22,top,left-145,44,EarnedLabels[i],18,Theme.Chalk);
             overlay.Right(x+left-22,top,44,$"+{r.earned[i]:N0}",19,r.earned[i]>0?Gold:Theme.Haze);
         }
-        Caption(x+22,y+389,left-44,38,$"Level {r.rank}   /   {SaveData.RankName(r.rank)}",23,Theme.Chalk);
+        Caption(x+22,y+389,left-44,38,(r.prestige>0?$"{SaveData.Roman[r.prestige]}   /   ":"")+$"Level {r.rank}   /   {SaveData.RankName(r.rank)}",23,Theme.Chalk);
         Fill(x+22,y+439,left-44,8,Theme.Line);
         Fill(x+22,y+439,(left-44)*(r.total%1000)/1000f,8,Gold);
         Caption(x+22,y+454,left-44,35,$"{1000-r.total%1000:N0} XP to level {r.rank+1}",18,Theme.Haze);
@@ -131,7 +149,7 @@ public partial class VillageWalk
             if(reward.gun<0)
             {
                 overlay.Plaque(right+18,top+3,84,38,Theme.Red,Theme.Chalk);
-                Caption(right+18,top+3,84,38,$"LV {r.rank}",18,Theme.Chalk,true);
+                Caption(right+18,top+3,84,38,reward.gun==-2?"NEW":$"LV {reward.finish}",18,Theme.Chalk,true);
             }
             else
             {

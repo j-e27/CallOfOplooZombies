@@ -26,7 +26,9 @@ internal sealed partial class OplooParty
     const string Query="oploo?",Answer="oploo!";
     // The service allows one query a second for each player. Five leaves plenty of room,
     // also for two games on one PC, which sign in as the same player.
-    const float OnlineEvery=5,LimitedEvery=20,LanEvery=2,LanForget=5;
+    // While the host changes, the new room has to be found soon.
+    float OnlineEvery=>Migrating?2:5;
+    const float LimitedEvery=20,LanEvery=2,LanForget=5;
     UdpClient finder,beacon;
     bool listOnline,querying;
     float queryAfter;
@@ -228,8 +230,10 @@ internal sealed partial class OplooParty
         if(beacon==null) return;
         for(int i=0;i<16 && Next(beacon,out var text,out var from);i++)
         {
-            if(text!=Query || playing && (mode!=NightWatch.Contest.Zombies || people[0].survivor.Finished) || people.Count+reserved.Count>=8) continue;
-            var reply=Encoding.UTF8.GetBytes(string.Join("|",Answer,hostKey,Application.version,Clean(nickname),(8-people.Count-reserved.Count).ToString(),
+            // After a change of host, players with a seat here still have to find the room.
+            bool kept=transfer!="" && reserved.Count>0;
+            if(text!=Query || playing && (mode!=NightWatch.Contest.Zombies && !kept || people[0].survivor.Finished) || people.Count+reserved.Count>=8 && !kept) continue;
+            var reply=Encoding.UTF8.GetBytes(string.Join("|",Answer,hostKey,Application.version,Clean(nickname),Mathf.Max(kept?1:0,8-people.Count-reserved.Count).ToString(),
                 (playing?people[0].survivor.Round:round).ToString(),NightWatch.LevelName(level),mode==NightWatch.Contest.Zombies?"":NightWatch.ContestNames[(int)mode],transfer));
             try{beacon.Send(reply,reply.Length,from);}
             catch(SocketException){}

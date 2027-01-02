@@ -62,6 +62,10 @@ Open **Profile** and choose **Challenges** for your level, title, challenges and
 
 Open **After-action** from the game-over screen or scoreboard to see XP by source, new unlocks and nearby rewards. **Profile → Last match report** reopens the latest completed match for the rest of the session. Practice matches leave this report unchanged.
 
+Choose **Statistics** in the report for accuracy, damage dealt and taken, your best weapon, longest kill, best streak without injury, knife and explosive kills and the distance you walked. Accuracy counts bullets only. **Profile → Stats → Match history** keeps your last 40 matches with the same numbers, plus totals over all of them. Custom games are left out.
+
+At level 50 you can **prestige**, up to ten times. You start again at level 1 with a badge on your card, and XP above level 50 comes along. Stats, records, camos, weapon levels and card items all stay. Open **Profile → Customise card** to do this and to choose an emblem, a title, a background and a glove colour. Other players see your card in the lobby and in your profile. Everything here is for looks and gives no advantage.
+
 Earn 250 bonus XP for 50 kills a day and 750 XP for 100 headshots a week. Days reset at midnight UTC and weeks start on Monday. Solo kills count when the standard run is recorded, co-op during the match and PvP at the end. Custom solo matches are excluded. Your career is stored locally. Resetting stats clears it too.
 
 **Leaderboards** compare your best Zombies round, total kills, level, Zombie kills, Versus kills and Versus KDA with the last public scores seen on this PC. Scores refresh when players appear online. KDA uses kills plus assists divided by deaths, with one as the minimum divisor. Older matches without recorded deaths and assists stay out of KDA.
@@ -306,6 +310,15 @@ You can carry all eight perks. The first four cost the prices below. Your fifth 
 **Co-op downs** — Going down costs you every perk, even when a teammate revives you. You keep your weapons except the extra Mule Kick gun. Bleeding out with Tombstone still lets you recover your gear.
 
 **Solo recovery** — Tombstone triggers first on lethal damage. Follow the direction and distance on the HUD back to the blue cross. Walk over it to restore your saved weapons, ammo, upgrades and perks, including any unused Quick Revive. Recovery replaces what you picked up along the way and consumes Tombstone. If the timer expires, the old loadout is lost. Quick Revive alone brings you back in place and strips your perks and Mule Kick weapon.
+
+## Side quests
+
+Two side quests are hidden in every Zombies match. The whole squad shares them, and each player earns 1,000 XP the first time and 250 XP after that. Custom games give no XP for them.
+
+- **Garden gnomes.** Seven gnomes with a small lantern stand around the village, in different places every match. Break them with a bullet, a knife or an explosion. Each one pays 50 points. The last one pays everyone 1,500 points and leaves a Max Ammo and an Insta-Kill.
+- **Air-raid siren.** The siren near the church misses its horn, fuse and cable. Find the three parts, turn on the power at the mill and start the siren. Every zombie comes to the sound. Stay within 14 metres for 60 seconds during a round. Everyone then receives 2,500 points and a free Pack-a-Punch, and the siren leaves three drops.
+
+Ten pages of a diary lie around the village too, each beside a small candle. Walk up to a page to take it for 100 XP. You keep the pages between matches. Read them under **Profile → Challenges → Side quests**.
 
 ## Kermis at De Korenbloem
 

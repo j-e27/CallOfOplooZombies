@@ -76,6 +76,47 @@ public sealed partial class NightWatch
         float still=Hits(0,0,0),slow=Hits(3.6f,0,.1f),walk=Hits(3.6f,0,0),side=Hits(0,3.6f,0),sprint=Hits(7,0,0);
         bool ok=still>.95f && slow>.9f && walk>=0 && walk<.1f && side<.1f && sprint==0;
         Debug.Log($"Zombie swings={ok} still={still:P0} tapping={slow:P0} walking back={walk:P0} aside={side:P0} sprint={sprint:P0}");
+        return VerifyPack() && ok;
+    }
+
+    // The same with a full pack of 24 on the street, which bumps, flanks and waits its turn. The player backs
+    // off in a straight line from the bend by the house. A hit gives 1.1 s of safety, so 9 in 10 s is the most.
+    static bool VerifyPack()
+    {
+        const float dt=1f/60,street=22;
+        var m=new NightWatch(new HousePaths());
+        var from=new Vector3(3,.08f,-36);
+        bool clear=true;
+        float Hits(float speed,float tap)
+        {
+            int hits=0,ticks=0;
+            for(int run=0;run<3;run++)
+            {
+                m.Reset(25);
+                m.StreetOpen=true;
+                m.pending=m.spawned=0;
+                for(int i=0;i<24;i++)
+                    m.active.Add(new Walker{hp=50000,age=2,slot=i+run*5,runner=true,heading=Vector3.forward,
+                        position=from+new Vector3((i%4-1.5f)*.8f,0,i/4*.8f)});
+                var player=from+Vector3.forward*7;
+                for(int i=0;i<900 && player.z<from.z+street-1;i++,ticks++)
+                {
+                    m.Health=m.MaxHealth;
+                    if(tap<=0 || (i*dt+run*.05f)%.3f<tap)
+                    {
+                        var next=player+m.LimitPlayerStep(player,Vector3.forward*(speed*dt));
+                        clear&=m.paths.CanPass(player,next);
+                        player=next;
+                    }
+                    m.Tick(dt,player,Vector3.back,false);
+                    if(m.Health<m.MaxHealth) hits++;
+                }
+            }
+            return hits/(ticks*dt)*10;
+        }
+        float slow=Hits(3.6f,.15f),aimed=Hits(2.5f,0),walk=Hits(3.6f,0),sprint=Hits(7,0);
+        bool ok=clear && slow>3 && aimed>1 && walk<1 && sprint==0;
+        Debug.Log($"Zombie pack={ok} street={clear} hits in 10 s tapping={slow:F1} slow={aimed:F1} walking back={walk:F1} sprint={sprint:F1}");
         return ok;
     }
 

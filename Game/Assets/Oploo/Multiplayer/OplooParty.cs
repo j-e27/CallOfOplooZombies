@@ -22,7 +22,7 @@ internal sealed partial class OplooParty
         public float expires;
         public string name;
         public bool ready,afk,vote;
-        public int rank=1;
+        public int rank=1,card;
         public float taggedUntil;
         public Vector3 tagPoint;
         public byte tagType;
@@ -30,7 +30,11 @@ internal sealed partial class OplooParty
         public Vector3 position;
         public float yaw,pitch;
         public int buttons;
-        public float inputAt;
+        public float inputAt,movedAt;
+        // The newest input that counted. A guest never starts over, so this also holds after a reconnect.
+        public int inputNumber;
+        // Still loading the village. Nothing hurts them until their first input, or this moment.
+        public float arriving;
         public double view=-1;
         public NightWatch survivor;
         public Transform model;
@@ -49,6 +53,9 @@ internal sealed partial class OplooParty
         public byte weaponFlags;
         public bool unarmed;
         public WatchView.PartnerRig rig;
+        // How fast the body on screen moves and turns.
+        internal Vector3 drift;
+        internal float spin;
         // Player against player: the side in a team match, the chosen weapons, the step in gun game.
         public int team,tier,bodyLife;
         internal NightWatch.Kit kit;
@@ -81,7 +88,17 @@ internal sealed partial class OplooParty
     public NightWatch.Battleground area,ground=NightWatch.Battleground.House;
     int turn;
     public bool OnlineAvailable=>!string.IsNullOrEmpty(Application.cloudProjectId);
-    public Member Local=>net==null?null:Find(net.LocalClientId);
+    // The network forgets the number of a guest as soon as it stops, but the way back still needs it.
+    ulong mine;
+    public Member Local
+    {
+        get
+        {
+            if(net==null) return null;
+            if(host || net.IsConnectedClient) mine=net.LocalClientId;
+            return Find(mine);
+        }
+    }
     public Action start,closed,reopened;
     // Killer or 255, victim, weapon and headshot.
     public Action<int,int,int,bool> killed;
@@ -122,6 +139,8 @@ internal sealed partial class OplooParty
     // Protocol 68 adds a second live grenade and distinguishes match notices from player chat.
     // Protocol 70 carries the third stop and route distance.
     // Protocol 71: the attacks and the ring of the giant run faster, which guests work out themselves.
+    // Protocol 72: numbered input, snapshots that name their match and large ones in pieces.
+    // Protocol 73: blood names the shooter, and wall marks carry more kinds of surface.
     // Protocol 69 shifts supply site indices for the garage and hall wall buys.
     // Change the release independently so incompatible players can still receive
     // a human-readable refusal.
@@ -150,6 +169,13 @@ internal sealed partial class OplooParty
     }
     internal void LostHost(string message)
     {
+        // The connection of the host itself died. The others go on with the last copy, which keeps a seat.
+        if(host && playing && !Migrating && Local!=null && Time.realtimeSinceStartup<homeUntil && !people[0].survivor.Finished)
+        {
+            backupToken=homeToken;
+            MoveRoom(homeCode,-1,true);
+            return;
+        }
         bool reconnect=playing && !host && !Migrating && (!OplooSave.Scripted || testHostLoss);
         if(reconnect && backupCode!=null && Local?.survivor!=null && !Local.survivor.Finished)
         {
@@ -223,7 +249,7 @@ internal sealed partial class OplooParty
             net=go.AddComponent<NetworkManager>();
             var transport=go.AddComponent<UnityTransport>();
             net.NetworkConfig=new NetworkConfig{NetworkTransport=transport,EnableSceneManagement=false,
-                AutoSpawnPlayerPrefabClientSide=false,TickRate=30,ProtocolVersion=71,ConnectionApproval=!online};
+                AutoSpawnPlayerPrefabClientSide=false,TickRate=30,ProtocolVersion=74,ConnectionApproval=!online};
             if(!online)
             {
                 if(host) net.ConnectionApprovalCallback=(request,response)=>{
@@ -273,7 +299,7 @@ internal sealed partial class OplooParty
             float now=Time.realtimeSinceStartup;
             deadline=originalDeadline>0?originalDeadline:now+(fastRetry?5:15);
             restartAt=!online && !create && originalDeadline==0?now+(fastRetry?2.5f:6):0;
-            if(host) people.Add(new Member{id=0,name=nickname,ready=true,rank=(int)OplooSave.Current.Rank});
+            if(host) people.Add(new Member{id=0,name=nickname,ready=true,rank=(int)OplooSave.Current.Rank,card=OplooSave.Current.CardCode});
             status=host?"Waiting for teammates...":"Connecting to host...";
             busy=false;
         }
@@ -343,7 +369,7 @@ internal sealed partial class OplooParty
         {
             ExpireSeats();
             RefreshBackup();
-            if(people.Count==1 && reserved.Count==0 && mode!=NightWatch.Contest.Zombies) Reopen();
+            if(!Migrating && people.Count==1 && reserved.Count==0 && mode!=NightWatch.Contest.Zombies) Reopen();
         }
         // Keep checking even when gameplay input is paused. Allow extra
         // time for the first frame and leave completed matches alone.
@@ -370,7 +396,7 @@ internal sealed partial class OplooParty
         using var w=Packet(8);
         w.WriteValueSafe(build.Major);w.WriteValueSafe(build.Minor);w.WriteValueSafe(build.Build);
         deadline=Time.realtimeSinceStartup+8;
-        w.WriteValueSafe(nickname);w.WriteValueSafe(ticket);w.WriteValueSafe((int)OplooSave.Current.Rank);
+        w.WriteValueSafe(nickname);w.WriteValueSafe(ticket);w.WriteValueSafe((int)OplooSave.Current.Rank);w.WriteValueSafe(OplooSave.Current.CardCode);
         Send(0,w);
     }
     // A lost connection approval can leave the transport exchanging
@@ -392,6 +418,8 @@ internal sealed partial class OplooParty
     {
         if(host && OplooSave.Scripted) net.DisconnectClient(people.Find(m=>m.slot==1).id);
     }
+    // Scripted check: the connection of the host dies under it, as it does without internet.
+    internal void CutTestHost(){if(host && OplooSave.Scripted) net.Shutdown();}
     // Scripted check: the host misses one drop, as it does until the transport times out.
     internal bool missNextDrop;
     internal int takeovers;
@@ -415,15 +443,18 @@ internal sealed partial class OplooParty
         if(p==null) return;
         if(p.model!=null) UnityEngine.Object.Destroy(p.model.gameObject);
         people.Remove(p);
-        if(playing && !people[0].survivor.Finished)
-        {
-            p.expires=Time.realtimeSinceStartup+120;
-            p.buttons=0;p.revive=0;
-            reserved.Add(p);
-        }
+        // They are on their way to the next host.
+        if(Migrating) return;
+        if(playing && !people[0].survivor.Finished) Reserve(p);
         if(playing && people.Count>0) people[0].survivor.Players=people.Count;
         if(playing && people.Count==1 && reserved.Count==0 && mode!=NightWatch.Contest.Zombies){Reopen();return;}
         Roster();
+    }
+    void Reserve(Member p)
+    {
+        p.expires=Time.realtimeSinceStartup+120;
+        p.buttons=0;p.revive=0;
+        reserved.Add(p);
     }
     // A listen server cannot move its transport. Advertise the successor with a
     // unique room tag so the other guests can follow even across relay changes.
@@ -437,7 +468,10 @@ internal sealed partial class OplooParty
         {
             Migrating=true;
             SendTransfer(next);
-            await Task.Delay(900);
+            // Everyone hangs up once they know where to go. A slow connection needs longer for that.
+            float until=Time.realtimeSinceStartup+4;
+            while(people.Exists(p=>p.id!=0 && !p.Bot) && Time.realtimeSinceStartup<until && net!=null && net.IsListening &&
+                !Application.exitCancellationToken.IsCancellationRequested) await Task.Yield();
             Migrating=false;
         }
         Leave("",true);
@@ -494,14 +528,30 @@ internal sealed partial class OplooParty
                 Roster();
                 if(resume!=null)
                 {
-                    float deadline=Time.realtimeSinceStartup+35;
-                    while(live && people.Count<resume.seats.Count && Time.realtimeSinceStartup<deadline) await Task.Yield();
+                    // Nobody has to wait for the old host, and who is late finds their seat kept.
+                    int expected=resume.seats.FindAll(s=>!s.host).Count;
+                    float deadline=Time.realtimeSinceStartup+(online?30:20);
+                    while(live && people.FindAll(p=>resume.seats.Exists(s=>s.slot==p.slot && !s.host)).Count<expected && Time.realtimeSinceStartup<deadline) await Task.Yield();
                     if(live && (mode==NightWatch.Contest.Zombies || people.Count>=2) && (mode!=NightWatch.Contest.Teams || people.Exists(m=>m.team!=Local.team)))
                     {
                         matchId=resume.match;
                         ground=(NightWatch.Battleground)resume.field;
+                        // The missing players start along with the rest, so that their seats are complete.
+                        var missing=new List<Member>();
+                        foreach(var kept in resume.seats)
+                            if(!people.Exists(p=>p.slot==kept.slot))
+                                missing.Add(new Member{id=BotIds+botCount++,slot=kept.slot,team=kept.team,name=kept.name,ticket=kept.token,ready=true});
+                        people.AddRange(missing);
                         playing=true;
                         start?.Invoke();
+                        foreach(var p in missing)
+                        {
+                            if(p.model!=null) UnityEngine.Object.Destroy(p.model.gameObject);
+                            p.model=null;p.rig=null;
+                            people.Remove(p);
+                            Reserve(p);
+                        }
+                        people[0].survivor.Players=people.Count;
                         Roster();
                     }
                     else if(live) status="Too few players returned to resume.";
@@ -511,7 +561,7 @@ internal sealed partial class OplooParty
         }
         else
         {
-            float until=Time.realtimeSinceStartup+35;
+            float until=Time.realtimeSinceStartup+(recover?75:45);
             while(!live && Time.realtimeSinceStartup<until)
             {
                 if(Application.exitCancellationToken.IsCancellationRequested) return;
@@ -538,6 +588,7 @@ internal sealed partial class OplooParty
         {
             checkpoint?.Invoke();
             if(!host) retryUntil=Time.realtimeSinceStartup+120;
+            homeUntil=0;
         }
         ClearBackup();
         reserved.Clear();
@@ -712,7 +763,7 @@ internal sealed partial class OplooParty
         w.WriteValueSafe(playing);w.WriteValueSafe(round);w.WriteValueSafe((sbyte)level);w.WriteValueSafe((byte)mode);w.WriteValueSafe((byte)area);w.WriteValueSafe((byte)ground);w.WriteValueSafe(matchId);w.WriteValueSafe(people.Count);
         foreach(var p in people)
         {
-            w.WriteValueSafe(p.id);w.WriteValueSafe(p.slot);w.WriteValueSafe(p.name);w.WriteValueSafe(p.ready);w.WriteValueSafe(p.position);w.WriteValueSafe(p.respawns);w.WriteValueSafe((byte)p.team);w.WriteValueSafe((byte)p.bot);w.WriteValueSafe(p.afk);w.WriteValueSafe(p.rank);
+            w.WriteValueSafe(p.id);w.WriteValueSafe(p.slot);w.WriteValueSafe(p.name);w.WriteValueSafe(p.ready);w.WriteValueSafe(p.position);w.WriteValueSafe(p.respawns);w.WriteValueSafe((byte)p.team);w.WriteValueSafe((byte)p.bot);w.WriteValueSafe(p.afk);w.WriteValueSafe(p.rank);w.WriteValueSafe(p.card);
         }
         w.WriteValueSafe((byte)pvpHealth);
         foreach(var p in people) if(p.id!=0) Send(p.id,w);
@@ -733,6 +784,11 @@ internal sealed partial class OplooParty
             await hostSession.SavePropertiesAsync();
         }
         catch(Exception e){Debug.LogWarning("Room details: "+e.Message);}
+    }
+    internal static void Arrive(Member p)
+    {
+        p.inputAt=p.movedAt=Time.realtimeSinceStartup;
+        p.arriving=p.inputAt+20;
     }
     // Text chat: clients send to the host, the host relays to everyone else.
     public void Say(string text)=>SendChat(Local,text,false);
@@ -773,16 +829,64 @@ internal sealed partial class OplooParty
     }
     public void Send(ulong id,FastBufferWriter w,bool frame=false)
     {
-        if(id>=BotIds) return;
-        // A frame that no longer fits in one packet has to be cut up, or it is refused.
-        net.CustomMessagingManager.SendNamedMessage(Channel,id,w,!frame?NetworkDelivery.ReliableSequenced:
-            w.Length<=1230?NetworkDelivery.UnreliableSequenced:NetworkDelivery.ReliableFragmentedSequenced);
+        // Nothing to send with once the connection has died.
+        if(id>=BotIds || net.CustomMessagingManager==null) return;
+        bool fits=w.Length<=Datagram;
+        // One lost packet may not hold up the frames after it, so large ones go out in loose pieces.
+        if(frame && !fits){SendPieces(id,w);return;}
+        net.CustomMessagingManager.SendNamedMessage(Channel,id,w,frame?NetworkDelivery.UnreliableSequenced:
+            fits?NetworkDelivery.ReliableSequenced:NetworkDelivery.ReliableFragmentedSequenced);
+    }
+    // What fits in one packet next to the headers.
+    const int Datagram=1230,Piece=1100,MostPieces=8;
+    ushort cutNumber,joinNumber;
+    int joined,joinedBytes;
+    byte[] pieces;
+    void SendPieces(ulong id,FastBufferWriter w)
+    {
+        byte[] whole=w.ToArray();
+        int count=(whole.Length+Piece-1)/Piece;
+        cutNumber++;
+        for(int i=0;i<count;i++)
+        {
+            int size=Math.Min(Piece,whole.Length-i*Piece);
+            using var part=Packet(20);
+            part.WriteValueSafe(cutNumber);part.WriteValueSafe((byte)i);part.WriteValueSafe((byte)count);part.WriteValueSafe((ushort)size);
+            part.WriteBytesSafe(whole,size,i*Piece);
+            net.CustomMessagingManager.SendNamedMessage(Channel,id,part,NetworkDelivery.UnreliableSequenced);
+        }
+    }
+    // The pieces arrive in order or not at all. With one missing, the next frame takes over.
+    void ReceivePiece(ulong sender,FastBufferReader r)
+    {
+        r.ReadValueSafe(out ushort number);r.ReadValueSafe(out byte index);r.ReadValueSafe(out byte count);r.ReadValueSafe(out ushort size);
+        if(size>Piece || count>MostPieces || index>=count) return;
+        if(index==0){joinNumber=number;joined=joinedBytes=0;}
+        else if(number!=joinNumber || index!=joined) return;
+        pieces??=new byte[Piece*MostPieces];
+        r.ReadBytesSafe(ref pieces,size,joinedBytes);
+        joined++;joinedBytes+=size;
+        if(joined<count) return;
+        joined=MostPieces;
+        using var whole=new FastBufferReader(pieces,Allocator.Temp,joinedBytes);
+        Receive(sender,whole);
+    }
+    // Snapshots of an earlier match can still be on their way when the next one starts.
+    internal ushort MatchTag
+    {
+        get
+        {
+            if(!Guid.TryParse(matchId,out var id)) return 0;
+            var bytes=id.ToByteArray();
+            return (ushort)(bytes[0]|bytes[1]<<8);
+        }
     }
     void Receive(ulong sender,FastBufferReader r)
     {
         if(!live || !host && sender!=0) return;
         r.ReadValueSafe(out byte kind);
         if(kind==17){ReadSignal(sender,r);return;}
+        if(kind==20 && !host){ReceivePiece(sender,r);return;}
         if(kind==19 && !host){ReceiveBackup(r);return;}
         if(kind==18){ReceiveTransfer(sender,r);return;}
         if(host)
@@ -796,7 +900,7 @@ internal sealed partial class OplooParty
                 if(major!=build.Major || minor!=build.Minor || patch!=build.Build)
                 {RefuseVersion(sender);return;}
                 r.ReadValueSafe(out string title);r.ReadValueSafe(out string key);
-                r.ReadValueSafe(out int rank);rank=Mathf.Clamp(rank,1,99999);
+                r.ReadValueSafe(out int rank);rank=Mathf.Clamp(rank,1,99999);r.ReadValueSafe(out int card);
                 if(playing)
                 {
                     ExpireSeats();
@@ -816,7 +920,7 @@ internal sealed partial class OplooParty
                         seat=new Member{name=Clean(title),slot=FreeSlot(),ticket=key,ready=true};
                     if(seat==null || people[0].survivor.Finished){net.DisconnectClient(sender,"No reserved seat for this player.");return;}
                     reserved.Remove(seat);
-                    seat.rank=rank;seat.id=sender;seat.inputAt=Time.realtimeSinceStartup;
+                    seat.rank=rank;seat.card=card;seat.id=sender;Arrive(seat);
                     people.Add(seat);
                     returned(seat);
                     Roster();
@@ -827,14 +931,14 @@ internal sealed partial class OplooParty
                 {
                     var saved=resume.seats.Find(m=>m.token==key);
                     if(!known || saved==null || people.Exists(m=>m.slot==saved.slot)){net.DisconnectClient(sender);return;}
-                    people.Add(new Member{id=sender,rank=rank,name=Clean(title),slot=saved.slot,ticket=key,team=saved.team,ready=true});
+                    people.Add(new Member{id=sender,rank=rank,card=card,name=Clean(title),slot=saved.slot,ticket=key,team=saved.team,ready=true});
                     Roster();
                     return;
                 }
                 // A person goes before a bot.
                 if(known && people.Count>=8) people.Remove(people.FindLast(m=>m.Bot));
                 if(people.Count>=8 || !known){net.DisconnectClient(sender);return;}
-                people.Add(new Member{id=sender,rank=rank,name=Clean(title),slot=FreeSlot(),ticket=key,team=SmallTeam()});
+                people.Add(new Member{id=sender,rank=rank,card=card,name=Clean(title),slot=FreeSlot(),ticket=key,team=SmallTeam()});
                 Roster();
             }
             else if(kind==9 && p!=null)
@@ -869,6 +973,7 @@ internal sealed partial class OplooParty
             }
             else if(kind==4 && playing && p!=null)
             {
+                r.ReadValueSafe(out int number);
                 r.ReadValueSafe(out Vector3 pos);r.ReadValueSafe(out float yaw);r.ReadValueSafe(out float pitch);r.ReadValueSafe(out int keys);
                 r.ReadValueSafe(out ushort life);
                 double view=-1;
@@ -886,10 +991,22 @@ internal sealed partial class OplooParty
                 }
                 if(!float.IsFinite(yaw) || !float.IsFinite(pitch) || !(pos.sqrMagnitude<100000)) return;
                 float now=Time.realtimeSinceStartup;
+                p.arriving=0;
+                if(number<=p.inputNumber)
+                {
+                    // A click that had to be sent again arrives after newer input. It still counts, and
+                    // goes where it was aimed, but the player does not step back.
+                    if((keys&Edges)==0) return;
+                    p.yaw=yaw;p.pitch=Mathf.Clamp(pitch,-85,66);
+                    p.buttons|=keys&Edges;
+                    p.view=double.IsFinite(view)?view:-1;
+                    return;
+                }
+                p.inputNumber=number;
                 // Nobody gets a head start.
                 if(p.survivor.Waiting) pos=p.position;
-                if((pos-p.position).magnitude<=.55f+9*Mathf.Clamp(now-p.inputAt,0,1))
-                    p.position=pos;
+                // Measured from the last step that counted, so a walk through a gap in the connection is made up.
+                if((pos-p.position).magnitude<=.55f+9*Mathf.Clamp(now-p.movedAt,0,3)){p.position=pos;p.movedAt=now;}
                 p.yaw=yaw;p.pitch=Mathf.Clamp(pitch,-85,66);
                 p.buttons=(p.buttons&Edges)|keys;p.inputAt=now;
                 p.view=double.IsFinite(view)?view:-1;
@@ -951,7 +1068,7 @@ internal sealed partial class OplooParty
             r.ReadValueSafe(out ulong id);
             var p=Find(id)??new Member{id=id};
             r.ReadValueSafe(out p.slot);r.ReadValueSafe(out p.name);r.ReadValueSafe(out p.ready);
-            r.ReadValueSafe(out Vector3 position);r.ReadValueSafe(out int life);r.ReadValueSafe(out byte side);p.team=side&1;r.ReadValueSafe(out byte bot);p.bot=bot;r.ReadValueSafe(out p.afk);r.ReadValueSafe(out p.rank);
+            r.ReadValueSafe(out Vector3 position);r.ReadValueSafe(out int life);r.ReadValueSafe(out byte side);p.team=side&1;r.ReadValueSafe(out byte bot);p.bot=bot;r.ReadValueSafe(out p.afk);r.ReadValueSafe(out p.rank);r.ReadValueSafe(out p.card);
             if(!playing || Find(id)==null){p.position=position;p.respawns=life;}
             members.Add(p);
         }

@@ -79,7 +79,7 @@ public sealed partial class WatchView
         float d=Vector3.Distance(actor.position,position);
         if(d<11){PlayNearby(clip,position,volume,pitch);return;}
         float left=1-Mathf.InverseLerp(4,reach,d);
-        if(left>0) PlayFlat(clip,volume*.62f*left*left,pitch,Mathf.Lerp(700,5200,left*left));
+        if(left>0) PlayFlat(clip,volume*.62f*left*left,pitch,Mathf.Lerp(700,5200,left*left),PanTo(position));
     }
 
     void EventAudio(NightWatch state,bool inside,float dt)
@@ -111,6 +111,9 @@ public sealed partial class WatchView
             if(state.SparrowRound) sound.PlayOneShot(bank.Pick("sparrow_call"),inside?.3f:.44f);
         }
         if(first) return;
+        bool company=state.InSquad && !state.Versus;
+        if(state.SparrowRound && now.round!=was.round) Speak(OwnVoice,"vo_danger",null,company?.8f:.4f);
+        if(company && (now.street && !was.street || now.mill && !was.mill || now.church && !was.church || now.weir && !was.weir)) Speak(OwnVoice,"vo_go",null,.8f);
         if(now.phase==NightWatch.Phase.Break && was.phase==NightWatch.Phase.Wave) Music?.Sting(bank.Pick("mus_round_end"));
 
         if(now.street && !was.street){Gate(NightWatch.Sites[0]);Gate(NightWatch.Sites[1]);}
@@ -309,5 +312,10 @@ public sealed partial class WatchView
 
     // ---- called by the player controller
     internal void DryFire()=>Flat("dry_fire",.6f);
-    internal void Landed(float speed)=>Flat("land",Mathf.Lerp(.2f,.6f,Mathf.InverseLerp(3,9,speed)));
+    internal void Landed(float speed)
+    {
+        float hard=Mathf.InverseLerp(3,9,speed);
+        Flat("land",Mathf.Lerp(.2f,.6f,hard));
+        Flat("gear_land",Mathf.Lerp(.1f,.32f,hard));
+    }
 }
