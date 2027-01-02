@@ -249,6 +249,7 @@ def voices():
              "danger": ("look_out", "get_down"), "go": ("go_go_go",)}
     for role, takes in lines.items():
         save("vo_" + role, [band(rec("vo_" + n), 110) for n in takes], -13, quality=5)
+        save("vof_" + role, [band(rec("vof_" + n), 130) for n in takes], -13, quality=5)
 
     dead = [("growl_a", 1), *[(f"growl_b_{i}", 1) for i in (1, 2, 3)], ("growl_c_1", 1), ("growl_c_2", 1), ("growl_d", 1),
             *[(f"growl_e_{i}", 1) for i in range(1, 7)], *[(f"growl_f_{i}", 1) for i in (1, 2, 3)], ("growl_g", 1), ("growl_girl", .92)]

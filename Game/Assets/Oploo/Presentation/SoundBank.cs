@@ -62,7 +62,7 @@ public sealed class SoundBank
         "tail_field_light","tail_field_mid","tail_field_heavy","tail_street_light","tail_street_mid","tail_street_heavy",
         "tail_room_light","tail_room_mid","tail_room_heavy","tail_hall_light","tail_hall_mid","tail_hall_heavy",
         "tail_church_light","tail_church_mid","tail_church_heavy",
-        "vo_reload","vo_medic","vo_grenade","vo_cover","vo_danger","vo_go","breath_loop","horde_loop","wood_creak","gear_move","gear_land",
+        "vo_reload","vo_medic","vo_grenade","vo_cover","vo_danger","vo_go","vof_reload","vof_medic","vof_grenade","vof_cover","vof_danger","vof_go","breath_loop","horde_loop","wood_creak","gear_move","gear_land",
         "case_brass","case_shell","amb_cow","amb_owl","amb_rooster","amb_sheep","amb_clock","amb_scream",
         "mill_loop","wheel_loop","stream_loop","gate_loop","night_loop"};
     static readonly string[] MusicStings={"mus_over","mus_round_start","mus_round_end","mus_sparrow_start","mus_perk","mus_box_roll",

@@ -4,7 +4,7 @@ using UnityEngine;
 // belong to a place in the village.
 public sealed partial class WatchView
 {
-    // ---- lines. Each survivor has the same actor at a pitch of their own.
+    // ---- lines. The men share an actor at a pitch of their own; the woman has her own actress.
     internal float VoiceLevel=1;
     readonly float[] spokeAt=new float[8];
     float anyoneSpoke;
@@ -16,9 +16,10 @@ public sealed partial class WatchView
         // Nobody talks over themselves, and a squad never talks all at once. A cry for help always comes through.
         bool urgent=line=="vo_medic";
         if(Time.time<spokeAt[who] || !urgent && Time.time<anyoneSpoke) return;
-        var clip=bank.Pick(line);
+        bool woman=HollowMesh.Woman(slot);
+        var clip=bank.Pick(woman?"vof"+line.Substring(2):line);
         if(clip==null) return;
-        float pitch=(.94f+.045f*(slot&3))*Random.Range(.985f,1.015f);
+        float pitch=(woman?1:.94f+.045f*(slot&3))*Random.Range(.985f,1.015f);
         spokeAt[who]=Time.time+clip.length+(urgent?6:9);
         anyoneSpoke=Time.time+clip.length+2.5f;
         if(from is Vector3 at) Carry(clip,at+Vector3.up*1.5f,.8f*VoiceLevel,pitch,48);

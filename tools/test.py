@@ -21,7 +21,7 @@ ROOT = Path(__file__).resolve().parents[1]
 # The Survival test runs as three copies of the game. These parts go to the other two.
 RULES = ["sparrows", "farmer", "versus", "bots", "upstairs"]
 WORLD = ["supplies", "bus", "giant", "stats", "history", "quests"]
-PARTS = ["tally", "feed", "spread", *RULES, "timing", "scaling", "paces", "swings", "custom", "rules", "spawns", *WORLD]
+PARTS = ["tally", "feed", "spread", *RULES, "timing", "foresight", "footwork", "acoustics", "scaling", "paces", "swings", "custom", "rules", "spawns", *WORLD]
 
 # name: (players, arguments, text that every log must hold, longest time in seconds)
 SOLO = {

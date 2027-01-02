@@ -38,6 +38,8 @@ internal sealed class HollowMesh
     // They have no shining eyes: draw them with the first two materials only.
     const int Survivors=4;
     static readonly HollowMesh[] survivors=new HollowMesh[Survivors];
+    // survivor1 in tools/characters/build_people.py.
+    internal static bool Woman(int slot)=>(slot%Survivors+Survivors)%Survivors==1;
     internal static HollowMesh Survivor(int slot)
     {
         slot=(slot%Survivors+Survivors)%Survivors;

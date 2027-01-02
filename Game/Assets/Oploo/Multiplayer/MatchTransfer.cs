@@ -27,7 +27,7 @@ public sealed partial class NightWatch
         public Vector3 boss;
         public int stop;
         public SideQuests quests;
-        public int rolls,boxUse;
+        public int rolls,boxUse,bell;
         public bool firstBox;
         public List<Pickup> pickups;
         public Shuttle.Stage stage;
@@ -86,7 +86,7 @@ public sealed partial class NightWatch
             power=Powered,shortcut=ShortcutOpen,stairs=StairsOpen,drained=Drained,sparrows=SparrowRound,
             weir=giant.Open,bossHp=giant.hp,bossMax=giant.max,bossNext=giant.nextRound,woken=giant.woken,
             bossAct=giant.now.act,bossAge=giant.now.age,bossYaw=giant.now.yaw,summoned=summoned,prized=prized,blooded=blooded,
-            quests=quests,boss=giant.now.position,broken=giant.now.broken,rolls=rolls,boxUse=boxUse,firstBox=firstBox,pickups=new(pickups),stop=bus.Target,stage=bus.State,wait=bus.Wait,speed=bus.Speed,z=bus.Now.Route};
+            quests=quests,boss=giant.now.position,broken=giant.now.broken,rolls=rolls,boxUse=boxUse,bell=bellRound,firstBox=firstBox,pickups=new(pickups),stop=bus.Target,stage=bus.State,wait=bus.Wait,speed=bus.Speed,z=bus.Now.Route};
         if(!Versus) foreach(var e in active)
         {
             if(e.nestOwner!=null) continue;
@@ -119,7 +119,7 @@ public sealed partial class NightWatch
     internal void ResumeMatch(MatchCopy c,OplooParty.Member solo=null)
     {
         Round=c.round;pending=c.pending;serial=c.serial;Limit=c.limit;NextSparrowRound=c.next;spawned=c.spawned;
-        rolls=c.rolls;boxUse=c.boxUse;firstBox=c.firstBox;pickups.Clear();if(c.pickups!=null) pickups.AddRange(c.pickups);
+        rolls=c.rolls;boxUse=c.boxUse;bellRound=c.bell;firstBox=c.firstBox;pickups.Clear();if(c.pickups!=null) pickups.AddRange(c.pickups);
         drops.Clear();if(c.weapons!=null) drops.AddRange(c.weapons);
         ActiveBox=(Site)c.box;c.teams.CopyTo(TeamScore,0);c.boards.CopyTo(boards,0);c.fitted.CopyTo(fitted,0);
         State=c.phase;Timer=c.time;Instant=c.instant;Double=c.twice;StreetOpen=c.street;MillOpen=c.mill;

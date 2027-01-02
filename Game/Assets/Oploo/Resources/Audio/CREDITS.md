@@ -248,4 +248,5 @@ The siren of the side quest (`siren_close_1`) and the breaking garden gnomes (`g
 | `stream.ogg` | [Water_Loop_1.wav](https://freesound.org/s/511462/) | cribbler |
 | `gate.ogg` | [metal gates squeaking in the wind.wav](https://freesound.org/s/332842/) | sethlind |
 | `cricket.ogg` | [Outdoors_Night_CloseCrickets.wav](https://freesound.org/s/521844/) | MrFossy |
+| `vof_*.ogg` | [Voiceover Pack, Female, war_*.ogg](https://opengameart.org/content/voiceover-pack-40-lines) | Kenney (kenney.nl) |
 | `vo_*.ogg` | [Voiceover Pack, Male, war_*.ogg](https://opengameart.org/content/voiceover-pack-40-lines) | Kenney (kenney.nl) |
