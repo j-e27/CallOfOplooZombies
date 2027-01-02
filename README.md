@@ -6,9 +6,7 @@ Survive endless rounds solo or with **2–8 players** online or over LAN. Or fig
 
 **[Download for Windows](https://github.com/j-e27/CallOfOplooZombies/releases/latest)** · [How to install](docs/install/README.md) · [Survival guide](Survival-guide.md) · [Build from source](Game/README.md) · [Village and credits](Survey/README.md)
 
-![Scenes from the promotion video: Oploo by day, zombie fights, the Ray Gun, Pack-a-Punch, a hell mus, Tôntje d’n Reus and a team match](docs/video/preview.webp)
-
-https://github.com/user-attachments/assets/29ab73c6-0f95-4c28-99a3-8b1ca8334371
+https://github.com/user-attachments/assets/1e9b141c-e08c-461f-acc2-f90426ad0b50
 
 On 64-bit Windows, run `Oploo-Setup-<version>.exe` and choose **Play** in the launcher. To update, close the game and choose **Update**. Everyone in a room needs the same version.
 
@@ -26,8 +24,8 @@ On 64-bit Windows, run `Oploo-Setup-<version>.exe` and choose **Play** in the la
 
 | De Korenbloem | Sint Matthias |
 | :---: | :---: |
-| ![The four sails of De Korenbloem windmill above the village green](docs/screenshots/de-korenbloem.png) | ![The brick tower and clock above the entrance to Sint Matthias church](docs/screenshots/sint-matthias.png) |
+| ![De Korenbloem windmill under a blood red sky, with a giant root across the green](docs/screenshots/de-korenbloem.jpg) | ![Roots climbing the brick tower of Sint Matthias church at sunset](docs/screenshots/sint-matthias.jpg) |
 | **De Oude Heerlijkheid** | **Watermolen** |
-| ![The bells and two parked cars outside De Oude Heerlijkheid](docs/screenshots/de-oude-heerlijkheid.png) | ![The waterwheel beside the brick Watermolen and its millrace](docs/screenshots/watermolen.png) |
-| **Kom Thai food stand** | **Kermis Oploo tent** |
-| ![The red Kom Thai food truck with its serving hatch open at dusk](docs/screenshots/kom-thai.png) | ![String lights and bunting above the entrance to the white Kermis Oploo tent](docs/screenshots/kermis-tent.png) |
+| ![The brick front and tall windows of De Oude Heerlijkheid at sunset](docs/screenshots/de-oude-heerlijkheid.jpg) | ![The brick Watermolen across the water, wrapped in giant roots](docs/screenshots/watermolen.jpg) |
+| **Kom Thai food stand** | **Kermis Oploo** |
+| ![The red Kom Thai food truck with its serving hatch open beside the kermis tent](docs/screenshots/kom-thai.jpg) | ![Zombies around the lit carousel and bumper cars of the kermis at night](docs/screenshots/kermis.jpg) |
