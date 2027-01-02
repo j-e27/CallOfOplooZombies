@@ -44,8 +44,10 @@ internal sealed class Lawn
     Vector3 lastEye;
     bool settled;
 
+    static Lawn current;
     internal Lawn(Transform parent,Transform detail)
     {
+        current=this;
         root=new GameObject("Lawn").transform;
         root.SetParent(parent,false);
         layers=detail.GetComponentsInChildren<MeshFilter>();
@@ -146,6 +148,22 @@ internal sealed class Lawn
                 }
             }
         }
+    }
+
+    // Whether the ground is bare lawn here, for the sound of a step.
+    internal static bool Grows(Vector3 p)
+    {
+        if(current==null || p.y>.35f) return false;
+        int x=At(p.x),z=At(p.z);
+        if(!current.cover.TryGetValue((x,z),out var flat)) return true;
+        var spot=new Vector2(p.x-x*Cell,p.z-z*Cell);
+        static float Side(Vector2 u,Vector2 v,Vector2 p)=>(v.x-u.x)*(p.y-u.y)-(v.y-u.y)*(p.x-u.x);
+        for(int i=0;i<flat.Count;i+=3)
+        {
+            float a=Side(flat[i],flat[i+1],spot),b=Side(flat[i+1],flat[i+2],spot),c=Side(flat[i+2],flat[i],spot);
+            if(a>=0 && b>=0 && c>=0 || a<=0 && b<=0 && c<=0) return false;
+        }
+        return true;
     }
 
     // Metres between a point and a square on the ground.

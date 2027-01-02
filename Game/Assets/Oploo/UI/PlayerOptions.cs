@@ -2,7 +2,7 @@ using UnityEngine;
 
 public partial class VillageWalk
 {
-    enum Pref { Fov, Ads, Invert, Aim, Sprint, Sync, Limit, Quality, Master, Music, Effects, Wind, Menu, Scale, Hits, Tips, Base, Resolution, Filter, Dynamic, Floor, Shadows, Grass, Reflections, Edges, Textures, Crowd, Contrast, Motion }
+    enum Pref { Fov, Ads, Invert, Aim, Sprint, Sync, Limit, Quality, Master, Music, Effects, Wind, Menu, Scale, Hits, Tips, Base, Resolution, Filter, Dynamic, Floor, Shadows, Grass, Reflections, Edges, Textures, Crowd, Contrast, Motion, Voices, Ringing }
     readonly int[] values=new int[options.Length];
     static int CustomQuality=>GraphicsLevel.All.Length;
     static readonly string[] presets=System.Array.ConvertAll(GraphicsLevel.All,level=>level.Name);
@@ -39,7 +39,9 @@ public partial class VillageWalk
         ("Textures",0,2,1,0,new[]{"Inherit","Half","Full"},"Full textures show more detail up close and use more graphics memory."),
         ("Zombie detail",0,4,1,0,new[]{"Inherit","4 m","8 m","10 m","13 m"},"Distance for full model detail. Movement and hit detection stay the same."),
         ("High contrast HUD",0,1,1,0,null,"Darken the background behind ammo, points and the round tally in bright areas."),
-        ("Camera movement",0,1,1,1,null,"Your view moves with your steps, landings, shots and hits. Turn this off if it makes you dizzy. Recoil stays the same.")
+        ("Camera movement",0,1,1,1,null,"Your view moves with your steps, landings, shots and hits. Turn this off if it makes you dizzy. Recoil stays the same."),
+        ("Survivor voices",0,100,10,80,null,"What you and your squad call out, and your breath when you are tired or hurt."),
+        ("Ringing ears",0,100,10,50,null,"The high tone after an explosion close to you. At zero only the dull sound remains.")
     };
     // Rows on each settings page. Mouse sensitivity, window mode and FPS have their own storage.
     const int LookRow=-1,WindowRow=-2,FpsRow=-3;
@@ -47,7 +49,7 @@ public partial class VillageWalk
         new[]{LookRow,(int)Pref.Ads,(int)Pref.Fov,(int)Pref.Aim,(int)Pref.Sprint,(int)Pref.Invert},
         new int[0],
         new[]{WindowRow,(int)Pref.Quality,(int)Pref.Limit,(int)Pref.Sync,FpsRow},
-        new[]{(int)Pref.Master,(int)Pref.Music,(int)Pref.Effects,(int)Pref.Wind,(int)Pref.Menu},
+        new[]{(int)Pref.Master,(int)Pref.Music,(int)Pref.Effects,(int)Pref.Voices,(int)Pref.Ringing,(int)Pref.Wind,(int)Pref.Menu},
         new[]{(int)Pref.Scale,(int)Pref.Hits,(int)Pref.Tips,(int)Pref.Contrast,(int)Pref.Motion},
     };
     static readonly int[] graphicsRows={(int)Pref.Base,(int)Pref.Resolution,(int)Pref.Filter,(int)Pref.Dynamic,(int)Pref.Floor,(int)Pref.Shadows,
@@ -233,6 +235,8 @@ public partial class VillageWalk
         if(baseFogEnd>0) ApplySparrowAtmosphere();
         AudioListener.volume=OplooSave.Silent?0:Value(Pref.Master)*.01f;
         watchView.SetMix(Value(Pref.Effects)*.01f,Value(Pref.Wind)*.01f);
+        watchView.VoiceLevel=Value(Pref.Voices)*.0125f;
+        watchView.RingLevel=Value(Pref.Ringing)*.01f;
     }
     static bool IsGraphics(int i)=>i>=(int)Pref.Base && i<=(int)Pref.Crowd;
     bool LockedShadows(int i)=>i==(int)Pref.Shadows && GraphicsLevel.All[Value(Pref.Base)].Plain;

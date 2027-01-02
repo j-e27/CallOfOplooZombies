@@ -64,7 +64,9 @@ public sealed partial class WatchView
             return;
         }
         fx?.Explosion(p);
-        if(bank!=null) Carry(bank.Pick("explosion"),p,1,Random.Range(.94f,1.06f),80);
+        if(bank==null) return;
+        Carry(bank.Pick("explosion"),p,1,Random.Range(.94f,1.06f),80);
+        ShockBy(p);
     }
 
     internal void BloodAt(Vector3 p,bool head,bool killed,bool melee)

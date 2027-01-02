@@ -32,7 +32,5 @@ These are candidates for future updates. Reviewed 1 January 2027; finished ideas
 
 ## Sound
 
-- Give gunshots different reflections indoors and outdoors. Preserve direction in distant shots and add cracks for near misses.
-- Expand footstep variation across surfaces and add subtle gear movement while sprinting.
-- Briefly muffle sound after nearby explosions and add an adjustable ringing effect.
-- Layer local ambience around village landmarks.
+- Record Dutch lines for the survivors, with a different actor for each.
+- Let the echo of a shot come from the side of the nearest wall.

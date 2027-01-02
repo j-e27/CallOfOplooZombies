@@ -269,6 +269,7 @@ public partial class VillageWalk
             watch.AgeBodies(Time.deltaTime);
             MoveWithBus();
         }
+        watchView.SetOwnVoice(party.Local.slot);
         foreach(var p in party.people)
         {
             if(party.host)

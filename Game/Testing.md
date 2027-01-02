@@ -63,6 +63,8 @@ Inspect `Nightfall.png`, `Singleplayer.png`, `MenuCompact.png`, `MenuWide.png`, 
 
 ### Weapons and gameplay
 
+The `acoustics` part stands in a living room, the church, the hall, the meadow and a street. Each `Acoustics` line gives the space that the rays found there and the sound of a step. It also checks that every sound of `tools/make_soundscape.py` has loaded.
+
 In the survival log, check for `Shot effects` with `passed=True` for `op12` (M1911), `reiger` (DSR-50) and `schar` (SCAR-H). Each test fires once and redraws the same state across multiple frames. The flash should expire, one case should eject and neither shot nor reload audio should retrigger.
 
 The graphics Survival test also saves `Pistol*.png` for the Classic at 4:3, 16:9 and 21:9. Inspect hip, aim, sprint, fire, partial and empty reloads, insertion and release. Look for `Pistol views passed=True` and the individual Classic sight, slide and magazine measurements in the log.

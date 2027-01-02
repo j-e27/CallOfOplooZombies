@@ -30,7 +30,8 @@ public sealed class SoundBank
     // vespers, eclipse, k12, wolf, duin, brak, peel, donder, reiger, msmc, straal, wiek,
     // vijf, trom, galm, valk, eik, storm, hamer, kanon.
     public enum GunClass { Pistol, Smg, Shotgun, Rifle, Lmg, Heavy, Sniper }
-    public enum Surface { Wood, Paving, Grass, Gravel }
+    public enum Surface { Wood, Paving, Grass, Gravel, Stone, Mud }
+    public const int SurfaceCount=6;
 
     static readonly GunClass[] Roster =
     {
@@ -56,13 +57,21 @@ public sealed class SoundBank
         "sparrow_chirp","sparrow_dive","sparrow_wing","feed_spill","feed_peck","feed_chew","zombie_death","zombie_sprint",
         "pig_grunt","pig_scrape","pig_charge","pig_hurt","pig_death","pig_hoof","pig_ram","pig_call","clog_step","fork_thrust",
         "flash_bang","flash_ring","smoke_pop","ray_blast","ray_charge","wind_charge","fair_organ"};
+    // Made by tools/make_soundscape.py. The game stays quiet where one is missing.
+    internal static readonly string[] SceneRoles={"action_light","action_mid","action_heavy","far_light","far_mid","far_heavy",
+        "tail_field_light","tail_field_mid","tail_field_heavy","tail_street_light","tail_street_mid","tail_street_heavy",
+        "tail_room_light","tail_room_mid","tail_room_heavy","tail_hall_light","tail_hall_mid","tail_hall_heavy",
+        "tail_church_light","tail_church_mid","tail_church_heavy",
+        "vo_reload","vo_medic","vo_grenade","vo_cover","vo_danger","vo_go","breath_loop","horde_loop","wood_creak","gear_move","gear_land",
+        "case_brass","case_shell","amb_cow","amb_owl","amb_rooster","amb_sheep","amb_clock","amb_scream",
+        "mill_loop","wheel_loop","stream_loop","gate_loop","night_loop"};
     static readonly string[] MusicStings={"mus_over","mus_round_start","mus_round_end","mus_sparrow_start","mus_perk","mus_box_roll",
         "mus_box_move","mus_prize_1","mus_prize_2","mus_prize_3","mus_prize_4","mus_prize_5"};
 
     public static bool IsSniper(int gun)=>gun>=0 && gun<Roster.Length && Roster[gun]==GunClass.Sniper;
     public readonly AudioClip[] Guns=new AudioClip[Roster.Length];
     public readonly AudioClip[] Voices=new AudioClip[4];
-    public readonly AudioClip[] Steps=new AudioClip[4];
+    public readonly AudioClip[] Steps=new AudioClip[SurfaceCount];
     public AudioClip MagOut,MagIn,Bolt,ImpactStone,ImpactSoft,HitFlesh,Headshot,Heartbeat,Chime;
     public AudioClip Wind,Crow,Dog,Bell;
     // CC0 recorded samples (Resources/Audio, see Audio/CREDITS.md + manifest.json).
@@ -70,11 +79,12 @@ public sealed class SoundBank
     // are the first variant (or the synth clip when no recording exists).
     public AudioClip[][] GunSets=new AudioClip[Roster.Length][];
     public AudioClip[] VoiceSets,HurtSets,ZombieHurtSets,AttackSets,ChimeSets,CrowSets,DogSets,BellSets,WhizSets;
-    public AudioClip[][] StepSets=new AudioClip[4][];
+    public AudioClip[][] StepSets=new AudioClip[SurfaceCount][];
     // Every role by name, for one-line events: Pick("board_break") returns a take that is
     // not the one played last. Roles are loaded on first use of the bank, never mid-game.
     sealed class Takes{public AudioClip[] clips;public int last=-1;}
     readonly System.Collections.Generic.Dictionary<string,Takes> roles=new();
+    public bool Has(string role)=>roles.ContainsKey(role);
     public AudioClip Pick(string role)
     {
         if(!roles.TryGetValue(role,out var takes)) return null;
@@ -91,7 +101,7 @@ public sealed class SoundBank
     public int SynthClipCount;
     public int SampleCount;
     public readonly double SynthMs;
-    public static int ClipCount=>Roster.Length+4+4+9+4;
+    public static int ClipCount=>Roster.Length+4+SurfaceCount+9+4;
 
     // Class assigned to catalogue index i (the table above follows the frozen order;
     // InitAudio logs how many catalogue entries still agree with it).
@@ -168,20 +178,9 @@ public sealed class SoundBank
             if(key<0) return null;
             int end=text.IndexOf(']',key);
             if(end<0) return null;
-            int pos=key;
-            while(true)
-            {
-                int wav=text.IndexOf(".wav\"",pos,System.StringComparison.Ordinal);
-                if(wav<0 || wav>end) break;
-                int open=text.LastIndexOf('"',wav);
-                if(open>key)
-                {
-                    string file=text.Substring(open+1,wav-open+3); // name without extension? keep
-                    file=file.Substring(0,file.Length-4);
-                    names.Add("Audio/"+file);
-                }
-                pos=wav+5;
-            }
+            foreach(string file in text.Substring(key,end-key).Split('"'))
+                if(file.EndsWith(".wav",System.StringComparison.Ordinal) || file.EndsWith(".ogg",System.StringComparison.Ordinal))
+                    names.Add("Audio/"+file.Substring(0,file.Length-4));
             if(names.Count==0) return null;
             if(roles.TryGetValue(role,out var known)) return known.clips;
             var clips=new System.Collections.Generic.List<AudioClip>(names.Count);
@@ -213,7 +212,7 @@ public sealed class SoundBank
         ZombieHurtSets=Role("zombie_hurt");
         HurtSets=Role("hurt_grunt");
         if(First(HurtSets)!=null) Heartbeat=First(HurtSets);
-        string[] stepRoles={"step_wood","step_paving","step_grass","step_gravel"};
+        string[] stepRoles={"step_wood","step_paving","step_grass","step_gravel","step_stone","step_mud"};
         for(int s=0;s<Steps.Length;s++)
         {
             var set=Role(stepRoles[s]);
@@ -242,6 +241,8 @@ public sealed class SoundBank
         if(First(BellSets)!=null) Bell=First(BellSets);
         WhizSets=Role("bullet_whiz");
         foreach(string role in EventRoles)
+            if(Role(role)==null) Debug.LogWarning("OPLOO audio missing "+role);
+        foreach(string role in SceneRoles)
             if(Role(role)==null) Debug.LogWarning("OPLOO audio missing "+role);
         foreach(string role in MusicStings)
         {

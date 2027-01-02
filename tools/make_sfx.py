@@ -12,7 +12,8 @@ Recorded sources are only read, never changed; CREDITS.md lists which ones each 
     python tools/make_sfx.py pigs  only the zombie farmer and his pigs
     python tools/make_sfx.py throwables   only the flashbangs and smoke of PvP
     python tools/make_sfx.py glass only the windows
-    python tools/make_sfx.py more  only the guns of MORE, MORE_TOO and MORE_POOR
+
+Almost every gunshot comes from tools/make_soundscape.py. Run that one after this.
 """
 import json
 import subprocess
@@ -154,23 +155,6 @@ GUNS = {  # source recording, pitch, slam, tail seconds, extra top end
     "donder": ("gun_shotgun_2", .9, 1.0, .6, .1), "reiger": ("gun_sniper_1", .88, 1.0, 1.1, .25),
     "msmc": ("gun_smg_3", .97, .65, .26, .2),
 }
-MORE = {  # the same, added later: with their own random numbers, so that nothing above changes
-    "vijf": ("gun_pistol_3", 1.18, .5, .28, .3), "trom": ("gun_smg_3", .84, .85, .3, .1),
-    "galm": ("gun_rifle_1", 1.12, .6, .34, .25), "valk": ("gun_rifle_2", .86, .95, .5, .15),
-    "eik": ("gun_rifle_1", .88, .9, .52, .2), "storm": ("gun_shotgun_1", 1.12, .95, .5, .15),
-    "hamer": ("gun_lmg_1", 1.08, .7, .36, .3), "kanon": ("gun_sniper_1", .76, 1.1, 1.2, .2),
-}
-MORE_TOO = {
-    "kort": ("gun_smg_3", .94, .7, .24, .12), "zwerm": ("gun_smg_3", 1.22, .5, .2, .3),
-    "dubbel": ("gun_shotgun_2", .84, 1.15, .75, .12), "oud": ("gun_rifle_2", .94, .75, .34, .12),
-    "schar": ("gun_rifle_2", .80, .9, .42, .22), "haan": ("gun_rifle_1", 1.2, .55, .26, .3),
-    "zaag": ("gun_lmg_1", 1.2, .6, .24, .22), "sperwer": ("gun_sniper_1", .98, .9, .8, .25),
-}
-MORE_POOR = {
-    "haak": ("gun_pistol_3", .92, .6, .3, .2), "zak": ("gun_pistol_1", 1.24, .35, .2, .3),
-    "pijp": ("gun_smg_3", .78, .6, .2, .08), "prik": ("gun_smg_3", 1.34, .35, .16, .3),
-    "licht": ("gun_rifle_1", 1.04, .6, .3, .16), "boer": ("gun_sniper_1", 1.14, .8, .75, .3),
-}
 
 
 def gun(source, pitch, slam, tail, top):
@@ -230,7 +214,9 @@ def zombie_death(source, pitch):
 
 def build():
     for key, spec in GUNS.items():
-        save("gun_" + key, *gun(*spec), level=-7.5)
+        # Real guns replaced these. They still run, because the other effects draw from the same
+        # random sequence and would sound different without them.
+        gun(*spec)
     save("gun_packed", packed(), level=-15)
 
     def boom(k):
@@ -369,7 +355,6 @@ def build():
 
     ray()
     wind()
-    more()
     birds()
     pigs()
     write_manifest()
@@ -439,14 +424,6 @@ def wind():
     turn = band(noise(n), 140, 800) * beat * shape(n, .1, .4)
     save("wind_charge", mix((ring([1240, 2310], [.03, .02], .2), .25, 0), (burst(.04, .004, 1500), .4, 0), (hiss / loudest(hiss), .22, .03),
                             (turn / loudest(turn), .30, .1)), level=-19)
-
-
-def more():
-    global RNG
-    for seed, guns in ((1927, MORE), (1942, MORE_TOO), (1961, MORE_POOR)):
-        RNG = np.random.default_rng(seed)
-        for key, spec in guns.items():
-            save("gun_" + key, *gun(*spec), level=-7.5)
 
 
 def birds():
@@ -638,9 +615,6 @@ if __name__ == "__main__":
         write_manifest()
     elif "glass" in sys.argv:
         glass()
-        write_manifest()
-    elif "more" in sys.argv:
-        more()
         write_manifest()
     else:
         build()

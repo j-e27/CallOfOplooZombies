@@ -115,6 +115,7 @@ public partial class VillageWalk
         ("supplies",VerifySupplies),
         ("bus",VerifyBus),
         ("giant",VerifyGiant),
+        ("acoustics",()=>watchView.VerifyAcoustics()),
     };
 
     // Runs every named part, also after one has failed.
