@@ -122,7 +122,7 @@ public partial class VillageWalk
                     if(spectatorGun.Scoped(AimBlend))
                         overlay.Scope(w,h,spectatorGun.Current.Class==NightWatch.WeaponClass.Sniper,Mathf.InverseLerp(.8f,1,AimBlend));
                     else if(spectatorGun.Fitted==NightWatch.Mod.Reflex)
-                        overlay.SightDot(w*.5f,h*.5f,true,Mathf.InverseLerp(.6f,1,AimBlend),0);
+                        overlay.ReflexDot(w*.5f,h*.5f,watchView.ReflexAlpha(AimBlend));
                 }
                 SquadHud(w,h);
                 // Lift the chat above the spectator panel.
@@ -626,30 +626,24 @@ public partial class VillageWalk
         bool showKill=killAge>=0f && killAge<.40f;
         bool showHit=hitAge>=0f && hitAge<.22f;
         float flash=showKill?Mathf.Clamp01(1-killAge/.28f):showHit?Mathf.Clamp01(1-hitAge/.16f)*.6f:0f;
-        // Aimed, the sights of the gun take over from the crosshair. A wonder weapon keeps it.
-        float hip=watch.Current.Wonder?1:1-AimBlend;
+        float hip=1-AimBlend;
         if(watch.MeleeTime<=0f && !watch.Scoped(AimBlend))
         {
-            if(hip<1 && watch.Current.Class!=NightWatch.WeaponClass.Sniper)
-                overlay.SightDot(x0,y0,watch.Fitted==NightWatch.Mod.Reflex,Mathf.InverseLerp(.6f,1,AimBlend),flash);
+            if(watch.Fitted==NightWatch.Mod.Reflex) overlay.ReflexDot(x0,y0,watchView.ReflexAlpha(AimBlend));
             overlay.Reticle(x0,y0,gun,AimBlend,Mathf.Tan((party.playing && !party.host?watch.sharedCone:watch.CurrentSpread)*Mathf.Deg2Rad)*h*.5f/Mathf.Tan(view.fieldOfView*Mathf.Deg2Rad*.5f),Mathf.Lerp(.86f,.5f,AimBlend)*hip,flash);
         }
         if(showKill) overlay.Hitmarker(x0,y0,killAge,killHead,true);
         else if(showHit) overlay.Hitmarker(x0,y0,hitAge,hitHead,false);
         // Ammo trouble is told where you are already looking.
-        if(!revivePrompt && watch.Reload>0)
-        {
-            Fill(x0-51,y0+57,102,8,Theme.Fade(Theme.Night,.75f));
-            Fill(x0-49,y0+59,Mathf.Max(4,98*(1-watch.Reload/watch.ReloadDuration)),4,Theme.Chalk);
-        }
-        else if(!revivePrompt && thin && watch.Reserve>0 && !watch.Down)
+        bool warnAmmo=!revivePrompt && watch.Reload<=0 && thin && !watch.Down;
+        if(warnAmmo && watch.Reserve>0)
         {
             string key=KeyName(Bind.Reload);
             float cap=overlay.KeyWidth(key,24),text=overlay.Measure("Reload",18),left=x0-(cap+8+text)*.5f;
             overlay.Key(left,y0+54,24,key,empty);
             Caption(left+cap+8,y0+51,text+20,30,"Reload",18,empty?Gold:Theme.Chalk);
         }
-        else if(!revivePrompt && watch.Reserve<=0 && thin && !watch.Down)
+        else if(warnAmmo)
             Caption(x0-150,y0+51,300,30,empty?"No ammo":"Low ammo",18,empty?Theme.Danger:Gold,true);
         foreach(var e in watch.Enemies)
         {

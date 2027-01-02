@@ -16,6 +16,7 @@ public partial class VillageWalk
             float zoom=sample.Magnification;
             float seen=Mathf.Tan(normalFov*Mathf.Deg2Rad*.5f)/Mathf.Tan(view.fieldOfView*Mathf.Deg2Rad*.5f);
             bool good=zoom==0 || Mathf.Abs(seen-zoom)<.01f;
+            if(mod==NightWatch.Mod.Reflex) good &= watchView.ReflexAlpha(AimBlend)>.99f && watchView.ReflexAlpha(0)==0;
             ok &= good && Capture("Sight"+name+".png",1600,900);
             Debug.Log($"Sight {name} gun={sample.Current.Key} zoom={seen:F2} scoped={sample.Scoped(AimBlend)} passed={good}");
         }

@@ -36,7 +36,7 @@ def kort():
             g.side([(z - 9, 26), (z + 9, 26), (z + 7, 46, 4), (z - 7, 46, 4)], 3, 2, 1, x=s * 10.6)
     g.lathe([(26, 2), (41.4, 1.6), (42, 1.3)], axis="y", at=(0, 0, 112), seg=12)
     r = g.side([(-151, 27), (-141, 27), (-142, 47, 3), (-150, 47, 3)], 12, 2, 1.2)
-    g.cut(r, g.lathe([(-180, 2.6), (-100, 2.6)], y=42, seg=20))
+    g.cut(r, g.box(0, 47, -146, 8, 18, 48, .6))
     g.anchor["front"], g.anchor["rear"] = (0, 42, 112), (0, 42, -146)
     # Trigger group and the grip that takes the magazine.
     g.side([(52, -20), (52, -36, 4), (30, -39), (-90, -39), (-104, -34, 5), (-104, -20)], 31, 3, 2.4, finish="polymer")
@@ -247,8 +247,8 @@ def schar():
     for s in (-1, 1):
         g.side([(313, 42), (331, 42), (328, 66, 3), (316, 66, 3)], 2.8, 2, .9, x=s * 8.6, finish="parkerized")
     g.lathe([(42, 1.9), (61.4, 1.6), (62, 1.2)], axis="y", at=(0, 0, 322), seg=12, finish="parkerized")
-    r = g.lathe([(-118, 9.6), (-117, 11), (-107, 11), (-106, 9.6)], y=58, seg=32, finish="parkerized")
-    g.cut(r, g.lathe([(-140, 4), (-80, 4)], y=62, seg=24))
+    r = g.lathe([(-118, 9.6), (-117, 11), (-107, 11), (-106, 9.6)], y=62, seg=32, finish="parkerized")
+    g.cut(r, g.lathe([(-136, 7.6), (-88, 7.6)], y=62, seg=32))
     g.anchor["front"], g.anchor["rear"] = (0, 62, 322), (0, 62, -112)
     g.guard([(46, -38), (46, -58), (32, -67), (0, -68), (-16, -61), (-24, -40)], 14, 3.8)
     g.trigger(-35, 6, 25, 8, "steel", 8)
@@ -294,7 +294,7 @@ def haan():
         g.box(0, 77, z, 16, 10, 14, 1, "parkerized")
     g.lathe([(78, 1.9), (90.4, 1.5), (91, 1.2)], axis="y", at=(0, 0, 200), seg=12, finish="parkerized")
     r = g.side([(-108, 78), (-100, 78), (-100, 96, 3), (-108, 96, 3)], 13.6, 2, 1, finish="parkerized")
-    g.cut(r, g.lathe([(-140, 2.6), (-60, 2.6)], y=91, seg=20))
+    g.cut(r, g.box(0, 96, -104, 8, 18, 48, .6))
     g.anchor["front"], g.anchor["rear"] = (0, 91, 200), (0, 91, -104)
     # Cocking handle under the carrying handle.
     g.box(0, 36, 96, 9, 26, 12, 2, "steel", "handle")

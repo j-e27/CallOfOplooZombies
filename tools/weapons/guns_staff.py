@@ -101,7 +101,7 @@ def wiek():
     g.rod(ring, 1.3, finish="brass", seg=10)
     g.side([(262, 43), (259, 48), (263, 57), (267, 48), (264, 43)], 2, .4, .3, finish="brass")
     g.lathe([(0, .6), (1.4, 1.9), (3, 1.9), (4.4, .6)], y=58, at=(0, 0, 260.8), seg=14, finish="white")
-    g.anchor["front"], g.anchor["rear"] = (0, 58, 263), (0, 58, 44)
+    g.anchor["front"], g.anchor["rear"] = (0, 59.9, 263), (0, 58, 44)
     g.anchor.update(back=(0, 0, -150), optic=(0, 40, 200), comb=(0, SHAFT + 14, -300), grip=(0, SHAFT, -112), gripangle=78, gripsize=(17, 17),
                     fore=(0, SHAFT, 156), foresize=(17, 17), muzzle=(0, 0, 380), eject=(20, 0, 60), hold="long", axle=(0, 0, AXLE), thumb=(-12, -1, -66),
                     magtop=(0, -50, 72), maghold=(0, -96, 72), magend=(0, -141, 72), magdir=(0, -1000, 0))

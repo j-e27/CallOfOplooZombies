@@ -246,21 +246,15 @@ internal sealed partial class NightOverlay
         Stroke(x,y+r*.72f,hair,r*.5f,0,Color.black);
     }
 
-    // The mark over the sights while you aim: red in a reflex sight, and a pale pip on the front
-    // post of any other gun, because a black post is lost against the night.
-    public void SightDot(float x,float y,bool reflex,float alpha,float flash)
+    // The projected dot stays on the firing axis as the housing moves around it.
+    public void ReflexDot(float x,float y,float alpha)
     {
         if(alpha<=.01f) return;
         void Spot(float size,Color c)=>Round(x-size*.5f,y-size*.5f,size,size,size*.5f,c);
-        if(reflex)
-        {
-            Spot(17,Theme.Fade(Ember,.16f*alpha));
-            Spot(10,Theme.Fade(Ember,.30f*alpha));
-            Spot(5.5f,Theme.Fade(Color.Lerp(new Color(1,.25f,.16f),Color.white,flash*.6f),alpha));
-            return;
-        }
-        Spot(5.5f,new Color(0,0,0,.5f*alpha));
-        Spot(3.2f,Theme.Fade(Color.Lerp(Color.white,Theme.Danger,flash),.8f*alpha));
+        Spot(12,new Color(1,.01f,0,.09f*alpha));
+        Spot(7,new Color(1,.01f,0,.26f*alpha));
+        Spot(4,new Color(1,.035f,.015f,alpha));
+        Spot(2,new Color(1,.42f,.25f,alpha));
     }
 
     public NightOverlay()

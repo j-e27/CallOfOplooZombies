@@ -182,8 +182,6 @@ public sealed partial class WatchView
 
         // From the carry to the line of sight, dipping a little on the way.
         var aligned=state.Fitted switch{NightWatch.Mod.Reflex=>reflexTargets[selected],NightWatch.Mod.Scope=>scopeTargets[selected],_=>aimTargets[selected]};
-        // Aimed, the HUD draws the dot where the bullet goes, also while the gun still shakes.
-        reflexDot.SetActive(eased<.5f);
         Vector3 target=Vector3.Lerp(Carry(selected)*GunScale-GunOffset,aligned,eased);
         target+=new Vector3(0,-.012f,0)*(4*eased*(1-eased));
         target.y-=lowered;
@@ -233,9 +231,13 @@ public sealed partial class WatchView
         float lean=strafe*(1-eased)*(1-run);
         sway.x-=lean*.014f;
         runRot.z-=lean*3.2f;
-        // Everything turns about the wrist, not about the camera.
-        Vector3 units=target+sway+springPos+switchPos+runPos+action.shift*GunScale;
-        Vector3 turn=new Vector3(0f,-5f*(1f-eased),0f)+springRot+lagRot+switchRot+action.tilt+runRot;
+        // Keep iron sights registered during turns and strides. The reflex window
+        // can float slightly around its dot. Preserve the kick back into the shoulder.
+        float drift=1-eased*(state.Fitted==NightWatch.Mod.Reflex?.78f:1f);
+        Vector3 kickOffset=new(springPos.x*drift,springPos.y*drift,springPos.z);
+        Vector3 units=target+sway*drift+kickOffset+switchPos+runPos+action.shift*GunScale;
+        Vector3 turn=new Vector3(0f,-5f*(1f-eased),0f)+(springRot+lagRot)*drift+switchRot+action.tilt+runRot;
+        // Turn about the wrist.
         var spin=Quaternion.Euler(turn);
         blaster.localPosition=(units+GunOffset-spin*GunOffset)*.36f;
         blaster.localRotation=spin;

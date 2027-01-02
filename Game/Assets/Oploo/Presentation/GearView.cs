@@ -81,7 +81,9 @@ public sealed partial class WatchView
             return new Vector3(0,-height,z)*GunScale-GunOffset;
         }
         var notch=gun.At("rear");
-        aimTargets[i]=Place(notch.y+.0012f,notch.z,.27f);
+        // Hold the tip just below the shot, even on guns with a taller rear leaf.
+        var post=gun.At("front",notch);
+        aimTargets[i]=Place(post.y+.0005f,notch.z,.27f);
         // These look over the gun from close by: its back and the wrist drop out below the view.
         Vector3 Over(float height,float relief,NightWatch.Mod mod)
         {
@@ -95,7 +97,7 @@ public sealed partial class WatchView
     void BuildGear(Material iron,Material wood,Material brass,Material[] light)
     {
 
-        BuildHardware(light[0]);
+        BuildHardware();
         voices[0]=zap;
         for(int i=0;i<NightWatch.Catalogue.Length;i++)
         {
@@ -189,7 +191,6 @@ public sealed partial class WatchView
     }
 
     readonly Transform[] fittings=new Transform[(int)NightWatch.LastMod+1];
-    GameObject reflexDot;
     int fittedGun=-1;
     NightWatch.Mod fittedMod;
 
@@ -205,16 +206,11 @@ public sealed partial class WatchView
         if(mod is NightWatch.Mod.Reflex or NightWatch.Mod.Scope) kit.Part(t,"Riser");
         return t;
     }
-    void BuildHardware(Material glow)
+    void BuildHardware()
     {
         for(int i=1;i<fittings.Length;i++)
         {
             var t=fittings[i]=BuildFitting(blaster,(NightWatch.Mod)i);
-            if(i==(int)NightWatch.Mod.Reflex)
-            {
-                Shape(t,"Dot",new(0,DotHeight,.012f),Vector3.one*.0011f,glow,PrimitiveType.Sphere);
-                reflexDot=t.Find("Dot").gameObject;
-            }
             t.gameObject.SetActive(false);
         }
     }
@@ -291,6 +287,23 @@ public sealed partial class WatchView
         chargePainted=wanted;
         foreach(var part in parts)
             if(GunMesh.Glows(part.Key)) part.Value.GetComponent<MeshRenderer>().sharedMaterial=GunMesh.Charge(part.Key,packed);
+    }
+
+    // Project the firing ray onto the moving glass in the fitting's local space.
+    // Fade at the rounded rim so the dot cannot hang in midair during a switch.
+    internal float ReflexAlpha(float aim)
+    {
+        if(aim<=.5f || fittedMod!=NightWatch.Mod.Reflex) return 0;
+        var sight=fittings[(int)NightWatch.Mod.Reflex];
+        if(!sight.gameObject.activeInHierarchy) return 0;
+        var eye=sight.InverseTransformPoint(lens.transform.position);
+        var ray=sight.InverseTransformVector(lens.transform.forward);
+        if(ray.z<=0 || eye.z>=.0099f) return 0;
+        var hit=eye+ray*((.0099f-eye.z)/ray.z);
+        // kit.py models a 35.6 x 26.8 mm window with 6.6 mm corner radii.
+        var corner=new Vector2(Mathf.Max(0,Mathf.Abs(hit.x)-.0112f),
+                               Mathf.Max(0,Mathf.Abs(hit.y-DotHeight)-.0068f));
+        return Mathf.SmoothStep(0,1,Mathf.InverseLerp(.0066f,.004f,corner.magnitude));
     }
 
     void FitHardware(NightWatch state,int gun)

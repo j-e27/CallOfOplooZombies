@@ -79,7 +79,7 @@ def straal():
     g.lathe([(35.4, .6), (36, 2), (38.6, 2.4), (41.2, 2), (41.8, .6)], y=35.6, seg=20, finish="red")
     rear = g.side([(-68, 14), (-66, 36), (-60, 36), (-55, 18)], 14, 1.4, .9, finish="steel")
     g.cut(rear, g.box(0, 36, -62, 5.6, 9, 30, .1))
-    g.anchor["front"], g.anchor["rear"] = (0, 35.6, 38.6), (0, 35.6, -62)
+    g.anchor["front"], g.anchor["rear"] = (0, 38, 38.6), (0, 35.6, -62)
 
     # Frame, guard and grip follow the hand, like the other sidearms.
     g.side([(50, -10), (46, -23, 5), (12, -25), (-12, -25), (-20, -32), (-43, -108, 4), (-92, -108, 4), (-72, -40), (-84, -23, 3), (-82, -14, 3), (-62, -6)],

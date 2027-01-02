@@ -24,18 +24,18 @@ def kit():
     g.pin(4, 18, 4, 31)
     end(n)
 
-    # Reflex sight. Origin: on the rail, the window centre is 27 mm up.
+    # Reflex sight. Origin: on the rail, the window centre is 27.4 mm up.
     n = begin("Reflex", "anodised")
     g.box(0, 5, 0, 27, 10, 46, 2)
     for z in (-14, 14):
         g.pin(4, z, 3.6, 31)
-    frame = g.loft([(4, 27, 17.5, 17, 4.2), (5, 27, 18.6, 18, 4.2), (15, 27, 18.6, 18, 4.2), (16, 27, 17.5, 17, 4.2)])
-    g.cut(frame, g.loft([(-20, 27.4, 15.4, 14.6, 4.2), (40, 27.4, 15.4, 14.6, 4.2)]))
+    frame = g.loft([(4, 27, 19.4, 15, 8), (5, 27, 20.4, 16, 9), (15, 27, 20.4, 16, 9), (16, 27, 19.4, 15, 8)])
+    g.cut(frame, g.loft([(-20, 27.4, 17.8, 13.4, 6.6), (40, 27.4, 17.8, 13.4, 6.6)]))
     g.side([(-22, 9), (6, 9), (6, 14), (-16, 14)], 27, 2, 1.6)
     g.lathe([(-3, 5), (0, 5.8), (3, 5)], axis="x", at=(15.5, 9, -10), seg=20, finish="rubber")
     end(n)
     n = begin("ReflexGlass", "glass")
-    g.loft([(9.4, 27.4, 15.4, 14.6, 4.2), (10.4, 27.4, 15.4, 14.6, 4.2)])
+    g.loft([(9.4, 27.4, 17.8, 13.4, 6.6), (10.4, 27.4, 17.8, 13.4, 6.6)])
     end(n)
 
     # Block under a sight that has to look over the rear sight of the gun. Origin: its top, 10 mm deep.
