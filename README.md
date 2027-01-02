@@ -6,9 +6,9 @@ Survive endless rounds solo or with **2–8 players** online or over LAN. Or fig
 
 **[Download for Windows](https://github.com/j-e27/CallOfOplooZombies/releases/latest)** · [How to install](docs/install/README.md) · [Survival guide](Survival-guide.md) · [Build from source](Game/README.md) · [Village and credits](Survey/README.md)
 
-[![Scenes from the video: the streets, windmill, church, water mill and shops of Oploo, zombies climbing out of the ground, the kermis, a team match and Tôntje d’n Reus](docs/video/preview.webp)](docs/video/call-of-oploo-zombies.mp4)
+![Scenes from the video: the streets, windmill, church, water mill and shops of Oploo, zombies climbing out of the ground, the kermis, a team match and Tôntje d’n Reus](docs/video/preview.webp)
 
-**[Get the full video with sound](docs/video/call-of-oploo-zombies.mp4?raw=true)** (52 seconds, 10 MB)
+https://github.com/user-attachments/assets/1e9b141c-e08c-461f-acc2-f90426ad0b50
 
 On 64-bit Windows, run `Oploo-Setup-<version>.exe` and choose **Play** in the launcher. To update, close the game and choose **Update**. Everyone in a room needs the same version.
 
