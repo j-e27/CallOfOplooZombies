@@ -561,10 +561,12 @@ public sealed partial class HousePaths
         // The stair of the house lies against a wall, and a body that already touches one would pass through it.
         if(Upstairs.OffStair(a,b)) return false;
         if(d.sqrMagnitude<.001f) return true;
+        float length=d.magnitude;
+        var direction=d/length;
         // Just under the size a walker may stand with: a cast that starts against a wall overlooks that wall.
-        if(Physics.CapsuleCast(a+Vector3.up*.39f,a+Vector3.up*1.39f,a.y<=.09f?.289f:Upstairs.OnStair(a) || Upstairs.OnStair(b)?.25f:Upstairs.On(a)?.289f:.3f,d.normalized,d.magnitude,solid)) return false;
+        if(Physics.CapsuleCast(a+Vector3.up*.39f,a+Vector3.up*1.39f,a.y<=.09f?.289f:Upstairs.OnStair(a) || Upstairs.OnStair(b)?.25f:Upstairs.On(a)?.289f:.3f,direction,length,solid)) return false;
         // A straight line can also leave the village and come back into it.
-        for(float t=.5f;t<d.magnitude;t+=.5f) if(!InBounds(a+d.normalized*t)) return false;
+        for(float t=.5f;t<length;t+=.5f) if(!InBounds(a+direction*t)) return false;
         return true;
     }
 }

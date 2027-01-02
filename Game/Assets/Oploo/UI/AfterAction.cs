@@ -44,8 +44,9 @@ public partial class VillageWalk
                 var old=before[i];
                 var now=d.progress[i];
                 if(now.kills==old.kills && now.versus==old.versus && now.heads==old.heads) continue;
-                if(NightWatch.Catalogue[i].Wonder) continue;
                 string gun=NightWatch.Catalogue[i].Name;
+                if(now.Level>old.Level) Unlocks.Add(($"{gun}   /   Level {now.Level}",$"+{now.XP-old.XP:N0} weapon XP",0,-1));
+                if(NightWatch.Catalogue[i].Wonder) continue;
                 for(int tier=1;tier<=3;tier++)
                     if(SaveData.Tier((long)old.kills+old.versus+old.legacy)<tier && d.CanEquip(i,tier))
                         Unlocks.Add((SaveData.Finishes[tier],gun,tier,i));
@@ -56,7 +57,7 @@ public partial class VillageWalk
                     {
                         if(!camo.Unlocked(old)) Unlocks.Add((camo.Name,gun,j+4,i));
                     }
-                    else if((j>=24)==versus)
+                    else if(j>=30 || (j>=24)==versus)
                         Next.Add((camo.Name,$"{gun}   /   {GoalText(j,now)}",(float)camo.Count(now)/camo.Target));
                 }
             }

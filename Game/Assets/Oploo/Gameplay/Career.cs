@@ -39,18 +39,43 @@ public sealed partial class SaveData
         ok &= copy.FinishFor(0)==5 && copy.FinishFor(1)==0 && copy.WeaponKills(0)==100 &&
             copy.progress[0].heads==12 && copy.progress[0].runs==1 && copy.progress[0].best==100 &&
             !Camos[24].Unlocked(copy.progress[0]) && Camos[24].Unlocked(copy.progress[1]) && !Camos[25].Unlocked(copy.progress[1]);
+        ok &= copy.progress[0].NewPage(0) && copy.progress[0].New(1) && copy.progress[1].NewPage(4);
+        copy.progress[0].unseen=0;
+        copy.CreditWeapon(0,false,100,12);
+        ok &= copy.progress[0].unseen==0;
+        var sample=new WeaponProgress();
+        for(int level=2;level<=WeaponProgress.MaxLevel;level++)
+        {
+            sample.kills=WeaponProgress.Threshold(level)/10;
+            ok &= sample.Level==level;
+            sample.kills--;
+            ok &= sample.Level==level-1;
+        }
+        copy.progress[2]=new WeaponProgress{versus=(WeaponProgress.Threshold(50)+49)/50};
+        ok &= copy.CanEquip(2,39) && !copy.CanEquip(1,39);
         copy.Rotate(DateTime.UtcNow.AddDays(8));
         ok &= copy.daily==0 && copy.weekly==0 && copy.XP==after;
         Debug.Log($"Career XP={after} passed={ok}");
         return ok;
     }
 
+    public bool masteryIntroduced;
     internal void RepairCareer()
     {
         Array.Resize(ref records,16);
         Array.Resize(ref progress,NightWatch.Catalogue.Length);
         for(int i=0;i<progress.Length;i++)
-            if(!CanEquip(i,progress[i].paint)) progress[i].paint=0;
+        {
+            ref var row=ref progress[i];
+            if(!CanEquip(i,row.paint)) row.paint=0;
+            if(NightWatch.Catalogue[i].Wonder){row.unseen=0;continue;}
+            if(!masteryIntroduced)
+                for(int j=30;j<Camos.Length;j++) if(Camos[j].Unlocked(row)) row.unseen|=1L<<(4+j);
+            row.unseen&=(1L<<(4+Camos.Length))-2;
+            if(row.unseen!=0)
+                for(int j=1;j<4+Camos.Length;j++) if(row.New(j) && !CanEquip(i,j)) row.unseen&=~(1L<<j);
+        }
+        masteryIntroduced=true;
     }
     internal long WeaponKills(int i)=>(long)progress[i].kills+progress[i].versus+progress[i].legacy;
     internal bool CanEquip(int i,int id)=>id>=0 && id<4+Camos.Length &&

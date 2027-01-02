@@ -418,7 +418,7 @@ public sealed partial class NightWatch
             if(wave>1) totals &= SquadTotal(wave,size)>=SquadTotal(wave-1,size);
         }
         Debug.Log($"BO2 scale health={health} totals={totals} HP1/9/10/20={ZombieHealth(1)}/{ZombieHealth(9)}/{ZombieHealth(10)}/{ZombieHealth(20)} round20 squad={SquadTotal(20,1)}/{SquadTotal(20,4)} cap={ActiveCap}");
-        return health && totals;
+        return health && totals && VerifyCrowdFrame();
     }
 
     internal static bool VerifyCustomStart()
@@ -993,6 +993,7 @@ public sealed partial class NightWatch
         if(melee) Knife(aim,lunge);
         if(!Out) Trigger(lastPlayer+Vector3.up*EyeHeight,aim,fire,held);
         if(Finished || RespawnPending) return;
+        PrepareTargets();
         var ownerPosition=player;
         bool herder=partyOut && active.Exists(w=>w.farmer);
         foreach(var enemy in active)
