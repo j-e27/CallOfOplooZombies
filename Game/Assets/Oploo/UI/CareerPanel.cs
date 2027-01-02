@@ -186,7 +186,8 @@ public partial class VillageWalk
 
     void Swatch(int finish,float x,float y,float w,float h)
     {
-        if(finish>=4) overlay.Photo(SaveData.Camos[finish-4].Pattern,x,y,w,h);
+        if(finish==SaveData.Diamond) overlay.Photo(GunMesh.DiamondPattern,x,y,w,h);
+        else if(finish>=4) overlay.Photo(SaveData.Camos[finish-4].Pattern,x,y,w,h);
         else if(finish>0) Fill(x,y,w,h,SaveData.Colours[finish]);
         else
         {
@@ -307,22 +308,28 @@ public partial class VillageWalk
             Fill(left,top+158,cell*progress01,4,accent);
         }
 
-        float part=(panel-24)/2;
-        for(int i=0;i<4;i++)
+        float half=(panel-24)/2;
+        for(int tier=0;tier<SaveData.KillTargets.Length;tier++)
         {
-            float left=x+10+i%2*(part+4),top=y+341+i/2*48;
-            bool earned=d.CanEquip(camoGun,i);
-            var tint=Cell(Item.Paint,left,top,part,43,i,progress.paint==i,out bool hover,false);
-            if(hover){preview=i;d.Seen(camoGun,i);}
-            else if(progress.New(i)) UnlockDot(left+part-12,top+10);
-            if(progress.paint==i) CheckMark(left+part-25,top+14,hover?Theme.Coal:Theme.Chalk);
-            string label=SaveData.Finishes[i]+(earned?"":i==1?" / 100":i==2?" / 500":" / 1,000");
-            Fitted(left+12,top,part-(progress.paint==i?42:20),43,label+(earned?"":" kills"),17,hover || earned?tint:Theme.Haze);
+            int id=SaveData.TierFinish(tier);
+            bool diamond=id==SaveData.Diamond;
+            float part=diamond?panel-20:half;
+            float left=x+10+tier%2*(half+4),top=y+341+tier/2*36;
+            bool earned=d.CanEquip(camoGun,id),selected=progress.paint==id;
+            var tint=Cell(Item.Paint,left,top,part,32,id,selected,out bool hover,false);
+            if(hover){preview=id;d.Seen(camoGun,id);}
+            else if(progress.New(id)) UnlockDot(left+part-12,top+9);
+            if(selected) CheckMark(left+part-25,top+9,hover?Theme.Coal:Theme.Chalk);
+            float inset=diamond?44:9;
+            if(diamond) Swatch(id,left+5,top+4,32,24);
+            string label=SaveData.Finishes[tier];
+            if(!earned) label+=$" / {SaveData.KillTargets[tier]:N0} kills";
+            Fitted(left+inset,top,part-inset-(selected?31:9),32,label,16,hover || earned?tint:Theme.Haze);
         }
         var mod=inClass?(classCamo==1?classes[kit].MainMod:classes[kit].SideMod):NightWatch.Mod.None;
         stage.Hurry=menuPreview;
         Portrait(stage.Gun(camoGun,mod,(panel-20)/175,preview),x+10,y+48,panel-20,175);
-        string name=preview<4?SaveData.Finishes[preview]:SaveData.Camos[preview-4].Name;
+        string name=SaveData.FinishLabel(preview);
         Fitted(x+16,y+225,panel-32,34,"Equipped   /   "+d.FinishName(camoGun),20,Gold);
         Fitted(x+16,y+260,panel-32,32,preview==progress.paint?$"{total} / {SaveData.Camos.Length} patterns unlocked":"Trying   /   "+name,18,Theme.Chalk);
         int level=progress.Level;

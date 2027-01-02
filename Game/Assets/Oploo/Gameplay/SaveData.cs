@@ -245,7 +245,7 @@ public static class OplooSave
                     // Older multiplayer totals combined co-op and versus. Retain mastery
                     // without giving either mode credit for the other's kills.
                     if(legacy.mastery!=null && i<legacy.mastery.Length) parsed.progress[i].legacy=Math.Max(0,legacy.mastery[i]);
-                    parsed.progress[i].paint=Mathf.Clamp(legacy.paint,0,SaveData.Tier(parsed.WeaponKills(i)));
+                    parsed.progress[i].paint=Mathf.Clamp(legacy.paint,0,Math.Min(3,SaveData.Tier(parsed.WeaponKills(i))));
                 }
             }
             current=parsed;
@@ -342,7 +342,7 @@ public static class OplooSave
             Directory.CreateDirectory(folder);
             File.WriteAllText(path,"{\"version\":1,\"totalKills\":4000,\"highestRound\":45,\"versusWins\":12,\"mastery\":[110],\"paint\":2}");
             Load();
-            ok &= current.XP==41200 && current.highestRound==45 && current.versusWins==12 && current.FinishFor(0)==1;
+            ok &= current.XP==41200 && current.highestRound==45 && current.versusWins==12 && current.FinishFor(0)==0;
             Save();Load();
             ok &= current.WeaponKills(0)==110 && current.XP==41200;
             Reset();

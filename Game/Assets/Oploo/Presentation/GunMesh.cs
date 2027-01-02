@@ -116,12 +116,45 @@ internal sealed class GunMesh
     // Gold, the last two challenges on each page, and the mastery collection.
     internal static bool Glitters(int id)=>id==3 || id>=34 || id>=4 && (id-4)%6>=4;
 
+    static Texture2D diamond;
+    internal static Texture2D DiamondPattern
+    {
+        get
+        {
+            if(diamond) return diamond;
+            // Stagger the stones. Each has a table, eight crown facets and a silver setting.
+            const int size=1024,step=32;
+            var pixels=new Color32[size*size];
+            Color ice=new Color32(178,233,255,255),violet=new Color32(202,189,255,255);
+            for(int y=0;y<size;y++)
+            for(int x=0;x<size;x++)
+            {
+                int row=y/step,u=(x+(row%2)*step/2)%size,col=u/step;
+                float a=(u%step+.5f)*2/step-1,b=(y%step+.5f)*2/step-1;
+                float radius=Mathf.Max(Mathf.Max(Mathf.Abs(a),Mathf.Abs(b)),.7071f*(Mathf.Abs(a)+Mathf.Abs(b)));
+                int face=Mathf.FloorToInt(Mathf.Atan2(b,a)*4/Mathf.PI+8.5f)%8;
+                int seed=(col*73+row*97+row*col*17)&255;
+                float sparkle=((seed+face*107)&255)/255f;
+                Color stone=Color.Lerp(ice,violet,((seed+face*53)&255)/255f);
+                Color c=radius>.95f?new Color(.14f,.22f,.33f):
+                    radius>.85f?Color.white:radius<.41f?Color.Lerp(ice,Color.white,seed/255f):
+                    sparkle>.72f?Color.white:stone*(.36f+sparkle*.85f);
+                c.a=1;
+                pixels[y*size+x]=c;
+            }
+            diamond=new Texture2D(size,size,TextureFormat.RGBA32,true){name="Diamond",filterMode=FilterMode.Trilinear,anisoLevel=4};
+            diamond.SetPixels32(pixels);
+            diamond.Apply(true,true);
+            return diamond;
+        }
+    }
+
     Material[] FinishLayers(int id)
     {
         var baseCoat=Finish(id);
         if(!Glitters(id)) return new[]{baseCoat};
         var shine=new Material(Resources.Load<Shader>("OplooGlint"));
-        Color tint=id==3?SaveData.Colours[id]:SaveData.Camos[id-4].light;
+        Color tint=id==SaveData.Diamond?new Color(.5f,.88f,1):id==3?SaveData.Colours[id]:SaveData.Camos[id-4].light;
         shine.SetColor("_Tint",Color.Lerp(tint,Color.white,.32f));
         shine.SetFloat("_Strength",id>=38?1.35f:id>=34?1f:.72f);
         return new[]{baseCoat,shine};
@@ -129,9 +162,18 @@ internal sealed class GunMesh
 
     Material Finish(int id)
     {
+        if(id==3)
+        {
+            // A tint over black steel disappears in shadow. Replace the albedo only,
+            // retaining the model's normal, occlusion and metallic maps.
+            var gold=Dyed(new Color(1f,.77f,.24f));
+            gold.SetTexture("_BaseMap",Texture2D.whiteTexture);
+            gold.SetFloat("_Smoothness",.88f);
+            return gold;
+        }
         if(id<4) return Dyed(SaveData.Colours[id]);
         var skin=new Material(material);
-        skin.SetTexture("_BaseMap",SaveData.Camos[id-4].Pattern);
+        skin.SetTexture("_BaseMap",id==SaveData.Diamond?DiamondPattern:SaveData.Camos[id-4].Pattern);
         // Keep the authored normal, wear and metal masks aligned to the receiver.
         skin.SetTextureScale("_BaseMap",Vector2.one);
         skin.SetFloat("_Smoothness",id>=34?.93f:.74f);
@@ -142,7 +184,7 @@ internal sealed class GunMesh
     Material[] plainSkin,packedSkin;
     static Material veins;
     // A wonder weapon only changes the colour of its charge.
-    readonly Material[][] unlocks=new Material[4+SaveData.Camos.Length][];
+    readonly Material[][] unlocks=new Material[SaveData.Diamond+1][];
     internal void Dress(Transform model,bool packed,bool wonder,int finish=0)
     {
         plainSkin??=new[]{material};

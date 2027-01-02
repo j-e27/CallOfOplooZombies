@@ -732,6 +732,13 @@ public partial class VillageWalk
                         int index=System.Array.IndexOf(NightWatch.Catalogue,gun),originalPaint=progress[index].paint;
                         try
                         {
+                            foreach(int finish in new[]{3,SaveData.Diamond})
+                            {
+                                progress[index].paint=finish;
+                                watchView.Draw(showcase);
+                                custom &= Capture(SaveData.FinishLabel(finish)+".png",2560,1440);
+                                yield return null;
+                            }
                             for(int id=0;id<SaveData.Camos.Length;id++)
                             {
                                 progress[index].paint=id+4;

@@ -75,7 +75,7 @@ public sealed partial class SaveData
         {
             get
             {
-                for(int id=4;id<4+Camos.Length;id++) if(New(id)) return id;
+                for(int id=4;id<=Diamond;id++) if(New(id)) return id;
                 for(int id=1;id<=3;id++) if(New(id)) return id;
                 return -1;
             }
@@ -103,7 +103,7 @@ public sealed partial class SaveData
         for(int i=0;i<Camos.Length;i++)
             if(!Camos[i].Unlocked(before) && Camos[i].Unlocked(entry)) entry.unseen|=1L<<(4+i);
         for(int i=Tier((long)before.legacy+before.kills+before.versus)+1;i<=Tier(WeaponKills(gun));i++)
-            entry.unseen|=1L<<i;
+            entry.unseen|=1L<<TierFinish(i);
     }
 
     internal int NewGun

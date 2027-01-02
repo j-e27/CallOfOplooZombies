@@ -188,7 +188,7 @@ public partial class VillageWalk
             var reward=lastReport.Unlocks[index];
             reportReward=index;
             camoGun=reward.gun;
-            camoPage=Mathf.Max(0,(reward.finish-4)/6);
+            camoPage=SaveData.FinishPage(reward.finish);
             Restore(Item.Paint,reward.finish);
             return;
         }
@@ -248,7 +248,7 @@ public partial class VillageWalk
         {
             camoGun=index;
             int finish=OplooSave.Current.FinishFor(index);
-            camoPage=finish<4?0:(finish-4)/6;
+            camoPage=SaveData.FinishPage(finish);
             if(page==Page.Stats)
             {
                 careerTab=4;
@@ -258,7 +258,7 @@ public partial class VillageWalk
             int fresh=OplooSave.Current.progress[index].FirstNew;
             if(fresh>0)
             {
-                camoPage=fresh<4?0:(fresh-4)/6;
+                camoPage=SaveData.FinishPage(fresh);
                 Restore(Item.CamoMode,camoPage<4?0:camoPage);
             }
             else Restore(Item.Paint,finish);
