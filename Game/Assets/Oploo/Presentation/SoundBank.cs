@@ -56,7 +56,7 @@ public sealed class SoundBank
         "pack","down","revive","giant_growl","sparrow_strike","sparrow_hurt","sparrow_call","sparrow_spawn",
         "sparrow_chirp","sparrow_dive","sparrow_wing","feed_spill","feed_peck","feed_chew","zombie_death","zombie_sprint",
         "pig_grunt","pig_scrape","pig_charge","pig_hurt","pig_death","pig_hoof","pig_ram","pig_call","clog_step","fork_thrust",
-        "flash_bang","flash_ring","smoke_pop","ray_blast","ray_charge","wind_charge","fair_organ"};
+        "flash_bang","flash_ring","smoke_pop","ray_blast","ray_charge","wind_charge","fair_organ","siren_close","gnome_break"};
     // Made by tools/make_soundscape.py. The game stays quiet where one is missing.
     internal static readonly string[] SceneRoles={"action_light","action_mid","action_heavy","far_light","far_mid","far_heavy",
         "tail_field_light","tail_field_mid","tail_field_heavy","tail_street_light","tail_street_mid","tail_street_heavy",
