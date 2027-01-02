@@ -152,9 +152,28 @@ internal sealed class GunMesh
     Material[] FinishLayers(int id)
     {
         var baseCoat=Finish(id);
-        if(!Glitters(id)) return new[]{baseCoat};
+        if(id>=4 && !Glitters(id)) return new[]{baseCoat};
+        if(id is 1 or 2 or 3 or SaveData.Diamond)
+        {
+            var polish=new Material(Resources.Load<Shader>("OplooJewels"));
+            polish.SetTexture("_BumpMap",material.GetTexture("_BumpMap"));
+            polish.SetTexture("_Mask",material.GetTexture("_OcclusionMap"));
+            polish.SetFloat("_Diamond",id==SaveData.Diamond?1:0);
+            polish.SetColor("_Metal",id switch{
+                1=>new Color(.94f,.52f,.33f),
+                2=>new Color(.23f,.47f,.92f),
+                _=>new Color(1f,.685f,.145f)
+            });
+            float muzzle=At("muzzle",Vector3.forward).z;
+            polish.SetFloat("_Barrel",muzzle-Mathf.Clamp(muzzle*.24f,.012f,.106f));
+            polish.SetFloat("_Rail",At("optic",Vector3.up).y+.003f);
+            return new[]{baseCoat,polish};
+        }
         var shine=new Material(Resources.Load<Shader>("OplooGlint"));
-        Color tint=id==SaveData.Diamond?new Color(.5f,.88f,1):id==3?SaveData.Colours[id]:SaveData.Camos[id-4].light;
+        var pattern=SaveData.Camos[id-4];
+        shine.SetTexture("_Pattern",pattern.Pattern);
+        shine.SetFloat("_Style",pattern.style);
+        Color tint=pattern.light;
         shine.SetColor("_Tint",Color.Lerp(tint,Color.white,.32f));
         shine.SetFloat("_Strength",id>=38?1.35f:id>=34?1f:.72f);
         return new[]{baseCoat,shine};
@@ -162,18 +181,18 @@ internal sealed class GunMesh
 
     Material Finish(int id)
     {
-        if(id==3)
+        if(id is 1 or 2 or 3 or SaveData.Diamond)
         {
             // A tint over black steel disappears in shadow. Replace the albedo only,
             // retaining the model's normal, occlusion and metallic maps.
-            var gold=Dyed(new Color(1f,.77f,.24f));
-            gold.SetTexture("_BaseMap",Texture2D.whiteTexture);
-            gold.SetFloat("_Smoothness",.88f);
-            return gold;
+            var coat=Dyed(id==SaveData.Diamond?new Color(.76f,.83f,.95f):SaveData.Colours[id]);
+            coat.SetTexture("_BaseMap",Texture2D.whiteTexture);
+            coat.SetFloat("_Smoothness",.88f);
+            return coat;
         }
-        if(id<4) return Dyed(SaveData.Colours[id]);
+        if(id==0) return material;
         var skin=new Material(material);
-        skin.SetTexture("_BaseMap",id==SaveData.Diamond?DiamondPattern:SaveData.Camos[id-4].Pattern);
+        skin.SetTexture("_BaseMap",SaveData.Camos[id-4].Pattern);
         // Keep the authored normal, wear and metal masks aligned to the receiver.
         skin.SetTextureScale("_BaseMap",Vector2.one);
         skin.SetFloat("_Smoothness",id>=34?.93f:.74f);
@@ -197,8 +216,13 @@ internal sealed class GunMesh
         {
             if(!parts.ContainsKey(part.name) || !part.TryGetComponent<MeshRenderer>(out var skin)) continue;
             if(Glows(part.name)) skin.sharedMaterial=Charge(part.name,packed);
-            else if(!wonder && skin.sharedMaterial!=glass) skin.sharedMaterials=packed?packedSkin:finish==0?plainSkin:
-                (unlocks[finish]??=FinishLayers(finish));
+            else if(!wonder && skin.sharedMaterial!=glass)
+            {
+                bool control=part.name is "handle" or "bolt" or "trigger" or "hammer" or "round";
+                int coat=finish;
+                if(control) coat=finish==SaveData.Diamond?3:0;
+                skin.sharedMaterials=packed?packedSkin:coat==0?plainSkin:(unlocks[coat]??=FinishLayers(coat));
+            }
         }
     }
 

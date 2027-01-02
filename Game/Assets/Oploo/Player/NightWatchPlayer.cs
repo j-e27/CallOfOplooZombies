@@ -425,6 +425,17 @@ public partial class VillageWalk
             Capture("Career4.png",1280,720);
             Activate(Item.CamoMode,5);
             Capture("Mastery.png",1024,768);
+            if(System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-oplooCamoReview")>=0)
+            {
+                Activate(Item.CamoGun,3);
+                foreach(int finish in new[]{3,SaveData.Diamond})
+                {
+                    Restore(Item.Paint,finish);
+                    WatchHud();
+                    Capture(SaveData.FinishLabel(finish)+"Preview.png",1920,1080);
+                }
+                Activate(Item.CamoGun,0);
+            }
             Activate(Item.CamoMode,0);
             Activate(Item.Back);
             Activate(Item.WeaponPage,1);
@@ -732,7 +743,7 @@ public partial class VillageWalk
                         int index=System.Array.IndexOf(NightWatch.Catalogue,gun),originalPaint=progress[index].paint;
                         try
                         {
-                            foreach(int finish in new[]{3,SaveData.Diamond})
+                            foreach(int finish in new[]{1,2,3,SaveData.Diamond})
                             {
                                 progress[index].paint=finish;
                                 watchView.Draw(showcase);

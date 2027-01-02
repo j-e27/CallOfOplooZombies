@@ -127,7 +127,7 @@ public sealed partial class SaveData
         internal readonly string Name,Goal;
         internal readonly int Target;
         internal readonly Func<WeaponProgress,long> Count;
-        readonly int style;
+        internal readonly int style;
         readonly Color dark,mid;
         internal readonly Color light;
         Texture2D texture;
@@ -195,8 +195,58 @@ public sealed partial class SaveData
                 Color ink=Color.Lerp(dark,mid,Mathf.Clamp01((value+.22f)*(style>=6?1.7f:5f)));
                 float edge=Mathf.Abs(value-highlight);
                 ink=Color.Lerp(ink,light,Mathf.Clamp01((value-highlight)*9+.5f));
-                if(style==9 && vein<.065f || style==8 && Mathf.Abs(value)<.11f) ink=light;
-                if(style==11 && fleck>.984f) ink=Color.white;
+                // Finer details use integer periods so the pattern still tiles on every UV island.
+                float ripple=Mathf.Sin(21*x-13*y+field*9);
+                switch(style)
+                {
+                    case 0: // Topographic contour lines.
+                        float line=Mathf.Abs(Mathf.Sin(field*17));
+                        ink=Color.Lerp(ink,light,.4f*Mathf.Clamp01(1-line*4));
+                        break;
+                    case 1: // Fine cuts along the larger stripes.
+                        if(Mathf.Abs(value+.19f)<.052f) ink=light;
+                        if(ripple>.87f && value<-.3f) ink=Color.Lerp(dark,mid,.52f);
+                        break;
+                    case 2: // Recessed overlapping scales.
+                        float scale=Mathf.Cos(24*x)+Mathf.Cos(32*y+1.6f*Mathf.Sin(24*x));
+                        ink*=.9f+.1f*scale;
+                        if(scale>1.82f && value>.05f) ink=light;
+                        break;
+                    case 3: // Small digital chips and stitched block edges.
+                        if(Grain(i/4,j/4,seed)>.87f) ink=Color.Lerp(ink,light,.63f);
+                        if((i%16==0 || j%16==0) && fleck>.05f) ink*=.54f;
+                        break;
+                    case 4: // Flowing bands of layered enamel.
+                        ink=Color.Lerp(ink,light,.45f*Mathf.Pow(.5f+.5f*ripple,8));
+                        if(Mathf.Abs(value+.36f)<.037f) ink=light;
+                        break;
+                    case 5: // Electric veins with a second, thinner fork.
+                        ink=Color.Lerp(ink,light,.85f*Mathf.Clamp01(1-23*Mathf.Abs(field+.21f*fine-.18f)));
+                        break;
+                    case 6: // Copperhead, dark chevrons with engraved copper scales.
+                        float lattice=Mathf.Abs(Mathf.Cos(27*x+18*y)+Mathf.Cos(27*x-18*y));
+                        ink=Color.Lerp(ink,light,lattice<.13f?.42f:0);
+                        break;
+                    case 7: // Glacier, translucent ice with hairline fractures.
+                        ink=Color.Lerp(ink,mid,.26f+.21f*fine);
+                        if(Mathf.Abs(field+.28f*fine)<.024f) ink=light;
+                        break;
+                    case 8: // Royal Guard, double gilt outlines.
+                        if(Mathf.Abs(value)<.09f || Mathf.Abs(value-.29f)<.035f) ink=light;
+                        break;
+                    case 9: // White Gold, marble with branching gold inlay.
+                        if(vein<.066f || Mathf.Abs(field+.24f*fine)<.026f) ink=light;
+                        else ink=Color.Lerp(ink,Color.white,.18f);
+                        break;
+                    case 10: // Inferno, glowing cracks through a darker crust.
+                        if(vein>.5f) ink=Color.Lerp(dark,mid,.17f*(fine+1));
+                        if(vein<.032f || fleck>.993f) ink=Color.white;
+                        break;
+                    case 11: // Singularity, star dust and a luminous nebula.
+                        ink=Color.Lerp(ink,light,.42f*Mathf.Clamp01(.55f+field+.4f*fine));
+                        if(fleck>.973f) ink=Color.Lerp(light,Color.white,.78f);
+                        break;
+                }
                 float glint=style>=6?.09f*Mathf.Sin(2*x+3*y+field)+.12f*Mathf.Clamp01(1-10*edge):0;
                 ink*=.96f+.065f*fine+.052f*fleck+glint;
                 ink.a=1;
