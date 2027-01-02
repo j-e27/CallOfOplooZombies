@@ -144,6 +144,7 @@ internal sealed partial class OplooParty
     // Protocol 74: side quests, player cards and gloves.
     // Protocol 75: the garage holds a place for the weapon box and the church a bell rope, which shifts the site indices.
     // It is also the first version with all of the work above together.
+    // Protocol 76: the dead climb through real windows in the windmill, and there is new cover there and on the Blauwstraat.
     // Protocol 69 shifts supply site indices for the garage and hall wall buys.
     // Change the release independently so incompatible players can still receive
     // a human-readable refusal.
@@ -252,7 +253,7 @@ internal sealed partial class OplooParty
             net=go.AddComponent<NetworkManager>();
             var transport=go.AddComponent<UnityTransport>();
             net.NetworkConfig=new NetworkConfig{NetworkTransport=transport,EnableSceneManagement=false,
-                AutoSpawnPlayerPrefabClientSide=false,TickRate=30,ProtocolVersion=75,ConnectionApproval=!online};
+                AutoSpawnPlayerPrefabClientSide=false,TickRate=30,ProtocolVersion=76,ConnectionApproval=!online};
             if(!online)
             {
                 if(host) net.ConnectionApprovalCallback=(request,response)=>{
