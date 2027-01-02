@@ -1,10 +1,10 @@
 """Builds the twelve infected and the four survivors out of photographed people, into Resources/Hollow.
 
-    python tools/characters/build_people.py [0-11 | survivor0-3 ...] [--draft]      (needs bpy, numpy, pillow)
+    python tools/characters/build_people.py [0-11 | survivor0-3 ...] [--draft | --shape]      (needs bpy, numpy, pillow)
 
 The people are Microsoft Rocketbox avatars, see README.md beside this file. Each gets a dead face out of the
 facial shapes, wounds, blood and dirt painted in the space of the body, and one texture for everything but loose hair.
---draft paints at half size. Presentation/HollowMesh.cs reads the result.
+--draft paints at half size, --shape leaves the textures alone. Presentation/HollowMesh.cs reads the result.
 """
 import os
 import sys
@@ -340,6 +340,25 @@ def save(image, path, linear, size=None, **options):
     write_meta(path, ROOT, linear=linear, cut=path.endswith("_hair.png"))
 
 
+def dress(person, look, living, uv, inner, at, normal, seed, path):
+    """Paints and saves the textures."""
+    shade = geometry.occlusion(person.v, person.source[person.tris[person.sheet != 2]], normal)
+    colour, bump, ao, smooth = paint(person, look, uv, inner, at, shade, normal, seed)
+    os.makedirs(OUT, exist_ok=True)
+    save(colour ** (1 / 2.2), path + "_albedo.jpg", False, quality=90, subsampling=0)
+    save(bump, path + "_normal.jpg", True, quality=88, subsampling=0)
+    # URP Lit reads metalness from red, occlusion from green and smoothness from alpha.
+    metal = np.zeros_like(ao)
+    save(np.dstack([metal, ao, metal, smooth]), path + "_mask.png", True, (SIZE // 2, SIZE // 2))
+    strands = person.image("opacity", "color", (SIZE // 2, SIZE // 2))
+    if strands is None or not (person.sheet == 2).any():
+        strands = np.zeros((4, 4, 4), np.float32)
+    elif not living:
+        g = grey(strands[..., :3])
+        strands[..., :3] = mix(np.repeat(g[..., None], 3, 2), strands[..., :3], np.full(g.shape, .45)) * .88
+    save(strands, path + "_hair.png", False)
+
+
 def build(name):
     living = name.startswith("survivor")
     look = SURVIVORS[int(name[8:])] if living else VARIANTS[int(name)]
@@ -383,24 +402,9 @@ def build(name):
     if look.get("arm"):
         s = "lr"[look["arm"] > 0]
         at["arm"] = joints["lowerarm_" + s] * .5 + joints["hand_" + s] * .5
-    shade = geometry.occlusion(points, faces[person.sheet != 2], normal)
-    colour, bump, ao, smooth = paint(person, look, uv, inner, at, shade, normal, seed)
-
-    os.makedirs(OUT, exist_ok=True)
     path = os.path.join(OUT, name if living else "infected" + name)
-    save(colour ** (1 / 2.2), path + "_albedo.jpg", False, quality=90, subsampling=0)
-    save(bump, path + "_normal.jpg", True, quality=88, subsampling=0)
-    # URP Lit reads metalness from red, occlusion from green and smoothness from alpha.
-    metal = np.zeros_like(ao)
-    save(np.dstack([metal, ao, metal, smooth]), path + "_mask.png", True, (SIZE // 2, SIZE // 2))
-    strands = person.image("opacity", "color", (SIZE // 2, SIZE // 2))
-    if strands is None or not (person.sheet == 2).any():
-        strands = np.zeros((4, 4, 4), np.float32)
-    elif not living:
-        g = grey(strands[..., :3])
-        strands[..., :3] = mix(np.repeat(g[..., None], 3, 2), strands[..., :3], np.full(g.shape, .45)) * .88
-    save(strands, path + "_hair.png", False)
-
+    if "--shape" not in sys.argv:
+        dress(person, look, living, uv, inner, at, normal, seed, path)
     levels = [level(person, points, weights, uv, normal, *most) for most in ((None, None), (2300, 220))]
     write(path + ".bytes", bones, {s: e - [0, 0, .0165] for s, e in eye.items()}, levels)
     print(name, look["body"], [[len(t) // 3 for t in l[5]] for l in levels], [len(l[0]) for l in levels],

@@ -80,6 +80,7 @@ class Person:
         eyes = (place["LEye"] + place["REye"]) / 2
         self.head["head"] = eyes - [0, .375, .915]
         for end in ("_l", "_r"):
+            self.head["foot" + end] = self.head["foot" + end] * [1, 0, 1] + [0, v[:, 1].min() + .74, 0]
             self.head["ball" + end] = self.head["ball" + end] * [1, 0, 1] + [0, v[:, 1].min() + .11, 0]
 
         mesh.calc_loop_triangles()

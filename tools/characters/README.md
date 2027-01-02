@@ -4,7 +4,7 @@ These scripts build the zombie bodies and their movement from freely licensed so
 
 | Script | Makes |
 | --- | --- |
-| `build_people.py [0-11] [survivor0-3] [--draft]` | `Game/Assets/Oploo/Resources/Hollow/infected*.bytes`, `survivor*.bytes` and their textures |
+| `build_people.py [0-11] [survivor0-3] [--draft \| --shape]` | `Game/Assets/Oploo/Resources/Hollow/infected*.bytes`, `survivor*.bytes` and their textures |
 | `build_zombies.py 1` | The older body that the farmer is made of, in `Build/Characters` |
 | `build_farmer.py` | `Game/Assets/Oploo/Resources/Hollow/farmer.bytes` and its textures, out of that body |
 | `build_sparrow.py` | `Game/Assets/Oploo/Resources/Sparrow` |
