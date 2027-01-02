@@ -171,9 +171,22 @@ def gait(name, a, b, lean, head):
 def pack(rot, at, count):
     """Per frame: hips, left ankle, right ankle, then a local quaternion per bone."""
     m = {b: matrix(q) for b, q in rot.items()}
-    local = [m[b] if not PARENT[b] else m[PARENT[b]].transpose(0, 2, 1) @ m[b] for b in BONES]
-    return np.concatenate([at["hips"][:count], at["foot_l"][:count], at["foot_r"][:count]] +
-                          [quaternion(x)[:count] for x in local], 1)
+    local = [quaternion(m[b] if not PARENT[b] else m[PARENT[b]].transpose(0, 2, 1) @ m[b]) for b in BONES]
+    for i, b in enumerate(BONES):
+        if b.startswith("lowerarm"):
+            local[i] = unwring(local[i])
+    return np.concatenate([at["hips"][:count], at["foot_l"][:count], at["foot_r"][:count]] + [x[:count] for x in local], 1)
+
+
+def unwring(q):
+    """An animator turns a fist at the elbow. This skin has one joint there and would wring like a cloth,
+    so the forearm turns around its own length by half a right angle at most. Its direction stays."""
+    turn = np.unwrap(2 * np.arctan2(q[:, 1], q[:, 3]))
+    turn -= 2 * np.pi * np.round(turn[0] / (2 * np.pi))
+    less = (np.pi / 4 * np.tanh(turn / (np.pi / 4)) - turn) / 2
+    twist = np.zeros((len(q), 4))
+    twist[:, 1], twist[:, 3] = np.sin(less), np.cos(less)
+    return quaternion(matrix(q) @ matrix(twist))
 
 
 def load(name):
