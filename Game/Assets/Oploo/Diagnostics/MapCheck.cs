@@ -44,6 +44,9 @@ public partial class VillageWalk
             Look("Street"+time,new(-1.5f,2,-31),new(1,3.4f,0)); yield return null;
             Look("Watermill"+time,new(19,2.4f,-139),new(33,6,-132.5f)); yield return null;
             Look("FieldsEast"+time,new(24,9,-36),new(150,8,-20)); yield return null;
+            Look("Tractor"+time,new(-4.5f,1.8f,-81.5f),new(7.5f,1.3f,-84)); yield return null;
+            Look("TractorNear"+time,new(1.7f,1.8f,-85.4f),new(7.3f,1.2f,-82.6f)); yield return null;
+            Look("Scarecrow"+time,new(10.6f,1.6f,-84.9f),new(12.6f,1.1f,-83.6f)); yield return null;
             Look("Hall"+time,Hall(.2f,1.7f,-.5f),Hall(-3,1.3f,-5)); yield return null;
             Look("SchoolLamps"+time,On(20,-1,1.8f),On(60,1,3.4f)); yield return null;
         }
@@ -53,6 +56,8 @@ public partial class VillageWalk
         watch.PreviewPower(false);
         for(int i=0;i<5;i++){watchView.Draw(watch);yield return null;}
         yield return Reflect();
+        Look("HayTrailer",new(13.6f,2.2f,-91.5f),new(9,1.2f,-87)); yield return null;
+        Look("KitchenScarecrow",Local(-144.5f,1.7f,-261),Local(-146.5f,1,-271.6f)); yield return null;
         Look("MillBack",Mill(11,2,5),Mill(3,2,0)); yield return null;
         Look("MillWindow",Mill(7,1.7f,-7),Mill(2.9f,1.4f,-2.9f)); yield return null;
         Look("WaterWheel",new(40.5f,2,-123.5f),new(34.8f,2.2f,-131)); yield return null;

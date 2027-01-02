@@ -118,10 +118,25 @@ internal sealed class Lawn
     static int At(float v)=>Mathf.FloorToInt(v/Cell);
     static int Wrap(int v)=>(v%Across+Across)%Across;
 
+    // Triangles of low mud, where the wheels of the tractor tore up the grass.
+    internal static readonly List<Vector3> Trampled=new();
+
     // Everything that lies flat on the lawn, sorted by cell.
     void Survey()
     {
         cover.Clear();
+        void Lie(Vector3 a,Vector3 b,Vector3 c)
+        {
+            int x1=At(Mathf.Max(a.x,Mathf.Max(b.x,c.x))),z1=At(Mathf.Max(a.z,Mathf.Max(b.z,c.z)));
+            for(int x=At(Mathf.Min(a.x,Mathf.Min(b.x,c.x)));x<=x1;x++)
+            for(int z=At(Mathf.Min(a.z,Mathf.Min(b.z,c.z)));z<=z1;z++)
+            {
+                if(!cover.TryGetValue((x,z),out var list)) cover[(x,z)]=list=new();
+                list.Add(new(a.x-x*Cell,a.z-z*Cell));
+                list.Add(new(b.x-x*Cell,b.z-z*Cell));
+                list.Add(new(c.x-x*Cell,c.z-z*Cell));
+            }
+        }
         foreach(var layer in layers)
         {
             var mesh=layer.sharedMesh;
@@ -134,18 +149,10 @@ internal sealed class Lawn
                 float y=(a.y+b.y+c.y)/3;
                 if(y<.024f || y>.6f) continue;
                 var n=Vector3.Cross(b-a,c-a);
-                if(n.y<=.8f*n.magnitude) continue;
-                int x1=At(Mathf.Max(a.x,Mathf.Max(b.x,c.x))),z1=At(Mathf.Max(a.z,Mathf.Max(b.z,c.z)));
-                for(int x=At(Mathf.Min(a.x,Mathf.Min(b.x,c.x)));x<=x1;x++)
-                for(int z=At(Mathf.Min(a.z,Mathf.Min(b.z,c.z)));z<=z1;z++)
-                {
-                    if(!cover.TryGetValue((x,z),out var list)) cover[(x,z)]=list=new();
-                    list.Add(new(a.x-x*Cell,a.z-z*Cell));
-                    list.Add(new(b.x-x*Cell,b.z-z*Cell));
-                    list.Add(new(c.x-x*Cell,c.z-z*Cell));
-                }
+                if(n.y>.8f*n.magnitude) Lie(a,b,c);
             }
         }
+        for(int i=0;i+2<Trampled.Count;i+=3) Lie(Trampled[i],Trampled[i+1],Trampled[i+2]);
     }
 
     // Metres between a point and a square on the ground.

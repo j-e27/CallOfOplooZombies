@@ -119,6 +119,7 @@ public sealed partial class WatchView
         village.FullPaving=village.ShortPaving=null;
         BuildHorizon(lookRoot);
         LeaveBelongings();
+        BuildFarmLife();
         Glazing.Broke=GlassBroke;
         lawn=new Lawn(lookRoot,detail.transform);
         haze=new Haze(lookRoot,northWindows);
