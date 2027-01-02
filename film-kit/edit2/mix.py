@@ -41,7 +41,7 @@ for s,a,st,ln in seg:
         dist=(x*x+y*y+z*z)**.5
         if sb>.5:
             g=v*max(0,min(1,(13-dist)/(13-1.6)))
-            if s in('street','troon','shops','dusk2','rise','graves','fence','sill','fall10b','fall15','busv','wake') and not n.startswith('step'): g=v*max(.35,(16-dist)/14.4)
+            if s in('street','dusk2','rise','fence','sill','kermis','busv','wake','coop') and not n.startswith('step'): g=v*max(.35,(16-dist)/14.4)
         else: g=v
         if g<.004: continue
         pan=0 if sb<.5 or dist<.01 else .75*x/max(dist,1.6)
@@ -54,7 +54,7 @@ for s,a,st,ln in seg:
         n2=min(len(y2)-j,len(bus)-i)
         if n2>0: bus[i:i+n2]+=y2[j:j+n2];cnt+=1
     # a cut lets the last shot ring for a third of a second
-    put(sfx,env(bus,.004,.35),st/60,{'vloet':.66,'glass':.8,'boss':.8,'wounded':.85,'finale':.9}.get(s,1));print(s,cnt,'rms %.1f peak %.2f'%(20*np.log10(np.sqrt((bus**2).mean())+1e-9),abs(bus).max()))
+    put(sfx,env(bus,.004,.35),st/60,{'vloet':.66,'packed':.7,'teams4':.75,'everyone3':.8,'gungame3':.8,'boss':.8,'finale':.9}.get(s,1));print(s,cnt,'rms %.1f peak %.2f'%(20*np.log10(np.sqrt((bus**2).mean())+1e-9),abs(bus).max()))
 def loop(name,t0,t1,rms,fa=.4,fr=.4):
     c=load(name);n=int((t1-t0)*SR);x=np.tile(c,(n//len(c)+1,1))[:n];x=x*(10**(rms/20)/np.sqrt((c**2).mean()));put(amb,env(x,fa,fr),t0)
 def one(bus,name,t,peak): 
@@ -62,12 +62,11 @@ def one(bus,name,t,peak):
 T=[x[2]/60 for x in seg]+[TOTAL/60]
 ix={}
 for i,x in enumerate(seg): ix.setdefault(x[0],i)
-D,X,M,W,E,F=T[ix['dusk2']],T[ix['vloet']],T[ix['fall10b']],T[ix['wake']],TOTAL/60,T[ix['end']]
-loop('amb_wind_1',0,D+.4,-37);loop('amb_wind_2',D,E,-36,.6,2)
+D,X,W,E,F=T[ix['dusk2']],T[ix['vloet']],T[ix['wake']],TOTAL/60,T[ix['end']]
+loop('amb_wind_1',0,D+.4,-37);loop('amb_wind_2',D,E,-36,.6,2);one(amb,'amb_crow_1',7.1,.09)
 one(amb,'amb_crow_1',.9,.14);one(amb,'amb_dog_2',2.6,.07);one(amb,'amb_siren_1',D-.4,.12)
 loop('rain_loop_1',T[ix['rise']],E,-34,1.2,2)
-loop('fire_loop_1',M,W,-30,.3,.3)
-h=T[ix['rise']];one(sfx,'zombie_voice_4',h+.4,.3);one(sfx,'zombie_voice_7',h+1.5,.4);one(sfx,'zombie_sprint_2',T[ix['graves']]+.3,.4)
+h=T[ix['rise']];one(sfx,'zombie_voice_4',h+.4,.3);one(sfx,'zombie_voice_7',h+1.5,.4)
 one(sfx,'zombie_attack_2',T[ix['fence']]+.9,.4);one(sfx,'giant_growl_1',W+1.0,.55)
 # ---- music
 def piece(name,a,b,t,g,fa=0,fr=0): put(mus,env(load(name)[int(a*SR):int(b*SR)],fa,fr),t,g)

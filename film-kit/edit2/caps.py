@@ -4,7 +4,7 @@ R='/home/user/CallOfOplooZombies/Game/Assets/Oploo/Resources/'
 bold=lambda s:ImageFont.truetype(R+'BarlowCondensed-Bold.ttf',s)
 semi=lambda s:ImageFont.truetype(R+'Barlow-SemiBold.ttf',s)
 sign=lambda s:ImageFont.truetype(R+'SignLettering.ttf',s)
-POS={'c1':(110,800),'c8':(110,760)}
+POS={'c1':(110,800),'c8':(110,440),'c9':(110,440),'c10':(110,440)}
 def shadow(im,blur=14,a=.75):
     s=Image.new('RGBA',im.size,(0,0,0,0));al=im.getchannel('A').filter(ImageFilter.GaussianBlur(blur)).point(lambda v:min(255,int(v*1.6*a)))
     s.putalpha(al);return Image.alpha_composite(s,im)
