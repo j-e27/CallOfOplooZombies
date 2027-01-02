@@ -49,7 +49,10 @@ SubShader {
             float keep=lerp(1.12,_Reach.z,saturate((away-2.5)/(_Reach.y-2.5)));
             float thin=saturate((away-_Reach.y)/(_Reach.x-_Reach.y));
             float grow=saturate((keep-i.blade.w)*9+step(i.blade.w,_Reach.z))*(1-thin*thin);
-            grow*=step(.5,SAMPLE_TEXTURE2D_LOD(_Mask,sampler_Mask,root.xz/_Reach.w,0).r);
+            // Zero is bare. Every step above one is two millimetres of turf under the blades, see Lawn.cs.
+            float ground=round(SAMPLE_TEXTURE2D_LOD(_Mask,sampler_Mask,root.xz/_Reach.w,0).r*255);
+            grow*=step(.5,ground);
+            root.y+=max(0,ground-1)*.002;
             // Dry areas are thinner and shorter, with uneven islands that still stand.
             half moisture=SAMPLE_TEXTURE2D_LOD(_Noise,sampler_Noise,root.xz*.063,2).r;
             half clump=SAMPLE_TEXTURE2D_LOD(_Noise,sampler_Noise,root.zx*.21,2).r;

@@ -25,7 +25,7 @@ float _OplooPlain;
 half4 Mirror(float3 world,float3 ray,float2 pixel) {
     UNITY_BRANCH
     if(_OplooPlain>.5) return 0;
-    float reach=.45*(.7+.6*InterleavedGradientNoise(pixel,0));
+    float reach=.45*(.9+.2*InterleavedGradientNoise(pixel,0));
     float gone=reach;
     // Project the ray once. Its direction has no translation in homogeneous coordinates.
     float4 origin=TransformWorldToHClip(world);
@@ -42,8 +42,22 @@ half4 Mirror(float3 world,float3 ray,float2 pixel) {
         float raw=SAMPLE_TEXTURE2D_X_LOD(_CameraDepthTexture,sampler_PointClamp,uv,0).r;
         float behind=clip.w-LinearEyeDepth(raw,_ZBufferParams);
         if(behind>0&&behind<reach*1.6+.25) {
+            // Halve the last step a few times, so that neighbouring pixels end on the same object.
+            float near=gone-reach,far=gone;
+            UNITY_UNROLL
+            for(int k=0;k<3;k++) {
+                float middle=(near+far)*.5;
+                float4 at=origin+direction*middle;
+                float2 spot=at.xy/max(.05,at.w)*.5+.5;
+                #if UNITY_UV_STARTS_AT_TOP
+                spot.y=1-spot.y;
+                #endif
+                float deep=LinearEyeDepth(SAMPLE_TEXTURE2D_X_LOD(_CameraDepthTexture,sampler_PointClamp,spot,0).r,_ZBufferParams);
+                if(at.w>deep) { far=middle; uv=spot; } else near=middle;
+            }
             float2 rim=smoothstep(0,.09,uv)*smoothstep(0,.09,1-uv);
-            return half4(SAMPLE_TEXTURE2D_X_LOD(_CameraOpaqueTexture,sampler_LinearClamp,uv,0).rgb,rim.x*rim.y*saturate((60-gone)/20));
+            // A lamp may not fill single pixels with white.
+            return half4(min(SAMPLE_TEXTURE2D_X_LOD(_CameraOpaqueTexture,sampler_LinearClamp,uv,0).rgb,1.5),rim.x*rim.y*saturate((60-gone)/20));
         }
         reach*=1.5;
         gone+=reach;

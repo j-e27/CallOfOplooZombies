@@ -99,7 +99,7 @@ internal sealed class Lawn
             mesh.SetVertexBufferParams(count*5,format);
             mesh.SetVertexBufferData(points,0,0,count*5);
             mesh.SetIndices(indices,MeshTopology.Triangles,0,false);
-            mesh.bounds=new Bounds(new(Tile/2,.1f,Tile/2),new(Tile+.4f,.4f,Tile+.4f));
+            mesh.bounds=new Bounds(new(Tile/2,.3f,Tile/2),new(Tile+.4f,.8f,Tile+.4f));
             mesh.UploadMeshData(true);
             return mesh;
         }
@@ -118,6 +118,17 @@ internal sealed class Lawn
     static int At(float v)=>Mathf.FloorToInt(v/Cell);
     static int Wrap(int v)=>(v%Across+Across)%Across;
 
+    // Turf that lies above the lawn: blades start on top of it. Three corners each, in the squares of `cover`.
+    readonly Dictionary<(int,int),List<Vector3>> turf=new();
+    readonly byte[] lift=new byte[Side*Side];
+    // One step in the mask is this much higher. Zero is bare, so grass on the lawn itself is one.
+    const float Rise=.002f;
+    // The turf of the dike, and the object that shows whether it is there.
+    internal static readonly List<Vector3> Dike=new();
+    internal static GameObject DikeRoot;
+    bool withDike;
+    static bool HasDike=>DikeRoot && DikeRoot.activeInHierarchy;
+
     // Triangles of low mud, where the wheels of the tractor tore up the grass.
     internal static readonly List<Vector3> Trampled=new();
 
@@ -125,6 +136,19 @@ internal sealed class Lawn
     void Survey()
     {
         cover.Clear();
+        turf.Clear();
+        withDike=HasDike;
+        void Raise(Vector3 a,Vector3 b,Vector3 c)
+        {
+            int x1=At(Mathf.Max(a.x,Mathf.Max(b.x,c.x))),z1=At(Mathf.Max(a.z,Mathf.Max(b.z,c.z)));
+            for(int x=At(Mathf.Min(a.x,Mathf.Min(b.x,c.x)));x<=x1;x++)
+            for(int z=At(Mathf.Min(a.z,Mathf.Min(b.z,c.z)));z<=z1;z++)
+            {
+                if(!turf.TryGetValue((x,z),out var list)) turf[(x,z)]=list=new();
+                var corner=new Vector3(x*Cell,0,z*Cell);
+                list.Add(a-corner);list.Add(b-corner);list.Add(c-corner);
+            }
+        }
         void Lie(Vector3 a,Vector3 b,Vector3 c)
         {
             int x1=At(Mathf.Max(a.x,Mathf.Max(b.x,c.x))),z1=At(Mathf.Max(a.z,Mathf.Max(b.z,c.z)));
@@ -149,10 +173,14 @@ internal sealed class Lawn
                 float y=(a.y+b.y+c.y)/3;
                 if(y<.024f || y>.6f) continue;
                 var n=Vector3.Cross(b-a,c-a);
-                if(n.y>.8f*n.magnitude) Lie(a,b,c);
+                if(n.y<=.8f*n.magnitude) continue;
+                // The lawn of the garden is a slab of turf a little above the ground.
+                if(layer.name=="Grass" && y<.13f) Raise(a,b,c);
+                else Lie(a,b,c);
             }
         }
         for(int i=0;i+2<Trampled.Count;i+=3) Lie(Trampled[i],Trampled[i+1],Trampled[i+2]);
+        if(withDike) for(int i=0;i+2<Dike.Count;i+=3) Raise(Dike[i],Dike[i+1],Dike[i+2]);
     }
 
     // Metres between a point and a square on the ground.
@@ -164,6 +192,7 @@ internal sealed class Lawn
 
     internal void Tick(Vector3 eye,bool all=false)
     {
+        if(withDike!=HasDike) Reset();
         if(settled && !all && drawnReach==Reach && (Reach==0 || (eye-lastEye).sqrMagnitude<.04f)) return;
         lastEye=eye;
         if(drawnReach!=Reach)
@@ -257,6 +286,18 @@ internal sealed class Lawn
             System.Array.Clear(bare,0,bare.Length);
             if(cover.TryGetValue((x,z),out var flat))
                 for(int i=0;i<flat.Count;i+=3) Fill(flat[i],flat[i+1],flat[i+2]);
+            System.Array.Clear(lift,0,lift.Length);
+            if(turf.TryGetValue((x,z),out var high))
+                for(int i=0;i<high.Count;i+=3) Cover(high[i],high[i+1],high[i+2]);
+            // The dead wore a path from the gap in the garden hedge to the house.
+            if(x*Cell<45.4f && x*Cell+Cell>27.4f && z*Cell<-20 && z*Cell+Cell>-22)
+                for(int i=0;i<Side;i++)
+                for(int j=0;j<Side;j++)
+                {
+                    float u=x*Cell+(i+.5f)*Step,v=z*Cell+(j+.5f)*Step;
+                    float edge=.34f+.3f*(Mathf.PerlinNoise(u*.9f,v*2+5)-.5f)+.22f*(Mathf.PerlinNoise(u*4.1f+9,v*4.3f)-.5f);
+                    if(u>27.4f && u<45.4f && Mathf.Abs(v+21)<edge) bare[i*Side+j]=true;
+                }
             lawn=System.Array.IndexOf(bare,false)>=0;
             row=0;
             return false;
@@ -277,7 +318,7 @@ internal sealed class Lawn
         for(int j=0;j<Side;j++)
         {
             bool grows=!bare[i*Side+j] && !blocked[(i+2)/4*17+(j+2)/4];
-            ground[(low+j)*Texels+left+i]=(byte)(grows?255:0);
+            ground[(low+j)*Texels+left+i]=(byte)(grows?1+lift[i*Side+j]:0);
             if(grows) green[(left+i)/plot*Plots+(low+j)/plot]=true;
         }
         return true;
@@ -296,6 +337,28 @@ internal sealed class Lawn
             if(from<=low) return false;
         }
         return false;
+    }
+
+    // The height of a piece of turf in every square below it. High turf hides the paving underneath.
+    void Cover(Vector3 a,Vector3 b,Vector3 c)
+    {
+        float turn=(b.x-a.x)*(c.z-a.z)-(b.z-a.z)*(c.x-a.x);
+        if(Mathf.Abs(turn)<1e-5f) return;
+        const float edge=-.02f;
+        int x0=Mathf.Max(0,(int)(Mathf.Min(a.x,Mathf.Min(b.x,c.x))/Step)),x1=Mathf.Min(Side-1,(int)(Mathf.Max(a.x,Mathf.Max(b.x,c.x))/Step));
+        int z0=Mathf.Max(0,(int)(Mathf.Min(a.z,Mathf.Min(b.z,c.z))/Step)),z1=Mathf.Min(Side-1,(int)(Mathf.Max(a.z,Mathf.Max(b.z,c.z))/Step));
+        for(int x=x0;x<=x1;x++)
+        for(int z=z0;z<=z1;z++)
+        {
+            float px=(x+.5f)*Step,pz=(z+.5f)*Step;
+            float v=((px-a.x)*(c.z-a.z)-(pz-a.z)*(c.x-a.x))/turn,w=((b.x-a.x)*(pz-a.z)-(b.z-a.z)*(px-a.x))/turn;
+            if(v<edge || w<edge || v+w>1-edge) continue;
+            float high=a.y+v*(b.y-a.y)+w*(c.y-a.y)-Ground;
+            if(high<=0) continue;
+            int i=x*Side+z;
+            if(high>.12f) bare[i]=false;
+            lift[i]=(byte)Mathf.Max(lift[i],Mathf.Min(254,Mathf.RoundToInt(high/Rise)));
+        }
     }
 
     // Marks every square of the grid whose middle lies in the triangle or just beside it.

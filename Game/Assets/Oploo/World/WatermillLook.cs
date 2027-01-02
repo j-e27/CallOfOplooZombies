@@ -156,6 +156,22 @@ internal sealed partial class HouseVerge
         {
             Vector3 a=line[i-1],b=line[i],along=(b-a).normalized,across=Vector3.Cross(up,along);
             float length=(b-a).magnitude;
+            // A car went through the hedge here, into the pond. Nobody can follow it.
+            if(i==5)
+            {
+                Grow(a,WatchView.PondGap-along*1.45f);
+                Grow(WatchView.PondGap+along*1.45f,b);
+            }
+            else Grow(a,b);
+            var wall=new GameObject("Pond hedge").AddComponent<BoxCollider>();
+            wall.transform.SetParent(root,false);
+            wall.transform.SetPositionAndRotation((a+b)*.5f+up*.6f,Quaternion.LookRotation(along));
+            wall.size=new(width,1.2f,length);
+        }
+        void Grow(Vector3 a,Vector3 b)
+        {
+            Vector3 along=(b-a).normalized,across=Vector3.Cross(up,along);
+            float length=(b-a).magnitude;
             var near=new Batch();
             var far=new Batch();
             void Core(Vector3 n,Vector3 centre,Vector3 right,Vector3 rise)=>
@@ -184,16 +200,12 @@ internal sealed partial class HouseVerge
             foreach(var end in new[]{a,b})
                 for(int j=0;j<26;j++) near.Clip(end+across*Range(-width*.5f,width*.5f)+up*Range(.1f,height),(end-middle).normalized,.23f,random);
             Leaves("Pond hedge",near,far,beech);
-            var wall=new GameObject("Pond hedge").AddComponent<BoxCollider>();
-            wall.transform.SetParent(root,false);
-            wall.transform.SetPositionAndRotation(middle+up*.6f,Quaternion.LookRotation(along));
-            wall.size=new(width,1.2f,length);
         }
         inside.Attach(root,"Pond hedge core",core);
 
         var reed=new Material(Surface("OplooFoliageGrass"));
         reed.SetColor("_BaseColor",new Color(.60f,.63f,.44f));
-        void Bank(Vector3[] shore,float step,float low,float high,float deep)
+        void Bank(Vector3[] shore,float step,float low,float high,float deep,float gap=-.72f)
         {
             var near=new Batch();
             var far=new Batch();
@@ -204,7 +216,7 @@ internal sealed partial class HouseVerge
                 for(float x=0;x<(b-a).magnitude;x+=step)
                 {
                     // Open patches keep the shore from looking planted.
-                    if(Mathf.Sin(x*.9f+i*2.1f)<-.72f) continue;
+                    if(Mathf.Sin(x*.9f+i*2.1f)<gap) continue;
                     var p=a+along*(x+Range(-.1f,.1f))+across*Range(-deep,deep);
                     float h=Range(low,high)*(.85f+.15f*Mathf.Sin(x*1.7f));
                     float turn=Range(0,3.14f);
@@ -215,6 +227,9 @@ internal sealed partial class HouseVerge
             Leaves("Pond reeds",near,far,reed);
         }
         Bank(Watermill.Reeds,.16f,.55f,1.05f,.4f);
-        Bank(Watermill.West,.3f,.28f,.62f,.25f);
+        // Dense clumps where you come close to the water.
+        Bank(new Vector3[]{new(17.6f,0,-94.4f),new(20.9f,0,-97.2f),new(24.2f,0,-99.4f)},.12f,.6f,1.15f,.5f);
+        // On the far side three loose clumps, not a row.
+        Bank(Watermill.West,.16f,.3f,.8f,.42f,.34f);
     }
 }

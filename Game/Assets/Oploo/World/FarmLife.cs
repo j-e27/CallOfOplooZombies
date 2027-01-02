@@ -273,7 +273,6 @@ public sealed partial class WatchView
             mud.Rock(new(x,Mathf.Max(0,Height(x,z))+size*.12f,z),Quaternion.Euler(Range(-20,20),Range(0,360),Range(-20,20)),new(size,size*.55f,size*.8f),random);
         }
         mud.Attach(root,"Tractor mud",WetMud(),cover:true);
-        Lawn.Trampled.Clear();
         var rim=new (float x,float z)[]{(0,3.9f),(0,-.92f),(-7.5f*bend,-8.42f)};
         for(int i=1;i<rim.Length;i++)
         {
