@@ -31,7 +31,9 @@ public partial class VillageWalk
             var c=Colours[p.slot];
             if(p==party.Local) overlay.Board(x+16,top,Width-32,Row-4,Theme.Fade(Theme.Sign,.75f));
             Fill(x+28,top+9,8,Row-22,c);
-            Caption(x+46,top,214,Row-4,p.name,20,Theme.Chalk);
+            var card=new SaveData.Card(p.card);
+            overlay.Emblem(card.Emblem,x+58,top+20,26,card.Prestige>0?Gold:Theme.Bone);
+            Fitted(x+80,top,180,Row-4,p.name,20,Theme.Chalk);
             Caption(x+264,top,150,Row-4,Condition(p),18,InTrouble(p)?Theme.Danger:Theme.Haze);
             int[] stats={p.score,p.kills,p.heads,p.downs,p.revives};
             for(int i=0;i<stats.Length;i++) overlay.Right(x+edge[i],top,Row-4,stats[i].ToString("N0"),19,Theme.Chalk);

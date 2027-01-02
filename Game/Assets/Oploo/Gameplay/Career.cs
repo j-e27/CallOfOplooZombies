@@ -14,7 +14,7 @@ public sealed partial class SaveData
     internal long ReviveXP=>50*coopRevives;
     internal long WinXP=>100L*versusWins;
     internal long XP=>KillXP+HeadXP+ReviveXP+WinXP+bonuses;
-    internal long Rank=>1+XP/1000;
+    internal long Rank=>LevelAt(XP);
     internal static string RankName(long level)=>level>=50?"Mayor":level>=25?"Veteran":level>=10?"Watch captain":level>=5?"Ranger":"Resident";
     internal string Title=>RankName(Rank);
     internal static bool VerifyCareer()
@@ -76,6 +76,8 @@ public sealed partial class SaveData
                 for(int j=1;j<4+Camos.Length;j++) if(row.New(j) && !CanEquip(i,j)) row.unseen&=~(1L<<j);
         }
         masteryIntroduced=true;
+        RepairHistory();
+        RepairUnlocks();
     }
     internal long WeaponKills(int i)=>(long)progress[i].kills+progress[i].versus+progress[i].legacy;
     internal bool CanEquip(int i,int id)=>id>=0 && id<4+Camos.Length &&

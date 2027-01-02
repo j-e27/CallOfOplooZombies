@@ -88,7 +88,7 @@ public sealed partial class NightWatch
     // Every survivor opens with the host's starting points and rules.
     internal NightWatch Partner()
     {
-        var mate=new NightWatch(paths,ownsWorld:false){Rules=Rules,Points=Points,bus=bus,attachmentSeed=attachmentSeed};
+        var mate=new NightWatch(paths,ownsWorld:false){Rules=Rules,Points=Points,bus=bus,quests=quests,attachmentSeed=attachmentSeed};
         mate.ShareGiant(this);
         return mate;
     }
@@ -232,7 +232,7 @@ public sealed partial class NightWatch
                 best=distance;
             }
             if(nearest!=null) ResolveHit(nearest,false,true,best,MeleeDamage);
-            else KnifeGiant(from,aim,best);
+            else if(!KnifeGnome(from,aim,best)) KnifeGiant(from,aim,best);
         }
     }
     internal int DefenceAt(Vector3 p)
@@ -244,7 +244,8 @@ public sealed partial class NightWatch
         // The truck itself keeps everyone on the serving side of the shelf.
         if(Vector3.Distance(p+Vector3.up*1.5f,NightWatch.Meal)<2.25f) return 3;
         if(ChurchOpen && Vector3.Distance(p,NightWatch.TombMachine)<2.3f) return 5;
-        return GiantAction(p);
+        int quest=QuestAction(p);
+        return quest>=0?quest:GiantAction(p);
     }
     internal NightWatch RollOwner
     {
@@ -478,6 +479,8 @@ public sealed partial class NightWatch
             w.WriteValueSafe((byte)System.Array.IndexOf(Catalogue,entry.Key));
             w.WriteValueSafe(entry.Value);
         }
+        self.stats.Write(w);
+        if(!Versus) WriteQuests(w,self);
         var presser=PressOwner;
         w.WriteValueSafe((byte)(presser.InPress==null?255:System.Array.IndexOf(Catalogue,presser.InPress)));
         if(presser.InPress!=null)
@@ -632,6 +635,8 @@ public sealed partial class NightWatch
                 r.ReadValueSafe(out byte id);r.ReadValueSafe(out int total);
                 if(id<Catalogue.Length) runWeaponKills[Catalogue[id]]=total;
             }
+            stats.Read(r);
+            if(!Versus) ReadQuests(r);
         }
         if(r.Position<r.Length)
         {

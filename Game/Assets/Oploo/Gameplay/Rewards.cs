@@ -57,6 +57,7 @@ public sealed partial class NightWatch
 
     void Damage(int amount)
     {
+        NoteHarm(amount);
         if(amount>0 && giant.Fighting) giantHurt=true;
         Health=Mathf.Max(0,Health-amount);
         recovery=healing=fullTime=0;
@@ -246,6 +247,7 @@ public sealed partial class NightWatch
         NoteAward(amount,label);
         Points+=amount;
         Total+=amount;
+        stats.earned=Total;
         var host=dropHost??this;
         host.dropScore+=amount/(float)Mathf.Max(1,host.Players);
         if(host.dropScore<=host.dropThreshold) return;
@@ -294,6 +296,7 @@ public sealed partial class NightWatch
                     NoteAward(400,"NUKE");
                     Points+=400;
                     Total+=400;
+                    stats.earned=Total;
                     break;
                 case Prize.Carpenter: RestoreBoards();break;
                 case Prize.MaxAmmo:

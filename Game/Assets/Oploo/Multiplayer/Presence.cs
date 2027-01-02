@@ -20,6 +20,7 @@ internal sealed partial class OplooParty
         public int round,runs;
         public long kills,heads,rank,zombies,versus,kdaKills,deaths,assists;
         public bool combatStats;
+        public SaveData.Card card;
         public bool unread,muted,here;
         public float invited;
         public readonly List<string> lines=new();
@@ -107,7 +108,7 @@ internal sealed partial class OplooParty
     {
         var save=OplooSave.Current;
         return string.Join("|",Clean(nickname),activity,Application.version,Math.Max(save.highestRound,save.coopRound),save.totalRuns,
-            save.Kills,save.headshots+save.coopHeads+save.versusHeadshots,save.Rank);
+            save.Kills,save.headshots+save.coopHeads+save.versusHeadshots,save.TotalLevel);
     }
     static DataObject Public(string value)=>new(DataObject.VisibilityOptions.Public,value);
     public void Presence(string state)
@@ -130,7 +131,8 @@ internal sealed partial class OplooParty
             string profile=Profile();
             var d=OplooSave.Current;
             string combat=string.Join("|",d.ZombieKills,d.versusKills,d.kdaKills,d.versusDeaths,d.versusAssists);
-            string snapshot=profile+"|"+combat;
+            string card=d.CardCode.ToString();
+            string snapshot=profile+"|"+combat+"|"+card;
             if(presenceId==null)
             {
                 if(inbox==null)
@@ -143,12 +145,12 @@ internal sealed partial class OplooParty
                     (inbox,publicKey)=keys;
                 }
                 var entry=await service.CreateLobbyAsync(PresenceName,1,new CreateLobbyOptions{IsLocked=true,
-                    Data=new(){["profile"]=Public(profile),["combat"]=Public(combat),["key"]=Public(publicKey)}});
+                    Data=new(){["profile"]=Public(profile),["combat"]=Public(combat),["card"]=Public(card),["key"]=Public(publicKey)}});
                 presenceId=entry.Id;
                 if(closing) StopPresence();
             }
             else if(snapshot!=lastProfile)
-                await service.UpdateLobbyAsync(presenceId,new UpdateLobbyOptions{Data=new(){["profile"]=Public(profile),["combat"]=Public(combat)}});
+                await service.UpdateLobbyAsync(presenceId,new UpdateLobbyOptions{Data=new(){["profile"]=Public(profile),["combat"]=Public(combat),["card"]=Public(card)}});
             else await service.SendHeartbeatPingAsync(presenceId);
             lastProfile=snapshot;
             heartbeatAt=Time.realtimeSinceStartup+10;
@@ -241,6 +243,7 @@ internal sealed partial class OplooParty
         long.TryParse(fields[5],out p.kills);
         long.TryParse(fields[6],out p.heads);
         long.TryParse(fields[7],out p.rank);
+        p.card=new SaveData.Card(int.TryParse(Read("card"),out int code)?code:0);
         // The original eight-field profile stays readable by older clients.
         var combat=Read("combat").Split('|');
         p.combatStats=combat.Length==5 && long.TryParse(combat[0],out p.zombies) &&

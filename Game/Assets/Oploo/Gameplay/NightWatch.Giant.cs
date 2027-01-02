@@ -178,6 +178,7 @@ public sealed partial class NightWatch
         if(giant.now.act==Giant.Act.Dazed ? !(weak && counted) : weak && !counted) damage*=2;
         // Insta-Kill does not fell him, but it hurts twice as much.
         if(Instant>0) damage*=2;
+        stats.dealt=RunStats.Add(stats.dealt,Mathf.Min(damage,giant.hp));
         giant.Wound(damage);
         Hit=.12f;
         if(sight!=null) point+=giant.now.position-sightMoment.position;

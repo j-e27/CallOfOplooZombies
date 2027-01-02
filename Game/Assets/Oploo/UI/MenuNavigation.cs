@@ -76,11 +76,13 @@ public partial class VillageWalk
                 break;
             case Item.ResetRecords:
                 OplooSave.Reset();
+                GloveRig.Dress();
                 currentReport=lastReport=null;
                 if(mode==Mode.Survive && !watch.Finished) BeginReport();
                 careerTab=0;recordNotice="Career cleared";
                 recordNoticeUntil=Time.unscaledTime+3;
                 break;
+            case Item.Prestige: EnterPrestige();break;
             case Item.ResetGraphics: ResetCustomGraphics();break;
             case Item.Reset:
                 if(tab!=KeysTab)
@@ -122,11 +124,13 @@ public partial class VillageWalk
             return;
         }
         string action=pending switch {
+            Item.Prestige=>"Enter prestige "+SaveData.Roman[Mathf.Min(SaveData.MaxPrestige,OplooSave.Current.prestige+1)],
             Item.ResetGraphics=>"Reset custom graphics",
             Item.ResetRecords=>"Reset career", Item.Reset=>tab==KeysTab?"Reset all keys":"Reset this page",
             Item.NewRun=>"Replace saved run", Item.Secondary when SavingSolo=>"Save and leave",
             Item.PassHost=>"Transfer and leave", Item.Quit=>"Quit game", _=>party.live && !party.playing?"Leave room":party.playing && party.host?"End match":"Leave match"};
         string detail=pending switch {
+            Item.Prestige=>"Your level starts again at 1. Stats, records, camos, weapon levels and rewards stay. You cannot undo this.",
             Item.NewRun=>"Your saved Survival run will be replaced. Career progress will stay intact.",
             Item.Secondary when SavingSolo=>"Continue this run from Singleplayer next time.",
             Item.PassHost=>"The other players reconnect to a new host and continue the match.",
@@ -146,7 +150,7 @@ public partial class VillageWalk
         Caption(x+32,y+26,Width-64,52,action+"?",40,Theme.Chalk);
         Caption(x+32,y+82,Width-64,54,detail,20,Theme.Haze);
         Choice(Item.Cancel,x+32,y+164,280,56,pending==Item.Quit || pending==Item.Secondary?"Stay":"Cancel");
-        Choice(Item.Confirm,x+328,y+164,280,56,action,danger:true);
+        Choice(Item.Confirm,x+328,y+164,280,56,action,pending==Item.Prestige,pending!=Item.Prestige);
     }
     void CloseSquadMenu()
     {

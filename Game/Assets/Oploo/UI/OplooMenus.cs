@@ -69,7 +69,7 @@ public partial class VillageWalk
         PlayerPrefs.Save();
     }
 
-    enum Item { None, NewCamo, ContinueRun, NewRun, BoardSort, BoardPage, ProfilePlayer, ProfilePage, CamoMode, WeaponType, WeaponGroup, Closest, RoomMode, Joinable, Reward, Primary, Secondary, Custom, Settings, Stats, Fullscreen, Quit, Back, Previous, Next, Start,
+    enum Item { None, ReportTab, HistoryPick, HistoryTurn, RewardKind, RewardPick, Prestige, DiaryDay, NewCamo, ContinueRun, NewRun, BoardSort, BoardPage, ProfilePlayer, ProfilePage, CamoMode, WeaponType, WeaponGroup, Closest, RoomMode, Joinable, Reward, Primary, Secondary, Custom, Settings, Stats, Fullscreen, Quit, Back, Previous, Next, Start,
         Slider, Reset, Tab0, Tab1, Tab2, Tab3, Tab4, Customize, ResetGraphics, Binding, ResetRecords, Report, RewardPage, ShowFps, Party, RoomPage, RefreshRooms, HostRoom, Nick, Ready, Rejoin, UpdateGame, PassHost, Rematch, Career, CamoGun, CamoPage, Paint, WeaponPage, LowerQuality, Confirm, Cancel, Option, Solo, NetworkLan, NetworkOnline, Room, Rule, Sparrows, Level, RoundTrack, Chat, Contest, Team, Area, MatchHealth,
         Players, Profile, Invite, JoinInvite, Direct, SendDirect, Mute, Proceed, CancelInvite, Dismiss,
         AddBot, DropBot, BotSkill, BotTeam,
@@ -177,6 +177,7 @@ public partial class VillageWalk
         if(item==Item.Report && lastReport!=null)
         {
             reportReward=-1;
+            reportTab=0;
             reportReturn=page;
             page=Page.Report;
             rewardPage=0;
@@ -201,6 +202,7 @@ public partial class VillageWalk
         if(page==Page.Report && reportReward<0)
         {
             if(item==Item.Back){page=reportReturn;ResetFocus();}
+            if(item==Item.ReportTab){reportTab=index;Restore(Item.ReportTab,index);}
             if(item==Item.RewardPage)
             {
                 int pages=(lastReport.Unlocks.Count+RewardRows-1)/RewardRows;
@@ -208,6 +210,24 @@ public partial class VillageWalk
             }
             return;
         }
+        if(page==Page.Stats && item==Item.Back && careerTab==7 && historyPick>=0)
+        {
+            Restore(Item.HistoryPick,historyPick);
+            historyPick=-1;
+            return;
+        }
+        if(page==Page.Stats && item==Item.Back && careerTab is 7 or 8 or 9)
+        {
+            int from=careerTab;
+            careerTab=from==7?0:from==8?3:1;
+            Restore(Item.Career,from);
+            return;
+        }
+        if(item==Item.HistoryPick){historyPick=index;ResetFocus();return;}
+        if(item==Item.HistoryTurn){historyPage+=index;return;}
+        if(item is Item.RewardKind or Item.RewardPick){RewardAction(item,index);return;}
+        if(item==Item.DiaryDay){diaryDay=index;return;}
+        if(item==Item.Prestige){Ask(item);return;}
         if(page==Page.Stats && item==Item.Back && careerTab is 4 or 5)
         {
             careerTab=careerTab==5?0:2;
@@ -228,6 +248,7 @@ public partial class VillageWalk
             if(careerTab==4 && index==2) Restore(Item.CamoGun,camoGun);
             else Restore(Item.Career,index);
             careerTab=index;
+            historyPage=0;historyPick=-1;
             return;
         }
         if(item==Item.Closest){closestFirst=!closestFirst;weaponPage=0;return;}
@@ -492,12 +513,17 @@ public partial class VillageWalk
             case Page.Solo: SoloPage(x,y,pw);break;
             case Page.Custom: CustomPage(x,y,pw);break;
             case Page.Report:
+                if(reportReward<0 && lastReport?.record!=null)
+                    for(int i=0;i<2;i++) Choice(Item.ReportTab,x+pw-372+i*190,y-80,182,46,i==0?"Rewards":"Statistics",reportTab==i,index:i);
                 if(reportReward>=0) CamoPanel(x,y,pw,OplooSave.Current);
                 else ReportPanel(x,y,pw);
                 break;
             case Page.Stats:
                 if(careerTab==0) Choice(Item.Career,x+pw-476,y-80,208,46,"Manage profile",index:5);
-                if(lastReport!=null && careerTab!=4) Choice(Item.Report,x+pw-252,y-80,252,46,"Last match report");
+                if(careerTab==0) Choice(Item.Career,x+pw-476-196,y-80,188,46,"Match history",index:7);
+                if(careerTab==1) Choice(Item.Career,x+pw-(lastReport==null?250:518),y-80,250,46,$"Side quests   /   Diary {OplooSave.Current.Pages} of {Diary.Count}",index:9);
+                if(careerTab==3) Choice(Item.Career,x+pw-(lastReport==null?208:476),y-80,208,46,"Customise card",index:8);
+                if(lastReport!=null && careerTab is not (4 or 7 or 8 or 9)) Choice(Item.Report,x+pw-252,y-80,252,46,"Last match report");
                 DrawRecordsPage(x,y,pw);break;
             case Page.Settings: SettingsPage(x,y,pw);break;
             case Page.Classes: ClassesPage(x,y,pw);break;

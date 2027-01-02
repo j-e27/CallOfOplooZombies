@@ -422,6 +422,8 @@ public sealed partial class NightWatch
         if(shot.Explosive) depth=1;
         damageByWalker.Clear();
         Traces.Clear();
+        stats.fired++;
+        int dealtBefore=stats.dealt;
         bool giantNear=FaceGiant(),giantWeak=false;
         int giantHurt=0;
         Vector3 giantPoint=default;
@@ -467,6 +469,7 @@ public sealed partial class NightWatch
                 giantWeak|=giantZone==ZoneHit.Head;
                 giantPoint=eye+dir*stop;
             }
+            ShootGnomes(eye,dir,stop);
             var end=eye+dir*stop;
             if(blocked) SceneryHit?.Invoke(this,wall);
             // A bullet that ends behind a window leaves no mark on the wall there.
@@ -488,6 +491,7 @@ public sealed partial class NightWatch
         if(giantHurt>0) WoundGiant(giantHurt,giantWeak,giantPoint,true,true);
         if(shot.Explosive && Traces[0].explosive)
             Detonate(Traces[0].end+(Traces[0].wall!=null?Traces[0].normal:-aim)*.04f,shot.Splash,Mathf.RoundToInt(shot.Close*SplashShare),true);
+        if(damageByWalker.Count>0 || giantHurt>0 || stats.dealt>dealtBefore) stats.landed++;
         Fired?.Invoke(this);
     }
 }

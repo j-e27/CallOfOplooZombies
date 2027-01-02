@@ -116,7 +116,45 @@ public partial class VillageWalk
         ("bus",VerifyBus),
         ("giant",VerifyGiant),
         ("acoustics",()=>watchView.VerifyAcoustics()),
+        ("stats",()=>new NightWatch(new HousePaths()).VerifyStats(start)),
+        ("history",SaveData.VerifyHistory),
+        ("quests",VerifyQuests),
     };
+
+    // The quests themselves, and what they look like: a gnome, the siren, a part and a page of the diary.
+    bool VerifyQuests()
+    {
+        bool ok=NightWatch.VerifyQuests();
+        if(!menuPreview) return ok;
+        var save=OplooSave.Current;
+        int pages=save.pages;
+        save.pages=0;
+        Switch(Mode.Survive);
+        watch.TickQuests(0);
+        void Look(Vector3 at,Vector3 side,string name)
+        {
+            body.enabled=false;
+            transform.position=at+side;
+            body.enabled=true;
+            yaw=Mathf.Atan2(-side.x,-side.z)*Mathf.Rad2Deg;
+            pitch=name=="QuestSiren"?-8:38;
+            watchView.DiaryShown=(1<<Diary.Count)-1;
+            watchView.Draw(watch);
+            LateUpdate();
+            watchView.Draw(watch);
+            LateUpdate();
+            ok&=Capture(name+".png",1600,900);
+        }
+        void Hidden(NightWatch.Hideout place,string name)=>Look(place.at,Quaternion.Euler(0,place.yaw,0)*new Vector3(.5f,.05f,1.7f),name);
+        for(int i=0;i<NightWatch.GnomeCount;i+=3) Hidden(watch.quests.gnomes[i],"QuestGnome"+i);
+        for(int i=0;i<NightWatch.PartCount;i++) Hidden(watch.quests.parts[i],"QuestPart"+i);
+        Hidden(WatchView.PageSpots[0],"QuestPage0");
+        Hidden(WatchView.PageSpots[8],"QuestPage8");
+        Look(NightWatch.Siren,new Vector3(4,.08f,-5),"QuestSiren");
+        save.pages=pages;
+        Switch(Mode.Survive);
+        return ok;
+    }
 
     // Runs every named part, also after one has failed.
     bool RunParts(params string[] names)

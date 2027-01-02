@@ -61,6 +61,10 @@ Look for `Career XP=3050 passed=True`. Check the M1911 grid in `Career4.png`, th
 
 Inspect `Nightfall.png`, `Singleplayer.png`, `MenuCompact.png`, `MenuWide.png`, `Keys.png`, `HudSettings.png`, `ColoursCompact.png`, `CustomCompact.png`, `EndlessReserve.png`, `EndlessAmmo.png`, `NoReloads.png`, `RoundStart.png`, `LowHealth.png`, `NearlyDown.png`, `TipShoot.png`, `TipPower.png`, `TipJuggernog.png`, `TipCompact.png`, `LiveWater.png`, `Sparrows.png` (hell mussen), `Mussenvoer.png`, `Farmer.png` (the farmer and two pigs) and `Stats.png`. The captures draw the HUD before the colour grading, so the blood in `LowHealth.png` and `NearlyDown.png` is browner than in the game. Look for `Sparrow flock` (squads), `Sparrow nest` (staying at the Watermolen) with `=True`, and `Sparrow flight`, `Farmer schedule` and `Mussenvoer spread` with `passed=True`.
 
+### Statistics, side quests and the player card
+
+`python tools/test.py stats history quests` runs only these parts. Look for `Side quests places=… wrong=0` with `passed=True`. It checks that every hiding place can be reached, that the gnomes and the siren pay once, and what a guest receives. Inspect `QuestGnome*.png`, `QuestPart*.png`, `QuestPage*.png` and `QuestSiren.png`. Each object should stand on the ground with its back to a wall. The survival test saves `ReportStatistics.png`, `History.png`, `HistoryMatch.png`, `PlayerCard.png`, `PlayerGloves.png` and `Diary.png`, most of them also in a compact size. Check for cut-off text.
+
 ### Weapons and gameplay
 
 The `acoustics` part stands in a living room, the church, the hall, the meadow and a street. Each `Acoustics` line gives the space that the rays found there and the sound of a step. It also checks that every sound of `tools/make_soundscape.py` has loaded.

@@ -10,7 +10,7 @@ public partial class VillageWalk
     {
         var d=OplooSave.Current;
         personal.name=party.nickname+"   (You)";
-        personal.round=d.BestRound;personal.kills=d.Kills;personal.level=d.Rank;
+        personal.round=d.BestRound;personal.kills=d.Kills;personal.level=d.TotalLevel;
         personal.zombies=d.ZombieKills;personal.versus=d.versusKills;
         personal.kdaKills=d.kdaKills;personal.deaths=d.versusDeaths;personal.assists=d.versusAssists;
         standings.Clear();
@@ -92,15 +92,11 @@ public partial class VillageWalk
         }
         if(list.Count==0) Caption(x+18,y+122,rail-36,62,party.PopulationLoading?"Checking who is online...":"No other players online",17,Theme.Haze);
         var p=profilePeer;
-        long level=p?.rank??d.Rank,kills=p?.versus??d.versusKills,k=p?.kdaKills??d.kdaKills;
+        var card=p?.card??new SaveData.Card(d.CardCode);
+        long level=p==null?d.Rank:SaveData.LevelOf(p.rank,card.Prestige),kills=p?.versus??d.versusKills,k=p?.kdaKills??d.kdaKills;
         long deaths=p?.deaths??d.versusDeaths,assists=p?.assists??d.versusAssists;
         bool available=p==null || p.combatStats;
-        overlay.Board(left,y,span,136,Theme.Coal);
-        Fill(left,y,7,136,Theme.Red);
-        overlay.Village(left+26,y+42,48,false);
-        float start=NightOverlay.VillageWidth(48)+48;
-        Fitted(left+start,y+16,span-start-20,57,p?.name??party.nickname,36,Theme.Chalk);
-        Fitted(left+start,y+75,span-start-20,38,$"LEVEL {level}   /   {SaveData.RankName(level)}",23,Gold);
+        overlay.Card(left,y,span,136,card,p?.name??party.nickname,LevelLine(level,0));
         void Metric(int i,string title,string value,string detail)
         {
             float w=(span-12)/2,at=left+i%2*(w+12),top=y+148+i/2*189;
@@ -360,7 +356,7 @@ public partial class VillageWalk
         Fill(x+16,y+12,7,78,accent);
         overlay.Village(x+36,y+25,48,false);
         float start=x+NightOverlay.VillageWidth(48)+56;
-        Caption(start,y+8,width*.48f,48,$"Level {d.Rank}   /   {d.Title}",29,accent);
+        Caption(start,y+8,width*.48f,48,(d.prestige>0?$"{SaveData.Roman[d.prestige]}   /   ":"")+$"Level {d.Rank}   /   {d.Title}",29,accent);
         Caption(start,y+53,width*.5f,33,$"{d.XP:N0} XP    /    {1000-d.XP%1000} to next level",19,Theme.Haze);
         float right=x+width-24;
         overlay.Right(right,y+18,36,$"{d.Kills:N0} kills   /   {d.coopRevives:N0} revives",21,Gold);
