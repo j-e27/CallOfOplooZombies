@@ -442,6 +442,9 @@ internal sealed partial class OplooParty
             }
             return;
         }
+        // The network reports the host itself last, once it has stopped. The host still needs its own
+        // seat to find the match back, which the next Pump does.
+        if(id==0) return;
         var p=Find(id);
         if(p==null) return;
         if(p.model!=null) UnityEngine.Object.Destroy(p.model.gameObject);

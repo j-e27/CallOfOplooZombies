@@ -80,6 +80,17 @@ public partial class VillageWalk
         }
         testGlass=Glazing.Broken;
     }
+    // A host keeps its match running while the others still compare theirs.
+    IEnumerator KeepPlaying(float seconds)
+    {
+        float until=Time.realtimeSinceStartup+seconds;
+        while(Time.realtimeSinceStartup<until)
+        {
+            party.Pump();
+            if(party.playing && !party.Migrating) SquadFrame(false,false,false,0);
+            yield return null;
+        }
+    }
     // One instance per seat, with an extra instance testing admission at capacity.
     IEnumerator SquadTest()
     {
@@ -279,6 +290,8 @@ public partial class VillageWalk
                         (!(boss || teams) || watch.CheckTransfer(boss,size,party)));
                     break;
                 }
+                // The new host plays on while the old one is on its way back.
+                if(comeback && party.host && party.playing && !party.Migrating && !server) SquadFrame(false,false,false,0);
                 yield return null;
             }
             float gap=Time.realtimeSinceStartup-lastUpdate;
@@ -313,7 +326,7 @@ public partial class VillageWalk
                 Debug.Log($"Windows after the change {startGlass}->{glass}->{testGlass} same={resumed}");
             }
             Debug.Log($"Live transfer seat={seat} ping={pinged} resumed={resumed} host={party.host} gapSeconds={gap:F2}");
-            yield return new WaitForSecondsRealtime(2);
+            yield return KeepPlaying(party.host?6:2);
             if(party.live) party.Leave();
             while(party.busy) yield return null;
             Application.Quit(resumed && pinged?0:1);yield break;
