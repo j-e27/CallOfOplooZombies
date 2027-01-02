@@ -174,7 +174,9 @@ internal sealed class Corpse
             rag.Tie(KneeL+s,ToeL+s,calf*.98f,(calf+foot)*.975f,(calf+foot)*.93f);
             Apart(ElbowL+s,ShoulderL+t,.27f);Apart(ElbowL+s,Belly,.17f);
             Apart(WristL+s,Belly,.17f);Apart(WristL+s,HipL+s,.12f);Apart(WristL+s,HipL+t,.12f);Apart(WristL+s,Neck,.13f);
-            Apart(KneeL+s,HipL+t,.26f);Apart(KneeL+s,Belly,.2f);Apart(ShoulderL+s,KneeL+s,.62f*(trunk+thigh)/scale,(trunk+thigh)*Vary(5+s,.86f,.97f));
+            Apart(KneeL+s,HipL+t,.26f);Apart(KneeL+s,Belly,.2f);
+            // No deeper than this, or it folds onto its own knees and stays kneeling there.
+            Apart(ShoulderL+s,KneeL+s,.8f*(trunk+thigh)/scale,(trunk+thigh)*Vary(5+s,.86f,.97f));
             Apart(KneeL+s,AnkleL+t,.12f);
         }
         Apart(Head,Belly,.42f);
