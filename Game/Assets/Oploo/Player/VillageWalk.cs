@@ -720,7 +720,7 @@ public partial class VillageWalk : MonoBehaviour
         forwardKnife=move.z>0;
         squadSprint=sprinting;
         if(mode==Mode.Survive) watch.Sprinting=sprinting;
-        Walk(move,sprinting,Time.deltaTime);
+        Walk(move,sprinting,Time.deltaTime,true);
         if(mode==Mode.Survive) Advance(Control(Bind.Fire).wasPressedThisFrame,reload,
             wantAim && !sprinting);
     }
@@ -771,7 +771,8 @@ public partial class VillageWalk : MonoBehaviour
 
     float stamina=1;
     bool exhausted;
-    public void Walk(Vector3 input, bool sprint, float dt)
+    Vector3 stepVelocity;
+    public void Walk(Vector3 input, bool sprint, float dt,bool liveInput=false)
     {
         watchView?.SetMoving(input.magnitude, sprint && input.sqrMagnitude>.01f && (mode==Mode.Survive || mode==Mode.Walk));
         // BO2: while aiming the horizontal speed is the walk speed
@@ -788,7 +789,17 @@ public partial class VillageWalk : MonoBehaviour
         if(low) speed*=.54f;
         if(party.playing && watch.Down) speed=.82f;
         if(aiming) speed*=Mathf.Lerp(1f,watch.AimedSpeed,AimBlend);
-        var step = transform.TransformDirection(input.normalized) * (speed*dt);
+        var desired=transform.TransformDirection(input.normalized)*speed;
+        if(liveInput)
+        {
+            // Keep momentum in world space through turns, brake promptly on release.
+            bool stop=party.playing && (watch.Out || watch.Waiting);
+            float accel=input.sqrMagnitude<.001f?65:Vector3.Dot(stepVelocity,desired)<0?85:sprint?37:52;
+            stepVelocity=stop?Vector3.zero:Vector3.MoveTowards(stepVelocity,desired,dt*accel);
+            desired=stepVelocity;
+            watchView?.Strafe(Vector3.Dot(desired,transform.right)/7f);
+        }
+        var step=desired*dt;
         if(mode==Mode.Survive && watch!=null) step=watch.TakeKnock(step+watch.KnifeStep(dt),dt);
         if(mode==Mode.Survive && watch!=null && step.sqrMagnitude>0)
             step=watch.LimitPlayerStep(transform.position,step);

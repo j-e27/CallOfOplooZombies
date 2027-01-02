@@ -404,6 +404,14 @@ internal sealed partial class HouseVerge
                 if(column%2==0) sparse.Clip(p+up*height,up,.45f,random);
             }
         }
+        // Fill the narrow alley between the south wall and the right-hand privet.
+        var infill=GameObject.CreatePrimitive(PrimitiveType.Cube);
+        infill.name="House side hedge";
+        infill.transform.SetParent(root,false);
+        infill.transform.localPosition=new(14.20f,1.065f,-28);
+        infill.transform.localScale=new(10.02f,2.13f,.96f);
+        infill.GetComponent<MeshRenderer>().sharedMaterial=Surface("Hedge");
+        Row(new(9.2f,0,-28),Vector3.right,10.02f,.96f);
         Row(new(8.83f,0,-28.69f),Vector3.right,10.54f,.58f);
         Row(new(19.2f,0,-28.725f),Vector3.forward,1.15f,.47f);
         Leaves("House hedge",near,far,privet);

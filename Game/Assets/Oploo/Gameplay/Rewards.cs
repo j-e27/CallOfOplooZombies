@@ -4,6 +4,7 @@ using System.Collections.Generic;
 public sealed partial class NightWatch
 {
     public enum Prize { InstaKill, DoublePoints, Nuke, MaxAmmo, Carpenter }
+    [System.Serializable]
     public sealed class Pickup
     {
         public Prize kind;
