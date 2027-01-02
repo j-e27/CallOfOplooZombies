@@ -110,10 +110,10 @@ public partial class VillageWalk
                 Shoot(crowd[4],rifle,.35f,0,false);
             }
             string[] Names={"","Wall","Blast"};
-            float[] moments={.12f,.3f,.55f,.95f,2.6f};
+            float[] moments={.12f,.3f,.55f,.95f,5.4f};
             float t=0;
             int next=0;
-            while(t<3.4f)
+            while(t<6)
             {
                 float dt=Mathf.Min(Time.deltaTime,1f/30);
                 t+=dt;

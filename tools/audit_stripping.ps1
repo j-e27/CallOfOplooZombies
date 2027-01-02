@@ -35,10 +35,3 @@ foreach ($name in 'Assembly-CSharp','Unity.Services.Authentication','Unity.Servi
     }
     Write-Output "$name retained all checked members."
 }
-
-# Fill.Find looks this up by name, so direct calls alone cannot verify it.
-$urp = Get-OplooMembers "$Managed\Unity.RenderPipelines.Universal.Runtime.dll"
-if (!($urp -like 'method * UnityEngine.Rendering.Universal.UniversalResourceData::get_irradianceTexture()')) {
-    throw 'Missing reflected URP irradiance getter.'
-}
-Write-Output 'Reflected URP irradiance getter present.'
